@@ -64,7 +64,7 @@ const options = (
 });
 
 /** Median level of the starters of a top league in the top content. */
-function topMedian(content: TopContent, league: string | undefined) {
+export function topMedian(content: TopContent, league: string | undefined) {
 	const leagueOf = new Map(content.teams.map((t) => [t.id, t.league]));
 	return median(
 		startersOf(

@@ -9,8 +9,10 @@ import { staffMember } from "@rift-legends/contracts/staff";
 import { academies } from "./academies.ts";
 import { parseBirthDates } from "./birthdate.ts";
 import { buildClubYears } from "./club-years.ts";
+import { withoutOccupied } from "./ex-pro-content.ts";
 import { parseHistory } from "./history.ts";
 import { parseLanePressure } from "./lane-pressure.ts";
+import { occupiedIds } from "./legend-content.ts";
 import { parseNationalities } from "./nationality.ts";
 import { realNatures } from "./nature-scores.ts";
 import { parseNatureTimelines } from "./nature-timelines.ts";
@@ -127,7 +129,7 @@ export async function buildContent(inputDir = dir) {
 					staffTeams(snapshots, teams, players),
 					season,
 				).map((row) => staffMember.parse(row));
-	return {
+	const files = {
 		"players.json": serializeRows(withPersonalities),
 		"teams.json": serializeRows(teams),
 		"staff.json": serializeRows(staff),
@@ -148,6 +150,14 @@ export async function buildContent(inputDir = dir) {
 			{ players, teams, staff },
 			traits,
 		)),
+	};
+	// Written by `pnpm data:free-agents`: whoever has found a team leaves it.
+	const freeAgents = await readOptional(join(inputDir, "free-agents.json"));
+	if (freeAgents === undefined) return files;
+	const occupied = await occupiedIds((file) => files[file]);
+	return {
+		...files,
+		"free-agents.json": withoutOccupied(freeAgents, occupied.keys()),
 	};
 }
 

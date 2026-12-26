@@ -47,12 +47,22 @@ const seasonOf = (day: number) => Math.floor((day - 1) / 3);
 const FIRST_YEAR = 2026;
 
 /**
+ * A text of several pages that changes with the total in every one of them, so
+ * a save writes its state over the last one, page by page (#2050).
+ */
+const pagesOf = (total: number) => `${total},`.repeat(6_000);
+
+/**
  * A month every two days, so a save now and then starts a monthly copy. Each
  * day saves one series row, and the save that starts a season closes the last
  * one, whose rows move under its year (#1429).
  */
 const monthly: Snapshot<Toy> = (state, previous) => ({
-	state: JSON.stringify(state),
+	state: JSON.stringify({
+		total: state.total,
+		day: state.day,
+		pages: pagesOf(state.total),
+	}),
 	gameDate: `2026-${String(1 + Math.min(11, Math.floor(state.day / 2))).padStart(2, "0")}-01`,
 	series: [
 		{ id: `d-${state.day}`, record: JSON.stringify({ total: state.total }) },
@@ -116,8 +126,10 @@ function whole(path: string) {
 	const state = JSON.parse(String(saved.state)) as Toy;
 	const added = facts.filter(({ type }) => type === "toy.added");
 	const last = added.at(-1);
+	const total = last ? (JSON.parse(String(last.fact)) as Toy).total : 0;
 	expect(state).toEqual({
-		total: last ? (JSON.parse(String(last.fact)) as Toy).total : 0,
+		total,
+		pages: pagesOf(total),
 		day: facts.filter(({ type }) => type === "toy.dayEnded").length,
 	});
 	// A row a day, those of the closed seasons under their year (#1429).

@@ -9,7 +9,7 @@ import { TeamCrest } from "../../draft/team-crest";
 import { useMoney } from "../../money";
 import type { HomeAlert } from "./alerts";
 
-// What waits for the user's answer about a player: it opens their card.
+// What Home tells about a player: it opens their card.
 
 export type TeamName = (id: string) => string;
 
@@ -32,15 +32,19 @@ const portrait = "h-[clamp(34px,5vh,50px)] w-[clamp(28px,4.1vh,41px)]";
 /** What the players of the user's club ask for (plan 17, R1 to R4; #1618). */
 export function useRequestAlerts({
 	requests,
+	extended,
 	year,
 	openPlayer,
 }: {
 	requests: CareerOverview["requests"];
+	/** Who stays a season more by himself, which goes in the same alert. */
+	extended?: CareerOverview["extended"];
 	year: number;
 	openPlayer: OpenPlayerCard;
 }): HomeAlert[] {
 	const { t } = useTranslation();
 	const until = useUntil(year);
+	const stays = new Set(extended?.map(({ player }) => player));
 	return (requests ?? []).map((request) => ({
 		key: `request-${request.player}`,
 		picture: (
@@ -50,7 +54,16 @@ export function useRequestAlerts({
 				size={portrait}
 			/>
 		),
-		text: t(`career.requests.${request.kind}`, { player: request.handle }),
+		...(stays.has(request.player)
+			? {
+					text: t("career.extended.text", { player: request.handle }),
+					detail: t(`career.extended.asks.${request.kind}`),
+				}
+			: {
+					text: t(`career.requests.${request.kind}`, {
+						player: request.handle,
+					}),
+				}),
 		until: until(request.until),
 		day: request.until,
 		open: (trigger) => openPlayer({ player: request.player, trigger }),
@@ -136,7 +149,7 @@ const dayOf = ({ day }: HomeAlert) => day ?? Number.MAX_SAFE_INTEGER;
 
 /** Offers and requests in one list, by deadline. */
 export function usePlayerAlerts({
-	home: { requests, team, year },
+	home: { requests, extended, team, year },
 	openPlayer,
 	...deals
 }: {
@@ -146,7 +159,47 @@ export function usePlayerAlerts({
 	handleOf: (player: string) => string;
 	openPlayer: OpenPlayerCard;
 }): HomeAlert[] {
-	const asked = useRequestAlerts({ requests, year, openPlayer });
+	const asked = useRequestAlerts({
+		requests,
+		extended,
+		year,
+		openPlayer,
+	});
 	const offered = useDealAlerts({ ...deals, team, year, openPlayer });
 	return [...offered, ...asked].sort((a, b) => dayOf(a) - dayOf(b));
+}
+
+/** The user's players who now take no import slot (plan 52, #2047). */
+export function useResidentAlerts(
+	residents: CareerOverview["residents"],
+	openPlayer: OpenPlayerCard,
+): HomeAlert[] {
+	const { t } = useTranslation();
+	return (residents ?? []).map(({ player, handle }) => ({
+		key: `resident-${player}`,
+		picture: <PlayerPortrait id={player} handle={handle} size={portrait} />,
+		text: t("career.resident.text", { player: handle }),
+		detail: t("career.resident.detail"),
+		open: (trigger) => openPlayer({ player, trigger }),
+	}));
+}
+
+/**
+ * The user's players whose contract got a season by itself, as nobody else has
+ * their position (#1886). Whoever also asks for something is told with it.
+ */
+export function useExtensionAlerts(
+	{ extended = [], requests = [] }: CareerOverview,
+	openPlayer: OpenPlayerCard,
+): HomeAlert[] {
+	const { t } = useTranslation();
+	const asking = new Set(requests.map(({ player }) => player));
+	const quiet = extended.filter(({ player }) => !asking.has(player));
+	return quiet.map(({ player, handle }) => ({
+		key: `extended-${player}`,
+		picture: <PlayerPortrait id={player} handle={handle} size={portrait} />,
+		text: t("career.extended.text", { player: handle }),
+		detail: t("career.extended.detail"),
+		open: (trigger) => openPlayer({ player, trigger }),
+	}));
 }

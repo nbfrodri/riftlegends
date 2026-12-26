@@ -53,6 +53,8 @@ export const SCOPES = {
 	odds: 25,
 	/** Who retires at the close of a season, by season, draw and player (plan 16). */
 	retirement: 26,
+	/** Which of two dilemmas as important comes up, by day and club (plan 55). */
+	dilemmas: 27,
 } as const;
 
 /**

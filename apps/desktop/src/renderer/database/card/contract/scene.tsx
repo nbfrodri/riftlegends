@@ -12,6 +12,7 @@ export function Scene({
 	reasons,
 	titleId,
 	hub,
+	keeps = false,
 	children,
 }: {
 	file: ContractFile;
@@ -20,6 +21,8 @@ export function Scene({
 	titleId: string;
 	/** In the middle of the wheel; his personality without it. */
 	hub?: ReactNode;
+	/** Whether what is beside it stays under the detail: it has a state. */
+	keeps?: boolean;
 	children: ReactNode;
 }) {
 	const { t } = useTranslation();
@@ -49,7 +52,8 @@ export function Scene({
 				</div>
 			</div>
 			<div className="flex min-h-0 flex-col justify-center">
-				{found ? <FactorDetail file={file} reason={found} /> : children}
+				{found && <FactorDetail file={file} reason={found} />}
+				{keeps ? <div hidden={!!found}>{children}</div> : !found && children}
 			</div>
 		</div>
 	);

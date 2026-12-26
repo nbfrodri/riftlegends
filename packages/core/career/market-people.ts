@@ -15,11 +15,10 @@ import type {
 import { withSigningBuyout } from "../market/transfer";
 import { max, roundHalfEven } from "../math/int";
 import type { Career } from "./career";
+import { clubObjectives } from "./club-objectives";
 import { clubSeasons, countedSeasons } from "./club-years";
 import { clubContracts } from "./contracts";
 import { ageOf, fairSalary, valueIn } from "./market-value";
-import { boardObjectives } from "./objectives";
-import { prestigeContent } from "./prestige";
 import { homeOf, residencyIn } from "./residency";
 
 // What the market's decisions read of a career (plans 17 and 30; #1617): a
@@ -42,6 +41,10 @@ const UNSETTLED = 10;
 
 export const everyone = ({ content }: RunningSeason) =>
 	content.roster?.players ?? content.content.players;
+
+/** Whether `team` has played a series this season. */
+export const hasPlayed = ({ records }: RunningSeason, team: string) =>
+	[...records.values()].some(({ teams }) => teams.includes(team));
 
 export function playerIn(
 	{ season }: MarketState,
@@ -110,10 +113,7 @@ export function prospects(
 ): Prospects {
 	const { season } = state;
 	const { teams } = season.graph;
-	const { objectives } = boardObjectives(
-		prestigeContent(season, state.career.finances),
-		team,
-	);
+	const { objectives } = clubObjectives(season, state.career)(team);
 	const lineup = startersOf(state, team);
 	const region = teams.get(team)?.region;
 	const home = homeOf(state, person.id)?.region;

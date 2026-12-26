@@ -33,7 +33,7 @@ import { dayOf } from "./waiting";
 // The days the market moves on its own (plan 17, W4; #1617): free agents
 // choose, paid clauses take effect and, when the window closes, whatever waits
 // expires. The AI clubs offer before that and complete their squads after it
-// (#1619, #1742), once the user can answer the players (#1886).
+// (#1619, #1742).
 
 /** What nobody has to answer any more: a paid clause, or an AI club's offer. */
 function resolveReceived(
@@ -154,20 +154,8 @@ function playWithClubs(
 }
 
 /** The market's days from the last one played until `day`, which plays next. */
-export function playMarket(
-	career: Career,
-	day: number,
-	clubsTrade = false,
-): MarketStep {
+export function playMarket(career: Career, day: number): MarketStep {
 	const { season } = career.season;
 	if (!season) return { career, facts: [] };
-	if (!clubsTrade && !career.market.negotiations.some(awaitsAnswer))
-		return { career, facts: [] };
-	const windows = seasonWindows(season);
-	if (clubsTrade) return playWithClubs(career, windows, day);
-	return inTurn(
-		career,
-		marketDays(windows, dayOf(career.season), day),
-		(now, marketDay) => roundOn(now, { windows, day: marketDay, until: day }),
-	);
+	return playWithClubs(career, seasonWindows(season), day);
 }

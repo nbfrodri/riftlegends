@@ -123,10 +123,10 @@ function rosterRefusal(
 	);
 	const { minRosterSize } = leagueFinances(leagueOf(state, team));
 	const missing = minRosterSize - others.length;
-	if (missing > 0) return reject("roster-minimum", { by: missing });
+	if (missing > 0) return reject("roster-minimum", { by: missing, team });
 	return isCovered(state, player)
 		? departureRefusal(state, player)
-		: reject("roster-minimum", { role: player.role });
+		: reject("roster-minimum", { role: player.role, team });
 }
 
 type Release = {

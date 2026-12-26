@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { INITIAL_BATCH, nextBatch } from "../../shared/advance-batch";
 import { CoreRequestError, useCore } from "../core";
 import { mySeries } from "../settings/my-series";
+import { wonPlaces } from "./extra-places";
 import type { SeasonHandle, SeasonOverview } from "./season";
 import { seenDrawsKey } from "./season-cache";
 
@@ -28,12 +29,20 @@ export type AdvanceMode = "day" | "stage" | "season" | "stop" | "step";
 
 /**
  * Where a run stopped, in the order the screen shows them: a draw's ceremony,
- * a board verdict, what the players ask for (plan 17, R1 to R3), the user's
- * series and the end of the season (plan 14, A1).
+ * a board verdict, a place at Worlds for the user's league (plan 12, D1), what
+ * the players ask for (plan 17, R1 to R3), the user's series and the end of
+ * the season (plan 14, A1).
  * Without a club, the offers to answer and the end of the career (W2 and W3).
  */
 export type AdvanceStop =
-	"draw" | "meeting" | "requests" | "series" | "offers" | "ended" | "end";
+	| "draw"
+	| "meeting"
+	| "places"
+	| "requests"
+	| "series"
+	| "offers"
+	| "ended"
+	| "end";
 
 export interface StageTarget {
 	readonly competition: string;
@@ -153,6 +162,10 @@ const isVerdict = ({ type }: { type: string }) =>
 
 /** A player of the user's asks for something (plan 17, #1618). */
 const isRequest = ({ type }: { type: string }) => type === "player.requested";
+
+/** The user's league has won an extra place at an event. */
+const hasPlace = (overview: SeasonOverview) =>
+	wonPlaces(overview)?.mine ?? false;
 
 /** The career is over: its season plays no more (plan 14 §6, W3). */
 const isCareerEnd = ({ type }: { type: string }) => type === "career.ended";
@@ -281,6 +294,8 @@ export function useSeasonAdvance(
 				const opening = known.size > 0;
 				let reason: "draw" | "other" = opening ? "draw" : "other";
 				let meeting = false;
+				const hadPlace = hasPlace(current);
+				let places = false;
 				let requests = false;
 				let series = false;
 				let offers = false;
@@ -339,6 +354,7 @@ export function useSeasonAdvance(
 					}
 					const playing = current.day;
 					current = await overview();
+					places = !hadPlace && hasPlace(current);
 					if (!mounted.current) return [];
 					const day = current.day ?? toDay;
 					setRun((shown) => shown && { ...shown, day });
@@ -365,8 +381,9 @@ export function useSeasonAdvance(
 						reason = "draw";
 						break;
 					}
-					// So do a board verdict and a player's request in the career (A1).
-					if (closed && (meeting || requests) && mode === "stop") break;
+					// So do the career's own news (A1).
+					const news = meeting || places || requests;
+					if (closed && news && mode === "stop") break;
 				}
 				if (known.size) {
 					// The run goes on after the ceremonies if only a draw stopped
@@ -388,6 +405,7 @@ export function useSeasonAdvance(
 				const stops: AdvanceStop[] = [];
 				if (known.size) stops.push("draw");
 				if (meeting) stops.push("meeting");
+				if (places) stops.push("places");
 				if (requests) stops.push("requests");
 				if (series) stops.push("series");
 				if (offers) stops.push("offers");

@@ -8,8 +8,18 @@ import { useTranslation } from "react-i18next";
 // what it does under it, or why it cannot be pressed.
 
 /** In three columns whatever there is, the main one always last. */
-export const Acts = ({ children }: { children: ReactNode }) => (
-	<div className="grid min-h-[84px] auto-cols-[calc((100%-24px)/3)] grid-flow-col items-start justify-end gap-3 border-line border-t pt-3.5">
+export const Acts = ({
+	label,
+	children,
+}: {
+	/** Of what can be done, when nothing around it says so. */
+	label?: string;
+	children: ReactNode;
+}) => (
+	<div
+		{...(label && { role: "group", "aria-label": label })}
+		className="grid min-h-[84px] auto-cols-[calc((100%-24px)/3)] grid-flow-col items-start justify-end gap-3 border-line border-t pt-3.5"
+	>
 		{children}
 	</div>
 );
@@ -32,7 +42,8 @@ export function Act({
 	warn?: boolean;
 	/** Takes the focus when it appears. */
 	focused?: boolean;
-	onClick: () => void;
+	/** Without it, it sends the form it is in. */
+	onClick?: () => void;
 }) {
 	const id = useId();
 	const button = useRef<HTMLButtonElement>(null);
@@ -43,11 +54,12 @@ export function Act({
 		<span className="grid content-start gap-1.5">
 			<Button
 				ref={button}
+				type={onClick ? "button" : "submit"}
 				variant={main ? "default" : "secondary"}
 				disabled={off}
 				focusableWhenDisabled
 				aria-describedby={note ? id : undefined}
-				onClick={onClick}
+				{...(onClick && { onClick })}
 				className="w-full whitespace-nowrap text-[15px]"
 			>
 				{children}

@@ -7,11 +7,12 @@ import { withSigningBuyout } from "../market/transfer";
 import { reject } from "../server/reject";
 import { holderIn } from "../staff/positions";
 import type { Career, CareerState } from "./career";
-import { limitsWith, type Rejected } from "./market-answers";
+import { clubSigning, type Rejected } from "./market-answers";
 import { appraiserOf, limitsView } from "./market-appraisal";
 import { marketNow } from "./market-commands";
 import type { StaffNegotiation } from "./market-deals";
-import { leagueOf, type MarketState } from "./market-people";
+import { leagueOf, type MarketState, offerFrom } from "./market-people";
+import { reasonsFor, type SeenReason } from "./market-seen";
 import { valueIn } from "./market-value";
 import { type DraftOffer, draftOffer } from "./negotiation";
 import { teamPositions } from "./staff";
@@ -51,7 +52,14 @@ function draft(state: MarketState, payload: Payload) {
 		const drafted = draftOffer(state, { ...payload, from: team });
 		if (!drafted.ok) return drafted;
 		const value = valueIn(state, drafted.player, leagueOf(state, team));
-		return { ...drafted, value, replaces: undefined };
+		const { player, offer } = drafted;
+		const { offerId: id, ...terms } = offer;
+		const reasons = reasonsFor(
+			state,
+			player,
+			offerFrom(state, player, team, { ...terms, id }),
+		);
+		return { ...drafted, value, reasons, replaces: undefined };
 	}
 	const drafted = draftStaffOffer(state, { ...payload, from: team });
 	if (!drafted.ok) return drafted;
@@ -59,6 +67,7 @@ function draft(state: MarketState, payload: Payload) {
 	return {
 		...drafted,
 		value: staffValueAt(state, member, offer),
+		reasons: null,
 		replaces: displaced(state, offer),
 	};
 }
@@ -77,14 +86,19 @@ function quoted(
 		contract,
 		refusal,
 		value,
+		reasons,
 		replaces,
 	}: DraftOffer<
 		Career["market"]["negotiations"][number],
 		Career["contracts"][number]
-	> & { readonly value: number; readonly replaces: StaffId | undefined },
+	> & {
+		readonly value: number;
+		readonly reasons: readonly SeenReason[] | null;
+		readonly replaces: StaffId | undefined;
+	},
 ): MarketQuote {
-	const left = limitsWith(state, offer, contract);
-	if (!left) return nothing(refusal ?? reject("wrong-action"));
+	const club = clubSigning(state, offer, contract);
+	if (!club) return nothing(refusal ?? reject("wrong-action"));
 	const { kind, round, fee } = offer;
 	const person = "player" in offer ? offer.player : offer.staff;
 	const worth = appraiserOf(state)(person, value);
@@ -97,8 +111,9 @@ function quoted(
 			round,
 			fee,
 			buyout: { min: clauseAt(worth.min), max: clauseAt(worth.max) },
+			reasons: reasons && [...reasons],
 			replaces: replaces ?? null,
-			limits: limitsView(state, left),
+			limits: limitsView(state, club),
 		},
 	};
 }

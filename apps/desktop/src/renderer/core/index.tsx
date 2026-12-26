@@ -159,9 +159,19 @@ const profileFact = (fact: CoreFact) =>
 const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.bracket": seasonFact,
 	"competition.schedule": seasonFact,
-	"season.overview": seasonFact,
+	// It says which places are of the league of the user's club.
+	"season.overview": (fact) =>
+		seasonFact(fact) ||
+		fact.type === "career.offerAccepted" ||
+		fact.type === "career.sacked",
 	"career.overview": (fact) =>
-		newSeason(fact) || careerFact(fact) || fact.type.startsWith("player."),
+		newSeason(fact) ||
+		careerFact(fact) ||
+		fact.type.startsWith("player.") ||
+		// Whoever signs again was not extended by himself any more.
+		fact.type === "contract.renewed" ||
+		// It tells who of the squad became a resident.
+		rosterFact(fact),
 	"career.offers": (fact) => newSeason(fact) || careerFact(fact),
 	"career.finances": (fact) =>
 		newSeason(fact) ||
@@ -181,6 +191,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"market.staff": anyFact,
 	"market.appraisal": anyFact,
 	"market.outlook": anyFact,
+	"market.opening": anyFact,
 	"market.opinions": anyFact,
 	"market.quote": anyFact,
 	"market.negotiations": anyFact,

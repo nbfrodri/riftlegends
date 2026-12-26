@@ -63,7 +63,7 @@ Sin probabilidades en cifras ni signos: el motivo se dice con palabras.
 | --- | --- | --- |
 | L1 | Un jugador sin contrato y sin retirar está en el SoloQ de su región (la de su última liga) y se le puede ofrecer contrato como a cualquier agente libre (plan 17, P7) | Regen sin descubrir: está en el ladder, pero el usuario no lo ve (plan 19, G4) |
 | L2 | Cada pretemporada sin equipo suma 1 a «años sin equipo»; firmar lo pone a 0 | Firma y lo sueltan en la misma ventana |
-| L3 | **Sin equipo, la curva del plan 16 sigue** y además: el grupo Mecánicas baja como con entrenamiento 0,25 (el SoloQ mantiene las manos), y Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos bajan 1 punto por año, con la ética del plan 16 | Atributo a 0; regen de 17 años (no le baja nada por juego en equipo hasta que ha tenido equipo) |
+| L3 | **Sin equipo, la curva del plan 16 solo baja:** ningún atributo sube en un año sin competir (corrección técnica del 26-12, por realismo); el año siguiente al último jugado aún cuenta como jugado. Los años de entrenador no cuentan como competir (#1804); un suplente con contrato no está «sin equipo». Además: el grupo Mecánicas baja como con entrenamiento 0,25 (el SoloQ mantiene las manos), y Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos bajan 1 punto por año, con la ética del plan 16 | Atributo a 0; regen que nunca ha tenido equipo: exento, sigue subiendo con su curva y no le baja nada por juego en equipo (#1692, #1693) |
 | L4 | Cada año sin equipo baja un paso su listón del plan 17 (pide menos); nunca por debajo del sueldo mínimo de su liga | Cinco años sin equipo |
 | L5 | «Hace streaming» si su popularidad (§5) llega al umbral; si no, «Juega SoloQ». Es solo un estado que retrasa la retirada: no da ingresos ni cambia lo que pide (D3) | Popularidad justo en el umbral |
 
@@ -221,7 +221,7 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 
 - **Estado del jugador:** con club, agente libre (con `freeSince`), o retirado. Los regens son agentes libres desde que nacen.
 - **Dónde está:** en el ladder del SoloQ de su región ([plan 19](19-scouting.md#soloq)); su rango sale de su nivel y su forma, como el de los pros.
-- **Cómo cambia (L3):** curva del plan 16 con el grupo Mecánicas a cuota de entrenamiento 0,25, y −1 al año en Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos, con la ética. Al firmar, deja de bajar; recuperarlo es cosa del entrenamiento (plan 20).
+- **Cómo cambia (L3):** las bajadas de la curva del plan 16, sin subidas, con el grupo Mecánicas a cuota de entrenamiento 0,25, y −1 al año en Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos, con la ética. Al firmar, deja de bajar; recuperarlo es cosa del entrenamiento (plan 20).
 - **Mercado (L4):** su listón del plan 17 baja un paso por año sin equipo.
 - **Streaming (L5):** con popularidad 12 o más, «Hace streaming». Solo estado: retrasa la retirada (§4) y nada más (D3).
 
@@ -320,7 +320,7 @@ Años sin club: 2, ×2; 3 o más, ×4. Reputación de 80 o más: ×0,7. Tope del
 
 - **Estado:** el regen entero (identidad, atributos, potencial, pool) va en el estado de la carrera, como los jugadores del contenido, porque evoluciona. Los hechos solo dicen quién y cuándo. Estado del jugador y `freeSince`, en el estado.
 - **Ámbitos RNG nuevos** en el registro: `retirement` y `regen` (este último también para el staff generado). No se mueve ningún flujo existente.
-- **`SIM_VERSION`:** sube, porque la misma carrera da otros hechos al cierre. Los pasos que la suben siguen la regla de la Fase 6 del 15-12 (esperan al cierre de la 3.5 o van por la cadena `sim:`); las funciones puras van antes. El golden de la temporada no cambia; un golden nuevo cubre el primer cierre.
+- **`SIM_VERSION`:** no sube ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version); corregido el 26-12). La carrera da otros hechos al cierre, pero ninguna partida se juega de otra manera. El golden de la temporada no cambia; un golden nuevo cubre el primer cierre.
 - **Historial ([plan 27](00-plan-general.md#fase-8--narrativa-e-historial)):** `players.retired`, el palmarés, la popularidad y las proyecciones de carrera bastan para la despedida, el Hall of Fame y los récords. El retirado nunca se borra (H3).
 
 ## 8. Riesgos
@@ -370,4 +370,4 @@ Issues del milestone de la Fase 6, en el tablero.
 | 10 | [#1695](https://github.com/nbfrodri/riftlegends/issues/1695) `feat(desktop)`: retirements card, player status, popularity and potential | U1–U4 | 8, #1434, #1641 |
 | 11 | [#1696](https://github.com/nbfrodri/riftlegends/issues/1696) `test(calibration)`: ten-season bands for retirements and regens | B1–B10 | 8, #1435, #1619 |
 
-El paso 8 sube `SIM_VERSION`: sigue la regla de la Fase 6 del 15-12. Los pasos 1–7 son funciones puras y datos, y pueden ir antes. El Hall of Fame (plan 27) leerá los hechos del paso 8 cuando tenga plan.
+Ningún paso sube `SIM_VERSION` ni va por la cadena `sim:`. Los pasos 1–7 son funciones puras y datos; el 8 las aplica en la carrera. El Hall of Fame (plan 27) leerá los hechos del paso 8 cuando tenga plan.

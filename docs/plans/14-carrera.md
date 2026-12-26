@@ -18,7 +18,7 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 | Inicio de la carrera: fecha, próxima serie, objetivos y resultados | Offseason, segunda temporada, mercado real, staff, finanzas y presupuesto (Fase 6) |
 | Previa de cada serie: jugar el draft o delegar en el coach | Entrenamiento, scrims, scouting y moral (Fase 7) |
 | Objetivos de la directiva y sus reuniones, sin despido | Noticias y prensa (Fase 8) |
-| Competición, calendario, mercado, campeones y base de datos leyendo la carrera | Editor de formatos al crear la carrera ([P5](#5-decisiones-del-usuario-01-12-2026)) |
+| Competición, calendario, mercado, campeones y base de datos leyendo la carrera | Editor de formatos al crear la carrera (Fase 10, [P5](#5-decisiones-del-usuario-01-12-2026)) |
 
 **Ya decidido y no se reabre:** sin despido en la Fase 5, que pasa a ser una opción de la carrera ([§6](#6-ampliación-despido-y-cambios-de-club-1059), 05-12); la IA de cada equipo sale de su coach y no hay dificultad que elegir (21-11); antes de cada serie el usuario elige si draftea o delega (22-11); una serie empezada no se abandona (26-11); el avance se para en los sorteos (plan 33); un módulo `career` con un estado y una posición (plan 13).
 
@@ -156,6 +156,7 @@ Se reutiliza `useSeasonAdvance` con un modo nuevo, «hasta la siguiente parada»
 | --- | --- | --- |
 | Sorteo | Un sorteo pasa a `ready` (plan 33, SV20) | La ceremonia |
 | Reunión de la directiva | Un objetivo pasa a resuelto, o empieza la temporada | La reunión (O6) |
+| Plaza en Worlds (#2034, [plan 12](12-plazas-extra-de-worlds.md)) | `season.overview` trae las plazas extra y una es de tu liga | El diálogo con las dos ligas que la ganan |
 | Tu serie | `competition.seriesPending` (como hoy) | La previa (S1) |
 | Fin de la temporada | Todas las competiciones `finished` | El resumen (A4) |
 
@@ -186,7 +187,7 @@ Todo sale de `career.overview` (I1) más las consultas de temporada que ya exist
 
 | Qué | Cómo |
 | --- | --- |
-| «Continuar» (A1, A2) | `useSeasonAdvance` tiene el modo `stop` y devuelve las paradas alcanzadas en orden: `draw`, `meeting`, `requests` (un jugador pide algo, #1618; no salta hasta #1886), `series` y `end`. La reunión se detecta por un `career.objectiveResolved` en los hechos del lote y, como el sorteo, para al cerrar el día. Varias paradas del mismo día llegan juntas. El avance vive en el layout de la carrera; el botón está bajo la fecha y, mientras juega, es «Parar». Con la barra plegada es un botón de icono con el nombre en el tooltip |
+| «Continuar» (A1, A2) | `useSeasonAdvance` tiene el modo `stop` y devuelve las paradas alcanzadas en orden: `draw`, `meeting`, `requests` (un jugador pide algo, #1618), `series` y `end`. La reunión se detecta por un `career.objectiveResolved` en los hechos del lote y, como el sorteo, para al cerrar el día. Varias paradas del mismo día llegan juntas. El avance vive en el layout de la carrera; el botón está bajo la fecha y, mientras juega, es «Parar». Con la barra plegada es un botón de icono con el nombre en el tooltip |
 | Sorteo en la carrera | Es una parada: la ceremonia acaba en «Cerrar» y al cerrarla el avance no sigue (en Sandbox y Torneo sí sigue, plan 33) |
 | Tu serie (A1, A3) | Con «Parar», «Continuar» para en la previa (#816) y, cerrada esta, la reabre y dice por qué espera («Tu serie contra T1 está pendiente.»). Con «Simular», también la que ya esperaba: la juega el coach y el avance sigue. Si la carrera se reabre en el día de tu serie, `season.playDay` responde `wrong-action` y la serie se toma del calendario de ese día |
 | Fin (A4) | Con la temporada acabada, Inicio muestra el resumen («Temporada 2026 terminada» y los objetivos cumplidos) y «Continuar» abre la pretemporada del año siguiente ([§7](#7-segunda-temporada-1429)). Despedido, «Continuar» queda desactivado con el motivo en su tooltip y en su descripción. Las paradas que no son un sorteo llevan a Inicio |
@@ -232,6 +233,7 @@ Hechos nuevos en el catálogo `career`:
 | Hecho | Campos |
 | --- | --- |
 | `career.objectivesSet` | `leagueRank`, `leagueSize`, `objectives: [{ id, kind: "placement", competition, split?, target } \| { id, kind: "qualify", to: [...] }]` |
+| `career.objectiveChanged` | `team`, `season`, `objective`, `target` y `dilemma`: una decisión del club deja un objetivo de split sin resolver en otro puesto (plan 55, #2086). Todos leen los objetivos de `clubObjectives`: los del puesto más estos cambios. Nadie lo emite hasta #2087 |
 | `career.objectiveResolved` | `objective`, `met` y `placement` (puesto en el split) o `qualified` (internacional o `null`) |
 
 El estado de la carrera guarda los objetivos y los ya resueltos; guardarlos en disco llega con #729.
@@ -296,7 +298,7 @@ El usuario aceptó las seis recomendaciones.
 | P2 | Dónde se avanza | Un solo botón «Continuar» en la cabecera de la barra lateral, visible en toda la carrera, hasta la siguiente parada. Sandbox y Torneo conservan sus tres botones |
 | P3 | Fin de la temporada | Parada final con el resumen de objetivos; la segunda temporada llega con la offseason (Fase 6). **Hecho en #1429:** desde la parada final, «Continuar» abre la pretemporada del año siguiente ([§7](#7-segunda-temporada-1429)) |
 | P4 | Consecuencias de los objetivos | Solo el veredicto, en la reunión y en Inicio; las consecuencias llegan con el presupuesto (plan 30) |
-| P5 | Editor de formatos al crear la carrera | En la Fase 6, con la segunda temporada; en la Fase 5, los formatos reales |
+| P5 | Editor de formatos al crear la carrera | En la Fase 10, con los ascensos (cambiado por el usuario el 26-12; antes, en la Fase 6). Hasta entonces, los formatos reales |
 | P6 | Temporada de exhibición | Pasa a «Sandbox» en el menú principal: es el primer paso del Sandbox de la Fase 10 |
 
 ## 6. Ampliación: despido y cambios de club (#1059)

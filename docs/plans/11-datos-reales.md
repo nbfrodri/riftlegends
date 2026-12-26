@@ -252,6 +252,7 @@ Las pruebas reales de K9 y K15 quedan como `todo` hasta #320, y K12 y K13 hasta 
 - La ruta local sale de un slug `[a-z0-9-]{1,64}` del id del equipo (nunca del nombre remoto). Los ids que chocan, vacíos o reservados en Windows llevan un hash del id. Se sirve en `rift-asset://logos/teams/<slug>.<png|jpg|webp>` solo si el manifiesto lo lista y el archivo aún coincide con su SHA-256.
 - `TeamCrest` muestra el logo en la misma caja fija que el escudo propio y vuelve a él si falta o falla la carga.
 - El campo `logo` de Leaguepedia del snapshot ya no lo lee nadie en la app.
+- **Clubes de otros años (#2109):** `past-logos.json` da su logo por el nombre de entonces, con la misma forma, origen de caché y comprobaciones; se descargan después de los actuales. De los 130 nombres de campeones y finalistas desde 2011, 128 tienen logo (77 propio o el más cercano del mismo club, 15 el de su marca actual y 36 son clubes de hoy). Cube Adonis y Qiao Gu Reapers no lo tienen. Una pantalla lo pide con `PastCrest`, que sin logo dibuja las iniciales. No entra en `content_version` ni en las carreras guardadas.
 
 ## Fotos de jugadores en la caché (#360)
 

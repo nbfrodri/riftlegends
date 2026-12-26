@@ -23,7 +23,7 @@ export const leagues = [
 	{ id: "CBLOL", name: "Circuit Brazilian League of Legends" },
 ] as const;
 
-type TopLeagueId = (typeof leagues)[number]["id"];
+export type TopLeagueId = (typeof leagues)[number]["id"];
 
 export interface SecondDivision {
 	/** Leaguepedia short name (`Leagues.League_Short`). */

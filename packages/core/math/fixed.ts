@@ -1,4 +1,4 @@
-import { assertSafeInteger } from "./int";
+import { assertSafeInteger } from "./int.ts";
 
 /** Fixed-point number: an integer count of 1/10000 units. */
 export type Fixed = number & { readonly __fixed: unique symbol };

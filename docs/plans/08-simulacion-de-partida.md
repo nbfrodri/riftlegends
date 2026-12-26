@@ -749,18 +749,19 @@ Hecho con `SIM_VERSION` 79. La IA suma un componente `crossing` a sus motivos, c
 - **Quién lo lee:** normal y difícil. Difícil lo evita más porque duda menos entre sus opciones. Fácil no lo lee.
 - **A qué opciones:** solo a las que el coach puede elegir (las 7 mejores tras mirar adelante, 8 con una personalidad), con los empates por id. Una opción fuera de esas no entra aunque su cruce sea bueno.
 
-**Leer los cruces no hace ganar más.** Lo que se gana son menos cruces malos (un punto o más en contra al acabar el draft). Cada ± de esta sección es un error estándar.
+**Leer los cruces casi no hace ganar más.** Lo que se gana son menos cruces malos (un punto o más en contra al acabar el draft). Cada ± de esta sección es un error estándar.
 
-| Escalones de tier por punto | Victorias, difícil contra fácil | Cruces malos, normal | Cruces malos, difícil |
-| --- | ---: | ---: | ---: |
-| 0 (no los lee) | referencia | 4,6 % | 4,2 % |
-| **0,4** | +0,01 ± 0,05 pp | 3,4 % (−1,16 ± 0,21 pp) | 2,9 % (−1,31 ± 0,17 pp) |
-| 0,8 | −0,10 ± 0,06 pp | 2,7 % (−1,88 ± 0,21 pp) | 2,4 % (−1,88 ± 0,19 pp) |
-| 1,6 | −0,32 ± 0,07 pp | 2,0 % (−2,57 ± 0,21 pp) | 1,6 % (−2,60 ± 0,19 pp) |
+| Escalones de tier por punto | Victorias, difícil contra fácil (al hacerlo) | Lo mismo con #2022 (`SIM_VERSION` 83) | Cruces malos, normal | Cruces malos, difícil |
+| --- | ---: | ---: | ---: | ---: |
+| 0 (no los lee) | referencia | referencia | 4,6 % | 4,2 % |
+| **0,4** | +0,01 ± 0,05 pp | +0,14 ± 0,05 pp | 3,4 % (−1,16 ± 0,21 pp) | 2,9 % (−1,31 ± 0,17 pp) |
+| 0,8 | −0,10 ± 0,06 pp | +0,11 ± 0,06 pp | 2,7 % (−1,88 ± 0,21 pp) | 2,4 % (−1,88 ± 0,19 pp) |
+| 1,6 | −0,32 ± 0,07 pp | 0,00 ± 0,07 pp | 2,0 % (−2,57 ± 0,21 pp) | 1,6 % (−2,60 ± 0,19 pp) |
 
-- **Por qué 0,4.** Con 1,6 el coach que lee los cruces pierde más; con 0,8 el coste no es claro, pero apunta igual. Con 0,4 no se ve coste y ya se evita entre un cuarto y un tercio de los cruces malos.
-- **Lo que no se sabe.** Cuánto deja en la partida un punto del cruce, contando lo que se cede por él. Con 0,4 no se distingue de cero (−0,06 ± 0,18 pp), tampoco con 0,8 (0,01 ± 0,17), y con 1,6 apenas (0,32 ± 0,15). Ninguna medida pide 0,4 exactamente.
-- **Por qué no se gana.** El cruce suma (unos 0,66 pp por punto, [plan 41](41-escala-de-composiciones.md)), pero se ceden dominio y tier, y se eligen más composiciones de proteger al tirador, que ganan menos por sí solas ([#2022](https://github.com/nbfrodri/riftlegends/issues/2022)). Al corregir ese issue, el peso se vuelve a medir.
+- **Por qué 0,4.** Al hacerlo, con 1,6 el coach perdía más y con 0,8 el coste apuntaba igual; con 0,4 no se veía coste y ya se evita entre un cuarto y un tercio de los cruces malos.
+- **Medido otra vez con #2022: sigue en 0,4.** Los mismos drafts, con 82 y 83 en las mismas partidas. El 0,8 ya no cuesta victorias (−0,03 ± 0,05 pp frente a 0,4) y evita algunos cruces malos más, pero tampoco gana. El 1,6 sigue perdiendo frente a 0,4 (−0,15 ± 0,06 pp). Los cruces malos no cambian: la IA de draft es la misma.
+- **Lo que no se sabe** (medido al hacerlo). Cuánto deja en la partida un punto del cruce, contando lo que se cede por él. Con 0,4 no se distingue de cero (−0,06 ± 0,18 pp), tampoco con 0,8 (0,01 ± 0,17), y con 1,6 apenas (0,32 ± 0,15). Ninguna medida pide 0,4 exactamente.
+- **Por qué no se gana.** El cruce suma (unos 0,66 pp por punto, [plan 41](41-escala-de-composiciones.md)), pero se ceden dominio y tier. También se eligen más composiciones de proteger al tirador, que ganaban menos por sí solas: los drafts que pasaban a ellas con 0,4 perdían 2,3 ± 0,4 pp en `SIM_VERSION` 82 y ya no pierden nada (0,0 ± 0,4) desde [#2022](#el-plan-no-decide-las-cazadas-2022).
 
 **Cómo se midió**, con el contenido real, equipos al azar, personalidad equilibrada y el mismo draft (semilla y equipos) con cada peso. El que lee es el equipo A en los drafts pares y el B en los impares:
 
@@ -838,7 +839,7 @@ Los arquetipos y requisitos de [detección](#detectar-identidades) activan el pl
 
 - **Peso.** [`plans.ts`](../../packages/core/match/composition/plans.ts) da a cada identidad un peso por jugada y fase (100 % es un equipo sin plan), con la principal al 75 % y la secundaria al 25 %. El plan cambia de fase al llegar a 14:00 y 26:00 en el reloj de partida. La [guía](../guia/composiciones.md#qué-busca-cada-identidad) recoge las preferencias.
 - **Cuántas hay.** La probabilidad del minuto se multiplica por la media de los dos pesos. En los drafts pro, el peso medio por fase queda entre el 98 y el 102 % para las jugadas cuya frecuencia cambia. [La prueba](../../packages/core/match/composition/plans.test.ts) excluye `engage`, `sidePush`, `midPush` y `pit`, que solo reparten la iniciativa entre los equipos.
-- **De quién es.** El peso multiplica las opciones de imponer la jugada que ya dan el oro, la fase, los cruces y los vivos. En una cazada, un gank, una invasión, un asedio, un empuje o un foso es la causa `gamePlan`. En un dive decide quién se tira, y en una pelea, quién la empieza (`initiator`, flujo 45), sin tocar quién la gana.
+- **De quién es.** El peso multiplica las opciones de imponer la jugada que ya dan el oro, la fase, los cruces y los vivos. En un gank, una invasión, un asedio, un empuje o un foso es la causa `gamePlan`. En un dive decide quién se tira, y en una pelea, quién la empieza (`initiator`, flujo 45), sin tocar quién la gana. En una cazada no decide nada: solo cuántas hay ([#2022](#el-plan-no-decide-las-cazadas-2022)).
 - **Objetivos.** Una pelea con dragón, heraldo, barón o anciano vivo es otra jugada: engage la busca más y pick la evita.
 - Sin identidades, los pesos son neutros y la partida es la misma (J4).
 
@@ -869,6 +870,50 @@ La medición anterior incluía peleas pequeñas en la jungla antes del 20:00. Al
 Los efectos temporales indican lado y zona y caducan al terminar el minuto siguiente. Cada jugada resuelta emite el lado iniciador, el ganador, `zone`, `second` entre 0 y 59 y una causa traducible. Conservar `side` como el ganador del hecho y añadir el iniciador como dato opcional para leer logs antiguos. Si la cazada provoca una baja, mostrar el rol de la víctima. Si faltaba visión, indicarlo en la causa. Las bajas se cuentan por lado autor y las capturas y estructuras se contabilizan con sus hechos canónicos. Ordenar por segundo y validar que el objetivo o la estructura aún esté disponible al aplicar cada hecho. El replay y el minimapa consumen esos hechos.
 
 **Determinismo.** Reservar el ID 45 para el sorteo de iniciativa. Usar un flujo por ID con `deriveSeed(seed, SCOPES.match, game, minute, id)`, en orden canónico de propuestas. Conservar los ID existentes y las posiciones de las tiradas de resultado si se traslada una puerta de frecuencia al selector. Cada disputa nueva resuelve con su propio flujo. Al introducir el primer cambio de hechos de jugadas, subir `SIM_VERSION` y regenerar goldens según el [plan 05](05-rng-determinismo.md).
+
+#### El plan no decide las cazadas (#2022)
+
+`SIM_VERSION` 83. Sin migración ni constantes nuevas. Las composiciones de proteger al tirador (front-to-back) ganaban menos que las demás con los mismos jugadores, y los pros no lo muestran.
+
+- **Causa.** El plan contaba dos veces en una cazada: cambiaba cuántas hay y, además, sumaba o restaba puntos para ganarla. Front-to-back, que las evita, perdía las que había.
+- **Qué hace ahora.** El plan solo cambia cuántas hay, para los dos equipos. Quién caza a quién sale de los jugadores, el oro, los vivos y el resto de la disputa.
+- **Qué ve el jugador.** El desglose de una cazada ya no lleva «el plan de juego para esta jugada». Siguen la Visión, la Anticipación, el Posicionamiento, la Agresividad y lo demás. El «Plan de partida» no cambia: «Cazadas 30 % más» es cuánto las busca ese equipo. Con uno de Pick contra uno sin plan hay un 15 % más en la partida, y las de más son de los dos.
+
+Con el mismo equipo en los dos lados y solo el plan distinto (3.000 semillas por lado desde la 2.600.000), y con los 5.052 drafts pro de 2026 y jugadores iguales (2 semillas cada uno). Cada ± es un error estándar:
+
+| Victorias de más, en pp | `SIM_VERSION` 82 | 83 | Pros |
+| --- | ---: | ---: | ---: |
+| Solo el plan de front-to-back | −4,37 ± 0,35 | −1,70 ± 0,30 | |
+| … su parte de las cazadas | −2,65 ± 0,23 | 0 (por construcción) | |
+| … su parte de los empujes | −1,32 ± 0,29 | igual | |
+| Solo el plan de Pick | +2,82 ± 0,23 | 0 (por construcción) | |
+| Drafts pro, front-to-back frente al resto | −4,03 ± 0,74 | −1,62 ± 0,75 | −0,44 ± 1,13 |
+
+En semillas nuevas (220.000 y 3.000.000), el plan de front-to-back pasa de −5,23 a −2,50 y los drafts pro de −2,79 ± 0,75 a −0,45 ± 0,76.
+
+**Confirmación sobre la versión final de #2027** (una sola vez, semillas 230.000 a 245.999, 250.000 y 3.400.000, que nadie había usado; lista de aceptación escrita antes). «Antes» es `SIM_VERSION` 82 en las mismas partidas:
+
+| Medida | Límite (pro) | Antes | Ahora |
+| --- | --- | --- | --- |
+| Solo el plan de front-to-back, su parte de las cazadas (pp) | 0 | −2,68 ± 0,23 | 0 (por construcción) |
+| Solo el plan de Pick (pp) | 0 | +2,70 ± 0,23 | 0 (por construcción) |
+| Drafts pro, front-to-back frente al resto, 4 semillas cada uno (pp) | −2,65 a +1,77 (−0,44) | −3,01 ± 0,54 | −0,33 ± 0,53 |
+| K63 muertes en solitario desde el 14:00, pools real, empaquetado y control | 3,40 a 5,00 (4,20) | 4,16, 4,00 y 3,68 | 4,17, 4,00 y 3,68 |
+| K4 remontadas, los mismos pools (%) | 7 a 15 (10,1) | 11,0, 12,5 y 12,5 | 11,1, 12,9 y 12,5 |
+| K9 front-to-back contra engage, 8.000 parejas (pp) | 0 a 1,7 | 1,52 | 1,46 |
+| K15 temprana–media, media–tardía y temprana–tardía (%) | 45 a 55 | 49,0, 49,5 y 50,0 | igual |
+| K10 torres laterales, split y front-to-back | 1 a 3 más | 4 y 3 | 4 y 3 |
+
+- **Bandas** en cuatro bloques de cada pool: no sale ni entra ninguna fila. Fuera en un solo bloque, el 234.000, y también antes: K5 de los tres pools (54,6, 55,4 y 54,9 %; máximo 54) y K27 de rachas de 5 o más en control (71,3 %; mínimo 71,6). Sus medias de cuatro bloques cumplen.
+- **Bloques del CI (0, 4.000 y 8.000)** ([antes](https://github.com/nbfrodri/riftlegends/actions/runs/51871846224), [ahora](https://github.com/nbfrodri/riftlegends/actions/runs/51872427314)): ninguna fila queda fuera. Entra K9 frente al equipo a ciegas en el 8.000 (−0,17 → 0,50).
+- **Hubo una lectura anterior**, en las semillas 200.000 a 215.999 y antes de traer lo último de #2027. Dos medidas se salían: K9 front-to-back contra engage, 1,71 pp con solo 2.400 parejas (antes 1,50; máximo 1,7), y K73, otras muertes bajo la torre propia, 0,93 en un bloque real (antes 0,92; máximo 0,92), con 0,89 de media en los cuatro. El test de K9, con 8.000 parejas, daba 1,31.
+- **K4 del pool real se lee en 4.000 partidas** (decisión del usuario del 25-12). En las 1.000 primeras daba 16,1 % (máximo 15), pero solo 409 llegan a 3.000 de diferencia, con un error típico de 1,8 puntos. Con 4.000 da 12,6 ± 0,8 %. Los límites no cambian.
+
+**Lo que queda:**
+
+- **Los empujes.** Front-to-back prefiere el centro y evita los laterales, y eso le cuesta unos 2 pp (−1,32, −2,77 y −2,07 en tres muestras). En las timelines pro toma tantas torres laterales como el resto (+0,01 ± 0,10). No se toca aquí porque K10 pide que split tome más, y ya da 4 y 4 con el empuje lateral de front-to-back al 90 % ([#2110](https://github.com/nbfrodri/riftlegends/issues/2110)).
+- **Cuántas cazadas hay.** Tampoco tiene apoyo en los pros: cada equipo de front-to-back trae unas 0,45 menos por partida en la simulación, y en las timelines +0,09 ± 0,10. Va en el mismo issue.
+- **El escalado tardío no necesita arreglo.** En los drafts pro gana menos que Pick, 7,5 ± 2,7 pp, igual que en la realidad (7,4 ± 6,4, con solo 70 equipos). Antes de este paso la simulación daba 10,0 ± 2,7.
 
 #### Disponibilidad de definitivas (#339)
 

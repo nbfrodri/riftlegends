@@ -5,9 +5,8 @@ import { measureCard, misfits } from "./player-card-fit";
 import { editedCareer } from "./team-staff-flow";
 
 // Plan 17, U1 to U3 (#1620): what other clubs offer, what players answer and
-// what they ask for, from the home to their card. The app does not let the user
-// answer players until #1886, so the offers are put in the saved career; what
-// each answer does is the core's.
+// what they ask for, from the home to their card. The offers are put in the
+// saved career, to have them all at once; what each answer does is the core's.
 
 type Contract = {
 	player?: string;

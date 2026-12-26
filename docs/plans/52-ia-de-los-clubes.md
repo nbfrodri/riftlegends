@@ -138,8 +138,9 @@ Revisados los planes 14, 16 (curvas y la ampliación de regens, #1685), 17 (con 
 | 22 | Contratar y despedir staff | 29 ([ampliación](29-staff-contratacion.md)) | **No** (#1685 crea staff nuevo, pero nadie lo contrata) | — |
 | 23 | Despido del manager por la directiva | 14, #1604 | **Sí** ([§4.4](#44-despido-de-managers-de-la-ia-1604)) | — |
 | 24 | Aceptar el banquillo de otro club | 14 | **Sí** ([§4.5](#45-relevo-cuando-el-usuario-cambia-de-club)) | — |
+| 25 | Buscar candidatos | 58 | **Sí** (`market-shortlist.ts`, al momento) | El staff, con #1765 |
 
-La IA toma 13 decisiones (dos sin perfil y una mínima). Otras 4 solo tienen efectos, 5 están sin especificar y 2 pendientes.
+La IA toma 14 decisiones (dos sin perfil y una mínima). Otras 4 solo tienen efectos, 5 están sin especificar y 2 pendientes.
 
 ## 4. Diseño
 
@@ -183,7 +184,7 @@ decide(club, opciones, perfil) = la opción con más puntos,
 | 18 | «Pedir más» | Una vez por pretemporada, con la función A1 del plan 30, si tiene una necesidad sin dinero (Ahorrador, nunca) | 6 | No |
 | 19 | Objetivos | `boardObjectives` para cada club al crear la temporada y `resolveObjectives` en cada veredicto, sin hechos nuevos: salen de la temporada | 6 | No |
 | 21, 22 | Staff | En la ventana de la offseason cubre sus puestos vacíos, director incluido, con staff libre (#1685, S4) o pagando buyouts, con la función de la [ampliación del plan 29](29-staff-contratacion.md). Cada club pierde así como mucho a una persona por offseason (decisión del 22-12; antes, solo staff libre). Entre splits solo cubre huecos con gente libre. Renueva a quien ocupa un puesto y despide solo para meter a alguien claramente mejor dentro del tope | 6 | No (el efecto del staff en la partida ya existe) |
-| 10 | Puestos | Al contratar, reparte con `assignPost` y la misma regla que la pantalla del usuario | 6 | Sí, si cambia al head coach: con la cadena `sim:` |
+| 10 | Puestos | Al contratar, reparte con `assignPost` y la misma regla que la pantalla del usuario | 6 | No ([cuándo sube la versión](05-rng-determinismo.md#cuándo-sube-sim_version)) |
 | 23 | Despido de managers | [§4.4](#44-despido-de-managers-de-la-ia-1604) | 6 | No |
 | 24 | Managers que cambian de club | [§4.5](#45-relevo-cuando-el-usuario-cambia-de-club) | 6 | No |
 | 13, 14 | Ojeadores | Un encargo por región según el perfil (Cantera, más), pagado de su presupuesto de fichajes; estrecha su error de valoración (I1 del plan 19) y adelanta el descubrimiento de regens en esa región. Sin conocimiento guardado | 7 | No |
@@ -229,7 +230,7 @@ La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas s
 **Hecho en #1762** (punto 6), sin migración.
 
 - **Ficha del club:** una franja con el manager (`career.manager`), en Plantilla y Staff y solo en una carrera. En tu club sales tú. Un club sin manager dice si busca uno o espera tu respuesta.
-- **Perfil, solo el nombre** (decisión del usuario, 22-12): con el mercado de la IA apagado en la app (#1886), el perfil aún no se nota. La frase que lo explica vuelve con #1763, en la ficha, la trayectoria y la guía.
+- **Perfil, solo el nombre** (decisión del usuario, 22-12), porque el mercado de la IA estaba apagado; lo encendió #1886. La frase que lo explica vuelve con #1763, en la ficha, la trayectoria y la guía.
 - **Trayectoria:** la misma página que la tuya, sin objetivos, porque los veredictos de la IA no dejan hechos. Sale de `career.managerHired` y `career.managerLeft`, guardados en la caché `projections_managers` (`PROJECTIONS_VERSION` 7), con los puestos y títulos de sus clubes mientras los dirigía. En una carrera anterior a #1758 empieza en la temporada en que se generaron los managers.
 - **Avisos de Inicio** (`career.managerNews`): uno por club de tu liga o que hayas dirigido, en la lista de avisos ([plan 14](14-carrera.md#inicio)). Dura hasta tu siguiente serie o hasta el cambio de temporada, lo que llegue antes. Si te despidieron, desde ese día hasta el cambio de temporada. No avisa del manager al que tú sustituyes.
 
@@ -289,7 +290,7 @@ Issues en el tablero, con la plantilla «Tarea de plan». #1604 se actualizó pa
 | 5 | [#1762](https://github.com/nbfrodri/riftlegends/issues/1762) `feat(desktop)`: AI manager on the club page and takeover notices in Inicio | V1, V3, V4 | 6 | No | 1, 4, #1104 |
 | 6 | [#1763](https://github.com/nbfrodri/riftlegends/issues/1763) `feat(core)`: AI clubs renew, release and answer requests with their manager's profile | K1–K3, V2 (el dato; la vista, en #1888) | 6 | No | 1, #1616–#1619, #1882, #1883 |
 | 7 | [#1764](https://github.com/nbfrodri/riftlegends/issues/1764) `feat(core)`: knows-the-manager factor in player decisions | Ninguno propio: J1–J3 los cierra #1777 (22-12) | 6 | No | — |
-| 8 | [#1765](https://github.com/nbfrodri/riftlegends/issues/1765) `feat(core)`: AI clubs ask the board for more and hire staff and a sporting director | K4, K5, B3 | 6 | **Sí** (cambia el head coach) | 1, #1612, #1621 |
+| 8 | [#1765](https://github.com/nbfrodri/riftlegends/issues/1765) `feat(core)`: AI clubs ask the board for more and hire staff and a sporting director | K4, K5, B3 | 6 | No | 1, #1612, #1621 |
 | 9 | [#1766](https://github.com/nbfrodri/riftlegends/issues/1766) `test(calibration)`: AI manager sackings, profiles and CPU over 10 seasons | B1, B2, R1, R2 | 6 | No | 2, 3, 4, 6, 8, #1742; se repite tras #1693 |
 | 10 | [#1767](https://github.com/nbfrodri/riftlegends/issues/1767) `morale`: one-off reason when the manager leaves | J4 | 7 | No | 1, 4, #1649 |
 | 11 | [#1768](https://github.com/nbfrodri/riftlegends/issues/1768) `scouting`: AI scouting assignments by manager profile | K7 | 7 | No | 1, #1640 |

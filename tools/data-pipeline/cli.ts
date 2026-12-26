@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { catalogUrl, communityDragonPatch, readCatalog } from "./champions.ts";
 import { Client } from "./client.ts";
 import { writeContractEnds } from "./contract-ends.ts";
+import { writeFreeAgents } from "./ex-pro-content.ts";
 import { history } from "./history.ts";
 import { internationals } from "./internationals.ts";
 import { writeItemBuilds } from "./item-builds.ts";
@@ -14,6 +15,7 @@ import { writeLeagueLogos } from "./league-logos.ts";
 import { writeLegends } from "./legend-content.ts";
 import { writeLogos } from "./logos.ts";
 import { nationalities } from "./nationality.ts";
+import { writePastLogos } from "./past-logos.ts";
 import { writePhotos } from "./photos.ts";
 import { writePlayerCareers } from "./player-careers.ts";
 import { honoursReport, writePlayerHonours } from "./player-honours.ts";
@@ -62,7 +64,7 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|staff|contracts|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends|honours) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|staff|contracts|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends|free-agents|honours) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
@@ -124,6 +126,22 @@ try {
 				season,
 			);
 			console.log(`${careers} player careers`);
+		} else if (positionals[0] === "free-agents") {
+			const own = new Client({
+				...imageOptions,
+				cacheDir: join(historyDir, "free-agents"),
+			});
+			const players = await writeFreeAgents(
+				{
+					own,
+					careers: own.withCache(join(historyDir, "careers")),
+					legends: own.withCache(join(historyDir, "legends")),
+					dataDragon: own.withCache(cacheDir),
+				},
+				outputDir,
+				await snapshotSeason(outputDir),
+			);
+			console.log(`${players.length} free agents`);
 		} else if (positionals[0] === "honours") {
 			const result = await writePlayerHonours(
 				new Client({ ...imageOptions, cacheDir: join(historyDir, "honours") }),
@@ -262,6 +280,11 @@ try {
 			console.log(`${result.logos} of ${result.teams.length} logos`);
 			for (const miss of result.unmatched)
 				console.log(`unmatched ${miss.league} ${miss.team}: ${miss.reason}`);
+			// After the present ones, which some past names show.
+			const past = await writePastLogos(imageOptions);
+			console.log(`${past.logos} logos of past clubs`);
+			for (const { team, reason } of past.unmatched)
+				console.log(`unmatched past club ${team}: ${reason}`);
 		} else {
 			const options = {
 				cacheDir,

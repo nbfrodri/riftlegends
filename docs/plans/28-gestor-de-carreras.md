@@ -153,7 +153,7 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 - La copia se escribe en el temporal del helper atómico, que la sincroniza y la renombra. `backedUp()` espera a las copias en curso y a las que están en cola. #809 lo usa antes de restaurar.
 - Al cerrar se cancelan las lecturas en cola. El cierre espera hasta 5 s por lector antes del checkpoint (#1574). Si la copia en curso no arranca, se registra el fallo. Si una lectura ya fijada sigue activa, SQLite puede conservar `-wal` y `-shm` y la copia puede terminar después del cierre. Si el núcleo se reinicia en el mismo proceso, respeta su temporal. Borrar y restaurar esperan también a las copias de aperturas anteriores.
 - **Por qué por partes (#1200):** al usar `backup()` para escribir directamente a disco, el `fsync` del siguiente comando se retrasaba de 200 a 650 ms en el runner de `bench.yml`. Cada parte se sincroniza antes de escribir la siguiente.
-- V2 y V3 los mide `backups.bench` (cifras en el [plan 13, §7](13-persistencia.md#7-medidas-720)).
+- V2 y V3 los mide `backups.bench`; con el disco del runner lento, V2 no se juzga y se repite en otro (cifras en el [plan 13, §7](13-persistencia.md#7-medidas-720)).
 - Si una copia falla, el comando ya guardado sigue, no queda fichero a medias y el error va a `onCopyError` (por defecto, `console.error`). Desde #1367, Inicio avisa con el motivo (ver «Hecho en #1365, #1366 y #1367»).
 - **Copia de seguridad:** `open` la hace (desde #809 se llama `safety-migrate`) con `VACUUM INTO`, síncrona y con `fsync`, antes de migrar, y solo ocupa el lugar de la anterior justo antes de confirmar la migración (#2070): una carrera que no se abre conserva la copia que tenía, y también una que se abre pero cuya copia no se podría restaurar. La hace si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
 - Cada copia se escribe con la escritura atómica común (#973): un temporal con nombre único en la misma carpeta, `fsync` y renombrado. Las rutas salen solo del id ya validado y de un mes `AAAA-MM` comprobado.
@@ -321,7 +321,7 @@ Hallazgos B2 a B4 de la [auditoría de tolerancia a cortes](../audits/2026-12-10
 | Ironman | 01-12 (P3) | Sí: dato de `meta`, oculta y rechaza restaurar copias (#809). Hoy está al pie de «Nueva carrera» | Ya (se mueve al paso) |
 | Despido y cambios de club, activado por defecto | 05-12 ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)) | En parte: `career.create` acepta `sacking` (por defecto `true`) y lo guarda en el hecho y el estado (#1097); confianza y despido (#1098), reputación (#1099) y ofertas (#1100) hechos. Faltan cambiar de club (#1101), la espera y el fin (#1102) y la segunda temporada (#1429): sin ella no hay historial y el despido no llega. «Nueva carrera» no manda `sacking`, así que hoy toda carrera nueva lo lleva activado sin elegirlo | Ya: se guarda de verdad, aunque no pueda llegar hasta la segunda temporada |
 | Ascensos y descensos por liga (franquicias por defecto) | 23-11 | No: sin plan (plan 24), sin issue y sin segundas divisiones en la carrera; Fase 10 en el [plan general](00-plan-general.md) | Con su lógica |
-| Editor de formatos por competición | 22-11 y 01-12 (P5 del plan 14) | No: sin plan ni issue; llega en la Fase 6 tras la segunda temporada (#1429, que lo deja fuera) | Con su lógica |
+| Editor de formatos por competición | 22-11 y 26-12 (P5 del plan 14) | No: sin plan; llega en la Fase 10 con los ascensos (#1518) | Con su lógica |
 
 ### 6.2 Cómo se le explica al jugador
 
@@ -367,7 +367,7 @@ Al crear una carrera eliges primero tu equipo y después, en «Ajustes de la car
 | --- | --- | --- | --- |
 | #1506 (se reduce) | `ui: career settings step when creating a career`: los dos pasos, Ironman y Despido y cambios de club; guía del jugador actualizada | J1 a J9 | — |
 | #1517, Fase 10 | `ui: promotion and relegation per league in the career settings step` | J10 | Plan 24 y su lógica |
-| #1518, Fase 6 | `ui: open the formats editor from the career settings step` | J11 | #1429 y el plan del editor de formatos |
+| #1518, Fase 10 | `ui: open the formats editor from the career settings step` | J11 | #1429 y el plan del editor de formatos |
 
 ### 6.6 Paso 1: el club (#2007)
 

@@ -139,7 +139,7 @@ Inventario basado en DraftSim, que ya validó que estos sistemas funcionan y apo
 
 - **Scouting e información imperfecta** (decisión del usuario del 23-11-2026):
   - **Rivales:** los pools y tendencias se revelan investigando o viendo partidos.
-  - **Búsqueda de talento:** una **lista abierta** con todos los jugadores conocidos (ligas top y segundas divisiones) y sus atributos aproximados, más **ojeadores por región** que afinan esos rangos con el tiempo y la calidad del staff, y que son la única forma de descubrir regens y talentos de SoloQ. Los ojeadores cuestan dinero.
+  - **Búsqueda de talento:** una **lista abierta** con todos los jugadores conocidos (ligas top y segundas divisiones) y sus atributos aproximados, más **ojeadores por región** que afinan esos rangos con el tiempo y la calidad del staff, y que son la única forma de descubrir regens y talentos de SoloQ. Los ojeadores cuestan dinero y, desde el 26-12, son personas de tu staff con un encargo ([plan 58](docs/plans/58-busqueda-de-candidatos.md)).
   - **De dónde salen los jugadores:** segundas divisiones reales (LCK CL, LDL, ERL, NACL, Circuito Desafiante…) desde Leaguepedia, con atributos por liga; **regens** de SoloQ con potencial oculto; y **leyendas** históricas.
   - **Leyendas:** al empezar la carrera, un grupo de jugadores históricos (p. ej. Uzi) vuelve de su retirada como **agentes libres**, y la IA también puede ficharlos. Su versión mezcla su prime (experiencia, temple y lectura, sacados de su mejor año en Leaguepedia) con su edad actual (mecánicas y constancia).
   - **Academias:** las segundas divisiones son también la liga de las academias: el filial juega allí y se suben jugadores.

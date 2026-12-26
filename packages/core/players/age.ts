@@ -1,10 +1,12 @@
-import { AGE_ROLE_SHIFT, ROLES, type Role } from "@rift-legends/contracts";
+import type { Role } from "@rift-legends/contracts";
 import { ageOn } from "@rift-legends/contracts/age";
-import { roundHalfEven } from "../math/int";
-import { weighted } from "../rng/helpers";
-import { SCOPES } from "../rng/scopes";
-import { deriveSeed, idWords } from "../rng/seeds";
-import { createRng } from "../rng/streams";
+import { AGE_ROLE_SHIFT } from "@rift-legends/contracts/player-development";
+import { ROLES } from "@rift-legends/contracts/roles";
+import { roundHalfEven } from "../math/int.ts";
+import { weighted } from "../rng/helpers.ts";
+import { SCOPES } from "../rng/scopes.ts";
+import { deriveSeed, idWords } from "../rng/seeds.ts";
+import { createRng } from "../rng/streams.ts";
 
 /** Weights of the shifts −2, −1, 0, +1 and +2 years (plan 16, §4). */
 const PEAK_WEIGHTS = [1, 2, 4, 2, 1] as const;

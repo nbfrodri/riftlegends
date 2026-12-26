@@ -36,9 +36,12 @@ import {
 	SCHEMA_VERSION,
 } from "@rift-legends/persistence";
 import { playToTheEnd } from "../../../../packages/core/career/career.fixtures";
+import {
+	diskProbe,
+	percentile,
+} from "../../../../packages/persistence/test/disk-probe";
 import { INITIAL_BATCH, nextBatch } from "../shared/advance-batch";
 import { careerSnapshot } from "./career";
-import { percentile } from "./save-p95.fixtures";
 
 type SeasonState = Parameters<typeof seasonDispatcher.handle>[0]["state"];
 
@@ -55,6 +58,8 @@ export interface SizeReport {
 	readonly byType: Record<string, number>;
 	/** Milliseconds of each command: serializing the state and the write. */
 	readonly saves: { serialize: number; write: number }[];
+	/** The disk alone while it was played (`diskProbe`), in milliseconds. */
+	readonly disk: readonly number[];
 	/**
 	 * At the end: the state row, its series rows and the content copy that
 	 * neither holds.
@@ -153,6 +158,7 @@ export function measureSeason(
 	const byType: Record<string, number> = {};
 	const series: SizeReport["series"] = [];
 	const saves: SizeReport["saves"] = [];
+	const probe = diskProbe(dir);
 	let open: SizeReport["series"][number] | undefined;
 	let seriesBytes = 0;
 
@@ -214,6 +220,7 @@ export function measureSeason(
 			serialize: performance.now() - started,
 			write: file.write(lines, session.position, saved),
 		});
+		probe.command();
 	};
 
 	const today = () => {
@@ -232,6 +239,7 @@ export function measureSeason(
 		send("season.playDay", { day });
 		days++;
 	}
+	probe.close();
 	facts.file = into ? file.tables().file : file.close();
 	return {
 		days,
@@ -240,6 +248,7 @@ export function measureSeason(
 		facts,
 		byType,
 		saves,
+		disk: probe.times,
 		state: {
 			bytes: Buffer.byteLength(saveSeason(session.state).state),
 			series: seriesBytes,
@@ -312,25 +321,44 @@ export function measureGrowth(
 }
 
 /** Why a career saved: the kind of command, as the app sends them. */
-type SaveKind = "draft" | "mid-day" | "day" | "series";
+export type SaveKind = "draft" | "mid-day" | "day" | "series";
 
 /** What one command of `measureCareer` cost to save. */
 export interface CareerSave {
 	readonly kind: SaveKind;
 	readonly serialize: number;
 	readonly write: number;
-	/** The state, the facts and the series rows it wrote. */
+	/** The pages of the state that changed, the facts and the series rows. */
 	readonly bytes: number;
 	/** The games already finished in the user's Bo5 in play (#1824). */
 	readonly bo5Games?: number | undefined;
 }
 
-const bytesOf = ({ state, series = [], last }: CommandRecord) =>
+/** A page of SQLite: what a save writes of the state, at least. */
+const PAGE = 4096;
+
+/** The bytes of the pages of `state` that differ from the last one saved. */
+function changedPages(state: Buffer, before: Buffer) {
+	let bytes = 0;
+	for (let at = 0; at < state.length; at += PAGE)
+		if (!state.subarray(at, at + PAGE).equals(before.subarray(at, at + PAGE)))
+			bytes += PAGE;
+	return bytes;
+}
+
+/**
+ * What changes with a command (#2050): its facts, its series rows and the
+ * pages of the state's JSON that differ from the last one's. It compares the
+ * records, not the file: `save-pages.test.ts` counts what is written.
+ */
+const bytesOf = ({ state, series = [], last }: CommandRecord, before: Buffer) =>
 	[
-		state,
 		...series.map(({ record }) => record),
 		...last.facts.map((fact) => encodeFact(fact)),
-	].reduce((sum, json) => sum + Buffer.byteLength(json), 0);
+	].reduce(
+		(sum, json) => sum + Buffer.byteLength(json),
+		changedPages(Buffer.from(state), before),
+	);
 
 /** The games finished in the user's Bo5, unless it is over: then it is closed. */
 function bo5Games({ career }: CareerState) {
@@ -370,14 +398,17 @@ function saveKind(command: string, state: CareerState): SaveKind {
  * Plays a real career to the end of its season as the app does (#729): days
  * in adaptive batches, the user's series drafted command by command or
  * simulated in turns, each command saved in the career's file by the host's
- * own snapshot. Returns what each save cost, by the kind of command.
+ * own snapshot. Returns what each save cost, by the kind of command, and what
+ * the disk alone did meanwhile (`diskProbe`).
  */
 export function measureCareer(team: string, seed: number, dir: string) {
 	let maxSeries = INITIAL_BATCH;
 	let overviews = 0;
 	let session = openBenchCareer();
 	let store: CareerStore | undefined;
+	let lastState = Buffer.alloc(0);
 	const saves: CareerSave[] = [];
+	const probe = diskProbe(dir);
 
 	const send = (kind: string, payload: object) => {
 		const startBatch = performance.now();
@@ -411,10 +442,12 @@ export function measureCareer(team: string, seed: number, dir: string) {
 				kind: saveKind(kind, session.state),
 				serialize: serialized - started,
 				write: written - serialized,
-				bytes: bytesOf(record),
+				bytes: bytesOf(record, lastState),
 				bo5Games: bo5Games(session.state),
 			});
 		}
+		probe.command();
+		lastState = Buffer.from(record.state);
 		if (kind === "season.playDay")
 			maxSeries = nextBatch(handled.response.facts, written - startBatch);
 		return handled.response.facts as never;
@@ -438,6 +471,7 @@ export function measureCareer(team: string, seed: number, dir: string) {
 		() => maxSeries,
 	);
 	store?.close();
+	probe.close();
 	const advances = saves.filter(
 		({ kind }) => kind === "day" || kind === "mid-day",
 	).length;
@@ -447,5 +481,5 @@ export function measureCareer(team: string, seed: number, dir: string) {
 	console.log(
 		`career: ${advances} day saves, ${saves.length} total saves, ${overviews} season.overview queries, facts SHA-256 ${digest}`,
 	);
-	return saves;
+	return { saves, disk: probe.times };
 }

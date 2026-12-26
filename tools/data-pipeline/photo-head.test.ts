@@ -20,7 +20,7 @@ const rect =
 		x >= left && x < right && y >= top && y < bottom;
 
 const draw = (...shapes: Shape[]): Silhouette => {
-	const mask = Uint8Array.from({ length: WIDTH * HEIGHT }, (_, i) =>
+	const mask = new Uint8Array(WIDTH * HEIGHT).map((_, i) =>
 		Number(shapes.some((has) => has(i % WIDTH, Math.floor(i / WIDTH)))),
 	);
 	return { width: WIDTH, height: HEIGHT, mask };

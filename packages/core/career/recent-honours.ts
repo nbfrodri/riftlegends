@@ -1,19 +1,17 @@
 import type { RecentHonours } from "../market/factors";
 import type { MarketState } from "./market-people";
-import { type CareerRows, careerRecords, tournamentOf } from "./player-record";
+import {
+	type CareerRows,
+	careerRecords,
+	NO_ROWS,
+	tournamentOf,
+} from "./player-record";
 
 // What a player has won lately, for his market value (plan 30, D6 of fans and
 // prestige; #2020): the real honours before the career and its own after.
 
 /** The last seasons that closed; what is won in the one in play counts too. */
 const CLOSED_SEASONS = 2;
-const NO_ROWS: CareerRows = {
-	honours: [],
-	placings: [],
-	rosters: [],
-	players: [],
-	teams: [],
-};
 
 interface LeagueHonour {
 	readonly year: number;

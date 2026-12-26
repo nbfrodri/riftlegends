@@ -8,8 +8,8 @@ import type { DatabasePlayer } from "../../database-filters";
 import { type ContractFile, type Reason, useContract } from "./contract-data";
 import { ContractTalks } from "./contract-talks";
 import { ContractTerms } from "./contract-terms";
+import { Options, type OptionsProps } from "./options";
 import { Scene } from "./scene";
-import { States } from "./states";
 import { useTalks } from "./talks";
 
 // The contract in the card of a player (plan 17, F1 to F3; #1885): on the left
@@ -42,7 +42,7 @@ export function ContractView({
 			season={season}
 			first={first}
 		>
-			{(titleId) => <Still file={file} titleId={titleId} />}
+			{(props) => <Still {...props} file={file} />}
 		</ContractTalks>
 	);
 }
@@ -59,7 +59,10 @@ const unweighed = ({ player }: ContractFile): Reason[] => {
 };
 
 /** With nothing to answer. */
-function Still({ file, titleId }: { file: ContractFile; titleId: string }) {
+function Still(
+	props: Omit<OptionsProps, "club"> & { readonly titleId: string },
+) {
+	const { file, titleId } = props;
 	const { club } = file;
 	return (
 		<>
@@ -70,7 +73,7 @@ function Still({ file, titleId }: { file: ContractFile; titleId: string }) {
 			>
 				<ContractTerms file={file} />
 			</Scene>
-			{club && <States file={file} club={club} />}
+			{club && <Options {...props} club={club} />}
 		</>
 	);
 }

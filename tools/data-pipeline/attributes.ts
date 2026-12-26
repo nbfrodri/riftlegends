@@ -173,7 +173,9 @@ export function leagueProfiles(
 	return cohortProfiles(cohorts, measuredPressure);
 }
 
-type Cohorts = Map<Role, Map<string, ReturnType<typeof describe>>>;
+/** What each player of a league did, by role. */
+export type RoleCohort = Map<string, ReturnType<typeof describe>>;
+type Cohorts = ReadonlyMap<Role, RoleCohort>;
 
 export function rankedProfiles(cohorts: Cohorts, offset: number) {
 	const profileOf = cohortProfiles(cohorts);
@@ -210,7 +212,7 @@ export function withLeaguePoints(
 	};
 }
 
-function cohortProfiles(
+export function cohortProfiles(
 	cohorts: Cohorts,
 	measuredPressure = new Map<string, number>(),
 ) {

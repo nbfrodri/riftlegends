@@ -12,7 +12,7 @@ const RESUMES = 70;
 const dayIn = (game: MarketGame) =>
 	game.query("season.overview", {}).day as number;
 
-const game: MarketGame = careerCore({}, { userAnswersPlayers: true });
+const game: MarketGame = careerCore();
 let eve: ReturnType<MarketGame["session"]>;
 beforeAll(() => {
 	game.send("career.create", {

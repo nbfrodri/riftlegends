@@ -437,6 +437,7 @@ describe("the ids a saved career keeps (#1359)", () => {
 				const { kinds: queries } = competitionQueries;
 				const asked = [
 					"competition.standings",
+					"competition.destinations",
 					"competition.bracket",
 					"competition.draw",
 				] as const;

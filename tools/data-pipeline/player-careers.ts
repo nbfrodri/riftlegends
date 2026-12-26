@@ -30,7 +30,7 @@ const regionOf = new Map<string, string>([
 ]);
 
 /** Events whose sides are put together for them: nobody's club. */
-const eventSides = new Set([
+export const eventSides = new Set([
 	"KeG Championship",
 	"LPL All-Star 2022",
 	"North America Scouting Grounds",

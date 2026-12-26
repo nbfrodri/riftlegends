@@ -520,7 +520,7 @@ test.describe("with the real content", () => {
 						await appWindow.screenshot({
 							path: `${process.env.RIFT_STAFF_SHOTS}/card-${width}x${height}.png`,
 						});
-					expect.soft(await measureCard(card)).toEqual(FITS);
+					expect.soft(await misfits(card)).toEqual([]);
 					await card
 						.getByRole("radio", { name: spanish ? "Atributos" : "Attributes" })
 						.check({ force: true });

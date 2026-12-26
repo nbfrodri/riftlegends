@@ -111,6 +111,11 @@ const withTheWorst = (app: ElectronApplication) =>
 				view: {
 					...view,
 					lockedBy: "first-stand",
+					// The mark of a slot about to be free takes room too.
+					importPlayers: [
+						{ player: "Kiin" as never, handle: "Kiin", seasonsLeft: 1 },
+					],
+					imports: { starters: 2, max: 2 },
 					limits: {
 						...view.limits,
 						roster: { players: 3, min: 5, max: 20 },
@@ -308,9 +313,14 @@ for (const {
 					.click(),
 			);
 			await sidebar.getByRole("button", { name: market }).click();
-			await expect(
-				main.getByRole("region", { name: header }).getByText(/First Stand/),
-			).toBeVisible();
+			const worst = main.getByRole("region", { name: header });
+			for (const text of [
+				/First Stand/,
+				/por encima del tope|over the wage cap/,
+				/faltan 2|2 missing/,
+			])
+				await expect(worst.getByText(text)).toBeVisible();
+			await expect(worst.locator("svg.lucide-hourglass")).toBeVisible();
 			await fits("with the longest header");
 		} finally {
 			await app.close();

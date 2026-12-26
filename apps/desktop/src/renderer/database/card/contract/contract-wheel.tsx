@@ -58,6 +58,12 @@ const INNER = HUB + 4;
 const ZERO = 120;
 /** The share of the way out, or in, of each step. */
 const STEPS = [0, 0.35, 0.65, 1] as const;
+/**
+ * An offer that changes moves its slices (#1886). As transitions, a new change
+ * goes on from wherever the last one is.
+ */
+const MOVE =
+	"transition-[d,fill,transform] duration-200 ease-out motion-reduce:transition-none";
 /** The icon goes on the empty side of its slice. */
 const ICON = { size: 26, in: 91, out: 149 };
 
@@ -192,14 +198,17 @@ function Slice({
 				d={slicePath(arc, RIM, { inner: INNER })}
 				className="fill-surface/40 group-data-lit/slice:fill-surface"
 			/>
-			{effect !== 0 && <Effect effect={effect} arc={arc} />}
+			<Effect effect={effect} arc={arc} />
 			<path
 				d={arcPath(arc, ZERO)}
 				fill="none"
 				strokeWidth={2}
 				className={effect === 0 ? "stroke-line" : "stroke-text"}
 			/>
-			<g transform={translate(effect > 0 ? ICON.in : ICON.out, arc.mid)}>
+			<g
+				transform={translate(effect > 0 ? ICON.in : ICON.out, arc.mid)}
+				className={MOVE}
+			>
 				<Icon
 					x={-size / 2}
 					y={-size / 2}
@@ -214,7 +223,7 @@ function Slice({
 	);
 }
 
-/** From the line of zero, outwards or inwards. */
+/** From the line of zero, outwards or inwards; with none, a line on it. */
 function Effect({ effect, arc }: { effect: number; arc: GroupArc }) {
 	const share = STEPS[Math.abs(effect)] ?? 1;
 	const [outer, inner] =
@@ -223,9 +232,16 @@ function Effect({ effect, arc }: { effect: number; arc: GroupArc }) {
 			: [ZERO, ZERO - share * (ZERO - INNER)];
 	return (
 		<path
-			data-effect={effect}
+			{...(effect !== 0 && { "data-effect": effect })}
 			d={slicePath(arc, outer, { inner })}
-			fill={effect > 0 ? "var(--color-good)" : "var(--color-bad)"}
+			fill={
+				effect > 0
+					? "var(--color-good)"
+					: effect < 0
+						? "var(--color-bad)"
+						: "var(--color-line)"
+			}
+			className={MOVE}
 		/>
 	);
 }

@@ -33,3 +33,4 @@ export {
 	tierCounts,
 	tiersInOrder,
 } from "./meta/tiers.ts";
+export { currentVersion } from "./players/current-version.ts";
