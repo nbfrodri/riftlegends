@@ -2,6 +2,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
+import { useGameDate } from "../careers/career-session";
 import { useFinances } from "../careers/finances";
 import { dayDate } from "../competition/names";
 import { CoreErrorMessage } from "../core";
@@ -29,6 +30,7 @@ import {
 	type TalkCell,
 	type TalkCells,
 } from "./talk-cells";
+import { isBefore } from "./window-text";
 
 // Negotiations (plan 17, G1 and G2; #1887): a signing needs the yes of three,
 // and each has a column. Nothing is answered here: a row opens the card.
@@ -45,8 +47,6 @@ export interface TalkCall {
 
 const COLUMNS =
 	"grid grid-cols-[206px_repeat(3,minmax(0,1fr))_78px] gap-x-[3px]";
-/** With more rows than these the groups no longer spread over the height. */
-const ROOMY = 8;
 
 interface Row {
 	readonly talk: OpenTalk | ClosedTalk;
@@ -125,65 +125,51 @@ export function TalksView({
 		return <p role="status">{t("draft.loading")}</p>;
 	if (!rows.length)
 		return <NoTalks team={team} players={players} onSearch={onSearch} />;
+	const groups = GROUPS.filter((group) =>
+		rows.some((row) => row.group === group),
+	);
 	return (
-		<div className="flex min-h-0 flex-1 flex-col">
-			<div
-				aria-hidden="true"
-				className={cn(
-					COLUMNS,
-					"h-7 shrink-0 items-start pr-3 text-[14px] text-muted leading-none",
-				)}
-			>
-				<Head className="col-start-2">{t("market.talks.club")}</Head>
-				<Head>
-					<TeamCrest id={team} name={teamName(team)} className="h-4 w-5" />
-					{t("market.talks.you")}
-				</Head>
-				<Head>{t("market.talks.person")}</Head>
-			</div>
+		<div className="flex min-h-0 flex-1 flex-col pt-2">
 			<div
 				ref={list}
-				className={cn(
-					"scroll-edge relative flex min-h-0 flex-1 flex-col gap-2.5 pr-3",
-					rows.length <= ROOMY && "justify-between",
-				)}
+				className="scroll-edge relative flex min-h-0 flex-1 flex-col gap-5 pr-3"
 			>
-				{GROUPS.map((group) => {
-					const own = rows.filter((row) => row.group === group);
-					return (
-						own.length > 0 && (
-							<section
-								key={group}
-								aria-label={t(`market.talks.${group}`)}
-								className="grid shrink-0 gap-2"
-							>
-								<h2 className="font-semibold text-[15px] leading-none">
-									{t(`market.talks.${group}`)}
-								</h2>
-								<ul className="grid gap-1.5">
-									{own.map((row) => (
-										<li key={row.talk.offerId}>
-											<TalkRow
-												row={row}
-												year={year}
-												team={team}
-												teamName={teamName}
-												players={players}
-												members={members}
-												onOpen={(call) =>
-													onOpen({
-														...call,
-														fallback: rowIn(list, call.offer),
-													})
-												}
-											/>
-										</li>
-									))}
-								</ul>
-							</section>
-						)
-					);
-				})}
+				{groups.map((group) => (
+					<section
+						key={group}
+						aria-label={t(`market.talks.${group}`)}
+						className="grid shrink-0 gap-2"
+					>
+						<div className={cn(COLUMNS, "items-end leading-none")}>
+							<h2 className="font-semibold text-[15px]">
+								{t(`market.talks.${group}`)}
+							</h2>
+							{group === groups[0] && <Heads team={team} teamName={teamName} />}
+						</div>
+						<ul className="grid gap-1.5">
+							{rows
+								.filter((row) => row.group === group)
+								.map((row) => (
+									<li key={row.talk.offerId}>
+										<TalkRow
+											row={row}
+											year={year}
+											team={team}
+											teamName={teamName}
+											players={players}
+											members={members}
+											onOpen={(call) =>
+												onOpen({
+													...call,
+													fallback: rowIn(list, call.offer),
+												})
+											}
+										/>
+									</li>
+								))}
+						</ul>
+					</section>
+				))}
 			</div>
 		</div>
 	);
@@ -200,17 +186,26 @@ const rowIn = (
 	},
 });
 
-const Head = ({
-	children,
-	className,
+/** Over the first rows, each where the text of its column starts. */
+function Heads({
+	team,
+	teamName,
 }: {
-	children: ReactNode;
-	className?: string;
-}) => (
-	<span className={cn("flex items-center gap-2 pl-3", className)}>
-		{children}
-	</span>
-);
+	team: string;
+	teamName: (team: string) => string;
+}) {
+	const { t } = useTranslation();
+	return (
+		<span aria-hidden="true" className="contents text-[14px] text-muted">
+			<span className="pl-[58px]">{t("market.talks.club")}</span>
+			<span className="flex items-center gap-2 pl-3.5">
+				{t("market.talks.you")}
+				<TeamCrest id={team} name={teamName(team)} className="h-4 w-5" />
+			</span>
+			<span className="pl-3">{t("market.talks.person")}</span>
+		</span>
+	);
+}
 
 function TalkRow({
 	row: { talk, cells, group, lost },
@@ -343,6 +338,13 @@ function Who({
 	);
 }
 
+/** `next` is a day before the next one played: the sidebar is already past it. */
+const WHEN = {
+	turn: { never: "anyDay", next: "untilNext", on: "until" },
+	waiting: { never: null, next: "choosesNext", on: "chooses" },
+	over: { never: null, next: null, on: null },
+} as const;
+
 function Deadline({
 	day,
 	group,
@@ -353,20 +355,23 @@ function Deadline({
 	year: number;
 }) {
 	const { t, i18n } = useTranslation();
-	const date = day === null ? null : dayDate(year, day, i18n.language);
-	const label =
-		group === "turn"
-			? t(date ? "market.talks.until" : "market.talks.anyDay")
-			: group === "waiting" && date && t("market.talks.chooses");
+	const today = useGameDate();
+	const when =
+		day === null ? "never" : isBefore(year, day, today) ? "next" : "on";
+	const label = WHEN[group][when];
+	const date =
+		day !== null && (when === "on" || group === "over")
+			? dayDate(year, day, i18n.language)
+			: null;
 	return (
 		<span
 			className={cn(
 				"grid content-center justify-items-end text-right text-[13px] leading-tight",
 				group === "over" && "text-muted",
-				group === "turn" && date && "text-warn",
+				group === "turn" && day !== null && "text-warn",
 			)}
 		>
-			{label && <span>{label} </span>}
+			{label && <span>{t(`market.talks.${label}`)} </span>}
 			{date && <span>{date}</span>}
 		</span>
 	);
