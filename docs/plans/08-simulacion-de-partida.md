@@ -3160,6 +3160,22 @@ Fuera ya en 83 y sin cambios: K73 bajo la torre propia (real, 372.000) y otra ve
 
 **Bloques del CI (0, 4.000 y 8.000)** ([83](https://github.com/nbfrodri/riftlegends/actions/runs/51939238959), [84](https://github.com/nbfrodri/riftlegends/actions/runs/52018389676)): K74 da 84,1, 88,2 y 87,3. Sale una fila, K5 del control en el 4.000: 53,7 → 54,05 (máximo 54), dos partidas de más. Es la misma fila y el mismo bloque que ya salía por poco antes de `SIM_VERSION` 83. En ese bloque 96 partidas pasan al azul y 81 al rojo, y en las 32.000 del control de la confirmación el azul se mueve 0,03 ± 0,12 puntos.
 
+**Decisión del usuario (26-12-2026): se mete así y se anota.** Vio las cifras de K5 (53,7 → 54,05; máximo 54; −0,01 ± 0,09 en partidas emparejadas) y de K4 (11,1 → 11,4 en el pool real), y las otras dos opciones: quitar la tercera regla o esperar a mirar el lado azul del control. Ninguna banda, tope ni constante cambia. Quedan con poco margen K5 del control (media 53,2 de 54) y K4 del control (13,2 de 15) y del empaquetado (13,0).
+
+**K9 se jugó dos veces.** Por un error del guion, la primera salió de las semillas 340.000, ya gastadas, y no de las 372.000 de la lista. Se repitió desde 372.000 sin cambiar nada más, y es la que vale. Las nueve filas cumplen en las dos. Puntos de ventaja con `SIM_VERSION` 84:
+
+| Fila de K9 | Límite | Desde 340.000 | Desde 372.000 |
+| --- | --- | ---: | ---: |
+| Engage contra poke | 0,5 a 10 | 4,60 | 3,55 |
+| Poke contra front-to-back | 0,5 a 10 | 3,30 | 2,80 |
+| Front-to-back contra dive, un protector | 0 a 10 | 1,20 | 1,30 |
+| Front-to-back contra dive, dos protectores | 0,5 a 6,4 | 2,55 | 2,50 |
+| Front-to-back contra engage | 0 a 1,7 | 1,13 | 1,31 |
+| Dive contra poke | 0,5 a 10 | 2,30 | 1,70 |
+| Split contra engage | 0,5 a 10 | 2,55 | 2,25 |
+| Pick contra split | 0,5 a 10 | 2,85 | 1,95 |
+| Escalado contra tempo, partida tardía | 0 a 10 | 0,55 | 1,50 |
+
 **Dónde lo ve el jugador.** En una pelea con un barón puesto, el desglose lleva la línea «Barón» con su peso nuevo y la de «Oro» con el suyo, ya reducido, así que cuadra. Un barón tras una cazada de quien iba por delante en oro lleva la marca «Oro en la caza»: «Iban por delante en oro: así se va más a menudo al barón tras una cazada». Como la de la cazada, no suma puntos, porque explica por qué fueron y no quién ganó. El peso del segundo barón entra en la línea «Oro» de siempre, que ya es la cifra multiplicada, así que el desglose sigue cuadrando. El tooltip del peso del oro lo dice.
 
 **Queda en [#2073](https://github.com/nbfrodri/riftlegends/issues/2073):** los pros van mucho más al barón si el cazado es el jungla, y el equipo del primer barón les lleva más oro que aquí (2.670 ± 90 los pros, 1.710 ± 20 la simulación).
