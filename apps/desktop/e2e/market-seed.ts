@@ -198,7 +198,7 @@ export function busyWindow({ signed }: MarketTools): Seeded {
 			...move(-24, "Aiming", "Hanwha Life Esports", 2_450_000, better),
 			...move(-17, "Bluffing", "HANJIN BRION", 0, needed),
 			// Enough of them for the list to scroll in the smallest window.
-			...["Oner", "Bdd"].flatMap((player) =>
+			...["Oner", "Bdd", "Zeus", "Peyz", "Cuzz"].flatMap((player) =>
 				closedOffer(
 					{
 						from: "Gen.G",

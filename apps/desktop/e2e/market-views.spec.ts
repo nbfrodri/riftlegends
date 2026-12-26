@@ -89,7 +89,7 @@ for (const [systemLocale, text] of Object.entries(words))
 			await expect(turn.getByRole("button")).toHaveCount(2);
 			await expect(
 				main.getByRole("region", { name: text.over }).getByRole("button"),
-			).toHaveCount(5);
+			).toHaveCount(8);
 			await fits(page);
 			const row = turn.getByRole("button", { name: /^Painter/ });
 			await row.focus();
