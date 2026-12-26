@@ -95,17 +95,11 @@ export const staffMarketContent = (): SeasonContent => {
 export function staffMarket({
 	team = "forge",
 	seed = 7,
-	answers = false,
 }: {
 	team?: string;
 	seed?: number;
-	/** The user answers the players, which the app does not yet (#1886). */
-	answers?: boolean;
 } = {}): StaffGame {
-	const core = careerCore(
-		{ fictional: staffMarketContent },
-		{ userAnswersPlayers: answers },
-	);
+	const core = careerCore({ fictional: staffMarketContent });
 	const told: Fact[] = [];
 	const game: StaffGame = {
 		...core,
