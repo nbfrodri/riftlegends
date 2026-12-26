@@ -145,7 +145,7 @@ Jugador           Pos.   Sueldo anual    Hasta                    Valor         
 | Issue | Qué añade | Dónde |
 | --- | --- | --- |
 | #1706 | Selectores y aviso | Panel «Alineación» |
-| #1453 | Forma reciente, con icono y palabra | Columna Forma; sustituye a las cifras de temporada |
+| #1453 | Forma, con icono y palabra ([plan 57](57-forma-de-los-jugadores.md), Fase 7) | Columna Forma; sustituye a las cifras de temporada |
 | #1655 | Moral con motivos y las tres parejas | Columna Moral y línea bajo la tabla |
 | #1780 | Confianza con motivos | Columna «Confía en ti» |
 | #1712 y #1718 | Quién hace las llamadas | Marca junto al nombre |
