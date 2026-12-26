@@ -1,0 +1,198 @@
+import { cleanup, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { careersCore } from "./careers-core";
+import { newsItem, withNews } from "./news-kit";
+import { openCareer } from "./open-career";
+
+// What the big story draws of each kind of item (plan 22, #2044): its people,
+// its clubs by their logo and its figure.
+
+vi.setConfig({ testTimeout: 30_000 });
+afterEach(cleanup);
+
+const careers = careersCore();
+
+async function drawingOf(change: object) {
+	careers.create({ name: "Forge" });
+	const apis = careers.apis();
+	withNews(apis, [{ year: 2026, monday: -3, weeks: [[newsItem(change)]] }]);
+	const { user, sidebar } = await openCareer({ ...careers, apis: () => apis });
+	await user.click(sidebar.getByRole("button", { name: "Noticias" }));
+	await screen.findByRole("heading", { level: 1, name: "Noticias" });
+	return within(await screen.findByTestId("news-lead"));
+}
+
+const images = (scope: ReturnType<typeof within>) =>
+	scope
+		.queryAllByRole("img")
+		.map((image) => image.getAttribute("aria-label") ?? "");
+
+describe("the drawing of", () => {
+	const sides = [
+		{ club: "shoal", player: "shoal-mid", games: 2 },
+		{ club: "forge", player: "forge-mid", games: 1 },
+	];
+
+	test("an upset has both players, the score and the odds it had", async () => {
+		const lead = await drawingOf({
+			class: "upset",
+			template: "upset",
+			figure: { kind: "series", sides, chance: 1_400 },
+		});
+		expect(lead.getByText("2–1")).toBeTruthy();
+		expect(images(lead)).toEqual(
+			expect.arrayContaining([
+				"Shoal",
+				"Forge",
+				"El ranking le daba un 14 % de ganar",
+			]),
+		);
+		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
+			2,
+		);
+	});
+
+	test("a title has its competition instead of the odds", async () => {
+		const lead = await drawingOf({
+			class: "title",
+			template: "title",
+			values: { club: "shoal", competition: "msi" },
+			figure: {
+				kind: "series",
+				sides: [{ ...sides[0], player: null }, sides[1]],
+				chance: 6_000,
+			},
+		});
+		expect(images(lead)).toEqual(expect.arrayContaining(["MSI", "Shoal"]));
+		expect(images(lead).join()).not.toContain("ranking");
+	});
+
+	test("a move has both clubs and until when it is signed", async () => {
+		const lead = await drawingOf({
+			class: "transfer",
+			template: "transferFree",
+			values: { club: "forge", rival: "shoal", player: "forge-top" },
+			people: [{ kind: "player", id: "forge-top" }],
+			figure: { kind: "move", from: "shoal", to: "forge", until: 2028 },
+		});
+		expect(images(lead)).toEqual(expect.arrayContaining(["Shoal", "Forge"]));
+		expect(lead.getByText("Hasta 2028")).toBeTruthy();
+	});
+
+	test("someone who leaves a club is left without one", async () => {
+		const lead = await drawingOf({
+			class: "transfer",
+			template: "expired",
+			values: { club: "forge", player: "forge-top" },
+			people: [{ kind: "player", id: "forge-top" }],
+			figure: { kind: "move", from: "forge", to: null, until: null },
+		});
+		expect(images(lead)).toEqual(
+			expect.arrayContaining(["Forge", "Agente libre"]),
+		);
+		expect(lead.queryByText(/^Hasta/)).toBeNull();
+	});
+
+	test("the team of the season names its five", async () => {
+		const players = ["top", "jungle", "mid", "bot", "support"].map(
+			(role) => `forge-${role}`,
+		);
+		const lead = await drawingOf({
+			class: "awards",
+			template: "awards",
+			values: { competition: "LCK", player: "forge-mid", players },
+			figure: { kind: "lineup", players },
+		});
+		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
+			5,
+		);
+		expect(lead.getByText("MVP")).toBeTruthy();
+	});
+
+	test("the first of the world have their points and places", async () => {
+		const lead = await drawingOf({
+			figure: {
+				kind: "table",
+				unit: "points",
+				rows: [
+					{ club: "shoal", place: 1, value: 1_642, own: false },
+					{ club: "forge", place: 7, value: 1_402, own: true },
+				],
+			},
+		});
+		expect(lead.getByText("1642")).toBeTruthy();
+		expect(lead.getByText("7.º")).toBeTruthy();
+	});
+
+	test("the fans of a league fill its stand", async () => {
+		const lead = await drawingOf({
+			class: "fans",
+			template: "fansUp",
+			values: { club: "forge", competition: "rift-league", place: 2 },
+			figure: {
+				kind: "table",
+				unit: "fans",
+				rows: [
+					{ club: "shoal", place: 1, value: 900_000, own: false },
+					{ club: "forge", place: 2, value: 700_000, own: true },
+				],
+			},
+		});
+		expect(lead.getByText("2.ª")).toBeTruthy();
+		expect(images(lead)).toEqual(expect.arrayContaining(["Shoal", "Forge"]));
+	});
+
+	test("a manager in danger has the trust left", async () => {
+		const lead = await drawingOf({
+			class: "danger",
+			template: "danger",
+			values: { club: "shoal", manager: { id: "m1", nick: "Vexel" } },
+			people: [{ kind: "manager", id: "m1" }],
+			figure: { kind: "trust", club: "shoal", share: 1_840 },
+		});
+		expect(lead.getByText("18 %")).toBeTruthy();
+		expect(lead.getByText("Confianza de su directiva")).toBeTruthy();
+	});
+
+	test("the extra places have each league and the club that won them", async () => {
+		const lead = await drawingOf({
+			class: "places",
+			template: "places",
+			values: { competition: "worlds", leagues: ["LCK", "LPL"] },
+			figure: {
+				kind: "places",
+				leagues: [
+					{ league: "LCK", club: "forge" },
+					{ league: "LPL", club: null },
+				],
+			},
+		});
+		expect(images(lead)).toEqual(
+			expect.arrayContaining(["Worlds", "LCK", "LPL", "Forge"]),
+		);
+	});
+
+	test("anything else has who it is about and their club", async () => {
+		const lead = await drawingOf({
+			class: "popularity",
+			template: "legend",
+			values: { club: "forge", player: "forge-mid" },
+			people: [{ kind: "player", id: "forge-mid" }],
+			clubs: ["forge"],
+		});
+		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
+			1,
+		);
+		expect(images(lead)).toContain("Forge");
+	});
+
+	test("news of clubs alone have their logo", async () => {
+		const lead = await drawingOf({
+			class: "manager",
+			template: "youJoined",
+			values: { club: "forge" },
+			clubs: ["forge"],
+		});
+		expect(images(lead)).toContain("Forge");
+	});
+});
