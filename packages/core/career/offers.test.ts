@@ -115,6 +115,45 @@ describe("preseason offers from their own stream (O7)", () => {
 	});
 });
 
+// D1 of plan 52's extension: a proposal the user has not decided on.
+describe("clubs that lose patience, in preseason (M6)", () => {
+	it("draws the same as before without any (property)", () => {
+		fc.assert(
+			fc.property(seeds, (seed) => {
+				expect(
+					preseasonOffers(context({ seed, impatient: new Set() })),
+				).toEqual(preseasonOffers(context({ seed })));
+			}),
+		);
+	});
+
+	it("gives each twice the weight, which means nothing if all have lost it", () => {
+		const times = (impatient: ReadonlySet<string>) =>
+			Array.from({ length: 2000 }, (_, seed) =>
+				preseasonOffers(context({ seed, impatient })),
+			).filter((offers) => offers.some(({ team }) => team === "t10")).length;
+		const calm = times(new Set());
+		// Under double: up to three clubs are drawn, and each only once.
+		const alone = times(new Set(["t10"]));
+		expect(alone).toBeGreaterThan(calm * 1.4);
+		expect(alone).toBeLessThan(calm * 2);
+		const all = times(new Set(clubs.map(({ id }) => id)));
+		expect(all).toBeGreaterThan(calm * 0.8);
+		expect(all).toBeLessThan(calm * 1.2);
+	});
+
+	it("never brings a club over the ceiling of the reputation", () => {
+		const every = new Set(clubs.map(({ id }) => id));
+		fc.assert(
+			fc.property(seeds, (seed) => {
+				const limited = { seed, reputation: 4000, impatient: every };
+				for (const { team } of preseasonOffers(context(limited)))
+					expect(level(team)).toBeLessThanOrEqual(maxOfferLevel(4000, 0));
+			}),
+		);
+	});
+});
+
 describe("mid-season vacancies (O12)", () => {
 	it("offers only the clubs whose vacancy opened", () => {
 		fc.assert(
