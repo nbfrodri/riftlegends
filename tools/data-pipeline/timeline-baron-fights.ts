@@ -17,10 +17,12 @@ function heldFights(game: GameDigest): Case[] {
 		const winner = fightWinner(deaths);
 		const from = deaths[0]?.[0] ?? 0;
 		// A death within the gap of the baron is of the fight for it.
-		const holder = game.objectives.findLast(
-			([at, kind]) =>
-				kind === "baron" && from - at > fightGap && from - at <= baronBuff,
-		)?.[2];
+		const holder = game.objectives
+			.filter(
+				([at, kind]) =>
+					kind === "baron" && from - at > fightGap && from - at <= baronBuff,
+			)
+			.at(-1)?.[2];
 		if (!winner || !holder || deaths.length < 2) return [];
 		const rival = holder === 100 ? 200 : 100;
 		const more = up(holder, from - 1) - up(rival, from - 1);

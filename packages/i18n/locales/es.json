@@ -1367,7 +1367,7 @@
 	"draft.match.causes.favored": "Le ayudó",
 	"draft.match.causes.against": "Le frenó",
 	"draft.match.causes.contest": "Disputa",
-	"draft.match.causes.goldWeight": "El oro pesa mucho más en peleas, asedios y objetivos que en las líneas y la jungla, y sobre todo desde el segundo barón.",
+	"draft.match.causes.goldWeight": "El oro pesa mucho más en peleas, asedios y objetivos que en las líneas y la jungla, y sobre todo desde el segundo barón. Mientras un equipo tiene el efecto del Barón, cuenta poco en las peleas.",
 	"draft.match.causes.small": "<1 %",
 	"draft.match.kind.lane": "Presión de línea",
 	"draft.match.kind.gank": "Gank",
