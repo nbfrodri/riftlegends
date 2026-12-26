@@ -877,16 +877,16 @@ Los efectos temporales indican lado y zona y caducan al terminar el minuto sigui
 
 - **Causa.** El plan contaba dos veces en una cazada: cambiaba cuántas hay y, además, sumaba o restaba puntos para ganarla. Front-to-back, que las evita, perdía las que había.
 - **Qué hace ahora.** El plan solo cambia cuántas hay, para los dos equipos. Quién caza a quién sale de los jugadores, el oro, los vivos y el resto de la disputa.
-- **Qué ve el jugador.** El desglose de una cazada ya no lleva «el plan de juego para esta jugada». Siguen la Visión, la Anticipación, el Posicionamiento, la Agresividad y lo demás. El «Plan de partida» no cambia: «Cazadas 30 % más» habla de cuántas hay.
+- **Qué ve el jugador.** El desglose de una cazada ya no lleva «el plan de juego para esta jugada». Siguen la Visión, la Anticipación, el Posicionamiento, la Agresividad y lo demás. El «Plan de partida» no cambia: «Cazadas 30 % más» es cuánto las busca ese equipo. Con uno de Pick contra uno sin plan hay un 15 % más en la partida, y las de más son de los dos.
 
 Con el mismo equipo en los dos lados y solo el plan distinto (3.000 semillas por lado desde la 2.600.000), y con los 5.052 drafts pro de 2026 y jugadores iguales (2 semillas cada uno). Cada ± es un error estándar:
 
 | Victorias de más, en pp | `SIM_VERSION` 82 | 83 | Pros |
 | --- | ---: | ---: | ---: |
 | Solo el plan de front-to-back | −4,37 ± 0,35 | −1,70 ± 0,30 | |
-| … su parte de las cazadas | −2,65 ± 0,23 | 0 | |
+| … su parte de las cazadas | −2,65 ± 0,23 | 0 (por construcción) | |
 | … su parte de los empujes | −1,32 ± 0,29 | igual | |
-| Solo el plan de Pick | +2,82 ± 0,23 | 0 | |
+| Solo el plan de Pick | +2,82 ± 0,23 | 0 (por construcción) | |
 | Drafts pro, front-to-back frente al resto | −4,03 ± 0,74 | −1,62 ± 0,75 | −0,44 ± 1,13 |
 
 En semillas nuevas (220.000 y 3.000.000), el plan de front-to-back pasa de −5,23 a −2,50 y los drafts pro de −2,79 ± 0,75 a −0,45 ± 0,76.
@@ -895,8 +895,8 @@ En semillas nuevas (220.000 y 3.000.000), el plan de front-to-back pasa de −5,
 
 | Medida | Límite (pro) | Antes | Ahora |
 | --- | --- | --- | --- |
-| Solo el plan de front-to-back, su parte de las cazadas (pp) | 0 | −2,68 ± 0,23 | 0 |
-| Solo el plan de Pick (pp) | 0 | +2,70 ± 0,23 | 0 |
+| Solo el plan de front-to-back, su parte de las cazadas (pp) | 0 | −2,68 ± 0,23 | 0 (por construcción) |
+| Solo el plan de Pick (pp) | 0 | +2,70 ± 0,23 | 0 (por construcción) |
 | Drafts pro, front-to-back frente al resto, 4 semillas cada uno (pp) | −2,65 a +1,77 (−0,44) | −3,01 ± 0,54 | −0,33 ± 0,53 |
 | K63 muertes en solitario desde el 14:00, pools real, empaquetado y control | 3,40 a 5,00 (4,20) | 4,16, 4,00 y 3,68 | 4,17, 4,00 y 3,68 |
 | K4 remontadas, los mismos pools (%) | 7 a 15 (10,1) | 11,0, 12,5 y 12,5 | 11,1, 12,9 y 12,5 |
@@ -906,11 +906,13 @@ En semillas nuevas (220.000 y 3.000.000), el plan de front-to-back pasa de −5,
 
 - **Bandas** en cuatro bloques de cada pool: no sale ni entra ninguna fila. Fuera en un solo bloque, el 234.000, y también antes: K5 de los tres pools (54,6, 55,4 y 54,9 %; máximo 54) y K27 de rachas de 5 o más en control (71,3 %; mínimo 71,6). Sus medias de cuatro bloques cumplen.
 - **Bloques del CI (0, 4.000 y 8.000)** ([antes](https://github.com/nbfrodri/riftlegends/actions/runs/51871846224), [ahora](https://github.com/nbfrodri/riftlegends/actions/runs/51872427314)): ninguna fila queda fuera. Entra K9 frente al equipo a ciegas en el 8.000 (−0,17 → 0,50).
+- **Hubo una lectura anterior**, en las semillas 200.000 a 215.999 y antes de traer lo último de #2027. Dos medidas se salían: K9 front-to-back contra engage, 1,71 pp con solo 2.400 parejas (antes 1,50; máximo 1,7), y K73, otras muertes bajo la torre propia, 0,93 en un bloque real (antes 0,92; máximo 0,92), con 0,89 de media en los cuatro. El test de K9, con 8.000 parejas, daba 1,31.
 - **K4 del pool real se lee en 4.000 partidas** (decisión del usuario del 25-12). En las 1.000 primeras daba 16,1 % (máximo 15), pero solo 409 llegan a 3.000 de diferencia, con un error típico de 1,8 puntos. Con 4.000 da 12,6 ± 0,8 %. Los límites no cambian.
 
 **Lo que queda:**
 
-- **Los empujes.** Front-to-back prefiere el centro y evita los laterales, y eso le cuesta unos 2 pp (−1,32, −2,77 y −2,07 en tres muestras). En las timelines pro toma tantas torres laterales como el resto (+0,01 ± 0,10). No se toca aquí porque K10 pide que split tome más, y ya da 4 y 4 con el empuje lateral de front-to-back al 90 %.
+- **Los empujes.** Front-to-back prefiere el centro y evita los laterales, y eso le cuesta unos 2 pp (−1,32, −2,77 y −2,07 en tres muestras). En las timelines pro toma tantas torres laterales como el resto (+0,01 ± 0,10). No se toca aquí porque K10 pide que split tome más, y ya da 4 y 4 con el empuje lateral de front-to-back al 90 % ([#2110](https://github.com/nbfrodri/riftlegends/issues/2110)).
+- **Cuántas cazadas hay.** Tampoco tiene apoyo en los pros: cada equipo de front-to-back trae unas 0,45 menos por partida en la simulación, y en las timelines +0,09 ± 0,10. Va en el mismo issue.
 - **El escalado tardío no necesita arreglo.** En los drafts pro gana menos que Pick, 7,5 ± 2,7 pp, igual que en la realidad (7,4 ± 6,4, con solo 70 equipos). Antes de este paso la simulación daba 10,0 ± 2,7.
 
 #### Disponibilidad de definitivas (#339)
