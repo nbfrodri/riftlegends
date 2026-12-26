@@ -24,7 +24,7 @@ export function RangeSlider(props: {
 	const format = props.format ?? String;
 	const [low, high] = props.value;
 	const thumb =
-		"block size-3.5 cursor-pointer rounded-control border-2 border-action bg-text outline-offset-2 hover:bg-action focus-visible:outline-2 focus-visible:outline-action";
+		"block size-3.5 cursor-pointer rounded-control border-2 border-action bg-text outline-offset-2 hover:bg-action has-focus-visible:outline-2 has-focus-visible:outline-action";
 	return (
 		<CSPProvider disableStyleElements>
 			<Slider.Root

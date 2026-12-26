@@ -41,6 +41,12 @@ export const withMarket = (
 	market: { ...career.market, ...market },
 });
 
+/** Whether a no to a request unsettles him: he wants to leave (R3). */
+export const refusalUpsets = (
+	{ market }: Career,
+	{ kind, player }: PlayerRequest,
+) => kind === "leave" && !market.unsettled.includes(player);
+
 export const isMine = (career: Career, player: MarketPlayer | undefined) =>
 	player !== undefined && isUsers(career, player.team);
 
@@ -97,7 +103,11 @@ export function benchedIn(season: RunningSeason, team: string, day: number) {
  * How he sees his club: its place and his salary as if he were free to choose
  * them, plus what ties him to it. Below his threshold, he wants out (R3).
  */
-function outlook(state: MarketState, player: MarketPlayer, window: number) {
+export function outlook(
+	state: MarketState,
+	player: MarketPlayer,
+	window: number,
+) {
 	const { team } = state.career;
 	const situation = situationOf(state, player, team, window);
 	const { current } = situation;

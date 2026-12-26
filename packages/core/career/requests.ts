@@ -18,6 +18,7 @@ import {
 	benchedIn,
 	isMine,
 	isStarter,
+	refusalUpsets,
 	windowOf,
 	withMarket,
 } from "./request-wishes";
@@ -83,11 +84,9 @@ function refuse(
 	const treated = request.status === "met" ? -2 : -1;
 	const next = close(career, request, { status: "refused", treated });
 	const { unsettled } = next.market;
-	const { player, kind } = request;
-	const upset = kind === "leave" && !unsettled.includes(player);
 	return {
-		career: upset
-			? withMarket(next, { unsettled: [...unsettled, player] })
+		career: refusalUpsets(next, request)
+			? withMarket(next, { unsettled: [...unsettled, request.player] })
 			: next,
 		facts: [resolved(request, answer)],
 	};
