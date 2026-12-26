@@ -179,9 +179,9 @@ Revisado el 26-12-2026. Cada oleada empieza cuando se libera lo que necesita de 
 | Oleada | Partida (`sim:`, en serie) | Carrera y datos | Pantallas |
 | --- | --- | --- | --- |
 | **0, ahora** | Cerrar la [3.5](#orden-de-trabajo) (#1381) | #2043, #2084–#2086, #2050, #1799; #1056, #1690 y #1708, #1230 y #1415; planes 56 (correo) y de #1276 | #1886 primero; #2044 (tras #2043), #2034, #2047, #2108; #1782, #1336 y #1338 |
-| **1, tras #1886, #2043 y #2084–#2086** | La 3.5, si sigue abierta | #1595 y #1741, y después #1432 y #1433; #1763, #1711, #1621; #2087–#2089; correo, pasos 1 y 2; #1722 y #2109; #1911 y #1800 | #1887 y #1888, #1943, #1890, #1944; #1723 y #1724 |
-| **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #1276, #1625 | #1743, #1434, #1712; correo, paso 3, y #2090; #1626, #1783, #2080, #2081 |
-| **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094 | #1706, #1234, #1805, #1695 |
+| **1, tras #1886, #2043 y #2084–#2086** | La 3.5, si sigue abierta | #1595 y #1741, y después #1432 y #1433; #1763, #1711, #1621; #2087–#2089; correo, pasos 1 y 2; #1722 y #2109; #1911 y #1800; #2116 | #1887 y #1888, #1943, #1890, #1944; #1723 y #1724 |
+| **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #1276, #1625; #2117 (tras #1743) | #1743, #1434, #1712; correo, paso 3, y #2090; #1626, #1783, #2080, #2081 |
+| **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094 | #1706, #1234, #1805, #1695; #2118 y #2119 |
 | **4, cierre** | — | Calibraciones de diez temporadas: #1623, #1624, #1678, #1696, #1766, #2021, #2048 y #2096; #1382 | Correo, paso 4 |
 
 - **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1741, #1432, #1444, #1710 y #1693, de uno en uno.
@@ -203,7 +203,7 @@ Revisado el 26-12-2026. Cada oleada empieza cuando se libera lo que necesita de 
   - **Límites de la maestría:** el techo depende de su rol y su versatilidad. Un parche fuerte o un rework puede bajarla.
   - **Efecto y dónde se ve:** pesa en la partida y en la IA de draft (comfort picks), y se ve en el perfil del jugador, en el draft y en la ficha de campeón.
 - **Propuesta del usuario (21-11-2026):** dirigir la partida como coach más allá del «Plan de partida» del plan 09: pausas tácticas en momentos clave (p. ej. minutos 15 y 25) para cambiar de plan (el «pivote estratégico»), ejecutadas mejor o peor según el shotcalling; y palancas nuevas (línea a la que se juega, invadir o defender la jungla, splitpush o agruparse), cada una con su efecto en la simulación y su calibración.
-- Scouting e información imperfecta: de rivales y **búsqueda de talento** (lista abierta más ojeadores por región, únicos que descubren regens; [IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)).
+- Scouting e información imperfecta: de rivales y **búsqueda de talento** (lista abierta más enviar a alguien del staff a una región, lo único que descubre regens; [IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)).
 - Entrenamiento con coste de oportunidad (elegir qué atributos de cada jugador mejorar) y **scrims** ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)). Para el plan 20: los games de un scrim no son oficiales; o registran su propia serie o el pliegue de las proyecciones los filtra, porque si no cuentan en la competición de la siguiente serie oficial ([plan 13](13-persistencia.md), #1333).
 - Moral, química y vestuario.
 - **Forma de los jugadores:** [plan 57](57-forma-de-los-jugadores.md) (#1453), aprobado el 26-12. Pasa aquí desde la Fase 6 (decisión del usuario, 26-12).
@@ -300,7 +300,8 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; troceado en #1796–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
 | 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; troceado en #2084–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
-| 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; por trocear) | 7 |
+| 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; troceado en #2112–#2115) | 7 |
+| 58 | [Búsqueda de candidatos](58-busqueda-de-candidatos.md) (aprobado; troceado en #2116–#2119 para la Fase 6, #1638 y #2120 para la 7) | 6 y 7 |
 
 ## Riesgos y dependencias clave
 

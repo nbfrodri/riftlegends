@@ -108,7 +108,7 @@ En Mercado > Staff buscas a quien te falta: eliges un puesto y ves quién lo har
 | Mercado > Staff | Lista con nivel en el puesto elegido, valor, contrato y estado |
 | Ficha del staff > Contrato | Sueldo, fin, valor, buyout, tu oferta y su respuesta |
 | Mercado > Negociaciones y Movimientos | Las mismas vistas, con jugadores y staff |
-| Staff (#1441) | Quién ocupa cada puesto, fin de su contrato y «Ver candidatos» en los vacíos |
+| Staff (#1441) | Quién ocupa cada puesto, fin de su contrato y «Ver candidatos» en los vacíos; al lado, «Encargar búsqueda» ([plan 58](58-busqueda-de-candidatos.md), #2119) |
 | Inicio | Aviso del staff que acaba contrato esta temporada y de quien se va |
 | Guía | `docs/guia/staff.md` y `docs/guia/mercado.md` |
 

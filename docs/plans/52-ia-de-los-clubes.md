@@ -138,8 +138,9 @@ Revisados los planes 14, 16 (curvas y la ampliación de regens, #1685), 17 (con 
 | 22 | Contratar y despedir staff | 29 ([ampliación](29-staff-contratacion.md)) | **No** (#1685 crea staff nuevo, pero nadie lo contrata) | — |
 | 23 | Despido del manager por la directiva | 14, #1604 | **Sí** ([§4.4](#44-despido-de-managers-de-la-ia-1604)) | — |
 | 24 | Aceptar el banquillo de otro club | 14 | **Sí** ([§4.5](#45-relevo-cuando-el-usuario-cambia-de-club)) | — |
+| 25 | Buscar candidatos | 58 | **Sí** (`market-shortlist.ts`, al momento) | El staff, con #1765 |
 
-La IA toma 13 decisiones (dos sin perfil y una mínima). Otras 4 solo tienen efectos, 5 están sin especificar y 2 pendientes.
+La IA toma 14 decisiones (dos sin perfil y una mínima). Otras 4 solo tienen efectos, 5 están sin especificar y 2 pendientes.
 
 ## 4. Diseño
 

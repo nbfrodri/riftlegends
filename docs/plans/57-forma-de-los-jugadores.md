@@ -1,6 +1,6 @@
 # Plan 57: forma de los jugadores
 
-- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026); los issues de [§6](#6-troceado), por crear. Issue [#1453](https://github.com/nbfrodri/riftlegends/issues/1453).
+- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026); troceado en [§6](#6-troceado) (#2112–#2115). Issue [#1453](https://github.com/nbfrodri/riftlegends/issues/1453).
 - **Fase:** 7, con el entrenamiento y la moral (decisión del usuario, 26-12-2026). Los pasos 1 y 2 no tocan la partida y no esperan a nada de la fase; el 3 va por la cadena `sim:`.
 - **Depende de:** Plantilla ([plan 15](15-plantilla.md)), la forma del día ([plan 08](08-simulacion-de-partida.md#constancia-por-jugador-implementada-770-01-12-2026)), la moral ([plan 21](21-moral-y-quimica.md)) y los scrims ([plan 20](20-entrenamiento-y-scrims.md)).
 - **Ya decidido y no se reabre:** la forma se ve con icono y palabra, «en alza», «estable» o «en baja», sin signo (24-11, [estilo-visual.md](../decisions/estilo-visual.md)); los scrims mejoran la forma (21-11); toda mecánica se ve con su valor y su línea (16-12).
@@ -127,14 +127,14 @@ La misma función para todos los jugadores de las ligas que se juegan. La IA no 
 
 ## 6. Troceado
 
-Fase 7. Issues por crear; #1453 se cierra con este plan.
+Fase 7. #1453 se cierra con este plan.
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
-| 1 | `feat(core)`: recent form of each player from the season's games | F1–F9, B1, B3 | — |
-| 2 | `feat(desktop)`: form in Squad, the player card and the series preview | U1 | 1 |
-| 3 | `sim`: recent form shifts the player's roll of the day | S1–S6, B2, B4 | 1, #1595. Puede ir en el mismo paso `sim:` que la moral (#1652) si ninguna banda se sale |
-| 4 | `feat(career)`: scrims pull a player out of a bad spell | C1, C2 | 1, #1645 y #1646 |
+| 1 | [#2112](https://github.com/nbfrodri/riftlegends/issues/2112) `feat(core)`: recent form of each player from the season's games | F1–F9, B1, B3 | — |
+| 2 | [#2113](https://github.com/nbfrodri/riftlegends/issues/2113) `feat(desktop)`: form in Squad, the player card and the series preview | U1 | 1 |
+| 3 | [#2114](https://github.com/nbfrodri/riftlegends/issues/2114) `sim`: recent form shifts the player's roll of the day | S1–S6, B2, B4 | 1, #1595. Puede ir en el mismo paso `sim:` que la moral (#1652) si ninguna banda se sale |
+| 4 | [#2115](https://github.com/nbfrodri/riftlegends/issues/2115) `feat(career)`: scrims pull a player out of a bad spell | C1, C2 | 1, #1645 y #1646 |
 
 El paso 2 sale sin la frase «En la partida…» del tooltip; la añade el 3, para no anunciar un efecto que aún no existe.
 
