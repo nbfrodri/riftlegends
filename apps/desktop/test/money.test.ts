@@ -112,7 +112,7 @@ describe("a figure written by hand (#1886)", () => {
 		["0.56", "en", 560_000],
 		["1.25M", "en", 1_250_000],
 	])("%s in %s is %i", (text, language, dollars) => {
-		expect(parseMoney(text, language, "usd")).toBe(dollars);
+		expect(parseMoney(text, language, "usd")?.dollars).toBe(dollars);
 	});
 
 	test.each(["", "nada", "1,2,3", "-5", "M", "1.25.0"])(
@@ -131,7 +131,7 @@ describe("a figure written by hand (#1886)", () => {
 			const short = (dollars: number) => shortMoney(dollars, "es", shown);
 			for (let told = 453_143; told < 453_343; told++)
 				for (const read of [whole, short]) {
-					const written = parseMoney(read(told), "es", shown) ?? 0;
+					const written = parseMoney(read(told), "es", shown)?.dollars ?? 0;
 					expect(exactMoney(written, [null, 20_000, told], read)).toBe(told);
 				}
 			expect(exactMoney(300_000, [null, 453_143], whole)).toBe(300_000);
@@ -139,6 +139,6 @@ describe("a figure written by hand (#1886)", () => {
 	);
 
 	test("in euros it is worth more dollars", () => {
-		expect(parseMoney("300.000 €", "es", "eur")).toBe(339_000);
+		expect(parseMoney("300.000 €", "es", "eur")?.dollars).toBe(339_000);
 	});
 });

@@ -50,7 +50,7 @@ export function MoneyLane(props: MoneyLaneProps) {
 	const { label, title, value, format, bounds, normal, mark, limit, asked } =
 		props;
 	const { t } = useTranslation();
-	const { short, unit } = useMoney();
+	const { money, short, unit } = useMoney();
 	const step = props.step * unit;
 	/** Only writing past it moves its end: the handle never does. */
 	const [written, setWritten] = useState(value);
@@ -59,8 +59,8 @@ export function MoneyLane(props: MoneyLaneProps) {
 	const lane = useRef<HTMLDivElement>(null);
 	const isOver = limit !== null && value > limit;
 	const told = [asked, mark?.dollars ?? null, limit && Math.max(0, limit)];
-	const take = (dollars: number) => {
-		const exact = exactMoney(Math.round(dollars), told, format);
+	const take = (dollars: number, read = format) => {
+		const exact = exactMoney(Math.round(dollars), told, read);
 		const taken = Math.min(bounds.max, Math.max(bounds.min, exact));
 		props.onChange(taken);
 		return taken;
@@ -92,7 +92,10 @@ export function MoneyLane(props: MoneyLaneProps) {
 					format={format}
 					invalid={isOver}
 					disabled={props.disabled}
-					onChange={(dollars) => setWritten(take(dollars))}
+					onChange={({ dollars, isMillions }) =>
+						// Whole, it is the one written, however alike they read in short.
+						setWritten(take(dollars, isMillions ? format : money))
+					}
 				/>
 			</div>
 			<Slider

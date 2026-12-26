@@ -1,6 +1,6 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
-import { useMoney } from "../../../money";
+import { useMoney, type WrittenMoney } from "../../../money";
 
 /**
  * A figure of money that can be written over (plan 17, A1; #1886): whole or in
@@ -20,7 +20,7 @@ export function MoneyField({
 	format: (dollars: number) => string;
 	invalid: boolean;
 	disabled: boolean;
-	onChange: (dollars: number) => void;
+	onChange: (written: WrittenMoney) => void;
 }) {
 	const { figure, parse } = useMoney();
 	const [draft, setDraft] = useState<string | null>(null);
@@ -33,8 +33,8 @@ export function MoneyField({
 	}, [isOpen]);
 	const isWritten = draft !== null && draft !== figure(value);
 	const take = () => {
-		const dollars = isWritten ? parse(draft) : null;
-		if (dollars !== null) onChange(dollars);
+		const written = isWritten ? parse(draft) : null;
+		if (written) onChange(written);
 		setDraft(null);
 	};
 	const onKeyDown = (event: KeyboardEvent) => {

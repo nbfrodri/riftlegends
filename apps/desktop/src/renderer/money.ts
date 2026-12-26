@@ -58,6 +58,12 @@ const groupIn = (language: string) =>
 		.formatToParts(1_000_000)
 		.find(({ type }) => type === "group")?.value ?? ",";
 
+export interface WrittenMoney {
+	readonly dollars: number;
+	/** Written in millions, which rounds it, and not whole. */
+	readonly isMillions: boolean;
+}
+
 /**
  * The dollars of a figure the player wrote in the currency shown: «560.000»,
  * or in millions if it says so or has decimals, as `shortMoney` tells it:
@@ -67,7 +73,7 @@ export function parseMoney(
 	text: string,
 	language: string,
 	shown: Currency,
-): number | null {
+): WrittenMoney | null {
 	const written = text.replace(/[\s$€]/g, "").toLowerCase();
 	const digits = written.replace(/m$/, "");
 	const group = groupIn(language) === "." ? "\\." : ",";
@@ -81,7 +87,8 @@ export function parseMoney(
 			: null;
 	if (amount === null) return null;
 	const isMillions = !isWhole || written !== digits;
-	return Math.round(amount * (isMillions ? 1e6 : 1) * DOLLARS_PER_UNIT[shown]);
+	const units = amount * (isMillions ? 1e6 : 1);
+	return { dollars: Math.round(units * DOLLARS_PER_UNIT[shown]), isMillions };
 }
 
 /**

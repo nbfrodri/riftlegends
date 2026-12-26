@@ -292,7 +292,7 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **`market.quote`** da también cómo vería él la oferta, solo con lo que el usuario puede saber, y lo reservado aparte de lo firmado. Nunca dice si aceptaría.
 - **Una pregunta a la vez:** mientras se mueve una cifra, el núcleo contesta de una en una y la última gana. Lo que queda de cada límite se calcula en pantalla y va con el dedo; el núcleo vuelve a comprobarlo todo al enviar.
 - **Cifras escritas:** enteras o en millones, en la moneda elegida. Enter toma la cifra y otro Enter envía. Lo que no es una cifra deja la anterior.
-- **Cifras exactas:** si la cifra que se lee es la que han pedido, la cláusula o tu límite, vale esa y no la redondeada. «Pide …» vuelve a poner lo pedido.
+- **Cifras exactas:** escrita en millones o movida en la barra, la cifra que se lee como lo pedido, la cláusula o tu límite es esa y no la redondeada. Escrita entera, vale tal cual. «Pide …» vuelve a poner lo pedido.
 - **Quitar de la venta:** `market.outlook` dice en `sell.breaks` si rompe la promesa hecha en esa ventana, y el botón lo avisa.
 - **Inicio:** quien sigue un año más y además pide algo sale en un solo aviso.
 - **Rescindir** se confirma en el mismo sitio, con su coste.
