@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { lazy } from "../test/lazy";
 import { attribute } from "./attribution/attribute";
 import type { Contest, ContestEvent } from "./contests/contest";
 import { FIGHT_CONTEST } from "./contests/fights";
@@ -28,9 +29,13 @@ const draws = vi.mocked(attribute).mock;
 const SEEDS = 600;
 type Draw = Parameters<typeof attribute>;
 
+/** The match of each seed before its first minute. */
+const matches = lazy(() =>
+	Array.from({ length: SEEDS }, (_, seed) => createMatch(matchSetup({ seed }))),
+);
+
 /** Two kills each before the contest, but for one player who has none. */
-function start(minute: number, seed: number): MatchState {
-	const match = createMatch(matchSetup({ seed }));
+function start(minute: number, match: MatchState): MatchState {
 	const players = (["blue", "red"] as const).flatMap((side) =>
 		ROLES.map((role) => match.context[side].players[role]),
 	);
@@ -46,8 +51,8 @@ function start(minute: number, seed: number): MatchState {
 
 /** `contest` at second 20 of `minute`, on `SEEDS` seeds, with its draws. */
 function play(contest: Contest, minute: number) {
-	return Array.from({ length: SEEDS }, (_, seed) => {
-		const state = start(minute, seed);
+	return matches().map((match, seed) => {
+		const state = start(minute, match);
 		draws.calls.length = 0;
 		const events = contest.resolve(
 			state,
