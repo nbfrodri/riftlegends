@@ -1,6 +1,6 @@
 import type { MarketOverview, MoneyRange } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
-import type { limitsLeft } from "../finance/limits";
+import { type ClubFinances, limitsLeft } from "../finance/limits";
 import {
 	appraiserIn,
 	appraiserQuality,
@@ -8,6 +8,7 @@ import {
 } from "../market/value-range";
 import { emptyPositions } from "../staff/positions";
 import type { Career, CareerState } from "./career";
+import { roomOf } from "./market-budget";
 import { leagueOf, type MarketState } from "./market-people";
 import { teamPositions } from "./staff";
 import { dayOf } from "./waiting";
@@ -64,23 +65,23 @@ export function clubAppraiser(
 export const appraiserOf = (state: MarketState) =>
 	clubAppraiser(state, state.career.team, userPositions(state.career));
 
-/** What the user's club has left, in the form of the views. */
+/** What `club`, the user's, has left, in the form of the views. */
 export function limitsView(
 	state: MarketState,
-	left: ReturnType<typeof limitsLeft>,
+	club: ClubFinances,
 ): MarketOverview["limits"] {
-	const { minRosterSize, maxRosterSize, minimumSalary } = leagueFinances(
-		leagueOf(state, state.career.team),
-	);
+	const rules = leagueFinances(leagueOf(state, state.career.team));
+	const { minRosterSize: min, maxRosterSize: max, minimumSalary } = rules;
+	const { left, reserved, leagueCap, wageLimit } = roomOf(club, rules);
+	const playersIn = (own: ClubFinances) => max - limitsLeft(own).rosterSpots;
+	const players = playersIn({ ...club, pending: [] });
 	return {
 		transfers: left.transfers,
 		wages: left.wages,
-		leagueWages: left.leagueWages ?? null,
-		roster: {
-			players: maxRosterSize - left.rosterSpots,
-			min: minRosterSize,
-			max: maxRosterSize,
-		},
+		leagueWages: leagueCap?.left ?? null,
+		wageLimit,
+		roster: { players, min, max },
+		reserved: { ...reserved, players: playersIn(club) - players },
 		minimumSalary,
 	};
 }

@@ -33,7 +33,7 @@ const AFTER_CLOSE = 5;
 let game: MarketGame;
 let opened: ReturnType<MarketGame["session"]>;
 beforeAll(() => {
-	game = marketCareer({ answers: true });
+	game = marketCareer();
 	opened = game.session();
 });
 beforeEach(() => game.restore(opened));
@@ -47,8 +47,8 @@ const release = (...ids: string[]) =>
 		})),
 	);
 /** The market until its window has closed, and what it told. */
-function market(clubsTrade = true): readonly Fact[] {
-	const { career, facts } = playMarket(careerOf(game), AFTER_CLOSE, clubsTrade);
+function market(): readonly Fact[] {
+	const { career, facts } = playMarket(careerOf(game), AFTER_CLOSE);
 	change(game, career);
 	return facts;
 }
@@ -140,12 +140,6 @@ it("nobody offers for the user's players on a day they cannot answer", () => {
 	const facts = market();
 	expect(facts.filter(({ to }) => to === "forge")).toEqual([]);
 	expect(teamOf(game, "forge-sub")).toBe("forge");
-});
-
-it("with the switch off, no AI club moves", () => {
-	release("shoal-top", "shoal-sub", "breakwater-sub");
-	expect(market(false)).toEqual([]);
-	expect(short()).toEqual(["shoal"]);
 });
 
 describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, #1883)", () => {

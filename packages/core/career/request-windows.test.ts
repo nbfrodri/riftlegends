@@ -42,7 +42,7 @@ const dayIn = (game: MarketGame) =>
 const eves = new Map<string, ReturnType<MarketGame["session"]>>();
 /** `team`'s career with the first split over and the second to start. */
 function betweenSplits(team = "forge") {
-	const game = marketCareer({ team, answers: true });
+	const game = marketCareer({ team });
 	const eve = eves.get(team);
 	if (eve) game.restore(eve);
 	else {
@@ -176,10 +176,7 @@ describe("a user sacked with requests open", () => {
 		});
 
 	it("by their own series, has none to answer", () => {
-		const game = careerCore(
-			{ fictional: sunspokeLast },
-			{ userAnswersPlayers: true },
-		);
+		const game = careerCore({ fictional: sunspokeLast });
 		game.send("career.create", {
 			team: "sunspoke",
 			content: "fictional",
