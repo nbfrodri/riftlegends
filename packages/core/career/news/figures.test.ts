@@ -131,6 +131,22 @@ describe("what the screen draws of an item", () => {
 		expect(items[0]?.figure).toMatchObject({ kind: "move", until: 2028 });
 	});
 
+	it("says which club a free agent of this week has left", () => {
+		const { items } = week([
+			{
+				...{ type: "contract.expired", day: 11 },
+				...{ player: "shoal-top", team: "shoal" },
+			},
+			moved("shoal-top", { from: null, untilSeason: YEAR + 1 }),
+		]);
+		expect(items.map(({ figure }) => figure)).toEqual([
+			{
+				...{ kind: "move", from: "shoal", to: "breakwater" },
+				until: YEAR + 1,
+			},
+		]);
+	});
+
 	it("says whom someone leaves with no club to go to", () => {
 		for (const type of ["contract.expired", "contract.released"]) {
 			const left = { type, day: 11, player: "shoal-top", team: "shoal" };

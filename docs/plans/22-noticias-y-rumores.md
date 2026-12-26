@@ -39,7 +39,7 @@ Cada lunes lees lo que ha pasado en tu liga y en el mundo: fichajes, títulos, p
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | N1 | Cada noticia apunta a un hecho guardado; sin hecho, no hay noticia (fast-check) | Semana vacía: lo dice |
-| N2 | Orden fijo por importancia y cercanía a ti; como mucho ocho por semana y tres de cada clase, salvo las tuyas | La semana de la final de Worlds |
+| N2 | Orden fijo por importancia y cercanía a ti; como mucho ocho por semana y tres de cada clase, salvo las tuyas; la mejor estrella nueva tiene sitio aunque haya más leyendas | La semana de la final de Worlds |
 | N3 | Un mismo suceso da una sola noticia | Título y MVP de la misma final |
 | N4 | Golden de todos los textos, en ES y EN, con valores fijos: así un cambio de la simulación no lo toca | Las dos variantes de cada uno |
 | N5 | Los textos solo admiten club, persona, competición, cifra y fecha: sin citas, salud, vida privada ni opiniones | Repaso de todas las claves |
@@ -84,11 +84,11 @@ Cada lunes se calcula esa lista **como si la ventana se abriera ese día**. Hoy 
 | `danger` | Un manager entra en peligro | **Hecho nuevo** `career.managerInDanger`, al dar el veredicto |
 | `patch` | Campeones que suben o bajan, según tu staff | Espera a #999 (Fase 7): hoy ninguna carrera tiene parches |
 
-- **Dos hechos nuevos, porque no se pueden rehacer después.** La popularidad depende del nivel de hoy y la confianza de una directiva de la IA no deja hecho. Se apuntan cuando ocurren. Una carrera anterior no tiene los de sus años pasados. `career.managerInDanger` guarda además la confianza de ese día, que la ficha del club ya enseña, y `market.transferred`, hasta qué temporada se firma.
+- **Dos hechos nuevos, porque no se pueden rehacer después.** La popularidad depende del nivel de hoy y la confianza de una directiva de la IA no deja hecho. Se apuntan cuando ocurren. Una carrera anterior no tiene los de sus años pasados. `career.managerInDanger` guarda además la confianza de ese día, que la ficha del club ya enseña, y si fallar el próximo objetivo ya lo despide, que tiene su propio texto, y `market.transferred`, hasta qué temporada se firma.
 - **La popularidad se mira una vez al año,** con todo lo ganado en la temporada que se cierra. A mitad de año, el núcleo aún no puede leer lo que se acaba de ganar.
 - **Los parches (`patch`)** dirán la lectura de tu staff al salir el parche. Esa lectura cambia después, con las partidas y con el staff, así que #999 guarda junto a `meta.patched` los tiers que tu staff leyó antes y después; la noticia nunca lee el poder real.
 - **Fuera por ahora:** las retiradas (`retirement`), que hoy no dejan hecho; los debuts, hasta que haya regens (#1692), y las rivalidades, hasta #2036.
-- **Un suceso, una noticia.** Cada una dice de qué suceso es, y del mismo solo queda la más importante: el título tapa la sorpresa de su final, y un fichaje, el fin de contrato de esa semana.
+- **Un suceso, una noticia.** Cada una dice de qué suceso es, y del mismo solo queda la más importante: el título tapa la sorpresa de su final, y tu llegada a un club, el despido de su manager. De quien se mueve dos veces en una semana solo se cuenta la última: si acaba contrato y firma, «Llega de» el club que dejó.
 
 Una noticia lleva: id fijo (`clase:posición del hecho`, y el sujeto si el hecho cuenta varias), clase, plantilla y variante, sus **valores con nombre** (club, persona, competición, cifra o dinero), importancia de 1 a 3, cercanía (tú, tu liga, el mundo), día, pantalla a la que lleva y **lo que se dibuja** (`figure`). Las decisiones del [plan 55](55-decisiones-en-las-noticias.md) la citan por su id.
 
@@ -103,7 +103,7 @@ Una noticia lleva: id fijo (`clase:posición del hecho`, y el sujeto si el hecho
 
 Las demás se dibujan con su persona y su club. Una clase nueva reutiliza una de estas o añade la suya. El texto tiene un titular y, casi siempre, una línea debajo.
 
-**La línea de la temporada** (`career.newsSeason`) da un peso por semana: la suma de la importancia de sus noticias, o cero si no hubo.
+**La línea de la temporada** (`career.newsSeason`) da un peso por semana: la suma de la importancia de sus noticias, o cero si no hubo. Las semanas sin ningún hecho también están, con peso cero.
 
 **Añadir una clase** es una función que lee la semana y devuelve sus noticias (`packages/core/career/news`), sus textos ES y EN y sus tests. Los valores son de una lista cerrada, así que un texto no puede colar una opinión ni una causa (N5).
 
