@@ -20,14 +20,18 @@ export function TeamCrest({
 	id,
 	name,
 	className = box,
+	letters = name.slice(0, 1).toUpperCase(),
 }: {
 	id: string;
 	name: string;
 	className?: string;
+	/** What the own crest of a team without a drawing says, up to 3 letters. */
+	letters?: string;
 }) {
 	const logo = useTeamLogoSrc(id);
 	const [failed, setFailed] = useState<string>();
 	const path = crests[id];
+	const fontSize = [44, 34, 24][letters.length - 1] ?? 24;
 	if (logo && failed !== logo) {
 		return (
 			<img
@@ -45,13 +49,13 @@ export function TeamCrest({
 			) : (
 				<text
 					x="32"
-					y="46"
+					y={fontSize === 44 ? 46 : 32 + fontSize / 3}
 					textAnchor="middle"
-					fontSize="44"
+					fontSize={fontSize}
 					fontWeight="700"
 					fill="currentColor"
 				>
-					{name.slice(0, 1).toUpperCase()}
+					{letters}
 				</text>
 			)}
 		</svg>
@@ -81,5 +85,38 @@ export function NamedCrest({
 				<TeamCrest id={id} name={name} className={className} />
 			</span>
 		</Tooltip>
+	);
+}
+
+/** `Griffin (Korean Team)` and `Team Flash.Vietnam`: not part of the name. */
+const disambiguation = / \(.*\)$|\.[A-Za-z]+$/;
+
+const initialsOf = (team: string) =>
+	team
+		.replace(disambiguation, "")
+		.split(/[\s-]+/)
+		.slice(0, 3)
+		.map((word) => word.slice(0, 1).toUpperCase())
+		.join("");
+
+/**
+ * The crest of a club of any year (#2109): `team` is its name of that time, as
+ * the honours give it, or its id in the years of the career. Without a logo it
+ * shows its initials.
+ */
+export function PastCrest({
+	team,
+	className,
+}: {
+	team: string;
+	className: string;
+}) {
+	return (
+		<TeamCrest
+			id={team}
+			name={team}
+			letters={initialsOf(team)}
+			className={className}
+		/>
 	);
 }
