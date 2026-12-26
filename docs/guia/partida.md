@@ -136,8 +136,8 @@ Tiempos del parche 26.23 ([plan 35](../plans/35-objetivos-del-parche.md)). El fo
 | Dragón | 5:00 | 5 min tras caer | Ventaja en sus disputas según su tipo; el cuarto de un equipo da el **alma** |
 | Larvas del vacío | 8:00, un grupo de 3 | Se van a las 14:45 | Ayudan a tomar estructuras |
 | Heraldo | 15:00 | Se va a las 19:45 | Durante 2 min, ventaja en asedios |
-| Barón | 20:00 | 6 min tras caer | Durante 3 min, ventaja en asedios, peleas y objetivos. En las peleas, tanta como en el pro: con el oro igualado las gana unas 7 de cada 10 |
-| Dragón anciano | 6 min tras el alma | 6 min tras caer | Durante 2 min, la mayor ventaja en peleas, asedios y objetivos |
+| Barón | 20:00 | 6 min tras caer | Durante 3 min, ventaja en asedios, peleas y objetivos. En las peleas, tanta como en el pro: con el oro igualado las gana unas 7 de cada 10. Pero en ellas el oro cuenta poco: quien ya va más de un 4 % por delante en oro no gana nada con él, y pierde unos puntos |
+| Dragón anciano | 6 min tras el alma | 6 min tras caer | Durante 2 min, la mayor ventaja en asedios y objetivos. En las peleas ayuda poco, mucho menos que un barón |
 
 **Robos:** el equipo que gana el foso inicia el objetivo, y el jungla rival puede robárselo si está vivo (el anciano, no). Tras ganar una pelea tu barón también se puede robar, pero solo si el jungla rival sobrevivió a ella: pasa 1 de cada 40 veces. **Ejemplo:** si ganas la pelea y cae su jungla, el barón es seguro. En el desglose salen el Castigo de cada jungla, la visión y cuántos defienden el foso.
 

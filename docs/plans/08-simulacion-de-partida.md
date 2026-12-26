@@ -3156,11 +3156,25 @@ Con el oro casi igualado y en contra se aleja de los pros (33,6 frente a 54,4 ±
 
 Fuera ya en 83 y sin cambios: K73 bajo la torre propia (real, 372.000) y otra vez K73 del support melee (380.000); K5 (control, 372.000 y 376.000) y K27 (control, 372.000 y 388.000).
 
-**K5 del control es ruido.** Un bloque pasó de 53,7 a 54,1 (máximo 54) al añadir la tercera regla. En las mismas 32.000 partidas con ella y sin ella, el azul gana −0,01 ± 0,09 puntos más.
+**K5 del control es ruido.** Un bloque pasó de 53,7 a 54,1 (máximo 54) al añadir la tercera regla. En otras 32.000 partidas (340.000 a 371.999), jugadas con la tercera regla y sin ella, el azul se mueve −0,01 ± 0,09 puntos. El cambio entero, de 83 a 84, lo mueve 0,03 ± 0,12 (372.000 a 403.999).
 
 **Bloques del CI (0, 4.000 y 8.000)** ([83](https://github.com/nbfrodri/riftlegends/actions/runs/51939238959), [84](https://github.com/nbfrodri/riftlegends/actions/runs/52018389676)): K74 da 84,1, 88,2 y 87,3. Sale una fila, K5 del control en el 4.000: 53,7 → 54,05 (máximo 54), dos partidas de más. Es la misma fila y el mismo bloque que ya salía por poco antes de `SIM_VERSION` 83. En ese bloque 96 partidas pasan al azul y 81 al rojo, y en las 32.000 del control de la confirmación el azul se mueve 0,03 ± 0,12 puntos.
 
-**Decisión del usuario (26-12-2026): se mete así y se anota.** Vio las cifras de K5 (53,7 → 54,05; máximo 54; −0,01 ± 0,09 en partidas emparejadas) y de K4 (11,1 → 11,4 en el pool real), y las otras dos opciones: quitar la tercera regla o esperar a mirar el lado azul del control. Ninguna banda, tope ni constante cambia. Quedan con poco margen K5 del control (media 53,2 de 54) y K4 del control (13,2 de 15) y del empaquetado (13,0).
+**K4 también sube en el pool de campeones reales** (CI, bloques 0, 4.000 y 8.000): 13,0 → 13,7, 13,0 → 13,7 y 13,9 → 14,8 (máximo 15). En el empaquetado, el bloque 4.000 llega a 14,7 (antes 13,9).
+
+**Dos defectos que encontró la revisión.** Quedan en este paso y se arreglan en el siguiente, [#2073](https://github.com/nbfrodri/riftlegends/issues/2073):
+
+- **A quien va muy por delante, el barón le resta.** Quien lo tiene gana 2,2 millones de puntos, pero pierde el 89 % de los que le daba su oro. Con más de un 4,4 % de ventaja sale perdiendo: con un 5 %, gana la pelea el 68,0 % de las veces con el barón y el 70,3 % sin él. En el ajuste de los pros el cruce está hacia el 8 %.
+- **El dragón anciano vale mucho menos que un barón en una pelea.** Sigue en 200.000 puntos. Con el oro igualado y uno cada equipo, gana el del barón el 63,8 %. En los pros valen casi lo mismo (0,94 y 0,92 en logit), aunque solo hay unas 110 peleas con un anciano.
+
+| Peleas que gana quien tiene el barón, según su ventaja de oro (%) | Pros | 83 | 84 |
+| --- | ---: | ---: | ---: |
+| Del 4,4 al 7 % | 85,9 ± 1,8 | 85,7 | 82,4 |
+| Del 7 al 10 % | 88,6 ± 2,0 | 90,8 | 86,0 |
+
+**Decisión del usuario (26-12-2026): se mete así y se anota.** Vio las cifras de K5 (53,7 → 54,05; máximo 54; −0,01 ± 0,09, que es solo la tercera regla) y de K4 (11,1 → 11,4 en el pool real), y las otras dos opciones: quitar la tercera regla o esperar a mirar el lado azul del control. Ninguna banda, tope ni constante cambia. Quedan con poco margen K5 del control (media 53,1 de 54) y K4 del control (13,2 de 15), del empaquetado (13,0) y de campeones reales (hasta 14,8 en un bloque del CI).
+
+**Decisión del usuario (27-12-2026):** con la cifra del cambio entero (0,03 ± 0,12) y los dos defectos delante, meterlo ya y arreglar los dos en el siguiente paso.
 
 **K9 se jugó dos veces.** Por un error del guion, la primera salió de las semillas 340.000, ya gastadas, y no de las 372.000 de la lista. Se repitió desde 372.000 sin cambiar nada más, y es la que vale. Las nueve filas cumplen en las dos. Puntos de ventaja con `SIM_VERSION` 84:
 
