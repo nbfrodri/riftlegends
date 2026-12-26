@@ -3,8 +3,10 @@ import { DatabaseSync } from "node:sqlite";
 import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
 import type {
 	Fact,
+	PastRows,
 	PlayerSums,
 	Projections,
+	SeasonDay,
 	SeriesRow,
 	Session,
 	TeamSums,
@@ -12,6 +14,7 @@ import type {
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
 import { readMoves, readRecordRows } from "./history";
+import { readPast } from "./past";
 import {
 	readHeadToHead,
 	readManagerRows,
@@ -131,6 +134,8 @@ export interface CareerStore {
 	recordRows(player?: string): ReturnType<typeof readRecordRows>;
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
+	/** The career as it was before a day, whatever is saved of it (#2085). */
+	past(before: SeasonDay): PastRows;
 	/** Who took and lost each AI club (#1762). */
 	managers(): Projections["managers"];
 	/** The rows the trajectory of an AI manager, now at `team`, is told from. */
@@ -534,6 +539,7 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 			return everyRecord;
 		},
 		trajectoryRows: () => readTrajectoryRows(db),
+		past: (before) => readPast(db, before),
 		managers: () => readManagers(db),
 		managerRows: (manager, team) => readManagerRows(db, manager, team),
 		rankingStandings: () => readRankingStandings(db),

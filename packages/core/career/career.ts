@@ -23,12 +23,12 @@ import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
+import type { CareerReads } from "./career-past";
 import { initialManagers } from "./managers";
 import { NO_MARKET } from "./market-deals";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import { openingMoney } from "./opening-money";
-import type { CareerRows } from "./player-record";
 import type { SeasonRecord } from "./reputation";
 import type { ClubMoves } from "./residency";
 import type { SackingReason, SeasonResult } from "./sacking";
@@ -40,7 +40,7 @@ import { NOT_WAITING } from "./waiting";
 // season, and in Phase 6 the market, the staff and the finances.
 
 /** What the host gives a career before it exists. */
-export interface CareerSetup {
+export interface CareerSetup extends CareerReads {
 	/** The id `career.create` gives the career; the host makes it (P9). */
 	readonly id: string;
 	/** Version of the app, for `career.created`. */
@@ -49,13 +49,6 @@ export interface CareerSetup {
 	readonly schemaVersion: number;
 	/** The packaged content sets, loaded when a career copies one. */
 	readonly content: Readonly<Record<ContentSet, () => SeasonContent>>;
-	/**
-	 * What everyone has won in the career, read when a preseason or a value asks
-	 * for it: the projections of its file, which the state does not keep (#2017).
-	 * Without it, the squads move no fans and nothing won in the career moves a
-	 * value. It gives the same rows until another competition ends (#2020).
-	 */
-	readonly recordRows?: () => CareerRows;
 	/**
 	 * The whole market: the user answers what their players ask for and loses
 	 * whoever they do not renew (plan 17, R1 to R5), and the AI clubs renew,
