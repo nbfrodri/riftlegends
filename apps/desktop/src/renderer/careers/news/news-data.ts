@@ -11,6 +11,7 @@ import { competitionName } from "../../competition/names";
 import { useCoreQuery } from "../../core";
 import type { CardPerson } from "../../database/card/person-photo";
 import { useMoney } from "../../money";
+import { startersOf } from "../starters";
 
 // What the screen of the news and the notice of Inicio read of the core
 // (plan 22; #2044), and the names of who and what the news are about.
@@ -72,12 +73,11 @@ export function castOf(database: ContentDatabase | undefined) {
 		},
 		isPlayer: (id: string) => players.has(id),
 		isStaff: (id: string) => staff.has(id),
-		/** The first player of each position of a club, in lineup order. */
+		/** The five of a club that play. */
 		lineupOf: (team: string) =>
-			database?.players
-				.filter((player) => player.team === team && !player.sub)
-				.slice(0, 5)
-				.map(({ id }) => id) ?? [],
+			startersOf(
+				database?.players.filter((player) => player.team === team),
+			).map(({ id }) => id),
 	};
 }
 export type Cast = ReturnType<typeof castOf>;

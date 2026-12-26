@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { careersCore } from "./careers-core";
 import { newsItem, withNews } from "./news-kit";
 import { openCareer } from "./open-career";
+import { withView } from "./with-view";
 
 // Plan 22, U1 and U2 (#2044), with the real core and made-up news: the big
 // story with the rest next to it, the line of the season, the filters and the
@@ -181,6 +182,41 @@ test("an earlier season opens on its last week", async () => {
 	expect(screen.queryByRole("list", { name: "Más noticias" })).toBeNull();
 });
 
+test("a week that cannot be read says so and leaves the line", async () => {
+	const { user, apis } = await openNews([[transfer], [league], WEEK]);
+	const query = apis.core.query.getMockImplementation();
+	apis.core.query.mockImplementation(async (request) =>
+		request.kind === "career.news" && "at" in request.params
+			? ({ ok: false, error: { code: "internal-error" } } as never)
+			: (query?.(request) as never),
+	);
+	await user.click(weekRadio(es.before));
+	await screen.findByRole("alert");
+	expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+	await user.click(weekRadio(es.last));
+	await waitFor(() => expect(lead()).toBe(es.headline));
+	expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a quiet week has the five from top to support", async () => {
+	careers.create({ name: "Forge" });
+	const apis = careers.apis();
+	withNews(apis, [{ year: 2026, monday: -3, weeks: [[], []] }]);
+	withView(apis, "content.database", (view) => ({
+		...view,
+		players: [...view.players].reverse(),
+	}));
+	const { user, sidebar } = await openCareer({ ...careers, apis: () => apis });
+	await user.click(sidebar.getByRole("button", { name: es.news }));
+	const story = within(await screen.findByTestId("news-lead"));
+	const five = ["Emberjaw", "Slagwick", "Kilnara", "Ruvo", "Temperin"];
+	expect(
+		story
+			.getAllByRole("img", { name: /^Retrato/ })
+			.map((image) => image.getAttribute("aria-label")),
+	).toEqual(five.map((handle) => `Retrato de ${handle}`));
+});
+
 test("without earlier seasons there is none to choose", async () => {
 	await openNews([WEEK]);
 	expect(screen.queryByRole("combobox")).toBeNull();
@@ -213,10 +249,31 @@ describe("the notice of Inicio (U1)", () => {
 		await waitFor(() => expect(notice()).toBeTruthy());
 		await user.click(notice() as HTMLElement);
 		await screen.findByRole("heading", { level: 1, name: es.news });
-		await waitFor(() => expect(lead()).toBe(es.headline));
+		// On what it told, not on the main item.
+		await waitFor(() => expect(lead()).toBe(es.signing));
 		await goTo(es.home);
 		await screen.findByRole("heading", { level: 1, name: es.home });
 		expect(notice()).toBeNull();
+	});
+
+	test("stays while only an older week has been read", async () => {
+		const weeks = [[], [league], WEEK];
+		const { user, goTo, apis } = await open(weeks, { notice: transfer.id });
+		// The season opens with the board's meeting, before any day.
+		await goTo("Un día");
+		const meeting = within(await screen.findByRole("dialog"));
+		await user.click(meeting.getByRole("button", { name: "Cerrar" }));
+		await goTo(es.news);
+		await waitFor(() => expect(lead()).toBe(es.headline));
+		await user.click(weekRadio(es.before));
+		await waitFor(() => expect(lead()).toBe(es.nightjar));
+		withNews(
+			apis,
+			[{ year: 2026, monday: -3, weeks: [...weeks, [transfer]] }],
+			transfer.id,
+		);
+		await goTo("Un día");
+		expect(await screen.findByText(es.signing)).toBeTruthy();
 	});
 
 	test("stays read when the career is opened again", async () => {

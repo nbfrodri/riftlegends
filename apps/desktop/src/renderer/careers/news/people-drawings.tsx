@@ -37,7 +37,9 @@ export function Series({
 	const score = `${winner.games}–${loser.games}`;
 	const { competition } = item.values;
 	const isTitle = item.class === "title" && competition !== undefined;
-	const odds = t("career.news.odds", { percent: percent(chance) });
+	const odds = t("career.news.odds", {
+		percent: item.values.percent ?? percent(chance),
+	});
 	const side = ({ club, player }: typeof winner, className: string) =>
 		player === null ? (
 			<span

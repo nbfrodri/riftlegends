@@ -27,6 +27,14 @@ const images = (scope: Awaited<ReturnType<typeof drawingOf>>) =>
 		.queryAllByRole("img")
 		.map((image) => image.getAttribute("aria-label") ?? "");
 
+/** The crests of the people drawn, who have no photo here. */
+const jerseys = (scope: Awaited<ReturnType<typeof drawingOf>>) =>
+	scope
+		.queryAllByRole("img", { name: /^Retrato/ })
+		.map((person) =>
+			person.querySelector("foreignObject svg path")?.getAttribute("d"),
+		);
+
 describe("the drawing of", () => {
 	const sides = [
 		{ club: "shoal", player: "shoal-mid", games: 2 },
@@ -37,7 +45,8 @@ describe("the drawing of", () => {
 		const lead = await drawingOf({
 			class: "upset",
 			template: "upset",
-			figure: { kind: "series", sides, chance: 1_400 },
+			values: { club: "shoal", rival: "forge", percent: 14 },
+			figure: { kind: "series", sides, chance: 1_450 },
 		});
 		expect(lead.getByText("2–1")).toBeTruthy();
 		expect(images(lead)).toEqual(
@@ -50,6 +59,22 @@ describe("the drawing of", () => {
 		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
 			2,
 		);
+	});
+
+	test("whoever was in a series is in the jersey they wore", async () => {
+		const lead = await drawingOf({
+			class: "upset",
+			template: "upset",
+			figure: {
+				kind: "series",
+				sides: [{ ...sides[0], player: "forge-top" }, sides[1]],
+				chance: 1_400,
+			},
+		});
+		const [loser, winner] = jerseys(lead);
+		// Shoal's best was Forge's own top that day: not the same jersey.
+		expect(winner).toBeTruthy();
+		expect(winner).not.toBe(loser);
 	});
 
 	test("a title has its competition instead of the odds", async () => {
@@ -75,7 +100,12 @@ describe("the drawing of", () => {
 			people: [{ kind: "player", id: "forge-top" }],
 			figure: { kind: "move", from: "shoal", to: "forge", until: 2028 },
 		});
-		expect(images(lead)).toEqual(expect.arrayContaining(["Shoal", "Forge"]));
+		// From one at the left to the other at the right.
+		expect(images(lead)).toEqual([
+			expect.stringMatching(/^Retrato/),
+			"Shoal",
+			"Forge",
+		]);
 		expect(lead.getByText("Hasta 2028")).toBeTruthy();
 	});
 
@@ -157,7 +187,11 @@ describe("the drawing of", () => {
 			},
 		});
 		expect(lead.getByText("1642")).toBeTruthy();
-		expect(lead.getByText("7.º")).toBeTruthy();
+		// The user's club stands out.
+		const columnOf = (place: string) =>
+			lead.getByText(place).parentElement?.classList;
+		expect(columnOf("7.º")?.contains("bg-action")).toBe(true);
+		expect(columnOf("1.º")?.contains("bg-action")).toBe(false);
 	});
 
 	test("the fans of a league fill its stand", async () => {

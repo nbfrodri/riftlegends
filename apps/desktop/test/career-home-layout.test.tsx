@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore } from "./careers-core";
+import { newsItem, withNews } from "./news-kit";
 import { openCareer } from "./open-career";
 import { hold, withView } from "./with-view";
 
@@ -299,6 +300,7 @@ test.each<QueryKind>([
 	"career.teamRanking",
 	"career.offers",
 	"career.managerNews",
+	"career.news",
 	"career.finances",
 	"competition.standings",
 	"team.profile",
@@ -363,6 +365,27 @@ describe("the alerts", () => {
 				] as never,
 		);
 	};
+
+	test("the item of the news goes before the managers", async () => {
+		careers.create({ name: "Forge" });
+		const item = newsItem({ closeness: "own" });
+		const { user } = await open((apis: Core) => {
+			four(apis);
+			withNews(apis, [{ year: 2026, monday: -3, weeks: [[item]] }], item.id);
+		});
+		await screen.findByRole("button", { name: "2 avisos más" });
+		const list = screen.getByRole("list", { name: "Avisos" });
+		const texts = within(list)
+			.getAllByRole("listitem")
+			.map(({ textContent }) => textContent ?? "");
+		expect(texts[2]).toMatch(/^No se pudo hacer la copia/);
+		await user.click(screen.getByRole("button", { name: "2 avisos más" }));
+		const all = within(screen.getByRole("dialog", { name: "Avisos" }))
+			.getAllByRole("listitem")
+			.map(({ textContent }) => textContent ?? "");
+		expect(all[3]).toMatch(/^Forge, número 1 del mundo/);
+		expect(all[4]).toMatch(/^Orbit es el nuevo manager/);
+	});
 
 	test("four fit: first what waits for an answer, then the warning, then the news", async () => {
 		careers.create({ name: "Forge" });

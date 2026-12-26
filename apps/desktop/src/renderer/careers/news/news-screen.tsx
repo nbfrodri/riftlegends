@@ -90,16 +90,19 @@ function News({ session, search, onSearch }: Place & { session: number }) {
 	const { year, week, about, story } = search;
 	const at =
 		year === undefined || week === undefined ? undefined : { year, week };
+	const last = useNews(session);
 	const news = useNews(session, at);
 	const database = useContentDatabase(session);
 	const cast = useMemo(() => castOf(database.data), [database.data]);
 	const links = useStoryLinks(session, database.data);
 	const { markSeen } = useSeenNews(session);
-	const latest = news.data?.weeks.at(-1);
+	const latest = last.data ?? undefined;
+	const shown = news.data;
 	useEffect(() => {
-		if (latest) markSeen(latest);
-	}, [latest, markSeen]);
-	const error = news.error ?? database.error;
+		// The season may move on while an older week is read.
+		if (shown && isSame(shown, latest)) markSeen(shown);
+	}, [shown, latest, markSeen]);
+	const error = last.error ?? news.error ?? database.error;
 	const isReady = news.data !== undefined && database.data !== undefined;
 
 	const items = (news.data?.items ?? []).filter(isAbout(about));
@@ -114,11 +117,11 @@ function News({ session, search, onSearch }: Place & { session: number }) {
 						{t("career.news.scope")}
 					</p>
 				</div>
-				{news.data && (
+				{latest && (
 					<Weeks
 						session={session}
-						news={news.data}
-						week={week ?? news.data.week}
+						weeks={latest.weeks}
+						at={at ?? latest}
 						onWeek={(next) =>
 							onSearch({ about, ...(isSame(next, latest) ? {} : next) })
 						}
@@ -261,30 +264,31 @@ function whyNothing(
 /** The season of the week on show, its name and the other seasons. */
 function Weeks({
 	session,
-	news,
-	week,
+	weeks,
+	at,
 	onWeek,
 }: {
 	session: number;
-	news: CareerNews;
+	/** All that are over, the last one at the end. */
+	weeks: readonly NewsWeekRef[];
 	/** The chosen one, whose news may still be on their way. */
-	week: number;
+	at: NewsWeekRef;
 	onWeek: (week: NewsWeekRef) => void;
 }) {
 	const { t, i18n } = useTranslation();
-	const { data: season } = useNewsSeason(session, news.year);
-	const years = [...new Set(news.weeks.map(({ year }) => year))]
+	const { data: season } = useNewsSeason(session, at.year);
+	const years = [...new Set(weeks.map(({ year }) => year))]
 		.reverse()
 		.map((year) => ({ value: String(year), label: String(year) }));
-	const chosen = season?.weeks.find((one) => one.week === week);
+	const chosen = season?.weeks.find((one) => one.week === at.week);
 	return (
 		<>
 			{years.length > 1 && (
 				<Select
 					items={years}
-					value={String(news.year)}
+					value={String(at.year)}
 					onValueChange={(year) => {
-						const last = news.weeks
+						const last = weeks
 							.filter((one) => String(one.year) === year)
 							.at(-1);
 						if (last) onWeek(last);
@@ -302,7 +306,7 @@ function Weeks({
 			{season && (
 				<SeasonLine
 					season={season}
-					week={week}
+					week={at.week}
 					onWeek={(next) => onWeek({ year: season.year, week: next })}
 				/>
 			)}

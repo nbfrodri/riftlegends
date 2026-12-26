@@ -55,7 +55,11 @@ export function useNewsAlerts({
 			),
 			text: title,
 			detail: detail ?? undefined,
-			open: () => void navigate({ to: "/carrera/noticias" }),
+			open: () =>
+				void navigate({
+					to: "/carrera/noticias",
+					search: { story: item.id },
+				}),
 		},
 	];
 }
