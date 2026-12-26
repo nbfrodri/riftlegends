@@ -1303,17 +1303,21 @@ describe.each(POOLS)(
 
 		// Total gold, as the pros' frame at 20:00 (80 of 791 games, 10.1 %).
 		describe("K4 · 3,000 gold behind at minute 20", () => {
-			const behind = even.filter(
-				(g) => gap(g.goldAt20.blue, g.goldAt20.red) >= 3000,
+			// Only 409 of the real pool's 1,000 games have such a gap (a standard
+			// error of 1.8 points), so it is read on its 4,000 (user, 25-12).
+			const behind = lazy(() =>
+				(pool === "real" ? big() : even).filter(
+					(g) => gap(g.goldAt20.blue, g.goldAt20.red) >= 3000,
+				),
 			);
 			const comebacks = () =>
 				rate(
-					behind,
+					behind(),
 					(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
 				) * 100;
 
 			it("K4 · more than 100 games trail, and a team wins at least 7 %", () => {
-				expect(behind.length).toBeGreaterThan(100);
+				expect(behind().length).toBeGreaterThan(100);
 				expect(comebacks()).toBeGreaterThanOrEqual(COMEBACKS.min);
 			});
 			bandTest("K4 · a team wins at most 15 %", comebacks, {
