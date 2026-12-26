@@ -87,12 +87,19 @@ export function seedMarket(file: string, seed: (tools: MarketTools) => Seeded) {
 	try {
 		const row = db.prepare("SELECT position, state FROM state").get();
 		const state = JSON.parse(String(row?.state));
+		const content = JSON.parse(
+			String(db.prepare("SELECT json FROM content").get()?.json),
+		);
 		const signed = (player: string) => {
 			const contract = state.contracts.find(
 				(own: { player?: string }) => own.player === player,
 			);
-			if (!contract) throw new Error(`${player} has no contract`);
-			return contract;
+			const { team } =
+				content.content.players.find(
+					(own: { id: string }) => own.id === player,
+				) ?? {};
+			if (!contract || !team) throw new Error(`${player} is in no club`);
+			return { ...contract, team };
 		};
 		const { offers = [], facts = [] } = seed({ signed });
 		state.market.negotiations = offers.map((offer) => ({
