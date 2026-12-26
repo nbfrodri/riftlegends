@@ -48,7 +48,10 @@ const inPage = async (root: Element, round: boolean) => {
 		const found: { text: string; box: DOMRect }[] = [];
 		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 			const parent = node.parentElement;
-			if (!node.textContent?.trim() || parent?.closest(".sr-only, svg, [role=tooltip]"))
+			if (
+				!node.textContent?.trim() ||
+				parent?.closest(".sr-only, svg, [role=tooltip]")
+			)
 				continue;
 			const range = document.createRange();
 			range.selectNodeContents(node);
@@ -131,7 +134,10 @@ const inPage = async (root: Element, round: boolean) => {
 			group.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
 			await new Promise(requestAnimationFrame);
 		} while (!group.hasAttribute("data-lit"));
-		fits.push({ at: `group ${group.getAttribute("data-group")}`, fit: measure() });
+		fits.push({
+			at: `group ${group.getAttribute("data-group")}`,
+			fit: measure(),
+		});
 		group
 			.closest("svg")
 			?.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
