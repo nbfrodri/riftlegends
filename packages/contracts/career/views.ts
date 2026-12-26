@@ -5,7 +5,7 @@ import { money } from "../finance";
 import { playerId, staffId } from "../ids";
 import { ROLES } from "../roles";
 import { staffPost } from "../staff";
-import { careerFinances } from "./finances";
+import { careerFinances, seasonAdjustment } from "./finances";
 import { aiManager } from "./managers";
 import { openRequest } from "./market";
 import {
@@ -167,6 +167,8 @@ export const careerViews = {
 			board: board.optional(),
 			/** It has no manager: it has just sacked them. */
 			managerSacked: z.literal(true).optional(),
+			/** What its decisions left for next season, for whoever takes it (plan 55, K6). */
+			owed: z.array(seasonAdjustment).min(1).exactOptional(),
 		}),
 	),
 	/** Won by the user's team first, then by the rival, in the season `year`. */

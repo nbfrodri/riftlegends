@@ -8,6 +8,7 @@ import {
 	startBoard,
 } from "./ai-boards";
 import type { Career } from "./career";
+import type { Asked } from "./club-objectives";
 import type { BoardSeason, BoardStage } from "./objectives";
 
 // The AI boards of a career read back: the save does not keep them, so they
@@ -107,12 +108,12 @@ function restoreStarts(
 	managers: Career["managers"],
 	current: readonly Emitted[],
 	boards: ReadonlyMap<string, AiBoard> | undefined,
-	finances: Career["finances"],
+	asked: Asked,
 ) {
 	const started = new Map(boards);
 	const start = (team: string, n: number) => {
 		const before = resultsAt(season, season.year, current.slice(0, n));
-		started.set(team, startBoard(before, team, finances));
+		started.set(team, startBoard(before, team, asked));
 	};
 	const facts = current.map((row) => careerFacts.schema.safeParse(row).data);
 	facts.forEach((fact, n) => {
@@ -134,7 +135,8 @@ export function restoreAiBoards(
 	facts: readonly Emitted[],
 ) {
 	let { managers } = clubs;
-	if (!season || !facts.length)
+	// The first season only brings its decisions back, which `clubs` has.
+	if (!season || !facts.some(({ type }) => type !== "career.objectiveChanged"))
 		return { managers, aiBoards: reviewAiBoards(season, clubs) };
 	const start = seasonStart(facts, season.year);
 	const previous = start < 0 ? facts : facts.slice(0, start);
@@ -162,7 +164,7 @@ export function restoreAiBoards(
 	const aiBoards = reviewAiBoards(
 		season,
 		active,
-		restoreStarts(season, managers, current, boards, clubs.finances),
+		restoreStarts(season, managers, current, boards, clubs),
 	);
 	return { managers, aiBoards: restoreDismissals(aiBoards, managers, facts) };
 }
