@@ -168,8 +168,7 @@ function careerYear(source: CareerSource, year: number, now: string | null) {
 	const { career, season, names, rows, player } = source;
 	const inYear = rows.rosters.filter((row) => row.year === year);
 	const own = inYear.filter((row) => row.player === player);
-	const played = clubsOf(own);
-	const clubs = played.length || now === null ? played : [now];
+	const clubs = [...new Set([...clubsOf(own), ...(now === null ? [] : [now])])];
 	const [club = ""] = clubs;
 	const { games, rating } = sumOf(own);
 	const took = (
