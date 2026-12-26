@@ -1,6 +1,5 @@
 import type {
 	CareerTeamHistory,
-	HistoryPerson,
 	HistoryResult,
 	HonourCompetition,
 	RealHonours,
@@ -100,27 +99,6 @@ export const lastPosition = (
 		.sort((a, b) => a - b)
 		.at(-1) ?? Number.MAX_SAFE_INTEGER;
 
-function coachSpans(
-	coachAt: (position: number) => HistoryPerson | null,
-	placings: readonly Placing[],
-	season: number,
-	team: string,
-) {
-	const ends = placings
-		.filter((row) => row.team === team)
-		.sort((a, b) => a.position - b.position)
-		.map(({ year, position }) => ({ year, position }));
-	const now = { year: season, position: Number.MAX_SAFE_INTEGER };
-	const held = [...ends, now].flatMap(({ year, position }) => {
-		const coach = coachAt(position);
-		return coach ? [{ year, coach }] : [];
-	});
-	return spansOf(
-		held,
-		(a, b) => a.coach.id === b.coach.id && a.coach.handle === b.coach.handle,
-	).map(({ value, from, to }) => ({ ...value.coach, from, to }));
-}
-
 /** What a year is worth to be one of the best of the club. */
 function bestYears(years: CareerTeamHistory["years"]) {
 	return years
@@ -204,10 +182,6 @@ export function careerTeamHistory(
 	return {
 		team,
 		years,
-		coaches:
-			plays.length || own.length
-				? coachSpans(coachAt, own, season.year, team)
-				: [],
 		best: bestYears(years),
 	};
 }

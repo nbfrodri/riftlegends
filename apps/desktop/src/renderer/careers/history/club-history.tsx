@@ -41,10 +41,11 @@ export function ClubHistory({ sessionId, team }: ClubOfCareer) {
 		() => (history.data ? teamYears(names, history.data) : []),
 		[names, history.data],
 	);
+	const { data } = history;
 	if (history.error) return <CoreErrorMessage error={history.error} />;
 	const year = picked ?? lastPlayed(years);
 	const shown = years.find((one) => one.year === year);
-	if (!shown) return null;
+	if (!data || !shown) return null;
 	const club: PastClub = { id: team.id, name: team.name, team: team.id };
 	const league = team.league ? competitionName(t, team.league) : "";
 	const careerFrom =
@@ -65,6 +66,7 @@ export function ClubHistory({ sessionId, team }: ClubOfCareer) {
 					<BestYears
 						club={club}
 						years={years}
+						order={data.best}
 						league={league}
 						year={shown.year}
 						onPick={setPicked}

@@ -2977,6 +2977,7 @@
 	"history.allPro": "Equipo ideal",
 	"history.awardIn": "{{award}}: {{competition}}",
 	"history.beforePlayer": "Antes de tu carrera solo constan sus clubes, títulos, finales y premios.",
+	"history.idle": "No jugó ninguna partida en todo el año.",
 	"history.gamesRating_one": "{{count}} partida, nota media {{rating}}",
 	"history.gamesRating_other": "{{count}} partidas, nota media {{rating}}",
 	"history.total.games": "Partidas",

@@ -32,7 +32,12 @@ import {
 	endedSplits,
 	type HistoryRows,
 } from "./history-titles";
-import { firstSeasonOf, givenAllPro, realPast } from "./player-record";
+import {
+	firstSeasonOf,
+	givenAllPro,
+	realPast,
+	tournamentOf,
+} from "./player-record";
 
 // A player year by year (plan 27, H2; #1722), as his card tells it.
 
@@ -112,7 +117,14 @@ function realYears(
 				rating: null,
 				titles: of(titles),
 				lostFinals: of(lostFinals),
-				awards: of(awards).map((award) => ({ ...award, split: null })),
+				awards: of(awards).map((award) => ({
+					...award,
+					tournament: tournamentOf({
+						event: award.event,
+						name: award.competition,
+					}),
+					split: null,
+				})),
 				mates: [],
 				coach: null,
 			};
@@ -138,7 +150,13 @@ function awardsIn(
 		if (!event) return [];
 		return endedSplits(season, rows, { year, competition }).flatMap(
 			({ split, best, title }) => {
-				const given = { year, event, competition, split: split || null };
+				const given = {
+					year,
+					event,
+					tournament: competition,
+					competition,
+					split: split || null,
+				};
 				return [
 					...(event === "league" && best?.player === player
 						? [{ ...given, award: "leagueMvp" as const }]
@@ -156,6 +174,7 @@ function awardsIn(
 			({ competition, award }): Award => ({
 				year,
 				event: "league",
+				tournament: competition,
 				competition,
 				split: null,
 				award,
@@ -246,6 +265,7 @@ export function realPlayerCareer(
 	const { rating: _rating, ...totals } = NO_GAMES;
 	return {
 		player: namesOf(content).person(player),
+		firstSeason: null,
 		years,
 		spans: clubSpans(years),
 		totals,
@@ -291,6 +311,7 @@ export function careerPlayerCareer(
 		.at(-1);
 	return {
 		player: names.person(player),
+		firstSeason: first,
 		years,
 		spans: clubSpans(years),
 		totals,

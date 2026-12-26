@@ -101,12 +101,15 @@ export const OnlyNamed = ({
 	</Tooltip>
 );
 
-/** `Griffin (Korean Team)` and `Team Flash.Vietnam`: not part of the name. */
-const disambiguation = / \(.*\)$|\.[A-Za-z]+$/;
+/**
+ * The name of a club without what Leaguepedia tells it apart by: «Griffin
+ * (Korean Team)», «Team Flash.Vietnam». One letter is of the name: «Gen.G».
+ */
+export const plainName = (team: string) =>
+	team.replace(/ \(.*\)$|\.[A-Za-z]{2,}$/, "");
 
 const initialsOf = (team: string) =>
-	team
-		.replace(disambiguation, "")
+	plainName(team)
 		.split(/[\s-]+/)
 		.slice(0, 3)
 		.map((word) => word.slice(0, 1).toUpperCase())

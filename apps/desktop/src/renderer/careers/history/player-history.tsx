@@ -116,7 +116,7 @@ function Won({ life: { titles, mvps, allPros } }: { life: PlayerLife }) {
 
 function Year({
 	player,
-	year: { year, club, place, games, rating, five, coach },
+	year: { year, real, club, place, games, rating, five, coach },
 	league,
 }: {
 	player: string;
@@ -141,7 +141,7 @@ function Year({
 						<b className="text-[15px] text-text">{club.name}</b>
 					</CardLink>
 				) : (
-					<span>{t("history.noClub")}</span>
+					<span>{t(real ? "history.noClub" : "history.idle")}</span>
 				)}
 				{place !== null && league && (
 					<span className="flex items-center gap-1.5">

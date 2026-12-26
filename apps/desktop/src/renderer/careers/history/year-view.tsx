@@ -9,6 +9,7 @@ import { type ChampionRow, ChampionRows } from "./champion-rows";
 import { EventLogo } from "./event-logo";
 import {
 	firstOpen,
+	firstYearOf,
 	type Names,
 	readYear,
 	type YearCompetition,
@@ -31,7 +32,7 @@ export function YearView(props: HistoryViewProps) {
 		<>
 			<HistoryBar view="year" onSearch={onSearch}>
 				<YearStrip
-					first={Math.min(titles.titles[0]?.year ?? firstSeason, firstSeason)}
+					first={firstYearOf(titles)}
 					last={season}
 					year={year}
 					careerFrom={firstSeason}

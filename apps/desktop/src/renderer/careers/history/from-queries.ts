@@ -17,6 +17,7 @@ import type { Translate } from "@rift-legends/i18n";
 import { countsOf } from "../../competition/honour-counts";
 import { competitionName } from "../../competition/names";
 import { LEAGUES } from "../../draft/setup-screen";
+import { plainName } from "../../draft/team-crest";
 import type {
 	ChampionTeam,
 	Edition,
@@ -41,7 +42,7 @@ export interface Names {
 export const clubOf = (
 	{ teamName }: Names,
 	{ team, club }: HistoryClub,
-): PastClub => ({ id: club, name: teamName(team), team });
+): PastClub => ({ id: club, name: plainName(teamName(team)), team });
 
 const careerClub = (names: Names, team: string) =>
 	clubOf(names, { team, club: team });
@@ -111,8 +112,16 @@ export function editionOf(names: Names, title: HistoryTitle): Edition | null {
 	);
 }
 
-const editionsOf = (names: Names, titles: readonly HistoryTitle[]) =>
-	titles.flatMap((title) => editionOf(names, title) ?? []);
+/** Next to others, one without a split goes by its league: «LCK», by its cup. */
+function editionsOf(names: Names, titles: readonly HistoryTitle[]): Edition[] {
+	const won = titles.filter(({ champion }) => champion);
+	return won.flatMap((title) => {
+		const edition = editionOf(names, title);
+		if (!edition || edition.split || won.length < 2) return edition ?? [];
+		const name = competitionName(names.t, title.tournament);
+		return { ...edition, split: { name, short: name, own: true } };
+	});
+}
 
 /** What the front page of an edition tells. */
 interface Cover {
@@ -194,6 +203,13 @@ export const firstOpen = (year: readonly YearCompetition[]) => {
 	const first = titled.find(({ finished }) => finished) ?? titled[0];
 	return first?.competition ?? null;
 };
+
+/** The first year there is something of. */
+export const firstYearOf = ({
+	titles: [title],
+	firstSeason,
+}: Pick<CareerTitles, "titles" | "firstSeason">) =>
+	Math.min(title?.year ?? firstSeason, firstSeason);
 
 /** Those the career plays: the internationals, then its leagues. */
 export function competitionsIn({
@@ -328,22 +344,25 @@ export const lastPlayed = (years: readonly ClubYear[]) =>
 
 /** Of the years with nothing won, the ones a list has room for. */
 const WITHOUT_TITLES = 8;
-const honoursRank = ({ titles, lostFinals }: ClubYear) => {
-	if (titles.length) return 0;
-	return lostFinals.length ? 1 : 2;
-};
 
-/** Titles first, then lost finals and then the best places; latest first. */
-export const bestYears = (years: readonly ClubYear[]): ClubYear[] =>
-	years
-		.filter((year) => honoursRank(year) < 2 || year.place !== null)
-		.sort(
-			(a, b) =>
-				honoursRank(a) - honoursRank(b) ||
-				(honoursRank(a) === 2 ? (a.place ?? 0) - (b.place ?? 0) : 0) ||
-				b.year - a.year,
-		)
-		.filter((year, at) => year.titles.length > 0 || at < WITHOUT_TITLES);
+/**
+ * Those with honours as the core orders them, by what they weigh (`best`), and
+ * then the best places, latest first.
+ */
+export function bestYears(
+	years: readonly ClubYear[],
+	best: CareerTeamHistory["best"],
+): ClubYear[] {
+	const honoured = best.flatMap(
+		(year) => years.find((one) => one.year === year) ?? [],
+	);
+	const placed = years
+		.filter((year) => year.place !== null && !honoured.includes(year))
+		.sort((a, b) => (a.place ?? 0) - (b.place ?? 0) || b.year - a.year);
+	return [...honoured, ...placed].filter(
+		({ titles }, at) => titles.length > 0 || at < WITHOUT_TITLES,
+	);
+}
 
 /** One of the best five of a league. */
 export interface AllPro extends PastPerson {

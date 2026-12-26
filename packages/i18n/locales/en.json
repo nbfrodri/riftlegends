@@ -2977,6 +2977,7 @@
 	"history.allPro": "All-pro team",
 	"history.awardIn": "{{award}}: {{competition}}",
 	"history.beforePlayer": "Before your career only clubs, titles, finals and awards are on record.",
+	"history.idle": "Did not play a game all year.",
 	"history.gamesRating_one": "{{count}} game, average rating {{rating}}",
 	"history.gamesRating_other": "{{count}} games, average rating {{rating}}",
 	"history.total.games": "Games",

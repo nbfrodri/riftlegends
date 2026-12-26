@@ -161,8 +161,6 @@ export interface CareerTeamHistory {
 		 */
 		readonly five: readonly HistoryPlayer[];
 	}[];
-	/** Its head coaches in the career, by the stages each one finished. */
-	readonly coaches: readonly (HistoryPerson & HistorySpan)[];
 	/** Its years with something won, the best first. */
 	readonly best: readonly number[];
 }
@@ -174,6 +172,8 @@ interface HistorySpan {
 }
 
 type HistoryAward = PastHonours["awards"][number] & {
+	/** Today's id of the competition, as in a title. */
+	readonly tournament: string;
 	readonly split: string | null;
 	readonly award: AwardKind;
 };
@@ -181,7 +181,9 @@ type HistoryAward = PastHonours["awards"][number] & {
 /** `career.playerCareer`: a player, year by year. */
 export interface CareerPlayerCareer {
 	readonly player: HistoryPerson & { readonly id: string };
-	/** The years anything is known of, oldest first. */
+	/** As in `CareerTitles`; `null` outside of a career, where all is real. */
+	readonly firstSeason: number | null;
+	/** The years anything is known of, oldest first: not one without games. */
 	readonly years: readonly {
 		readonly year: number;
 		readonly real: boolean;

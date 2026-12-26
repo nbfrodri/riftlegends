@@ -28,7 +28,7 @@ interface LifeAward {
 export interface LifeYear {
 	readonly year: number;
 	readonly real: boolean;
-	/** The one he played the most for. */
+	/** The one he played the most for; `null` in the career, without games. */
 	readonly club: PastClub | null;
 	readonly place: number | null;
 	readonly games: number;
@@ -49,13 +49,9 @@ interface Band {
 	readonly to: number;
 }
 
-const awardOf = (
-	names: Names,
-	{ award, event, competition, split }: Answer["awards"][number],
-): LifeAward => ({
-	award,
-	name: honourOf(names, { event, tournament: competition, competition, split })
-		.name,
+const awardOf = (names: Names, award: Answer["awards"][number]): LifeAward => ({
+	award: award.award,
+	name: honourOf(names, award).name,
 });
 
 function lifeYear(
@@ -65,8 +61,10 @@ function lifeYear(
 ): LifeYear {
 	const { clubs, mates, awards, titles, lostFinals, coach, place } = entry;
 	const [club] = clubs;
-	const role = ROLES.find((one) => !mates.some((mate) => mate.role === one));
-	const him = role && { ...player, role, games: null, best: null };
+	const missing = ROLES.filter((role) => !mates.some((m) => m.role === role));
+	// With more than one missing, his could be any of them.
+	const role = missing.length === 1 ? (missing[0] ?? null) : null;
+	const him = { ...player, role, games: null, best: null };
 	return {
 		year: entry.year,
 		real: entry.real,
@@ -81,14 +79,14 @@ function lifeYear(
 			.sort(
 				(a, b) => AWARD_KINDS.indexOf(a.award) - AWARD_KINDS.indexOf(b.award),
 			),
-		five: mates.length ? fiveOf(him ? [...mates, him] : mates) : [],
+		five: mates.length ? fiveOf(missing.length ? [...mates, him] : mates) : [],
 		coach: coach && personOf(coach),
 	};
 }
 
-const unknownYear = (year: number): LifeYear => ({
+const emptyYear = (year: number, real: boolean): LifeYear => ({
 	year,
-	real: true,
+	real,
 	club: null,
 	place: null,
 	games: 0,
@@ -123,11 +121,14 @@ function bandsOf(
 }
 
 export function playerLife(names: Names, career: CareerPlayerCareer) {
+	const { firstSeason } = career;
 	const known = career.years.map((entry) =>
 		lifeYear(names, career.player, entry),
 	);
 	const years = known.flatMap((entry, at) => [
-		...yearsBetween(known[at - 1]?.year, entry.year).map(unknownYear),
+		...yearsBetween(known[at - 1]?.year, entry.year).map((year) =>
+			emptyYear(year, firstSeason === null || year < firstSeason),
+		),
 		entry,
 	]);
 	const awards = years.flatMap((year) => year.awards);
@@ -142,6 +143,7 @@ export function playerLife(names: Names, career: CareerPlayerCareer) {
 		allPros: awards.length - mvps,
 		totals: career.totals,
 		retired: career.retired,
+		inCareer: firstSeason !== null,
 		/** The one to open: the last one he played. */
 		last: (years.filter(played).at(-1) ?? years.at(-1))?.year,
 	};

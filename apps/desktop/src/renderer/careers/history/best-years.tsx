@@ -20,12 +20,15 @@ const FIVE = 5;
 export function BestYears({
 	club,
 	years,
+	order,
 	league,
 	year,
 	onPick,
 }: {
 	club: PastClub;
 	years: readonly ClubYear[];
+	/** The years with something won, the best first. */
+	order: readonly number[];
 	league: string;
 	/** The chosen one. */
 	year: number;
@@ -34,9 +37,11 @@ export function BestYears({
 	const { t } = useTranslation();
 	const group = useId();
 	const linesFor = useYearLines();
-	const best = bestYears(years);
+	const best = bestYears(years, order);
 	const title = t(
-		best[0]?.titles.length ? "history.bestTeams" : "history.bestYears",
+		best.some(({ titles }) => titles.length)
+			? "history.bestTeams"
+			: "history.bestYears",
 	);
 	return (
 		<section className="flex min-h-0 flex-col gap-1.5">

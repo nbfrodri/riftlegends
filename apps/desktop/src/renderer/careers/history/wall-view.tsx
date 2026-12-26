@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
 import { useContentDatabase } from "../../competition/season";
 import { ClubCrest } from "./club-crest";
-import { clubOf, resultsOf, wonBy } from "./from-queries";
+import { clubOf, firstYearOf, resultsOf, wonBy } from "./from-queries";
 import { HistoryBar, type HistoryViewProps } from "./history-bar";
 import { useNames } from "./history-data";
 import type { PastClub } from "./history-view";
@@ -23,7 +23,7 @@ export function WallView(props: HistoryViewProps) {
 	const resultOf = useMemo(() => resultsOf(names, titles), [names, titles]);
 	const club = search.club ?? own ?? groups[0]?.items[0]?.value ?? "";
 	const { firstSeason, season } = titles;
-	const first = Math.min(titles.titles[0]?.year ?? firstSeason, firstSeason);
+	const first = firstYearOf(titles);
 	return (
 		<>
 			<HistoryBar view="wall" onSearch={onSearch}>

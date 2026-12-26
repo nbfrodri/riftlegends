@@ -1,3 +1,4 @@
+import { HONOUR_EVENTS } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -29,9 +30,8 @@ const CLUBS = 34;
 const FULL_YEAR = 60;
 const AWARDS = 2;
 
-const ORDER = ["worlds", "msi", "firstStand", "league"];
 const byWeight = (a: Honour, b: Honour) =>
-	ORDER.indexOf(a.event) - ORDER.indexOf(b.event);
+	HONOUR_EVENTS.indexOf(a.event) - HONOUR_EVENTS.indexOf(b.event);
 
 function layoutOf({ years, retired }: PlayerLife) {
 	const columns = retired ? years.length : Math.max(YEARS, years.length);
@@ -58,7 +58,7 @@ export function LifeChart({
 	onPick: (year: number) => void;
 }) {
 	const cards = useCards();
-	const { years, bands } = life;
+	const { years, bands, inCareer } = life;
 	const { columns, wide, tile } = layoutOf(life);
 	const first = years[0]?.year ?? year;
 	const height = TROPHIES + UNDER;
@@ -90,6 +90,7 @@ export function LifeChart({
 				{(entry, choice) => (
 					<Column
 						entry={entry}
+						inCareer={inCareer}
 						league={leagueOf(entry)}
 						label={labelOf(entry.year)}
 						width={wide}
@@ -126,6 +127,7 @@ export function LifeChart({
 /** A year: his trophies, the year and his awards. */
 function Column({
 	entry,
+	inCareer,
 	league,
 	label,
 	width,
@@ -133,6 +135,8 @@ function Column({
 	choice,
 }: {
 	entry: LifeYear;
+	/** Then the real years are those before it. */
+	inCareer: boolean;
 	league: string;
 	label: string;
 	width: number;
@@ -140,7 +144,7 @@ function Column({
 	choice: YearChoice;
 }) {
 	const { t } = useTranslation();
-	const { year, real, titles, lostFinals, awards } = entry;
+	const { year, real, club, titles, lostFinals, awards } = entry;
 	const lines = [
 		...useYearLines()({ ...entry, league }),
 		...awards.map(({ award, name }) =>
@@ -149,6 +153,7 @@ function Column({
 				competition: name,
 			}),
 		),
+		...(real || club ? [] : [t("history.idle")]),
 	];
 	const stack = [
 		...[...lostFinals].sort(byWeight).map((honour) => ({ honour, won: false })),
@@ -160,7 +165,10 @@ function Column({
 	return (
 		<Tooltip
 			heading={String(year)}
-			extra={linesOf([...lines, ...(real ? [t("history.beforePlayer")] : [])])}
+			extra={linesOf([
+				...lines,
+				...(real && inCareer ? [t("history.beforePlayer")] : []),
+			])}
 		>
 			<CardRadio
 				{...choice}

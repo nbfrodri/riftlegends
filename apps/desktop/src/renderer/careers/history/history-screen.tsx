@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useActiveSeason } from "../../competition/active-season";
 import { CoreErrorMessage } from "../../core";
 import { SeriesContentProvider } from "../../draft/session";
@@ -44,6 +45,10 @@ function History({
 	...props
 }: Omit<HistoryViewProps, "titles" | "competitions">) {
 	const titles = useTitles(sessionId);
+	const competitions = useMemo(
+		() => (titles.data ? competitionsIn(titles.data) : []),
+		[titles.data],
+	);
 	if (titles.error) return <CoreErrorMessage error={titles.error} />;
 	if (!titles.data) return null;
 	const Screen = SCREENS[props.search.view ?? "year"];
@@ -53,7 +58,7 @@ function History({
 				{...props}
 				sessionId={sessionId}
 				titles={titles.data}
-				competitions={competitionsIn(titles.data)}
+				competitions={competitions}
 			/>
 		</HistoryCards>
 	);

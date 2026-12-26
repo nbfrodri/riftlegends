@@ -78,7 +78,7 @@ En «Historial» eliges un año y ves a los campeones: el de una competición en
 | --- | --- | --- |
 | H1 | `career.history { year }`: cada split terminado del año con campeón, alineación de la final, suplentes, coach, subcampeón, marcador, puestos y MVP; los equipos ideales, y las que siguen, `inPlay`. `career.titles {}`: todos los campeones desde el primer año real, en corto | Año sin nada: rechazo `unknown-year`. Año real: campeón, finalista, los jugadores que aún se conocen y el MVP de la final |
 | H2 | `career.playerCareer { player }`: año a año, clubes, puesto en la liga, partidas, nota, títulos, finales, premios, compañeros y coach; además, los tramos en cada club y los totales de la carrera | Retirado (plan 16): igual, con su año de retirada; regen sin partidas: vacío |
-| H3 | `career.teamHistory { team }`: año a año, puesto en su liga, títulos, finales, coach y los cinco que más jugaron; además, sus head coaches por tramos y sus mejores años | Equipo que no jugó una competición del año: no sale en ella |
+| H3 | `career.teamHistory { team }`: año a año, puesto en su liga, títulos, finales, coach y los cinco que más jugaron; además, sus mejores años | Equipo que no jugó una competición del año: no sale en ella |
 | H4 | **Lecturas selectivas** (como #1166): cada consulta lee solo sus filas con `WHERE` por año, jugador o equipo; filas ilegibles de otro año o jugador no se leen | Un año con todas sus competiciones |
 | H5 | «Ver la final» de una temporada cerrada abre su resultado (#1595); tras un cambio de `SIM_VERSION`, el resumen sin mapas de #1302 | Final del año en juego |
 | H6 | Una carrera terminada (despido sin club, plan 14 W3) sirve el historial | Ironman |

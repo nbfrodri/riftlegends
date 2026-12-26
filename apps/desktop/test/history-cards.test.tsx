@@ -112,7 +112,11 @@ test("who is no longer in the career opens nothing", async () => {
 });
 
 test("a champion who is now on the staff opens the card of the staff", async () => {
-	const retired = { ...coach, id: "best-jungle", name: "Best jungle" };
+	const retired = staffMember.parse({
+		...coach,
+		id: "best-jungle",
+		name: "Best jungle",
+	});
 	const { user } = await openHistory(undefined, [retired]);
 	const list = within(await screen.findByRole("list", { name: "Campeones" }));
 	await opensCard(
