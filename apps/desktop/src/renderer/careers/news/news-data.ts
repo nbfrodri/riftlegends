@@ -59,7 +59,6 @@ export function castOf(database: ContentDatabase | undefined) {
 	return {
 		teamName,
 		nameOf,
-		roleOf: (id: string) => players.get(id)?.role,
 		leagueOf: (team: string) => teams.get(team)?.league,
 		/** Someone in the jersey of `team`, or of their club of today. */
 		person: (id: string, team?: string | null): CardPerson => {
@@ -77,7 +76,7 @@ export function castOf(database: ContentDatabase | undefined) {
 		lineupOf: (team: string) =>
 			startersOf(
 				database?.players.filter((player) => player.team === team),
-			).map(({ id }) => id),
+			).map(({ id, role }) => ({ player: id, club: team, role })),
 	};
 }
 export type Cast = ReturnType<typeof castOf>;

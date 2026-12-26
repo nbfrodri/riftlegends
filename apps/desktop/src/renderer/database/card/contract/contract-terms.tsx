@@ -9,6 +9,7 @@ import { useMoney } from "../../../money";
 import type { Club, ContractFile } from "./contract-data";
 import { Money } from "./factor-detail";
 import { Big, Label } from "./figures";
+import { ResidencyLine } from "./residency-line";
 
 // Beside the wheel with nothing lit: his contract, what he costs and what the
 // user has for it (plan 17, F1; #1885).
@@ -16,11 +17,19 @@ import { Big, Label } from "./figures";
 type Contract = NonNullable<MarketTerms["contract"]>;
 
 export function ContractTerms({ file }: { file: ContractFile }) {
+	const { t } = useTranslation();
 	const { player, whose, club } = file;
 	const { contract, price } = player.market;
 	return (
 		<div className="grid gap-5">
 			{whose === "free" ? <Free /> : <Signed file={file} />}
+			{club?.outlook.extended && (
+				<p className="text-[14px] leading-snug">
+					{t("contract.extended", {
+						role: t(`market.role.${player.role}`),
+					})}
+				</p>
+			)}
 			{whose === "free" && club && (
 				<Have what="wages" amount={club.finances.wageLimit.left} usable />
 			)}
@@ -35,7 +44,12 @@ export function ContractTerms({ file }: { file: ContractFile }) {
 					/>
 				</>
 			)}
-			{club && <ImportSlot club={club} own={whose === "own"} />}
+			{club && (
+				<div className="grid gap-1.5">
+					<ResidencyLine residency={player.market.residency} />
+					<ImportSlot club={club} own={whose === "own"} />
+				</div>
+			)}
 		</div>
 	);
 }

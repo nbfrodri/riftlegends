@@ -12,7 +12,11 @@ describe("a manager who comes to be in danger", () => {
 		const { facts, game } = boardCareer(badYear);
 		const told = facts.filter(({ type }) => type === "career.managerInDanger");
 		expect(told).toContainEqual(
-			expect.objectContaining({ team: "forge", trust: expect.any(Number) }),
+			expect.objectContaining({
+				team: "forge",
+				trust: expect.any(Number),
+				nextMissSacks: expect.any(Boolean),
+			}),
 		);
 		const pairs = told.map(({ team, manager }) => `${team} ${manager}`);
 		expect(new Set(pairs).size).toBe(pairs.length);

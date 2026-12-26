@@ -4,18 +4,19 @@
 - **Fase:** por partes. De 48 situaciones, 21 caben en la Fase 6, 24 en la 7 y 3 en la 8 ([catálogo](#3-catálogo)).
 - **Espera a:** #2043 y #2044 (noticias y su pantalla, Fase 6) y #1886 (ofertas). Cada situación espera, además, a los sistemas que mueve ([troceado](#6-troceado)).
 - **Ya decidido por el usuario:** cuatro familias (prensa, rumores, afición y patrocinadores, directiva), ampliadas el 26-12 con vestuario, staff, veteranos y jóvenes, tu futuro, preparar torneos, proyecto del club, crisis con la afición, y exhibiciones y retos; solo si pasa algo grande, de 8 a 10 al año; no responder es «sin comentarios», sin castigo; «Continuar» nunca se para por una.
+- **Cambio del 26-12:** se responden según quién pregunta. Prensa y afición, en Noticias; el resto, en el correo del [plan 56](56-correo-del-manager.md) ([reparto](#dónde-se-responde-cada-una)).
 
-**Conclusión.** Una noticia que te toca puede traer una decisión con dos o tres opciones. Cada opción enseña lo que da y lo que cuesta. Las situaciones son datos sobre una lista cerrada de efectos y promesas. Todas salen de hechos de la carrera, y quien habla eres siempre tú.
+**Conclusión.** Algo que pasa en tu club puede traer una decisión con dos o tres opciones. Cada opción enseña lo que da y lo que cuesta. Las situaciones son datos sobre una lista cerrada de efectos y promesas. Todas salen de hechos de la carrera, y quien habla eres siempre tú.
 
 ## Cómo se le explica al jugador
 
-Cuando pasa algo grande en tu club, la noticia te pide una decisión: qué dices tras perder una final, si aceptas el reto de la directiva o si la afición entra a ver un entrenamiento. Antes de elegir ves qué gana y qué cuesta cada opción. Algunas son una promesa o una apuesta, y semanas después otra noticia cuenta cómo acabó. Si no respondes, no cambia nada.
+Cuando pasa algo grande en tu club, te piden una decisión, en Noticias si pregunta la prensa o la afición y en Correo si es la directiva, un patrocinador, tu staff, un jugador u otro club: qué dices tras perder una final, si aceptas el reto de la directiva o si la afición entra a ver un entrenamiento. Antes de elegir ves qué gana y qué cuesta cada opción. Algunas son una promesa o una apuesta, y semanas después otra noticia cuenta cómo acabó. Si no respondes, no cambia nada.
 
 | Dónde | Qué ve |
 | --- | --- |
-| Noticias | La noticia con sus opciones; en cada una, flecha y palabra por efecto, y cifra si es dinero, puntos o probabilidad. Hasta cuándo se puede responder |
+| Noticias o Correo, según quién pregunta | La pregunta con sus opciones, en la misma tarjeta; en cada una, flecha y palabra por efecto, y cifra si es dinero, puntos o probabilidad. Hasta cuándo se puede responder |
 | Noticias, «Tus promesas» | Las abiertas, con su avance: «Alinear al suplente: 1 de 3 series» |
-| Inicio | Un aviso, «Te piden una respuesta», con su plazo. Ocupa el aviso semanal de Noticias, no añade otro |
+| Inicio | Un aviso con su plazo. Si es del correo, es su mensaje; si es de Noticias, ocupa su aviso semanal, no añade otro |
 | El sistema que cambia | Una línea con el nombre de la decisión en su desglose ([§4](#4-efectos)) |
 | Noticias, al cerrarse | «Cumpliste», «No cumpliste», «Salió bien», «Salió mal» o «Quedó sin efecto», y por qué |
 
@@ -23,12 +24,12 @@ Ejemplo:
 
 ```
 SEGUNDO SPLIT                              Responde antes de tu segunda serie
-Acabasteis terceros y se os pedía llegar a playoffs. La directiva os reta a jugar la final.
+Acabasteis terceros y se os pedía llegar a playoffs. La directiva os reta a acabar en el top 4.
 
 [ Acepto ]                  [ Acepto, sin adelanto ]    [ Prefiero sitio en los sueldos ]
 + 310.000 $ para fichar     + 387.500 $ el año que      + 3 % de tope de sueldos
 - El objetivo pasa a ser      viene si llegáis          - 155.000 $ para fichar
-  la final; si lo fallas,   - 232.500 $ el año que        Se os sigue pidiendo playoffs
+  el top 4; si lo fallas,   - 232.500 $ el año que        Se os sigue pidiendo playoffs
   cuenta como fallado         viene si no
 
 Sin comentarios: no cambia nada.
@@ -41,10 +42,10 @@ Sin comentarios: no cambia nada.
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | S1 | Una situación solo se abre si su [fuente](#de-dónde-sale-cada-dato) tiene el suceso y se cumplen todas sus condiciones (fast-check) | Sin sucesos: nada. A3 si la serie ganada era la final: no sale |
-| S2 | Nunca dos abiertas; nunca dos seguidas de la misma familia; el mismo [tipo de elección](#tipos-de-elección) no sale si fue una de las dos últimas; nunca más de 10 al año (fast-check) | Título de liga y clasificación la misma semana |
+| S2 | Nunca dos abiertas; nunca dos seguidas de la misma familia; el mismo [tipo de elección](#tipos-de-elección) no sale si fue una de las dos últimas; nunca más de 10 al año. Una temporada entera sin esa familia o ese tipo acaba su descanso, así que ningún club pasa más de una sin decisiones si hay sucesos (fast-check) | Título de liga y clasificación la misma semana. Catálogo de una sola familia |
 | S3 | La misma situación no vuelve esa temporada ni la siguiente, salvo A8 y A9 | Ganar Worlds dos años seguidos: las dos veces |
 | S4 | Gana la más importante; el empate lo decide la semilla | Reabrir justo antes de la pasada da la misma |
-| S5 | Solo sale con dos opciones posibles o más, y ninguna contradice una promesa abierta | Objetivo que ya es la final: sin reto. LCP, split 3: playoffs y top 4 son lo mismo y ese escalón se salta. «No ser último» no baja |
+| S5 | Solo sale con dos opciones posibles o más. La que contradice una promesa abierta no se ofrece | Objetivo que ya es la final: sin reto. LCP, split 3: playoffs y top 4 son lo mismo y ese escalón se salta. «No ser último» no baja |
 | S6 | Nunca dos preguntas sobre lo mismo: una petición abierta de un jugador impide su situación | Pidió renovar y no has contestado: ni B2 ni E4 |
 | S7 | **Siempre la ves antes de que caduque:** se abre contigo delante o con una parada tuya antes de su plazo (fast-check) | Offseason entera; ventana entre splits de una semana; dos series en un fin de semana |
 
@@ -57,7 +58,7 @@ Sin comentarios: no cambia nada.
 | R3 | Todo efecto aparece una vez en el desglose de su sistema y el desglose sigue sumando | Dos efectos en el mismo sistema |
 | R4 | **El tope se reserva al abrir:** no se ofrece una opción que, en su mejor o su peor final, pase el tope de esta temporada o de la siguiente. El tope nunca recorta un premio ni perdona una deuda (fast-check) | Un adelanto y «Ganar ya» el mismo año; premio y deuda en la misma temporada |
 | R5 | Una opción que deja de ser posible queda desactivada con su motivo | Te gastaste el dinero que costaba |
-| R6 | Si la persona o el club de la noticia desaparece antes de que respondas, se cierra «sin efecto» y dice por qué | Pagan su cláusula; se retira; caduca la oferta |
+| R6 | Si la persona o el club de la pregunta desaparece antes de que respondas, se cierra «sin efecto» y dice por qué | Pagan su cláusula; se retira; caduca la oferta |
 | R7 | Responder es idempotente por `expectedPosition` | Doble clic; reintento tras reabrir |
 
 ### Promesas y apuestas
@@ -91,7 +92,7 @@ Sin comentarios: no cambia nada.
 | K5 | Si cambias de club, el dinero y los objetivos se quedan en el club y tus promesas acaban sin efecto | Despido con una apuesta abierta |
 | K6 | Lo que debe un club lo hereda quien llega, y se ve antes de aceptar su oferta | Coges un club de la IA con un adelanto |
 | K7 | Sin club no se abre nada ni cuenta para el máximo del año | Despedido en marzo, club nuevo en mayo |
-| K8 | El máximo del año se pone a cero en cada temporada; los descansos, las familias y los tipos siguen | Última de un año y primera del siguiente |
+| K8 | El máximo del año se pone a cero en cada temporada; los descansos, las familias y los tipos siguen, hasta una temporada entera | Última de un año y primera del siguiente |
 | I1 | Los clubes de la IA siguen la misma regla y los mismos efectos; decide el perfil de su manager | Club sin manager: no responde. Manager despedido: sus promesas, sin efecto |
 | I2 | Con las decisiones apagadas, los mismos bytes en los partidos hasta el primer efecto | Golden de la temporada |
 | X1 | Los textos solo admiten club, persona, competición, cifra, edad, fecha y posición. Ninguno dice qué opina, quiere o se plantea una persona real | B7 y B2; repaso de todas las claves ES y EN |
@@ -112,8 +113,8 @@ Sin comentarios: no cambia nada.
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| U1 | La tarjeta con tres opciones cabe a 1280×720; teclado y lector dicen efecto y coste de cada una | EN; nombre largo |
-| U2 | E2E: abrir el aviso de Inicio, elegir, ver la línea en su sistema y la noticia del desenlace | Reabrir entre medias |
+| U1 | La tarjeta con tres opciones cabe a 1280×720, en Noticias y en Correo; teclado y lector dicen efecto y coste de cada una | EN; nombre largo |
+| U2 | E2E, con una de Noticias y una de Correo: abrir el aviso de Inicio, elegir, ver la línea en su sistema y la noticia del desenlace | Reabrir entre medias |
 
 ## 2. Cómo se elige
 
@@ -129,14 +130,15 @@ Sin comentarios: no cambia nada.
 En cada pasada:
 
 1. **Candidatas:** los sucesos de esta semana y de la anterior. Una que pierde su turno espera una semana; después se olvida.
-2. **Fuera:** las que descansan, repiten familia o tipo, chocan con una promesa, no caben en el [tope](#4-efectos), no tienen dos opciones posibles o caducarían sin una parada tuya.
-3. **Gana la de más importancia.** Empate, por la semilla.
+2. **Opciones:** se quitan las imposibles, las que chocan con una promesa abierta y las que no caben en el [tope](#4-efectos).
+3. **Fuera:** las situaciones que descansan, repiten familia o tipo, se quedan con menos de dos opciones o caducarían sin una parada tuya.
+4. **Gana la de más importancia.** Empate, por la semilla.
 
 | Regla | Valor de partida |
 | --- | --- |
 | Importancia | 3: título, final, crisis, llegada a un club. 2: normal. 1: solo si no hay otra cosa |
 | Separación | Una semana |
-| Descanso | El resto de esa temporada y toda la siguiente. A8 y A9 no descansan |
+| Descanso | El resto de esa temporada y toda la siguiente. A8 y A9 no descansan. La familia y el tipo descansan por número de decisiones y, como mucho, lo mismo |
 | Máximo al año | 10; la última, solo para importancia 3 |
 | Plazo | Hasta que empieza tu segunda serie desde que se abre. Las de mercado, hasta el cierre de la ventana. Sin series por delante, hasta el fin de la temporada |
 
@@ -144,7 +146,7 @@ Si tienes puesto «Simular» al llegar tu serie, esas series no te paran, y una 
 
 ### Tipos de elección
 
-Dos situaciones distintas pueden pedir lo mismo. Estos cinco tipos no se repiten hasta que pasan otras dos decisiones: **apuesta** (A2, A5, F4), **meta con plazo** (C4), **tiempo para la afición** (A6, C5, C6), **dinero hoy o mañana** (C1, C2, C7, C9, D1–D7) y **cambio de entrenamiento** (E2, E3, F1–F3).
+Dos situaciones distintas pueden pedir lo mismo. Estos cinco tipos no se repiten hasta que pasan otras dos decisiones o una temporada entera: **apuesta** (A2, A5, F4), **meta con plazo** (C4), **tiempo para la afición** (A6, C5, C6), **dinero hoy o mañana** (C1, C2, C7, C9, D1–D7) y **cambio de entrenamiento** (E2, E3, F1–F3).
 
 ### Cuenta previa
 
@@ -206,8 +208,8 @@ Los patrocinadores van por su tipo («una marca de periféricos»), sin nombre.
 
 | # | Situación y cuándo sale | Opciones: gana; cuesta | Fase y espera |
 | --- | --- | --- | --- |
-| D1 | **El reto.** Acabas el split mejor de lo pedido, queda otro y hay un escalón por encima del puesto que has logrado | **Acepto:** fichajes +8 % ya; tu próximo objetivo pasa a ser ese escalón<br>**Acepto, sin adelanto:** fichajes +10 % el año que viene si llegas; −6 % si no. El objetivo no cambia<br>**Prefiero sitio en los sueldos:** tope +3 %; fichajes −4 %. El objetivo no cambia | 6 |
-| D2 | **La última oportunidad.** Con despido activado: objetivo fallado, confianza baja y otro split por delante | **«Me juego el puesto»:** fichajes +8 %; el objetivo sube un escalón<br>**«Necesito tiempo»:** baja un escalón; fichajes −8 % el año que viene<br>**«Con los que hay»:** baja un escalón; promesa de no fichar en la próxima ventana | 6 |
+| D1 | **El reto.** Acabas el split mejor de lo pedido, queda otro y hay un escalón por encima de lo que se os pide en él | **Acepto:** fichajes +8 % ya; tu próximo objetivo sube ese escalón, solo uno<br>**Acepto, sin adelanto:** fichajes +10 % el año que viene si llegas; −6 % si no. El objetivo no cambia<br>**Prefiero sitio en los sueldos:** tope +3 %; fichajes −4 %. El objetivo no cambia | 6 |
+| D2 | **La última oportunidad.** Objetivo fallado, «En peligro» en la confianza de la directiva ([plan 52](52-managers-en-peligro-y-residencia.md)) y otro split por delante. Importancia 3 | **«Me juego el puesto»:** fichajes +8 %; el objetivo sube un escalón<br>**«Necesito tiempo»:** baja un escalón; fichajes −8 % el año que viene<br>**«Con los que hay»:** baja un escalón; promesa de no fichar en la próxima ventana | 6 |
 | D3 | **Qué hacer con el éxito.** Ganas tu liga | **Primas:** su club +1 a los titulares; fichajes −5 %<br>**Renovar a los campeones:** tope +4 % el año que viene; fichajes −6 % ese año | 6: #1886 |
 | D4 | **Refuerzos sin dinero.** Se abre la ventana entre splits tras un objetivo fallado | **Un adelanto:** fichajes +10 % hoy; −12 % el año que viene<br>**Recortar sueldos:** la mitad de lo recortado pasa a fichajes; tope −3 %. Solo si tus contratos ya ocupan el 95 % del tope | 6: #1741, #1743 |
 | D5 | **Los sueldos no caben.** En pretemporada, tus contratos pasan del tope nuevo | **Mover dinero:** tope hasta +4 %; 2 $ de fichajes por cada 1 $, con un máximo del 12 %<br>**Prometer bajarlos:** tope +4 % hasta cerrar la ventana entre splits; si no bajas, fichajes −10 % el año que viene | 6 |
@@ -261,6 +263,22 @@ Los patrocinadores van por su tipo («una marca de periféricos»), sin nombre.
 | G. Staff y cantera | 2 | 1 | — | 3 |
 | H. Tu carrera | 2 | 1 | — | 3 |
 | **Total** | **21** | **24** | **3** | **48** |
+
+### Dónde se responde cada una
+
+Cada situación dice quién pregunta. En **negrita**, las de la Fase 6. El suceso y el desenlace son noticia en todos los casos.
+
+| Dónde | Quién pregunta | Situaciones | Total |
+| --- | --- | --- | --- |
+| Correo | Directiva | **D1–D7**; D6, dentro del mensaje de esa oferta | 7 |
+| Correo | Patrocinador | **C1**, C2 | 2 |
+| Correo | Staff | E2, E3, E5, F1–F3, **G1**, G2, **G3** | 9 |
+| Correo | Sobre un jugador, en tercera persona | **B2**, E1, **E4**, E6 | 4 |
+| Correo | Otro club | **H1**, dentro del mensaje de su oferta | 1 |
+| Noticias | Prensa | A1–A3, **A4**, A5, A6, **A7–A9**, **B1**, **B3**, **B4**, B5–B7, F4, H2, **H3** | 18 |
+| Noticias | Afición | C3–C9 | 7 |
+
+Son 23 en Correo (13 en la Fase 6) y 25 en Noticias (8).
 
 **Descartadas:**
 
@@ -318,14 +336,14 @@ Lista cerrada: una situación solo combina filas de esta tabla y de la de promes
 
 ```ts
 {
-  id: "board-challenge", family: "board", pattern: "money", weight: 2,
-  when: { event: "objectiveMet", all: ["betterThanAsked", "splitLeft", "stepAboveAchieved"] },
+  id: "board-challenge", family: "board", asker: "board", pattern: "money", weight: 2,
+  when: { event: "objectiveMet", all: ["betterThanAsked", "splitLeft", "stepAbove"] },
   until: "secondSeries",
   options: [
-    { id: "accept", effects: [{ kind: "transfers", share: 800 }, { kind: "target", to: "stepAbove" }] },
-    { id: "no-advance", goal: { kind: "place", at: "stepAbove" },
+    { id: "accept", effects: [{ kind: "transfers", share: 800 }, { kind: "target", to: "up" }] },
+    { id: "no-advance", later: { promise: { kind: "place" },
       kept: [{ kind: "transfers", share: 1000, season: "next" }],
-      broken: [{ kind: "transfers", share: -600, season: "next" }] },
+      broken: [{ kind: "transfers", share: -600, season: "next" }] } },
     { id: "wages", effects: [{ kind: "wageCap", share: 300 }, { kind: "transfers", share: -400 }] },
   ],
 }
@@ -334,6 +352,19 @@ Lista cerrada: una situación solo combina filas de esta tabla y de la de promes
 - **Condiciones, efectos y promesas** son listas cerradas de funciones puras del núcleo, cada una con sus tests. Una situación con piezas que ya existen pide una fila, sus textos ES y EN y un caso en el golden. Una pieza nueva pide su fila en [§4](#4-efectos).
 - Una situación entra cuando existen **todos** sus sistemas. No sale con efectos a medias.
 - En el código se llama `dilemma`, porque `decision` ya es el motivo de un club de la IA.
+
+### Lo que cada fila necesita además
+
+La forma de #2084 cubre D1, D2 y D5. El resto del catálogo pide sus efectos y promesas de [§4](#4-efectos) y, algunas filas, algo que la forma aún no tiene. Lo añade el paso que las escribe.
+
+| Filas | Qué falta |
+| --- | --- |
+| A9, C6, F4 | Un dato en la respuesta: la posición o el rival que eliges |
+| E1, D4 | Una condición por opción o por efecto: «si es Popular», «si tus contratos ocupan el 95 % del tope» |
+| D6, H1 | Una acción: vender, o rechazar la oferta |
+| D7 | Cambiar todos los objetivos de la temporada, no solo el del próximo split |
+| Las que afectan a personas (A4, B1, E1…) | El papel de cada una en el suceso (titular, suplente) y el tope del año por persona |
+| A2, B7, C4, E2, G3 | Nada en la forma: solo sus efectos y promesas |
 
 ### De dónde sale cada dato
 
@@ -355,11 +386,13 @@ El lector da lo que había **al cerrar el día anterior.** Si leyera «hasta el 
 | `dilemma.answered` | `id`, `option`, o `null` si no respondes |
 | `dilemma.settled` | `id`, `outcome` (`kept`, `broken`, `won`, `lost` o `void`) y, si es `void`, el motivo |
 | `finance.adjusted` | `team`, `season`, `kind` (`transfers` o `wageCap`), `amount`, `dilemma`. `finance.moved` no sirve: exige una persona |
+| `career.objectiveChanged` | `team`, `season`, `objective`, `target` y `dilemma`: el puesto que pasa a pedir la directiva en un split sin resolver |
 
-- **Estado:** la abierta, los sucesos pendientes, las promesas, lo que se debe al año siguiente, los objetivos cambiados de cada club, las dos últimas familias y tipos, y la última temporada de cada situación. En un campo opcional, **sin migración.** Una versión anterior de la app no abre la carrera.
-- **Objetivos.** Hoy presupuesto, managers de la IA, llegada a un club, perspectivas de un fichaje y fichas llaman a `boardObjectives` con la semilla. Todas pasan a una función que suma los objetivos cambiados.
+- **Estado:** la abierta, los sucesos pendientes, las promesas, las dos últimas familias y tipos, y la última temporada de cada situación. En un campo opcional, **sin migración.** Una versión anterior de la app no abre la carrera.
+- **Lo que se debe al año siguiente y los objetivos cambiados** no van en el estado: salen de sus hechos al reabrir, como el resto del dinero (#2086).
+- **Objetivos.** Hoy presupuesto, managers de la IA, llegada a un club, perspectivas de un fichaje y fichas llaman a `boardObjectives` con la semilla. Todas pasan a una función, `clubObjectives`, que suma los objetivos cambiados.
 - **Al reabrir,** las consultas `boardFacts` y `financeFacts` de `persistence/store.ts` leen listas cerradas de tipos: se les añaden los nuevos. `foldFinances` trata hoy cualquier hecho desconocido como la respuesta a «Pedir más»: gana una rama por tipo.
-- **La noticia** es la de siempre (#2043): sale del hecho que la causa. El desenlace es noticia propia y sale de `dilemma.settled`. Las dos cuentan en las ocho por semana.
+- **La noticia** es la de siempre (#2043): sale del hecho que la causa, se responda donde se responda. **El mensaje** del correo sale de `dilemma.opened` ([plan 56](56-correo-del-manager.md#de-dónde-sale-cada-mensaje)). El desenlace es noticia propia y sale de `dilemma.settled`. Las dos cuentan en las ocho por semana.
 - **Coste estimado:** tus decisiones, unos 10 KB al año; las de los clubes de la IA, unos 120 KB. Lo miden `season-size.bench` y `season-year.bench`.
 
 ### Los clubes de la IA
@@ -378,6 +411,7 @@ El lector da lo que había **al cerrar el día anterior.** Si leyera «hasta el 
 | [17](17-mercado.md) | Los factores de una oferta y lo que piden el jugador y su club leen sus líneas |
 | [20](20-entrenamiento-y-scrims.md) | F1 adelanta diez días los scrims del internacional (su test C1) |
 | [22](22-noticias-y-rumores.md) | N5 sigue: las frases de los botones son tuyas, no de una persona de la noticia |
+| [56](56-correo-del-manager.md) | Las que no son de prensa ni de afición llegan como mensaje. Sigue habiendo una sola abierta, esté donde esté (S2) |
 | [49](49-personalidad.md) | Su fila «Prensa» dice qué opinaría cada jugador. Aquí solo gradúa cuánto cambia su moral en A1, nunca como frase suya; se propone reescribirla así |
 
 ## 6. Troceado
@@ -392,9 +426,9 @@ El 1, el 2 y el 3 pueden empezar ya. «Depende de» cita los pasos de esta tabla
 | 4 | #2087 | `feat(career): open, answer, expire and save a dilemma` | S7 sin ventanas, R1–R3, R5–R7, K1–K5, K7, K8, X2 | 6 | 1–3 |
 | 5 | #2088 | `feat(core): promises and fair bets settled by the career's facts` | P1–P6 | 6 | 4 |
 | 6 | #2089 | `feat(career): first board dilemmas` (D1, D2, D5) | Un caso por fila, X1 | 6 | 5 |
-| 7 | #2090 | `feat(desktop): answer a dilemma in the news, with its promises and Home notice` | U1, U2 | 6 | 6, #1886, #2044 |
-| 8 | #2091 | `feat(career): sponsor, money and project dilemmas` (C1, D3, D4, D6, D7) | S7 con ventanas, un caso por fila | 6 | 5, #1620, #1741, #1743, #1886 |
-| 9 | #2092 | `feat(career): press, renewal and manager dilemmas` (A4, A7–A9, B2, E4, H1, H3) | Un caso por fila | 6 | 5, #1741, #1886 |
+| 7 | #2090 | `feat(desktop): answer a dilemma in the news or the mail, with its promises` | U1, U2 | 6 | 6, #1886, #2044, #2123 |
+| 8 | #2091 | `feat(career): sponsor, money and project dilemmas` (C1, D3, D4, D6, D7) | S7 con ventanas, un caso por fila, E3 del plan 56 | 6 | 5, #1620, #1741, #1743, #1886, #2121 |
+| 9 | #2092 | `feat(career): press, renewal and manager dilemmas` (A4, A7–A9, B2, E4, H1, H3) | Un caso por fila, E3 del plan 56 | 6 | 5, #1741, #1886, #2121 |
 | 10 | #2093 | `feat(career): transfer window dilemmas` (B1, B3, B4) | Un caso por fila | 6 | 8 |
 | 11 | #2094 | `feat(career): assistant and academy dilemmas` (G1, G3) | Un caso por fila | 6 | 5, #1705, #1765, #1802 |
 | 12 | #2095 | `feat(core): AI clubs answer their dilemmas by manager profile` | I1, I2 | 6 | 6, #1763 |
@@ -409,7 +443,7 @@ El 1, el 2 y el 3 pueden empezar ya. «Depende de» cita los pasos de esta tabla
 | 21 | #2104 | `test(calibration): dilemmas with the whole catalogue` | M1–M5 | 7 | 16–20 |
 | 22 | #2105 | `feat(career): dilemmas from transfer rumours` (B5–B7) | Un caso por fila | 8 | 14, #1637, #2036, #2041 |
 
-El 7 amplía la página `docs/guia/noticias.md` que crea #2044. El diseño de la tarjeta se elige con capturas.
+El 7 amplía la página `docs/guia/noticias.md` que crea #2044. La tarjeta con cifras ya está elegida por el usuario (26-12). Lo que cambia en el texto de cada issue está en el [plan 56](56-correo-del-manager.md#cambios-en-los-issues-del-plan-55).
 
 ## 7. Riesgos
 

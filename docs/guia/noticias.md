@@ -11,7 +11,7 @@ Cada lunes, **Noticias** cuenta lo que pasó en tu carrera la semana anterior: t
 
 ## La línea de la temporada
 
-Cada barra, arriba, es una semana: cuanto más alta, más pasó. Pulsa cualquiera para leerla, o muévete con las flechas del teclado, Inicio y Fin. Las semanas que aún no has jugado salen como puntos bajos. La primera es la pretemporada. Desde tu segunda temporada puedes elegir el año.
+Cada barra, arriba, es una semana: cuanto más alta, más pasó. Pulsa cualquiera para leerla, o muévete con las flechas del teclado, Inicio y Fin. Las semanas tranquilas son barras bajas, y las que aún no has jugado, puntos. La primera es la pretemporada. Desde tu segunda temporada puedes elegir el año.
 
 ## Qué dice cada dibujo
 

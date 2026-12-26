@@ -7,6 +7,7 @@ import {
 import { describe, expect, it } from "vitest";
 import type { AiBoard } from "./ai-boards";
 import { badYear, boardCareer, inTwoSplits } from "./ai-boards.fixtures";
+import { newlyInDanger } from "./board-view";
 import type { Career } from "./career";
 import { careerCore, forgeAt } from "./career.fixtures";
 import { boardObjectives } from "./objectives";
@@ -164,6 +165,38 @@ describe("the board of an AI club in its card", () => {
 		const { game } = withBoard(after(false), { sacking: false });
 		expect(boardOf(game)).toBeUndefined();
 		expect(boardOf(game, "forge")).toBeUndefined();
+	});
+});
+
+describe("the fact of a manager who comes to be in danger", () => {
+	const careerOf = (game: Game) => {
+		const { career } = game.session().state;
+		if (!career) throw new Error("no career");
+		return career;
+	};
+	const good = after(true, true, true).previous;
+	const bad = after(true, false, false).previous;
+	const told = (from: Game, to: Game) =>
+		newlyInDanger(careerOf(from), careerOf(to)).filter(
+			({ team }) => team === "shoal",
+		);
+
+	it("keeps whether the next miss alone sacks, as the club's card", () => {
+		const missed = inTwo(good, false);
+		expect(told(inTwo(good), missed)).toMatchObject([
+			{ trust: boardOf(missed)?.trust, nextMissSacks: true },
+		]);
+		// Nothing is left this season: the next bad one sacks.
+		const closed = inTwo(good, true, false, false);
+		expect(told(inTwo(good), closed)).toMatchObject([{ nextMissSacks: false }]);
+	});
+
+	it("comes again in a season only after leaving the danger", () => {
+		const safe = inTwo(bad, true);
+		expect(boardOf(safe)).toMatchObject({ inDanger: false });
+		expect(told(inTwo(bad), inTwo(bad))).toEqual([]);
+		expect(told(inTwo(bad), safe)).toEqual([]);
+		expect(told(safe, inTwo(bad))).toHaveLength(1);
 	});
 });
 

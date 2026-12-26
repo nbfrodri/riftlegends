@@ -61,7 +61,6 @@ export const SCHEMA_VERSION = 1;
 /** A career session; `sets` replaces packaged content sets. */
 export function careerCore(
 	sets: Partial<Record<ContentSet, () => SeasonContent>> = {},
-	options: Pick<CareerSetup, "userAnswersPlayers"> = {},
 ) {
 	/** How many times each content set was loaded. */
 	const loads: Record<ContentSet, number> = { fictional: 0, real: 0 };
@@ -71,7 +70,6 @@ export function careerCore(
 			id: CAREER_ID,
 			gameVersion: GAME_VERSION,
 			schemaVersion: SCHEMA_VERSION,
-			...options,
 			content: {
 				fictional: () => {
 					loads.fictional++;

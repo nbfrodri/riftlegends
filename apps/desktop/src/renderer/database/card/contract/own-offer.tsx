@@ -1,3 +1,4 @@
+import { MAX_ROUNDS } from "@rift-legends/contracts";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useGameDate } from "../../../careers/career-session";
@@ -11,14 +12,14 @@ import { Amounts } from "./amounts";
 import type { ContractFile } from "./contract-data";
 import { ContractTerms } from "./contract-terms";
 import { MoneyAfter } from "./money-after";
+import { Options } from "./options";
 import { HubSays, Scene } from "./scene";
-import { States } from "./states";
 import type { TalkProps } from "./talk-props";
 import { offeredText } from "./talk-text";
 import type { OwnOffer as Own } from "./talks";
 
 // What came of the user's last offer for him (plan 17, U2; #1620): what he or
-// his club ask for, and giving it. Another offer needs its form (#1886).
+// his club ask for, and giving it or changing the offer (#1886).
 
 export function OwnOffer(props: TalkProps<Own>) {
 	const { talk, file, own, titleId } = props;
@@ -42,12 +43,53 @@ export function OwnOffer(props: TalkProps<Own>) {
 					</div>
 				)}
 			</Scene>
-			{isMine ? (
-				<Give {...props} />
-			) : (
-				own.club && <States file={own} club={own.club} />
-			)}
+			{isMine ? <Give {...props} /> : <Waiting {...props} />}
 		</>
+	);
+}
+
+/** A free agent still choosing can get another offer, or none (O6). */
+function Waiting(props: TalkProps<Own>) {
+	const { t } = useTranslation();
+	const { talk, own, off, offer, answer } = props;
+	const { offerId, status } = talk.offer;
+	if (status !== "waiting")
+		return own.club && <Options {...props} file={own} club={own.club} />;
+	return (
+		<Acts>
+			<Act
+				off={off}
+				onClick={() =>
+					answer({ kind: "market.withdraw", payload: { offerId } }, () =>
+						t("contract.told.withdrawn"),
+					)
+				}
+			>
+				{t("contract.act.withdraw")}
+			</Act>
+			<Change {...props} main off={off} offer={offer} />
+		</Acts>
+	);
+}
+
+/** Another round, from what was asked for. */
+function Change({
+	talk,
+	main = false,
+	off,
+	offer,
+}: Pick<TalkProps<Own>, "talk" | "off" | "offer"> & { main?: boolean }) {
+	const { t } = useTranslation();
+	const isLast = talk.offer.round === MAX_ROUNDS;
+	return (
+		<Act
+			main={main}
+			off={off || isLast}
+			note={isLast ? t("contract.state.over") : undefined}
+			onClick={() => offer("offer")}
+		>
+			{t("contract.act.change")}
+		</Act>
 	);
 }
 
@@ -204,7 +246,8 @@ const MET = {
 } as const;
 
 /** Gives what is asked for, if the club can. */
-function Give({ talk, words, stateWords, off, answer }: TalkProps<Own>) {
+function Give(props: TalkProps<Own>) {
+	const { talk, words, stateWords, off, answer } = props;
 	const { t } = useTranslation();
 	const { money, short } = useMoney();
 	const { asks } = talk.offer;
@@ -215,6 +258,7 @@ function Give({ talk, words, stateWords, off, answer }: TalkProps<Own>) {
 	const refusal = quote?.refusal;
 	return (
 		<Acts>
+			<Change {...props} />
 			<Act
 				main
 				off={off || !quote || !!refusal}

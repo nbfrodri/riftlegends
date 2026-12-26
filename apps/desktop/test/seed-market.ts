@@ -1,9 +1,9 @@
 import type { SavedMarket } from "@rift-legends/contracts";
 import type { careersCore, SavedState } from "./careers-core";
 
-// Offers and requests put in a saved career, as the core keeps them (#1620):
-// the app does not let the user answer players until #1886, so none can come
-// from playing. What the core says of them and what an answer does is its own.
+// Offers and requests put in a saved career, as the core keeps them (#1620),
+// without playing until they come. What the core says of them and what an
+// answer does is its own.
 
 type Negotiation = SavedMarket["negotiations"][number];
 type Request = NonNullable<SavedMarket["requests"]>[number];

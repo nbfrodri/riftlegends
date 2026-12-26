@@ -321,7 +321,7 @@ Hallazgos B2 a B4 de la [auditoría de tolerancia a cortes](../audits/2026-12-10
 | Ironman | 01-12 (P3) | Sí: dato de `meta`, oculta y rechaza restaurar copias (#809). Hoy está al pie de «Nueva carrera» | Ya (se mueve al paso) |
 | Despido y cambios de club, activado por defecto | 05-12 ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)) | En parte: `career.create` acepta `sacking` (por defecto `true`) y lo guarda en el hecho y el estado (#1097); confianza y despido (#1098), reputación (#1099) y ofertas (#1100) hechos. Faltan cambiar de club (#1101), la espera y el fin (#1102) y la segunda temporada (#1429): sin ella no hay historial y el despido no llega. «Nueva carrera» no manda `sacking`, así que hoy toda carrera nueva lo lleva activado sin elegirlo | Ya: se guarda de verdad, aunque no pueda llegar hasta la segunda temporada |
 | Ascensos y descensos por liga (franquicias por defecto) | 23-11 | No: sin plan (plan 24), sin issue y sin segundas divisiones en la carrera; Fase 10 en el [plan general](00-plan-general.md) | Con su lógica |
-| Editor de formatos por competición | 22-11 y 01-12 (P5 del plan 14) | No: sin plan ni issue; llega en la Fase 6 tras la segunda temporada (#1429, que lo deja fuera) | Con su lógica |
+| Editor de formatos por competición | 22-11 y 26-12 (P5 del plan 14) | No: sin plan; llega en la Fase 10 con los ascensos (#1518) | Con su lógica |
 
 ### 6.2 Cómo se le explica al jugador
 
@@ -367,7 +367,7 @@ Al crear una carrera eliges primero tu equipo y después, en «Ajustes de la car
 | --- | --- | --- | --- |
 | #1506 (se reduce) | `ui: career settings step when creating a career`: los dos pasos, Ironman y Despido y cambios de club; guía del jugador actualizada | J1 a J9 | — |
 | #1517, Fase 10 | `ui: promotion and relegation per league in the career settings step` | J10 | Plan 24 y su lógica |
-| #1518, Fase 6 | `ui: open the formats editor from the career settings step` | J11 | #1429 y el plan del editor de formatos |
+| #1518, Fase 10 | `ui: open the formats editor from the career settings step` | J11 | #1429 y el plan del editor de formatos |
 
 ### 6.6 Paso 1: el club (#2007)
 

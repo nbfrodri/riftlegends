@@ -3,6 +3,7 @@ import {
 	NEWS_TEMPLATES,
 	type NewsClass,
 	type NewsItem,
+	type NewsTemplate,
 } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -11,7 +12,7 @@ import { chosenOf } from "./index";
 // Plan 22, N2 (#2043): the items a week keeps.
 
 /** Few, so that a week often has too many of one. */
-const classes: NewsClass[] = ["title", "transfer", "upset"];
+const classes: NewsClass[] = ["title", "transfer", "popularity"];
 const items = fc
 	.array(
 		fc.record({
@@ -19,15 +20,17 @@ const items = fc
 			importance: fc.integer({ min: 1, max: 3 }),
 			closeness: fc.constantFrom("own", "league", "world"),
 			day: fc.integer({ min: 0, max: 6 }),
+			last: fc.boolean(),
 		}),
 		{ maxLength: 40 },
 	)
 	.map((all) =>
 		all.map(
-			(item, index): NewsItem => ({
+			({ last, ...item }, index): NewsItem => ({
 				...item,
 				id: `${item.class}:${index}`,
-				template: NEWS_TEMPLATES[item.class][0],
+				// A star or a legend, of the popularity.
+				template: NEWS_TEMPLATES[item.class].at(last ? 1 : 0) as NewsTemplate,
 				variant: 0,
 				values: {},
 				figure: null,
@@ -76,6 +79,20 @@ describe("the news a week keeps (N2)", () => {
 			fc.property(items, (all) => {
 				const order = chosenOf(all).map(({ importance }) => importance);
 				expect(order).toEqual([...order].sort((a, b) => b - a));
+			}),
+		);
+	});
+
+	it("keep a place for the best new star, whatever the legends", () => {
+		fc.assert(
+			fc.property(items, (all) => {
+				const chosen = chosenOf(all);
+				const star = all.find(
+					({ template, closeness }) =>
+						template === "star" && closeness !== "own",
+				);
+				const own = all.filter(({ closeness }) => closeness === "own");
+				if (star && own.length < NEWS_MAX) expect(chosen).toContain(star);
 			}),
 		);
 	});

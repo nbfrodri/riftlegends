@@ -1,3 +1,4 @@
+import { groupBy } from "../awards";
 import type { NewsWeek } from "./read";
 import {
 	eventOf,
@@ -16,8 +17,13 @@ const moveFigure =
 	(from: string | null, to: string | null, until: number | undefined) => () =>
 		({ kind: "move", from, to, until: until ?? null }) as const;
 
+/** Someone who changes club, always drawn with where from and to. */
+interface Move extends Story {
+	readonly figure: ReturnType<typeof moveFigure>;
+}
+
 const signings = (week: NewsWeek) =>
-	week.facts("market.transferred").flatMap((fact): Story[] => {
+	week.facts("market.transferred").flatMap((fact): Move[] => {
 		const { position, day, player, from, to, fee, untilSeason } = fact;
 		// The end of a contract has its own fact.
 		if (to === null) return [];
@@ -46,7 +52,7 @@ const signings = (week: NewsWeek) =>
 const departures = (week: NewsWeek) =>
 	week
 		.facts("contract.expired", "contract.released")
-		.flatMap((fact): Story[] => {
+		.flatMap((fact): Move[] => {
 			const { type, position, day, player, team: club } = fact;
 			// It does not say the post of the staff, whose only news is the coach.
 			if (player === undefined) return [];
@@ -66,7 +72,7 @@ const departures = (week: NewsWeek) =>
 		});
 
 const coaches = (week: NewsWeek) =>
-	week.facts("staff.signed").flatMap((fact): Story[] => {
+	week.facts("staff.signed").flatMap((fact): Move[] => {
 		const { position, day, person: staff, from, to: club, post } = fact;
 		const { untilSeason } = fact.contract;
 		if (post.role !== "headCoach") return [];
@@ -85,6 +91,32 @@ const coaches = (week: NewsWeek) =>
 		];
 	});
 
+/**
+ * Only the last move of each person in the week, the one that says where they
+ * are now (N3). Who signs after leaving a club comes from it.
+ */
+function lastMoves(moves: readonly Move[]): Move[] {
+	const byPerson = groupBy(
+		[...moves].sort((a, b) => a.position - b.position),
+		({ event }) => event,
+	);
+	return [...byPerson.values()].flatMap((all) => {
+		const last = all.at(-1);
+		const left = all.at(-2)?.values.club;
+		if (!last) return [];
+		const { template, values, figure } = last;
+		if (template !== "signing" || !left || left === values.club) return [last];
+		return [
+			{
+				...last,
+				template: "transferFree",
+				values: { ...values, rival: left },
+				figure: () => ({ ...figure(), from: left }),
+			},
+		];
+	});
+}
+
 export const transfers: NewsSource = {
 	facts: [
 		"market.transferred",
@@ -92,7 +124,8 @@ export const transfers: NewsSource = {
 		"contract.released",
 		"staff.signed",
 	],
-	tell: (week) => [...signings(week), ...departures(week), ...coaches(week)],
+	tell: (week) =>
+		lastMoves([...signings(week), ...departures(week), ...coaches(week)]),
 };
 
 export const acclaimed: NewsSource = {
@@ -196,7 +229,8 @@ const yours = (week: NewsWeek) =>
 					template: sacked ? "youSacked" : "youJoined",
 					position: fact.position,
 					day: fact.day,
-					event: `you:${fact.position}`,
+					// Whoever the club they take had is in this one (N3).
+					event: sacked ? `you:${fact.position}` : eventOf.bench(club),
 					values: { club },
 					importance: 3,
 					link: toTeam(club),
@@ -221,9 +255,10 @@ export const inDanger: NewsSource = {
 		week.facts("career.managerInDanger").map((fact) => {
 			const { position, day, team: club, trust: share } = fact;
 			const manager = named(week, fact.manager);
+			const template = fact.nextMissSacks ? "dangerNext" : "danger";
 			return {
 				class: "danger",
-				template: manager ? "danger" : "dangerUnnamed",
+				template: manager ? template : (`${template}Unnamed` as const),
 				position,
 				subject: club,
 				day,

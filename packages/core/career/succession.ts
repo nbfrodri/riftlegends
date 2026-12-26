@@ -122,7 +122,7 @@ export function handOver(career: Career): Succession {
 	for (const club of hiringClubs(next, season)) {
 		const hired = hire(next, season, club);
 		next = hired.career;
-		aiBoards.set(club.id, startBoard(season, club.id, career.finances));
+		aiBoards.set(club.id, startBoard(season, club.id, career));
 		facts.push({
 			type: "career.managerHired",
 			team: club.id,

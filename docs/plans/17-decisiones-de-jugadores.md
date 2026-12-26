@@ -277,7 +277,6 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 
 **Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts` y `contract-end.ts` (`packages/core/career/`).
 
-- **Apagado en la app** hasta que haya pantallas para contestar y renovar (#1881, #1885, #1620 y #1886): nadie pide nada y los contratos del usuario que acaban se prorrogan un año, como los de la IA. Es la opción `userAnswersPlayers` de `CareerSetup`; la quita #1886. Lo que sigue vale con ella encendida.
 - **En pantalla:** «Continuar» para el día en que alguien pide algo e Inicio dice quién, qué y hasta cuándo.
 - **Cuándo piden:** al abrir cada ventana de la liga del usuario y, tras N4, en el acto. Tienen 28 días de plazo. En la primera pretemporada de la carrera no pide nadie.
 - **Qué ventana toca:** `market.askedWindow` guarda la última en la que ya pidieron. Así da igual que se abra en un día sin series, que el día se juegue por partes o que lo cierre tu serie. Las ventanas que se abrieron antes de llegar tú al club no cuentan.
@@ -286,14 +285,13 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Atender (`market.answerRequest`):** solo la de salir se acepta con el comando, y pone al jugador en venta. La de renovar se cumple al renovar y la de jugar más, al ser titular, así que no se puede prometer y no cumplir. La alineación llega con #1705.
 - **Rechazar o no responder:** resta 1 a su apego (atender suma 1); si pedía salir, queda además a disgusto. Al terminar la temporada, lo que siga abierto cuenta como rechazado. Si cambia de club, o el usuario deja el suyo, la petición se retira sin castigo. Si le despiden, en el acto, también a mitad de un día.
 - **Orden en `career.nextSeason`:** caducan ofertas y peticiones, acaban los contratos, el usuario oferta en la pretemporada y los libres eligen el primer día de mercado.
-- **Prórrogas, provisional:** con la opción apagada, todos los clubes prorrogan un año los contratos que acaban (`contract.renewed`, con el mayor entre su sueldo y el justo). Encendida, los de la IA renuevan o los pierden (#1619). En el club del usuario queda libre quien tiene relevo con contrato en su posición; si la dejaría vacía, sigue un año más, hasta #1743.
+- **Fin del contrato:** los clubes de la IA renuevan o los pierden (#1619). En el club del usuario queda libre quien tiene relevo con contrato en su posición; si la dejaría vacía, sigue un año más con el mismo sueldo (#1886).
 - **Carreras de #1613** con contratos acabados: la misma regla en su siguiente pretemporada.
 - **Estado:** `requests`, `askedWindow`, `listed` y `treatment` dentro de `market`, en el mismo esquema v24. Un fichero v24 sin ellos abre igual.
 - **Staff:** sus contratos no acaban hasta #1945.
 
 **Hecho en #1619 y #1742.** El mercado de los clubes de la IA, en `market-ai.ts`, `market-shortlist.ts`, `market-talks.ts`, `market-squads.ts`, `market-renewals.ts` y `market-last-resort.ts` (`packages/core/career/`), con el desglose en `club-ai/signing.ts`.
 
-- **Apagado en la app**, con la misma opción que #1618 (`userAnswersPlayers`). Lo que sigue vale con ella encendida.
 - **Orden de cada día de mercado:** ofertan los clubes de la IA, del que más lo necesita al que menos; después contestan los agentes libres y los jugadores con cláusula pagada; al final, quien no puede fichar mañana completa su plantilla. Sin azar: a igualdad, por nivel y nombre. Todo sale del estado, así que cerrar la app no cambia nada.
 - **A por quién va (M1):** primero, un hueco. Sin huecos y solo en la offseason, un titular 5 puntos o más por debajo del nivel del equipo, si llega alguien mejor por más de 2 que sería titular. Entre splits solo mueve un hueco (W4).
 - **Desglose:** necesidad, nivel, potencial por edad, experiencia, coste, si está en venta y años de contrato, con los pesos del perfil de su manager. Va en el hecho, en `decision` (`market.offerMade`, también cuando el club sube su oferta, y `contract.renewed`), con los puntos por factor.
@@ -372,5 +370,5 @@ Todas las recomendaciones, aprobadas por el usuario.
 | P5 | ¿Qué pasa si rechazas una oferta que el jugador quería? | **Pide salir y le cuesta más renovar**; la moral llega con el plan 21 |
 | P6 | ¿Cuándo hay ventanas de fichajes? | **En la offseason y entre splits** (propuesta del 21-11) |
 | P7 | ¿Cuánto dura la offseason? | **Fechas reales:** del tercer martes de noviembre al bloqueo de cada liga (7–9 semanas), como días negativos de la temporada nueva |
-| P8 | ¿La pretemporada espera al usuario con la ventana abierta? | **Parada «Mercado» al abrir** y después solo cuando algo te toca (una oferta por un jugador tuyo, una respuesta, un agente libre que elige); la IA sigue con «Continuar» |
+| P8 | ¿La pretemporada espera al usuario con la ventana abierta? | **Parada «Mercado» al abrir** y después solo cuando algo te toca (una oferta por un jugador tuyo, una respuesta, un agente libre que elige, la lista de una [búsqueda](58-busqueda-de-candidatos.md)); la IA sigue con «Continuar» |
 | P9 | ¿Qué pasa el último día? | **Parada «Último día del mercado»** solo con negociaciones abiertas o la plantilla bajo el mínimo; con menos del mínimo no se pasa del cierre; lo pendiente caduca |

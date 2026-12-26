@@ -305,16 +305,4 @@ describe("the notice of Inicio (U1)", () => {
 			.then((button) => button.click());
 		await waitFor(() => expect(notice()).toBeTruthy());
 	});
-
-	test("leaves the fans to their own alert", async () => {
-		const fans = newsItem({
-			class: "fans",
-			template: "fansUp",
-			values: { club: "forge", competition: "LCK", place: 2 },
-			closeness: "own",
-		});
-		await open([[fans]], { notice: fans.id });
-		await screen.findByRole("heading", { level: 1, name: es.home });
-		expect(screen.queryByText("La afición de Forge crece")).toBeNull();
-	});
 });

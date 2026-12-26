@@ -122,9 +122,10 @@ export function coverOf(
 		if (team === buyer) return null;
 		const loses = team !== null && !isCovered(state, player);
 		const strands = loses && !(tradesNext(team) && findsSomeone(team));
-		return strands || !leavesEnough(state, role, buyer)
-			? reject("roster-minimum", { role })
-			: null;
+		if (strands) return reject("roster-minimum", { role, team });
+		return leavesEnough(state, role, buyer)
+			? null
+			: reject("roster-minimum", { role });
 	};
 }
 

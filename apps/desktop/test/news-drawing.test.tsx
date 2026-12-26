@@ -35,6 +35,8 @@ const jerseys = (scope: Awaited<ReturnType<typeof drawingOf>>) =>
 			person.querySelector("foreignObject svg path")?.getAttribute("d"),
 		);
 
+const FORGE = "M8 12h52L49 23H20zm12 16h27L36 39H23zm4 16h9l-4 13z";
+
 describe("the drawing of", () => {
 	const sides = [
 		{ club: "shoal", player: "shoal-mid", games: 2 },
@@ -124,13 +126,15 @@ describe("the drawing of", () => {
 	});
 
 	test("the team of the season names its five", async () => {
-		const players = ["top", "jungle", "mid", "bot", "support"].map(
-			(role) => `forge-${role}`,
-		);
+		const players = ["top", "jungle", "mid", "bot", "support"].map((role) => ({
+			player: `forge-${role}`,
+			club: "forge",
+			role,
+		}));
 		const lead = await drawingOf({
 			class: "awards",
 			template: "awards",
-			values: { competition: "LCK", player: "forge-mid", players },
+			values: { competition: "LCK", club: "forge", player: "forge-mid" },
 			figure: { kind: "lineup", players },
 		});
 		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
@@ -142,19 +146,44 @@ describe("the drawing of", () => {
 	});
 
 	test("an MVP who is not in the five has the picture", async () => {
-		const players = ["top", "jungle", "mid", "bot"].map(
-			(role) => `forge-${role}`,
-		);
+		const players = ["top", "jungle", "mid", "bot"].map((role) => ({
+			player: `forge-${role}`,
+			club: "forge",
+			role,
+		}));
 		const lead = await drawingOf({
 			class: "awards",
 			template: "awards",
-			values: { competition: "LCK", player: "shoal-support", players },
+			values: { competition: "LCK", club: "forge", player: "shoal-support" },
 			figure: { kind: "lineup", players },
 		});
 		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
 			1,
 		);
 		expect(images(lead)).toContain("LCK");
+		// Of Shoal today, but it was for Forge.
+		expect(jerseys(lead)[0]).toBe(FORGE);
+	});
+
+	test("the five are of the club and position they had then", async () => {
+		const lead = await drawingOf({
+			class: "awards",
+			template: "awards",
+			values: { competition: "LCK", club: "shoal", player: "forge-top" },
+			figure: {
+				kind: "lineup",
+				players: [
+					{ player: "forge-top", club: "shoal", role: "mid" },
+					{ player: "forge-mid", club: "forge", role: "top" },
+				],
+			},
+		});
+		expect(images(lead).filter((name) => !/^Retrato/.test(name))).toEqual([
+			"Shoal",
+			"Forge",
+		]);
+		expect(jerseys(lead)[1]).toBe(FORGE);
+		expect(jerseys(lead)[0]).not.toBe(FORGE);
 	});
 
 	test("who left the career, or a club without a logo, still has a name", async () => {

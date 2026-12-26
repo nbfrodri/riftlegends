@@ -62,7 +62,7 @@ export interface NewsWeek
 	facts<T extends NewsFact["type"]>(
 		...types: T[]
 	): Dated<Extract<NewsFact, { type: T }>>[];
-	/** The titles won in it. */
+	/** Every title of the career, each at the fact that gave it. */
 	readonly honours: Projections["honours"];
 	readonly awardRows: () => AwardRows;
 	readonly gamesBefore: NewsFile["newsGames"];
@@ -94,8 +94,7 @@ function dated(facts: readonly Fact[], first: number) {
 export function readWeek(
 	career: Career,
 	file: NewsFile,
-	week: CareerWeek,
-	end: number | undefined,
+	{ end, ...week }: CareerWeek & { readonly end: number | undefined },
 	types: readonly string[],
 ): NewsWeek {
 	const { season } = career.season;
@@ -112,10 +111,7 @@ export function readWeek(
 			all.filter((fact) =>
 				wanted.some((type) => type === fact.type),
 			) as unknown as Dated<Extract<NewsFact, { type: T }>>[],
-		honours: honours.filter(
-			({ position }) =>
-				position >= week.position && (end === undefined || position < end),
-		),
+		honours,
 		awardRows: () => file.awardRows(week.year),
 		gamesBefore: file.newsGames,
 		clubAt: (position) => {

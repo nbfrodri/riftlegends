@@ -202,29 +202,39 @@ const recordPlayerRow = z.object({
 });
 const recordTeamRow = z.object({ ...entry, games: z.int() });
 
+/** Which records to read: of a player, a season or, for him, before a fact. */
+type RecordsOf =
+	| { readonly player: string; readonly end?: number; readonly year?: never }
+	| { readonly year: number; readonly player?: never; readonly end?: never }
+	| { readonly [none in "player" | "end" | "year"]?: never };
+
 /**
  * Every row of the competitions `player` played, which decide their titles and
  * awards (plan 27, H4), those of a season, or all of them: one read of each
  * table for everyone (plan 30, D4). The champions of a player and role come
- * added up.
+ * added up. The join, in that order, finds each competition by its key: it
+ * does not read those he did not play. With `end`, only those that ended before
+ * the fact at that position: nothing changes them any more (#2085).
  */
 export function readRecordRows(
 	db: DatabaseSync,
-	of: { readonly player?: string; readonly year?: number } = {},
+	{ player, year, end }: RecordsOf = {},
 ) {
-	const { player, year } = of;
 	const played =
-		player !== undefined
-			? `WHERE (year, competition) IN
-				(SELECT year, competition FROM projections_rosters WHERE player = ?)`
-			: year !== undefined
-				? "WHERE year = ?"
-				: "";
-	const [value] = [player, year].filter((given) => given !== undefined);
+		player === undefined
+			? ""
+			: `(SELECT DISTINCT year, competition FROM projections_rosters WHERE player = ?
+				${end === undefined ? "" : "INTERSECT SELECT year, competition FROM projections_honours WHERE position < ?"})
+				CROSS JOIN `;
+	const values = [player, end, year].filter((given) => given !== undefined);
 	const select = (columns: string, table: string, order: string) =>
 		db
-			.prepare(`SELECT ${columns} FROM projections_${table} ${played} ${order}`)
-			.all(...(value === undefined ? [] : [value]));
+			.prepare(
+				`SELECT ${columns} FROM ${played}projections_${table}
+				${player === undefined ? "" : "USING (year, competition)"}
+				${year === undefined ? "" : "WHERE year = ?"} ${order}`,
+			)
+			.all(...values);
 	return {
 		honours: select("*", "honours", "ORDER BY year, competition").map(honourOf),
 		placings: select(

@@ -15,6 +15,12 @@ const id = z.string().min(1).max(64);
 const count = z.int().min(0);
 const status = z.enum(["pending", "live", "finished"]);
 
+const extraWinner = {
+	/** Absent if its league had no team in the event that gives the place. */
+	team: id.optional(),
+	champion: z.boolean(),
+};
+
 const seasonOverview = z.strictObject({
 	year: z.int(),
 	/** The next day with a series to play, or `null` when the season is over. */
@@ -29,6 +35,27 @@ const seasonOverview = z.strictObject({
 				.optional(),
 			/** Winner of the last stage, once the competition is finished. */
 			champion: id.optional(),
+			/**
+			 * The leagues with an extra place here from the result of the event
+			 * `by`, the champion's first, once it is known (plan 12, D1).
+			 */
+			extraPlaces: z
+				.strictObject({
+					by: id,
+					/** The day the last series of `by` was played. */
+					day: count,
+					leagues: z.array(
+						z.strictObject({
+							league: id,
+							...extraWinner,
+							/** How many it sends, the extra one included. */
+							places: count,
+							/** The league of the user's club. */
+							mine: z.boolean(),
+						}),
+					),
+				})
+				.optional(),
 			/** In play order: the last stage gives the champion. */
 			stages: z.array(
 				z.strictObject({
@@ -311,6 +338,22 @@ const standings = z.strictObject({
 			competition: id,
 			stage: id.optional(),
 			group: z.enum(["winner", "loser"]).optional(),
+			/**
+			 * An extra place of the league, which the event `by` gives: at stake
+			 * without `won`. Its team is the champion or the best of its league.
+			 * `open` while a champion that ends below the place can still take it.
+			 */
+			extra: z
+				.strictObject({
+					by: id,
+					won: z
+						.strictObject({
+							...extraWinner,
+							open: z.literal(true).optional(),
+						})
+						.optional(),
+				})
+				.optional(),
 		}),
 	),
 });

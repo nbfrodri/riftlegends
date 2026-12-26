@@ -108,7 +108,7 @@ describe("whoever is for sale (K3)", () => {
 	});
 
 	it("stays so while the user plays, in an AI club as well (K5)", () => {
-		const game = marketCareer({ answers: true });
+		const game = marketCareer();
 		actAs(game, setListedFrom, { team: "shoal", player: RIVAL, listed: true });
 		list(game, SUB);
 		expect(listedIn(game)).toEqual([RIVAL, SUB]);

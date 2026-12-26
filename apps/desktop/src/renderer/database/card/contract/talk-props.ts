@@ -4,6 +4,8 @@ import type { Words } from "./action-state";
 import type { ContractFile } from "./contract-data";
 import type { TalkWords } from "./talk-text";
 
+export type FormStart = "offer" | "clause";
+
 /** What each kind of talk is drawn and answered with (#1620). */
 export interface TalkProps<T> {
 	readonly talk: T;
@@ -16,6 +18,8 @@ export interface TalkProps<T> {
 	readonly words: TalkWords;
 	/** To say why something cannot be done. */
 	readonly stateWords: Words;
+	/** Opens the form of an offer, or of the clause. */
+	readonly offer: (start: FormStart) => void;
 	/** An answer is on its way, or was already given. */
 	readonly off: boolean;
 	/** Sends it and tells what came of it. */

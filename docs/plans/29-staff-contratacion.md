@@ -108,7 +108,7 @@ En Mercado > Staff buscas a quien te falta: eliges un puesto y ves quién lo har
 | Mercado > Staff | Lista con nivel en el puesto elegido, valor, contrato y estado |
 | Ficha del staff > Contrato | Sueldo, fin, valor, buyout, tu oferta y su respuesta |
 | Mercado > Negociaciones y Movimientos | Las mismas vistas, con jugadores y staff |
-| Staff (#1441) | Quién ocupa cada puesto, fin de su contrato y «Ver candidatos» en los vacíos |
+| Staff (#1441) | Quién ocupa cada puesto, fin de su contrato y «Ver candidatos» en los vacíos; al lado, «Encargar búsqueda» ([plan 58](58-busqueda-de-candidatos.md), #2119) |
 | Inicio | Aviso del staff que acaba contrato esta temporada y de quien se va |
 | Guía | `docs/guia/staff.md` y `docs/guia/mercado.md` |
 
@@ -223,7 +223,7 @@ Cerrada hasta el 5 mar   Quedan 1,4 M$   Margen 320.000 $   4 de 12
 - **Estado:** contratos en #1613, ofertas en #1617 y personas nuevas en #1693. Quién está en cada club sale de los hechos, como los jugadores (#1880). `staffPositions` ya va por equipo; pasa a guardar también los clubes de la IA que contraten para un puesto distinto del rol conocido.
 - **Al dejar un club,** sus puestos vuelven a repartirse con la regla de la IA, como hoy.
 - **IA:** entre clubes de la IA solo deja hecho el cierre, no cada ronda. Son unas 320 firmas al año si los contratos duran dos; objetivo, 100 KB al año como máximo en `season-size.bench`.
-- **`SIM_VERSION`:** el lado del usuario no la cambia, como los traspasos. La contratación de la IA cambia head coaches y va por la cadena `sim:` (#1765).
+- **`SIM_VERSION`:** no sube, ni con el usuario ni con la IA (#1765), como los traspasos ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version); corregido el 26-12). Desde que el draft lea al head coach (#1442), volver a ver una serie usa el que el club tenía ese día.
 
 ### Migración
 

@@ -1,10 +1,11 @@
 import type { Side } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { createRng } from "../rng/streams";
 import { scenario } from "./calibration/scenarios";
 import { type GamePlan, PLAYS } from "./composition/plans";
 import { fightChance, fightPlay } from "./contests/fights";
-import { huntChance } from "./contests/hunt";
+import { HUNT_CONTEST, huntChance } from "./contests/hunt";
 import { objectiveBonuses } from "./contests/objectives";
 import { TEMPLATES, withIdentities } from "./fixtures/identities";
 import { fightInitiator, plannedChance, startChance } from "./initiative";
@@ -109,6 +110,42 @@ describe("J1 · the plan moves how often each play comes", () => {
 		expect(huntChance(late("ambush"))).toBeGreaterThan(base);
 		expect(huntChance(late("backline"))).toBeLessThan(base);
 	});
+
+	// #2022: who catches whom is the players', whoever looks for the hunt.
+	it.each([
+		["ambush", "blue", "more"],
+		["ambush", "red", "more"],
+		["backline", "blue", "fewer"],
+		["backline", "red", "fewer"],
+	] as const)(
+		"%s on %s brings %s hunts and never moves who wins them",
+		(identity, side, count) => {
+			const setup =
+				side === "blue"
+					? setupOf(1, identity, "none")
+					: setupOf(1, "none", identity);
+			const planned = at(createMatch(setup), 20);
+			const neither = withoutPlans(planned);
+			const hunt = (state: MatchState, seed: number) =>
+				HUNT_CONTEST.resolve(
+					{ ...state, context: { ...state.context, seed } },
+					createRng(seed),
+					30,
+				);
+			let hunts = 0;
+			let base = 0;
+			for (let seed = 0; seed < 2000; seed++) {
+				const mine = hunt(planned, seed);
+				const reference = hunt(neither, seed);
+				hunts += mine.length;
+				base += reference.length;
+				if (mine.length === reference.length) expect(mine).toEqual(reference);
+			}
+			expect(base).toBeGreaterThan(200);
+			if (count === "more") expect(hunts).toBeGreaterThan(base);
+			else expect(hunts).toBeLessThan(base);
+		},
+	);
 
 	it("engage fights more than poke, and most with an objective up", () => {
 		const now = gameSecond(20, 30);

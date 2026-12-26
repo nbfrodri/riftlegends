@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { money } from "../finance";
 import { playerId, staffId } from "../ids";
+import { ROLES } from "../roles";
 import { aiManager } from "./managers";
 import { competitionId, teamId } from "./schemas";
 
@@ -36,7 +37,13 @@ export const NEWS_TEMPLATES = {
 	fans: ["fansUp", "fansDown"],
 	popularity: ["star", "legend"],
 	places: ["places"],
-	danger: ["danger", "dangerUnnamed"],
+	danger: [
+		"danger",
+		"dangerUnnamed",
+		/** The same when missing the next objective alone sacks them. */
+		"dangerNext",
+		"dangerNextUnnamed",
+	],
 } as const;
 export type NewsClass = keyof typeof NEWS_TEMPLATES;
 export type NewsTemplate = (typeof NEWS_TEMPLATES)[NewsClass][number];
@@ -93,10 +100,14 @@ const figure = z.discriminatedUnion("kind", [
 		/** The last season of the contract, if its fact says it. */
 		until: z.int().nullable(),
 	}),
-	/** The team of the season, in lineup order. */
+	/** The team of the season, in lineup order, with the club each played for. */
 	z.strictObject({
 		kind: z.literal("lineup"),
-		players: z.array(playerId),
+		players: z
+			.array(
+				z.strictObject({ player: playerId, club: teamId, role: z.enum(ROLES) }),
+			)
+			.max(5),
 	}),
 	/** A few clubs of a ranking, the first one first. */
 	z.strictObject({

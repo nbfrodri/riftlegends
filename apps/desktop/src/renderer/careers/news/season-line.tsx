@@ -35,12 +35,9 @@ export function lineOf({ year, weeks }: CareerNewsSeason): Slot[] {
 	const opening = first.monday - DAYS * first.week;
 	const told = new Map(weeks.map((week) => [week.week, week]));
 	const busiest = Math.max(1, ...weeks.map(({ weight }) => weight));
-	const last = weeks.at(-1)?.week ?? 0;
-	const heightOf = (at: number, week: Week | undefined) => {
-		// Nothing was played in a week missing among those that are over.
-		const isAhead = at < first.week || at > last;
-		if (!week && isAhead) return HEIGHT.ahead;
-		if (!week?.weight) return HEIGHT.quiet;
+	const heightOf = (week: Week | undefined) => {
+		if (!week) return HEIGHT.ahead;
+		if (!week.weight) return HEIGHT.quiet;
 		return (
 			HEIGHT.least + (HEIGHT.most - HEIGHT.least) * (week.weight / busiest)
 		);
@@ -58,7 +55,7 @@ export function lineOf({ year, weeks }: CareerNewsSeason): Slot[] {
 			monday,
 			isOver: told.has(week),
 			isMonthStart: week > 0 && month(monday) !== month(monday - DAYS),
-			height: heightOf(week, told.get(week)),
+			height: heightOf(told.get(week)),
 		});
 	}
 	return slots;

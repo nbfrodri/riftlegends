@@ -14,7 +14,9 @@ const limits = {
 	transfers: 1_000,
 	wages: -5,
 	leagueWages: null,
+	wageLimit: { by: "board", cap: 900_000, left: -5 },
 	roster: { players: 6, min: 5, max: 10 },
+	reserved: { transfers: 0, wages: 0, players: 0 },
 	minimumSalary: 20_000,
 };
 const received = {

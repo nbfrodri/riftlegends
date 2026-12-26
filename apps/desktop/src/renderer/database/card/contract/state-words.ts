@@ -7,7 +7,7 @@ import type { Club, ContractFile } from "./contract-data";
 
 /** What an action's state is told with: the window, the money and the day. */
 export function useStateWords(
-	{ season }: ContractFile,
+	{ season, teamName }: ContractFile,
 	{ overview }: Club,
 ): Words {
 	const { t, i18n } = useTranslation();
@@ -16,6 +16,7 @@ export function useStateWords(
 	return {
 		t,
 		short,
+		teamName,
 		lockedBy: overview.lockedBy,
 		window: windowText(overview, { season, date }, t, i18n.language),
 	};
