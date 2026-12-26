@@ -42,7 +42,10 @@ export const useNewsSeason = (sessionId: number, year: number | undefined) =>
 
 type Member = NonNullable<ContentDatabase["staff"]>["members"][number];
 
-/** The clubs and people of the career, by id: one that has left it has no more. */
+/** The name an id begins with, for someone who has left the career. */
+const inId = (id: string) => id.replace(/~[0-9a-f]+$/, "");
+
+/** The clubs and people of the career, by id. */
 export function castOf(database: ContentDatabase | undefined) {
 	const teams = new Map(database?.teams.map((team) => [team.id, team]));
 	const players = new Map(database?.players.map((one) => [one.id, one]));
@@ -51,7 +54,7 @@ export function castOf(database: ContentDatabase | undefined) {
 	);
 	const teamName = (id: string) => teams.get(id)?.name ?? id;
 	const nameOf = (id: string) =>
-		players.get(id)?.handle ?? staff.get(id)?.name ?? id;
+		players.get(id)?.handle ?? staff.get(id)?.name ?? inId(id);
 	return {
 		teamName,
 		nameOf,

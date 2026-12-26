@@ -18,7 +18,7 @@ export function useStoryLinks(
 	const [call, setCall] = useState<PlayerCall | null>(null);
 	const noFallback = useRef<HTMLElement>(null);
 
-	/** `undefined` for someone the career no longer has. */
+	/** `undefined` for someone or a club the career no longer has. */
 	function openerOf(
 		link: NewsItem["link"],
 	): ((trigger: HTMLElement) => void) | undefined {
@@ -33,11 +33,13 @@ export function useStoryLinks(
 				return member && ((trigger) => openStaff(member, trigger));
 			}
 			case "team":
-				return () =>
-					void navigate({
-						to: "/carrera/equipo/$team",
-						params: { team: link.team },
-					});
+				return database?.teams.some(({ id }) => id === link.team)
+					? () =>
+							void navigate({
+								to: "/carrera/equipo/$team",
+								params: { team: link.team },
+							})
+					: undefined;
 			case "competition":
 				return () =>
 					void navigate({

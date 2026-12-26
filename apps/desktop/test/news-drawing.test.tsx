@@ -127,6 +127,24 @@ describe("the drawing of", () => {
 		expect(images(lead)).toContain("LCK");
 	});
 
+	test("who left the career, or a club without a logo, still has a name", async () => {
+		const gone = "Lost Star~0a1b2c3d4e5f6071";
+		const lead = await drawingOf({
+			class: "transfer",
+			template: "expired",
+			values: { club: "Old Club", player: gone },
+			people: [{ kind: "player", id: gone }],
+			clubs: ["Old Club"],
+			figure: { kind: "move", from: "Old Club", to: null, until: null },
+			link: { to: "team", team: "Old Club" },
+		});
+		expect(images(lead)).toEqual(
+			expect.arrayContaining(["Retrato de Lost Star", "Old Club"]),
+		);
+		expect(lead.getByRole("heading").textContent).toMatch(/Lost Star(?!~)/);
+		expect(lead.queryByRole("button")).toBeNull();
+	});
+
 	test("the first of the world have their points and places", async () => {
 		const lead = await drawingOf({
 			figure: {
