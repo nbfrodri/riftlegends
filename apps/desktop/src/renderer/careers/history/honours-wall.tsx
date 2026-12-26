@@ -71,7 +71,7 @@ export function HonoursWall({
 	return (
 		<div
 			ref={wall}
-			className="grid min-h-0 gap-px"
+			className="grid min-h-0 flex-1 gap-px"
 			style={{
 				gridTemplateColumns: `92px repeat(${years.length}, minmax(0, 1fr))`,
 				gridTemplateRows: `26px repeat(${competitions.length}, minmax(0, 1fr))`,
@@ -189,9 +189,7 @@ function WallCell({
 				{...button}
 				className={cn(
 					"flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 hover:bg-line",
-					lit
-						? "bg-[color-mix(in_srgb,var(--color-action)_38%,var(--color-panel))]"
-						: "bg-surface",
+					lit ? "bg-[#2f5a7d]" : "bg-surface",
 				)}
 			>
 				{main ? (

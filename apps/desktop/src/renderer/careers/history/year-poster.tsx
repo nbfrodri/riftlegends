@@ -186,13 +186,18 @@ function Lineup({
 									<Face person={player} club={club} className="size-full" />
 								</span>
 								<span className="flex h-8 shrink-0 items-center justify-center gap-1.5 bg-canvas px-1">
-									<span aria-hidden="true" className="inline-flex text-muted">
-										{best ? (
-											<Award size={16} className="text-warn" />
-										) : (
+									{best ? (
+										<Award
+											role="img"
+											aria-label={t("history.mvp.mark")}
+											size={16}
+											className="shrink-0 text-warn"
+										/>
+									) : (
+										<span aria-hidden="true" className="inline-flex text-muted">
 											<GameRoleIcon role={player.role} size={16} />
-										)}
-									</span>
+										</span>
+									)}
 									<b className="truncate text-[14px] leading-tight">
 										{player.name}
 									</b>

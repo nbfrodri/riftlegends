@@ -278,9 +278,7 @@ const Trophy = ({
 	<span
 		className={cn(
 			"relative grid shrink-0 place-items-center",
-			won
-				? "bg-line"
-				: "border border-muted border-dashed opacity-60 grayscale",
+			won ? "bg-line" : "border border-line border-dashed opacity-60 grayscale",
 		)}
 		style={{ width: size, height: size }}
 	>

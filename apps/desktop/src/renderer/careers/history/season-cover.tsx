@@ -171,16 +171,19 @@ function Headline({
 		<h2 className="min-w-0 flex-1 font-bold font-display tracking-[-0.03em]">
 			<span
 				className={cn(
-					"block text-balance leading-[1.05]",
+					"block text-balance",
 					long ? "text-[21px]" : nameSize,
+					// After the size, which would reset it.
+					"leading-[1.05]",
 				)}
 			>
 				{champion.name}
 			</span>
 			<span
 				className={cn(
-					"block text-balance leading-[1.05]",
+					"block text-balance",
 					long || split ? "text-[18px]" : "text-[22px]",
+					"leading-[1.05]",
 				)}
 			>
 				{winsText(competition, split)}

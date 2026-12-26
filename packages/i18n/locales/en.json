@@ -2879,6 +2879,7 @@
 	"history.untitled": "The {{split}} has no champion: it only gives the MSI places.",
 	"history.champions": "Champions",
 	"history.substitute": "Substitute",
+	"history.mvp.mark": "MVP",
 	"history.mvp.tournament": "Tournament MVP",
 	"history.mvp.split": "Split MVP",
 	"history.mvp.final": "Finals MVP",
