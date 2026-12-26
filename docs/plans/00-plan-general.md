@@ -286,7 +286,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
 | 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1231 y #1232) | 3.5 y 6 |
 | 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (hecho, #1228) | 3.5 |
-| 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1329, #1330 y #1333) | 3.5 y 6 |
+| 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1329, #1330 y #1333); [GD@15 y solo kills](42-estadisticas-pro.md#10-ampliación-26-12-gd15-y-solo-kills-1301) (propuesto, #1301) | 3.5 y 6 |
 | 43 | [Tipos con marca para ids, lados y unidades](43-tipos-con-marca.md) (aprobado, #1291) | Mantenimiento |
 | 44 | [Invariantes de coherencia con fast-check](44-invariantes.md) (hecho, #1292) | Mantenimiento |
 | 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado; #1394–#1401 hechos, sigue la recalibración) | 3.5 |
@@ -303,6 +303,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 56 | [Correo del mánager](56-correo-del-manager.md) (aprobado; #2121–#2124) | 6 |
 | 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; troceado en #2112–#2115) | 7 |
 | 58 | [Búsqueda de candidatos](58-busqueda-de-candidatos.md) (aprobado; troceado en #2116–#2119 para la Fase 6, #1638 y #2120 para la 7) | 6 y 7 |
+| 59 | [Ayuda del coach y draft en sus manos](59-draft-con-el-coach.md) (propuesto, #1276; va antes que #1625 y #1626) | 6 |
 
 ## Riesgos y dependencias clave
 
