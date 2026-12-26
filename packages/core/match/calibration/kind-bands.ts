@@ -2,7 +2,8 @@ import { ROLES, type Role } from "@rift-legends/contracts";
 import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { at, fs, gap, mean, near } from "./band-math";
 import type { BandRow, Game } from "./bands";
-import { DAMAGE_BY_LENGTH, PRO_DPM } from "./pro-bands";
+import { DAMAGE_BY_LENGTH } from "./pro-bands";
+import { poolDpm } from "./pro-dpm";
 
 // The bands of `calibration.test.ts` by champion kind (#326), by game length
 // and K47 (#1132), as report rows (#1373). The bands by kind and K47 only
@@ -105,11 +106,14 @@ function lengthRows(lines: readonly Line[]): BandRow[] {
 	];
 }
 
-/** K47 damage per minute by role: median within 5 % of the pro, P10 and P90 within 10 %. */
+/**
+ * K47 damage per minute by role: median within 5 % of the pros at the pool's
+ * champion kinds, P10 and P90 within 10 %.
+ */
 function dpmRows(games: readonly Game[]): BandRow[] {
 	return ROLES.map((role) => {
 		const values = games.flatMap((g) => g.teams.map((t) => t.line[role].dpm));
-		const pro = PRO_DPM[role];
+		const pro = poolDpm()[role];
 		const got = [at(values, 0.1), at(values, 0.5), at(values, 0.9)];
 		const off = got.map(
 			(value, i) => (gap(value, pro[i] ?? 0) / (pro[i] ?? 1)) * 100,
