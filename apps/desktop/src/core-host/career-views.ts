@@ -1,14 +1,19 @@
 import type {
 	CareerHeadToHead,
 	CareerManagerNews,
+	CareerNews,
+	CareerNewsSeason,
 	CareerPlayerHonours,
 	CareerPlayerRecords,
 	CareerTrajectory,
+	NewsWeekRef,
 	SeasonStats,
 	StatLeaders,
 } from "@rift-legends/contracts";
 import {
 	type CareerState,
+	careerNews,
+	careerNewsSeason,
 	careerRecord,
 	type LeadersFilter,
 	MARKET_LOG_FACTS,
@@ -136,6 +141,24 @@ export function careerManagerNews({
 		.trajectoryRows()
 		.trajectory.flatMap((row) => (row.kind === "arrived" ? [row.team] : []));
 	return managerNews(career, store.managers(), clubs);
+}
+
+/** `career.news` (plan 22): a week that is over, from only its own facts. */
+export function weekNews(
+	{ session, store }: OpenCareer,
+	at?: NewsWeekRef,
+): CareerNews | null {
+	const { career } = session.state;
+	return career && store ? careerNews(career, store, at) : null;
+}
+
+/** `career.newsSeason`: how much each week of a season told. */
+export function seasonNews(
+	{ session, store }: OpenCareer,
+	year?: number,
+): CareerNewsSeason | null {
+	const { career } = session.state;
+	return career && store ? careerNewsSeason(career, store, year) : null;
 }
 
 /** The facts since the market's window opened, which its log is told from. */

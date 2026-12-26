@@ -99,6 +99,7 @@ function merged(batches: readonly Projections[]) {
 	const all = <K extends keyof Projections>(k: K) =>
 		batches.flatMap((rows) => rows[k] as Projections[K][number][]);
 	return {
+		weeks: all("weeks"),
 		honours: all("honours"),
 		placings: all("placings"),
 		moves: all("moves"),
@@ -372,6 +373,7 @@ describe("projections of the career's facts (R1)", () => {
 			teams: [],
 			headToHead: [],
 			trajectory: [],
+			weeks: [],
 			managers: [],
 			rankingSeries: [],
 			rankingWeeks: [],
@@ -396,6 +398,7 @@ describe("projections of the career's facts (R1)", () => {
 			teams: [],
 			headToHead: [],
 			trajectory: [],
+			weeks: [],
 			managers: [],
 			rankingSeries: [],
 			rankingWeeks: [],

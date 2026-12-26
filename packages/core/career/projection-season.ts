@@ -57,6 +57,8 @@ export interface ProjectionContext {
 	 */
 	readonly pending?: PendingGames | undefined;
 	readonly ranking?: RankingContext | undefined;
+	/** The week of the season the last fact kept is in (plan 22). */
+	readonly week?: number | undefined;
 }
 
 /** Whether a final decides the stage, and not a table. */

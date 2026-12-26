@@ -5,6 +5,7 @@ import type {
 	Fact,
 	FinalRecord,
 	HistoryRows,
+	NewsFile,
 	PastRows,
 	PlayerSums,
 	Projections,
@@ -22,6 +23,7 @@ import {
 	readHistoryRows,
 } from "./history-reads";
 import { type LogStart, readFactsSince } from "./market-log";
+import { readNewsGames, readNewsRows, readWeeks } from "./news";
 import { readPast } from "./past";
 import {
 	readHeadToHead,
@@ -119,7 +121,7 @@ interface LoadedCareer {
 	readonly last: LastCommand;
 }
 
-export interface CareerStore {
+export interface CareerStore extends NewsFile {
 	load(): LoadedCareer;
 	/**
 	 * Keeps the closed seasons of the last `load` as checked, once the host has
@@ -579,13 +581,17 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 		playerStats: (players) => readPlayerStats(db, players),
 		recordRows: (player) => {
-			if (player !== undefined) return readRecordRows(db, player);
+			if (player !== undefined) return readRecordRows(db, { player });
 			everyRecord ??= readRecordRows(db);
 			return everyRecord;
 		},
 		titles: () => readTitles(db),
 		historyRows: (of) => readHistoryRows(db, of),
 		finalSeries: (stage, year) => readFinalSeries(db, stage, year),
+		awardRows: (year) => readRecordRows(db, { year }),
+		newsGames: (position, count) => readNewsGames(db, position, count),
+		newsWeeks: () => readWeeks(db),
+		newsRows: (week, end, types) => readNewsRows(db, week, end, types),
 		trajectoryRows: () => readTrajectoryRows(db),
 		past: (before) => readPast(db, before),
 		managers: () => readManagers(db),

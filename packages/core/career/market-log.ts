@@ -5,7 +5,7 @@ import type { CareerState } from "./career";
 import { viewedMarket } from "./market-appraisal";
 import { lastWindow, seasonWindows } from "./market-calendar";
 import type { MarketState } from "./market-people";
-import { weekOf } from "./ranking-projection";
+import { weekOf } from "./weeks";
 
 // What the market of this window has left behind (plan 17, G1 and V1; #1887,
 // #1888). The state forgets it, so it is read from the facts since the window

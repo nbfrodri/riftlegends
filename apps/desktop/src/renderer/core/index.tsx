@@ -10,6 +10,7 @@ import {
 	type QueryViews,
 } from "@rift-legends/contracts";
 import {
+	keepPreviousData,
 	type Query,
 	QueryClient,
 	useMutation,
@@ -201,6 +202,9 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"market.moves": anyFact,
 	"career.manager": (fact) => newSeason(fact) || careerFact(fact),
 	"career.managerNews": (fact) => newSeason(fact) || careerFact(fact),
+	// The notice also follows whom the user negotiates with.
+	"career.news": anyFact,
+	"career.newsSeason": anyFact,
 	"competition.standings": careerFact,
 	"team.profile": profileFact,
 	// These keys also outlive the game or season shown by their last reader.
@@ -281,6 +285,8 @@ export function useCoreQuery<K extends QueryKind>(
 		affectedBy: (fact: CoreFact) => boolean;
 		enabled?: boolean;
 		pollWhile?: (view: QueryViews[K] | undefined) => number | false;
+		/** Keeps the last answer while the one of other params arrives. */
+		keepPrevious?: boolean;
 	},
 ) {
 	const core = useCore();
@@ -301,6 +307,7 @@ export function useCoreQuery<K extends QueryKind>(
 			return result.view as QueryViews[K];
 		},
 		enabled: options.enabled ?? true,
+		...(options.keepPrevious && { placeholderData: keepPreviousData }),
 		refetchInterval: (state) => options.pollWhile?.(state.state.data) ?? false,
 	});
 }

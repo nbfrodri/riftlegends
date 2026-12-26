@@ -156,6 +156,7 @@ function folded(): Projections {
 			key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
 	const byTeam = by((r: { team: string }) => r.team);
 	return {
+		weeks: rows.weeks,
 		moves: rows.moves,
 		placings: [...rows.placings].sort(
 			by((r) => [r.year, r.competition, r.stage, r.team].join(" ")),
@@ -248,6 +249,7 @@ describe("projections saved with each command (R1)", () => {
 		expect(expected.teams.length).toBeGreaterThan(0);
 		expect(expected.headToHead.length).toBeGreaterThan(0);
 		expect(expected.trajectory.length).toBeGreaterThan(0);
+		expect(expected.weeks.length).toBeGreaterThan(1);
 		fc.assert(
 			fc.property(
 				fc.uniqueArray(fc.integer({ min: 1, max: log.length - 1 }), {
@@ -394,6 +396,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			"projections_teams",
 			"projections_titles",
 			"projections_trajectory",
+			"projections_weeks",
 		]);
 	});
 
@@ -501,7 +504,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 8 });
+		).toEqual({ version: 9 });
 	});
 
 	// #1733 shipped version 5 with the ranking and none of the history (#1716).
@@ -538,7 +541,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 8 });
+		).toEqual({ version: 9 });
 		for (const key of ["placings", "rosters", "rankingWeeks"] as const)
 			expect(rows[key].length).toBeGreaterThan(0);
 	});
@@ -570,8 +573,10 @@ describe("the columns of the projections", () => {
 			managers: columns("projections_managers"),
 			series: columns("projections_ranking_series"),
 			weeks: columns("projections_ranking_weeks"),
+			newsWeeks: columns("projections_weeks"),
 		}).toEqual({
-			version: { version: 8 },
+			version: { version: 9 },
+			newsWeeks: ["year", "week", "position"],
 			honours: ["year", "competition", "team", "position", "mvp"],
 			titles: [
 				"year",
@@ -986,6 +991,7 @@ describe("queries that read only their rows (#1166)", () => {
 			"projections_head_to_head",
 			"projections_honours",
 			"projections_trajectory",
+			"projections_weeks",
 		])
 			unconstrained(path, table);
 		const store = openCareer(path);

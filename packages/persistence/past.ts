@@ -52,7 +52,7 @@ export function readPast(db: DatabaseSync, { year, day }: SeasonDay): PastRows {
 	const isBefore = (row: { readonly position: number }) => row.position < end;
 	return {
 		rankingPoints: () => readPointsBefore(db, end),
-		recordRows: (player) => readRecordRows(db, player, end),
+		recordRows: (player) => readRecordRows(db, { player, end }),
 		managerRows: (manager, team) => {
 			const rows = readManagerRows(db, manager, team);
 			return {

@@ -8,6 +8,7 @@ import { aiManager } from "./managers";
 import { marketCommands } from "./market";
 import { marketLogQueries } from "./market-log-views";
 import { marketQueries } from "./market-views";
+import { newsWeek } from "./news";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
 
 export * from "./club-decision";
@@ -18,6 +19,7 @@ export * from "./managers";
 export * from "./market";
 export * from "./market-log-views";
 export * from "./market-views";
+export * from "./news";
 export * from "./ranking";
 export {
 	type BoardObjective,
@@ -182,6 +184,10 @@ export const careerSessionQueries = defineQueries({
 	}),
 	/** The sackings and takeovers that Inicio tells (plan 52, V3). */
 	"career.managerNews": z.strictObject({}),
+	/** The news of a week that is over, the last one by default (plan 22). */
+	"career.news": z.strictObject({ at: newsWeek.optional() }),
+	/** How much each week of a season told, the one in play by default. */
+	"career.newsSeason": z.strictObject({ year: z.int().optional() }),
 	/** World places, optionally filtered before taking the leaders and the user's club. */
 	"career.ranking": z.strictObject({
 		region: competitionId.optional(),

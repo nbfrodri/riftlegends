@@ -12,6 +12,8 @@ import type {
 	CareerHeadToHead,
 	CareerManager,
 	CareerManagerNews,
+	CareerNews,
+	CareerNewsSeason,
 	CareerOffers,
 	CareerOverview,
 	CareerPlayerRecords,
@@ -153,6 +155,10 @@ export interface QueryViews {
 	/** `null` for a club without a manager, or one that retired. */
 	"career.manager": CareerManager | null;
 	"career.managerNews": CareerManagerNews;
+	/** `null` before `career.create`, before a week is over or for another. */
+	"career.news": CareerNews | null;
+	/** `null` before `career.create` and for a season it has not played. */
+	"career.newsSeason": CareerNewsSeason | null;
 	/** `null` before `career.create`, or for a manager that retired. */
 	"career.trajectory": CareerTrajectory | null;
 	"career.ranking": CareerRanking | null;
