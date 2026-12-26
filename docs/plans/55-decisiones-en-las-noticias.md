@@ -355,9 +355,11 @@ El lector da lo que había **al cerrar el día anterior.** Si leyera «hasta el 
 | `dilemma.answered` | `id`, `option`, o `null` si no respondes |
 | `dilemma.settled` | `id`, `outcome` (`kept`, `broken`, `won`, `lost` o `void`) y, si es `void`, el motivo |
 | `finance.adjusted` | `team`, `season`, `kind` (`transfers` o `wageCap`), `amount`, `dilemma`. `finance.moved` no sirve: exige una persona |
+| `career.objectiveChanged` | `team`, `season`, `objective`, `target` y `dilemma`: el puesto que pasa a pedir la directiva en un split sin resolver |
 
-- **Estado:** la abierta, los sucesos pendientes, las promesas, lo que se debe al año siguiente, los objetivos cambiados de cada club, las dos últimas familias y tipos, y la última temporada de cada situación. En un campo opcional, **sin migración.** Una versión anterior de la app no abre la carrera.
-- **Objetivos.** Hoy presupuesto, managers de la IA, llegada a un club, perspectivas de un fichaje y fichas llaman a `boardObjectives` con la semilla. Todas pasan a una función que suma los objetivos cambiados.
+- **Estado:** la abierta, los sucesos pendientes, las promesas, las dos últimas familias y tipos, y la última temporada de cada situación. En un campo opcional, **sin migración.** Una versión anterior de la app no abre la carrera.
+- **Lo que se debe al año siguiente y los objetivos cambiados** no van en el estado: salen de sus hechos al reabrir, como el resto del dinero (#2086).
+- **Objetivos.** Hoy presupuesto, managers de la IA, llegada a un club, perspectivas de un fichaje y fichas llaman a `boardObjectives` con la semilla. Todas pasan a una función, `clubObjectives`, que suma los objetivos cambiados.
 - **Al reabrir,** las consultas `boardFacts` y `financeFacts` de `persistence/store.ts` leen listas cerradas de tipos: se les añaden los nuevos. `foldFinances` trata hoy cualquier hecho desconocido como la respuesta a «Pedir más»: gana una rama por tipo.
 - **La noticia** es la de siempre (#2043): sale del hecho que la causa. El desenlace es noticia propia y sale de `dilemma.settled`. Las dos cuentan en las ocho por semana.
 - **Coste estimado:** tus decisiones, unos 10 KB al año; las de los clubes de la IA, unos 120 KB. Lo miden `season-size.bench` y `season-year.bench`.
