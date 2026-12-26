@@ -200,7 +200,9 @@ Lee los equipos de los JSON del snapshot, los empareja con la API web pública d
 TMPDIR=/home/phobos/.cache/rift-tmp mise exec -- pnpm data:photos
 ```
 
-Ejecuta el comando desde la raíz con acceso a los servidores de Riot. Reutiliza la respuesta `getTeams` de `data:logos` y lee `teams.json` y `players.json` del snapshot. Descarga cada URL válida para calcular sus metadatos y escribe `packages/core/content/real/photos.json`, ordenado por id de jugador. La caché solo guarda metadatos. El comando lista los jugadores que quedan sin foto.
+Ejecuta el comando desde la raíz con acceso a los servidores de Riot. Reutiliza la respuesta `getTeams` de `data:logos` y lee `teams.json` y `players.json` del snapshot. Descarga cada URL válida para calcular sus metadatos y escribe `packages/core/content/real/photos.json`, ordenado por id de jugador. La caché solo guarda metadatos. El comando lista los jugadores que quedan sin foto. Si una descarga falla, el jugador conserva la foto que ya tenía y el comando lo dice (`kept the last photo`).
+
+Al descargar cada foto mide dónde está la cabeza, pelo incluido, por la silueta de su transparencia, y lo guarda en `head`: tamaño de la imagen y caja `x, y, ancho, alto` en píxeles, y la fila donde acaba la persona (`end`). La app encuadra con eso cada foto en cualquier hueco ([plan 11](../../docs/plans/11-datos-reales.md#fotos-de-jugadores-en-la-caché-360)). Si sale `no head found`, la app enseña esa foto entera y más pequeña, y un test falla hasta que se añade su caja en `photo-heads.ts`, con el SHA-256 de la foto. Mira también las fotos nuevas en la app. Si cambia la forma de medir, sube `headVersion` para que se vuelvan a leer.
 
 Admite `--cache-dir`, `--max-attempts` y `--offline`. En modo offline solo puede regenerar el manifiesto cuando la caché ya tiene todos los metadatos de las imágenes válidas. [Plan 11](../../docs/plans/11-datos-reales.md#fotos-de-jugadores-en-la-caché-360).
 
