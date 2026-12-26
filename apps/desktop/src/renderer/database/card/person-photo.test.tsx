@@ -14,7 +14,7 @@ test.each(["player", "staff"] as const)(
 		);
 		// The svg is the slot and clips itself. In a box that clipped it, what is
 		// written on the crest would count as text cut out of the card.
-		expect(html).toMatch(/^<svg [^>]*class="[^"]*h-20 w-16"/);
+		expect(html).toMatch(/^<svg data-slot="photo"[^>]*class="[^"]*h-20 w-16"/);
 		expect(html).toContain('preserveAspectRatio="xMidYMin slice"');
 	},
 );

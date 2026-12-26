@@ -1,9 +1,8 @@
-import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlayerPhotoSrc } from "../../assets";
-import { FRAME, FramedPhoto } from "../../assets/framed-photo";
-import { DRAWING, drawingFrame } from "../../assets/photo-framing";
+import { FramedPhoto } from "../../assets/framed-photo";
+import { DRAWING } from "../../assets/photo-framing";
 import { useDraftContent } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
 import type { DatabasePlayer } from "../database-filters";
@@ -101,11 +100,6 @@ export function PersonFace({
 }
 
 const SKIN = "color-mix(in srgb, var(--color-line) 78%, var(--color-muted))";
-/** Where the club goes: on the chest of a jersey, on the lapel of a suit. */
-const CREST = {
-	player: { x: 128, y: 278, size: 84 },
-	staff: { x: 222, y: 300, size: 58 },
-};
 
 /** A player in the jersey of their club; someone of the staff in a suit. */
 function Silhouette({
@@ -119,43 +113,42 @@ function Silhouette({
 	label: string;
 	className?: string | undefined;
 }) {
-	const { x, y, size } = CREST[kind];
+	const { x, y, size } = DRAWING.crest[kind];
 	return (
-		<span data-slot="photo" className={cn(FRAME, className)}>
-			<svg
-				role="img"
-				aria-label={label}
-				viewBox={`0 0 ${DRAWING.width} ${DRAWING.height}`}
-				className="absolute max-w-none"
-				style={drawingFrame()}
-			>
-				<g fill={SKIN}>
-					<path d="M143 170h54v84l-27 30-27-30z" />
-					<path
-						d="M143 184c9 11 18 15 27 15s18-4 27-15v18c-9 12-18 17-27 17s-18-5-27-17z"
-						fill="var(--color-line)"
-					/>
-					<rect x="108" y="112" width="124" height="30" rx="13" />
-					<path d="M170 52c37 0 56 26 55 63-1 46-25 80-55 80s-54-34-55-80c-1-37 18-63 55-63z" />
-				</g>
+		<svg
+			data-slot="photo"
+			role="img"
+			aria-label={label}
+			viewBox={`0 0 ${DRAWING.width} ${DRAWING.height}`}
+			preserveAspectRatio="xMidYMin slice"
+			className={className}
+		>
+			<g fill={SKIN}>
+				<path d="M143 170h54v84l-27 30-27-30z" />
 				<path
-					d="M137 226c-8 14-30 22-62 31-41 12-62 36-69 78L-14 440h368l-20-105c-7-42-28-66-69-78-32-9-54-17-62-31l-33 38z"
+					d="M143 184c9 11 18 15 27 15s18-4 27-15v18c-9 12-18 17-27 17s-18-5-27-17z"
 					fill="var(--color-line)"
 				/>
-				{kind === "staff" ? (
-					<Suit />
-				) : (
-					<path
-						d="M137 226l33 38 33-38 13 8-46 52-46-52z"
-						fill="var(--color-canvas)"
-						fillOpacity="0.6"
-					/>
-				)}
-				<foreignObject x={x} y={y} width={size} height={size}>
-					<PersonCrest person={person} className="size-full" />
-				</foreignObject>
-			</svg>
-		</span>
+				<rect x="108" y="112" width="124" height="30" rx="13" />
+				<path d="M170 52c37 0 56 26 55 63-1 46-25 80-55 80s-54-34-55-80c-1-37 18-63 55-63z" />
+			</g>
+			<path
+				d="M137 226c-8 14-30 22-62 31-41 12-62 36-69 78L-14 440h368l-20-105c-7-42-28-66-69-78-32-9-54-17-62-31l-33 38z"
+				fill="var(--color-line)"
+			/>
+			{kind === "staff" ? (
+				<Suit />
+			) : (
+				<path
+					d="M137 226l33 38 33-38 13 8-46 52-46-52z"
+					fill="var(--color-canvas)"
+					fillOpacity="0.6"
+				/>
+			)}
+			<foreignObject x={x} y={y} width={size} height={size}>
+				<PersonCrest person={person} className="size-full" />
+			</foreignObject>
+		</svg>
 	);
 }
 

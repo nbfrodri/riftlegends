@@ -55,23 +55,13 @@ export function framing({ image, box, end }: PhotoHead): CSSProperties {
 	};
 }
 
-/** The size of the drawing of someone without a photo, and of its head. */
-export const DRAWING = { width: 340, height: 420, head: 124 };
-
-/**
- * The same for the drawing: it covers the slot from its top, and in a narrow
- * one it gets smaller, from the bottom, so that its head fits.
- */
-export function drawingFrame(): CSSProperties {
-	const { width, height, head } = DRAWING;
-	const covering = `${round((100 * width) / height)}cqh`;
-	const fitting = `${round((100 * HEAD_WIDTH * width) / head)}cqw`;
-	const wide = (ratio: number) =>
-		`calc(${round(ratio)} * max(100cqw, min(${covering}, ${fitting})))`;
-	return {
-		width: wide(1),
-		height: wide(height / width),
-		left: `calc(50cqw - ${wide(0.5)})`,
-		bottom: `min(0px, 100cqh - ${wide(height / width)})`,
-	};
-}
+/** The drawing of someone without a photo, and where their club goes on it. */
+export const DRAWING = {
+	width: 340,
+	height: 420,
+	/** On the chest of a jersey, on the lapel of a suit. */
+	crest: {
+		player: { x: 128, y: 278, size: 84 },
+		staff: { x: 210, y: 300, size: 58 },
+	},
+};

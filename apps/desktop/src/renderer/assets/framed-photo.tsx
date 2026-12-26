@@ -3,7 +3,7 @@ import { headIn } from "../../shared/photo-head";
 import { framing } from "./photo-framing";
 
 /** The slot itself: what is in it sizes itself with its container units. */
-export const FRAME = "relative block overflow-hidden [container-type:size]";
+const FRAME = "relative block overflow-hidden [container-type:size]";
 
 /**
  * The photo of a person in a slot of any shape, framed on their head. Without
