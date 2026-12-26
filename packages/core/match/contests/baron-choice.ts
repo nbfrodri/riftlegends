@@ -93,11 +93,15 @@ export function baronAlone(state: MatchState, at: number): number {
 	return drawFor([chance, SCALE], RATE_GOT[kind][order]);
 }
 
-/** Whether the winner of a team fight has more players up at `at`: only its window takes a pit then. */
-export function fightPresses(state: MatchState, at: number) {
+/** The winner of a team fight while he has more players up at `at`. */
+export function fightWinner(state: MatchState, at: number): Side | undefined {
 	const press = pressing(state, at);
-	return press !== undefined && !press.picked;
+	return press && !press.picked ? press.side : undefined;
 }
+
+/** Whether the winner of a team fight has more players up at `at`: only its window takes a pit then. */
+export const fightPresses = (state: MatchState, at: number) =>
+	fightWinner(state, at) !== undefined;
 
 /**
  * Takes of a baron and an elder for each try with those numbers, per 10,000

@@ -25,6 +25,7 @@ import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
 import { baronTakes } from "./timeline-baron-takes.ts";
+import { baronTowers } from "./timeline-baron-towers.ts";
 import { baronTimings } from "./timeline-barons.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
 import {
@@ -1379,6 +1380,7 @@ export async function writeTimelines(
 			outerWithoutReach: outerWithoutReach(digests),
 			baseWithoutReach: baseWithoutReach(digests),
 			baronSieges: baronSieges(digests),
+			baronTowers: baronTowers(digests),
 			nexusSieges: nexusSieges(digests),
 			pits: pitsAfterFight(digests),
 			stolenBarons: stolenBarons(digests),
