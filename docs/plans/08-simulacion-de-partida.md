@@ -3086,7 +3086,7 @@ La fila de K9 y la de K5 del empaquetado en el bloque 82.000 quedan aceptadas po
 
 **Qué cambia:**
 
-- **Tras una cazada** (`byPickersGold`), el ritmo pro del tramo se multiplica según la ventaja de oro de quien cazó. Con el primer barón, 0,77 con el oro igualado y 1,14 veces más por cada 1 % de ventaja; con los siguientes, 0,92 y 1,04.
+- **Tras una cazada** (`byPickersGold`), el ritmo pro del tramo se multiplica según la ventaja de oro de quien cazó. Con el primer barón, por 0,77 con el oro igualado y por 1,14 más con cada 1 % de ventaja; con los siguientes, por 0,92 y por 1,04.
 - **Del segundo barón en adelante** (`LATER_GOLD`), el oro pesa en la disputa 4,5 veces lo que en los demás objetivos. El primero no cambia, porque ya sale como en el pro.
 - **Lo que no se toca:** cuántos barones hay sin pelea y los de después de una pelea ganada.
 
@@ -3101,7 +3101,7 @@ La fila de K9 y la de K5 del empaquetado en el bloque 82.000 quedan aceptadas po
 
 La primera se sostiene en los dos sentidos. La segunda, en la suma: ajustada en LCK y LEC no predice mejor la otra mitad. Cuánto depende del oro ir a los siguientes barones tras una cazada queda, por tanto, poco claro (0,043 ± 0,018).
 
-**Confirmación** (una sola vez, semillas 340.000 a 371.999, que nadie había usado; lista de aceptación escrita antes). «Antes» es `SIM_VERSION` 83 en las mismas 32.000 partidas del pool real. Los límites son la cifra pro y cuatro errores estándar suyos; los del ritmo tras una cazada, dos:
+**Confirmación** (una sola vez, semillas 340.000 a 371.999, que nadie había usado; lista de aceptación escrita antes). «Antes» es `SIM_VERSION` 83 en las mismas 32.000 partidas del pool real. Los límites son la cifra pro y cuatro errores estándar suyos; los del ritmo tras una cazada, dos, y las bandas K llevan los de siempre:
 
 | Medida | Límite (pro) | Antes | Ahora |
 | --- | --- | --- | --- |
