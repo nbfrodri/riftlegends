@@ -15,7 +15,7 @@ import type { NewsFile } from "./read";
 // The news of facts written by hand, over a career that has just started.
 
 /** A new fictional career of Forge's and the facts that made it. */
-export function openCareer() {
+function openCareer() {
 	const game = careerCore({ fictional: forgeAt() });
 	const facts = game.send("career.create", {
 		team: "forge",
@@ -126,7 +126,7 @@ export function week(
 	if (!news) throw new Error("the week is not over");
 	return { ...news, first: opening.length + before.length };
 }
-export const brief = ({
+const brief = ({
 	template,
 	values,
 	importance,
