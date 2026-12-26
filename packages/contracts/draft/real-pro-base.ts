@@ -10,7 +10,7 @@ const rate = z
 		([taken, seconds]) => taken > 0 && seconds > 0,
 		"The core divides by the seconds, and a rate of nothing never happens",
 	);
-/** By one, two and three lanes of the rival open, their inner tower down. */
+/** By lanes of the rival open, their inner tower down: one, two and three, unless said. */
 const byLanes = z.tuple([rate, rate, rate]);
 /** By three, four and five defenders up. */
 const byDefenders = z.tuple([rate, rate, rate]);
@@ -52,6 +52,22 @@ export const realProBaseSchema = z.strictObject({
 	 * numbers.
 	 */
 	baronSieges: z.strictObject({ even: byLanes, numbers: byLanes }),
+	/** The outer and inner towers taken with the baron's buff, from 30 s after the baron (#2027). */
+	baronTowers: z.strictObject({
+		/** Outer ones without the numbers, by second one stood. */
+		outer: rate,
+		/** Inner ones without the numbers, by second one stood exposed: with none, one and two lanes open. */
+		inner: byLanes,
+		/** Inner ones without the numbers and with them, by second one stood exposed, from 20:00, 25:00 and 30:00. */
+		innerBySpan: z.strictObject({
+			even: z.tuple([rate, rate, rate]),
+			numbers: z.tuple([rate, rate, rate]),
+		}),
+		/** Fights of two or more deaths won with an inner tower exposed, and those it followed within 60 s: with none, one and two lanes open. */
+		afterFight: z.tuple([share, share, share]),
+		/** Of those followed by one, those with a second in the same 60 s: with none and one lane open. */
+		second: z.tuple([share, share]),
+	}),
 	/**
 	 * The sieges of the nexus: a nexus tower taken with none in the 60 s
 	 * before. They end the game when it is over within 60 s.
