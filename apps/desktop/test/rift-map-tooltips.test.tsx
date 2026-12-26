@@ -1,4 +1,4 @@
-import type { MapSnapshot, MatchEvent } from "@rift-legends/contracts";
+import type { MapSnapshot, MatchView } from "@rift-legends/contracts";
 import {
 	act,
 	cleanup,
@@ -14,6 +14,8 @@ import { teamMap } from "../src/renderer/match/team-map";
 import { renderInLocale } from "./render-in-locale";
 
 afterEach(cleanup);
+
+type Played = Extract<MatchView["facts"][number], { type: "match.event" }>;
 
 // #2142: the tooltip of every mark on the match map says what its picture
 // does not, and a play's mark stays while the pointer or the focus is on it.
@@ -45,7 +47,7 @@ const players = new Map(
 	]),
 );
 
-const event = (fields: Partial<MatchEvent>): MatchEvent => ({
+const event = (fields: Partial<Played>): Played => ({
 	type: "match.event",
 	game: 1,
 	minute: 15,
@@ -66,14 +68,14 @@ const death = (killer: string, victim: string) => ({
 });
 const pick = event({ kills: [death("faker", "chovy")] });
 
-const marks = (facts: MatchEvent[], second: number): PlayMark[] =>
+const marks = (facts: Played[], second: number): PlayMark[] =>
 	playsAt(facts, second, {
 		sideOf: (id) => (players.get(id)?.side === "blue" ? "blue" : "red"),
 		seconds: 30,
 	});
 
 const mapAt = (
-	facts: MatchEvent[],
+	facts: Played[],
 	second: number,
 	red: MapSnapshot["red"] = intact,
 ) => (
@@ -122,7 +124,12 @@ describe("the text of a play's mark", () => {
 			"Asedio para T1, 14:00",
 			"Tomó 2 placas",
 		],
-		["nothing more when nobody died", event({ kind: "roam" }), "Roam para T1, 14:00", ""],
+		[
+			"nothing more when nobody died",
+			event({ kind: "roam" }),
+			"Roam para T1, 14:00",
+			"",
+		],
 	])("%s", async (_, fact, heading, content) => {
 		await renderInLocale(mapAt([fact], 840), "es-ES");
 		const mark = screen
@@ -137,7 +144,7 @@ describe("the text of a play's mark", () => {
 });
 
 /** The map with a clock the test moves. */
-function Replay({ facts, start }: { facts: MatchEvent[]; start: number }) {
+function Replay({ facts, start }: { facts: Played[]; start: number }) {
 	const [second, setSecond] = useState(start);
 	return (
 		<>

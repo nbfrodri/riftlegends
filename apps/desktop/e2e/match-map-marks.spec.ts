@@ -53,9 +53,10 @@ test("#2142: the tooltip of a play's mark stays while the game runs under the po
 	// Resume from the keyboard, so the pointer never leaves the mark, and let
 	// the game go far past the 30 seconds the mark lives.
 	const paused = await clockOf(page);
-	await page.getByRole("button", { name: "Pausar" }).or(
-		page.getByRole("button", { name: "Reanudar" }),
-	).evaluate((button: HTMLButtonElement) => button.click());
+	await page
+		.getByRole("button", { name: "Pausar" })
+		.or(page.getByRole("button", { name: "Reanudar" }))
+		.evaluate((button: HTMLButtonElement) => button.click());
 	await expect
 		.poll(() => clockOf(page), { timeout: 60_000 })
 		.toBeGreaterThan(paused + 90);

@@ -664,7 +664,7 @@ test("each team's column shows its objectives, and its structures stand on the m
 test("destroyed structures have a visible strike in addition to their label", async () => {
 	await renderInLocale(<Match />);
 	advance(5000);
-	const struck = (label: string) => {
+	const struck = (label: string | RegExp) => {
 		for (const icon of screen.getAllByLabelText(label)) {
 			expect(icon.getAttribute("role")).toBe("img");
 			expect(icon.classList.contains("after:-rotate-45")).toBe(true);
@@ -673,7 +673,7 @@ test("destroyed structures have a visible strike in addition to their label", as
 	struck("Destroyed tower");
 	struck("Destroyed inhibitor");
 	click("Skip to end");
-	struck("Destroyed nexus");
+	struck(/^Destroyed nexus/);
 });
 
 test("skipping reveals the last partial minute and waits for the result button", async () => {
@@ -689,7 +689,7 @@ test("skipping reveals the last partial minute and waits for the result button",
 			).getByRole("group", { name: "Nexus" }),
 		);
 	expect(nexus("Shoal").getAllByLabelText("Destroyed tower")).toHaveLength(2);
-	expect(nexus("Shoal").getByLabelText("Destroyed nexus")).toBeTruthy();
+	expect(nexus("Shoal").getByLabelText(/^Destroyed nexus/)).toBeTruthy();
 	expect(
 		within(
 			screen.getByRole("region", { name: "Shoal structures and objectives" }),

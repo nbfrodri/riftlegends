@@ -2,7 +2,7 @@ import {
 	DRAKES,
 	type Drake,
 	type MapSnapshot,
-	type MatchEvent,
+	type MatchView,
 	type PitTimers,
 } from "@rift-legends/contracts";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
@@ -20,15 +20,15 @@ import { renderInLocale } from "./render-in-locale";
 
 afterEach(cleanup);
 
+type Played = Extract<MatchView["facts"][number], { type: "match.event" }>;
+
 // #2142: every dragon whose type is known shows that type's official icon.
 const official = (drake: Drake) => `rift-asset://cdragon/drakes/${drake}.png`;
 const generic = "rift-asset://cdragon/objectives/dragon.png";
 
 const withCache = (ui: ReactElement) =>
 	renderInLocale(
-		<AssetsProvider
-			api={fakeAssets({ state: "ready", version: "16.23" }).api}
-		>
+		<AssetsProvider api={fakeAssets({ state: "ready", version: "16.23" }).api}>
 			{ui}
 		</AssetsProvider>,
 	);
@@ -41,15 +41,18 @@ const imageIn = (root: ParentNode, selector = "img") =>
 	});
 
 describe("the icon of a dragon type", () => {
-	test.each(DRAKES)("%s: official, and the own drawing if it fails", async (drake) => {
-		const { container } = await withCache(<DrakeIcon drake={drake} />);
-		const image = await imageIn(container);
-		expect(image.getAttribute("src")).toBe(official(drake));
-		expect(image.getAttribute("alt")).toBe("");
-		fireEvent.error(image);
-		expect(container.querySelector("img")).toBeNull();
-		expect(container.querySelector(`svg[data-drake=${drake}]`)).toBeTruthy();
-	});
+	test.each(DRAKES)(
+		"%s: official, and the own drawing if it fails",
+		async (drake) => {
+			const { container } = await withCache(<DrakeIcon drake={drake} />);
+			const image = await imageIn(container);
+			expect(image.getAttribute("src")).toBe(official(drake));
+			expect(image.getAttribute("alt")).toBe("");
+			fireEvent.error(image);
+			expect(container.querySelector("img")).toBeNull();
+			expect(container.querySelector(`svg[data-drake=${drake}]`)).toBeTruthy();
+		},
+	);
 
 	test("without the cache, the own drawing", async () => {
 		const { container } = await renderInLocale(<DrakeIcon drake="ocean" />);
@@ -94,7 +97,7 @@ const side = {
 } satisfies MapSnapshot["blue"];
 
 describe("where a dragon shows", () => {
-	const dragon = (minute: number, drake?: Drake): MatchEvent => ({
+	const dragon = (minute: number, drake?: Drake): Played => ({
 		type: "match.event",
 		game: 1,
 		minute,
@@ -175,7 +178,11 @@ describe("where a dragon shows", () => {
 	});
 
 	test.each([
-		["its type", { ...side, soulType: "chemtech" as const }, official("chemtech")],
+		[
+			"its type",
+			{ ...side, soulType: "chemtech" as const },
+			official("chemtech"),
+		],
 		["the generic one in older games", side, generic],
 	])("the soul in the team's panel: %s", async (_, snapshot, src) => {
 		await withCache(

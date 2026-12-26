@@ -172,6 +172,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 									seconds: markSeconds(player.speed),
 								})}
 								players={eventPlayers}
+								facts={match.facts}
 							/>
 						</div>
 						<TeamPanel

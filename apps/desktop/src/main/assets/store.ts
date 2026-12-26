@@ -14,6 +14,7 @@ import {
 	championDataFile,
 	championSummaryFile,
 	communityFiles,
+	drakeFiles,
 	isRecord,
 	isVersion,
 	manifestLimit,
@@ -51,6 +52,7 @@ import {
 	missing,
 	unavailable,
 } from "./download";
+import { addDrakes, downloadDrakes } from "./drake-cache";
 import {
 	addItems,
 	itemNamesPath,
@@ -82,6 +84,8 @@ interface VerifiedCatalog {
 	ults: boolean;
 	/** False for a cache made before the ultimates' names (#1288). */
 	ultimateNames: boolean;
+	/** False for a cache made before the dragon types' icons (#2142). */
+	drakes: boolean;
 	/** The real items' names and the ones tried (plan 46, #1527). */
 	items: VerifiedItems;
 	/** Item icons that failed verification: deleted and downloaded again. */
@@ -155,6 +159,8 @@ async function verifyCatalog(
 			(champion) => [splashPath(champion), maxImageBytes] as const,
 		),
 		...english.map((champion) => [ultPath(champion), maxImageBytes] as const),
+		// Optional too (#2142): a type without its icon keeps the fallback.
+		...drakeFiles.map(({ path, limit }) => [path, limit] as const),
 		// Optional too (#876): the match map draws its own ground without it.
 		...[undefined, ...riftElements].map(
 			(element) => [minimapPath(element), maxMinimapBytes] as const,
@@ -191,6 +197,7 @@ async function verifyCatalog(
 		minimap: manifest.minimap === minimapGeneration,
 		ults: manifest.ults === true,
 		ultimateNames: manifest.ultimateNames === true && !!ultimates,
+		drakes: manifest.drakes === true,
 		items: await verifyItems(root, digests, manifest.items, brokenItems),
 		brokenItems,
 	};
@@ -350,6 +357,14 @@ async function repairOptional(
 					maps,
 				),
 			);
+		Object.assign(
+			files,
+			await downloadDrakes(
+				target,
+				transport,
+				drakeFiles.filter(({ path }) => damaged.has(path)),
+			),
+		);
 	} finally {
 		await rm(join(target, "upstream"), { recursive: true, force: true });
 	}
@@ -379,6 +394,7 @@ export async function prepareVersion(
 		const items = missingItems(existing.items, itemIds);
 		if (items.length)
 			await addItems(target, version, existing.items, items, transport);
+		if (!existing.drakes) await addDrakes(target, transport);
 		return ultimatesMissing
 			? (await verifyCatalog(target, version))?.catalog
 			: existing.catalog;
@@ -463,6 +479,7 @@ export async function prepareVersion(
 		await cachePath(stageRoot, ultimateNamesPath, true),
 		ultimates,
 	);
+	Object.assign(manifest, await downloadDrakes(stageRoot, transport));
 	const items = await stageItems(stageRoot, version, itemIds, transport);
 	Object.assign(manifest, items.files);
 	Object.assign(
@@ -478,6 +495,7 @@ export async function prepareVersion(
 		minimap: minimapGeneration,
 		ults: true,
 		ultimateNames: true,
+		drakes: true,
 		items: items.tried,
 		files: manifest,
 	});
