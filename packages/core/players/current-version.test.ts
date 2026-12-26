@@ -116,6 +116,44 @@ describe("a past version brought to a season (plan 53, C2 and R4)", () => {
 		);
 	});
 
+	test("somebody young stops improving after the year that follows the last games", () => {
+		const young = past({ birthDate: "2001", year: 2020, lastYear: 2020 });
+		const following = currentVersion(young, 2021);
+		expect(following.level).toBeGreaterThan(young.level);
+		const today = currentVersion(young, 2026);
+		for (const key of PLAYER_ATTRIBUTES)
+			expect(today.attributes[key]).toBeLessThanOrEqual(
+				following.attributes[key],
+			);
+	});
+
+	test("property: nothing rises in a year without competing, and the falls of the age stay", () => {
+		fc.assert(
+			fc.property(pastArb, fc.integer({ min: 2, max: 8 }), (player, years) => {
+				const season = player.lastYear + years;
+				const before = currentVersion(player, season - 1);
+				const after = currentVersion(player, season);
+				const { attributes: aged } = developPlayer({
+					...player,
+					...before,
+					age: season - Number(player.birthDate),
+					trained: 0,
+				});
+				expect(after.level).toBeLessThanOrEqual(before.level);
+				for (const key of PLAYER_ATTRIBUTES) {
+					expect(after.attributes[key]).toBeLessThanOrEqual(
+						before.attributes[key],
+					);
+					if (
+						aged[key] < before.attributes[key] &&
+						!AGE_GROUPS.mechanics.some((hand) => hand === key)
+					)
+						expect(after.attributes[key]).toBeLessThanOrEqual(aged[key]);
+				}
+			}),
+		);
+	});
+
 	test("without a birth date there is no version to bring", () => {
 		expect(() => currentVersion(past({ birthDate: "" }), 2026)).toThrow(
 			/birth date/,
