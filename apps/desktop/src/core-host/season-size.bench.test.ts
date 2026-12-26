@@ -6,12 +6,17 @@ import { openCareer } from "@rift-legends/persistence";
 import { afterEach, expect, test } from "vitest";
 import { season } from "../../../../packages/core/competition/season.fixtures";
 import { realSeason } from "../../../../packages/core/competition/season-replay.fixtures";
-import { judgeRounds, percentile } from "./save-p95.fixtures";
+import {
+	judgeTime,
+	percentile,
+} from "../../../../packages/persistence/test/disk-probe";
+import { judgeRounds } from "./save-p95.fixtures";
 import {
 	type CareerSave,
 	measureCareer,
 	measureGrowth,
 	measureSeason,
+	type SaveKind,
 	type SizeReport,
 } from "./season-size.fixtures";
 
@@ -31,6 +36,17 @@ const MB = 1024 * 1024;
 const COMPACT_YEAR_BUDGET = 64 * MB;
 /** Serializing and writing the state with the command's facts (plan 13). */
 const SAVE_P95_BUDGET_MS = 50;
+/**
+ * What a save may write, p95 (`CareerSave.bytes`): it does not depend on the
+ * machine, so it is judged on every run (#2050). Before #2050 a save wrote the
+ * whole state, 1.2 to 2.2 MB in every kind.
+ */
+const SAVE_P95_BUDGET_BYTES: Record<SaveKind, number> = {
+	draft: 64 * 1024,
+	"mid-day": 1 * MB,
+	day: 1 * MB,
+	series: 1.5 * MB,
+};
 /** Rounds of the same career behind each save verdict (#1416). */
 const SAVE_ROUNDS = 3;
 
@@ -47,6 +63,12 @@ afterEach(() => {
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 const rounds = <T>(play: () => T): T[] =>
 	Array.from({ length: SAVE_ROUNDS }, play);
+/** The p95 of the disk alone in the median round, as the saves are judged. */
+const diskOf = (rounds: readonly { readonly disk: readonly number[] }[]) =>
+	percentile(
+		rounds.map(({ disk }) => percentile(disk, 0.95)),
+		0.5,
+	);
 const verdictLine = (label: string, verdict: ReturnType<typeof judgeRounds>) =>
 	`${label}: p95 by round ${verdict.rounds.map((ms) => ms.toFixed(1)).join(", ")} ms; judged (median) ${verdict.judged.toFixed(1)} ms, budget ${SAVE_P95_BUDGET_MS} ms`;
 
@@ -117,7 +139,7 @@ const print = (report: SizeReport) => {
 
 test.skipIf(!process.env.RIFT_BENCH)(
 	"a real season fits the size and save budgets",
-	() => {
+	({ skip }) => {
 		const reports = rounds(() => measureSeason(realSeason(9), scratch()));
 		const [report] = reports;
 		if (!report) throw new Error("one round at least");
@@ -126,10 +148,12 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			reports.map(({ saves }) => saves.map((s) => s.serialize + s.write)),
 			SAVE_P95_BUDGET_MS,
 		);
-		console.log(verdictLine("save", verdict));
+		const line = verdictLine("save", verdict);
+		const disk = diskOf(reports);
+		console.log(`${line}; disk alone p95 ${disk.toFixed(1)} ms`);
 		expect(report.series.length).toBeGreaterThan(500);
 		expect(report.facts.file).toBeLessThan(COMPACT_YEAR_BUDGET);
-		expect(verdict.judged).toBeLessThan(SAVE_P95_BUDGET_MS);
+		judgeTime({ label: line, fits: verdict.fits, disk, skip });
 	},
 	3_600_000,
 );
@@ -168,10 +192,10 @@ function reportBo5s(careers: readonly (readonly CareerSave[])[]) {
 // kind of save must fit the same budget.
 test.skipIf(!process.env.RIFT_BENCH)(
 	"a real career fits the save budget mid-day and in each draft command",
-	() => {
-		const careers = rounds(() => {
+	({ skip }) => {
+		const measured = rounds(() => {
 			const dir = scratch();
-			const saves = measureCareer("T1", 9, dir);
+			const career = measureCareer("T1", 9, dir);
 			const path = join(dir, "career.sqlite");
 			// Force the same rebuild as opening a career with an older cache (plan 27).
 			const db = new DatabaseSync(path);
@@ -182,8 +206,9 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			const elapsed = performance.now() - start;
 			reopened.close();
 			console.log(`open and rebuild projections: ${elapsed.toFixed(1)} ms`);
-			return saves;
+			return career;
 		});
+		const careers = measured.map(({ saves }) => saves);
 		const [first] = careers;
 		if (!first) throw new Error("one round at least");
 		const kinds = [...new Set(first.map(({ kind }) => kind))];
@@ -208,14 +233,30 @@ test.skipIf(!process.env.RIFT_BENCH)(
 					verdictLine(`save ${kind}`, verdict),
 				].join("\n"),
 			);
-			return verdict;
+			return {
+				kind,
+				line: verdictLine(`save ${kind}`, verdict),
+				verdict,
+				bytes: percentile(bytes, 0.95),
+			};
 		});
 		reportBo5s(careers);
 		expect(kinds).toEqual(
 			expect.arrayContaining(["draft", "mid-day", "day", "series"]),
 		);
-		for (const { judged } of verdicts)
-			expect(judged).toBeLessThan(SAVE_P95_BUDGET_MS);
+		for (const { kind, bytes } of verdicts)
+			expect(bytes, `bytes of save ${kind}`).toBeLessThan(
+				SAVE_P95_BUDGET_BYTES[kind],
+			);
+		const disk = diskOf(measured);
+		console.log(`career: disk alone p95 ${disk.toFixed(1)} ms`);
+		const over = verdicts.filter(({ verdict }) => !verdict.fits);
+		judgeTime({
+			label: over.map(({ line }) => line).join("; "),
+			fits: over.length === 0,
+			disk,
+			skip,
+		});
 	},
 	3_600_000,
 );
