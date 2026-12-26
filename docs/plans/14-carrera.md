@@ -18,7 +18,7 @@ El usuario **elige un equipo y juega su temporada día a día**: avanza hasta el
 | Inicio de la carrera: fecha, próxima serie, objetivos y resultados | Offseason, segunda temporada, mercado real, staff, finanzas y presupuesto (Fase 6) |
 | Previa de cada serie: jugar el draft o delegar en el coach | Entrenamiento, scrims, scouting y moral (Fase 7) |
 | Objetivos de la directiva y sus reuniones, sin despido | Noticias y prensa (Fase 8) |
-| Competición, calendario, mercado, campeones y base de datos leyendo la carrera | Editor de formatos al crear la carrera ([P5](#5-decisiones-del-usuario-01-12-2026)) |
+| Competición, calendario, mercado, campeones y base de datos leyendo la carrera | Editor de formatos al crear la carrera (Fase 10, [P5](#5-decisiones-del-usuario-01-12-2026)) |
 
 **Ya decidido y no se reabre:** sin despido en la Fase 5, que pasa a ser una opción de la carrera ([§6](#6-ampliación-despido-y-cambios-de-club-1059), 05-12); la IA de cada equipo sale de su coach y no hay dificultad que elegir (21-11); antes de cada serie el usuario elige si draftea o delega (22-11); una serie empezada no se abandona (26-11); el avance se para en los sorteos (plan 33); un módulo `career` con un estado y una posición (plan 13).
 
@@ -297,7 +297,7 @@ El usuario aceptó las seis recomendaciones.
 | P2 | Dónde se avanza | Un solo botón «Continuar» en la cabecera de la barra lateral, visible en toda la carrera, hasta la siguiente parada. Sandbox y Torneo conservan sus tres botones |
 | P3 | Fin de la temporada | Parada final con el resumen de objetivos; la segunda temporada llega con la offseason (Fase 6). **Hecho en #1429:** desde la parada final, «Continuar» abre la pretemporada del año siguiente ([§7](#7-segunda-temporada-1429)) |
 | P4 | Consecuencias de los objetivos | Solo el veredicto, en la reunión y en Inicio; las consecuencias llegan con el presupuesto (plan 30) |
-| P5 | Editor de formatos al crear la carrera | En la Fase 6, con la segunda temporada; en la Fase 5, los formatos reales |
+| P5 | Editor de formatos al crear la carrera | En la Fase 10, con los ascensos (cambiado por el usuario el 26-12; antes, en la Fase 6). Hasta entonces, los formatos reales |
 | P6 | Temporada de exhibición | Pasa a «Sandbox» en el menú principal: es el primer paso del Sandbox de la Fase 10 |
 
 ## 6. Ampliación: despido y cambios de club (#1059)

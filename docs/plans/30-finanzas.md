@@ -331,7 +331,7 @@ El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los 
 
 | Número | Qué es | De qué sale |
 | --- | --- | --- |
-| **Valor de mercado** | Lo que vale la persona hoy | Función pura de nivel, edad frente a su curva, rol, liga, forma y títulos |
+| **Valor de mercado** | Lo que vale la persona hoy | Función pura de nivel, edad frente a su curva, rol, liga, rendimiento reciente y títulos |
 | **Precio de traspaso** | Lo que pide su club por dejarla ir | Valor × años de contrato que quedan, nunca por encima del buyout |
 | **Buyout** | La cláusula del contrato: pagarla fuerza la salida | Valor al firmar × un múltiplo según los años firmados |
 
@@ -350,11 +350,11 @@ El plan 17 compara el sueldo con el «valor de mercado» (factor `money`) y los 
 | --- | --- | --- |
 | V1 | **Puro y determinista:** misma persona, mismo estado y misma semilla de carrera dan el mismo valor en dólares enteros; calcularlo no mueve ningún flujo de RNG (propiedad) | Linux y Windows: mismos bytes |
 | V2 | **Monótono en el nivel:** a igual resto, más nivel nunca baja el valor (fast-check) | De 99 a 100; nivel 0 |
-| V3 | **Monótono en la liga, la forma y los títulos:** una liga que paga más, mejor forma o más títulos nunca bajan el valor (fast-check) | La liga que menos paga; sin series en la temporada; una liga sin factor es un error, nunca 1,0 |
+| V3 | **Monótono en la liga, el rendimiento reciente y los títulos:** una liga que paga más, mejor rendimiento o más títulos nunca bajan el valor (fast-check) | La liga que menos paga; sin series en la temporada; una liga sin factor es un error, nunca 1,0 |
 | V4 | **Edad frente a su curva:** a igual nivel, quien según el plan 16 va a subir vale lo mismo o más que quien va a bajar; más ética de trabajo nunca baja el valor (fast-check) | 17 años con ética 100; 32 años con ética 0 |
 | V5 | **El pico oculto cuenta:** el mismo jugador vale distinto en dos carreras solo si su pico propio o sus hechos cambian; el pico sale de `agePeak` y no de un flujo nuevo | Pico −2 y +2 con el mismo nivel |
-| V6 | **El desglose suma el valor:** base, edad, liga, rol, forma, títulos, premios y el ajuste a los límites suman exactamente el valor | Todo en el mínimo |
-| V7 | **Límites:** el valor está entre el mínimo y el máximo de §8.2; con las entradas máximas no hay desbordamiento (enteros seguros) | Nivel 100, la liga que más paga, forma y títulos al tope |
+| V6 | **El desglose suma el valor:** base, edad, liga, rol, rendimiento reciente, títulos, premios y el ajuste a los límites suman exactamente el valor | Todo en el mínimo |
+| V7 | **Límites:** el valor está entre el mínimo y el máximo de §8.2; con las entradas máximas no hay desbordamiento (enteros seguros) | Nivel 100, la liga que más paga, rendimiento y títulos al tope |
 | V8 | Rol: con los factores por rol iguales, dos jugadores iguales salvo el rol valen lo mismo | Factores como datos en `contracts` |
 | V9 | **Rendimiento:** valorar todo el contenido (≈ 1.500 jugadores) cuenta una pasada por jugador y dos años proyectados, sin repetir la proyección | Medido por conteo, no por reloj |
 | V10 | **Añadir el valor no cambia ninguna partida:** mismos hechos; ni `SIM_VERSION` ni goldens cambian | Golden de la semilla 42 y de la temporada real |
@@ -405,7 +405,7 @@ Todo en punto fijo (escala 10.000) con redondeo mitad hacia par ([plan 05](05-rn
 
 ```
 nivel esperado = media(nivel hoy, nivel en 1 año, nivel en 2 años)   (proyección del plan 16)
-valor = base(nivel esperado) × liga × rol × (1 + forma + títulos + premios)
+valor = base(nivel esperado) × liga × rol × (1 + rendimiento + títulos + premios)
 ```
 
 | Parte | Regla (valores de partida, a calibrar con M2 y M3) |
@@ -414,7 +414,7 @@ valor = base(nivel esperado) × liga × rol × (1 + forma + títulos + premios)
 | **Edad** | El nivel esperado proyecta dos pretemporadas con `developPlayer` del plan 16 (pico propio, ética, techo y rol; sin entrenamiento). Un joven que sube vale más que su nivel de hoy; un veterano que baja, menos. Así la edad entra sin tabla propia y el pico oculto pesa en el valor real, pero no se ve. El nivel de cada año sale de todo el cambio desde hoy, redondeado una vez: redondear año a año, como la carrera, podía hacer valer menos a un jugador mejor (#1674). En el segundo año, el freno cerca de 100 cuenta las centésimas y no solo los puntos visibles: así, ganar un punto antes por más ética nunca baja el valor (#1925) |
 | **Liga** | Factor fijo por liga según lo que paga ([tabla](#factor-de-la-liga), [P12](#88-decisiones-del-usuario-16-12-2026)). No cambia si la liga se hace más fuerte o más débil durante la carrera |
 | **Rol** | Factor por posición, 1,0 en todas al empezar: no hay datos públicos que separen roles y el nivel ya es relativo al rol. Queda como dato por si M2 lo pide |
-| **Forma** | De −15 % a +15 %: la nota media por rol (#348) de sus últimas 10 series oficiales frente a la mediana de su rol y liga: cada punto de nota por encima o por debajo, un 1 %. Con la forma persistente ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453)), esa |
+| **Rendimiento reciente** (`form` en el código) | De −15 % a +15 %: la nota media por rol (#348) de sus últimas 10 series oficiales frente a la mediana de su rol y liga: cada punto de nota por encima o por debajo, un 1 %. No es la forma del [plan 57](57-forma-de-los-jugadores.md), que compara al jugador consigo mismo |
 | **Títulos** | Títulos con su equipo en las 2 últimas temporadas: liga +10 %, internacional +15 %, con tope +25 %. Cuentan los reales hasta el año anterior a la carrera y los ganados en ella |
 | **Premios** | De las 2 últimas temporadas: MVP de una liga, +10 %; primer equipo ideal, +5 %. Solo suman lo que los títulos dejan del tope de +25 % ([D6](30-aficion-y-prestigio.md#8-decisiones-del-usuario-24-12-2026), #2020) |
 | **Límites** | Mínimo 20.000 $; máximo 10 M$ |
@@ -437,7 +437,7 @@ Una liga sin factor es un error, y un test comprueba que lo tienen todas las del
 
 **Contrato fuera del valor** ([P7](#88-decisiones-del-usuario-16-12-2026)): el valor dice lo que vale la persona; los años que quedan solo cambian el precio de traspaso. Así el factor `money` del plan 17 compara sueldos con un número que no depende del club actual.
 
-**Desglose:** cada parte en dólares, como diferencia sobre la anterior (base, edad, liga, rol, forma, títulos y premios), más el ajuste a los límites si lo hay, así que suman el valor (V6). La vista lo dice en palabras: «Nivel alto», «Aún mejorando», «Liga top», «En forma», «Campeón de liga».
+**Desglose:** cada parte en dólares, como diferencia sobre la anterior (base, edad, liga, rol, rendimiento reciente, títulos y premios), más el ajuste a los límites si lo hay, así que suman el valor (V6). La vista lo dice en palabras: «Nivel alto», «Aún mejorando», «Liga top», «En forma», «Campeón de liga».
 
 #### Precio de traspaso y buyout
 
@@ -480,7 +480,7 @@ valor del staff = base(nivel en su puesto) × factor del puesto × liga × (1 + 
 
 ### 8.3 Cómo se le explica al jugador
 
-Cada jugador y cada miembro del staff tiene un **valor de mercado**: lo que vale hoy según su nivel, su edad, su liga, su forma y sus títulos. Un joven que aún mejora vale más que su nivel de hoy, y un veterano que empieza a bajar, menos. No ves la cifra exacta, sino un **rango** que estima tu analista o tu director deportivo: cuanto mejor es, más estrecho. Con contrato, su club pide un **precio de traspaso**, más alto cuantos más años le quedan y nunca por encima de su **buyout**, la cláusula que, si la pagas, obliga al club a dejarlo ir.
+Cada jugador y cada miembro del staff tiene un **valor de mercado**: lo que vale hoy según su nivel, su edad, su liga, su rendimiento reciente y sus títulos. Un joven que aún mejora vale más que su nivel de hoy, y un veterano que empieza a bajar, menos. No ves la cifra exacta, sino un **rango** que estima tu analista o tu director deportivo: cuanto mejor es, más estrecho. Con contrato, su club pide un **precio de traspaso**, más alto cuantos más años le quedan y nunca por encima de su **buyout**, la cláusula que, si la pagas, obliga al club a dejarlo ir.
 
 | Dónde | Qué ve |
 | --- | --- |

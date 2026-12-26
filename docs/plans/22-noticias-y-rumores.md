@@ -81,7 +81,7 @@ Cada lunes se calcula esa lista **como si la ventana se abriera ese día**. Hoy 
 
 Cada noticia es una plantilla en los catálogos ES y EN, con dos o tres variantes elegidas por el id del hecho, no al azar. Un fichaje de un club de la IA añade el motivo en una línea que ya guarda #1763.
 
-Algunas noticias que te tocan piden además una decisión, con dos o tres opciones: [plan 55](55-decisiones-en-las-noticias.md).
+Algunas noticias que te tocan piden además una decisión, si pregunta la prensa o la afición: [plan 55](55-decisiones-en-las-noticias.md). Lo que va dirigido a ti (ofertas, peticiones, directiva, staff) llega al [correo](56-correo-del-manager.md).
 
 ### Personas reales
 

@@ -4,18 +4,19 @@
 - **Fase:** por partes. De 48 situaciones, 21 caben en la Fase 6, 24 en la 7 y 3 en la 8 ([catálogo](#3-catálogo)).
 - **Espera a:** #2043 y #2044 (noticias y su pantalla, Fase 6) y #1886 (ofertas). Cada situación espera, además, a los sistemas que mueve ([troceado](#6-troceado)).
 - **Ya decidido por el usuario:** cuatro familias (prensa, rumores, afición y patrocinadores, directiva), ampliadas el 26-12 con vestuario, staff, veteranos y jóvenes, tu futuro, preparar torneos, proyecto del club, crisis con la afición, y exhibiciones y retos; solo si pasa algo grande, de 8 a 10 al año; no responder es «sin comentarios», sin castigo; «Continuar» nunca se para por una.
+- **Cambio del 26-12:** se responden según quién pregunta. Prensa y afición, en Noticias; el resto, en el correo del [plan 56](56-correo-del-manager.md) ([reparto](#dónde-se-responde-cada-una)).
 
-**Conclusión.** Una noticia que te toca puede traer una decisión con dos o tres opciones. Cada opción enseña lo que da y lo que cuesta. Las situaciones son datos sobre una lista cerrada de efectos y promesas. Todas salen de hechos de la carrera, y quien habla eres siempre tú.
+**Conclusión.** Algo que pasa en tu club puede traer una decisión con dos o tres opciones. Cada opción enseña lo que da y lo que cuesta. Las situaciones son datos sobre una lista cerrada de efectos y promesas. Todas salen de hechos de la carrera, y quien habla eres siempre tú.
 
 ## Cómo se le explica al jugador
 
-Cuando pasa algo grande en tu club, la noticia te pide una decisión: qué dices tras perder una final, si aceptas el reto de la directiva o si la afición entra a ver un entrenamiento. Antes de elegir ves qué gana y qué cuesta cada opción. Algunas son una promesa o una apuesta, y semanas después otra noticia cuenta cómo acabó. Si no respondes, no cambia nada.
+Cuando pasa algo grande en tu club, te piden una decisión, en Noticias si pregunta la prensa o la afición y en Correo si es la directiva, un patrocinador, tu staff, un jugador u otro club: qué dices tras perder una final, si aceptas el reto de la directiva o si la afición entra a ver un entrenamiento. Antes de elegir ves qué gana y qué cuesta cada opción. Algunas son una promesa o una apuesta, y semanas después otra noticia cuenta cómo acabó. Si no respondes, no cambia nada.
 
 | Dónde | Qué ve |
 | --- | --- |
-| Noticias | La noticia con sus opciones; en cada una, flecha y palabra por efecto, y cifra si es dinero, puntos o probabilidad. Hasta cuándo se puede responder |
+| Noticias o Correo, según quién pregunta | La pregunta con sus opciones, en la misma tarjeta; en cada una, flecha y palabra por efecto, y cifra si es dinero, puntos o probabilidad. Hasta cuándo se puede responder |
 | Noticias, «Tus promesas» | Las abiertas, con su avance: «Alinear al suplente: 1 de 3 series» |
-| Inicio | Un aviso, «Te piden una respuesta», con su plazo. Ocupa el aviso semanal de Noticias, no añade otro |
+| Inicio | Un aviso con su plazo. Si es del correo, es su mensaje; si es de Noticias, ocupa su aviso semanal, no añade otro |
 | El sistema que cambia | Una línea con el nombre de la decisión en su desglose ([§4](#4-efectos)) |
 | Noticias, al cerrarse | «Cumpliste», «No cumpliste», «Salió bien», «Salió mal» o «Quedó sin efecto», y por qué |
 
@@ -57,7 +58,7 @@ Sin comentarios: no cambia nada.
 | R3 | Todo efecto aparece una vez en el desglose de su sistema y el desglose sigue sumando | Dos efectos en el mismo sistema |
 | R4 | **El tope se reserva al abrir:** no se ofrece una opción que, en su mejor o su peor final, pase el tope de esta temporada o de la siguiente. El tope nunca recorta un premio ni perdona una deuda (fast-check) | Un adelanto y «Ganar ya» el mismo año; premio y deuda en la misma temporada |
 | R5 | Una opción que deja de ser posible queda desactivada con su motivo | Te gastaste el dinero que costaba |
-| R6 | Si la persona o el club de la noticia desaparece antes de que respondas, se cierra «sin efecto» y dice por qué | Pagan su cláusula; se retira; caduca la oferta |
+| R6 | Si la persona o el club de la pregunta desaparece antes de que respondas, se cierra «sin efecto» y dice por qué | Pagan su cláusula; se retira; caduca la oferta |
 | R7 | Responder es idempotente por `expectedPosition` | Doble clic; reintento tras reabrir |
 
 ### Promesas y apuestas
@@ -112,8 +113,8 @@ Sin comentarios: no cambia nada.
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| U1 | La tarjeta con tres opciones cabe a 1280×720; teclado y lector dicen efecto y coste de cada una | EN; nombre largo |
-| U2 | E2E: abrir el aviso de Inicio, elegir, ver la línea en su sistema y la noticia del desenlace | Reabrir entre medias |
+| U1 | La tarjeta con tres opciones cabe a 1280×720, en Noticias y en Correo; teclado y lector dicen efecto y coste de cada una | EN; nombre largo |
+| U2 | E2E, con una de Noticias y una de Correo: abrir el aviso de Inicio, elegir, ver la línea en su sistema y la noticia del desenlace | Reabrir entre medias |
 
 ## 2. Cómo se elige
 
@@ -263,6 +264,22 @@ Los patrocinadores van por su tipo («una marca de periféricos»), sin nombre.
 | H. Tu carrera | 2 | 1 | — | 3 |
 | **Total** | **21** | **24** | **3** | **48** |
 
+### Dónde se responde cada una
+
+Cada situación dice quién pregunta. En **negrita**, las de la Fase 6. El suceso y el desenlace son noticia en todos los casos.
+
+| Dónde | Quién pregunta | Situaciones | Total |
+| --- | --- | --- | --- |
+| Correo | Directiva | **D1–D7**; D6, dentro del mensaje de esa oferta | 7 |
+| Correo | Patrocinador | **C1**, C2 | 2 |
+| Correo | Staff | E2, E3, E5, F1–F3, **G1**, G2, **G3** | 9 |
+| Correo | Sobre un jugador, en tercera persona | **B2**, E1, **E4**, E6 | 4 |
+| Correo | Otro club | **H1**, dentro del mensaje de su oferta | 1 |
+| Noticias | Prensa | A1–A3, **A4**, A5, A6, **A7–A9**, **B1**, **B3**, **B4**, B5–B7, F4, H2, **H3** | 18 |
+| Noticias | Afición | C3–C9 | 7 |
+
+Son 23 en Correo (13 en la Fase 6) y 25 en Noticias (8).
+
 **Descartadas:**
 
 | Idea | Por qué |
@@ -375,7 +392,7 @@ El lector da lo que había **al cerrar el día anterior.** Si leyera «hasta el 
 - **Lo que se debe al año siguiente y los objetivos cambiados** no van en el estado: salen de sus hechos al reabrir, como el resto del dinero (#2086).
 - **Objetivos.** Hoy presupuesto, managers de la IA, llegada a un club, perspectivas de un fichaje y fichas llaman a `boardObjectives` con la semilla. Todas pasan a una función, `clubObjectives`, que suma los objetivos cambiados.
 - **Al reabrir,** las consultas `boardFacts` y `financeFacts` de `persistence/store.ts` leen listas cerradas de tipos: se les añaden los nuevos. `foldFinances` trata hoy cualquier hecho desconocido como la respuesta a «Pedir más»: gana una rama por tipo.
-- **La noticia** es la de siempre (#2043): sale del hecho que la causa. El desenlace es noticia propia y sale de `dilemma.settled`. Las dos cuentan en las ocho por semana.
+- **La noticia** es la de siempre (#2043): sale del hecho que la causa, se responda donde se responda. **El mensaje** del correo sale de `dilemma.opened` ([plan 56](56-correo-del-manager.md#de-dónde-sale-cada-mensaje)). El desenlace es noticia propia y sale de `dilemma.settled`. Las dos cuentan en las ocho por semana.
 - **Coste estimado:** tus decisiones, unos 10 KB al año; las de los clubes de la IA, unos 120 KB. Lo miden `season-size.bench` y `season-year.bench`.
 
 ### Los clubes de la IA
@@ -394,6 +411,7 @@ El lector da lo que había **al cerrar el día anterior.** Si leyera «hasta el 
 | [17](17-mercado.md) | Los factores de una oferta y lo que piden el jugador y su club leen sus líneas |
 | [20](20-entrenamiento-y-scrims.md) | F1 adelanta diez días los scrims del internacional (su test C1) |
 | [22](22-noticias-y-rumores.md) | N5 sigue: las frases de los botones son tuyas, no de una persona de la noticia |
+| [56](56-correo-del-manager.md) | Las que no son de prensa ni de afición llegan como mensaje. Sigue habiendo una sola abierta, esté donde esté (S2) |
 | [49](49-personalidad.md) | Su fila «Prensa» dice qué opinaría cada jugador. Aquí solo gradúa cuánto cambia su moral en A1, nunca como frase suya; se propone reescribirla así |
 
 ## 6. Troceado
@@ -408,9 +426,9 @@ El 1, el 2 y el 3 pueden empezar ya. «Depende de» cita los pasos de esta tabla
 | 4 | #2087 | `feat(career): open, answer, expire and save a dilemma` | S7 sin ventanas, R1–R3, R5–R7, K1–K5, K7, K8, X2 | 6 | 1–3 |
 | 5 | #2088 | `feat(core): promises and fair bets settled by the career's facts` | P1–P6 | 6 | 4 |
 | 6 | #2089 | `feat(career): first board dilemmas` (D1, D2, D5) | Un caso por fila, X1 | 6 | 5 |
-| 7 | #2090 | `feat(desktop): answer a dilemma in the news, with its promises and Home notice` | U1, U2 | 6 | 6, #1886, #2044 |
-| 8 | #2091 | `feat(career): sponsor, money and project dilemmas` (C1, D3, D4, D6, D7) | S7 con ventanas, un caso por fila | 6 | 5, #1620, #1741, #1743, #1886 |
-| 9 | #2092 | `feat(career): press, renewal and manager dilemmas` (A4, A7–A9, B2, E4, H1, H3) | Un caso por fila | 6 | 5, #1741, #1886 |
+| 7 | #2090 | `feat(desktop): answer a dilemma in the news or the mail, with its promises` | U1, U2 | 6 | 6, #1886, #2044, #2123 |
+| 8 | #2091 | `feat(career): sponsor, money and project dilemmas` (C1, D3, D4, D6, D7) | S7 con ventanas, un caso por fila, E3 del plan 56 | 6 | 5, #1620, #1741, #1743, #1886, #2121 |
+| 9 | #2092 | `feat(career): press, renewal and manager dilemmas` (A4, A7–A9, B2, E4, H1, H3) | Un caso por fila, E3 del plan 56 | 6 | 5, #1741, #1886, #2121 |
 | 10 | #2093 | `feat(career): transfer window dilemmas` (B1, B3, B4) | Un caso por fila | 6 | 8 |
 | 11 | #2094 | `feat(career): assistant and academy dilemmas` (G1, G3) | Un caso por fila | 6 | 5, #1705, #1765, #1802 |
 | 12 | #2095 | `feat(core): AI clubs answer their dilemmas by manager profile` | I1, I2 | 6 | 6, #1763 |
@@ -425,7 +443,7 @@ El 1, el 2 y el 3 pueden empezar ya. «Depende de» cita los pasos de esta tabla
 | 21 | #2104 | `test(calibration): dilemmas with the whole catalogue` | M1–M5 | 7 | 16–20 |
 | 22 | #2105 | `feat(career): dilemmas from transfer rumours` (B5–B7) | Un caso por fila | 8 | 14, #1637, #2036, #2041 |
 
-El 7 amplía la página `docs/guia/noticias.md` que crea #2044. El diseño de la tarjeta se elige con capturas.
+El 7 amplía la página `docs/guia/noticias.md` que crea #2044. La tarjeta con cifras ya está elegida por el usuario (26-12). Lo que cambia en el texto de cada issue está en el [plan 56](56-correo-del-manager.md#cambios-en-los-issues-del-plan-55).
 
 ## 7. Riesgos
 
