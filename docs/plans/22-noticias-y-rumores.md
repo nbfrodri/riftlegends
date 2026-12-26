@@ -103,6 +103,8 @@ Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar
 - La noticia depende solo de lo que había esa semana, también tu club de entonces. Reabrir da lo mismo (C1).
 - **Aviso de Inicio:** la vista de la última semana marca una noticia como mucho, y solo si va contigo: tu club o alguien con quien negocias. Apagarlo al abrir Noticias es de #2044.
 
+Algunas noticias que te tocan piden además una decisión, con dos o tres opciones: [plan 55](55-decisiones-en-las-noticias.md).
+
 ### Personas reales
 
 La pantalla dice «Noticias de esta carrera», para que nadie las tome por reales. Un rumor habla de lo que busca el club, nunca de lo que quiere el jugador.
