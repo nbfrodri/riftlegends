@@ -7,7 +7,12 @@ import { byGames, pool } from "./champion-pool.ts";
 import type { CargoRow } from "./client.ts";
 import { type LegendException, legendExceptions } from "./legend-exceptions.ts";
 import { groupBy } from "./normalization.ts";
-import { isInternational, leagues, starterGames } from "./scope.ts";
+import {
+	isInternational,
+	leagues,
+	starterGames,
+	type TopLeagueId,
+} from "./scope.ts";
 import { minPlayerGames } from "./season.ts";
 
 interface Candidate {
@@ -22,7 +27,7 @@ interface Candidate {
 	occupied?: "staff" | "roster" | undefined;
 }
 
-export const historical = new Map<string, string>([
+export const historical = new Map<string, TopLeagueId>([
 	...leagues.map(({ name, id }) => [name, id] as const),
 	["Europe League Championship Series", "LEC"],
 	["North America League Championship Series", "LCS"],
@@ -95,6 +100,21 @@ export function primeOf<
 		.filter((row) => row.games >= minPlayerGames)
 		.sort((a, b) => b.level - a.level || b.year - a.year)[0];
 }
+/** The pool of someone out for some years: 5 less mastery each, never below 40. */
+export function idlePool(picks: readonly string[], years: number) {
+	const counts = Array.from(
+		groupBy(picks, (id) => id),
+		([id, rows]): [string, number] => [id, rows.length],
+	);
+	const result = pool(counts.sort(byGames), []);
+	return {
+		...result,
+		mastery: result.mastery.map(({ champion, value }) => ({
+			champion,
+			value: Math.max(40, value - 5 * years),
+		})),
+	};
+}
 export function legendPool(
 	picks: Map<number, string[]>,
 	prime: number,
@@ -108,19 +128,7 @@ export function legendPool(
 	const played = [...new Set([prime, last])]
 		.flatMap((year) => picks.get(year) ?? [])
 		.filter((id) => known.has(id));
-	const counts = Array.from(
-		groupBy(played, (id) => id),
-		([id, rows]): [string, number] => [id, rows.length],
-	);
-	const result = pool(counts.sort(byGames), []);
-	return {
-		...result,
-		estimated: true,
-		mastery: result.mastery.map(({ champion, value }) => ({
-			champion,
-			value: Math.max(40, value - 5 * (season - last)),
-		})),
-	};
+	return { ...idlePool(played, season - last), estimated: true };
 }
 
 export function parseLegends(text: string) {

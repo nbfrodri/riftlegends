@@ -1,5 +1,5 @@
 import { metrics, type Observation } from "./attribute-stats.ts";
-import { playerLevel, rankedProfiles } from "./attributes.ts";
+import { playerLevel, type RoleCohort, rankedProfiles } from "./attributes.ts";
 import type { CargoRow } from "./client.ts";
 import { leagueOffset } from "./league-strength.ts";
 import { leagueId } from "./legends.ts";
@@ -86,6 +86,29 @@ function describeSeason(
 	return { games, stats, result: balance / (weight + 12) };
 }
 
+const byLink = (rows: CargoRow[], role: string | null | undefined) =>
+	groupBy(
+		rows.filter((r) => r.Role === role),
+		(r) => r.Link ?? "",
+	);
+
+/** What each player of a role did in one league and year. */
+export function roleCohort(
+	base: CargoRow[],
+	stats: CargoRow[],
+	role: string,
+): RoleCohort {
+	const damage = damagePerGame(stats);
+	const groups = byLink(stats, role);
+	const cohort: RoleCohort = new Map();
+	for (const peer of base) {
+		const lines = peer.Role === role && groups.get(peer.Link ?? "");
+		if (lines && peer.Link)
+			cohort.set(peer.Link, describeSeason(peer, lines, damage));
+	}
+	return cohort;
+}
+
 export function rateSeason(
 	base: CargoRow[],
 	stats: CargoRow[],
@@ -110,18 +133,12 @@ export function rateSeason(
 	const rows = stats.filter(
 		(r) => Number(r.Year) === year && r.League === main.League,
 	);
-	const damage = damagePerGame(rows);
-	const groups = groupBy(
-		rows.filter((r) => r.Role === main.Role),
-		(r) => r.Link ?? "",
+	const groups = byLink(rows, main.Role);
+	const cohort = roleCohort(
+		top.filter((r) => r.League === main.League),
+		rows,
+		main.Role ?? "",
 	);
-	const cohort = new Map<string, ReturnType<typeof describeSeason>>();
-	for (const peer of top) {
-		if (peer.League !== main.League || peer.Role !== main.Role || !peer.Link)
-			continue;
-		const lines = groups.get(peer.Link);
-		if (lines) cohort.set(peer.Link, describeSeason(peer, lines, damage));
-	}
 	if (!cohort.has(id))
 		throw new Error(`Missing aggregates for ${id} in ${year}`);
 	const profile = rankedProfiles(

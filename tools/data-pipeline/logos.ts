@@ -186,7 +186,7 @@ export async function buildLogos(
 	return { logos, unmatched, retrievedAt };
 }
 
-const logosFile = "logos.json";
+export const logosFile = "logos.json";
 
 async function readTeams(outputDir: string): Promise<SnapshotTeam[]> {
 	const leagueFiles = new Set(
@@ -207,8 +207,11 @@ async function readTeams(outputDir: string): Promise<SnapshotTeam[]> {
 }
 
 /** The logos of the last snapshot; none when it is missing or invalid. */
-async function readPreviousLogos(outputDir: string): Promise<RealLogo[]> {
-	const text = await readFile(join(outputDir, logosFile), "utf8").catch(
+export async function readPreviousLogos(
+	outputDir: string,
+	filename: string,
+): Promise<RealLogo[]> {
+	const text = await readFile(join(outputDir, filename), "utf8").catch(
 		() => "null",
 	);
 	try {
@@ -235,8 +238,18 @@ export async function writeLogos(options: LogosOptions) {
 	const { logos, unmatched, retrievedAt } = await buildLogos(
 		new Client(options),
 		teams,
-		await readPreviousLogos(options.outputDir),
+		await readPreviousLogos(options.outputDir, logosFile),
 	);
+	await writeLogoRows(options.outputDir, logosFile, logos, retrievedAt);
+	return { logos: logos.length, unmatched, teams };
+}
+
+export async function writeLogoRows(
+	outputDir: string,
+	filename: string,
+	logos: RealLogo[],
+	retrievedAt: string,
+) {
 	const file = realLogosSchema.parse({
 		provenance: {
 			source: "lolesports.com",
@@ -246,14 +259,7 @@ export async function writeLogos(options: LogosOptions) {
 		},
 		logos,
 	} satisfies RealLogos);
-	await writeLogoMetadata(
-		options.outputDir,
-		logosFile,
-		file,
-		"logos",
-		realLogosSchema,
-	);
-	return { logos: logos.length, unmatched, teams };
+	await writeLogoMetadata(outputDir, filename, file, "logos", realLogosSchema);
 }
 
 /** Write a stable snapshot while keeping a previous equivalent retrieval date. */

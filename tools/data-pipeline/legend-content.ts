@@ -17,17 +17,22 @@ import { compare, provenanceOf, readChampions } from "./queries.ts";
 import { dataDragonUrl, dataDragonVersion } from "./scope.ts";
 import { minPlayerGames } from "./season.ts";
 
-async function readIds(dir: string) {
+const occupiedFiles = [
+	"players.json",
+	"staff.json",
+	"second-division-players.json",
+	"second-division-staff.json",
+] as const;
+
+/** Who is already in the content, and as what. */
+export async function occupiedIds(
+	textOf: (file: (typeof occupiedFiles)[number]) => string | Promise<string>,
+) {
 	const occupied = new Map<string, "staff" | "roster">();
-	for (const file of [
-		"players",
-		"staff",
-		"second-division-players",
-		"second-division-staff",
-	]) {
-		const rows = JSON.parse(await readFile(join(dir, `${file}.json`), "utf8"));
+	for (const file of occupiedFiles) {
+		const rows = JSON.parse(await textOf(file));
 		for (const row of rows)
-			occupied.set(row.id, file.endsWith("staff") ? "staff" : "roster");
+			occupied.set(row.id, file.endsWith("staff.json") ? "staff" : "roster");
 	}
 	return occupied;
 }
@@ -84,7 +89,10 @@ export async function writeLegends(
 	season: number,
 ) {
 	const survey = await acquireSurvey(client, season);
-	const selected = selection(survey, await readIds(outputDir), season);
+	const occupied = await occupiedIds((file) =>
+		readFile(join(outputDir, file), "utf8"),
+	);
+	const selected = selection(survey, occupied, season);
 	const { primes, stats } = await profiles(
 		client,
 		selected,

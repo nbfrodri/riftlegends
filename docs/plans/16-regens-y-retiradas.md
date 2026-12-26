@@ -63,7 +63,7 @@ Sin probabilidades en cifras ni signos: el motivo se dice con palabras.
 | --- | --- | --- |
 | L1 | Un jugador sin contrato y sin retirar está en el SoloQ de su región (la de su última liga) y se le puede ofrecer contrato como a cualquier agente libre (plan 17, P7) | Regen sin descubrir: está en el ladder, pero el usuario no lo ve (plan 19, G4) |
 | L2 | Cada pretemporada sin equipo suma 1 a «años sin equipo»; firmar lo pone a 0 | Firma y lo sueltan en la misma ventana |
-| L3 | **Sin equipo, la curva del plan 16 sigue** y además: el grupo Mecánicas baja como con entrenamiento 0,25 (el SoloQ mantiene las manos), y Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos bajan 1 punto por año, con la ética del plan 16 | Atributo a 0; regen de 17 años (no le baja nada por juego en equipo hasta que ha tenido equipo) |
+| L3 | **Sin equipo, la curva del plan 16 solo baja:** ningún atributo sube en un año sin competir (corrección técnica del 26-12, por realismo); el año siguiente al último jugado aún cuenta como jugado. Los años de entrenador no cuentan como competir (#1804); un suplente con contrato no está «sin equipo». Además: el grupo Mecánicas baja como con entrenamiento 0,25 (el SoloQ mantiene las manos), y Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos bajan 1 punto por año, con la ética del plan 16 | Atributo a 0; regen que nunca ha tenido equipo: exento, sigue subiendo con su curva y no le baja nada por juego en equipo (#1692, #1693) |
 | L4 | Cada año sin equipo baja un paso su listón del plan 17 (pide menos); nunca por debajo del sueldo mínimo de su liga | Cinco años sin equipo |
 | L5 | «Hace streaming» si su popularidad (§5) llega al umbral; si no, «Juega SoloQ». Es solo un estado que retrasa la retirada: no da ingresos ni cambia lo que pide (D3) | Popularidad justo en el umbral |
 
@@ -221,7 +221,7 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 
 - **Estado del jugador:** con club, agente libre (con `freeSince`), o retirado. Los regens son agentes libres desde que nacen.
 - **Dónde está:** en el ladder del SoloQ de su región ([plan 19](19-scouting.md#soloq)); su rango sale de su nivel y su forma, como el de los pros.
-- **Cómo cambia (L3):** curva del plan 16 con el grupo Mecánicas a cuota de entrenamiento 0,25, y −1 al año en Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos, con la ética. Al firmar, deja de bajar; recuperarlo es cosa del entrenamiento (plan 20).
+- **Cómo cambia (L3):** las bajadas de la curva del plan 16, sin subidas, con el grupo Mecánicas a cuota de entrenamiento 0,25, y −1 al año en Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos, con la ética. Al firmar, deja de bajar; recuperarlo es cosa del entrenamiento (plan 20).
 - **Mercado (L4):** su listón del plan 17 baja un paso por año sin equipo.
 - **Streaming (L5):** con popularidad 12 o más, «Hace streaming». Solo estado: retrasa la retirada (§4) y nada más (D3).
 
