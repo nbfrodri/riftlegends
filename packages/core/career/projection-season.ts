@@ -1,6 +1,8 @@
+import { type Stage, splitsOf } from "../competition/stage-model";
+import type { Honour, Title } from "./history";
 import type { ProjectionContext } from "./projections";
 
-interface CreatedStage {
+interface CreatedStage extends Pick<Stage, "name"> {
 	id: string;
 	play?: { type: string; grandFinal?: number | null };
 }
@@ -10,12 +12,44 @@ export interface SeasonCreated {
 	competitions: { id: string; stages: CreatedStage[] }[];
 }
 
+/** The last series of a final not finished yet: its winner may be champion. */
+export interface Candidate {
+	readonly winner: string;
+	readonly loser: string;
+	readonly score: readonly [number, number];
+	readonly mvp: Honour["mvp"];
+}
+
+/** A split and the stage that gives its title, if any does. */
+export interface Split {
+	/** Empty in a competition without splits. */
+	readonly split: string;
+	readonly stages: readonly string[];
+	readonly title: string | null;
+	/** Whether a final decides it, and not a table. */
+	readonly final: boolean;
+}
+
 /** Whether a final decides the stage, and not a table. */
 export const hasFinal = ({ play }: Pick<CreatedStage, "play">) =>
 	play?.type === "singleElim" ||
 	(play?.type === "doubleElim" && play.grandFinal !== null);
 
-/** What the fold keeps of a season that opens: whose club, and its finals. */
+/** The splits of a competition; its last stage always gives a title. */
+const splits = (stages: readonly CreatedStage[]): Split[] =>
+	splitsOf({ stages }).map(([split = "", own]) => {
+		const last = own.at(-1);
+		const final = last !== undefined && hasFinal(last);
+		const wins = final || last === stages.at(-1);
+		return {
+			split,
+			stages: own.map(({ id }) => id),
+			title: wins ? (last?.id ?? null) : null,
+			final,
+		};
+	});
+
+/** What the fold keeps of a season that opens: whose club, and its titles. */
 export function startSeason(
 	team: string,
 	{ year, competitions }: SeasonCreated,
@@ -23,10 +57,43 @@ export function startSeason(
 	const finals = Object.fromEntries(
 		competitions.map(({ id, stages }) => [id, stages.at(-1)?.id ?? ""]),
 	);
-	const candidates = Object.fromEntries(
-		competitions
-			.filter(({ stages }) => hasFinal(stages.at(-1) ?? {}))
-			.map(({ id }) => [id, null]),
-	);
-	return { team, year, day: 0, finals, candidates };
+	return {
+		team,
+		year,
+		day: 0,
+		finals,
+		splits: Object.fromEntries(
+			competitions.map(({ id, stages }) => [id, splits(stages)]),
+		),
+		candidates: {},
+	};
+}
+
+/** The split a stage is of. */
+export const splitOf = (
+	{ splits }: Pick<ProjectionContext, "splits">,
+	competition: string,
+	stage: string,
+) => splits[competition]?.find(({ stages }) => stages.includes(stage));
+
+/** The title that a stage gives to `honour.team`, who finished it first. */
+export function titleOf(
+	{ day, candidates, ...state }: ProjectionContext,
+	stage: string,
+	honour: Omit<Honour, "mvp">,
+): Title | undefined {
+	const { competition, team } = honour;
+	const split = splitOf(state, competition, stage);
+	if (split?.title !== stage) return undefined;
+	const last = candidates[competition];
+	const final = last?.winner === team ? last : undefined;
+	return {
+		...honour,
+		split: split.split,
+		stage,
+		day,
+		runnerUp: final?.loser ?? null,
+		score: final?.score ?? null,
+		mvp: final?.mvp ?? null,
+	};
 }

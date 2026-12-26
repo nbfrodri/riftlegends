@@ -71,7 +71,7 @@ export function quickDay(
 	for (const slot of projectSchedule(season)) {
 		if (slot.day !== day || slot.status === "played") continue;
 		const { series, played } = quickSeries(season, slot, results);
-		recordSeries(log, slot, series, played);
+		recordSeries(season.content, log, slot, series, played);
 	}
 	const closed = closeDay(season, log, day);
 	if (!closed.ok) throw new Error(JSON.stringify(closed.error));

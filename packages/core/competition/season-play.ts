@@ -4,7 +4,8 @@ import { deriveSeed } from "../rng/seeds";
 import type { Emitted } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
 import { buildCalendar } from "./calendar";
-import type { RunningSeason } from "./handlers";
+import type { RunningSeason, SeasonContent } from "./handlers";
+import { playerChanges } from "./player-changes";
 import {
 	gamesOf,
 	type PlayVersions,
@@ -119,6 +120,7 @@ interface PlayedSeries {
 
 /** Writes a finished series in the log: the same facts whoever played it. */
 export function recordSeries(
+	content: SeasonContent,
 	log: DayLog,
 	slot: Slot,
 	{ key, fixture, seed, fearless, seriesStage }: SlotSeries,
@@ -136,6 +138,11 @@ export function recordSeries(
 		winner: played.winner,
 		tiebreaker: fixture.tiebreaker ?? false,
 	});
+	const games = gamesOf(played.facts);
+	const starters = playerChanges(
+		content,
+		new Set(games[0]?.lines.map(({ player }) => player)),
+	);
 	log.records.set(slot.id, {
 		id: slot.id,
 		competition,
@@ -149,8 +156,11 @@ export function recordSeries(
 		fearless,
 		seriesStage,
 		versions: log.versions,
-		games: gamesOf(played.facts),
-		...(played.timeline ? { timeline: played.timeline } : {}),
+		games,
+		// A series with its timeline is never played again.
+		...(played.timeline
+			? { timeline: played.timeline }
+			: starters.length && { starters }),
 	});
 	const results = log.today.get(key) ?? [];
 	results.push({ fixture, winner: played.winner, result: played.result });

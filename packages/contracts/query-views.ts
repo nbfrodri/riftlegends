@@ -1,5 +1,11 @@
 import type { z } from "zod";
 import type {
+	CareerHistory,
+	CareerPlayerCareer,
+	CareerTeamHistory,
+	CareerTitles,
+} from "./career/history";
+import type {
 	CareerClubFans,
 	CareerCopyStatus,
 	CareerFinances,
@@ -128,6 +134,12 @@ export interface QueryViews {
 	"career.playerRecords": CareerPlayerRecords | null;
 	/** `null` before `career.create`. */
 	"career.playerHonours": CareerPlayerHonours | null;
+	/** `null` before `career.create`, as the rest of the history. */
+	"career.titles": CareerTitles | null;
+	"career.history": CareerHistory | null;
+	/** Without a career, the player's real honours. */
+	"career.playerCareer": CareerPlayerCareer;
+	"career.teamHistory": CareerTeamHistory | null;
 	/** `null` for a club without a manager, or one that retired. */
 	"career.manager": CareerManager | null;
 	"career.managerNews": CareerManagerNews;

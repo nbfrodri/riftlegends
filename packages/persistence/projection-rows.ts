@@ -23,7 +23,26 @@ const playerSums = {
 const teamSums = { team: z.string(), ...teamStatSums.shape };
 const contextRow = z.strictObject({
 	team: z.string(),
-	candidates: z.record(z.string(), seriesSummary.shape.mvp),
+	splits: z.record(
+		z.string(),
+		z.array(
+			z.strictObject({
+				split: z.string(),
+				stages: z.array(z.string()),
+				title: z.string().nullable(),
+				final: z.boolean(),
+			}),
+		),
+	),
+	candidates: z.record(
+		z.string(),
+		z.strictObject({
+			winner: z.string(),
+			loser: z.string(),
+			score: z.tuple([z.int(), z.int()]),
+			mvp: seriesSummary.shape.mvp,
+		}),
+	),
 	day: z.int(),
 	year: z.int().nullable(),
 	finals: z.record(z.string(), z.string()),

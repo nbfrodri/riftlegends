@@ -3,6 +3,8 @@ import { DatabaseSync } from "node:sqlite";
 import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
 import type {
 	Fact,
+	FinalRecord,
+	HistoryRows,
 	PlayerSums,
 	Projections,
 	SeriesRow,
@@ -11,7 +13,12 @@ import type {
 } from "@rift-legends/core";
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
-import { readMoves, readRecordRows } from "./history";
+import { readMoves, readRecordRows, readTitles } from "./history";
+import {
+	type HistoryOf,
+	readFinalSeries,
+	readHistoryRows,
+} from "./history-reads";
 import {
 	readHeadToHead,
 	readManagerRows,
@@ -120,6 +127,8 @@ export interface CareerStore {
 	moves(): Projections["moves"];
 	/** Every fact of the staff and its season, for their posts (#1941). */
 	staffFacts(): readonly { readonly year: number; readonly fact: Fact }[];
+	/** The record of `series` in the closed season `year` (#1595). */
+	closedSeries(year: number, series: string): string | undefined;
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
 	/** Honours, player stats and head-to-head of every fact saved (#731). */
@@ -138,6 +147,15 @@ export interface CareerStore {
 	 * whatever values a player reads them (#2020).
 	 */
 	recordRows(player?: string): ReturnType<typeof readRecordRows>;
+	/** Every split won in the career, oldest first (plan 27, #1722). */
+	titles(): Projections["titles"];
+	/** The rows the history of a year, a club or a player is told from (H4). */
+	historyRows(of: HistoryOf): HistoryRows;
+	/** The series that decided a stage, in a closed season with its `year`. */
+	finalSeries(
+		stage: { readonly competition: string; readonly stage: string },
+		year?: number,
+	): FinalRecord | undefined;
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
 	/** Who took and lost each AI club (#1762). */
@@ -370,6 +388,14 @@ function* closedSeries(db: DatabaseSync, checked: ReadonlySet<number>) {
 		yield readSaved(() => seriesRow.parse(row));
 }
 
+/** One series of a closed season, by its key. */
+const closedRecord = (db: DatabaseSync, year: number, series: string) => {
+	const row = db
+		.prepare("SELECT id, record FROM series WHERE id = ?")
+		.get(`${year}:${series}`);
+	return row && seriesRow.parse(row).record;
+};
+
 const load = (
 	db: DatabaseSync,
 ): LoadedCareer & { readonly closed: ReadonlyMap<number, string> } => {
@@ -484,6 +510,8 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		},
 		moves: () => readSaved(() => readMoves(db)),
 		staffFacts: () => readSaved(() => staffFacts(db)),
+		closedSeries: (year, series) =>
+			readSaved(() => closedRecord(db, year, series)),
 		save: (record) => {
 			const apply = writes(record);
 			transaction(db, () => apply(db));
@@ -497,6 +525,9 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 			everyRecord ??= readRecordRows(db);
 			return everyRecord;
 		},
+		titles: () => readTitles(db),
+		historyRows: (of) => readHistoryRows(db, of),
+		finalSeries: (stage, year) => readFinalSeries(db, stage, year),
 		trajectoryRows: () => readTrajectoryRows(db),
 		managers: () => readManagers(db),
 		managerRows: (manager, team) => readManagerRows(db, manager, team),

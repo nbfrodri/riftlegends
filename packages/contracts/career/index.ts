@@ -156,6 +156,20 @@ export const careerSessionQueries = defineQueries({
 	}),
 	/** What `player` won before the career and in it (plan 27, R1 to R3). */
 	"career.playerHonours": z.strictObject({ player: teamId }),
+	/** Every split won since the first real year, in short (plan 27, §3.5). */
+	"career.titles": z.strictObject({}),
+	/** The splits of `year` in full; `unknown-year` if nothing is known (H1). */
+	"career.history": z.strictObject({ year: z.int().positive() }),
+	/**
+	 * `player` year by year (H2). Without a career, only what the real ones won
+	 * by the `content` set (H7).
+	 */
+	"career.playerCareer": z.strictObject({
+		player: teamId,
+		content: contentSet.default("real"),
+	}),
+	/** `team` year by year: places, titles, coaches and squads (H3). */
+	"career.teamHistory": z.strictObject({ team: teamId }),
 	/**
 	 * The clubs, results, titles and sackings of the user (plan 14 §6, Y1), or
 	 * of the AI manager `manager` (plan 52, V1).

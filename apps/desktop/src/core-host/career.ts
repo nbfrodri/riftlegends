@@ -36,6 +36,7 @@ import {
 	type Snapshot,
 	saveFailure,
 } from "@rift-legends/persistence";
+import { careerPast } from "./career-history";
 import { careerRanking, teamRanking } from "./career-ranking";
 import {
 	careerLeaders,
@@ -47,6 +48,7 @@ import {
 	playerRecords,
 } from "./career-views";
 import { failureOf } from "./careers";
+import { closedSeries } from "./closed-series";
 import type { HostResult, Report } from "./host";
 import { type HostModule, sessionModule } from "./module";
 import { type SessionOdds, sessionOdds } from "./odds";
@@ -353,6 +355,11 @@ export function careerModule(options: CareerOptions): HostModule & {
 								ok: true,
 								view: playerHonours(open, query.params.player),
 							};
+						case "career.titles":
+						case "career.history":
+						case "career.playerCareer":
+						case "career.teamHistory":
+							return careerPast(open, query);
 						case "career.trajectory":
 							return {
 								ok: true,
@@ -380,6 +387,12 @@ export function careerModule(options: CareerOptions): HostModule & {
 									failed: null,
 								},
 							};
+						case "season.seriesSummary":
+						case "season.matchView":
+							return (
+								closedSeries(open, query) ??
+								careerDispatcher.query(open.session, query)
+							);
 						default:
 							return careerDispatcher.query(open.session, query);
 					}

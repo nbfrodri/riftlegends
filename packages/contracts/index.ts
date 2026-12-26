@@ -1,4 +1,5 @@
 export * from "./assets";
+export * from "./career/history";
 export * from "./career/index";
 export * from "./careers";
 export * from "./competition/index";
