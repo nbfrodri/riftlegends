@@ -22,7 +22,7 @@ async function drawingOf(change: object) {
 	return within(await screen.findByTestId("news-lead"));
 }
 
-const images = (scope: ReturnType<typeof within>) =>
+const images = (scope: Awaited<ReturnType<typeof drawingOf>>) =>
 	scope
 		.queryAllByRole("img")
 		.map((image) => image.getAttribute("aria-label") ?? "");
@@ -146,8 +146,8 @@ describe("the drawing of", () => {
 		const lead = await drawingOf({
 			class: "danger",
 			template: "danger",
-			values: { club: "shoal", manager: { id: "m1", nick: "Vexel" } },
-			people: [{ kind: "manager", id: "m1" }],
+			values: { club: "shoal", manager: { id: "manager-1", nick: "Vexel" } },
+			people: [{ kind: "manager", id: "manager-1" }],
 			figure: { kind: "trust", club: "shoal", share: 1_840 },
 		});
 		expect(lead.getByText("18 %")).toBeTruthy();

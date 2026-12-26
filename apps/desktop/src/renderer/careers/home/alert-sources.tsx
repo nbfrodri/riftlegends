@@ -1,8 +1,10 @@
 import {
 	type CareerManagerNews,
+	type CareerNews,
 	type CareerOffers,
 	type CareerOverview,
 	CONTRACT_VERSION,
+	type ContentDatabase,
 	type MarketNegotiations,
 } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
@@ -15,6 +17,7 @@ import { NO_FANS, useClubFans, useFansText } from "../../fans/club-fans";
 import { StandCorner } from "../../fans/stand";
 import { useOpenOffers } from "../offers";
 import type { HomeAlert } from "./alerts";
+import { useNewsAlerts } from "./news-alert";
 import {
 	type OpenPlayerCard,
 	type TeamName,
@@ -156,6 +159,8 @@ export function useHomeAlerts({
 	home,
 	offers,
 	news,
+	weekly,
+	content,
 	negotiations,
 	teamName,
 	handleOf,
@@ -168,6 +173,9 @@ export function useHomeAlerts({
 	openPlayer: OpenPlayerCard;
 	offers: CareerOffers;
 	news: CareerManagerNews;
+	/** The news of the last week. */
+	weekly: CareerNews | null | undefined;
+	content: ContentDatabase | undefined;
 	teamName: TeamName;
 }): HomeAlert[] {
 	const navigate = useNavigate();
@@ -191,5 +199,6 @@ export function useHomeAlerts({
 		home,
 		() => void navigate({ to: "/carrera/finanzas", search: { view: "fans" } }),
 	);
-	return [...players, ...fans, ...clubs, ...copy, ...managers];
+	const story = useNewsAlerts({ session, news: weekly, content });
+	return [...players, ...fans, ...clubs, ...copy, ...story, ...managers];
 }

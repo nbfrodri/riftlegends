@@ -99,6 +99,7 @@ async function openNews(...from: Parameters<typeof open>) {
 	await career.goTo(says.news);
 	await screen.findByRole("heading", { level: 1, name: says.news });
 	await screen.findByRole("heading", { level: 2 });
+	await screen.findByRole("radiogroup", { name: says.week });
 	return career;
 }
 
@@ -111,7 +112,7 @@ const weekRadio = (name: string) =>
 	screen
 		.getAllByRole<HTMLInputElement>("radio")
 		.find((radio) =>
-			plain(radio.labels?.[0]?.textContent || radio.ariaLabel).startsWith(name),
+			plain(radio.getAttribute("aria-label")).startsWith(name),
 		) as HTMLInputElement;
 
 describe.each(Object.keys(texts) as Locale[])("the news in %s", (locale) => {
