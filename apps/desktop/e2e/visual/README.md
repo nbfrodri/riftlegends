@@ -8,6 +8,8 @@ Las pantallas de Competición y Torneo (plan 31, E2) se capturan con la semilla 
 
 Los managers de la IA (plan 52, V4) se capturan en una carrera ficticia con semilla fija, tras cambiar de club (`career-managers.spec.ts`, #1762): el aviso de Inicio, la ficha del club que se deja y la trayectoria de su nuevo manager.
 
+Noticias (plan 22, #2044) se captura a 1280×720 en una carrera ficticia con semilla fija (`career-news.spec.ts`): el aviso de Inicio, la última semana con cada noticia en grande, una semana tranquila y la primera de la carrera.
+
 La vista Staff de un equipo (plan 29, #1935) se captura a 1280×720 en una carrera con el contenido real (`team-staff.spec.ts`): un equipo real y otro con los once puestos cubiertos, rellenado con gente de otros clubes. La pantalla Staff de la carrera (#1441) se captura igual en `career-staff.spec.ts`: tal como empieza, con un selector abierto y tras ascender al assistant. La reunión de pretemporada antes y después de pedir más, el margen en Inicio y Finanzas (plan 30, #1622), en `career-finances.spec.ts`. El Mercado de la carrera y el valor en la ficha (plan 17, #1884), en `career-market.spec.ts`. El Historial de una carrera ficticia tras su primer título, con el club y un jugador (plan 27, #1723), en `career-history.spec.ts`.
 
 ## Por qué solo en el CI

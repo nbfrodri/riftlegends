@@ -12,6 +12,8 @@ import type {
 	CareerHeadToHead,
 	CareerManager,
 	CareerManagerNews,
+	CareerNews,
+	CareerNewsSeason,
 	CareerOffers,
 	CareerOverview,
 	CareerPlayerRecords,
@@ -20,6 +22,8 @@ import type {
 	CareerTeams,
 	CareerTrajectory,
 	MarketAppraisal,
+	MarketClosed,
+	MarketMoves,
 	MarketNegotiations,
 	MarketOpening,
 	MarketOpinions,
@@ -131,6 +135,10 @@ export interface QueryViews {
 	"market.quote": MarketQuote;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.negotiations": MarketNegotiations | null;
+	/** `null` before `career.create` and for a user without a club. */
+	"market.closed": MarketClosed | null;
+	/** `null` before `career.create`. */
+	"market.moves": MarketMoves | null;
 	"career.teams": CareerTeams;
 	/** `null` before `career.create`. */
 	"career.headToHead": CareerHeadToHead | null;
@@ -147,6 +155,10 @@ export interface QueryViews {
 	/** `null` for a club without a manager, or one that retired. */
 	"career.manager": CareerManager | null;
 	"career.managerNews": CareerManagerNews;
+	/** `null` before `career.create`, before a week is over or for another. */
+	"career.news": CareerNews | null;
+	/** `null` before `career.create` and for a season it has not played. */
+	"career.newsSeason": CareerNewsSeason | null;
 	/** `null` before `career.create`, or for a manager that retired. */
 	"career.trajectory": CareerTrajectory | null;
 	"career.ranking": CareerRanking | null;

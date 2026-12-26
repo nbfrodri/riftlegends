@@ -12,6 +12,11 @@ export { careerTitles, type HistoryRows } from "./career/history-titles";
 export { careerHistory, type FinalRecord } from "./career/history-year";
 export { managerTrajectory } from "./career/manager-history";
 export { managerNews } from "./career/manager-news";
+export { marketClosed } from "./career/market-closed";
+export { MARKET_LOG_FACTS, marketLogStart } from "./career/market-log";
+export { marketMoves } from "./career/market-moves";
+export { careerNews, careerNewsSeason } from "./career/news/index";
+export type { NewsFile, NewsRows } from "./career/news/read";
 export { careerRecord } from "./career/player-record";
 export * from "./career/projections";
 export { openingRanking } from "./career/ranking-projection";
@@ -19,6 +24,7 @@ export * from "./career/saved-career";
 export * from "./career/saved-season";
 export * from "./career/trajectory";
 export { upgradeCareer } from "./career/upgrade";
+export type { CareerWeek } from "./career/weeks";
 export { buildCalendar } from "./competition/calendar";
 export {
 	type SeasonSession,

@@ -16,6 +16,7 @@ import { parseHistorySearch } from "./careers/history/history-search";
 import { LoadScreen } from "./careers/load-screen";
 import { ManagerScreen } from "./careers/manager-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
+import { NewsScreen, parseNewsSearch } from "./careers/news/news-screen";
 import { SquadScreen } from "./careers/squad-screen";
 import { StaffScreen } from "./careers/staff-screen";
 import { TrajectoryScreen } from "./careers/trajectory";
@@ -119,6 +120,22 @@ const careerRankingRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "ranking",
 	component: RankingScreen,
+});
+
+const careerNewsRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "noticias",
+	validateSearch: parseNewsSearch,
+	component: function News() {
+		const search = careerNewsRoute.useSearch();
+		const navigate = careerNewsRoute.useNavigate();
+		return (
+			<NewsScreen
+				search={search}
+				onSearch={(next) => void navigate({ search: next, replace: true })}
+			/>
+		);
+	},
 });
 
 const careerCompetitionRoute = createRoute({
@@ -398,6 +415,7 @@ const routeTree = rootRoute.addChildren([
 		careerHomeRoute,
 		careerCalendarRoute,
 		careerCompetitionRoute,
+		careerNewsRoute,
 		careerRankingRoute,
 		careerHubRoute,
 		careerSeriesRoute,

@@ -50,6 +50,7 @@ const contextRow = z.strictObject({
 		.strictObject({ ai: z.string().nullable(), now: z.string().nullable() })
 		.nullish(),
 	ranking: rankingContext.optional(),
+	week: z.int().optional(),
 	pending: z
 		.strictObject({
 			games: z.array(

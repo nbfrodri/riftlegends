@@ -1,18 +1,27 @@
 import type {
 	CareerHeadToHead,
 	CareerManagerNews,
+	CareerNews,
+	CareerNewsSeason,
 	CareerPlayerHonours,
 	CareerPlayerRecords,
 	CareerTrajectory,
+	NewsWeekRef,
 	SeasonStats,
 	StatLeaders,
 } from "@rift-legends/contracts";
 import {
 	type CareerState,
+	careerNews,
+	careerNewsSeason,
 	careerRecord,
 	type LeadersFilter,
+	MARKET_LOG_FACTS,
 	managerNews,
 	managerTrajectory,
+	marketClosed,
+	marketLogStart,
+	marketMoves,
 	playerStatLines,
 	popularity,
 	popularityCourse,
@@ -133,6 +142,38 @@ export function careerManagerNews({
 		.trajectory.flatMap((row) => (row.kind === "arrived" ? [row.team] : []));
 	return managerNews(career, store.managers(), clubs);
 }
+
+/** `career.news` (plan 22): a week that is over, from only its own facts. */
+export function weekNews(
+	{ session, store }: OpenCareer,
+	at?: NewsWeekRef,
+): CareerNews | null {
+	const { career } = session.state;
+	return career && store ? careerNews(career, store, at) : null;
+}
+
+/** `career.newsSeason`: how much each week of a season told. */
+export function seasonNews(
+	{ session, store }: OpenCareer,
+	year?: number,
+): CareerNewsSeason | null {
+	const { career } = session.state;
+	return career && store ? careerNewsSeason(career, store, year) : null;
+}
+
+/** The facts since the market's window opened, which its log is told from. */
+function marketLog({ session, store }: OpenCareer) {
+	const start = marketLogStart(session.state);
+	return start && store ? store.factsSince(start, MARKET_LOG_FACTS) : [];
+}
+
+/** `market.closed` (plan 17, G1). */
+export const closedNegotiations = (open: OpenCareer) =>
+	marketClosed(open.session.state, marketLog(open));
+
+/** `market.moves` (plan 17, V1). */
+export const windowMoves = (open: OpenCareer) =>
+	marketMoves(open.session.state, marketLog(open));
 
 type Career = NonNullable<CareerState["career"]>;
 type StatSeason = number | "previous";

@@ -46,6 +46,7 @@ type SectionPath =
 	| "/carrera/ranking"
 	| "/carrera/historial"
 	| "/carrera/trayectoria"
+	| "/carrera/noticias"
 	| "/carrera/campeones"
 	| "/carrera/base-de-datos";
 
@@ -91,7 +92,7 @@ const sections: readonly Section[] = [
 	{ label: "shell.nav.database", icon: Database, to: "/carrera/base-de-datos" },
 	{ label: "shell.nav.trajectory", icon: Route, to: "/carrera/trayectoria" },
 	{ label: "shell.nav.training", icon: Dumbbell },
-	{ label: "shell.nav.news", icon: Newspaper },
+	{ label: "shell.nav.news", icon: Newspaper, to: "/carrera/noticias" },
 	{ label: "shell.nav.history", icon: History, to: "/carrera/historial" },
 ];
 
