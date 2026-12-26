@@ -124,8 +124,10 @@ describe("Inicio", () => {
 		expect(lines).toEqual([
 			"Kilnara quiere renovar su contrato Hasta el 2 ene",
 			"Shoal ofrece 0,61 M$ por forge sub Hasta el 5 ene",
-			expect.stringMatching(/^shoal sub pide [\d.]+ \$ al año$/),
-			expect.stringMatching(/^Breakwater pide [\d,]+ M\$ por breakwater sub$/),
+			expect.stringMatching(/^shoal sub pide [\d.]+ \$ al año Hasta el 5 ene$/),
+			expect.stringMatching(
+				/^Breakwater pide [\d,]+ M\$ por breakwater sub Hasta el 5 ene$/,
+			),
 		]);
 	});
 

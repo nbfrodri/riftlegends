@@ -15,6 +15,7 @@ import {
 	expireOffers,
 	inTurn,
 	type MarketStep,
+	onItsDay,
 	type PlayerNegotiation,
 } from "./market-deals";
 import { chooseClub, on, stands } from "./market-free-agents";
@@ -137,7 +138,7 @@ function playWithClubs(
 ): MarketStep {
 	const from = dayOf(start.season);
 	const rounds = new Set(marketDays(windows, from, until));
-	return inTurn(start, daysFrom(from, until), (career, day) => {
+	const playDay = (career: Career, day: number) => {
 		const round = { windows, day, until };
 		if (!rounds.has(day)) return hush(career, completeSquads(career, round));
 		const step = inTurn(
@@ -150,7 +151,10 @@ function playWithClubs(
 				({ closeDay }) => closeDay === day,
 			);
 		return hush(career, step, closes);
-	});
+	};
+	return inTurn(start, daysFrom(from, until), (career, day) =>
+		onItsDay(playDay(career, day), day),
+	);
 }
 
 /** The market's days from the last one played until `day`, which plays next. */
@@ -168,6 +172,10 @@ export function playMarket(
 	return inTurn(
 		career,
 		marketDays(windows, dayOf(career.season), day),
-		(now, marketDay) => roundOn(now, { windows, day: marketDay, until: day }),
+		(now, marketDay) =>
+			onItsDay(
+				roundOn(now, { windows, day: marketDay, until: day }),
+				marketDay,
+			),
 	);
 }

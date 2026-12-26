@@ -90,6 +90,14 @@ function kindOf(
 	return buyout !== null && fee >= buyout ? "buyout" : "transfer";
 }
 
+/** What names the only negotiation of a club and a person in a window. */
+export const offerIdOf = (
+	year: number,
+	window: number,
+	from: string,
+	person: string,
+) => `market-${year}-${window}-${from}-${person}`;
+
 /**
  * The negotiation of `from` with a person in its window: its id and how it
  * stands. They have only one, as a player or as staff.
@@ -101,7 +109,7 @@ export function talksIn(state: MarketState, from: string, person: string) {
 		seasonWindows(season).filter((own) => own.league === league),
 		day,
 	);
-	const offerId = `market-${season.year}-${window}-${from}-${person}`;
+	const offerId = offerIdOf(season.year, window, from, person);
 	const previous = career.market.negotiations.find(
 		(offer) => offer.offerId === offerId,
 	);

@@ -1,7 +1,7 @@
 import {
+	marketClosed as closedSchema,
 	type MarketClosed,
 	type MarketMoves,
-	marketClosed as closedSchema,
 	marketMoves as movesSchema,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
@@ -19,9 +19,13 @@ import {
 	sign,
 } from "./market.fixtures";
 import { MARKET_LOG_FACTS, marketClosed, marketMoves } from "./market-log";
-import { asClub, closeWindows, staffMarket } from "./staff-market.fixtures";
 import { offerStaffFrom } from "./staff-market";
-import { agree } from "./staff-market.fixtures";
+import {
+	agree,
+	asClub,
+	closeWindows,
+	staffMarket,
+} from "./staff-market.fixtures";
 
 // Plan 17, G1 and V1 (#1887, #1888): what this window has left behind, from
 // the facts: the negotiations of the user's that are over and every move.
@@ -125,8 +129,6 @@ describe("the negotiations that are over (G1)", () => {
 		expect(closed(game)).toMatchObject([
 			{ player: "forge-sub", outcome: "expired", fee: 1_000 },
 		]);
-		const [window] = marketOf(game).season.formats;
-		expect(window).toBeDefined();
 		expect(closed(game)[0]?.day).not.toBeNull();
 		expect(closed(game)[0]?.day).toBeLessThanOrEqual(today(game));
 	});
@@ -201,7 +203,8 @@ describe("the moves of the window (V1)", () => {
 	const only = (game: Recorded) => moves(game).moves;
 
 	it("tells since when each league has moved", () => {
-		const { leagues } = moves(start());
+		const { leagues, year } = moves(start());
+		expect(year).toBe(2026);
 		expect(leagues).toHaveLength(1);
 		expect(leagues[0]?.since).toBeLessThan(0);
 		expect(only(start())).toEqual([]);
@@ -223,10 +226,11 @@ describe("the moves of the window (V1)", () => {
 		]);
 	});
 
-	it("tells a paid clause, whoever pays it", () => {
-		const game = start();
-		sign(game, SUB, { buyout: 1_000 });
-		game.rival({ ...low, from: "breakwater", fee: 1_000, salary: 400_000 });
+	it("tells a paid clause", () => {
+		const game = start({ personality: "mercenary" });
+		sign(game, SUB, { buyout: 1_000, salary: 20_000 });
+		const clause = { ...low, from: "breakwater", fee: 1_000 };
+		game.rival({ ...clause, salary: 400_000 });
 		expect(only(game)).toMatchObject([
 			{ to: "breakwater", fee: 1_000, reason: { kind: "clause" } },
 		]);
@@ -300,9 +304,9 @@ describe("the moves of the window (V1)", () => {
 				? { ...fact, day: since - 1 }
 				: fact,
 		);
-		expect(
-			marketMoves(moved.session().state, early as never)?.moves,
-		).toEqual([]);
+		expect(marketMoves(moved.session().state, early as never)?.moves).toEqual(
+			[],
+		);
 	});
 
 	it("goes on without a club, and is null before a career", () => {

@@ -66,6 +66,19 @@ export function inTurn<T>(
 	return step;
 }
 
+/**
+ * `step` with the day in what it tells of the offers: the market also moves
+ * between two days with series (#1887).
+ */
+export const onItsDay = (step: MarketStep, day: number): MarketStep => ({
+	...step,
+	facts: step.facts.map((fact) =>
+		fact.type === "market.offerMade" || fact.type === "market.offerAnswered"
+			? { ...fact, day }
+			: fact,
+	),
+});
+
 /** The money the fact moves, in the form the season's fold takes. */
 const asFinance = (fact: Emitted): FinanceFact[] =>
 	fact.type.startsWith("finance.")

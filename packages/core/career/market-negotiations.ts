@@ -32,7 +32,7 @@ const nextRoundDay = (windows: readonly TransferWindow[], day: number) =>
 	firstOf(marketDays(windows, day, Number.MAX_SAFE_INTEGER));
 
 /** The first day one of `windows` closes, today included. */
-const nextClosing = (windows: readonly TransferWindow[], day: number) =>
+export const nextClosing = (windows: readonly TransferWindow[], day: number) =>
 	firstOf(
 		windows
 			.map(({ closeDay }) => closeDay)
@@ -62,14 +62,21 @@ function statusOf(state: MarketState, offer: MarketNegotiation): Row["status"] {
 	return canGoOn(state, offer) ? "your-turn" : "closed";
 }
 
-/** When an offer without an answer has one, or expires. */
-function answerDay(state: MarketState, offer: MarketNegotiation) {
+/** When an offer is answered, expires or can no longer go on. */
+function lastDay(
+	state: MarketState,
+	offer: MarketNegotiation,
+	status: Row["status"],
+) {
 	const { career, season, day } = state;
 	const all = seasonWindows(season);
 	const windowsIn = (club: string | null) => windowsOf(all, season, club);
-	if (!awaitsAnswer(offer)) return null;
+	if (status === "agreed" || status === "closed") return null;
 	const both = [...windowsIn(offer.from), ...windowsIn(offer.to)];
-	if (isUsersToAnswer(state, offer)) return nextClosing(both, day);
+	// A renewal, and someone free of the staff, do not depend on the window.
+	const anyDay =
+		offer.kind === "renew" || (offer.kind === "sign" && "staff" in offer);
+	if (status === "your-turn") return anyDay ? null : nextClosing(both, day);
 	// A free person compares them all when the first is due (P7).
 	const rivals = career.market.negotiations.filter(
 		(other) =>
@@ -93,6 +100,7 @@ export const isCurrent = (
 
 function rowOf(state: MarketState, offer: MarketNegotiation): Row {
 	const { offerId, from, to, kind, round, fee, salary, years } = offer;
+	const status = statusOf(state, offer);
 	const row = {
 		offerId,
 		from,
@@ -103,8 +111,8 @@ function rowOf(state: MarketState, offer: MarketNegotiation): Row {
 		salary,
 		years,
 		asks: asksToday(state, offer),
-		status: statusOf(state, offer),
-		day: answerDay(state, offer),
+		status,
+		day: lastDay(state, offer, status),
 	};
 	return "player" in offer
 		? { ...row, player: offer.player }

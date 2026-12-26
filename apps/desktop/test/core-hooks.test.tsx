@@ -344,6 +344,8 @@ const snapshots = [
 		"market.offerAnswered",
 	],
 	["market.negotiations", {}, "market.offerMade"],
+	["market.closed", {}, "market.offerAnswered"],
+	["market.moves", {}, "contract.expired"],
 	["market.opinions", { player: "ana" }, "player.requested"],
 	["competition.draw", { competition: "c", stage: "s" }, "season.created"],
 	["season.overview", {}, "season.created"],

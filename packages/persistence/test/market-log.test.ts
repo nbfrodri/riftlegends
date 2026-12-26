@@ -1,0 +1,72 @@
+import { DatabaseSync } from "node:sqlite";
+import { describe, expect, it } from "vitest";
+import { readFactsSince } from "../market-log";
+import { createProjections } from "../projections";
+
+// Plan 17, G1 and V1 (#1887): the market's log reads only the facts since the
+// window opened, so its cost does not grow with the career.
+
+const TYPES = ["season.created", "market.offerMade"];
+/** The facts of a career by season: `week` tells a series, the rest are its types. */
+const SEASONS = [
+	{ year: 2026, facts: ["season.created", "market.offerMade", 3, 8] },
+	{
+		year: 2027,
+		facts: [
+			"market.x",
+			"season.created",
+			"market.offerMade",
+			2,
+			"market.offerMade",
+			9,
+			"market.offerMade",
+		],
+	},
+] as const;
+
+function career() {
+	const db = new DatabaseSync(":memory:");
+	db.exec(
+		"CREATE TABLE facts (position INTEGER PRIMARY KEY, type TEXT, fact TEXT)",
+	);
+	createProjections(db);
+	const fact = db.prepare("INSERT INTO facts VALUES (?, ?, ?)");
+	const series = db.prepare(
+		`INSERT INTO projections_ranking_series
+		VALUES (?, ?, 'a', ?, 'b', 'c', 's', 1, 0, 0, 0, 0, 0, 0)`,
+	);
+	let position = 0;
+	for (const { year, facts } of SEASONS)
+		for (const entry of facts) {
+			const type =
+				typeof entry === "number" ? "competition.seriesRecorded" : entry;
+			if (typeof entry === "number") series.run(year, position, entry);
+			fact.run(position, type, JSON.stringify({ type, position }));
+			position++;
+		}
+	const since = (year: number, week: number) =>
+		readFactsSince(db, { year, week }, TYPES).map((own) => own.position);
+	return { db, since };
+}
+
+describe("the facts since a week", () => {
+	it("start after the last series before it", () => {
+		const { since } = career();
+		expect(since(2027, 9)).toEqual([8, 10]);
+		expect(since(2027, 3)).toEqual([8, 10]);
+		expect(since(2027, 10)).toEqual([10]);
+	});
+
+	it("reach the end of the season before when nothing was played", () => {
+		const { since } = career();
+		expect(since(2027, -7)).toEqual([5, 6, 8, 10]);
+		expect(since(2026, -7)).toEqual([0, 1, 5, 6, 8, 10]);
+	});
+
+	it("read no older fact, even if it cannot be read", () => {
+		const { db, since } = career();
+		db.exec("UPDATE facts SET fact = 'damaged' WHERE position < 7");
+		expect(since(2027, 9)).toEqual([8, 10]);
+		expect(() => since(2026, -7)).toThrow();
+	});
+});

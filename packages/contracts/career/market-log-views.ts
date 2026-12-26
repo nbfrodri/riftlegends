@@ -60,9 +60,9 @@ export const MOVE_REASONS = [
 
 /** The moves of the players in the last window of each league. */
 export const marketMoves = z.strictObject({
-	leagues: z.array(
-		z.strictObject({ league: competitionId, since: z.int() }),
-	),
+	/** The season its days count from. */
+	year: z.int(),
+	leagues: z.array(z.strictObject({ league: competitionId, since: z.int() })),
 	/** The newest first. */
 	moves: z.array(
 		z.strictObject({

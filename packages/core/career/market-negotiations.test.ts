@@ -63,7 +63,7 @@ describe("an offer of the user's", () => {
 				...low,
 				asks: { by: "club", amount: answer?.ask },
 				status: "your-turn",
-				day: null,
+				day: closing(game),
 			},
 		]);
 	});
@@ -115,7 +115,7 @@ describe("an offer of the user's", () => {
 		closeWindows(game);
 		expect(negotiationsOf(game)).toMatchObject([
 			{ player: SUB, status: "closed" },
-			{ player: "forge-mid", status: "your-turn" },
+			{ player: "forge-mid", status: "your-turn", day: null },
 		]);
 	});
 });

@@ -262,7 +262,10 @@ const negotiationView = z.strictObject({
 	 * `closed` one can have rounds left.
 	 */
 	status: z.enum(["your-turn", "waiting", "agreed", "closed"]),
-	/** The day it is answered or, for an offer the user got, expires. */
+	/**
+	 * The day it is answered or, in the user's turn, the last one to do so;
+	 * `null` if there is no hurry.
+	 */
 	day: z.int().nullable(),
 });
 /** The offers of the user's club, made and received, in this window. */
