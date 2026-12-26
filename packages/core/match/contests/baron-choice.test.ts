@@ -58,19 +58,21 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 		);
 	};
 
+	const level = pros.gold.picked;
 	it.each([
-		["with nobody picked off", "quiet", chance],
-		["after picking off a rival", "picked", afterPick],
+		["with nobody picked off", "quiet", chance, undefined],
+		["after picking off a rival with level gold", "picked", afterPick, level],
 	] as const)(
-		"O19 · %s, at the pros' rate of each span over what the simulation gets of a draw, the first apart from the rest (#2005)",
-		(_, kind, own) => {
+		"O19 · %s, at the pros' rate of each span over what the simulation gets of a draw, the first apart from the rest (#2005, #2069)",
+		(_, kind, own, gold) => {
 			// Minute 21 starts at 20:00: one minute in each span.
 			const spans = { first: [21, 22, 25, 26, 31], later: [28, 31] };
 			for (const [order, taken] of [
 				["first", 0],
 				["later", 1],
 			] as const) {
-				const rates = pros[kind][order].map(({ perMinuteBp }) => perMinuteBp);
+				const even = (gold?.[order].levelBp ?? SCALE) / SCALE;
+				const rates = pros[kind][order].map((span) => span.perMinuteBp * even);
 				const measured = spans[order].map((at) => own(at, taken));
 				expect(rates).toHaveLength(measured.length);
 				for (const [i, rate] of rates.entries())

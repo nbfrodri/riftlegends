@@ -81,7 +81,7 @@ test("#1050: the tooltip of an event has a section for what helped, what held ba
 		Disputa: [
 			"Disputaron 1 contra 4: su top, su jungla, su mid y su ADC no estaban disponibles. Los rivales tampoco tenían a su top.",
 			"Shoal disputó el objetivo sin la ulti de su support. Forge disputó el objetivo sin la ulti de su jungla.",
-			"El oro pesa mucho más en peleas, asedios y objetivos que en las líneas y la jungla.",
+			"El oro pesa mucho más en peleas, asedios y objetivos que en las líneas y la jungla, y sobre todo desde el segundo barón.",
 		],
 	});
 });
@@ -118,7 +118,7 @@ test.each(MATCH_EVENTS.map((kind) => [kind, HEAVY_GOLD.has(kind)] as const))(
 		expect(sections(tip).Contest).toEqual(
 			says
 				? [
-						"Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle.",
+						"Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle, most of all from the second baron on.",
 					]
 				: undefined,
 		);

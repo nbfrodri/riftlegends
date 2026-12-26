@@ -1,0 +1,164 @@
+import { describe, expect, it } from "vitest";
+import pros from "../../content/real/pro-barons.json";
+import { SCALE } from "../../math";
+import { CONTEST_IDS } from "../../rng/scopes";
+import { createRng } from "../../rng/streams";
+import { matchSetup } from "../fixtures/setup";
+import { gameSecond } from "../player-state";
+import { VARIABLE } from "../schedule";
+import { createMatch, type MatchState } from "../state";
+import { baronAlone } from "./baron-choice";
+import { LATER_GOLD, PICK_SLOPE_GOT } from "./baron-gold";
+import { edge } from "./edge";
+import { goldLead } from "./gold";
+import {
+	type Objective,
+	objectiveBonuses,
+	objectiveContests,
+} from "./objectives";
+
+const at = gameSecond(28, 20);
+const five = (gold: number) => [gold, gold, gold, gold, gold];
+
+/** Minute 28 with a baron up, `taken` before it and blue `percent` ahead of the gold of both; `down` lost his top 20 s ago. */
+function up(
+	percent: number,
+	{ taken = 0, down }: { taken?: number; down?: "blue" | "red" } = {},
+): MatchState {
+	const state = createMatch(matchSetup());
+	const died = gameSecond(28, 0);
+	const ahead = Number((100 * percent).toFixed());
+	const side = (team: "blue" | "red", gold: number) => ({
+		...state[team],
+		paid: five(gold),
+		players:
+			team === down
+				? {
+						...state[team].players,
+						top: {
+							...state[team].players.top,
+							diedAt: died,
+							respawnAt: died + 40,
+						},
+					}
+				: state[team].players,
+	});
+	return {
+		...state,
+		minute: 28,
+		blue: { ...side("blue", 10_000 + ahead), barons: taken },
+		red: side("red", 10_000 - ahead),
+		objectives: { ...state.objectives, baron: 0 },
+	};
+}
+
+describe("going for the baron after picking off a rival, by the gold (#2069)", () => {
+	/** The chance after blue picks off red's top, blue `percent` ahead. */
+	const goes = (percent: number, taken = 0) =>
+		baronAlone(up(percent, { taken, down: "red" }), at);
+
+	it.each([
+		["first", 0],
+		["later", 1],
+	] as const)(
+		"with the %s baron, each 1 %% ahead multiplies it as with the pros",
+		(order, taken) => {
+			const { perPercentBp } = pros.gold.picked[order];
+			// The lead that counts as 4 points once what the simulation gets is out.
+			const four = (4 * PICK_SLOPE_GOT[order]) / SCALE;
+			const ratio = goes(four, taken) / goes(0, taken);
+			expect(ratio).toBeCloseTo((perPercentBp / SCALE) ** 4, 2);
+			expect(goes(-four, taken) * ratio).toBeCloseTo(goes(0, taken), -1);
+		},
+	);
+
+	it("the first one depends on the gold much more than a later one", () => {
+		const ratio = (taken: number) => goes(5, taken) / goes(-5, taken);
+		expect(ratio(0)).toBeGreaterThan(2 * ratio(1));
+	});
+
+	it("is the gold of who picked him off that counts, not blue's", () => {
+		const red = (percent: number) =>
+			baronAlone(up(percent, { down: "blue" }), at);
+		expect(red(-5)).toBe(goes(5));
+		expect(red(5)).toBe(goes(-5));
+	});
+
+	it("is still a chance with all the gold on one side", () => {
+		expect(goes(100)).toBe(SCALE);
+		expect(goes(-100)).toBeGreaterThanOrEqual(0);
+		expect(goes(-100)).toBeLessThan(goes(-5));
+	});
+
+	it("nobody picked off, the gold does not change how often it is contested", () => {
+		for (const taken of [0, 1])
+			expect(baronAlone(up(8, { taken }), at)).toBe(
+				baronAlone(up(0, { taken }), at),
+			);
+	});
+
+	it("says that their gold invited them, with a mark of no points, only when they were ahead", () => {
+		const barons = (percent: number, down?: "blue" | "red") =>
+			Array.from({ length: 300 }, (_, seed) => {
+				const state = up(percent, down ? { down } : {});
+				return objectiveContests(VARIABLE)
+					.filter(({ id }) => id === CONTEST_IDS.baron)
+					.flatMap((contest) =>
+						contest.resolve(
+							{ ...state, context: { ...state.context, seed } },
+							createRng(seed),
+							20,
+						),
+					);
+			}).flat();
+		const marks = (events: ReturnType<typeof barons>) =>
+			events.map(({ side, steal, causes }) => {
+				const mark = causes.find(({ key }) => key === "pickGold");
+				expect(mark?.points ?? 0).toBe(0);
+				return { own: side === "blue" && !steal, told: mark !== undefined };
+			});
+		const ahead = marks(barons(6, "red"));
+		expect(ahead.length).toBeGreaterThan(100);
+		expect(ahead.every(({ own, told }) => told === own)).toBe(true);
+		expect(marks(barons(-6, "red")).some(({ told }) => told)).toBe(false);
+		expect(marks(barons(6)).some(({ told }) => told)).toBe(false);
+	});
+});
+
+describe("the gold in the contest of a later baron (#2069)", () => {
+	const contest = (kind: Objective, state: MatchState) =>
+		edge(state, "objective", objectiveBonuses(state, kind, at), undefined, at);
+	const goldOf = (kind: Objective, state: MatchState) =>
+		contest(kind, state)
+			.causes.filter(({ key }) => key === "gold")
+			.map(({ points }) => points);
+
+	it("weighs what the pros' slope asks for, told as one cause, and in the rest what any objective does", () => {
+		for (const percent of [-6, 3]) {
+			const usual = (state: MatchState) =>
+				goldLead(
+					state.blue.paid,
+					state.red.paid,
+					state.context.rules,
+					"objective",
+				);
+			const first = up(percent);
+			const later = up(percent, { taken: 1 });
+			expect(goldOf("baron", first)).toEqual([usual(first)]);
+			expect(goldOf("dragon", later)).toEqual([usual(later)]);
+			expect(goldOf("elder", later)).toEqual([usual(later)]);
+			const [points = 0, ...others] = goldOf("baron", later);
+			expect(others).toEqual([]);
+			expect(points / usual(later)).toBeCloseTo(LATER_GOLD / SCALE, 3);
+		}
+		expect(LATER_GOLD).toBeGreaterThan(SCALE);
+	});
+
+	it("makes the richer side take it more often, alike for both sides", () => {
+		const blue = (percent: number, taken: number) =>
+			contest("baron", up(percent, { taken })).blue;
+		expect(blue(5, 1)).toBeGreaterThan(blue(5, 0));
+		expect(blue(-5, 1)).toBeLessThan(blue(-5, 0));
+		expect(blue(0, 1)).toBe(blue(0, 0));
+	});
+});
