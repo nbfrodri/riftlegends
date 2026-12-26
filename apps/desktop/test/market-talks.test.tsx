@@ -97,6 +97,8 @@ const says = (
 						transfers: 1,
 						wages: 1,
 						leagueWages: null,
+						wageLimit: { by: "board", cap: 2, left: 1 },
+						reserved: { transfers: 0, wages: 0, players: 0 },
 						roster: { players: 6, min: 5, max: 20 },
 						minimumSalary: 1,
 					},

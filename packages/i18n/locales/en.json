@@ -1099,6 +1099,7 @@
 	"contract.answer.renewsNot": "Will not renew",
 	"contract.answer.comesNot": "Will not join",
 	"contract.answer.chooses": "Thinking it over: decides on {{date}}.",
+	"contract.answer.choosesNext": "Thinking it over: decides when you continue.",
 	"contract.answer.refuse": "Refuse",
 	"contract.answer.askMore": "Ask for more",
 	"contract.answer.sell": "Sell",

@@ -1099,6 +1099,7 @@
 	"contract.answer.renewsNot": "No quiere seguir",
 	"contract.answer.comesNot": "No quiere venir",
 	"contract.answer.chooses": "Se lo piensa: elige el {{date}}.",
+	"contract.answer.choosesNext": "Se lo piensa: elige al continuar.",
 	"contract.answer.refuse": "Rechazar",
 	"contract.answer.askMore": "Pedir más",
 	"contract.answer.sell": "Vender",

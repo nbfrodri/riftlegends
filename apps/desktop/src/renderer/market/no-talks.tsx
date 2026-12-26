@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { DatabasePlayer } from "../database/database-filters";
 import { TeamCrest } from "../draft/team-crest";
 import { Mark } from "./mark";
-import { PersonBust } from "./person-cut";
+import { PersonCut } from "./person-cut";
 
 /** Someone the user could sign: the best of the other clubs of their league. */
 function example(players: readonly DatabasePlayer[], team: string) {
@@ -46,7 +46,10 @@ export function NoTalks({
 		[
 			t("market.noTalks.person"),
 			person && (
-				<PersonBust person={person} className="h-[92%] w-full self-end" />
+				<PersonCut
+					person={person}
+					className="h-[92%] w-full self-end bg-transparent"
+				/>
 			),
 		],
 	];

@@ -20,7 +20,7 @@ import {
 	reasonText,
 	topMove,
 } from "./move-rows";
-import { PersonBust, PersonCut } from "./person-cut";
+import { PersonCut } from "./person-cut";
 import { dayText } from "./window-text";
 
 // Moves (plan 17, V1; #1888): every club of a league, who joins above, who
@@ -240,9 +240,9 @@ function Wall({
 							>
 								{isNamed ? (
 									<>
-										<PersonBust
+										<PersonCut
 											person={person}
-											className={cn("h-[41px] w-full", tone)}
+											className={cn("h-[41px] w-full bg-canvas", tone)}
 										/>
 										<span
 											className={cn(

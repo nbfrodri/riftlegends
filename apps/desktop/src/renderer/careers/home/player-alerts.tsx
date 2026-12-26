@@ -3,21 +3,15 @@ import type {
 	MarketNegotiations,
 } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
-import { dayDate } from "../../competition/names";
 import { PlayerPortrait } from "../../draft/board/player-card";
 import { TeamCrest } from "../../draft/team-crest";
+import { useUntil } from "../../market/window-text";
 import { useMoney } from "../../money";
 import type { HomeAlert } from "./alerts";
 
 // What Home tells about a player: it opens their card.
 
 export type TeamName = (id: string) => string;
-
-export const useUntil = (year: number) => {
-	const { t, i18n } = useTranslation();
-	return (day: number) =>
-		t("career.alerts.until", { date: dayDate(year, day, i18n.language) });
-};
 
 /** A player whose card is asked for, and the offer it is asked for. */
 export interface PlayerCall {

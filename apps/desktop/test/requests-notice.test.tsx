@@ -22,7 +22,7 @@ function Alerts({ shown }: { shown: Requests }) {
 	return (
 		<AlertList
 			fallback={{ current: null }}
-			alerts={useRequestAlerts({ requests: shown, year: 2027, openPlayer })}
+			alerts={useRequestAlerts({ requests: shown, year: 2028, openPlayer })}
 		/>
 	);
 }
@@ -41,7 +41,7 @@ test.each([
 		[
 			"Emberjaw quiere renovar su contrato Hasta el 28 ene",
 			"Kilnara quiere jugar más Hasta el 28 ene",
-			"Ruvo quiere irse del club Hasta el 1 abr",
+			"Ruvo quiere irse del club Hasta el 31 mar",
 		],
 	],
 	[
@@ -50,7 +50,7 @@ test.each([
 		[
 			"Emberjaw wants to renew their contract Until Jan 28",
 			"Kilnara wants to play more Until Jan 28",
-			"Ruvo wants to leave the club Until Apr 1",
+			"Ruvo wants to leave the club Until Mar 31",
 		],
 	],
 ])("in %s, one line per request", async (locale, title, lines) => {

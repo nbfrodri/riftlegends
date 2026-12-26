@@ -5,6 +5,7 @@ import { useGameDate } from "../../../careers/career-session";
 import { dayDate } from "../../../competition/names";
 import { TeamCrest } from "../../../draft/team-crest";
 import { useQuote } from "../../../market/market-data";
+import { isBefore } from "../../../market/window-text";
 import { useMoney } from "../../../money";
 import { whyNotSigned } from "./action-state";
 import { Act, Acts, Rounds } from "./acts";
@@ -126,12 +127,15 @@ function Answer({
 
 function Waits({ day }: { day: number }) {
 	const { t, i18n } = useTranslation();
-	const year = Number(useGameDate().slice(0, 4));
+	const today = useGameDate();
+	const year = Number(today.slice(0, 4));
 	return (
 		<p className="text-[15px] leading-snug">
-			{t("contract.answer.chooses", {
-				date: dayDate(year, day, i18n.language),
-			})}
+			{isBefore(year, day, today)
+				? t("contract.answer.choosesNext")
+				: t("contract.answer.chooses", {
+						date: dayDate(year, day, i18n.language),
+					})}
 		</p>
 	);
 }

@@ -1,6 +1,8 @@
 import type { MarketOverview } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
-import { competitionName } from "../competition/names";
+import { useTranslation } from "react-i18next";
+import { useGameDate } from "../careers/career-session";
+import { competitionName, dayDate } from "../competition/names";
 
 /** «5 de marzo», of a day counted from the 1st of January of the season. */
 export const dayText = (season: number, day: number, language: string) =>
@@ -16,6 +18,18 @@ export const dayText = (season: number, day: number, language: string) =>
  */
 export const isBefore = (season: number, day: number, date: string) =>
 	Date.UTC(season, 0, 1 + day) < Date.parse(date);
+
+/** Until when something waits for the user, of a day of the season. */
+export function useUntil(season: number) {
+	const { t, i18n } = useTranslation();
+	const today = useGameDate();
+	return (day: number) =>
+		isBefore(season, day, today)
+			? t("market.talks.untilNext")
+			: t("career.alerts.until", {
+					date: dayDate(season, day, i18n.language),
+				});
+}
 
 /**
  * The market in two or three words and until when. The own day
