@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { catalogUrl, communityDragonPatch, readCatalog } from "./champions.ts";
 import { Client } from "./client.ts";
 import { writeContractEnds } from "./contract-ends.ts";
+import { writeFreeAgents } from "./ex-pro-content.ts";
 import { history } from "./history.ts";
 import { internationals } from "./internationals.ts";
 import { writeItemBuilds } from "./item-builds.ts";
@@ -63,7 +64,7 @@ try {
 	});
 	if (values.help) {
 		console.log(
-			"pnpm data:(snapshot|staff|contracts|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends|honours) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
+			"pnpm data:(snapshot|staff|contracts|logos|photos|leagues|league-formats|region-styles|internationals|timelines|summoners|items|legends|free-agents|honours) [--season <year> (legends)] [--offline] [--cache-dir <path>] [--max-attempts <n>]",
 		);
 	} else if (positionals[0] === "league-formats") {
 		writeLeagueFormats();
@@ -125,6 +126,22 @@ try {
 				season,
 			);
 			console.log(`${careers} player careers`);
+		} else if (positionals[0] === "free-agents") {
+			const own = new Client({
+				...imageOptions,
+				cacheDir: join(historyDir, "free-agents"),
+			});
+			const players = await writeFreeAgents(
+				{
+					own,
+					careers: own.withCache(join(historyDir, "careers")),
+					legends: own.withCache(join(historyDir, "legends")),
+					dataDragon: own.withCache(cacheDir),
+				},
+				outputDir,
+				await snapshotSeason(outputDir),
+			);
+			console.log(`${players.length} free agents`);
 		} else if (positionals[0] === "honours") {
 			const result = await writePlayerHonours(
 				new Client({ ...imageOptions, cacheDir: join(historyDir, "honours") }),
