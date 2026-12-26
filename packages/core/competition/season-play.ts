@@ -5,7 +5,7 @@ import type { Emitted } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
 import { buildCalendar } from "./calendar";
 import type { RunningSeason, SeasonContent } from "./handlers";
-import { playerChanges } from "./player-changes";
+import { chemistryCut, playerChanges } from "./player-changes";
 import {
 	gamesOf,
 	type PlayVersions,
@@ -160,7 +160,12 @@ export function recordSeries(
 		// A series with its timeline is never played again.
 		...(played.timeline
 			? { timeline: played.timeline }
-			: starters.length && { starters }),
+			: {
+					...(starters.length && { starters }),
+					...(chemistryCut(content, fixture.teams) && {
+						lineupChemistry: true,
+					}),
+				}),
 	});
 	const results = log.today.get(key) ?? [];
 	results.push({ fixture, winner: played.winner, result: played.result });

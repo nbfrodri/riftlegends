@@ -162,3 +162,21 @@ it("a competition without splits has one title, of no split", () => {
 	);
 	expect(titles).toEqual([expect.objectContaining({ split: "", team: "a" })]);
 });
+
+it("tells the final only if the champion won its last series", () => {
+	const { titles } = fold(
+		career,
+		season(split("summer")),
+		game("b", 5),
+		series("summer-final", "b", 9),
+		finish("summer-final", "a"),
+	);
+	expect(titles).toEqual([
+		expect.objectContaining({
+			team: "a",
+			runnerUp: null,
+			score: null,
+			mvp: null,
+		}),
+	]);
+});

@@ -185,7 +185,10 @@ export interface CareerPlayerCareer {
 	readonly years: readonly {
 		readonly year: number;
 		readonly real: boolean;
-		/** By games; in the real years, the ones known by what he won. */
+		/**
+		 * By games, and in the season in play the one he is in, even without
+		 * games; in the real years, the ones known by what he won.
+		 */
 		readonly clubs: readonly HistoryClub[];
 		/** Of the first club in its league. */
 		readonly place: HistoryPlace | null;

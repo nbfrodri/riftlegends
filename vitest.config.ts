@@ -167,6 +167,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/manager-news.test.ts",
 		// Plays the real content to its first window between splits (#1618).
 		"packages/core/career/request-windows-real.test.ts",
+		// Plays 36 days of the real content and replays their series (#1595).
+		"packages/core/career/series-replay-real.test.ts",
 		// A season played to its end for each personality or club (#1618).
 		"packages/core/career/requests.test.ts",
 		"packages/core/career/request-windows.test.ts",

@@ -159,7 +159,9 @@ Propuesta: **guardar siempre los hechos compactos y regenerar solo el timeline**
 
 Repetir una serie de la IA usa el contenido con el que empezó la carrera, no el de hoy, porque los jugadores cambian de club y de atributos. Si algún jugador de la alineación era distinto ese día, el registro guarda en `starters` solo sus diferencias. Un registro sin `starters` es de una serie en la que nadie había cambiado.
 
-- **Sin migración:** el campo es opcional y las carreras guardadas siguen valiendo.
+- **Química:** hasta el primer movimiento de un jugador cuentan todas las parejas del contenido, también las de quien no es titular; después, solo las de la alineación. `lineupChemistry` marca las series jugadas con la química recortada. Sin la marca, el registro puede ser anterior a ella: se prueba con todas las parejas y, si no sale la misma serie, con la recortada.
+- **Nunca se enseña otra serie:** la repetición se compara con lo guardado (ganador, duración y las cifras de cada jugador). Si no coincide, por lo que sea, la respuesta es `replay-unavailable`, como en #1302.
+- **Sin migración:** los dos campos son opcionales y las carreras guardadas siguen valiendo.
 - **Tamaño:** hoy, 0 bytes, porque nadie cambia de atributos. En el peor caso (los diez jugadores con todo cambiado), unos 4,7 KB por serie y 3,3 MB por año, que cabe en los 64 MB.
 - **Con las curvas de edad (#1432):** `season.content.roster.original` tiene que seguir siendo la copia de la carrera. De ahí sale la diferencia.
 
