@@ -1,5 +1,6 @@
 import {
 	CONTRACT_VERSION,
+	type MarketOpinions,
 	type MarketQuote,
 	type MoneyRange,
 	type QueryKind,
@@ -7,7 +8,7 @@ import {
 } from "@rift-legends/contracts";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useCareerSession } from "../careers/career-session";
-import { useCoreQuery } from "../core";
+import { useCoreQueries, useCoreQuery } from "../core";
 import type { DatabasePlayer } from "../database/database-filters";
 import { marketRows } from "../market-rows";
 import { shownRange } from "../money-range";
@@ -42,6 +43,39 @@ export const useOpinions = (params: QueryParams<"market.opinions">) =>
 	useMarketQuery("market.opinions", params);
 /** The offers of the user's club, made and received. */
 export const useNegotiations = () => useMarketQuery("market.negotiations", {});
+/** Those that are over in this window. */
+export const useClosedTalks = () => useMarketQuery("market.closed", {});
+/** Who has moved in the last window of each league. */
+export const useMoves = () => useMarketQuery("market.moves", {});
+
+type Said = MarketOpinions["received"][number];
+
+/** What each of these players says of the offers for him, by offer. */
+export function useReceivedOpinions(
+	players: readonly QueryParams<"market.opinions">["player"][],
+) {
+	const sessionId = useCareerSession()?.session ?? 0;
+	const views = useCoreQueries(
+		[...new Set(players)].map((player) => ({
+			v: CONTRACT_VERSION,
+			kind: "market.opinions" as const,
+			sessionId,
+			params: { player },
+		})),
+	);
+	const isRead = views.every(({ data }) => data !== undefined);
+	return {
+		said: isRead
+			? new Map<string, Said>(
+					views.flatMap(({ data }) =>
+						(data?.received ?? []).map((said) => [said.offerId, said] as const),
+					),
+				)
+			: undefined,
+		error: views.find(({ error }) => error)?.error ?? null,
+	};
+}
+
 /** What an offer would leave the user's club, and why it cannot be made. */
 export const useQuote = (offer: QueryParams<"market.quote">) =>
 	useMarketQuery("market.quote", offer);

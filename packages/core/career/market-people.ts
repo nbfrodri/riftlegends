@@ -249,3 +249,11 @@ export function contractFor(
 		value,
 	);
 }
+
+/** What names the only negotiation of a club and a person in a window. */
+export const offerIdOf = (
+	year: number,
+	window: number,
+	from: string,
+	person: string,
+) => `market-${year}-${window}-${from}-${person}`;

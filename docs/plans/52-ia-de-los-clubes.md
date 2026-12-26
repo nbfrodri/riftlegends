@@ -94,7 +94,7 @@ Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóv
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | V1 | La ficha del club muestra manager, perfil (su frase, con #1763), reputación y desde cuándo; ES y EN | Club del usuario: el usuario |
-| V2 | El Mercado lista los movimientos de la IA con su motivo en una línea | Ventana sin movimientos |
+| V2 | El Mercado enseña los movimientos de la IA por club, con el motivo del elegido en una línea ([#1888](17-mercado.md#hecho-en-1887-y-1888)) | Ventana sin movimientos |
 | V3 | Inicio avisa del despido o relevo en tu liga o en tu antiguo club | Dos relevos el mismo día: un aviso |
 | V4 | Cabe a 1280×720; capturas visuales; E2E: cambiar de club y ver al manager nuevo en el antiguo | |
 
