@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { max, min } from "../math/int";
 import {
@@ -46,8 +46,8 @@ const level = (team: string) =>
 	(clubs.find(({ id }) => id === team) as OfferClub).level;
 
 describe("preseason offers from their own stream (O7)", () => {
-	it("gives the same offers for the same inputs", () => {
-		fc.assert(
+	it("gives the same offers for the same inputs", async () => {
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				expect(preseasonOffers(context({ seed }))).toEqual(
 					preseasonOffers(context({ seed })),
@@ -56,11 +56,11 @@ describe("preseason offers from their own stream (O7)", () => {
 		);
 	});
 
-	it("gives the same offers whatever the order of the clubs", () => {
+	it("gives the same offers whatever the order of the clubs", async () => {
 		const shuffled = fc.shuffledSubarray([...clubs], {
 			minLength: clubs.length,
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(seeds, shuffled, (seed, order) => {
 				expect(preseasonOffers(context({ seed, clubs: order }))).toEqual(
 					preseasonOffers(context({ seed })),
@@ -100,8 +100,8 @@ describe("preseason offers from their own stream (O7)", () => {
 		expect(days.size).toBeGreaterThan(1);
 	});
 
-	it("never offers with the option off, whatever the seed (D2)", () => {
-		fc.assert(
+	it("never offers with the option off, whatever the seed (D2)", async () => {
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				expect(preseasonOffers(context({ seed, enabled: false }))).toEqual([]);
 				expect(
@@ -117,8 +117,8 @@ describe("preseason offers from their own stream (O7)", () => {
 
 // D1 of plan 52's extension: a proposal the user has not decided on.
 describe("clubs that lose patience, in preseason (M6)", () => {
-	it("draws the same as before without any (property)", () => {
-		fc.assert(
+	it("draws the same as before without any (property)", async () => {
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				expect(
 					preseasonOffers(context({ seed, impatient: new Set() })),
@@ -142,9 +142,9 @@ describe("clubs that lose patience, in preseason (M6)", () => {
 		expect(all).toBeLessThan(calm * 1.2);
 	});
 
-	it("never brings a club over the ceiling of the reputation", () => {
+	it("never brings a club over the ceiling of the reputation", async () => {
 		const every = new Set(clubs.map(({ id }) => id));
-		fc.assert(
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				const limited = { seed, reputation: 4000, impatient: every };
 				for (const { team } of preseasonOffers(context(limited)))
@@ -155,8 +155,8 @@ describe("clubs that lose patience, in preseason (M6)", () => {
 });
 
 describe("mid-season vacancies (O12)", () => {
-	it("offers only the clubs whose vacancy opened", () => {
-		fc.assert(
+	it("offers only the clubs whose vacancy opened", async () => {
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				const offers = vacancyOffers({
 					...context({ seed }),
@@ -181,8 +181,8 @@ describe("mid-season vacancies (O12)", () => {
 });
 
 describe("the quality follows the reputation and the wait (O13)", () => {
-	it("never offers a club above the ceiling", () => {
-		fc.assert(
+	it("never offers a club above the ceiling", async () => {
+		await fc.assert(
 			fc.property(
 				seeds,
 				fc.integer({ min: 0, max: REPUTATION_MAX }),
@@ -198,11 +198,11 @@ describe("the quality follows the reputation and the wait (O13)", () => {
 		);
 	});
 
-	it("lowers the ceiling the longer the user waits, and never raises it with less reputation", () => {
+	it("lowers the ceiling the longer the user waits, and never raises it with less reputation", async () => {
 		expect(maxOfferLevel(REPUTATION_MAX, 100)).toBeLessThan(
 			maxOfferLevel(REPUTATION_MAX, 0),
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: REPUTATION_MAX }),
 				fc.integer({ min: 0, max: REPUTATION_MAX }),
@@ -234,8 +234,8 @@ describe("the quality follows the reputation and the wait (O13)", () => {
 });
 
 describe("who is offered (O8)", () => {
-	it("never offers the current club or the one that just sacked the user", () => {
-		fc.assert(
+	it("never offers the current club or the one that just sacked the user", async () => {
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				for (const offer of preseasonOffers(
 					context({ seed, current: "t5", previous: "t6" }),
@@ -338,8 +338,8 @@ describe("the offer itself (O9)", () => {
 		});
 	});
 
-	it("gives one offer per club, also against the open ones", () => {
-		fc.assert(
+	it("gives one offer per club, also against the open ones", async () => {
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				const offers = preseasonOffers(context({ seed }));
 				expect(new Set(offers.map(({ team }) => team)).size).toBe(

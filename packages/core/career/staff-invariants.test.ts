@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, expect, it } from "vitest";
 import { unspentOf } from "../finance/season-finances";
 import { min } from "../math/int";
@@ -155,7 +155,7 @@ beforeAll(() => {
 
 it.each([1941, 1942, 1943, 1944])(
 	"keeps clubs, contracts, posts, money and titles in step (%i)",
-	(seed) => {
+	async (seed) => {
 		const money = () => {
 			const { finances } = careerOf(game);
 			if (!finances) throw new Error("no finances");
@@ -166,7 +166,7 @@ it.each([1941, 1942, 1943, 1944])(
 		};
 		game.restore(opened);
 		const opening = CLUBS.map((team) => limitsOf(game, team).wages);
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.array(step, { minLength: 1, maxLength: 12 }), (steps) => {
 				game.restore(opened);
 				game.told.length = start;

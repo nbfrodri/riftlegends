@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { abs } from "../../math";
 import { roundHalfEven } from "../../math/int";
@@ -53,9 +53,9 @@ describe("C8 · the global cap of the composition: 8 points per contest (#351)",
 		expect(size(capped)).toBeLessThanOrEqual(80_000);
 	});
 
-	it("keeps the net margin and never passes the cap", () => {
+	it("keeps the net margin and never passes the cap", async () => {
 		const points = fc.integer({ min: -45_000, max: 45_000 });
-		fc.assert(
+		await fc.assert(
 			fc.property(points, points, points, points, (a, b, c, d) => {
 				const list = causes(a, b, c, d);
 				const capped = capComposition(list);
@@ -76,9 +76,9 @@ describe("C8 · the global cap of the composition: 8 points per contest (#351)",
 		);
 	});
 
-	it("swapping sides swaps every capped factor", () => {
+	it("swapping sides swaps every capped factor", async () => {
 		const points = fc.integer({ min: -45_000, max: 45_000 });
-		fc.assert(
+		await fc.assert(
 			fc.property(points, points, points, points, (a, b, c, d) => {
 				const blue = capComposition(causes(a, b, c, d));
 				const red = capComposition(causes(-a || 0, -b || 0, -c || 0, -d || 0));

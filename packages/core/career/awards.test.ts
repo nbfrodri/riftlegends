@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { StageGraph } from "../competition/stage-model";
 import { summarizeGames } from "../draft/summary";
@@ -80,7 +80,7 @@ const awards = (input: Parameters<typeof yearAwards>[1]) =>
 const mvp = (lines: ReturnType<typeof line>[], games = 4) =>
 	awards(rows(lines, ["a", "b", "z"], games)).competitions[0]?.mvp;
 
-it("A1: any row order gives identical awards and ties go to the lowest id", () => {
+it("A1: any row order gives identical awards and ties go to the lowest id", async () => {
 	const data = rows(
 		["z", "b", "a", "c"].map((p) => line(p, 4, 300, 1, "a")),
 		["a", "b", "c", "z"],
@@ -94,7 +94,7 @@ it("A1: any row order gives identical awards and ties go to the lowest id", () =
 	]);
 	const shuffle = <T>(a: T[]) =>
 		fc.shuffledSubarray(a, { minLength: a.length });
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.record({
 				honours: shuffle(data.honours),
@@ -121,8 +121,8 @@ it("A2: require half even for an odd team sample, then compare best, exact mean,
 		line(player, 4, 320, 1, player, "top", "spring", wins);
 	expect(mvp([won("a", 2), won("z", 3)])?.player).toBe("z");
 });
-it("A3: one more best game cannot cost the incumbent the award", () => {
-	fc.assert(
+it("A3: one more best game cannot cost the incumbent the award", async () => {
+	await fc.assert(
 		fc.property(
 			fc.integer({ min: 0, max: 3 }),
 			fc.integer({ min: 0, max: 3 }),
@@ -313,7 +313,7 @@ it("A7: add champions and roles once, return K/D/A, games, wins and shared place
 		assists: 8,
 	});
 });
-it("A9: a better place never hurts and all bonus bands apply", () => {
+it("A9: a better place never hurts and all bonus bands apply", async () => {
 	const score = (place: number, rating: number) => {
 		const data = rows(
 			[line("p", 4, 4 * rating, 1, String(place))],
@@ -326,7 +326,7 @@ it("A9: a better place never hurts and all bonus bands apply", () => {
 	expect([1, 2, 3, 4, 5, 6, 7].map((p) => score(p, 0))).toEqual([
 		50, 30, 20, 20, 10, 10, 0,
 	]);
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.integer({ min: 1, max: 6 }),
 			fc.integer({ min: 0, max: 100 }),

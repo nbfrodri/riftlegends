@@ -78,6 +78,7 @@ Nada entra en `main` sin PR: el ruleset `protect-main` exige PR, solo admite squ
 
 - Ciclo red → green → refactor: no se escribe código de producción sin ver antes fallar un test por la razón esperada.
 - Núcleo, contratos, contenido y persistencia: tests unitarios y de propiedades (fast-check), golden tests por semilla y SQLite real en los tests de integración.
+- `fc.assert` y `fc.sample` son asíncronos (fast-check 5): siempre `await` o `return`. Un `fc.assert` suelto pasa aunque la propiedad falle; lo prohíbe [`biome-plugins/no-floating-assert.grit`](biome-plugins/no-floating-assert.grit), que no ve una función auxiliar que devuelve la promesa y nadie espera.
 - UI: tests de comportamiento de componentes antes de implementar, y un E2E con Playwright `_electron` para cada flujo de hito.
 - Bugs: primero un test de regresión que reproduzca el fallo.
 - **Ningún test intermitente.** Sin presupuestos medidos en tiempo de reloj en una máquina compartida ni esperas fijas: se espera a un evento o a un estado, y las simulaciones pesadas van al grupo lento. Un test nuevo o cambiado se ejecuta varias veces con la CPU cargada (`--repeat-each` o Vitest repetido) antes de abrir el PR. Un test intermitente se arregla en su causa, nunca subiendo su límite.

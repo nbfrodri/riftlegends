@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { packagedDraftContent } from "../content";
 import type { Fact } from "../server/dispatcher";
@@ -272,7 +272,7 @@ describe("projections of the career's facts (R1)", () => {
 		]);
 	});
 
-	it("gives the same rows across commands without mutating their context (J1)", () => {
+	it("gives the same rows across commands without mutating their context (J1)", async () => {
 		const games = (winner: string, competition: string) => [
 			ended(winner, 1800, [
 				line("faker", "t1", "ahri"),
@@ -312,7 +312,7 @@ describe("projections of the career's facts (R1)", () => {
 		};
 		// Cut between games and immediately before the series is recorded.
 		checkCuts([3, 4]);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.uniqueArray(fc.integer({ min: 1, max: facts.length - 1 }), {
 					maxLength: facts.length,

@@ -5,7 +5,7 @@ import {
 	type ScheduleView,
 	type StandingsView,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { packagedMatchContent } from "../content";
 import { accepted, client } from "./season.fixtures";
@@ -368,8 +368,8 @@ function checkSeason(core: Core) {
 const seed = fc.integer({ min: 0, max: 2 ** 32 - 1 });
 
 describe("a season played to its end (plan 44)", () => {
-	test("C1-C8: a round robin and its playoff agree with every series", () => {
-		fc.assert(
+	test("C1-C8: a round robin and its playoff agree with every series", async () => {
+		await fc.assert(
 			fc.property(seed, (s) => {
 				const core = exhibition(s);
 				playToTheEnd(core);
@@ -379,8 +379,8 @@ describe("a season played to its end (plan 44)", () => {
 		);
 	}, 120_000);
 
-	test("C1-C8: a Swiss stage and its double elimination agree with every series", () => {
-		fc.assert(
+	test("C1-C8: a Swiss stage and its double elimination agree with every series", async () => {
+		await fc.assert(
 			fc.property(seed, (s) => {
 				const core = swissAndDouble(s);
 				playToTheEnd(core);

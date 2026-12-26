@@ -1,5 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { scenario } from "./calibration/scenarios";
 import { type GamePlan, PLAYS } from "./composition/plans";
@@ -89,9 +89,9 @@ describe("J1 · the plan moves how often each play comes", () => {
 		expect(plannedChance(state, "objectiveFight", 9608.5)).toBe(10_000);
 	});
 
-	it("returns integral odds when moving a fractional fight chance", () => {
+	it("returns integral odds when moving a fractional fight chance", async () => {
 		const state = at(createMatch(setupOf(1, "collapse", "collapse")), 20);
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.integer({ min: 0, max: 1_000_000 }), (n) => {
 				const chance = plannedChance(state, "fight", n / 100);
 				expect(Number.isInteger(chance)).toBe(true);

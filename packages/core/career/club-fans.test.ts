@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { stageKey } from "../competition/stage-model";
 import { leagueFinances } from "../content/league-finances";
@@ -181,7 +181,7 @@ describe("the fans after a season (#2014)", () => {
 		expect(amountAfter(second)).toBeLessThan(first + extra);
 	});
 
-	it("A9: no champion loses fans, whatever the seasons and the squads (#2059)", () => {
+	it("A9: no champion loses fans, whatever the seasons and the squads (#2059)", async () => {
 		const anySeason = fc.record({
 			order: fc.shuffledSubarray(bySeed, { minLength: bySeed.length }),
 			known: fc.array(fc.nat(40), {
@@ -189,7 +189,7 @@ describe("the fans after a season (#2014)", () => {
 				maxLength: bySeed.length,
 			}),
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.array(anySeason, { minLength: 1, maxLength: 12 }),
 				(seasons) => {

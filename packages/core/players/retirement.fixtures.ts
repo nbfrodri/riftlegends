@@ -3,7 +3,7 @@ import {
 	PLAYER_PERSONALITY_IDS,
 	ROLES,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { type Fixed, fromInt, SCALE } from "../math/fixed";
 import type { HonourEvent } from "./popularity";
 import { type RetirementInput, retirementChance } from "./retirement";

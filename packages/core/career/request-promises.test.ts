@@ -1,5 +1,5 @@
 import type { PlayerRequest } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Fact, reread, sackable } from "./career.fixtures";
 import {
@@ -111,10 +111,10 @@ describe.each(ways)("taking him off the list after %s", (_, promise) => {
 	});
 });
 
-it("listing and unlisting again and again gains and costs nothing more", () => {
+it("listing and unlisting again and again gains and costs nothing more", async () => {
 	const start = wantsOut();
 	const session = start.session();
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.array(fc.constantFrom("list", "unlist", "accept", "reopen"), {
 				maxLength: 10,

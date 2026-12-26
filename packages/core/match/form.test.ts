@@ -4,7 +4,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Edge, edge } from "./contests/edge";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -165,8 +165,8 @@ describe("monotonicity with extreme consistency (D5)", () => {
 	const roles = fc.subarray([...ROLES]);
 	const name = fc.constantFrom(...NAMES);
 
-	it("one more player up never lowers his side's chance, whatever his form", () => {
-		fc.assert(
+	it("one more player up never lowers his side's chance, whatever his form", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 10_000 }),
 				extremes,

@@ -6,7 +6,7 @@ import {
 	type StaffRole,
 	staffContract,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { max, min } from "../math/int";
 import { positionLevel } from "../staff/level";
@@ -100,8 +100,8 @@ describe("T6: the staff value", () => {
 		expect(result.value).toBe(1_031_250);
 	});
 
-	test("the level is that of the position held, not of the known role", () => {
-		fc.assert(
+	test("the level is that of the position held, not of the known role", async () => {
+		await fc.assert(
 			fc.property(attributesArb, positionArb, (attributes, position) => {
 				const held = staffMarketValue({
 					...coach({ position }),
@@ -127,8 +127,8 @@ describe("T6: the staff value", () => {
 		);
 	});
 
-	test("no age projection: only the level, position, league and titles count", () => {
-		fc.assert(
+	test("no age projection: only the level, position, league and titles count", async () => {
+		await fc.assert(
 			fc.property(inputArb, (input) => {
 				const { value, parts } = staffMarketValue(input);
 				expect(Object.keys(parts)).toEqual([
@@ -145,8 +145,8 @@ describe("T6: the staff value", () => {
 		);
 	});
 
-	test("a league that pays more or more titles never lower it", () => {
-		fc.assert(
+	test("a league that pays more or more titles never lower it", async () => {
+		await fc.assert(
 			fc.property(inputArb, rankArb, rankArb, (input, one, other) => {
 				const now = staffMarketValue(input).value;
 				const inLeague = (rank: number) =>

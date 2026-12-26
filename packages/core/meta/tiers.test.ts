@@ -1,5 +1,5 @@
 import { TIERS } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Tier, tierCounts, tiersOf } from "./tiers";
 
@@ -24,16 +24,16 @@ const slotsOf = (champions: number) =>
 	tierCounts(champions).map(([, count]) => count);
 
 describe("tiersOf (M3)", () => {
-	it("keeps the quotas of the role whatever the power", () => {
-		fc.assert(
+	it("keeps the quotas of the role whatever the power", async () => {
+		await fc.assert(
 			fc.property(powers, (power) => {
 				expect(countOf(tiersOf(power))).toEqual(slotsOf(power.size));
 			}),
 		);
 	});
 
-	it("never gives more power a worse tier", () => {
-		fc.assert(
+	it("never gives more power a worse tier", async () => {
+		await fc.assert(
 			fc.property(powers, (power) => {
 				const tiers = tiersOf(power);
 				const rank = (id: string) => TIERS.indexOf(tiers.get(id) ?? "D");
@@ -44,8 +44,8 @@ describe("tiersOf (M3)", () => {
 		);
 	});
 
-	it("does not depend on the order of the champions", () => {
-		fc.assert(
+	it("does not depend on the order of the champions", async () => {
+		await fc.assert(
 			fc.property(powers, (power) => {
 				const reversed = new Map([...power].reverse());
 				expect(new Map([...tiersOf(reversed)].sort())).toEqual(

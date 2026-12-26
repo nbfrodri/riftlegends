@@ -1,5 +1,5 @@
 import type { Drake, MatchEvent, PitTimers } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { max } from "../math";
 import { objectiveContests } from "./contests/objectives";
@@ -176,8 +176,8 @@ describe("pit timers (#886)", () => {
 		});
 	});
 
-	it("over seeded games, is up exactly when the objective can be contested and none comes earlier", () => {
-		fc.assert(
+	it("over seeded games, is up exactly when the objective can be contested and none comes earlier", async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 0, max: 100_000 }), (seed) => {
 				const { minutes, end } = minutesOf(seed);
 				const { snapshots } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);

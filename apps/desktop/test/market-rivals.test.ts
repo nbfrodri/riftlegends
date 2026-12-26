@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { placeAmong, rivalsOf } from "../src/renderer/market/rivals";
 import type { MarketRow } from "../src/renderer/market-rows";
@@ -76,8 +76,8 @@ describe("placeAmong", () => {
 		expect(placeAmong(own, [own])).toEqual({ place: 1, sure: false });
 	});
 
-	test("a sure place holds wherever in the ranges the values are", () => {
-		fc.assert(
+	test("a sure place holds wherever in the ranges the values are", async () => {
+		await fc.assert(
 			fc.property(
 				range,
 				fc.array(range, { maxLength: 9 }),

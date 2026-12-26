@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SCALE } from "../math/fixed";
 import { max } from "../math/int";
@@ -29,9 +29,9 @@ describe("asking the board for more (plan 30, A1)", () => {
 		},
 	);
 
-	it("A2: more reputation or more trust never gives a worse answer, in whole dollars", () => {
+	it("A2: more reputation or more trust never gives a worse answer, in whole dollars", async () => {
 		const share = fc.integer({ min: 0, max: SCALE });
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.nat(50_000_000),
 				share,

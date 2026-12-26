@@ -1,5 +1,5 @@
 import type { Competition } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { stageWindows } from "./calendar-windows";
 import {
@@ -213,7 +213,7 @@ describe("the seats of each region (W5, W6)", () => {
 
 const LEAGUES = [...clubs.keys()];
 
-it("W2: 19 different teams and one extra place for each of two leagues, whatever the MSI", () => {
+it("W2: 19 different teams and one extra place for each of two leagues, whatever the MSI", async () => {
 	const graph = seasonGraph();
 	const shuffled = (ids: readonly string[]) =>
 		fc.shuffledSubarray([...ids], { minLength: ids.length });
@@ -235,7 +235,7 @@ it("W2: 19 different teams and one extra place for each of two leagues, whatever
 			),
 		)
 		.chain((fields) => shuffled(fields.flat()));
-	fc.assert(
+	await fc.assert(
 		fc.property(msi, tables, (order, finals) => {
 			const { playin, swiss, entries } = worlds(
 				graph,

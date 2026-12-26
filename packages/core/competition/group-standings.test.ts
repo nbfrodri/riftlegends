@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { computeGroupStandings } from "./group-standings";
 
@@ -31,8 +31,8 @@ const record = ({ rows }: ReturnType<typeof computeGroupStandings>["winner"]) =>
 	]);
 
 describe("cross-group standings", () => {
-	it("awards the group win by weighted points and ranks teams by ordinary series wins", () => {
-		fc.assert(
+	it("awards the group win by weighted points and ranks teams by ordinary series wins", async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 3, max: 20 }), (superWeekPoints) => {
 				const results = [
 					series("a", "x"),

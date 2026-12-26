@@ -5,7 +5,7 @@ import {
 	PERSONALITIES,
 	type Role,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { fictionalMatchContent } from "../match/fixtures/content";
@@ -72,10 +72,10 @@ const playOut = (start: Session<SeriesState>) => {
 	return { session: s, facts };
 };
 
-it("C2: finishes every hard fearless Bo5 between packaged coaches with legal picks", () => {
+it("C2: finishes every hard fearless Bo5 between packaged coaches with legal picks", async () => {
 	const teams = fictionalMatchContent.teams;
 	let reachedDecider = false;
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.integer({ min: 0, max: 0xffffffff }),
 			fc.integer({ min: 0, max: teams.length - 1 }),
@@ -127,7 +127,7 @@ it("C2: finishes every hard fearless Bo5 between packaged coaches with legal pic
 }, 60_000);
 
 describe("draft.ai (C1)", () => {
-	it("plays legal series to the end, whatever the settings", () => {
+	it("plays legal series to the end, whatever the settings", async () => {
 		const ai = fc.record(
 			{
 				personality: fc.constantFrom(...PERSONALITIES),
@@ -142,7 +142,7 @@ describe("draft.ai (C1)", () => {
 			}),
 			fc.record({ format: fc.constant("bo5"), fearless: fc.constant("off") }),
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(ai, ai, series, fc.nat(2 ** 31), (a, b, rules, seed) => {
 				const { session: end, facts } = playOut(
 					started([a, b], { ...rules, seed }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { buildDoubleElim, buildSingleElim } from "./bracket";
 import {
@@ -64,8 +64,8 @@ const withoutDraw = (stage: StageNode): StageNode => {
 };
 
 describe("stage draw", () => {
-	it("splits the seeds into consecutive, balanced pots with the extra places first", () => {
-		fc.assert(
+	it("splits the seeds into consecutive, balanced pots with the extra places first", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 32 }),
 				fc.integer({ min: 1, max: 12 }),
@@ -161,12 +161,12 @@ describe("stage draw", () => {
 		});
 	});
 
-	it("finds a clash-free assignment whenever two groups can take one team from each pot", () => {
+	it("finds a clash-free assignment whenever two groups can take one team from each pot", async () => {
 		const affiliation = fc.record({
 			league: fc.integer({ min: 1, max: 4 }),
 			region: fc.integer({ min: 1, max: 4 }),
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.array(affiliation, { minLength: 6, maxLength: 6 }),
 				(affiliations) => {

@@ -1,5 +1,5 @@
 import { TIERS } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ceilDiv } from "../math/int";
 import { tierSteps } from "./tier-steps";
@@ -73,8 +73,8 @@ describe("tierSteps", () => {
 		);
 	});
 
-	it("gives the tier back and never moves two champions past each other", () => {
-		fc.assert(
+	it("gives the tier back and never moves two champions past each other", async () => {
+		await fc.assert(
 			fc.property(powers, (power) => {
 				const counts = tierCounts(power.size);
 				const steps = tierSteps(power, counts);

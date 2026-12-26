@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { abs, type Fixed, mul } from "../../math";
 import { goldLead as leadIn, usefulGold } from "./gold";
@@ -35,8 +35,8 @@ describe("G2 · relative gold lead", () => {
 		expect(goldLead(five(0), five(0), rules)).toBe(0);
 	});
 
-	it("is antisymmetric and bounded by the cap", () => {
-		fc.assert(
+	it("is antisymmetric and bounded by the cap", async () => {
+		await fc.assert(
 			fc.property(golds, golds, (a, b) => {
 				const lead = goldLead(a, b, rules);
 				// Sum, not toBe(-lead): Object.is tells -0 from 0.
@@ -49,8 +49,8 @@ describe("G2 · relative gold lead", () => {
 		);
 	});
 
-	it("grows with the gold of the leader", () => {
-		fc.assert(
+	it("grows with the gold of the leader", async () => {
+		await fc.assert(
 			fc.property(
 				golds,
 				golds,
@@ -140,8 +140,8 @@ describe("G3 · saturation at the full build", () => {
 		expect(tight).toBeLessThan(roomy);
 	});
 
-	it("rounds the overflow half to even, like the fixed-point product", () => {
-		fc.assert(
+	it("rounds the overflow half to even, like the fixed-point product", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 17_000, max: 60_000 }),
 				fc.integer({ min: 0, max: 10_000 }),

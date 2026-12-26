@@ -1,5 +1,5 @@
 import type { Residency } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { stageDays } from "../competition/calendar-windows";
 import { leagueFinances } from "../content/league-finances";
@@ -415,8 +415,8 @@ describe("whatever the moves", () => {
 	const inEurope = (club: string | null) =>
 		clubsOf("LEC").some((id) => id === club);
 
-	it("a resident has not been abroad in the four seasons before", () => {
-		fc.assert(
+	it("a resident has not been abroad in the four seasons before", async () => {
+		await fc.assert(
 			fc.property(anyCareer(), (steps) => {
 				const now = residency(korean, steps, 2037);
 				if (now.status !== "resident" || now.since === null) return;
@@ -428,8 +428,8 @@ describe("whatever the moves", () => {
 		);
 	});
 
-	it("each year brings him at most one season closer", () => {
-		fc.assert(
+	it("each year brings him at most one season closer", async () => {
+		await fc.assert(
 			fc.property(
 				anyCareer(),
 				fc.integer({ min: FIRST, max: 2036 }),
@@ -445,9 +445,9 @@ describe("whatever the moves", () => {
 		);
 	});
 
-	it("only an import takes a slot, and never where he started", () => {
+	it("only an import takes a slot, and never where he started", async () => {
 		expect(leagueFinances("LCK").residentFrom).toContain("LCK");
-		fc.assert(
+		await fc.assert(
 			fc.property(anyCareer(), (steps) => {
 				expect(residency(korean, steps, 2037, "LCK")).toEqual(local);
 			}),

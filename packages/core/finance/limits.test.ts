@@ -1,5 +1,5 @@
 import { playerContract, staffContract } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { max, min } from "../math/int";
 import {
@@ -754,8 +754,8 @@ function playModel(models: readonly Model[], step: Step) {
 	if (seller) seller.cash += fee;
 }
 
-it("L1, L2, L4, L5: every sequence matches an independent balance in all clubs", () => {
-	fc.assert(
+it("L1, L2, L4, L5: every sequence matches an independent balance in all clubs", async () => {
+	await fc.assert(
 		fc.property(start, steps, (initial, sequence) => {
 			let clubs: readonly ClubFinances[] = initial.map(frozen);
 			const models = initial.map(modelOf);
@@ -790,8 +790,8 @@ function inOrder(offers: readonly MarketOffer[], order: readonly number[]) {
 
 const anyOrder = fc.shuffledSubarray([0, 1, 2, 3, 4], { minLength: 5 });
 
-it("D3: offers that exactly fill the limits are all accepted and settle in any order", () => {
-	fc.assert(
+it("D3: offers that exactly fill the limits are all accepted and settle in any order", async () => {
+	await fc.assert(
 		fc.property(
 			fc.array(terms, { minLength: 4, maxLength: 4 }),
 			fc.integer({ min: 20, max: 200 }),
@@ -835,8 +835,8 @@ it("D3: offers that exactly fill the limits are all accepted and settle in any o
 	);
 });
 
-it("a refusal gives the exact amount that breaks the limit", () => {
-	fc.assert(
+it("a refusal gives the exact amount that breaks the limit", async () => {
+	await fc.assert(
 		fc.property(
 			start,
 			fc.integer({ min: 0, max: 500 }),

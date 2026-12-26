@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { chanceWithin } from "./minute-chance";
 
@@ -27,8 +27,8 @@ describe("the chance of a part of a minute (#1347)", () => {
 		expect(chanceWithin(chance, part)).toBe(expected);
 	});
 
-	it("is none in no time, and the chance itself in the whole minute", () => {
-		fc.assert(
+	it("is none in no time, and the chance itself in the whole minute", async () => {
+		await fc.assert(
 			fc.property(chances, (chance) => {
 				expect(chanceWithin(chance, 0)).toBe(0);
 				expect(chanceWithin(chance, 60)).toBe(chance);
@@ -36,8 +36,8 @@ describe("the chance of a part of a minute (#1347)", () => {
 		);
 	});
 
-	it("is none of an impossible contest and all of a certain one", () => {
-		fc.assert(
+	it("is none of an impossible contest and all of a certain one", async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 1, max: 60 }), (part) => {
 				expect(chanceWithin(0, part)).toBe(0);
 				expect(chanceWithin(10_000, part)).toBe(10_000);
@@ -45,8 +45,8 @@ describe("the chance of a part of a minute (#1347)", () => {
 		);
 	});
 
-	it("never falls with more seconds nor with a higher chance", () => {
-		fc.assert(
+	it("never falls with more seconds nor with a higher chance", async () => {
+		await fc.assert(
 			fc.property(chances, chances, seconds, seconds, (p, q, s, t) => {
 				const [low, high] = p < q ? [p, q] : [q, p];
 				const [short, long] = s < t ? [s, t] : [t, s];
@@ -60,10 +60,10 @@ describe("the chance of a part of a minute (#1347)", () => {
 		);
 	});
 
-	it("leaves an objective up after two parts as often as after both together", () => {
+	it("leaves an objective up after two parts as often as after both together", async () => {
 		const missed = (chance: number, part: number) =>
 			10_000 - chanceWithin(chance, part);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				chances,
 				fc
@@ -80,8 +80,8 @@ describe("the chance of a part of a minute (#1347)", () => {
 		);
 	});
 
-	it("is the closest basis point to the real chance", () => {
-		fc.assert(
+	it("is the closest basis point to the real chance", async () => {
+		await fc.assert(
 			fc.property(chances, seconds, (chance, part) => {
 				const real = 10_000 * (1 - (1 - chance / 10_000) ** (part / 60));
 				expectNear(chanceWithin(chance, part), real, 0.5 + 1e-6);

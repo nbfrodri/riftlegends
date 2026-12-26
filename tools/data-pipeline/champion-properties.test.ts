@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { deriveChampionContent } from "./champion-content.ts";
 import { score } from "./champion-rules.ts";
@@ -10,8 +10,8 @@ it("rounds an exact half by magnitude after blending the sample", () => {
 	expect(score(prior(1), 20, 20, { games: 12, wins: 1 }).value).toBe(-3);
 });
 
-it("moves toward the observed value as the same win rate gains samples", () => {
-	fc.assert(
+it("moves toward the observed value as the same win rate gains samples", async () => {
+	await fc.assert(
 		fc.property(
 			fc.integer({ min: -6, max: 6 }),
 			fc.integer({ min: 0, max: 10 }),
@@ -39,7 +39,7 @@ it("moves toward the observed value as the same win rate gains samples", () => {
 	);
 });
 
-it("generates identical bytes regardless of catalog order", () => {
+it("generates identical bytes regardless of catalog order", async () => {
 	const catalog = [
 		"Galio",
 		"Yasuo",
@@ -48,7 +48,7 @@ it("generates identical bytes regardless of catalog order", () => {
 		"Blitzcrank",
 	].map((id, key) => ({ id, key, classes: [] }));
 	const expected = JSON.stringify(deriveChampionContent(catalog, []));
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.shuffledSubarray(catalog, {
 				minLength: catalog.length,

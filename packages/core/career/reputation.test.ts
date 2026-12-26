@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Fact } from "../server/dispatcher";
 import {
@@ -247,8 +247,8 @@ describe("a change of club (#1101)", () => {
 });
 
 describe("offers by reputation (R4)", () => {
-	it("never offers a lower club level to a higher reputation", () => {
-		fc.assert(
+	it("never offers a lower club level to a higher reputation", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: REPUTATION_MAX }),
 				fc.integer({ min: 0, max: REPUTATION_MAX }),

@@ -1,5 +1,5 @@
 import { MAX_CONTRACT_MONEY } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, expect, it } from "vitest";
 import { max } from "../math/int";
 import type { Fact } from "./career.fixtures";
@@ -180,8 +180,8 @@ beforeAll(() => {
 
 it.each([1881, 1882, 1883, 1884])(
 	"says what the command would do (%i)",
-	(seed) => {
-		fc.assert(
+	async (seed) => {
+		await fc.assert(
 			fc.property(fc.array(step, { minLength: 1, maxLength: 12 }), (steps) => {
 				game.restore(opened);
 				for (const next of steps) {

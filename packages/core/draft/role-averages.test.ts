@@ -4,7 +4,7 @@ import {
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { max, min } from "../math";
 import { averageAttributes, roleAverages } from "./role-averages";
@@ -24,8 +24,8 @@ const flat = (value: number, rest: Partial<Attributes> = {}): Attributes => ({
 });
 
 describe("averageAttributes (#865)", () => {
-	test("each average lies between the group's lowest and highest value", () => {
-		fc.assert(
+	test("each average lies between the group's lowest and highest value", async () => {
+		await fc.assert(
 			fc.property(fc.array(attributes, { minLength: 1 }), (group) => {
 				const average = averageAttributes(group);
 				for (const key of PLAYER_ATTRIBUTES) {
@@ -38,16 +38,16 @@ describe("averageAttributes (#865)", () => {
 		);
 	});
 
-	test("a group of one player gives that player's values", () => {
-		fc.assert(
+	test("a group of one player gives that player's values", async () => {
+		await fc.assert(
 			fc.property(attributes, (player) => {
 				expect(averageAttributes([player])).toEqual(player);
 			}),
 		);
 	});
 
-	test("does not depend on the order of the group", () => {
-		fc.assert(
+	test("does not depend on the order of the group", async () => {
+		await fc.assert(
 			fc.property(fc.array(attributes, { minLength: 1 }), (group) => {
 				expect(averageAttributes([...group].reverse())).toEqual(
 					averageAttributes(group),
@@ -137,8 +137,8 @@ describe("roleAverages (#865)", () => {
 		expect(roleAverages([], teams)).toEqual([]);
 	});
 
-	test("a league with one player of the role gives that player's values", () => {
-		fc.assert(
+	test("a league with one player of the role gives that player's values", async () => {
+		await fc.assert(
 			fc.property(
 				attributes,
 				fc.array(attributes),

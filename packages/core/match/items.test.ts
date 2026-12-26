@@ -1,5 +1,5 @@
 import { type Item, ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { packagedMatchContent } from "../content";
 import {
@@ -203,9 +203,9 @@ describe("O3 · what the gold pays for (#338)", () => {
 		expect(ownedItems(build, 1_000_000, catalog)).toEqual(build);
 	});
 
-	it("never gives fewer items for more gold (property)", () => {
+	it("never gives fewer items for more gold (property)", async () => {
 		const items = Object.keys(catalog) as Item[];
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.array(fc.constantFrom(...items), { minLength: 0, maxLength: 6 }),
 				fc.nat({ max: 30_000 }),

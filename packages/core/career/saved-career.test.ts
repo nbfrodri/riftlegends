@@ -4,7 +4,7 @@ import {
 	competitionQueries,
 	staffId,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import playerStats from "../content/real/player-stats.json";
 import { openSession } from "../server/dispatcher";
@@ -411,8 +411,8 @@ describe("the ids a saved career keeps (#1359)", () => {
 		fc.string({ maxLength: 300 }),
 	);
 
-	it("can ask for every series it opens with", () => {
-		fc.assert(
+	it("can ask for every series it opens with", async () => {
+		await fc.assert(
 			fc.property(anyId, (series) => {
 				fc.pre(opensWith(series, "regular"));
 				const { kinds: commands } = competitionCommands;
@@ -430,8 +430,8 @@ describe("the ids a saved career keeps (#1359)", () => {
 		);
 	});
 
-	it("can ask for every stage it opens with", () => {
-		fc.assert(
+	it("can ask for every stage it opens with", async () => {
+		await fc.assert(
 			fc.property(anyId, (stage) => {
 				fc.pre(opensWith("extra", stage));
 				const { kinds: queries } = competitionQueries;

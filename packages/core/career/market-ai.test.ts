@@ -1,5 +1,5 @@
 import type { PlayerContract } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { max } from "../math/int";
 import type { Fact } from "./career.fixtures";
@@ -216,12 +216,12 @@ describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, 
 	});
 });
 
-it("M2, F3: whoever goes, every club ends full and within its limits", () => {
+it("M2, F3: whoever goes, every club ends full and within its limits", async () => {
 	const tops = CLUBS.flatMap((club) => [`${club}-top`, `${club}-sub`]);
 	const dearest = [...tops, "forge-top", "forge-sub"]
 		.map((id) => contractIn(game, id)?.salary ?? 0)
 		.reduce(max);
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.subarray(tops),
 			fc.constantFrom(...CLUBS),

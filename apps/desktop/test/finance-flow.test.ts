@@ -1,5 +1,5 @@
 import type { CareerFinances } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
 	seasonFlow as flowOf,
@@ -138,9 +138,9 @@ describe("seasonFlow", () => {
 		expect(sum(punished.pots)).toBe(punished.total);
 	});
 
-	test("what comes in is what is shared out, and each pot is what it is used for", () => {
+	test("what comes in is what is shared out, and each pot is what it is used for", async () => {
 		const amount = fc.integer({ min: 0, max: 900 });
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.record({
 					carryover: amount,
@@ -257,8 +257,8 @@ describe("layoutFlow", () => {
 		);
 	};
 
-	test("no two labels of a column touch, however thin their bands, and all fit", () => {
-		fc.assert(
+	test("no two labels of a column touch, however thin their bands, and all fit", async () => {
+		await fc.assert(
 			fc.property(flow, (input) => {
 				const { sources, pots, uses } = placed(input);
 				for (const column of [sources, pots, uses]) {
@@ -278,8 +278,8 @@ describe("layoutFlow", () => {
 		);
 	});
 
-	test("every band has the same scale, and those that leave a block fill it in order", () => {
-		fc.assert(
+	test("every band has the same scale, and those that leave a block fill it in order", async () => {
+		await fc.assert(
 			fc.property(flow, (input) => {
 				const { scale, sources, pots, uses } = placed(input);
 				input.sources.forEach((v, i) => {

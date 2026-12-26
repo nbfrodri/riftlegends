@@ -5,7 +5,7 @@ import {
 	ROLES,
 	type Side,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { roundHalfEven } from "../math/int";
 import { createRng } from "../rng/streams";
@@ -71,8 +71,8 @@ const withSoul = fc.array(drake, { minLength: 4, maxLength: 4 });
 const contest = fc.constantFrom(...CONTESTS);
 
 describe("O11 · each drake weighs in its own contests, once", () => {
-	it("counts each dragon at its type's points in the contest, and nothing else", () => {
-		fc.assert(
+	it("counts each dragon at its type's points in the contest, and nothing else", async () => {
+		await fc.assert(
 			fc.property(noSoul, noSoul, contest, (blue, red, [kind, lane]) => {
 				const state = holding(blue, red);
 				expect(causeOf(state, "dragons", kind, lane)).toBe(
@@ -124,8 +124,8 @@ describe("O11 · each drake weighs in its own contests, once", () => {
 });
 
 describe("O12 · a dragon more never costs its side, and sides mirror", () => {
-	it("never lowers the chance of its side in any contest", () => {
-		fc.assert(
+	it("never lowers the chance of its side in any contest", async () => {
+		await fc.assert(
 			fc.property(
 				noSoul,
 				noSoul,
@@ -159,8 +159,8 @@ describe("O12 · a dragon more never costs its side, and sides mirror", () => {
 		}
 	});
 
-	it("turns the dragons and the soul round when the sides swap them", () => {
-		fc.assert(
+	it("turns the dragons and the soul round when the sides swap them", async () => {
+		await fc.assert(
 			fc.property(
 				fc.oneof(noSoul, withSoul),
 				noSoul,
@@ -338,8 +338,8 @@ const vengeanceOf = (
 		.reduce((total, c) => total + c.points, 0);
 
 describe("O13c · dragon vengeance (#912)", () => {
-	it("costs each side its dragons in a dragon's contest", () => {
-		fc.assert(
+	it("costs each side its dragons in a dragon's contest", async () => {
+		await fc.assert(
 			fc.property(noSoul, noSoul, (blue, red) => {
 				const state = holding(blue, red);
 				expect(vengeanceOf(state, "dragon", "blue")).toBe(

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { judgeRounds, percentile } from "./save-p95.fixtures";
 
@@ -82,8 +82,8 @@ describe("judgeRounds", () => {
 		{ minLength: 1, maxLength: 7 },
 	);
 
-	test("the judged value is one of the rounds, between the fastest and the slowest", () => {
-		fc.assert(
+	test("the judged value is one of the rounds, between the fastest and the slowest", async () => {
+		await fc.assert(
 			fc.property(rounds, (values) => {
 				const { judged, rounds: p95s } = judgeRounds(values, 50);
 				expect(p95s).toContain(judged);
@@ -93,7 +93,7 @@ describe("judgeRounds", () => {
 		);
 	});
 
-	test("one slow round among an odd count of rounds that fit never fails the budget", () => {
+	test("one slow round among an odd count of rounds that fit never fails the budget", async () => {
 		const fitting = fc.array(fc.double({ min: 0, max: 49.9, noNaN: true }), {
 			minLength: 1,
 			maxLength: 30,
@@ -102,7 +102,7 @@ describe("judgeRounds", () => {
 			minLength: 1,
 			maxLength: 30,
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc
 					.integer({ min: 1, max: 3 })

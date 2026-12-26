@@ -1,6 +1,6 @@
 import { type Item, ROLES } from "@rift-legends/contracts";
 import { ITEM_CATEGORIES } from "@rift-legends/contracts/real-item-builds";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
 	type ItemBuilds,
@@ -81,8 +81,8 @@ describe("realItemsFor", () => {
 	);
 	const anyRole = fc.constantFrom(...ROLES);
 
-	it("keeps the slots already drawn when the next item is bought, with the published builds", () => {
-		fc.assert(
+	it("keeps the slots already drawn when the next item is bought, with the published builds", async () => {
+		await fc.assert(
 			fc.property(anyBuild, anyChampion, anyRole, (build, champion, role) => {
 				const all = realItemsFor(build, champion, role, realItemBuilds);
 				for (let n = 0; n <= build.length; n++)
@@ -93,11 +93,11 @@ describe("realItemsFor", () => {
 		);
 	});
 
-	it("is deterministic, respects each category and never repeats an item, with the published builds", () => {
+	it("is deterministic, respects each category and never repeats an item, with the published builds", async () => {
 		const categories = new Map<number, readonly Item[]>(
 			realItemBuilds.items.map(({ id, categories }) => [id, categories]),
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(anyBuild, anyChampion, anyRole, (build, champion, role) => {
 				const drawn = realItemsFor(build, champion, role, realItemBuilds);
 				expect(realItemsFor(build, champion, role, realItemBuilds)).toEqual(
