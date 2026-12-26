@@ -166,6 +166,7 @@ Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el pa
 - **Segunda temporada de la carrera:** antes de crearla, los ids de serie llevan el año ([plan 13](13-persistencia.md#persistencia-packagespersistence)).
 - **Editor de formatos al crear la carrera** (decisión del 22-11; llega aquí por la decisión del 01-12 del [plan 14](14-carrera.md#5-decisiones-del-usuario-01-12-2026)): en la Fase 5 la carrera usa los formatos reales.
 - **Mundo vivo (petición del usuario, 24-12-2026):** [plazas de Worlds ganadas en el MSI](12-plazas-extra-de-worlds.md) (#2032–#2035) y [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (#2045–#2048).
+- **Noticias de la carrera** ([plan 22](22-noticias-y-rumores.md), #2043, #2044 y #2081): adelantadas desde la Fase 8 por el usuario el 25-12.
 - **Salida:** 10 temporadas simuladas con distribuciones de edad, nivel, fichajes **y saldo de los clubes** dentro de bandas Monte Carlo acordadas (ningún club IA se arruina ni acumula dinero sin límite).
 - **Mercado vivo (petición del usuario, 23-11-2026):** los clubes de la IA también fichan. Hacen ofertas por jugadores de otros equipos, incluidos los del usuario, pagan buyouts y negocian renovaciones según sus necesidades de plantilla, su presupuesto y su ambición.
   - **Ofertas al usuario:** las que le llegan las puede aceptar, rechazar o contraofertar. Pagar el buyout fuerza la salida del jugador.
@@ -194,7 +195,7 @@ Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el pa
 - **Salida:** cada sistema influye en resultados de forma explicable (visible en el desglose) y probada con tests de propiedades.
 
 ### Fase 8 — Narrativa e historial
-- **Noticias y rumores de fichajes** ([plan 22](22-noticias-y-rumores.md), aprobado el 24-12; #2041–#2044). Los premios son del [plan 27](27-historial.md) y las rivalidades, del [plan 54](54-rivalidades-y-animo-de-la-aficion.md).
+- **Rumores de fichajes** ([plan 22](22-noticias-y-rumores.md), aprobado el 24-12; #2041, #2042 y #2079). Los premios son del [plan 27](27-historial.md) y las rivalidades, del [plan 54](54-rivalidades-y-animo-de-la-aficion.md).
 - **Historial completo:** palmarés por año y competición, historial de partidos de cualquier equipo, head-to-head, Hall of Fame y récords, Title Playground, y perfiles de jugadores y equipos con sus movimientos.
 - **Salida:** las historias se generan solo a partir de hechos; golden tests de narrativa por semilla.
 
@@ -246,7 +247,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 19 | [Scouting, información imperfecta y SoloQ](19-scouting.md) (aprobado; troceado en #1056 y #1636–#1641; hecho #1636) | 6 y 7 |
 | 20 | [Entrenamiento, maestría y scrims](20-entrenamiento-y-scrims.md) (aprobado; troceado en #1642–#1648, #1096 y #1489) | 7 |
 | 21 | [Moral, química e idioma](21-moral-y-quimica.md) (aprobado, #1055; troceado en #1649–#1655); [química con el staff y el manager](21-quimica-con-staff-y-manager.md) (aprobado; troceado en #1770–#1780) | 7 |
-| 22 | [Noticias y rumores de fichajes](22-noticias-y-rumores.md) (aprobado, #2011; troceado en #2041–#2044) | 8 |
+| 22 | [Noticias y rumores de fichajes](22-noticias-y-rumores.md) (aprobado, #2011; troceado en #2041–#2044, #2079 y #2081) | 6 y 8 |
 | 23 | Minimapa y presentación avanzada | 9 |
 | 24 | Ligas menores y Sandbox | 10 |
 | 25 | Empaquetado y publicación de releases | 11 |

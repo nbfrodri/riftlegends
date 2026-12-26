@@ -1,8 +1,8 @@
 # Plan 22: noticias y rumores de fichajes
 
 - **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§3](#3-troceado). Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
-- **Fase:** 8, según el [plan general](00-plan-general.md#fase-8--narrativa-e-historial). Todo, también los rumores ([D1](#5-decisiones-del-usuario-24-12-2026)).
-- **Espera a:** #1619 (mercado de la IA, PR [#2030](https://github.com/nbfrodri/riftlegends/pull/2030)) y #1763 (la IA usa el perfil de su manager). Las noticias de rivalidad, al [plan 54](54-rivalidades-y-animo-de-la-aficion.md).
+- **Fase:** las noticias, en la 6 (decisión del usuario del 25-12, que cambia [D1](#5-decisiones-del-usuario-24-12-2026)); los rumores, en la 8.
+- **Espera a:** los rumores, a #1619 y #1763 (la IA usa el perfil de su manager). Las noticias no esperan a nadie: cada clase entra cuando existe [su hecho](#qué-es-noticia).
 - **Ya decidido:** las historias salen solo de hechos de la carrera; los rumores, solo del interés real de un club de la IA; como mucho un aviso por semana; de personas reales, solo hechos deportivos, sin citas ni motivos personales. Los fichajes ya tienen su lista en Mercado > Movimientos (#1888): aquí se cuentan, no se duplica la tabla.
 
 **Conclusión.** La sección «Noticias», hoy «Próximamente», se llena cada lunes. Las **noticias** cuentan lo que pasó. Los **rumores** cuentan a quién mira un club de la IA antes de ofertar. Ningún rumor se inventa: si falla, es porque el club cambió de plan.
@@ -39,7 +39,7 @@ Cada lunes lees lo que ha pasado en tu liga y en el mundo: fichajes, títulos, p
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | N1 | Cada noticia apunta a un hecho guardado; sin hecho, no hay noticia (fast-check) | Semana vacía: lo dice |
-| N2 | Orden fijo por importancia y cercanía a ti; como mucho ocho por semana | La semana de la final de Worlds |
+| N2 | Orden fijo por importancia y cercanía a ti; como mucho ocho por semana y tres de cada clase, salvo las tuyas | La semana de la final de Worlds |
 | N3 | Un mismo suceso da una sola noticia | Título y MVP de la misma final |
 | N4 | Golden de un mes con semilla fija, en ES y EN | Nombres largos |
 | N5 | Los textos solo admiten club, persona, competición, cifra y fecha: sin citas, salud, vida privada ni opiniones | Repaso de todas las claves |
@@ -69,17 +69,39 @@ Cada lunes se calcula esa lista **como si la ventana se abriera ese día**. Hoy 
 
 ### Qué es noticia
 
-| Noticia | Sale de |
-| --- | --- |
-| Fichaje, venta o fin de contrato | `projections_moves` |
-| Título, MVP y equipo ideal | Historial y premios ([plan 27](27-historial.md)) |
-| Despido y llegada de un manager | `projections_managers` |
-| Retirada o debut de un regen | Hechos del [plan 16](16-regens-y-retiradas.md) |
-| Sorpresa: gana quien tenía menos del 25 % | El resultado que esperaba el [ranking](51-ranking-mundial.md) |
-| Nuevo número 1 del mundo | Ranking |
-| Nace una «Gran rivalidad» | [Plan 54](54-rivalidades-y-animo-de-la-aficion.md) |
+| Clase | Noticia | Hecho del que cuelga |
+| --- | --- | --- |
+| `title` | Título, con el MVP de la final | `competition.stageFinished` de la última fase |
+| `awards` | MVP y equipo ideal de una liga | El mismo, el de su última final del año |
+| `transfer` | Fichaje, venta, fin de contrato o rescisión; del staff, solo el head coach | `market.transferred`, `staff.signed`, `contract.expired`, `contract.released` |
+| `retirement` | Retirada | `players.retired` ([plan 16](16-regens-y-retiradas.md)) |
+| `manager` | Despido, relevo y tu propio cambio de club | `career.managerLeft`, `career.managerHired`, `career.sacked`, `career.offerAccepted` |
+| `upset` | Gana quien tenía menos del 25 % según el [ranking](51-ranking-mundial.md) | `competition.seriesRecorded` |
+| `ranking` | Nuevo número 1 del mundo | La última serie de la semana |
+| `fans` | Un club gana o pierde puesto en la afición de su liga | `finance.budgetSet`, que ya guarda el puesto de antes y el de ahora |
+| `popularity` | Un jugador pasa a ser «Estrella» o «Leyenda» | **Hecho nuevo** `career.playersAcclaimed`, en la pretemporada |
+| `places` | Ligas con plaza extra en Worlds | El `competition.stageFinished` del MSI |
+| `danger` | Un manager entra en peligro | **Hecho nuevo** `career.managerInDanger`, al dar el veredicto |
+| `patch` | Campeones que suben o bajan, según tu staff | Espera a #999 (Fase 7): hoy ninguna carrera tiene parches |
 
-Cada noticia es una plantilla en los catálogos ES y EN, con dos o tres variantes elegidas por el id del hecho, no al azar. Un fichaje de un club de la IA añade el motivo en una línea que ya guarda #1763.
+- **Dos hechos nuevos, porque no se pueden rehacer después.** La popularidad depende del nivel de hoy y la confianza de una directiva de la IA no deja hecho. Se apuntan cuando ocurren y dicen quién, nunca la cifra. Una carrera anterior no tiene los de sus años pasados.
+- **La popularidad se mira una vez al año,** con todo lo ganado en la temporada que se cierra. A mitad de año, el núcleo aún no puede leer lo que se acaba de ganar.
+- **Los parches (`patch`)** dirán la lectura de tu staff al salir el parche. Esa lectura cambia después, con las partidas y con el staff, así que #999 guarda junto a `meta.patched` los tiers que tu staff leyó antes y después; la noticia nunca lee el poder real.
+- **Fuera por ahora:** los debuts, hasta que haya regens (#1692), y las rivalidades, hasta #2036.
+- **Un suceso, una noticia.** Cada una dice de qué suceso es, y del mismo solo queda la más importante: el título tapa la sorpresa de su final, y un fichaje, el fin de contrato de esa semana.
+
+Una noticia lleva: id fijo (`clase:posición del hecho`, y el sujeto si el hecho cuenta varias), clase, plantilla y variante, sus **valores con nombre** (club, persona, competición, cifra o dinero), importancia de 1 a 3, cercanía (tú, tu liga, el mundo), día y pantalla a la que lleva. Las decisiones del [plan 55](55-decisiones-en-las-noticias.md) la citan por su id.
+
+**Añadir una clase** es una función que lee la semana y devuelve sus noticias (`packages/core/career/news`), sus textos ES y EN y sus tests. Los valores son de una lista cerrada, así que un texto no puede colar una opinión ni una causa (N5).
+
+Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar. Un fichaje de un club de la IA añadirá el motivo en una línea cuando exista #1763.
+
+### Leer una semana
+
+- La semana va de lunes a domingo, como el ranking, y se publica cuando la carrera pasa de su domingo o acaba la temporada. La pretemporada es la semana 0.
+- Una tabla caché, `projections_weeks`, guarda el primer hecho de cada semana. Leer una es leer sus hechos por posición, más el ranking, los títulos y los premios de ese trozo: nunca la carrera entera. **Sin migración:** se rehace al abrir.
+- La noticia depende solo de lo que había esa semana, también tu club de entonces. Reabrir da lo mismo (C1).
+- **Aviso de Inicio:** la vista de la última semana marca una noticia como mucho, y solo si va contigo: tu club o alguien con quien negocias. Apagarlo al abrir Noticias es de #2044.
 
 ### Personas reales
 
@@ -87,7 +109,7 @@ La pantalla dice «Noticias de esta carrera», para que nadie las tome por reale
 
 ### Guardado y coste
 
-- **Noticias:** no se guardan; se leen de la caché de hechos.
+- **Noticias:** no se guardan; se leen de los hechos ([cómo](#leer-una-semana)). Los dos hechos nuevos ocupan menos de 5 KB al año.
 - **Rumores:** un hecho nuevo al nacer y otro al cerrarse, porque no se pueden rehacer después. Hasta unos 70 al año (seis por semana, doce semanas), unos 20 KB estimados. Los abiertos van en un campo opcional del mercado. **Sin migración.** Una versión anterior de la app no abre la carrera.
 - **CPU:** una pasada por los clubes de la IA, unas doce semanas al año. Se mide con `season-year.bench`; si pasa del 2 %, se miran solo los clubes de tu liga y los que siguen a tus jugadores.
 - **Sin efecto propio:** un rumor no mueve la moral, el precio ni a otros clubes.
@@ -98,8 +120,10 @@ La pantalla dice «Noticias de esta carrera», para que nadie las tome por reale
 | --- | --- | --- | --- |
 | 1 | [#2041](https://github.com/nbfrodri/riftlegends/issues/2041) `feat(core): weekly transfer rumours from the AI's shortlists` | R1, R3–R7, C1, C2 | #1619, #1763 |
 | 2 | [#2042](https://github.com/nbfrodri/riftlegends/issues/2042) `test(calibration): how often each rumour comes true` | R2 | #2041 |
-| 3 | [#2043](https://github.com/nbfrodri/riftlegends/issues/2043) `feat(career): weekly news from the career's facts` | N1–N5, C1, C2 | #1763 |
-| 4 | [#2044](https://github.com/nbfrodri/riftlegends/issues/2044) `feat(desktop): news screen and the weekly notice` | U1, U2 | #2041, #2043 |
+| 3 | [#2043](https://github.com/nbfrodri/riftlegends/issues/2043) `feat(career): weekly news from the career's facts` | N1–N5, C1, C2 | — |
+| 4 | [#2044](https://github.com/nbfrodri/riftlegends/issues/2044) `feat(desktop): news screen and the weekly notice` | U1, U2 con noticias | #2043 |
+| 5 | [#2079](https://github.com/nbfrodri/riftlegends/issues/2079) `feat(desktop): transfer rumours in the news screen and the player card` | U1, U2 con rumores | #2041, #2044 |
+| 6 | [#2081](https://github.com/nbfrodri/riftlegends/issues/2081) `feat(career): records, reunions, team of the week and more news` | N1–N5 con cada clase | #2043 |
 
 #2044 crea la página `docs/guia/noticias.md`. El diseño de la pantalla se elige con capturas.
 
@@ -113,10 +137,10 @@ La pantalla dice «Noticias de esta carrera», para que nadie las tome por reale
 
 ## 5. Decisiones del usuario (24-12-2026)
 
-Todas las recomendaciones, aprobadas por el usuario.
+Todas las recomendaciones, aprobadas por el usuario. El 25-12 cambió D1 y añadió cuatro clases: afición y popularidad, parches y meta según tu staff, plazas para Worlds y managers en peligro.
 
 | # | Pregunta | Decisión |
 | --- | --- | --- |
-| D1 | ¿Cuándo se hace? | **Todo en la Fase 8** |
+| D1 | ¿Cuándo se hace? | **Las noticias, en la Fase 6; los rumores, en la 8** (25-12; antes, todo en la 8) |
 | D2 | ¿Qué enseña un rumor dudoso? | **El jugador, pero no el club** («un club de la LCK») |
 | D3 | ¿Qué avisa en Inicio? | **Solo lo tuyo:** tu club, tus jugadores o alguien por quien negocias |
