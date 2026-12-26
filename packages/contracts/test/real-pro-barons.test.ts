@@ -8,6 +8,7 @@ const leads = [
 	[40, 110],
 	[60, 100],
 ];
+const gold = { levelBp: 7500, perPercentBp: 11_400 };
 const file = {
 	provenance: {
 		source: "Leaguepedia",
@@ -20,6 +21,10 @@ const file = {
 	quiet: rates,
 	picked: rates,
 	fights: { first: [leads, leads, leads, leads, leads], later: leads },
+	gold: {
+		picked: { first: gold, later: gold },
+		quiet: { first: 2500, later: 3900 },
+	},
 };
 
 describe("realProBaronsSchema (#2005)", () => {
@@ -42,6 +47,16 @@ describe("realProBaronsSchema (#2005)", () => {
 			"more barons than fights",
 			{ fights: { ...file.fights, later: [[6, 5], ...leads.slice(1)] } },
 		],
+		[
+			"gold that makes them go less often",
+			{
+				gold: {
+					...file.gold,
+					picked: { first: gold, later: { ...gold, perPercentBp: 9999 } },
+				},
+			},
+		],
+		["a slope missing", { gold: { ...file.gold, quiet: { first: 2500 } } }],
 	])("rejects %s", (_, wrong) => {
 		expect(() => realProBaronsSchema.parse({ ...file, ...wrong })).toThrow();
 	});
