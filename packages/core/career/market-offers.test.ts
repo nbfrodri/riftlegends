@@ -127,6 +127,7 @@ describe("buying a player under contract (N1, N2)", () => {
 			"ask",
 			"by",
 			"components",
+			"day",
 			"offerId",
 			"position",
 			"type",
