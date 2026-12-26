@@ -155,6 +155,7 @@ function folded(): Projections {
 			key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
 	const byTeam = by((r: { team: string }) => r.team);
 	return {
+		weeks: rows.weeks,
 		moves: rows.moves,
 		placings: [...rows.placings].sort(
 			by((r) => [r.year, r.competition, r.stage, r.team].join(" ")),
@@ -224,6 +225,7 @@ describe("projections saved with each command (R1)", () => {
 		expect(expected.teams.length).toBeGreaterThan(0);
 		expect(expected.headToHead.length).toBeGreaterThan(0);
 		expect(expected.trajectory.length).toBeGreaterThan(0);
+		expect(expected.weeks.length).toBeGreaterThan(1);
 		fc.assert(
 			fc.property(
 				fc.uniqueArray(fc.integer({ min: 1, max: log.length - 1 }), {
