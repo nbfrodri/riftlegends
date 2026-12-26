@@ -4,6 +4,7 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import type { Outcome } from "../server/dispatcher";
 import { reviewAiBoards } from "./ai-boards";
+import { impatientClubs } from "./board-view";
 import type { Career, CareerState } from "./career";
 import { movedFans } from "./club-fans";
 import { extendContracts, settleContracts } from "./contract-end";
@@ -107,7 +108,16 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const board = career.sacked
 		? null
 		: boardObjectives(prestigeContent(opened, finances), career.team);
-	const offers = preseasonDraw({ ...career, records, finances }, opened);
+	const aiBoards = reviewAiBoards(
+		opened,
+		{ ...career, finances },
+		career.aiBoards,
+	);
+	const offers = preseasonDraw(
+		{ ...career, records, finances },
+		opened,
+		impatientClubs({ ...career, finances, aiBoards }, opened),
+	);
 	// No negotiation goes on in another season (plan 17, #1617).
 	const market = expireOffers(career, () => true);
 	const requests = closeRequests(market.career, closed);
@@ -127,7 +137,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		offers,
 		records,
 		managers: closeManagerSeasons(career.managers, closed),
-		aiBoards: reviewAiBoards(opened, { ...career, finances }, career.aiBoards),
+		aiBoards,
 	});
 	const retired = retireIdle(hired.career);
 	const asked = userAnswersPlayers
