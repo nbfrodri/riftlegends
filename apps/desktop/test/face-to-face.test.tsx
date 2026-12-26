@@ -328,7 +328,7 @@ test("#502 #876: a bigger face to face, with photo and champion badge grown from
 	await render();
 	for (const cell of [...playerCells("blue"), ...playerCells("red")]) {
 		const photo = cell.querySelector<HTMLElement>(
-			"[data-part=photo] [role=img], [data-part=photo] img",
+			"[data-part=photo] [role=img], [data-part=photo] [data-slot=photo]",
 		);
 		expect(photo?.getAttribute("class")).toMatch(/\bsize-\(--photo\)/);
 		const badge = cell.querySelector<HTMLElement>("[data-part=champion]");
