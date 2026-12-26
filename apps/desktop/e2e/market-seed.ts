@@ -64,6 +64,7 @@ function closedOffer(
 			kind,
 			fee,
 			salary,
+			buyout: salary * 2,
 			years: 2,
 			...(decision && { decision }),
 		},
