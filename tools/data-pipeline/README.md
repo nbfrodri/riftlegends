@@ -118,6 +118,14 @@ El mismo comando escribe `player-careers.json`: por jugador de `players.json` y 
 - **Enlaces antiguos:** cada fila trae la página a la que redirige su enlace, así que las partidas de Knight como `Knight9` son suyas. Solo vale para los clubes y las regiones; el historial y los niveles esperan a [#1911](https://github.com/nbfrodri/riftlegends/issues/1911).
 - **Año sin club:** lleva `unknown`: `no-team` (Leaguepedia no da equipo) o `event-side` (solo jugó en un equipo montado para un evento, como el Scouting Grounds). El esquema exige un club o un motivo.
 
+## Agentes libres reales (plan 53)
+
+`pnpm data:free-agents` escribe a mano `free-agents.json`: los jugadores reales sin equipo que cumplen R1–R3 del [plan 53](../../docs/plans/53-segundas-divisiones-y-leyendas.md#47-agentes-libres-reales-decidido-du6-y-du7). Solo datos deportivos: último club y último año, sin decir por qué no hay más. La carrera todavía no lee este fichero ([#1800](https://github.com/nbfrodri/riftlegends/issues/1800)).
+
+- **Antes:** usa las plantillas, el staff, las leyendas y los puntos de las segundas divisiones publicados. Si alguien ficha después, `data:content` lo quita sin red.
+- **Consultas** ([ex-pro-queries.ts](ex-pro-queries.ts)): las personas vivas sin equipo y, por año desde 2011, las sumas por liga, jugador, rol, equipo y resultado. Ninguna nombra a un jugador. Se guardan en `<RIFT_LEGENDS_HISTORY_CACHE>/free-agents`; los clubes y las finales salen de las cachés de `data:legends`. La primera descarga tarda unos 45 minutos por la espera de Cargo; con la caché, `--offline` da los mismos bytes.
+- **Ligas** ([ex-pro-leagues.ts](ex-pro-leagues.ts)): a qué liga o región de hoy corresponde cada una.
+
 ## Palmarés real desde 2011 (plan 27)
 
 `pnpm data:honours` escribe a mano `player-honours.json`: títulos (`titles`), finales perdidas (`lostFinals`), premios (`awards`) y años de titular (`starterYears`) desde 2011, con la temporada del contenido. Es de quien está o puede estar en una carrera: `players.json`, `staff.json` (lo que ganaron como jugadores) y `legends.json`. Quien no tiene nada no sale.
