@@ -9,6 +9,7 @@ import {
 	type Response,
 } from "@rift-legends/contracts";
 import {
+	type CareerReads,
 	type CareerSetup,
 	type CareerState,
 	careerContent,
@@ -20,6 +21,7 @@ import {
 	parseCareer,
 	readCareer,
 	readRecords,
+	type SeasonDay,
 	type Session,
 	saveCareer,
 	upgradeCareer,
@@ -180,12 +182,12 @@ export function careerModule(options: CareerOptions): HostModule & {
 	release(id: string): void;
 } {
 	const sessions = new Map<number, CareerSession>();
-	const setup = (recordRows?: CareerSetup["recordRows"]): CareerSetup => ({
+	const setup = (reads: CareerReads = {}): CareerSetup => ({
 		id: randomUUID(),
 		gameVersion: options.gameVersion,
 		schemaVersion: SCHEMA_VERSION,
 		content: options.content,
-		...(recordRows && { recordRows }),
+		...reads,
 	});
 	const careers = () => {
 		if (!options.library) throw new Error("The core has no careers folder");
@@ -327,12 +329,16 @@ export function careerModule(options: CareerOptions): HostModule & {
 				},
 				open: (sessionId): CareerSession => {
 					/** Of the career this session has open by then (#2017). */
-					const recordRows = () => {
+					const file = () => {
 						if (!open.store) throw new Error("The career has no file yet");
-						return open.store.recordRows();
+						return open.store;
+					};
+					const reads = {
+						recordRows: () => file().recordRows(),
+						past: (before: SeasonDay) => file().past(before),
 					};
 					const open: CareerSession = {
-						session: openSession(sessionId, careerStateWith(setup(recordRows))),
+						session: openSession(sessionId, careerStateWith(setup(reads))),
 						odds: sessionOdds(() => open.session.state, options.report),
 					};
 					return open;

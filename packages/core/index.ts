@@ -3,6 +3,7 @@ export {
 	type CareerState,
 	careerStateWith,
 } from "./career/career";
+export type { CareerReads, PastRows, SeasonDay } from "./career/career-past";
 export * from "./career/day-reached";
 export { careerDispatcher } from "./career/handlers";
 export { careerTeamHistory } from "./career/history-club";

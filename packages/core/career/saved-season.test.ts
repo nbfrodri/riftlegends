@@ -243,18 +243,25 @@ describe("saved season", () => {
 		};
 		expect(saveSeason(next, current).state).toBe(first.state);
 		expect(reads).not.toHaveBeenCalled();
-		expect(first.state).toBe(
-			writeState({
-				season: {
-					...running,
-					content: null,
-					records: [...running.records.keys()],
-				},
-				human: {
-					...human,
-					state: { ...human.state, content: null, match: null, library: null },
-				},
-			}),
+		expect(JSON.parse(first.state)).toEqual(
+			JSON.parse(
+				writeState({
+					season: {
+						...running,
+						content: null,
+						records: [...running.records.keys()],
+					},
+					human: {
+						...human,
+						state: {
+							...human.state,
+							content: null,
+							match: null,
+							library: null,
+						},
+					},
+				}),
+			),
 		);
 	});
 

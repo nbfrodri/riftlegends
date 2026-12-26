@@ -5,7 +5,7 @@ import { money } from "../finance";
 import { playerId, staffId } from "../ids";
 import { ROLES } from "../roles";
 import { staffPost } from "../staff";
-import { careerFinances } from "./finances";
+import { careerFinances, seasonAdjustment } from "./finances";
 import { aiManager } from "./managers";
 import { openRequest } from "./market";
 import {
@@ -121,6 +121,13 @@ export const careerViews = {
 		/** What the user's players ask for (plan 17, R1 to R3); absent if nothing. */
 		requests: z.array(openRequest).optional(),
 		/**
+		 * The user's players who have become residents this season, until their
+		 * first series (plan 52, #2047); absent if nobody.
+		 */
+		residents: z
+			.array(z.strictObject({ player: playerId, handle: z.string() }))
+			.optional(),
+		/**
 		 * The user's players whose contract got one more season by itself, until
 		 * the user's first series (#1886); absent if nobody.
 		 */
@@ -167,6 +174,8 @@ export const careerViews = {
 			board: board.optional(),
 			/** It has no manager: it has just sacked them. */
 			managerSacked: z.literal(true).optional(),
+			/** What its decisions left for next season, for whoever takes it (plan 55, K6). */
+			owed: z.array(seasonAdjustment).min(1).exactOptional(),
 		}),
 	),
 	/** Won by the user's team first, then by the rival, in the season `year`. */

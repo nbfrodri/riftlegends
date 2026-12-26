@@ -34,9 +34,23 @@ const sale = {
 	counterpart: "shoal",
 };
 
+const decided = {
+	team: "forge",
+	kind: "transfers",
+	amount: -120,
+	dilemma: "dilemma-1",
+};
+
 describe("the finance facts (plan 30, H1)", () => {
 	it.each([
 		{ type: "finance.budgetSet", season: 2026, clubs: [club] },
+		{
+			type: "finance.budgetSet",
+			season: 2027,
+			clubs: [club],
+			adjusted: [decided],
+		},
+		{ type: "finance.adjusted", season: 2027, ...decided },
 		request,
 		sale,
 	])("round-trips $type", (fact) => {
@@ -64,6 +78,15 @@ describe("the finance facts (plan 30, H1)", () => {
 		expect(accepts({ ...sale, amount: 0.5 })).toBe(false);
 		expect(accepts({ ...sale, amount: -1 })).toBe(false);
 		expect(accepts({ ...request, granted: 1.5 })).toBe(false);
+		const adjusted = { type: "finance.adjusted", season: 2027, ...decided };
+		expect(accepts({ ...adjusted, amount: 0.5 })).toBe(false);
+	});
+
+	it("adjusts one of the two limits, and tells the decision behind it", () => {
+		const adjusted = { type: "finance.adjusted", season: 2027, ...decided };
+		expect(accepts({ ...adjusted, kind: "wageCap" })).toBe(true);
+		expect(accepts({ ...adjusted, kind: "sale" })).toBe(false);
+		expect(accepts({ ...adjusted, dilemma: "" })).toBe(false);
 	});
 
 	it("never grants more than what was asked", () => {

@@ -5,8 +5,10 @@ import type {
 	Fact,
 	FinalRecord,
 	HistoryRows,
+	PastRows,
 	PlayerSums,
 	Projections,
+	SeasonDay,
 	SeriesRow,
 	Session,
 	TeamSums,
@@ -19,6 +21,7 @@ import {
 	readFinalSeries,
 	readHistoryRows,
 } from "./history-reads";
+import { readPast } from "./past";
 import {
 	readHeadToHead,
 	readManagerRows,
@@ -87,7 +90,7 @@ export interface CommandRecord {
 }
 
 interface LoadedCareer {
-	/** Last season's results, club changes and the boundary of a late activation. */
+	/** Last season's results, changed objectives, club changes and the boundary of a late activation. */
 	readonly boardFacts: readonly Fact[];
 	/** The `finance.*` facts of the season in play (plan 30, #1612). */
 	readonly financeFacts: readonly Fact[];
@@ -158,6 +161,8 @@ export interface CareerStore {
 	): FinalRecord | undefined;
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
+	/** The career as it was before a day, whatever is saved of it (#2085). */
+	past(before: SeasonDay): PastRows;
 	/** Who took and lost each AI club (#1762). */
 	managers(): Projections["managers"];
 	/** The rows the trajectory of an AI manager, now at `team`, is told from. */
@@ -192,6 +197,8 @@ const stateRow = z.object({
 	last_expected: z.int(),
 	last_key: z.string(),
 });
+/** The bytes the saved state and its last key take, before the next ones. */
+const roomRow = positionRow.extend({ state: z.int(), key: z.int() });
 const seriesRow = z.object({ id: z.string(), record: z.string() });
 
 /** A career of a newer schema than this build reads: it is not opened (P7). */
@@ -259,16 +266,52 @@ const arrivedAt = (facts: readonly Fact[]) => {
 	return typeof to === "string" ? to : undefined;
 };
 
+/** What a state that no longer fits its row gets, over its own size. */
+const ROOM_GROWTH = 1.5;
+/** A state under a page is a page whatever it holds. */
+const PAGE = 4096;
+
+/**
+ * The space before the state of a command with a short key. The row holds the
+ * length of the key before the state, in one byte up to 57 and in two from
+ * there on: the space makes up for the second.
+ */
+const leadOf = (keySize: number) => (keySize < 58 ? " " : "");
+
+/**
+ * The state with spaces around its JSON, which readers skip, so its row keeps
+ * the size it has in the file, `saved`: SQLite writes a row of the same size
+ * over the old one, and only the pages that differ (#2050). Of another size,
+ * it writes the whole state again.
+ */
+const inItsRoom = (
+	state: string,
+	key: string,
+	saved: { readonly state: number; readonly key: number },
+) => {
+	const keySize = Buffer.byteLength(key);
+	const size = Buffer.byteLength(state) + keySize;
+	if (size < PAGE) return state;
+	const room = saved.state + saved.key - leadOf(saved.key).length;
+	const next =
+		size <= room ? room : Math.ceil((size * ROOM_GROWTH) / PAGE) * PAGE;
+	return leadOf(keySize) + state + " ".repeat(next - size);
+};
+
 /** Encodes the record now and returns the writes for its transaction. */
 const writes = (record: CommandRecord) => {
 	const lines = encode(record.last.facts);
 	return (db: DatabaseSync) => {
-		const { position } = positionRow.parse(
-			db.prepare("SELECT position FROM state").get(),
+		const saved = roomRow.parse(
+			db
+				.prepare(
+					"SELECT position, octet_length(state) AS state, octet_length(last_key) AS key FROM state",
+				)
+				.get(),
 		);
-		if (position !== record.last.expectedPosition) {
+		if (saved.position !== record.last.expectedPosition) {
 			throw new Error(
-				`The career is at position ${position}, not ${record.last.expectedPosition}`,
+				`The career is at position ${saved.position}, not ${record.last.expectedPosition}`,
 			);
 		}
 		const insert = db.prepare(
@@ -286,7 +329,7 @@ const writes = (record: CommandRecord) => {
 			"UPDATE state SET position = ?, state = ?, last_expected = ?, last_key = ?",
 		).run(
 			record.position,
-			record.state,
+			inItsRoom(record.state, record.last.key, saved),
 			record.last.expectedPosition,
 			record.last.key,
 		);
@@ -309,7 +352,7 @@ const writes = (record: CommandRecord) => {
 };
 
 /**
- * What the AI boards and the wait of a sacked user are rebuilt from: the last
+ * What the boards, their objectives and the wait of a sacked user are rebuilt from: the last
  * closed season, from its start, and the current.
  * The results count up to the last season start, move, takeover or activation.
  * Each boundary is read from the end, so no earlier season is (#1966).
@@ -323,7 +366,7 @@ function boardFacts(db: DatabaseSync) {
 				ORDER BY position DESC LIMIT 1) AS season)
 		SELECT fact FROM facts, boundary
 		WHERE position >= (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1 OFFSET 1)
-		AND (type IN ('season.created','career.offerAccepted','career.managerLeft','career.sackingEnabled','career.waitingStarted','career.ended')
+		AND (type IN ('season.created','career.offerAccepted','career.managerLeft','career.sackingEnabled','career.waitingStarted','career.ended','career.objectiveChanged')
 			OR (type = 'career.managerHired' AND position > season)
 			OR (type IN ('competition.stageFinished','competition.qualified')
 				AND position < cutoff))
@@ -331,6 +374,15 @@ function boardFacts(db: DatabaseSync) {
 		.all()
 		.map((row) => factOf(row.fact));
 }
+
+/** What the decisions of the first season changed: it has no closed one behind. */
+const firstObjectiveChanges = (db: DatabaseSync) =>
+	db
+		.prepare(
+			"SELECT fact FROM facts WHERE type = 'career.objectiveChanged' ORDER BY position",
+		)
+		.all()
+		.map((row) => factOf(row.fact));
 
 /**
  * What the money of the season in play is folded from. Both ends of the read
@@ -341,7 +393,7 @@ const financeFacts = (db: DatabaseSync) =>
 	db
 		.prepare(`SELECT fact FROM facts
 		WHERE position > (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1)
-		AND type IN ('finance.budgetSet','finance.moved','finance.requestResolved')
+		AND type IN ('finance.budgetSet','finance.moved','finance.requestResolved','finance.adjusted')
 		ORDER BY position`)
 		.all()
 		.map((row) => factOf(row.fact));
@@ -435,9 +487,10 @@ const load = (
 		},
 		content,
 		position: state.position,
-		boardFacts: closed.size ? boardFacts(db) : [],
+		boardFacts: closed.size ? boardFacts(db) : firstObjectiveChanges(db),
 		financeFacts: financeFacts(db),
-		state: state.state,
+		// Without the spaces that keep the size of its row.
+		state: state.state.trim(),
 		series: seriesInPlay(db),
 		closedSeries: closedSeries(db, checkedSeasons),
 		checkedSeasons,
@@ -529,6 +582,7 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		historyRows: (of) => readHistoryRows(db, of),
 		finalSeries: (stage, year) => readFinalSeries(db, stage, year),
 		trajectoryRows: () => readTrajectoryRows(db),
+		past: (before) => readPast(db, before),
 		managers: () => readManagers(db),
 		managerRows: (manager, team) => readManagerRows(db, manager, team),
 		rankingStandings: () => readRankingStandings(db),
