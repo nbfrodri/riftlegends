@@ -204,6 +204,8 @@ const slow: Record<string, string[]> = {
 		"apps/desktop/src/core-host/career-reopen.test.ts",
 		// Two seasons of a career, played three times (#1429).
 		"apps/desktop/src/core-host/career-seasons.test.ts",
+		// Two careers played to their second season (#1595).
+		"apps/desktop/src/core-host/career-closed-series.test.ts",
 		// Real careers opened with a draw made by another build (#1927).
 		"apps/desktop/src/core-host/career-kept-draw.test.ts",
 		// A career sacked in its second season, played on in SQLite (#1105).
