@@ -1,4 +1,6 @@
 import {
+	type MarketMoves,
+	type MarketOpinions,
 	type MarketOverview,
 	type MarketPlayers,
 	type MoneyRange,
@@ -54,6 +56,11 @@ export interface Setup {
 	/** What is left of the league's cap, for a club in a league with one. */
 	leagueLeft?: number;
 	appraisal?: QueryViews["market.appraisal"];
+	negotiations?: QueryViews["market.negotiations"];
+	/** What every player says of the offers for them. */
+	received?: MarketOpinions["received"];
+	closed?: QueryViews["market.closed"];
+	moves?: (view: MarketMoves) => MarketMoves;
 	/** Changes how a player sees the user's club. */
 	outlook?: (view: Outlook) => Outlook | null;
 }
@@ -71,6 +78,10 @@ export async function openMarket({
 	leagueLeft,
 	appraisal,
 	outlook = (view) => view,
+	negotiations,
+	received,
+	closed,
+	moves = (view) => view,
 }: Setup = {}) {
 	careers.create({
 		name: "Forge",
@@ -106,6 +117,11 @@ export async function openMarket({
 			rows.map((row) => ({ ...row, value: coaches[row.staff] ?? row.value })),
 		"market.appraisal": (view) => appraisal ?? view,
 		"market.outlook": (view) => view && outlook(view),
+		"market.negotiations": (view) => negotiations ?? view,
+		"market.opinions": (view) =>
+			received ? { received, own: null, request: null } : view,
+		"market.closed": (view) => closed ?? view,
+		"market.moves": (view) => view && moves(view),
 		"content.database": (view) => ({
 			...view,
 			// The fictional clubs do not say their league.

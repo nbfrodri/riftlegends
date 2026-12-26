@@ -1,0 +1,318 @@
+import {
+	DECISION_FACTORS,
+	type MarketClosed,
+	type MarketNegotiations,
+	type MarketOpinions,
+	marketClosed,
+	marketNegotiations,
+	marketOpinions,
+} from "@rift-legends/contracts";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
+import { currency } from "../src/renderer/settings/currency";
+import { openMarket, plain, rowOf, type Setup } from "./open-market";
+
+// The view of the negotiations (plan 17, G1, G2 and J3; #1887), with the real
+// core and a fictional career of four clubs.
+
+vi.setConfig({ testTimeout: 30_000 });
+afterEach(cleanup);
+beforeEach(() => {
+	localStorage.clear();
+	currency.set("usd");
+	setViewportHeight(720);
+});
+
+const base = {
+	from: "forge",
+	to: "shoal",
+	player: "shoal-sub",
+	kind: "transfer",
+	fee: 560_000,
+	salary: 230_000,
+	years: 2,
+};
+const open = (offer: object): MarketNegotiations[number] => {
+	const [parsed] = marketNegotiations.parse([
+		{
+			...base,
+			offerId: "own",
+			round: 1,
+			asks: null,
+			status: "your-turn",
+			day: 11,
+			...offer,
+		},
+	]);
+	if (!parsed) throw new Error("no offer");
+	return parsed;
+};
+const over = (offer: object): MarketClosed[number] => {
+	const [parsed] = marketClosed.parse([
+		{
+			...base,
+			offerId: "over",
+			outcome: "refused",
+			club: "accept",
+			person: "reject",
+			ask: null,
+			chose: null,
+			day: 7,
+			...offer,
+		},
+	]);
+	if (!parsed) throw new Error("no offer");
+	return parsed;
+};
+const mine = { from: "shoal", to: "forge", player: "forge-sub" };
+const says = (
+	offerId: string,
+	answer: "accept" | "counter" | "reject",
+	ask: number | null = null,
+): MarketOpinions["received"][number] => {
+	const reasons = DECISION_FACTORS.map((factor) => ({
+		factor,
+		weight: 1,
+		effect: 0,
+	}));
+	const [said] = marketOpinions.parse({
+		received: [
+			{
+				offerId,
+				opinion: { answer, ask, reasons },
+				club: {
+					teamLevel: 60,
+					goal: null,
+					rival: null,
+					place: "home",
+					seasons: 0,
+					countedSeasons: 0,
+				},
+				upsets: false,
+				raise: null,
+				sale: {
+					refusal: null,
+					limits: {
+						transfers: 1,
+						wages: 1,
+						leagueWages: null,
+						roster: { players: 6, min: 5, max: 20 },
+						minimumSalary: 1,
+					},
+				},
+			},
+		],
+		own: null,
+		request: null,
+	}).received;
+	if (!said) throw new Error("no opinion");
+	return said;
+};
+
+const VIEWS = { "es-ES": "Negociaciones", "en-US": "Negotiations" };
+async function openTalks(setup: Setup = {}) {
+	const opened = await openMarket({ negotiations: [], closed: [], ...setup });
+	const name = VIEWS[(setup.locale ?? "es-ES") as keyof typeof VIEWS];
+	await opened.user.click(
+		screen.getByRole("radio", { name: new RegExp(name) }),
+	);
+	return opened;
+}
+const group = async (name: string) =>
+	within(await screen.findByRole("region", { name }));
+/** What the row says, read whole. */
+const rows = async (name: string) =>
+	(await group(name))
+		.getAllByRole("button")
+		.map((row) => plain(row.textContent).replace(/\s+/g, " ").trim());
+
+describe("the three yeses (G1)", () => {
+	test("groups what waits for the user, for others and what is over", async () => {
+		await openTalks({
+			negotiations: [
+				open({
+					offerId: "asked",
+					asks: { by: "player", amount: 273_216 },
+				}),
+				open({
+					offerId: "free",
+					to: null,
+					kind: "sign",
+					fee: 0,
+					status: "waiting",
+					player: "breakwater-sub",
+				}),
+				open({ ...mine, offerId: "his" }),
+			],
+			received: [says("his", "counter", 359_824)],
+			closed: [over({})],
+		});
+		expect(await rows("Te toca responder")).toEqual([
+			"shoal subTop Shoal: Lo vende por 0,56 M$ Tú: Responder Le ofreciste 230.000 $ al año El jugador: Pide 273.216 $ al año Hasta el 12 ene",
+			"forge subTop Shoal: Ofrece 0,56 M$ Tú: Responder ¿Lo vendes? El jugador: Se iría por 359.824 $ al año Hasta el 12 ene",
+		]);
+		expect(await rows("Esperan respuesta")).toEqual([
+			"breakwater subTop Está libre Tú: Ofreces 230.000 $ al año El jugador: Le interesa Elige el 12 ene",
+		]);
+		expect(await rows("Cerradas en esta ventana")).toEqual([
+			"shoal sub Shoal: Lo vendía por 0,56 M$ Tú: Ofreciste 230.000 $ al año El jugador: Prefiere seguir 8 ene",
+		]);
+	});
+
+	test("a club that asks for more has not asked the player yet", async () => {
+		await openTalks({
+			negotiations: [open({ asks: { by: "club", amount: 700_000 } })],
+		});
+		expect(await rows("Te toca responder")).toEqual([
+			"shoal subTop Shoal: Pide 0,70 M$ Tú: Responder Le ofreciste 0,56 M$ Hasta el 12 ene",
+		]);
+	});
+
+	test("a renewal has no other club, and no rush", async () => {
+		await openTalks({
+			negotiations: [
+				open({
+					to: "forge",
+					player: "forge-mid",
+					kind: "renew",
+					fee: 0,
+					day: null,
+					asks: { by: "player", amount: 300_000 },
+				}),
+			],
+		});
+		const [row] = await rows("Te toca responder");
+		expect(row).toMatch(/^KilnaraMid Ya es tuyo Tú: .*Sin prisa$/);
+	});
+
+	test("a paid clause leaves nothing to answer", async () => {
+		await openTalks({
+			negotiations: [
+				open({ ...mine, kind: "buyout", status: "waiting", offerId: "his" }),
+			],
+			received: [says("his", "reject")],
+		});
+		const [row] = await rows("Esperan respuesta");
+		expect(row).toContain("Shoal: Paga la cláusula 0,56 M$");
+		expect(row).toContain("Tú: No puedes negarte El jugador: No quiere irse");
+		expect(screen.queryByText("Responder")).toBeNull();
+	});
+
+	test.each<[string, object, string]>([
+		["signed", { outcome: "signed", person: "accept" }, "El jugador: Firma"],
+		[
+			"not for sale",
+			{ club: "reject", person: null },
+			"Shoal: No lo vende Tú: Ofreciste 0,56 M$",
+		],
+		[
+			"a price not met",
+			{ outcome: "expired", club: "counter", person: null, ask: 700_000 },
+			"Shoal: Pedía 0,70 M$",
+		],
+		[
+			"a salary not met",
+			{ outcome: "expired", person: "counter", ask: 300_000 },
+			"El jugador: Pedía 300.000 $ al año",
+		],
+		[
+			"another club chosen",
+			{ to: null, kind: "sign", fee: 0, club: null, chose: "breakwater" },
+			"Estaba libre Tú: Ofreciste 230.000 $ al año El jugador: Eligió a Breakwater",
+		],
+		[
+			"taken back",
+			{ outcome: "withdrawn", person: "interested" },
+			"Tú: Retiraste la oferta El jugador: Le interesaba",
+		],
+		[
+			"unanswered",
+			{ ...mine, outcome: "expired", club: null, person: "accept" },
+			"Shoal: Ofrecía 0,56 M$ Tú: No respondiste El jugador: Se iría",
+		],
+		[
+			"sold",
+			{ ...mine, outcome: "signed", person: "accept" },
+			"Tú: Lo vendiste El jugador: Se fue",
+		],
+		[
+			"not sold",
+			{ ...mine, club: "reject", person: "accept" },
+			"Tú: No lo vendiste",
+		],
+		["without a day", { day: null }, "Prefiere seguir"],
+	])("closed: %s", async (_, offer, text) => {
+		await openTalks({ closed: [over(offer)] });
+		expect((await rows("Cerradas en esta ventana"))[0]).toContain(text);
+	});
+
+	test("the tab counts only what waits for the user", async () => {
+		await openMarket({
+			negotiations: [
+				open({ asks: { by: "player", amount: 1 } }),
+				open({ offerId: "free", status: "waiting" }),
+			],
+		});
+		const tab = await screen.findByRole("radio", { name: /Negociaciones/ });
+		await waitFor(() =>
+			expect(tab).toHaveAccessibleDescription("1 espera tu respuesta"),
+		);
+	});
+
+	test("with none, explains how to start one", async () => {
+		const { user } = await openTalks();
+		await screen.findByRole("heading", {
+			name: "Un fichaje son tres síes",
+		});
+		expect(screen.getByText("Su club lo vende")).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "Buscar jugadores" }));
+		expect(screen.getByRole("table")).toBeVisible();
+	});
+
+	test("in English too", async () => {
+		await openTalks({
+			locale: "en-US",
+			negotiations: [open({ asks: { by: "player", amount: 273_216 } })],
+		});
+		expect(await rows("Your turn")).toEqual([
+			"shoal subTop Shoal: Sells for $0.56M You: Answer You offered $230,000 a year The player: Asks for $273,216 a year Until Jan 12",
+		]);
+	});
+
+	test("says why it cannot be read", async () => {
+		await openTalks({ failing: "market.closed" });
+		expect(await screen.findByRole("alert")).toBeVisible();
+	});
+});
+
+describe("into the card and back (G2)", () => {
+	test("opens the player on the contract, and the focus returns to the row", async () => {
+		const { user } = await openTalks({ closed: [over({})] });
+		const row = (await group("Cerradas en esta ventana")).getByRole("button");
+		row.focus();
+		await user.keyboard("{Enter}");
+		const dialog = await screen.findByRole("dialog");
+		expect(
+			within(dialog).getByRole("radio", { name: "Contrato" }),
+		).toBeChecked();
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(row).toHaveFocus());
+	});
+});
+
+describe("from one view to another (J3)", () => {
+	test("keeps the search and the order of the players", async () => {
+		const { user } = await openMarket();
+		await user.type(screen.getByRole("searchbox"), "shoal");
+		await user.click(screen.getByRole("button", { name: /Edad/ }));
+		const names = () =>
+			screen.getAllByRole("row").map(({ textContent }) => textContent);
+		const before = names();
+		await user.click(screen.getByRole("radio", { name: /Negociaciones/ }));
+		expect(screen.queryByRole("table")).toBeNull();
+		await user.click(screen.getByRole("radio", { name: "Jugadores" }));
+		expect(rowOf("shoal sub")).toBeVisible();
+		expect(names()).toEqual(before);
+	});
+});
