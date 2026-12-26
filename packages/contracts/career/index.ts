@@ -6,6 +6,7 @@ import { staffId, staffPost } from "../staff";
 import { careerStatsQueries } from "../stats-views";
 import { aiManager } from "./managers";
 import { marketCommands } from "./market";
+import { marketLogQueries } from "./market-log-views";
 import { marketQueries } from "./market-views";
 import { newsWeek } from "./news";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
@@ -16,6 +17,7 @@ export * from "./facts";
 export * from "./finances";
 export * from "./managers";
 export * from "./market";
+export * from "./market-log-views";
 export * from "./market-views";
 export * from "./news";
 export * from "./ranking";
@@ -182,4 +184,6 @@ export const careerSessionQueries = defineQueries({
 	"career.copyStatus": z.strictObject({}),
 	/** Pro stats of a season or the previous real one (plan 42, E6). */
 	...careerStatsQueries,
+	/** The user's negotiations over and every move, in this window (plan 17). */
+	...marketLogQueries,
 });

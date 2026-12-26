@@ -196,6 +196,8 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"market.opinions": anyFact,
 	"market.quote": anyFact,
 	"market.negotiations": anyFact,
+	"market.closed": anyFact,
+	"market.moves": anyFact,
 	"career.manager": (fact) => newSeason(fact) || careerFact(fact),
 	"career.managerNews": (fact) => newSeason(fact) || careerFact(fact),
 	// The notice also follows whom the user negotiates with.
