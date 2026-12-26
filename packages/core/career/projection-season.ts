@@ -1,6 +1,7 @@
 import { type Stage, splitsOf } from "../competition/stage-model";
-import type { Honour, Title } from "./history";
-import type { ProjectionContext } from "./projections";
+import type { CoachPost, Honour, Title } from "./history";
+import type { RankingContext } from "./ranking-projection";
+import type { PendingGames } from "./stat-rows";
 
 interface CreatedStage extends Pick<Stage, "name"> {
 	id: string;
@@ -21,13 +22,41 @@ export interface Candidate {
 }
 
 /** A split and the stage that gives its title, if any does. */
-export interface Split {
+interface Split {
 	/** Empty in a competition without splits. */
 	readonly split: string;
 	readonly stages: readonly string[];
 	readonly title: string | null;
 	/** Whether a final decides it, and not a table. */
 	readonly final: boolean;
+}
+
+/** What the fold keeps between commands: the season being played. */
+export interface ProjectionContext {
+	/** The club the career manages. */
+	readonly team: string;
+	/** The day of the season of the last series recorded, or of the user's that waits. */
+	readonly day: number;
+	/** `null` between `career.created` and the first season. */
+	readonly year: number | null;
+	/** The last stage of each competition: its first place wins the title. */
+	readonly finals: Readonly<Record<string, string>>;
+	/** The splits of each competition, and the stage that gives their title. */
+	readonly splits: Readonly<Record<string, readonly Split[]>>;
+	/** The latest series of each final not finished yet. */
+	readonly candidates: Readonly<Record<string, Candidate>>;
+	/**
+	 * The club's head coach, once the user has changed its staff; `null` once
+	 * they are sacked, as its AI holds the posts for good.
+	 */
+	readonly coach?: CoachPost | null | undefined;
+	/**
+	 * The games of a series not recorded yet, summed: they count in the
+	 * competition of the `competition.seriesRecorded` that follows them (J2).
+	 * Absent when there are none.
+	 */
+	readonly pending?: PendingGames | undefined;
+	readonly ranking?: RankingContext | undefined;
 }
 
 /** Whether a final decides the stage, and not a table. */

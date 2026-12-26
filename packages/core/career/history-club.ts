@@ -8,7 +8,7 @@ import type {
 import type { RunningSeason } from "../competition/handlers";
 import { honourPoints } from "../players/popularity";
 import type { Career } from "./career";
-import { finalPlacings, type Placing, type Title } from "./history";
+import type { Placing, Title } from "./history";
 import {
 	careerNames,
 	coachesOf,
@@ -18,6 +18,7 @@ import {
 	squadOf,
 } from "./history-people";
 import { type HistoryRows, realTitle, toldTitle } from "./history-titles";
+import { finalPlacings } from "./placings";
 import { firstSeasonOf } from "./player-record";
 
 // A club year by year (plan 27, H3; #1722).
