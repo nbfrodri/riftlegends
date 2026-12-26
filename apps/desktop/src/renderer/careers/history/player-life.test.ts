@@ -1,3 +1,4 @@
+import { ROLES } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
 import { playerCareer } from "../../../../test/history-answers";
 import { playerLife } from "./player-life";
@@ -25,6 +26,23 @@ test("he plays with his mates in his own role", () => {
 		"best-support",
 	]);
 	expect(yearOf(2027)?.five).toEqual([]);
+});
+
+test("a year without a game of his still shows who played", () => {
+	const [, , year] = playerCareer.years;
+	if (!year) throw new Error("no year");
+	const mates = ROLES.map((role) => ({
+		id: `mate-${role}`,
+		handle: role,
+		role,
+		games: 30,
+		best: 0,
+	}));
+	const { years } = playerLife(names, {
+		...playerCareer,
+		years: [{ ...year, games: 0, mates }],
+	});
+	expect(years[0]?.five.map(({ id }) => id)).toEqual(mates.map(({ id }) => id));
 });
 
 test("the awards of a year, the most important first", () => {
