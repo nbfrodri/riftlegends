@@ -63,7 +63,7 @@ describe("an offer of the user's", () => {
 				...low,
 				asks: { by: "club", amount: answer?.ask },
 				status: "your-turn",
-				day: null,
+				day: closing(game),
 			},
 		]);
 	});
@@ -108,6 +108,16 @@ describe("an offer of the user's", () => {
 		]);
 	});
 
+	it("has a last day to raise it, unless it is a renewal", () => {
+		game.send("market.offer", low);
+		const renewal = { player: "forge-mid", fee: 0, salary: 20_000, years: 3 };
+		game.send("market.offer", renewal);
+		expect(negotiationsOf(game)).toMatchObject([
+			{ player: SUB, status: "your-turn", day: closing(game) },
+			{ player: "forge-mid", status: "your-turn", day: null },
+		]);
+	});
+
 	it("cannot go on once the window closes, unless it is a renewal", () => {
 		game.send("market.offer", low);
 		const renewal = { player: "forge-mid", fee: 0, salary: 20_000, years: 3 };
@@ -115,7 +125,7 @@ describe("an offer of the user's", () => {
 		closeWindows(game);
 		expect(negotiationsOf(game)).toMatchObject([
 			{ player: SUB, status: "closed" },
-			{ player: "forge-mid", status: "your-turn" },
+			{ player: "forge-mid", status: "your-turn", day: null },
 		]);
 	});
 });

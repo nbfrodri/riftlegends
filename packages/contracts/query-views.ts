@@ -14,6 +14,8 @@ import type {
 	CareerTeams,
 	CareerTrajectory,
 	MarketAppraisal,
+	MarketClosed,
+	MarketMoves,
 	MarketNegotiations,
 	MarketOpening,
 	MarketOpinions,
@@ -125,6 +127,10 @@ export interface QueryViews {
 	"market.quote": MarketQuote;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.negotiations": MarketNegotiations | null;
+	/** `null` before `career.create` and for a user without a club. */
+	"market.closed": MarketClosed | null;
+	/** `null` before `career.create`. */
+	"market.moves": MarketMoves | null;
 	"career.teams": CareerTeams;
 	/** `null` before `career.create`. */
 	"career.headToHead": CareerHeadToHead | null;

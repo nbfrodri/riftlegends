@@ -2,6 +2,8 @@ import {
 	type CareerFinances,
 	contentDatabase,
 	marketAppraisal,
+	marketClosed,
+	marketMoves,
 	marketNegotiations,
 	marketOpinions,
 	marketOutlook,
@@ -62,6 +64,8 @@ const views = (game: Client) => ({
 		}),
 	),
 	negotiations: marketNegotiations.parse(game.query("market.negotiations", {})),
+	closed: marketClosed.parse(game.query("market.closed", {})),
+	moves: marketMoves.parse(game.query("market.moves", {})),
 });
 
 function reopen(id: string) {
@@ -128,6 +132,11 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 
 	const third = reopen(id);
 	expect(teamIn(third.game)).toBe("forge");
+	const { closed, moves } = views(third.game);
+	expect(closed).toMatchObject([{ player: SUB, outcome: "signed", fee }]);
+	expect(moves.moves).toMatchObject([
+		{ player: SUB, to: "forge", fee, reason: { kind: "yours" } },
+	]);
 	expect(wagesOf(third.game)).toBe(wages + salary);
 	// Another club's price waits for the user when the season ends.
 	third.game.send("market.offer", { ...terms, player: "breakwater-sub" });
@@ -149,6 +158,13 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 
 	const { game: last } = reopen(id);
 	expect(teamIn(last)).toBe("forge");
+	// The window of the season before is over, with all it left: in the new one
+	// only the contracts that ended with that season have moved anybody.
+	const { closed: over, moves: since } = views(last);
+	expect(over).toEqual([]);
+	expect(since.moves).not.toEqual([]);
+	for (const { to, reason } of since.moves)
+		expect([to, reason.kind]).toEqual([null, "expired"]);
 	expect(last.query("team.profile", { team: "forge" }).players).toContainEqual(
 		expect.objectContaining({ id: SUB }),
 	);

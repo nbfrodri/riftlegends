@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { dayDate } from "../../../competition/names";
+import { useUntil } from "../../../market/window-text";
 import { actionStates, whyNotSold } from "./action-state";
 import { Act, Acts } from "./acts";
 import { Signed } from "./contract-terms";
@@ -21,7 +21,8 @@ export function PlayerRequest({
 	offer,
 	answer,
 }: TalkProps<Asked>) {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
+	const untilText = useUntil(own.season);
 	const { kind, until, upsets, refusal } = request;
 	// Nothing at all can be answered: it is not about him.
 	const halted = refusal && whyNotSold(refusal, stateWords);
@@ -57,11 +58,7 @@ export function PlayerRequest({
 						<b className="text-[19px] leading-tight">
 							{t(`career.requests.${kind}`, { player: handle })}
 						</b>
-						<span className="text-[15px] text-warn">
-							{t("career.alerts.until", {
-								date: dayDate(own.season, until, i18n.language),
-							})}
-						</span>
+						<span className="text-[15px] text-warn">{untilText(until)}</span>
 						<p className="text-[15px] text-muted leading-snug">
 							{t(`contract.request.${kind}How`)}
 						</p>

@@ -14,6 +14,7 @@ import type {
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
 import { readMoves, readRecordRows } from "./history";
+import { type LogStart, readFactsSince } from "./market-log";
 import { readPast } from "./past";
 import {
 	readHeadToHead,
@@ -123,6 +124,8 @@ export interface CareerStore {
 	moves(): Projections["moves"];
 	/** Every fact of the staff and its season, for their posts (#1941). */
 	staffFacts(): readonly { readonly year: number; readonly fact: Fact }[];
+	/** The facts of `types` since the week the market opened (#1887). */
+	factsSince(start: LogStart, types: readonly string[]): readonly Fact[];
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
 	/** Honours, player stats and head-to-head of every fact saved (#731). */
@@ -537,6 +540,8 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		},
 		moves: () => readSaved(() => readMoves(db)),
 		staffFacts: () => readSaved(() => staffFacts(db)),
+		factsSince: (start, types) =>
+			readSaved(() => readFactsSince(db, start, types)),
 		save: (record) => {
 			const apply = writes(record);
 			transaction(db, () => apply(db));

@@ -1,196 +1,199 @@
-import { DataTable } from "@rift-legends/ui-kit/components/data-table";
-import { useCallback, useMemo, useState } from "react";
+import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCareerSession, useGameDate } from "./careers/career-session";
+import { useCareerSession } from "./careers/career-session";
+import { useActiveSeason } from "./competition/active-season";
 import { CoreErrorMessage } from "./core";
 import { useContentDatabase } from "./database/content-database";
 import type { DatabasePlayer } from "./database/database-filters";
-import type { CellFilterKey } from "./database/player-columns";
 import { type OpenPlayer, PlayerDialog } from "./database/player-dialog";
-import { WantedRoles } from "./database/player-positions";
-import { usePlayerTableFilter } from "./database/player-table-filter";
+import { useStaffCard } from "./database/staff-dialog";
 import { useStatsSource } from "./database/stats-queries";
 import { BrowseSessionProvider } from "./draft/session";
-import type { Bounds } from "./filter-panel";
-import { wantedRoles } from "./filters";
-import { useMarketColumns } from "./market/market-columns";
-import { useMarketRows } from "./market/market-data";
+import { useNegotiations } from "./market/market-data";
 import { MarketHeader } from "./market/market-header";
-import {
-	ActiveFilterChips,
-	MarketFilterPanel,
-	VALUE_STEP,
-} from "./market-filter-panel";
-import {
-	EMPTY_FILTERS,
-	filterPlayers,
-	type MarketFilters,
-} from "./market-filters";
-import type { MarketRow } from "./market-rows";
-import { playerAge } from "./player-age";
+import { MovesView } from "./market/moves-view";
+import { PlayersView } from "./market/players-view";
+import { type TalkCall, TalksView } from "./market/talks-view";
 
 // The market (#385) lists the players of the content (#719). In a career it
-// also has the header, the value and the contracts (plan 17, #1884); offers
-// come with #1885, and until then a row opens the player card.
+// also has the header, the value and the contracts (plan 17, #1884), and the
+// views of the negotiations (#1887) and of the moves (#1888). Nothing is
+// negotiated in them: a row opens the card.
 
-const bounds = (values: readonly number[]): Bounds | null =>
-	values.length > 0 ? [Math.min(...values), Math.max(...values)] : null;
-
-/** What the filters of a career offer: up to which value, and which ends. */
-function termBounds(rows: readonly MarketRow[]) {
-	const terms = rows.flatMap(({ market }) => market ?? []);
-	const top = Math.max(0, ...terms.map(({ value }) => value.max));
-	return {
-		worth: Math.ceil(top / VALUE_STEP) * VALUE_STEP,
-		ends: [
-			...new Set(terms.flatMap(({ contract }) => contract?.untilSeason ?? [])),
-		].sort((a, b) => a - b),
-	};
-}
+type View = "players" | "talks" | "moves";
 
 /** The `/mercado` screen: the career's session inside one, its own outside. */
 export function MarketScreen() {
+	const career = useCareerSession();
 	return (
 		<BrowseSessionProvider>
-			<Market />
+			{career ? <CareerMarket session={career.session} /> : <Market />}
 		</BrowseSessionProvider>
 	);
 }
 
-function Market() {
-	const { t, i18n } = useTranslation();
-	const language = i18n.language;
-	const { block, blocked, data, error, teams, players, championNames } =
-		useContentDatabase();
-	const tableFilter = usePlayerTableFilter(players.length);
-	const [filters, setFilters] = useState<MarketFilters>(EMPTY_FILTERS);
+const SCREEN =
+	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.4vh,18px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";
+const TITLE = "font-bold font-display uppercase leading-none tracking-heading";
+
+/** The players and their card, which every view opens. */
+function useMarket() {
+	const content = useContentDatabase();
 	const [open, setOpen] = useState<OpenPlayer | null>(null);
 	const stats = useStatsSource();
-	const date = useGameDate();
-	const career = useCareerSession();
-	// The career's date is in the year of the season it plays.
-	const season = career ? Number(date.slice(0, 4)) : undefined;
-	const market = useMarketRows(players);
-	const { rows } = market;
-	const shown = useMemo(
-		() => filterPlayers(rows, filters, date),
-		[rows, filters, date],
-	);
-	const terms = useMemo(
-		() => (season === undefined ? {} : termBounds(rows)),
-		[rows, season],
-	);
-	const ranges = useMemo(
-		() => ({
-			leagues: [...new Set(teams.flatMap((team) => team.league ?? []))],
-			teams: teams
-				.filter((team) => !filters.league || team.league === filters.league)
-				.map((team) => ({ value: team.id, label: team.name })),
-			age: bounds(players.flatMap((p) => playerAge(p.birthDate, date) ?? [])),
-			rating: bounds(players.map((p) => p.level)) ?? ([0, 100] as const),
-		}),
-		[players, teams, filters.league, date],
-	);
-	const filterBy = useCallback(
-		(key: CellFilterKey, player: DatabasePlayer) =>
-			setFilters((f) =>
-				key === "role"
-					? { ...f, roles: [player.role] }
-					: { ...f, team: player.team },
-			),
-		[],
-	);
-	const columns = useMarketColumns(season, filterBy);
-	const teamName = (id: string) =>
-		teams.find((team) => team.id === id)?.name ?? id;
+	return {
+		content,
+		setOpen,
+		card: open && (
+			<PlayerDialog
+				key={open.player.id}
+				open={open}
+				players={content.players}
+				averages={content.data?.averages ?? []}
+				championNames={content.championNames}
+				stats={stats}
+				onClose={() => setOpen(null)}
+			/>
+		),
+	};
+}
 
+/** Outside a career: only the players. */
+function Market() {
+	const { t } = useTranslation();
+	const { content, setOpen, card } = useMarket();
 	return (
-		<section className="flex h-full min-h-0 flex-col gap-[clamp(10px,1.4vh,18px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]">
-			<h1
-				className={`font-bold font-display uppercase leading-none tracking-heading ${career ? "text-[clamp(24px,2.1vw,40px)]" : "text-[clamp(29px,2.5vw,48px)]"}`}
-			>
+		<section className={SCREEN}>
+			<h1 className={cn(TITLE, "text-[clamp(29px,2.5vw,48px)]")}>
 				{t("shell.nav.market")}
 			</h1>
-			{career && <MarketHeader session={career.session} />}
-			{blocked
-				? block !== "checking" && (
-						<p className="text-muted">{t("market.missing")}</p>
-					)
-				: data && (
-						<div className="flex min-h-0 flex-1 gap-[clamp(10px,1vw,16px)]">
-							<MarketFilterPanel
-								filters={filters}
-								onChange={setFilters}
-								leagues={ranges.leagues}
-								teams={ranges.teams}
-								age={ranges.age}
-								rating={ranges.rating}
-								season={season}
-								{...terms}
-							/>
-							<section
-								aria-label={t("database.tab.players")}
-								className="flex min-w-0 flex-1 flex-col gap-2"
-							>
-								<ActiveFilterChips
-									filters={filters}
-									onChange={setFilters}
-									teamName={teamName}
-								/>
-								{career && !market.ready ? (
-									<Pending error={market.error} />
-								) : (
-									<WantedRoles value={wantedRoles(filters)}>
-										<DataTable
-											className="min-h-0 flex-1"
-											label={t("market.table.label")}
-											data={shown}
-											columns={columns}
-											getRowId={(player) => player.id}
-											{...tableFilter}
-											locale={language}
-											onRowActivate={(player) =>
-												setOpen({
-													player,
-													trigger:
-														document.activeElement instanceof HTMLElement
-															? document.activeElement
-															: null,
-												})
-											}
-											rowActionLabel={() => t("database.openCard")}
-										/>
-									</WantedRoles>
-								)}
-							</section>
-						</div>
-					)}
-			{error && <CoreErrorMessage error={error} />}
-			{open && (
-				<PlayerDialog
-					key={open.player.id}
-					open={open}
-					players={players}
-					averages={data?.averages ?? []}
-					championNames={championNames}
-					stats={stats}
-					onClose={() => setOpen(null)}
-				/>
-			)}
+			<PlayersView content={content} onOpen={setOpen} />
+			{content.error && <CoreErrorMessage error={content.error} />}
+			{card}
 		</section>
 	);
 }
 
-/** In place of the table until the core says what everybody is worth. */
-function Pending({ error }: { error: Error | null }) {
+function CareerMarket({ session }: { session: number }) {
 	const { t } = useTranslation();
+	const { mine } = useActiveSeason();
+	const { content, setOpen, card } = useMarket();
+	const { data, teams, players } = content;
+	const { members, openStaff, staffCard } = useStaffCard(data);
+	const [view, setView] = useState<View>("players");
+	const names = useMemo(
+		() => new Map(teams.map(({ id, name }) => [id, name])),
+		[teams],
+	);
+	const teamName = (id: string) => names.get(id) ?? id;
+	const openContract = (player: DatabasePlayer, trigger: HTMLElement) =>
+		setOpen({ player, trigger, view: "contract" });
+	const openTalk = ({ player: id, staff, ...call }: TalkCall) => {
+		const player = players.find((one) => one.id === id);
+		const member = members.find((one) => one.id === staff);
+		if (player) setOpen({ player, view: "contract", ...call });
+		if (member) openStaff(member, call.trigger);
+	};
 	return (
-		<div className="flex-1 bg-panel px-3.5 py-3">
-			{error ? (
-				<CoreErrorMessage error={error} />
-			) : (
-				<p role="status">{t("draft.loading")}</p>
+		<section className={SCREEN}>
+			{/* As tall as the title: the views stick out into the gaps. */}
+			<header className="flex h-[clamp(24px,2.1vw,40px)] shrink-0 items-center justify-between gap-4">
+				<h1 className={cn(TITLE, "text-[clamp(24px,2.1vw,40px)]")}>
+					{t("shell.nav.market")}
+				</h1>
+				<ViewSwitch
+					view={view}
+					onChange={setView}
+					hasClub={mine !== undefined}
+				/>
+			</header>
+			<MarketHeader session={session} />
+			{/* Kept in place, with its filters, sort, search and row (J3). */}
+			<div hidden={view !== "players"} className="flex min-h-0 flex-1">
+				<PlayersView content={content} onOpen={setOpen} />
+			</div>
+			{data && view === "talks" && mine !== undefined && (
+				<TalksView
+					team={mine}
+					teamName={teamName}
+					players={players}
+					members={members}
+					onOpen={openTalk}
+					onSearch={() => setView("players")}
+				/>
 			)}
-		</div>
+			{data && view === "moves" && (
+				<MovesView
+					mine={mine}
+					teams={teams}
+					teamName={teamName}
+					players={players}
+					onOpen={openContract}
+				/>
+			)}
+			{content.error && <CoreErrorMessage error={content.error} />}
+			{card}
+			{staffCard}
+		</section>
+	);
+}
+
+/** A user without a club has nothing to negotiate. */
+function ViewSwitch({
+	view,
+	onChange,
+	hasClub,
+}: {
+	view: View;
+	onChange: (view: View) => void;
+	hasClub: boolean;
+}) {
+	const { t } = useTranslation();
+	const negotiations = useNegotiations().data ?? [];
+	const pending = negotiations.filter(
+		({ status }) => status === "your-turn",
+	).length;
+	const badge = pending > 0 && (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"ml-2 inline-grid h-5 min-w-5 place-items-center px-1 font-bold text-[13px] leading-none",
+				view === "talks"
+					? "bg-on-action text-action"
+					: "bg-action text-on-action",
+			)}
+		>
+			{pending}
+		</span>
+	);
+	return (
+		<SegmentedControl
+			label={t("market.view.label")}
+			value={view}
+			onChange={onChange}
+			className="text-[14px]"
+			options={[
+				{ value: "players", label: t("market.view.players") },
+				...(hasClub
+					? [
+							{
+								value: "talks" as const,
+								label: (
+									<>
+										{t("market.view.talks")}
+										{badge}
+									</>
+								),
+								...(pending > 0 && {
+									description: t("market.view.pending", { count: pending }),
+								}),
+							},
+						]
+					: []),
+				{ value: "moves", label: t("market.view.moves") },
+			]}
+		/>
 	);
 }

@@ -5,6 +5,7 @@ import type { CommandHandler, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { CareerState } from "./career";
 import { answered, answeredBack } from "./market-answers";
+import { onItsDay } from "./market-deals";
 import { setListedFrom } from "./market-listing";
 import type { MarketState } from "./market-people";
 import { answerReceived } from "./market-received";
@@ -60,7 +61,7 @@ export const inMarket =
 		if (!market.ok) return market;
 		const done = run(market, payload);
 		if (!done.ok) return done;
-		const { career, facts } = done;
+		const { career, facts } = onItsDay(done, market.day);
 		return { ok: true, state: { ...state, career }, facts: [...facts] };
 	};
 
