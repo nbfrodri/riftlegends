@@ -1,8 +1,4 @@
-import type {
-	CareerPlayerCareer,
-	HistoryClub,
-	RealHonours,
-} from "@rift-legends/contracts";
+import type { CareerPlayerCareer } from "@rift-legends/contracts";
 import type { RunningSeason, SeasonContent } from "../competition/handlers";
 import { clubYearsOf } from "../content/club-years";
 import { idiv } from "../math/int";
@@ -14,7 +10,6 @@ import {
 	careerResults,
 	lastPosition,
 	leaguePlace,
-	realResults,
 	spansOf,
 } from "./history-club";
 import {
@@ -25,6 +20,7 @@ import {
 	namesOf,
 	squadOf,
 } from "./history-people";
+import { realYears, type Year } from "./history-real-years";
 import {
 	awardRows,
 	clubOf,
@@ -32,16 +28,10 @@ import {
 	endedSplits,
 	type HistoryRows,
 } from "./history-titles";
-import {
-	firstSeasonOf,
-	givenAllPro,
-	realPast,
-	tournamentOf,
-} from "./player-record";
+import { firstSeasonOf, givenAllPro } from "./player-record";
 
 // A player year by year (plan 27, H2; #1722), as his card tells it.
 
-type Year = CareerPlayerCareer["years"][number];
 type Award = Year["awards"][number];
 
 const NO_GAMES = {
@@ -67,69 +57,6 @@ const sumOf = (rows: readonly SplitRoster[]) =>
 		}),
 		NO_GAMES,
 	);
-
-const differentClubs = (clubs: readonly HistoryClub[]) => [
-	...new Map(clubs.map((club) => [club.club, club])).values(),
-];
-
-/** The real years before `first`: what he won, and where if it is known. */
-function realYears(
-	honours: RealHonours | undefined,
-	player: string,
-	first: number,
-	known: { readonly team: string; readonly since: number } | undefined,
-): Year[] {
-	const own = honours?.players.find((row) => row.player === player);
-	const results = (at: readonly number[], side: "champion" | "runnerUp") =>
-		realResults(
-			at.flatMap((index) => honours?.competitions[index] ?? []),
-			side,
-		).filter(({ year }) => year < first);
-	const titles = results(own?.titles ?? [], "champion");
-	const lostFinals = results(own?.lostFinals ?? [], "runnerUp");
-	const past = honours && realPast(honours, player, first);
-	const awards = past?.awards ?? [];
-	const atClub: number[] = [];
-	for (let year = known?.since ?? first; year < first; year++)
-		atClub.push(year);
-	const years = new Set([
-		...[...titles, ...lostFinals, ...awards].map(({ year }) => year),
-		...(past?.starterYears ?? []),
-		...atClub,
-	]);
-	return [...years]
-		.sort((a, b) => a - b)
-		.map((year) => {
-			const of = <T extends { readonly year: number }>(rows: readonly T[]) =>
-				rows.filter((row) => row.year === year);
-			const clubs = [...of(titles), ...of(lostFinals)].map(
-				({ team, club }) => ({ team, club }),
-			);
-			return {
-				year,
-				real: true,
-				clubs: differentClubs([
-					...(known && year >= known.since ? [clubOf(known.team)] : []),
-					...clubs,
-				]),
-				place: null,
-				games: null,
-				rating: null,
-				titles: of(titles),
-				lostFinals: of(lostFinals),
-				awards: of(awards).map((award) => ({
-					...award,
-					tournament: tournamentOf({
-						event: award.event,
-						name: award.competition,
-					}),
-					split: null,
-				})),
-				mates: [],
-				coach: null,
-			};
-		});
-}
 
 interface CareerSource {
 	readonly career: Career;
