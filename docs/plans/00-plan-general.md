@@ -96,7 +96,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 
 #### Orden de trabajo
 
-**Cadena en serie acordada el 21-12-2026.** Si un paso conjunto saca nuevas bandas de rango, se separan sus cambios. #1432 puede entrar entre dos pasos aunque suba `SIM_VERSION`. Hecho hasta el paso 3 (E22). El 22-12 el usuario añadió #1905 al paso 5 colocó #1751 y #1750 entre dos pasos y puso #1927 justo después de E25, antes de #1926.
+**Cadena en serie acordada el 21-12-2026.** Si un paso conjunto saca nuevas bandas de rango, se separan sus cambios. #1432 puede entrar cuando esté listo: no sube `SIM_VERSION` ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version)). Hecho hasta el paso 3 (E22). El 22-12 el usuario añadió #1905 al paso 5 colocó #1751 y #1750 entre dos pasos y puso #1927 justo después de E25, antes de #1926.
 
 | Paso | Issues | Trabajo |
 | --- | --- | --- |
@@ -156,22 +156,39 @@ Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el pa
 - **Salida:** jugar un split completo y playoffs; cerrar y reabrir la carrera con un resultado idéntico al de continuar sin cerrar.
 
 ### Fase 6 — Jugadores, mercado y temporadas
-- **Estado (22-12-2026):** avanza en paralelo a la 3.5, con sus issues en el [hito](https://github.com/nbfrodri/riftlegends/milestone/7). Los cambios de simulación esperan al cierre de la 3.5, salvo [#1432](#orden-de-trabajo).
+- **Estado (26-12-2026):** avanza en paralelo a la 3.5, con sus issues en el [hito](https://github.com/nbfrodri/riftlegends/milestone/7) y en este [orden](#orden-de-trabajo-de-la-fase-6). Los cambios de la partida esperan al cierre de la 3.5; los que solo afectan a la carrera, no.
   Ya se puede jugar una segunda temporada. El despido y el cambio de club ya tienen sus pantallas (#1104). También avanzaron el staff, la evolución por edad, las estadísticas, el valor de mercado y los datos de segundas divisiones.
   Ya se fusionaron los PR de mánagers de la IA ([#1823](https://github.com/nbfrodri/riftlegends/pull/1823)), atributos y academias de segundas divisiones ([#1819](https://github.com/nbfrodri/riftlegends/pull/1819)), clasificación mundial ([#1844](https://github.com/nbfrodri/riftlegends/pull/1844) y [#1846](https://github.com/nbfrodri/riftlegends/pull/1846)) y caché compartida de la interfaz ([#1827](https://github.com/nbfrodri/riftlegends/pull/1827)).
-- Evolución por edad y forma, pools de campeones, contratos, renovaciones, agentes libres, academias, **regens**, offseason y bucle de varias temporadas.
+- Evolución por edad, pools de campeones, contratos, renovaciones, agentes libres, academias, **regens**, offseason y bucle de varias temporadas.
 - **Segundas divisiones y leyendas (23-11-2026):** jugadores de LCK CL, LDL, ERL, NACL y Circuito Desafiante en el snapshot (plan 11), que sirven también de liga de academias; **leyendas** históricas como agentes libres al empezar la carrera, con atributos que mezclan su prime y su edad actual ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)); jugadores reales sin equipo como agentes libres desde el primer día (petición del 17-12). Plan en el [plan 53](53-segundas-divisiones-y-leyendas.md) (aprobado; troceado en #1796–#1806).
 - **Staff** (plan 29): head coach, assistant coach, analistas, coaches por posición y psicólogo, con mercado y contratos. Cada rol mejora un solo sistema, salvo el head coach, que mejora tres (draft, adaptación entre games y plan de partida); su efecto se ve en el desglose. El usuario es el manager: draftea él (con sugerencias del assistant coach) o delega en el head coach.
 - **Nacionalidad e idioma:** el dato y la bandera llegan con los datos reales (plan 11); el efecto en la química, con el plan 21, y las plazas de importados, con el plan 17.
 - **Finanzas** (plan 30): ingresos, gastos, sueldos, traspasos y buyouts, reglas salariales por liga y presupuesto de la directiva.
 - **Segunda temporada de la carrera:** antes de crearla, los ids de serie llevan el año ([plan 13](13-persistencia.md#persistencia-packagespersistence)).
-- **Editor de formatos al crear la carrera** (decisión del 22-11; llega aquí por la decisión del 01-12 del [plan 14](14-carrera.md#5-decisiones-del-usuario-01-12-2026)): en la Fase 5 la carrera usa los formatos reales.
 - **Mundo vivo (petición del usuario, 24-12-2026):** [plazas de Worlds ganadas en el MSI](12-plazas-extra-de-worlds.md) (#2032–#2035) y [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (#2045–#2048).
 - **Salida:** 10 temporadas simuladas con distribuciones de edad, nivel, fichajes **y saldo de los clubes** dentro de bandas Monte Carlo acordadas (ningún club IA se arruina ni acumula dinero sin límite).
 - **Mercado vivo (petición del usuario, 23-11-2026):** los clubes de la IA también fichan. Hacen ofertas por jugadores de otros equipos, incluidos los del usuario, pagan buyouts y negocian renovaciones según sus necesidades de plantilla, su presupuesto y su ambición.
   - **Ofertas al usuario:** las que le llegan las puede aceptar, rechazar o contraofertar. Pagar el buyout fuerza la salida del jugador.
   - **Movimientos entre clubes de la IA:** se ven en las noticias y en el mercado.
 - **Propuesta del usuario para el plan 17 (21-11-2026):** ventanas de fichajes durante la temporada (entre fases) y en la offseason. En la lista del mercado, al pulsar un jugador su fila se despliega hacia abajo con la ficha (los 25 atributos), sus estadísticas y las acciones: hacer una oferta, seguirle o pedir un informe de scouting. Alternativa a valorar: un panel lateral fijo. Se decide al redactar el plan.
+
+#### Orden de trabajo de la Fase 6
+
+Revisado el 26-12-2026. Cada oleada empieza cuando se libera lo que necesita de la anterior; no hace falta que acabe entera.
+
+| Oleada | Partida (`sim:`, en serie) | Carrera y datos | Pantallas |
+| --- | --- | --- | --- |
+| **0, ahora** | Cerrar la [3.5](#orden-de-trabajo) (#1381) | #2043, #2084–#2086, #2050, #1799; #1056, #1690 y #1708, #1230 y #1415; planes 56 (correo), de #1276 y 57 | #1886 primero; #2044 (tras #2043), #2034, #2047, #2108; #1782, #1336 y #1338 |
+| **1, tras #1886, #2043 y #2084–#2086** | La 3.5, si sigue abierta | #1595 y #1741, y después #1432 y #1433; #1763, #1711, #1621; #2087–#2089; correo, pasos 1 y 2; #1722 y #2109; #1911 y #1800 | #1887 y #1888, #1943, #1890, #1944; #1723 y #1724 |
+| **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #1276, #1625 | #1743, #1434, #1712; correo, paso 3, y #2090; #1626, #1783, #2080, #2081 |
+| **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094 | #1706, #1234, #1805, #1695 |
+| **4, cierre** | — | Calibraciones de diez temporadas: #1623, #1624, #1678, #1696, #1766, #2021, #2048 y #2096; #1382 | Correo, paso 4 |
+
+- **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1741, #1432, #1444, #1710 y #1693, de uno en uno.
+- **Migraciones,** una cada vez: #1433, #1800, #1694, #1705 y #1233.
+- **#1595 va antes que #1432:** sin él, una serie de otro año se volvería a jugar con los atributos de hoy.
+- **Por decidir:** #1452 (compactar las temporadas cerradas), cuando se mida el fichero con #1750.
+- **Van juntos en un PR:** #1432 + #1433, #1693 + #1694, #1690 + #1708, #1374 + #1332, #1887 + #1888, #1336 + #1338, #1723 + #1724, #1625 + #1626, #1230 + #1415, #1623 + #1624 + #1678, y lo que queda de #1622 (instrucciones del director) con #1621. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
 
 ### Fase 7 — Profundidad de gestión
 - **Estado (16-12-2026):** planes aprobados por el usuario el 16-12 y troceados: scouting ([plan 19](19-scouting.md); el SoloQ, #1056, va en la Fase 6), entrenamiento, maestría y scrims ([plan 20](20-entrenamiento-y-scrims.md), #1096, #1489), moral y química ([plan 21](21-moral-y-quimica.md), #1055), probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)), táctica ([plan 47](47-tactica.md), #1048, #1307–#1309) y hechizos por enfrentamiento ([plan 48](48-hechizos-por-enfrentamiento.md), #1267); sus issues, en la sección de troceado de cada plan. Aprobados antes: meta ([plan 18](18-meta-y-parches.md), #993–#1002, #1455), backdoor ([plan 36](36-backdoor.md), #917–#919), trabajo en equipo ([plan 34](34-atributos-nuevos.md), #909) y buffs de objetivos ([plan 08](08-simulacion-de-partida.md), #362). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
@@ -189,6 +206,7 @@ Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el pa
 - Scouting e información imperfecta: de rivales y **búsqueda de talento** (lista abierta más ojeadores por región, únicos que descubren regens; [IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)).
 - Entrenamiento con coste de oportunidad (elegir qué atributos de cada jugador mejorar) y **scrims** ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)). Para el plan 20: los games de un scrim no son oficiales; o registran su propia serie o el pliegue de las proyecciones los filtra, porque si no cuentan en la competición de la siguiente serie oficial ([plan 13](13-persistencia.md), #1333).
 - Moral, química y vestuario.
+- **Forma de los jugadores:** [plan 57](57-forma-de-los-jugadores.md) (#1453), pendiente de aprobar. Pasa aquí desde la Fase 6 (decisión del usuario, 26-12).
 - **Composiciones contra el rival (#320):** pasa a la Fase 3.5 (simulación por composiciones).
 - **Probabilidad de victoria (idea aprobada por el usuario, 03-12-2026, plan 37):** estimación Monte Carlo con semillas distintas de la real, para no adelantar el resultado. Antes de la serie, un rango que da el analista (más estrecho cuanto mejor es; sin analista, «favorito» o «igualado»), nunca una cifra exacta. Tras el draft, cuánto la movió el draft.
 - **Rivalidades y ánimo de la afición (petición del usuario, 24-12-2026):** [plan 54](54-rivalidades-y-animo-de-la-aficion.md) (#2036–#2040).
@@ -209,6 +227,7 @@ Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el pa
 ### Fase 10 — Expansión de alcance
 - Ligas menores y ascensos, modo **Sandbox/Realidades** (edición de meta y plantillas, simulación IA contra IA). Desde la Fase 5, la entrada «Sandbox» del menú principal abre la temporada de exhibición IA contra IA ([plan 14](14-carrera.md#5-decisiones-del-usuario-01-12-2026)).
 - **Ascensos y descensos (23-11-2026):** opción por liga al crear la carrera. Por defecto, franquicias como en la realidad (subir comprando plaza o por invitación por méritos). Con ascensos: al final de la temporada, uno baja y uno sube directo, más una serie de promoción entre el penúltimo de primera y el subcampeón de segunda ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)).
+- **Editor de formatos al crear la carrera** (#1518; decisión del 22-11, movido aquí por el usuario el 26-12): se elige junto a los ascensos (#1517). Hasta entonces, los formatos reales. Necesita su plan.
 - **Salida:** subir desde una liga menor hasta una liga top en una carrera.
 
 ### Fase 10b — Tutorial guiado (al final)
@@ -281,6 +300,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; troceado en #1796–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
 | 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; troceado en #2084–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
+| 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (pendiente de aprobar, #1453) | 7 |
 
 ## Riesgos y dependencias clave
 

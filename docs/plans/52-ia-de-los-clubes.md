@@ -183,7 +183,7 @@ decide(club, opciones, perfil) = la opción con más puntos,
 | 18 | «Pedir más» | Una vez por pretemporada, con la función A1 del plan 30, si tiene una necesidad sin dinero (Ahorrador, nunca) | 6 | No |
 | 19 | Objetivos | `boardObjectives` para cada club al crear la temporada y `resolveObjectives` en cada veredicto, sin hechos nuevos: salen de la temporada | 6 | No |
 | 21, 22 | Staff | En la ventana de la offseason cubre sus puestos vacíos, director incluido, con staff libre (#1685, S4) o pagando buyouts, con la función de la [ampliación del plan 29](29-staff-contratacion.md). Cada club pierde así como mucho a una persona por offseason (decisión del 22-12; antes, solo staff libre). Entre splits solo cubre huecos con gente libre. Renueva a quien ocupa un puesto y despide solo para meter a alguien claramente mejor dentro del tope | 6 | No (el efecto del staff en la partida ya existe) |
-| 10 | Puestos | Al contratar, reparte con `assignPost` y la misma regla que la pantalla del usuario | 6 | Sí, si cambia al head coach: con la cadena `sim:` |
+| 10 | Puestos | Al contratar, reparte con `assignPost` y la misma regla que la pantalla del usuario | 6 | No ([cuándo sube la versión](05-rng-determinismo.md#cuándo-sube-sim_version)) |
 | 23 | Despido de managers | [§4.4](#44-despido-de-managers-de-la-ia-1604) | 6 | No |
 | 24 | Managers que cambian de club | [§4.5](#45-relevo-cuando-el-usuario-cambia-de-club) | 6 | No |
 | 13, 14 | Ojeadores | Un encargo por región según el perfil (Cantera, más), pagado de su presupuesto de fichajes; estrecha su error de valoración (I1 del plan 19) y adelanta el descubrimiento de regens en esa región. Sin conocimiento guardado | 7 | No |
@@ -289,7 +289,7 @@ Issues en el tablero, con la plantilla «Tarea de plan». #1604 se actualizó pa
 | 5 | [#1762](https://github.com/nbfrodri/riftlegends/issues/1762) `feat(desktop)`: AI manager on the club page and takeover notices in Inicio | V1, V3, V4 | 6 | No | 1, 4, #1104 |
 | 6 | [#1763](https://github.com/nbfrodri/riftlegends/issues/1763) `feat(core)`: AI clubs renew, release and answer requests with their manager's profile | K1–K3, V2 (el dato; la vista, en #1888) | 6 | No | 1, #1616–#1619, #1882, #1883 |
 | 7 | [#1764](https://github.com/nbfrodri/riftlegends/issues/1764) `feat(core)`: knows-the-manager factor in player decisions | Ninguno propio: J1–J3 los cierra #1777 (22-12) | 6 | No | — |
-| 8 | [#1765](https://github.com/nbfrodri/riftlegends/issues/1765) `feat(core)`: AI clubs ask the board for more and hire staff and a sporting director | K4, K5, B3 | 6 | **Sí** (cambia el head coach) | 1, #1612, #1621 |
+| 8 | [#1765](https://github.com/nbfrodri/riftlegends/issues/1765) `feat(core)`: AI clubs ask the board for more and hire staff and a sporting director | K4, K5, B3 | 6 | No | 1, #1612, #1621 |
 | 9 | [#1766](https://github.com/nbfrodri/riftlegends/issues/1766) `test(calibration)`: AI manager sackings, profiles and CPU over 10 seasons | B1, B2, R1, R2 | 6 | No | 2, 3, 4, 6, 8, #1742; se repite tras #1693 |
 | 10 | [#1767](https://github.com/nbfrodri/riftlegends/issues/1767) `morale`: one-off reason when the manager leaves | J4 | 7 | No | 1, 4, #1649 |
 | 11 | [#1768](https://github.com/nbfrodri/riftlegends/issues/1768) `scouting`: AI scouting assignments by manager profile | K7 | 7 | No | 1, #1640 |

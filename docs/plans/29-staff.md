@@ -115,7 +115,7 @@ Tu staff tiene fichas como las de tus jugadores: 25 atributos en cinco áreas (D
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | U1 | Base de datos > Staff: tabla con foto, bandera, rol conocido, equipo, edad y nivel en su rol, con filtros por rol y liga | Coach de posición: su posición junto al rol |
-| U2 | La ficha del staff reutiliza la de jugador: la rueda de 25 atributos, nivel en cada puesto y «Comparar con» ([plan 42](42-estadisticas-pro.md#la-ficha-desde-2002)) | Sin foto |
+| U2 | La ficha del staff reutiliza la de jugador: la rueda de 25 atributos, nivel en cada puesto y «Comparar con» ([plan 42](42-estadisticas-pro.md#la-ficha-desde-2002)) | Sin foto: la silueta, hasta que haya una fuente que se pueda descargar (#1900, fuera de la Fase 6 desde el 26-12) |
 | U3 | Con todos los atributos estimados, un solo aviso «Atributos estimados» en la cabecera y ningún «*» por atributo | Atributo medido entre estimados: vuelve el «*» de #858 |
 | U4 | Tooltip del nivel: atributos que cuentan en el puesto y su peso; tooltip de cada atributo: qué significa y quién lo usa | ES y EN; lector de pantalla |
 | U5 | Perfil de equipo: cada persona con su puesto, su nivel en él y sus áreas, y «Sin contratar» en los vacíos; un clic abre su ficha | Equipo sin staff; alguien sin puesto; tres analistas; los cinco coaches de posición |
