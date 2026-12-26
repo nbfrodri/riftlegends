@@ -5,6 +5,7 @@ import { indexContent } from "../content/content-index";
 import type { RosterView } from "../draft/database";
 import { type Career, seasonOf } from "./career";
 import type { Move } from "./history";
+import { foldClubMoves } from "./residency";
 import { staffedBy } from "./staff";
 
 type Clubs = ReadonlyMap<string, string | null>;
@@ -52,6 +53,7 @@ export function withRosterMoves(
 	const session = seasonOf(career.set, current);
 	return {
 		...career,
+		clubMoves: foldClubMoves(career.clubMoves, moves),
 		...(staff.size && {
 			staffPositions: staffedBy(career.staffPositions, current, moves),
 		}),
