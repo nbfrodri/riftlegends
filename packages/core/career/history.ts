@@ -17,6 +17,20 @@ export interface Honour extends Entry {
 	readonly position: number;
 	readonly mvp: SeriesSummary["mvp"];
 }
+/**
+ * Every split won is a title of its own (plan 27, D5; #1722). An honour is
+ * only that of the last split: it is the one the economy counts.
+ */
+export interface Title extends Honour {
+	/** Empty in a competition without splits. */
+	readonly split: string;
+	/** The one that decided it, and the day of its last series. */
+	readonly stage: string;
+	readonly day: number;
+	/** Of its final, the winner's games first; `null` if a table decided. */
+	readonly runnerUp: string | null;
+	readonly score: readonly [number, number] | null;
+}
 export interface Placing extends Entry {
 	/** Of the fact that ended the stage: who managed the team then (#1762). */
 	readonly position: number;
@@ -29,6 +43,14 @@ export type Roster = Entry & {
 	games: number;
 	wins: number;
 	best: number;
+};
+/** What a player did in one split; `split` as in `Title`. */
+export type SplitRoster = Roster & {
+	readonly split: string;
+	rating: number;
+	kills: number;
+	deaths: number;
+	assists: number;
 };
 
 export const MOVE_FACTS = [
@@ -199,6 +221,13 @@ function movePlayer(players: Set<string>, team: string, move: Move) {
 	if (move.to === team) players.add(move.person);
 }
 
+/** The head coach of `team`, who was `coach`, after `move`. */
+export function coachAfter(coach: string | null, team: string, move: Move) {
+	if (move.kind !== "staff") return coach;
+	if (move.to === team && move.coach !== undefined) return move.coach;
+	return leaves(move, team, coach) ? null : coach;
+}
+
 /** Replay from the club's initial squad, across seasons up to the final. */
 export function championRoster(
 	honour: Honour,
@@ -209,13 +238,8 @@ export function championRoster(
 	let coach = initial.coach;
 	for (const move of moves) {
 		if (move.position >= honour.position) continue;
-		if (move.kind === "staff") {
-			if (move.to === honour.team && move.coach !== undefined)
-				coach = move.coach;
-			else if (leaves(move, honour.team, coach)) coach = null;
-			continue;
-		}
-		movePlayer(players, honour.team, move);
+		if (move.kind === "staff") coach = coachAfter(coach, honour.team, move);
+		else movePlayer(players, honour.team, move);
 	}
 	const winners = titleWinners(honour, rosters);
 	const substitutes = [...players].filter((p) => !winners.has(p));

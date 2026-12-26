@@ -9,12 +9,20 @@ import {
 	type Move,
 	movements,
 	type Placing,
-	type Roster,
 	remainingCoach,
 	returnedCoach,
+	type SplitRoster,
+	type Title,
 } from "./history";
 import { type ManagerRow, managerRow } from "./manager-history";
-import { type SeasonCreated, startSeason } from "./projection-season";
+import {
+	type Candidate,
+	type SeasonCreated,
+	type Split,
+	splitOf,
+	startSeason,
+	titleOf,
+} from "./projection-season";
 import {
 	type RankingContext,
 	RankingProjection,
@@ -66,8 +74,10 @@ export interface ProjectionContext {
 	readonly year: number | null;
 	/** The last stage of each competition: its first place wins the title. */
 	readonly finals: Readonly<Record<string, string>>;
-	/** Latest series MVP for each unfinished knockout final stage. */
-	readonly candidates: Readonly<Record<string, Honour["mvp"]>>;
+	/** The splits of each competition, and the stage that gives their title. */
+	readonly splits: Readonly<Record<string, readonly Split[]>>;
+	/** The latest series of each final not finished yet. */
+	readonly candidates: Readonly<Record<string, Candidate>>;
 	/**
 	 * The club's head coach, once the user has changed its staff; `null` once
 	 * they are sacked, as its AI holds the posts for good.
@@ -86,9 +96,10 @@ export interface Projections {
 	readonly rankingSeries: Readonly<RankingProjection["series"]>;
 	readonly rankingWeeks: Readonly<RankingProjection["weeks"]>;
 	readonly honours: readonly Honour[];
+	readonly titles: readonly Title[];
 	readonly placings: readonly Placing[];
 	readonly moves: readonly Move[];
-	readonly rosters: readonly Roster[];
+	readonly rosters: readonly SplitRoster[];
 	readonly players: readonly PlayerStats[];
 	readonly teams: readonly TeamStats[];
 	readonly headToHead: readonly HeadToHead[];
@@ -129,28 +140,32 @@ export function projectFacts(
 	const trajectory: TrajectoryRow[] = [];
 	const managers: ManagerRow[] = [];
 	const honours: Honour[] = [];
+	const titles: Title[] = [];
 	const totals = new SeriesTotals();
 	function record(
 		state: ProjectionContext,
 		year: number,
 		recorded: SeriesRecorded,
 	) {
-		const { competition, stage, day, winner } = recorded;
+		const { competition, stage, day, winner, teams, score } = recorded;
 		const series = waiting.take();
-		totals.add(year, recorded, series);
-		if (
-			state.finals[competition] !== stage ||
-			!Object.hasOwn(state.candidates, competition)
-		)
-			return { ...state, day };
-		const mvp = mvpOf(
-			series.games.map((g) => g.lines),
+		const split = splitOf(state, competition, stage);
+		totals.add(year, recorded, series, split?.split ?? "");
+		if (!split?.final || split.title !== stage) return { ...state, day };
+		const first = teams[0] === winner;
+		const candidate: Candidate = {
 			winner,
-		);
+			loser: teams[first ? 1 : 0],
+			score: first ? score : [score[1], score[0]],
+			mvp: mvpOf(
+				series.games.map((g) => g.lines),
+				winner,
+			),
+		};
 		return {
 			...state,
 			day,
-			candidates: { ...state.candidates, [competition]: mvp },
+			candidates: { ...state.candidates, [competition]: candidate },
 		};
 	}
 
@@ -177,16 +192,15 @@ export function projectFacts(
 				});
 		}
 		const first = standings.find((row) => row.rank === 1);
-		if (state.finals[competition] !== stage || !first) return state;
-		const { [competition]: candidate, ...candidates } = state.candidates;
-		const mvp = candidate?.team === first.team ? candidate : null;
-		honours.push({
-			year,
-			competition,
-			team: first.team,
-			position: fact.position,
-			mvp,
-		});
+		if (!first) return state;
+		const { position } = fact;
+		const won = { year, competition, team: first.team, position };
+		const title = titleOf(state, stage, won);
+		if (!title) return state;
+		titles.push(title);
+		if (state.finals[competition] === stage)
+			honours.push({ ...won, mvp: title.mvp });
+		const { [competition]: _done, ...candidates } = state.candidates;
 		return { ...state, candidates };
 	}
 
@@ -269,6 +283,7 @@ export function projectFacts(
 				day: 0,
 				year: null,
 				finals: {},
+				splits: {},
 				candidates: {},
 			};
 		else if (current) current = step(current, fact);
@@ -284,6 +299,7 @@ export function projectFacts(
 			rankingSeries: ranking.series,
 			rankingWeeks: ranking.weeks,
 			honours,
+			titles,
 			moves,
 			placings,
 			...totals.rows(),

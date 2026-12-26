@@ -11,7 +11,7 @@ import {
 	gameSums,
 } from "../stats/sums";
 import { playerOfGame } from "./awards";
-import type { Roster } from "./history";
+import type { SplitRoster } from "./history";
 
 // The stat rows of the career projections (plan 42, E5): the sums of each
 // player and team per competition, and the games of a series waiting for
@@ -130,31 +130,50 @@ export class WaitingGames {
 
 /** Games acquire their competition only when their series is recorded. */
 function addRosters(
-	rows: Map<string, Roster>,
+	rows: Map<string, SplitRoster>,
 	games: readonly SummaryGame[],
-	year: number,
-	competition: string,
+	{
+		year,
+		competition,
+		split,
+	}: Pick<SplitRoster, "year" | "competition" | "split">,
 ) {
 	for (const game of games) {
 		const { lines, winner } = game;
 		const best = playerOfGame(game)?.player;
-		lines.forEach(({ player, team }, i) => {
+		lines.forEach(({ player, team, ...line }, i) => {
 			const role =
 				lines.length === 2 * ROLES.length
 					? (ROLES[i % ROLES.length] ?? "")
 					: "";
-			const key = JSON.stringify([year, competition, team, player, role]);
+			const key = JSON.stringify([
+				year,
+				competition,
+				split,
+				team,
+				player,
+				role,
+			]);
 			const row = rows.get(key) ?? {
 				year,
 				competition,
+				split,
 				team,
 				player,
 				role,
 				games: 0,
 				wins: 0,
 				best: 0,
+				rating: 0,
+				kills: 0,
+				deaths: 0,
+				assists: 0,
 			};
 			row.games++;
+			row.rating += line.rating;
+			row.kills += line.kills;
+			row.deaths += line.deaths;
+			row.assists += line.assists;
 			if (team === winner) row.wins++;
 			if (player === best) row.best++;
 			rows.set(key, row);
@@ -182,15 +201,20 @@ export interface SeriesRecorded {
 
 /** Accumulate each recorded series once, regardless of command boundaries. */
 export class SeriesTotals {
-	private rosters = new Map<string, Roster>();
+	private rosters = new Map<string, SplitRoster>();
 	private players = new Map<string, PlayerStats>();
 	private teamRows = new Map<string, TeamStats>();
 	private headToHead = new Map<string, HeadToHead>();
 
-	add(year: number, recorded: SeriesRecorded, series: PendingGames) {
+	add(
+		year: number,
+		recorded: SeriesRecorded,
+		series: PendingGames,
+		split: string,
+	) {
 		const { competition } = recorded;
 		const { players, teamRows, headToHead, rosters } = this;
-		addRosters(rosters, series.games, year, competition);
+		addRosters(rosters, series.games, { year, competition, split });
 		for (const row of series.players) {
 			const key = JSON.stringify([year, competition, playerKey(row)]);
 			const before = players.get(key);

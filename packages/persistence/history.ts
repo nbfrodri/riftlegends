@@ -13,6 +13,22 @@ CREATE TABLE projections_honours (
  PRIMARY KEY (year,competition)
 ) STRICT;
 
+CREATE TABLE projections_titles (
+ year INTEGER NOT NULL,
+ competition TEXT NOT NULL,
+ split TEXT NOT NULL,
+ stage TEXT NOT NULL,
+ team TEXT NOT NULL,
+ position INTEGER NOT NULL,
+ day INTEGER NOT NULL,
+ runner_up TEXT,
+ score TEXT,
+ mvp TEXT,
+ PRIMARY KEY (year,competition,split)
+) STRICT;
+CREATE INDEX projections_titles_by_team ON projections_titles(team);
+CREATE INDEX projections_titles_by_runner_up ON projections_titles(runner_up);
+
 CREATE TABLE projections_placings (
  year INTEGER NOT NULL,
  competition TEXT NOT NULL,
@@ -30,10 +46,15 @@ CREATE TABLE projections_rosters (
  team TEXT NOT NULL,
  player TEXT NOT NULL,
  role TEXT NOT NULL,
+ split TEXT NOT NULL,
  games INTEGER NOT NULL,
  wins INTEGER NOT NULL,
  best INTEGER NOT NULL,
- PRIMARY KEY (year,competition,team,player,role)
+ rating INTEGER NOT NULL,
+ kills INTEGER NOT NULL,
+ deaths INTEGER NOT NULL,
+ assists INTEGER NOT NULL,
+ PRIMARY KEY (year,competition,team,player,role,split)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX projections_rosters_by_team ON projections_rosters(team);
 CREATE INDEX projections_rosters_by_player ON projections_rosters(player);
@@ -52,6 +73,7 @@ CREATE TABLE projections_moves (
 ) STRICT;
 CREATE INDEX projections_moves_from ON projections_moves("from");
 CREATE INDEX projections_moves_to ON projections_moves("to");
+CREATE INDEX projections_moves_person ON projections_moves(person);
 `;
 
 const entry = { year: z.int(), competition: z.string(), team: z.string() };
@@ -74,6 +96,24 @@ const rosterRow = z.object({
 	wins: z.int(),
 	best: z.int(),
 });
+const splitRosterRow = rosterRow.extend({
+	split: z.string(),
+	rating: z.int(),
+	kills: z.int(),
+	deaths: z.int(),
+	assists: z.int(),
+});
+const titleRow = z.object({
+	...entry,
+	split: z.string(),
+	stage: z.string(),
+	position: z.int(),
+	day: z.int(),
+	runner_up: z.string().nullable(),
+	score: z.string().nullable(),
+	mvp: z.string().nullable(),
+});
+const scoreJson = z.tuple([z.int(), z.int()]);
 const moveRow = z.object({
 	position: z.int(),
 	year: z.int(),
@@ -86,73 +126,100 @@ const moveRow = z.object({
 	coach: z.string().nullable(),
 });
 
+/** Adds each of `rows` with `sql`, which is only prepared if there is any. */
+function insertRows<R>(
+	db: DatabaseSync,
+	sql: string,
+	rows: readonly R[],
+	values: (row: R) => (string | number | null)[],
+) {
+	if (!rows.length) return;
+	const insert = db.prepare(sql);
+	for (const row of rows) insert.run(...values(row));
+}
+
+const jsonOf = (value: unknown) =>
+	value === null ? null : JSON.stringify(value);
+
 export function addHistory(
 	db: DatabaseSync,
-	{ honours, placings, moves, rosters }: Projections,
+	{ honours, titles, placings, moves, rosters }: Projections,
 ) {
-	if (honours.length) {
-		const insert = db.prepare(
-			"INSERT INTO projections_honours VALUES (?,?,?,?,?)",
-		);
-		for (const r of honours)
-			insert.run(
-				r.year,
-				r.competition,
-				r.team,
-				r.position,
-				r.mvp && JSON.stringify(r.mvp),
-			);
-	}
-	if (placings.length) {
-		const insert = db.prepare(
-			"INSERT INTO projections_placings VALUES (?,?,?,?,?,?)",
-		);
-		for (const r of placings)
-			insert.run(r.year, r.competition, r.stage, r.team, r.rank, r.position);
-	}
-	if (rosters.length) {
-		const insert =
-			db.prepare(`INSERT INTO projections_rosters VALUES (?,?,?,?,?,?,?,?)
- ON CONFLICT(year,competition,team,player,role) DO UPDATE SET
- games=games+excluded.games,wins=wins+excluded.wins,best=best+excluded.best`);
-		for (const r of rosters)
-			insert.run(
-				r.year,
-				r.competition,
-				r.team,
-				r.player,
-				r.role,
-				r.games,
-				r.wins,
-				r.best,
-			);
-	}
-	if (moves.length) {
-		const insert = db.prepare(
-			"INSERT INTO projections_moves VALUES (?,?,?,?,?,?,?,?,?)",
-		);
-		for (const r of moves)
-			insert.run(
-				r.position,
-				r.year,
-				r.day,
-				r.person,
-				r.kind,
-				r.from,
-				r.to,
-				r.post && JSON.stringify(r.post),
-				JSON.stringify(r.coach) ?? null,
-			);
-	}
+	insertRows(
+		db,
+		"INSERT INTO projections_honours VALUES (?,?,?,?,?)",
+		honours,
+		(r) => [r.year, r.competition, r.team, r.position, jsonOf(r.mvp)],
+	);
+	insertRows(
+		db,
+		"INSERT INTO projections_titles VALUES (?,?,?,?,?,?,?,?,?,?)",
+		titles,
+		(r) => [
+			...[r.year, r.competition, r.split, r.stage, r.team, r.position, r.day],
+			...[r.runnerUp, jsonOf(r.score), jsonOf(r.mvp)],
+		],
+	);
+	insertRows(
+		db,
+		"INSERT INTO projections_placings VALUES (?,?,?,?,?,?)",
+		placings,
+		(r) => [r.year, r.competition, r.stage, r.team, r.rank, r.position],
+	);
+	insertRows(
+		db,
+		`INSERT INTO projections_rosters VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+ ON CONFLICT(year,competition,team,player,role,split) DO UPDATE SET
+ games=games+excluded.games,wins=wins+excluded.wins,best=best+excluded.best,
+ rating=rating+excluded.rating,kills=kills+excluded.kills,
+ deaths=deaths+excluded.deaths,assists=assists+excluded.assists`,
+		rosters,
+		(r) => [
+			...[r.year, r.competition, r.team, r.player, r.role, r.split],
+			...[r.games, r.wins, r.best, r.rating, r.kills, r.deaths, r.assists],
+		],
+	);
+	insertRows(
+		db,
+		"INSERT INTO projections_moves VALUES (?,?,?,?,?,?,?,?,?)",
+		moves,
+		(r) => [
+			...[r.position, r.year, r.day, r.person, r.kind, r.from, r.to],
+			jsonOf(r.post),
+			// Nobody is `null` in it; a move that says nothing of the coach, NULL.
+			JSON.stringify(r.coach) ?? null,
+		],
+	);
 }
+
+const mvpOf = (mvp: string | null) =>
+	mvp === null ? null : seriesSummary.shape.mvp.parse(JSON.parse(mvp));
 
 function honourOf(row: unknown) {
 	const { mvp, ...fields } = honourRow.parse(row);
+	return { ...fields, mvp: mvpOf(mvp) };
+}
+
+function titleOf(row: unknown) {
+	const { mvp, score, runner_up, ...fields } = titleRow.parse(row);
 	return {
 		...fields,
-		mvp: mvp === null ? null : seriesSummary.shape.mvp.parse(JSON.parse(mvp)),
+		runnerUp: runner_up,
+		score: score === null ? null : scoreJson.parse(JSON.parse(score)),
+		mvp: mvpOf(mvp),
 	};
 }
+
+/** The titles of the career, or those that `where` asks for, as they came. */
+export const readTitles = (
+	db: DatabaseSync,
+	where = "",
+	...values: (string | number)[]
+) =>
+	db
+		.prepare(`SELECT * FROM projections_titles ${where} ORDER BY position`)
+		.all(...values)
+		.map(titleOf);
 
 export const readHonours = (db: DatabaseSync) =>
 	db
@@ -173,6 +240,7 @@ export const readPlacings = (db: DatabaseSync, teams: readonly string[]) =>
 
 export function readHistory(db: DatabaseSync) {
 	return {
+		titles: readTitles(db),
 		placings: db
 			.prepare(
 				"SELECT * FROM projections_placings ORDER BY year,competition,stage,team",
@@ -181,10 +249,10 @@ export function readHistory(db: DatabaseSync) {
 			.map((r) => placingRow.parse(r)),
 		rosters: db
 			.prepare(
-				"SELECT * FROM projections_rosters ORDER BY year,competition,team,player,role",
+				"SELECT * FROM projections_rosters ORDER BY year,competition,team,player,role,split",
 			)
 			.all()
-			.map((r) => rosterRow.parse(r)),
+			.map((r) => splitRosterRow.parse(r)),
 		moves: readMoves(db),
 	};
 }
@@ -206,7 +274,7 @@ const recordTeamRow = z.object({ ...entry, games: z.int() });
  * Every row of the competitions `player` played, which decide their titles and
  * awards (plan 27, H4), or of all of them without a player: one read of each
  * table for everyone (plan 30, D4). The champions of a player and role come
- * added up.
+ * added up, and so do the splits.
  */
 export function readRecordRows(db: DatabaseSync, player?: string) {
 	const played =
@@ -226,9 +294,11 @@ export function readRecordRows(db: DatabaseSync, player?: string) {
 			"ORDER BY year, competition, stage, team",
 		).map((row) => placingRow.parse(row)),
 		rosters: select(
-			"*",
+			`year, competition, team, player, role, SUM(games) AS games,
+			SUM(wins) AS wins, SUM(best) AS best`,
 			"rosters",
-			"ORDER BY year, competition, team, player, role",
+			`GROUP BY year, competition, team, player, role
+			ORDER BY year, competition, team, player, role`,
 		).map((row) => rosterRow.parse(row)),
 		players: select(
 			`year, competition, player, role, SUM(games) AS games,

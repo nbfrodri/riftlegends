@@ -2,7 +2,7 @@ import { ROLES, type Role } from "@rift-legends/contracts";
 import type { StageGraph } from "../competition/stage-model";
 import { mvpOf, type SummaryGame } from "../draft/summary";
 import { idiv, max } from "../math/int";
-import { finalPlacings, type Roster } from "./history";
+import { finalPlacings, type Roster, type SplitRoster } from "./history";
 import type { Projections } from "./projections";
 import type { PlayerStats, TeamStats } from "./stat-rows";
 
@@ -20,8 +20,9 @@ type AwardStats = Pick<
 	| "assists"
 >;
 
-export interface AwardRows
-	extends Pick<Projections, "honours" | "rosters" | "placings"> {
+export interface AwardRows extends Pick<Projections, "honours" | "placings"> {
+	/** Of the whole competition or by split: they add up the same. */
+	readonly rosters: readonly Roster[];
 	readonly players: readonly AwardStats[];
 	readonly teams: readonly Pick<
 		TeamStats,
@@ -57,14 +58,14 @@ interface Results {
 
 function teamSample(
 	rows: readonly Roster[],
-	teamGames: ReadonlyMap<string, number>,
+	played: ReadonlyMap<string, number>,
 ) {
 	const samples = groupBy(rows, (r) => r.team);
 	return [...samples]
 		.map(([team, entries]) => ({
 			team,
 			games: entries.reduce((n, r) => n + r.games, 0),
-			teamGames: teamGames.get(team) ?? 0,
+			teamGames: played.get(team) ?? 0,
 		}))
 		.filter((s) => s.teamGames > 0 && s.games * 2 >= s.teamGames)
 		.sort((a, b) => b.games - a.games || byId(a.team, b.team))[0];
@@ -74,12 +75,12 @@ function teamSample(
  * its own. Show the qualifying club with the most appearances. */
 function competitionMvp(
 	{ rosters, players, places }: Results,
-	teamGames: ReadonlyMap<string, number>,
+	played: ReadonlyMap<string, number>,
 ) {
 	const stats = groupBy(players, (p) => p.player);
 	const candidates = [];
 	for (const [player, entries] of groupBy(rosters, (r) => r.player)) {
-		const sample = teamSample(entries, teamGames);
+		const sample = teamSample(entries, played);
 		if (!sample) continue;
 		const { team } = sample;
 		let games = 0,
@@ -119,6 +120,22 @@ function competitionMvp(
 	const { ratings, ...summary } = winner;
 	return { ...summary, rating: tenths(ratings, summary.games) };
 }
+
+/** The games of each team in `rosters`, where every game has a full side. */
+export const teamGames = (rosters: readonly Roster[]) =>
+	new Map(
+		[...groupBy(rosters, ({ team }) => team)].map(([team, rows]) => [
+			team,
+			idiv(
+				rows.reduce((sum, { games }) => sum + games, 0),
+				ROLES.length,
+			),
+		]),
+	);
+
+/** The MVP of a split (A2), from what each player did in it. */
+export const splitMvp = (rosters: readonly SplitRoster[], places: Places) =>
+	competitionMvp({ rosters, players: rosters, places }, teamGames(rosters));
 
 function placeBonus(places: Places, team: string) {
 	const place = places.get(team)?.from;

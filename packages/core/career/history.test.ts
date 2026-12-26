@@ -164,7 +164,7 @@ it("counts a single winner by participation then role and splits players by role
 		game("one", 5),
 		series(),
 	);
-	expect(rows.rosters.filter((r) => r.player === "one")).toEqual([
+	expect(rows.rosters.filter((r) => r.player === "one")).toMatchObject([
 		{
 			year: 2026,
 			competition: "cup",
