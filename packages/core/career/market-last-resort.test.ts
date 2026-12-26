@@ -42,7 +42,7 @@ const TOPS = ["forge", "shoal", "breakwater", "sunspoke"].flatMap((team) => [
 let game: MarketGame;
 let opened: ReturnType<MarketGame["session"]>;
 beforeAll(() => {
-	game = marketCareer({ answers: true });
+	game = marketCareer();
 	enrich(game, "forge", "shoal", "breakwater", "sunspoke");
 	opened = game.session();
 });
@@ -75,7 +75,7 @@ const settle = (...ids: string[]) => {
 };
 /** The market up to and including `day`. */
 function marketThrough(day: number): readonly Fact[] {
-	const { career, facts } = playMarket(careerOf(game), day + 1, true);
+	const { career, facts } = playMarket(careerOf(game), day + 1);
 	change(game, career);
 	return facts;
 }

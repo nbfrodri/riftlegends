@@ -17,7 +17,7 @@ const highest = 20;
 export const minBridgePlayers = 8;
 
 /** How far the median starter of a second division sits below M. */
-const belowTop = 8;
+export const belowTop = 8;
 
 /** The lowest points whose value reaches `target` (`highest + 1` if none). */
 function firstReaching(valueAt: (points: number) => number, target: number) {

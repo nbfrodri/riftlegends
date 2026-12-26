@@ -76,35 +76,35 @@ function editStaff(file: string, { full, none, crowd, keep }: Teams) {
 type Launch = {
 	profileDir: string;
 	systemLocale: string;
+	/** The user's club; Gen.G by default. */
+	team?: string;
 	beforeLaunch?: (() => Promise<void>) | undefined;
 	/** The one money shows in: the app reads it once, before any figure. */
 	currency?: "usd" | "eur" | undefined;
 };
 
-/** Opens a career of Gen.G's with the real content, its closed file edited. */
+/** Opens a career with the real content, its closed file edited. */
 export async function editedCareer(
 	playwright: PlaywrightWorkerArgs["playwright"],
-	{ profileDir, systemLocale, beforeLaunch, currency }: Launch,
+	{ profileDir, systemLocale, team = "Gen.G", beforeLaunch, currency }: Launch,
 	edit: (file: string) => void,
 ) {
 	await installTestCache(profileDir);
 	await beforeLaunch?.();
-	const launch = () =>
-		launchApp(
-			{ playwright },
-			{
-				profileDir,
-				systemLocale,
-				env: { RIFT_E2E_CORE: "1", RIFT_E2E_CONTENT: "real" },
-			},
-		);
-	let app = await launch();
+	const app = await launchApp(
+		{ playwright },
+		{
+			profileDir,
+			systemLocale,
+			env: { RIFT_E2E_CORE: "1", RIFT_E2E_CONTENT: "real" },
+		},
+	);
 	let id: unknown;
 	try {
 		await app.firstWindow();
 		const game = await careerSession(app);
 		const created = await game.send("career.create", {
-			team: "Gen.G",
+			team,
 			content: "real",
 			seed: 5,
 			name: "Staff",
@@ -115,7 +115,28 @@ export async function editedCareer(
 		await app.close();
 	}
 	edit(join(profileDir, "careers", `${id}.sqlite`));
-	app = await launch();
+	return openSaved(playwright, { profileDir, systemLocale, currency });
+}
+
+/** Opens the app on the last career of the profile, at its home. */
+export async function openSaved(
+	playwright: PlaywrightWorkerArgs["playwright"],
+	{
+		profileDir,
+		systemLocale,
+		currency,
+	}: Pick<Launch, "profileDir" | "systemLocale"> & {
+		currency: string | undefined;
+	},
+) {
+	const app = await launchApp(
+		{ playwright },
+		{
+			profileDir,
+			systemLocale,
+			env: { RIFT_E2E_CORE: "1", RIFT_E2E_CONTENT: "real" },
+		},
+	);
 	const page = await app.firstWindow();
 	await page.setViewportSize({ width: 1280, height: 720 });
 	const spanish = systemLocale === "es-ES";

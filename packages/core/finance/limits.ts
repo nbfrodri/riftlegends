@@ -174,26 +174,19 @@ export function limitsLeft(club: ClubFinances) {
 	};
 }
 
-/**
- * What the club would have left with `offer` signed, whatever his earlier
- * offer reserved: below zero, the offer breaks that limit.
- */
-export function limitsAfter(
+/** The club with `offer` signed, whatever it breaks: his new terms replace all. */
+export function signedWith(
 	club: ClubFinances,
 	offer: MarketOffer,
-): ReturnType<typeof limitsLeft> {
-	const { contract } = offer;
-	const salary = money.parse(contract.salary);
-	// As if he were not here: his new terms replace the old ones.
-	const left = limitsLeft(withoutPerson(club, contract));
+): ClubFinances {
+	const others = withoutPerson(club, offer.contract);
 	return {
-		transfers: sum([left.transfers, -feeOf(offer)]),
-		wages: sum([left.wages, -salary]),
-		leagueWages:
-			left.leagueWages === undefined
-				? undefined
-				: sum([left.leagueWages, -salary]),
-		rosterSpots: left.rosterSpots - ("player" in contract ? 1 : 0),
+		...others,
+		contracts: [...others.contracts, offer.contract],
+		moves:
+			"fee" in offer
+				? [...club.moves, { kind: offer.kind, amount: offer.fee }]
+				: club.moves,
 	};
 }
 
@@ -215,7 +208,10 @@ function leagueRefusal(
 }
 
 /** Changing role under contract, from staff to player or back, is #1804's job. */
-function assertPossible(club: ClubFinances, { kind, contract }: MarketOffer) {
+function assertPossible(club: ClubFinances, offer: MarketOffer) {
+	const { kind, contract } = offer;
+	money.parse(contract.salary);
+	feeOf(offer);
 	if (contract.untilSeason < club.season)
 		throw new RangeError("Cannot offer an expired contract");
 	const current = contractOf(club, contract);
@@ -230,7 +226,8 @@ function assertPossible(club: ClubFinances, { kind, contract }: MarketOffer) {
 /** Null when the offer fits, whatever his earlier offer reserved. */
 function refusal(club: ClubFinances, offer: MarketOffer): LimitRefusal | null {
 	assertPossible(club, offer);
-	const after = limitsAfter(club, offer);
+	// Below zero, the offer breaks that limit.
+	const after = limitsLeft(signedWith(club, offer));
 	const league = leagueRefusal(club.rules, offer.contract, after);
 	if (league) return league;
 	const { transfers, wages } = after;
@@ -257,18 +254,7 @@ export function settleOffer(
 ): LimitResult {
 	const refused = refusal(club, offer);
 	if (refused) return refused;
-	const others = withoutPerson(club, offer.contract);
-	return {
-		ok: true,
-		club: {
-			...others,
-			contracts: [...others.contracts, offer.contract],
-			moves:
-				"fee" in offer
-					? [...club.moves, { kind: offer.kind, amount: offer.fee }]
-					: club.moves,
-		},
-	};
+	return { ok: true, club: signedWith(club, offer) };
 }
 
 /** The selling side of a transfer or a paid buyout. Both effects are immediate. */

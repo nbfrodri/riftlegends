@@ -1,7 +1,7 @@
 # Plan 53: segundas divisiones, academias, leyendas y agentes libres reales
 
-- **Estado:** aprobado por el usuario (17-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-17-12-2026); troceado en [§5](#5-troceado). Hechos #1796, #1797 y #1798. Petición del usuario del 17-12: empezar ya este punto de la Fase 6 y que los jugadores reales sin equipo estén en el mundo desde el primer día (§4.7).
-- **Fase:** 6. **No toca la partida:** ni `core/match`, ni goldens de partida, ni bandas, ni el contenido que lee la simulación de los equipos top. Los pasos que cambian hechos de una carrera siguen la regla del 15-12: esperan al cierre de la 3.5 o van por la cadena `sim:`.
+- **Estado:** aprobado por el usuario (17-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-17-12-2026); troceado en [§5](#5-troceado). Hechos #1796, #1797, #1798 y #1799. Petición del usuario del 17-12: empezar ya este punto de la Fase 6 y que los jugadores reales sin equipo estén en el mundo desde el primer día (§4.7).
+- **Fase:** 6. **No toca la partida:** ni `core/match`, ni goldens de partida, ni bandas, ni el contenido que lee la simulación de los equipos top. Ningún paso sube `SIM_VERSION` ni va por la cadena `sim:` ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version); corregido el 26-12).
 - **Depende de:** pipeline del [plan 11](11-datos-reales.md), [curvas de edad](16-curvas-de-edad.md) (#1430–#1435), [regens y retiradas](16-regens-y-retiradas.md) (#1686–#1696), [decisiones de los jugadores](17-decisiones-de-jugadores.md) (agentes libres y ventanas), [scouting](19-scouting.md) (conocimiento y SoloQ), [finanzas](30-finanzas.md) (reglas de liga y valor de mercado), [roles](50-roles-del-jugador.md) y [clubes de la IA](52-ia-de-los-clubes.md).
 - **Ya decidido y no se reabre:** segundas divisiones reales desde Leaguepedia, con atributos por liga, que son también la liga de las academias; leyendas como agentes libres al empezar la carrera, que la IA también ficha, con su prime mezclado con su edad actual ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim), 23-11). Conocimiento inicial de un jugador de segunda: 30 ([plan 19](19-scouting.md#conocimiento)). Una segunda división hereda el estilo de su región (#996). La referencia «Su región» de la ficha ya incluye la segunda división (#865). Ascensos y descensos en la Fase 10, con franquicias por defecto (#1517).
 
@@ -76,10 +76,10 @@ Sin signos ni «Δ»: los cambios se dicen con icono y palabras.
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| R1 | `data:content` publica `free-agents.json` con los jugadores sin equipo en Leaguepedia que cumplen las reglas de [DU7](#9-decisiones-del-usuario-17-12-2026): 20 o más partidas en ligas que traemos, última partida oficial desde 2016, fecha de nacimiento y nivel estimado de hoy al menos la mediana de la segunda división de su región. `IsRetired` no los saca: se guarda como dato | Fecha de nacimiento desconocida: fuera (sin edad no hay curva) |
+| R1 | `data:free-agents`, a mano como `data:legends`, publica `free-agents.json` con los jugadores vivos sin equipo en Leaguepedia que cumplen las reglas de [DU7](#9-decisiones-del-usuario-17-12-2026): 20 o más partidas en ligas que traemos, última partida oficial desde 2016, fecha de nacimiento y nivel estimado de hoy al menos la mediana de la segunda división de su región. `IsRetired` no los saca ni se publica: el fichero solo dice su último año | Fecha de nacimiento desconocida: fuera (sin edad no hay curva) |
 | R2 | Mandan las plantillas y el staff del snapshot: nadie que esté en una plantilla top o de segunda, en el staff o entre las leyendas | Campo `Team` vacío en Leaguepedia pero jugador en una plantilla de 2026: fuera |
-| R3 | Cada uno lleva región (la de su última liga), rol, nacionalidad, fecha de nacimiento, último equipo y año, y los atributos de su último año con 20 o más partidas, con las recetas de J1 en esa liga y ese año | Año sin daño (antes de 2021) o sin visión (antes de 2019): esos atributos, estimados y marcados; liga antigua con otro nombre: la de hoy (§4.7) |
-| R4 | Al crear la carrera se envejecen desde su último año con la misma función que las leyendas (C2), con la bajada de agente libre por los años sin jugar, y entran como agentes libres en el SoloQ de su región con `freeSince` en su último año real | Último año = temporada del snapshot: sin envejecer |
+| R3 | Cada uno lleva región (la de su última liga), rol, nacionalidad, fecha de nacimiento, último equipo y año, y los atributos de su último año con 20 o más partidas en una liga, con las recetas de J1 en esa liga y ese año | Año sin daño (antes de 2021) o sin visión (antes de 2019): esos atributos, estimados y marcados; liga antigua con otro nombre: la de hoy (§4.7) |
+| R4 | Al crear la carrera se envejecen desde su último año con la misma función que las leyendas (C2), con la bajada de agente libre por los años sin jugar (contados desde el año valorado, sin que nada suba), y entran como agentes libres en el SoloQ de su región con `freeSince` en su último año real | Último año = temporada del snapshot: sin envejecer |
 | R5 | Conocimiento inicial (plan 19): el de la liga donde jugó por última vez (top 60, segunda 30); si no es una liga del juego, 15 | — |
 | R6 | Retirada y listón como cualquier agente libre (plan 16 y plan 17), contando los años sin equipo desde su último año real | Agente libre de 29 con dos años sin equipo: puede retirarse en el primer cierre |
 | R7 | Misma semilla, mismos jugadores con los mismos atributos; los regens del plan 16 nunca toman su nick (N2 amplía su lista) | Otra semilla: otros picos propios, mismos jugadores |
@@ -101,12 +101,13 @@ Sin signos ni «Δ»: los cambios se dicen con icono y palabras.
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | C1 | El contenido de la carrera incluye segundas divisiones y leyendas; Draft rápido y Torneo, no | Contenido ficticio: sin segundas ni leyendas |
-| C2 | **Edad de una leyenda:** al crear la carrera, su prime se envejece año a año con la función de las curvas del plan 16 (con su pico propio por semilla) y con la bajada de agente libre (L3 del plan 16) por los años retirado; nada nuevo que calibrar | Prime el año pasado: un solo paso; misma semilla, mismos atributos |
+| C2 | **Edad de una leyenda:** al crear la carrera, su prime se envejece año a año con la función de las curvas del plan 16 (con su pico propio por semilla) y con la bajada de agente libre (L3 del plan 16) por los años retirado, en los que nada sube; nada nuevo que calibrar | Prime el año pasado: un solo paso; misma semilla, mismos atributos |
 | C3 | El desglose por grupo se guarda en el estado y se ve en la ficha (U5) | Grupo sin cambio: «como en su mejor año» |
 | C4 | Una leyenda es agente libre desde el inicio de la carrera (`freeSince`), está en el SoloQ de su región y su listón del plan 17 no baja por los años retirado | Nadie la ficha: al cierre se aplica la retirada del plan 16 contando desde el inicio de la carrera |
 | C5 | **Subir y bajar** entre club y academia: solo dentro de una ventana de su liga, sin coste, con el mismo contrato; respeta mínimos y máximos de las dos plantillas (M2 del plan 17) y el bloqueo de un internacional (W3) | Bajar al último ADC: `roster-minimum` |
+| C5b | **Renovar y vender desde la academia** ([DU11](#9-decisiones-del-usuario-17-12-2026)): las mismas funciones, reglas y topes que con un jugador del primer equipo, sin subirlo antes. El vendido sale de la academia; el renovado sigue en ella | Renovar sin sitio en el tope de la directiva: `over-budget`; vender a quien deja a la academia bajo su mínimo: `roster-minimum` |
 | C6 | Un regen o un joven titular en la academia cuenta como **titular** en los minutos del crecimiento (plan 16, ×1,25) | Suplente del primer equipo: ×1,0 |
-| C7 | **Paridad:** cada club de la IA con academia sube y baja con la misma función que el usuario y su desglose (plan 52) | Club sin academia: no hace nada |
+| C7 | **Paridad:** cada club de la IA con academia sube, baja, renueva y vende con la misma función que el usuario y su desglose (plan 52) | Club sin academia: no hace nada |
 | C8 | Los clubes de segunda sin vínculo fichan, venden y renuevan como cualquier club de la IA, con las reglas de su liga (plan 30); sin despidos mientras su liga no se juegue | Su liga sin reglas propias: las de su liga top con los topes de §4.4 |
 | C9 | La IA ficha leyendas como a cualquier agente libre (W5, P7 del plan 17) | Dos clubes la quieren: elige ella, con su desglose |
 | C10 | El golden de la temporada real (3 primeros días) solo cambia su cabecera `content_version` (excepción de #656) | — |
@@ -127,7 +128,7 @@ Sin signos ni «Δ»: los cambios se dicen con icono y palabras.
 | --- | --- | --- |
 | U1 | Filtro «Liga» de Base de datos y Mercado con las segundas divisiones, cada una con su logo de `getLeagues` | Liga sin logo: el trofeo genérico (#1008) |
 | U2 | Ficha de club con su academia o su club, con enlace | Club sin academia: nada |
-| U3 | Plantilla: sección «Academia» y los dos botones; fuera de ventana, desactivados con el motivo | Club sin academia: la sección no sale |
+| U3 | Plantilla: sección «Academia» con los botones de subir y bajar, y «Renovar» y «Poner en venta» como en la vista Contratos; los que no se pueden usar, desactivados con el motivo | Club sin academia: la sección no sale |
 | U4 | Filtro «Leyendas» en el Mercado y la Base de datos de la carrera | Leyenda ya fichada: sigue en el filtro con su club |
 | U5 | Ficha de leyenda: etiqueta, tooltip del prime y frase por grupo con icono | Lector de pantalla: lee la frase entera |
 | U6 | Inicio: tarjeta «Vuelven las leyendas» al crear la carrera | Contenido ficticio: no sale |
@@ -262,6 +263,7 @@ Con A, la forma de un jugador de segunda no cambia en la temporada y los minutos
 
 - **Filial del club:** la misma caja y el mismo manager. El usuario con un club que tiene academia la gestiona; un club de la IA, su manager.
 - **Subir y bajar** solo dentro de una ventana de su liga (plan 17), sin coste y con el mismo contrato (C5). No es un traspaso ni una cesión.
+- **Renovar y vender** se hace desde la academia, sin subir antes al jugador ([DU11](#9-decisiones-del-usuario-17-12-2026)). Es el mismo contrato y el mismo mercado (plan 17), así que también se le puede ofertar desde otro club (C5b).
 - **Sueldos:** los de la academia cuentan en el tope de sueldos de la directiva, no en el tope de la liga top. Topes y mínimos de la liga de segunda: los de su liga top × 0,25 mientras no haya datos (marcados como estimados en el plan 30).
 - **Para qué sirve:** que un joven sea titular (crece más, C6), tener recambios baratos y guardar a quien no cabe en la plantilla top sin perderlo.
 
@@ -285,7 +287,7 @@ Es la popularidad del plan 16 sin el término de nivel máximo, que aún no se p
 - **Umbral (decidido, [DU9](#9-decisiones-del-usuario-17-12-2026)): 25 puntos**, con los que entran 21 (con 30 serían 16; con 20, 40). Medido el 21-12, sin las finales regionales.
 - **Excepciones (L2a):** `legend-exceptions.ts`, con el motivo. Cargo compara los enlaces sin distinguir mayúsculas, y la selección también: Imp tiene partidas y su título de Worlds 2014 enlazados como «imp», así que entra por la regla y deja de ser excepción. En la misma tabla están las competiciones fuera de la lista cuyos campeones cuentan para el último año (el All-Star de la LPL de 2022, fechado en 2023).
 - **Prime (L3, L4):** el año de más nivel con 30 o más partidas en liga top, con las recetas de entonces (§3.1: antes de 2019, visión y daño estimados). Una consulta agregada por liga y año.
-- **Versión actual (decidido, [DU8](#9-decisiones-del-usuario-17-12-2026)):** el núcleo envejece el prime año a año con las curvas del plan 16 al crear la carrera (C2). Lectura y Veteranía quedan como en su mejor año o suben; Mecánicas y Línea bajan con la edad. Los años retirado suman la bajada de agente libre del plan 16. Diferencia con la IDEA: Constancia está en Veteranía desde el plan 16 (11-12), así que no baja con la edad.
+- **Versión actual (decidido, [DU8](#9-decisiones-del-usuario-17-12-2026)):** el núcleo envejece el prime año a año con las curvas del plan 16 al crear la carrera (C2). Lectura y Veteranía quedan como en su mejor año o suben mientras compite; Mecánicas y Línea bajan con la edad. Los años retirado suman la bajada de agente libre del plan 16. Diferencia con la IDEA: Constancia está en Veteranía desde el plan 16 (11-12), así que no baja con la edad.
 - Conocimiento inicial: 45, porque su carrera es pública pero no cuánto ha perdido (a calibrar con el plan 19).
 
 **Con umbral 25 (21 jugadores, medido el 21-12):**
@@ -332,6 +334,20 @@ Petición del usuario (17-12): los jugadores reales sin equipo (exprofesionales,
 - **Cómo se ven:** como cualquier jugador real: foto si la hay, bandera, trayectoria real y su último equipo, «Agente libre desde 2021». Los iconos de estado (agente libre, suplente por rol, coach y streamer, como en Leaguepedia) van en un issue aparte del coordinador.
 - **Determinismo (R7, R8):** la lista y su orden los fija el pipeline; la carrera solo envejece con el pico propio (`agePeak`, ámbito ya registrado). Sin ámbito RNG nuevo.
 
+**Hecho en #1799** (`free-agents.json`; ninguna carrera lo lee hasta #1800):
+
+- **Salen 778**, 743 hasta 2025: LCK 51, LPL 228, LEC 130, LCP 186, LCS 95 y CBLOL 88. Son más que los 680 estimados: las redirecciones de Leaguepedia suman partidas con enlaces antiguos y se valoran más ligas antiguas.
+- **Un año con muestra:** 20 o más partidas en una misma liga de las que valoran a alguien. Los internacionales y EMEA Masters no valoran: mezclan ligas.
+- **Rol:** el de más partidas en sus dos últimos años jugados, valorado en su última temporada con muestra en ese rol. Sin ninguna, no hay con qué valorarlo: rol y atributos de su última temporada con muestra (7 casos).
+- **Último año:** el de la fecha de su última partida, no el del torneo. Si Leaguepedia solo da la temporada, ese.
+- **Nadie mejora sin competir** (corrección técnica del 26-12, por realismo; L3 del [plan 16](16-regens-y-retiradas.md)): el año siguiente al valorado cuenta como jugado; después no sube ningún atributo y las bajadas siguen. Los años sin competir se cuentan desde el año valorado. Es una estimación aceptada: 61 jugadores tienen 20 o más partidas oficiales en un año posterior que no cuenta, y a 49 les cuesta hasta 6 puntos de nivel.
+- **Puntos de una liga antigua sin equivalente** (Challengers Korea, NA Academy, GPL, OPL…): la mediana de los puntos de las segundas de su región. La LLA y la antigua Latinoamérica Norte van con Norteamérica; Latinoamérica Sur, con Brasil; Oceanía, con LCP, y la LCL, con EMEA.
+- **China**, sin segunda desde 2025: la regla de la mediana (M − 8) sobre la última LDL da los puntos de la LDL y la LSPL, y M − 8 es su corte.
+- **Corte de cada región:** la mediana de los titulares de todas sus segundas divisiones juntas.
+- **Nivel de hoy:** `currentVersion` (`packages/core/players`), la función de C2 y R4, sin el pico propio, que depende de cada carrera. La carrera la usará con el suyo (#1801).
+- **Datos incompletos:** si oro, daño o visión constan en la mitad de sus partidas o más, se usa la media de esas; con menos, se estima y se marca.
+- **Una persona con varios enlaces** (#1911) es una sola: cuenta la página a la que llevan. `data:content` quita sin red a quien ya esté en una plantilla o en el staff.
+
 ### 4.8 Staff que vuelve a jugar (decidido, [DU10](#9-decisiones-del-usuario-17-12-2026))
 
 Petición del usuario (17-12): «¿Perkz se podría reasignar de mid con estadísticas reales?». Exjugadores que hoy son staff en el contenido (Perkz, Mata, Clearlove…) pueden volver a jugar.
@@ -347,7 +363,7 @@ Petición del usuario (17-12): «¿Perkz se podría reasignar de mid con estadí
 
 | Decisión del usuario | Cómo la toma la IA |
 | --- | --- |
-| Subir o bajar entre club y academia | La misma función, con desglose (C7). Sube si el de la academia supera al titular o cubre un hueco; baja a quien no juega y es joven |
+| Subir, bajar, renovar o vender desde la academia | Las mismas funciones, con desglose (C5b y C7). Sube si el de la academia supera al titular o cubre un hueco; baja a quien no juega y es joven |
 | Fichar en segunda o fichar una leyenda | El mercado del plan 17 con el perfil del manager (plan 52); los de segunda y las leyendas son candidatos como cualquiera (C9) |
 | Gestionar un club de segunda | Solo la IA hasta el plan 24 (C8) |
 | Fichar agentes libres reales | Como a cualquier agente libre, con el mercado del plan 17 (P7, W5) y el perfil del manager (plan 52) |
@@ -363,7 +379,7 @@ Petición del usuario (17-12): «¿Perkz se podría reasignar de mid con estadí
 
 - **Estado:** jugadores y equipos de segunda y leyendas van en el estado de la carrera como los del contenido, porque evolucionan.
 - **Contenido:** sube `content_version`. La copia del contenido de las carreras guardadas recibe listas vacías por migración, con su `schema-vN.sql` congelado (#934); se coordina con cualquier PR de esquema abierto en ese momento.
-- **`SIM_VERSION`:** sube solo en los pasos con los que una misma carrera da otros hechos (la IA que sube y baja, las leyendas en el mercado). Siguen la regla del 15-12.
+- **`SIM_VERSION`:** no sube. La IA que sube y baja jugadores y las leyendas en el mercado cambian quién juega, no cómo se juega.
 
 ### 4.11 Tamaño y coste
 
@@ -387,13 +403,13 @@ Petición del usuario (17-12): «¿Perkz se podría reasignar de mid con estadí
 | 3b | [#1799](https://github.com/nbfrodri/riftlegends/issues/1799) `data`: agentes libres reales | R1–R3, R8 | 1 |
 | 4 | [#1800](https://github.com/nbfrodri/riftlegends/issues/1800) `core`: contenido de la carrera con segundas, leyendas y agentes libres reales, y migración | C1, C10, C11 | 2, 3, 3b |
 | 5 | [#1801](https://github.com/nbfrodri/riftlegends/issues/1801) `core`: versión actual de las leyendas y de los agentes libres reales | C2–C4, R4–R7 | 4, curvas del plan 16 (#1431) |
-| 6 | [#1802](https://github.com/nbfrodri/riftlegends/issues/1802) `core`: academias y su IA | C5–C7 | 4, ventanas del plan 17 |
+| 6 | [#1802](https://github.com/nbfrodri/riftlegends/issues/1802) `core`: academias y su IA | C5, C5b, C6 y C7 | 4, ventanas del plan 17 |
 | 7 | [#1803](https://github.com/nbfrodri/riftlegends/issues/1803) `core`: clubes de segunda y leyendas en el mercado de la IA | C8, C9 | 4, plan 52 |
 | 7b | [#1804](https://github.com/nbfrodri/riftlegends/issues/1804) `core`: staff que vuelve a jugar | S1–S6 | 5, plan 29 |
 | 8 | [#1805](https://github.com/nbfrodri/riftlegends/issues/1805) `ui`: Base de datos, Mercado, fichas, Plantilla e Inicio | U1–U7 | 4–7b |
 | 9 | [#1806](https://github.com/nbfrodri/riftlegends/issues/1806) `bench`: tamaño y CPU, guía del jugador | B2–B4 | 5–7 |
 
-Los pasos 1–4, 8 y 9 no cambian hechos de ninguna carrera; 1–4 pueden ir ya. Los pasos 5, 6, 7 y 7b cambian hechos: siguen la regla del 15-12. Los iconos de estado van en #1791.
+Los pasos 1–4, 8 y 9 no cambian hechos de ninguna carrera; 1–4 pueden ir ya. Los pasos 5, 6, 7 y 7b cambian los hechos de las carreras nuevas, pero no la versión de la simulación. Los iconos de estado van en #1791.
 
 ## 6. Riesgos
 
@@ -441,3 +457,4 @@ Los pasos 1–4, 8 y 9 no cambian hechos de ninguna carrera; 1–4 pueden ir ya.
 | DU8 | ¿Cómo se calcula la versión actual? | **El mejor año** (el último, para los agentes libres) **envejecido con las curvas del plan 16** y la bajada de agente libre por los años sin jugar |
 | DU9 | ¿Con qué umbral entran las leyendas? | **25 puntos:** 45 por la regla más 3 excepciones (Imp, Ning y Froggen), 48. Desde el 21-12, sin finales regionales: 24, con Smeb como excepción en lugar de Imp, que entra por la regla (§4.5) |
 | DU10 | ¿Pueden volver a jugar los exjugadores del staff? | **Sí, cualquiera del staff de cualquier club** que cumpla la regla de los agentes libres: oferta de contrato de jugador en ventana, con su buyout de staff si es de otro club; su puesto queda vacío; la IA hace lo mismo |
+| DU11 (26-12) | ¿Se renueva y se vende a un jugador desde la academia? | **Sí,** sin subirlo antes al primer equipo. Su sueldo ya cuenta en el tope de la directiva |

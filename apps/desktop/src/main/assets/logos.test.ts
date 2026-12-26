@@ -3,6 +3,8 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import present from "../../../../../packages/core/content/real/logos.json";
+import past from "../../../../../packages/core/content/real/past-logos.json";
 import {
 	logoFile,
 	readTeamLogos,
@@ -143,6 +145,28 @@ describe("logoFile", () => {
 		expect(jpegAsPng?.check?.(jpeg)).toBe(false);
 		const wrongSize = logoFile("a", { ...source("A"), size: png.length + 1 });
 		expect(wrongSize?.check?.(png)).toBe(false);
+	});
+});
+
+describe("present and past clubs in one cache (#2109)", () => {
+	const rows = [...present.logos, ...past.logos];
+	it("has every logo under its own id and an accepted source", () => {
+		const slugs = teamLogoSlugs(rows.map(({ team }) => team));
+		expect(slugs.size).toBe(rows.length);
+		for (const { team, ...source } of rows)
+			expect(
+				logoFile(slugs.get(team) ?? "", { id: team, ...source }),
+				team,
+			).toBeDefined();
+	});
+	// paiN Gaming, its former spelling, has the same slug: both take a hash.
+	it("moves no present logo already on disk but PaiN Gaming's", () => {
+		const ids = present.logos.map(({ team }) => team);
+		const before = teamLogoSlugs(ids);
+		const after = teamLogoSlugs(rows.map(({ team }) => team));
+		expect(ids.filter((id) => after.get(id) !== before.get(id))).toEqual([
+			"PaiN Gaming",
+		]);
 	});
 });
 
