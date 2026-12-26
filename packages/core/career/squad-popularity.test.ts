@@ -4,7 +4,7 @@ import { SCALE } from "../math/fixed";
 import type { Career } from "./career";
 import { careerCore } from "./career.fixtures";
 import type { CareerRows } from "./player-record";
-import { squadPopularity } from "./squad-popularity";
+import { knownSquads, squadPopularity } from "./squad-popularity";
 
 // Plan 30, fans and prestige, A7 (#2017): how well known each club's squad is,
 // which moves its fans.
@@ -83,6 +83,25 @@ describe("how well known a squad is", () => {
 
 	it("counts nobody over 40 points", () => {
 		expect(squads(known({ a: 9 }), rowsOf(five))).toEqual({ forge: 40 / 5 });
+	});
+
+	it("tells apart two players over 40 points, and reads only the club asked for (#2018)", () => {
+		const career = known({ a: 4, b: 5 });
+		const rows = rowsOf([...five, ["x", "harbor", 10]]);
+		const all = knownSquads(career, rows, YEAR);
+		expect([...all.keys()].sort()).toEqual(["forge", "harbor"]);
+		expect(
+			all
+				.get("forge")
+				?.slice(0, 2)
+				.map(({ id, points }) => [id, points / SCALE]),
+		).toEqual([
+			["a", 48],
+			["b", 60],
+		]);
+		expect([...knownSquads(career, rows, YEAR, "harbor")]).toEqual([
+			["harbor", all.get("harbor")],
+		]);
 	});
 
 	it("A7: whoever moved in the middle of the year counts where he played most", () => {

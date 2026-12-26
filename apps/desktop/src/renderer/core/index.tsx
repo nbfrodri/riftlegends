@@ -177,6 +177,8 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 		// Free people sign without moving money.
 		fact.type === "staff.signed" ||
 		rosterFact(fact),
+	"career.clubFans": (fact) =>
+		newSeason(fact) || careerFact(fact) || fact.type.startsWith("finance."),
 	// Days, deals and posts all count, and little else tells a fact.
 	"market.overview": anyFact,
 	"market.players": anyFact,

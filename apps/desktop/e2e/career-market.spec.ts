@@ -1,5 +1,9 @@
-import type { ElectronApplication, Page } from "@playwright/test";
-import type { CareerFinances, MarketOverview } from "@rift-legends/contracts";
+import type { ElectronApplication, Locator, Page } from "@playwright/test";
+import type {
+	CareerFinances,
+	CareerPlayerHonours,
+	MarketOverview,
+} from "@rift-legends/contracts";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 import { FITS, measureCard } from "./player-card-fit";
@@ -10,6 +14,78 @@ declare const riftCore: { query(body: string): Promise<unknown> };
 // Plan 17 market, A3, and plan 30, U8 (#1677, #1884): the header, the table and
 // the cards of the market fit from the smallest window up, in both languages
 // and currencies, with the longest things the header can say.
+
+/** Main answers that every player has won five kinds of title, one ten times. */
+const withManyHonours = (app: ElectronApplication) =>
+	app.evaluate(() => {
+		const query = riftCore.query.bind(riftCore);
+		riftCore.query = async (body) => {
+			const answer = (await query(body)) as { view: unknown };
+			if (JSON.parse(body).kind !== "career.playerHonours") return answer;
+			const view = answer.view as CareerPlayerHonours;
+			const titles = (
+				[
+					["worlds", "Worlds", 2],
+					["msi", "MSI", 2],
+					["firstStand", "First Stand", 1],
+					["league", "LCK", 10],
+					["league", "LPL", 1],
+				] as const
+			).flatMap(([event, tournament, times]) =>
+				Array.from({ length: times }, (_, index) => ({
+					event,
+					tournament,
+					year: 2015 + index,
+					competition: `${tournament} ${2015 + index}`,
+					team: "Gen.G",
+					club: "Gen.G",
+				})),
+			);
+			return {
+				...answer,
+				view: {
+					...view,
+					real: { titles, lostFinals: [], awards: [], starterYears: [] },
+					// The longest word that whoever won so much can have.
+					today: { ...view.today, level: "known" },
+					course: { ...view.course, direction: "down" },
+				} satisfies CareerPlayerHonours,
+			};
+		};
+	});
+
+/**
+ * Texts and arrows of the popularity that the honours cover, and whether all of
+ * it is over the champions.
+ */
+const covered = (dialog: Locator, popularity: string) =>
+	dialog.getByRole("region", { name: popularity }).evaluate((region) => {
+		const honours = region.querySelectorAll('[data-slot="honour"]');
+		const boxes = [...honours].map((el) => el.getBoundingClientRect());
+		const won = region.querySelector("section");
+		const others = [...region.querySelectorAll("h3, b, svg, li")].filter(
+			(el) => !won?.contains(el),
+		);
+		const champions = region.parentElement?.parentElement?.nextElementSibling;
+		return {
+			overChampions:
+				region.getBoundingClientRect().bottom <=
+				(champions?.getBoundingClientRect().top ?? 0),
+			honours: boxes.length,
+			covered: others
+				.filter((el) => {
+					const r = el.getBoundingClientRect();
+					return boxes.some(
+						(box) =>
+							box.left < r.right &&
+							r.left < box.right &&
+							box.top < r.bottom &&
+							r.top < box.bottom,
+					);
+				})
+				.map((el) => el.textContent || el.tagName),
+		};
+	});
 
 /** Main answers with a club over its cap, short of players and locked. */
 const withTheWorst = (app: ElectronApplication) =>
@@ -250,3 +326,40 @@ for (const {
 			await app.close();
 		}
 	});
+
+// In Spanish, whose words are the longest (#2019).
+test("a player who won five kinds of title fits in the card", async ({
+	playwright,
+}, testInfo) => {
+	const { app, page } = await careerWithStaff(playwright, {
+		profileDir: testInfo.outputPath("profile"),
+		systemLocale: "es-ES",
+		full: "Hanwha Life Esports",
+		none: "Dplus Kia",
+		keep: ["Gen.G"],
+	});
+	try {
+		await withManyHonours(app);
+		await page
+			.getByRole("complementary")
+			.first()
+			.getByRole("button", { name: "Mercado" })
+			.click();
+		await page.getByRole("main").locator("tr[data-row-id]").first().click();
+		const dialog = page.getByRole("dialog", { name: /Ficha de jugador/ });
+		for (const [width, height] of [
+			[1280, 720],
+			[1366, 768],
+			[1920, 1080],
+		] as const) {
+			const at = `at ${width}x${height}`;
+			await page.setViewportSize({ width, height });
+			await expect
+				.poll(() => covered(dialog, "Popularidad"), at)
+				.toEqual({ overChampions: true, honours: 5, covered: [] });
+			await expect.poll(() => measureCard(dialog), at).toEqual(FITS);
+		}
+	} finally {
+		await app.close();
+	}
+});

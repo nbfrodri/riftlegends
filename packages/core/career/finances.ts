@@ -144,6 +144,30 @@ function seasonBudgets(season: OpeningSeason, before: Before): Budgets {
 	return { season: season.year, clubs };
 }
 
+/**
+ * What the sponsors of a club pay in `season` for its `fans`, or for those of
+ * its seed: that of last year is kept nowhere (#2018).
+ */
+export function sponsorshipOf(
+	{ graph }: Pick<OpeningSeason, "graph">,
+	team: string,
+	leagueRank: number,
+	fans?: Money,
+) {
+	const teams = [...graph.teams.values()];
+	const competition = graph.teams.get(team)?.competition ?? "";
+	const league = leagueFinances(competition);
+	return clubBudget({
+		league,
+		leagueRank,
+		...(fans !== undefined && { fans }),
+		reputation: clubReputation(teams, league, team, fans),
+		results: null,
+		verdicts: [],
+		unspent: 0,
+	}).income.parts.sponsorship;
+}
+
 /** The budgets of a new season, with the fact that tells them. */
 export function setBudgets(season: OpeningSeason, before: Before) {
 	const budgets = seasonBudgets(season, before);

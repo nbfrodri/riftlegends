@@ -8,10 +8,12 @@ import {
 	earlierFormats,
 	lastStage,
 	MSI_FINAL,
+	named,
 	realFormats,
 	realMsi,
 	resultsOf,
 	seasonGraph,
+	team,
 } from "./region-seats.fixtures";
 import { stageEntries } from "./season";
 import { type StageGraph, stageKey } from "./stage-model";
@@ -22,18 +24,6 @@ import { type StageGraph, stageKey } from "./stage-model";
 const PLAY_IN_WINNER = {
 	matches: [{ id: "GF", status: "done", winner: "play-in", loser: "" }],
 };
-const team = (league: string, place: number) => {
-	const id = clubs.get(league)?.[place - 1];
-	if (!id) throw new Error(`${league} has no team ${place}`);
-	return id;
-};
-/** `LCK1` for the best seed of the LCK. */
-const named = (id: string) => {
-	for (const [league, ids] of clubs)
-		if (ids.includes(id)) return `${league}${ids.indexOf(id) + 1}`;
-	return id;
-};
-
 type Results = ReturnType<typeof resultsOf>;
 
 /** The entry list of a stage of Worlds, or what it still waits for. */

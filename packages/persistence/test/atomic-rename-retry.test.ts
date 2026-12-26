@@ -118,7 +118,7 @@ describe("writing a file atomically while Windows holds the target", () => {
 		const dir = root();
 		const { careers, waits } = await refusingImport(2);
 
-		careers.import("n1", from());
+		await careers.import("n1", from());
 
 		expect(readdirSync(join(dir, "careers"))).toEqual(["n1.sqlite"]);
 		expect(careers.list()).toEqual([
@@ -129,7 +129,7 @@ describe("writing a file atomically while Windows holds the target", () => {
 
 	it("gives up on an import Windows keeps refusing, and leaves no copy", async () => {
 		const { careers, waits } = await refusingImport(Number.POSITIVE_INFINITY);
-		expect(() => careers.import("n1", from())).toThrow("EBUSY");
+		await expect(careers.import("n1", from())).rejects.toThrow("EBUSY");
 		expect(waits).toHaveLength(9);
 		expect(readdirSync(join(root(), "careers"))).toEqual([]);
 	});

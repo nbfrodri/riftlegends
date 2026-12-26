@@ -35,7 +35,9 @@ const shouldRefuse = (
 
 /** Reads a career whose caller has no check of its own for the records. */
 const onlyReads = (store: CareerStore) => {
-	store.load();
+	for (const _ of store.load().closedSeries) {
+		// Reading each row is the check: it throws if one is not a series row.
+	}
 };
 
 interface Probe {
@@ -166,7 +168,7 @@ export function careerRecovery(
 	 */
 	const lacksRows = (db: DatabaseSync) => {
 		try {
-			storeOf(db).load();
+			onlyReads(storeOf(db));
 			return false;
 		} catch (error) {
 			if (isDamage(error)) return true;

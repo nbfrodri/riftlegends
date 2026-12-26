@@ -14,6 +14,8 @@ import { reasonKey } from "../../core/save-failed";
 import { PlayerPortrait } from "../../draft/board/player-card";
 import { TeamCrest } from "../../draft/team-crest";
 import { useMoney } from "../../money";
+import { NO_FANS, useClubFans, useFansText } from "../../fans/club-fans";
+import { StandCorner } from "../../fans/stand";
 import { useOpenOffers } from "../offers";
 import type { HomeAlert } from "./alerts";
 
@@ -262,6 +264,27 @@ function useManagerAlerts(
 	}));
 }
 
+/** The club won or lost places by its fans this preseason (plan 30, U1). */
+function useFansAlerts(
+	session: number,
+	home: CareerOverview,
+	open: () => void,
+): HomeAlert[] {
+	const { data } = useClubFans(session, home.team, !home.sacked);
+	const text = useFansText(session, data ?? NO_FANS);
+	const moved = data?.preseason && data.moved;
+	if (!moved || !text.climbed) return [];
+	return [
+		{
+			key: "fans",
+			picture: <StandCorner up={text.climbed > 0} />,
+			text: text.news,
+			detail: moved.main ? text.titleOf(moved.main) : undefined,
+			open,
+		},
+	];
+}
+
 /** Everything the home tells, first what waits for an answer. */
 export function useHomeAlerts({
 	session,
@@ -306,5 +329,10 @@ export function useHomeAlerts({
 		teamName,
 		(team) => void navigate({ to: "/carrera/equipo/$team", params: { team } }),
 	);
-	return [...players, ...clubs, ...copy, ...residents, ...managers];
+	const fans = useFansAlerts(
+		session,
+		home,
+		() => void navigate({ to: "/carrera/finanzas", search: { view: "fans" } }),
+	);
+	return [...players, ...fans, ...clubs, ...copy, ...residents, ...managers];
 }

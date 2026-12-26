@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type {
+	CareerClubFans,
 	CareerCopyStatus,
 	CareerFinances,
 	CareerHeadToHead,
@@ -104,6 +105,8 @@ export interface QueryViews {
 	"career.offers": CareerOffers;
 	/** `null` before `career.create` and for a user without a club. */
 	"career.finances": CareerFinances | null;
+	/** `null` before `career.create` and for a club out of the leagues. */
+	"career.clubFans": CareerClubFans | null;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.overview": MarketOverview | null;
 	/** Empty before `career.create`. */
