@@ -1,6 +1,5 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { AwardIcon } from "./award-icon";
 import { CardRadio } from "./card-radio";
@@ -8,6 +7,7 @@ import { ClubCrest } from "./club-crest";
 import type { Honour } from "./history-view";
 import type { LifeYear, PlayerLife } from "./player-life";
 import { Trophy } from "./trophy";
+import { type YearChoice, YearColumns } from "./year-columns";
 import { linesOf, useYearLines } from "./year-lines";
 
 // The life of a player, year by year: his trophies over each year, his awards
@@ -56,19 +56,14 @@ export function LifeChart({
 	year: number;
 	onPick: (year: number) => void;
 }) {
-	const { t } = useTranslation();
-	const group = useId();
 	const { years, bands } = life;
 	const { columns, wide, tile } = layoutOf(life);
 	const first = years[0]?.year ?? year;
 	const height = TROPHIES + UNDER;
 	const own = years.findIndex(({ real }) => !real);
 	const short = wide < FULL_YEAR;
-	const labelOf = (one: number) => (short ? `’${String(one).slice(2)}` : one);
-	const ahead = Array.from(
-		{ length: columns - years.length },
-		(_, at) => first + years.length + at,
-	);
+	const labelOf = (one: number) =>
+		short ? `’${String(one).slice(2)}` : String(one);
 	return (
 		<div
 			className="relative shrink-0"
@@ -81,36 +76,26 @@ export function LifeChart({
 					style={{ left: own * wide, width: (columns - own) * wide - 2 }}
 				/>
 			)}
-			<div
-				role="radiogroup"
-				aria-label={t("history.yearByYear")}
-				className="absolute inset-x-0 top-0 flex"
-				style={{ height }}
+			<YearColumns
+				years={years}
+				columns={columns}
+				height={height}
+				year={year}
+				onPick={onPick}
+				labelOf={labelOf}
+				aheadClassName="pb-9"
 			>
-				{years.map((entry) => (
+				{(entry, choice) => (
 					<Column
-						key={entry.year}
 						entry={entry}
 						league={leagueOf(entry)}
 						label={labelOf(entry.year)}
 						width={wide}
 						tile={tile}
-						group={group}
-						chosen={entry.year === year}
-						onPick={() => onPick(entry.year)}
+						choice={choice}
 					/>
-				))}
-				{ahead.map((later) => (
-					<span
-						key={later}
-						aria-hidden="true"
-						className="pb-9 text-center text-[14px] text-line leading-none"
-						style={{ width: wide, alignSelf: "end" }}
-					>
-						{labelOf(later)}
-					</span>
-				))}
-			</div>
+				)}
+			</YearColumns>
 			{bands.map(({ club, from, to }) => {
 				const width = (to - from) * wide - 2;
 				return (
@@ -141,18 +126,14 @@ function Column({
 	label,
 	width,
 	tile,
-	group,
-	chosen,
-	onPick,
+	choice,
 }: {
 	entry: LifeYear;
 	league: string;
-	label: string | number;
+	label: string;
 	width: number;
 	tile: number;
-	group: string;
-	chosen: boolean;
-	onPick: () => void;
+	choice: YearChoice;
 }) {
 	const { t } = useTranslation();
 	const { year, real, titles, lostFinals, awards } = entry;
@@ -178,15 +159,12 @@ function Column({
 			extra={linesOf([...lines, ...(real ? [t("history.beforePlayer")] : [])])}
 		>
 			<CardRadio
-				group={group}
+				{...choice}
 				label={[year, ...lines].join(". ")}
-				checked={chosen}
-				onPick={onPick}
 				className={cn(
 					"flex shrink-0 cursor-pointer flex-col items-center justify-end hover:bg-surface",
-					chosen && "outline-2 outline-action -outline-offset-2",
+					choice.checked && "outline-2 outline-action -outline-offset-2",
 				)}
-				style={{ width }}
 			>
 				<span
 					aria-hidden="true"
@@ -206,7 +184,7 @@ function Column({
 					aria-hidden="true"
 					className={cn(
 						"mt-2.5 text-[14px] leading-none",
-						chosen ? "text-action" : yearColor,
+						choice.checked ? "text-action" : yearColor,
 					)}
 				>
 					{label}

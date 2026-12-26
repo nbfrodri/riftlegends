@@ -1,6 +1,5 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Face } from "../club/club-people";
 import { CardRadio } from "./card-radio";
@@ -8,6 +7,7 @@ import type { PastClub } from "./history-view";
 import { type ChartYear, coachSpells, placeLayout } from "./place-layout";
 import { Trophy } from "./trophy";
 import { useFinish } from "./use-finish";
+import { type YearChoice, YearColumns } from "./year-columns";
 import { linesOf, useYearLines } from "./year-lines";
 import { yearText } from "./year-text";
 
@@ -35,16 +35,11 @@ export function PlaceChart({
 	onPick: (year: number) => void;
 }) {
 	const { t } = useTranslation();
-	const group = useId();
 	const layout = placeLayout(years);
 	const { columns, floor } = layout;
 	const first = years[0]?.year ?? careerFrom;
 	const wide = 100 / columns;
 	const left = (at: number) => `${(at - first) * wide}%`;
-	const ahead = Array.from(
-		{ length: columns - years.length },
-		(_, at) => first + years.length + at,
-	);
 	return (
 		<div
 			className="relative shrink-0"
@@ -60,38 +55,26 @@ export function PlaceChart({
 				}}
 			/>
 			<PlaceLine years={years} layout={layout} />
-			<div
-				role="radiogroup"
-				aria-label={t("history.yearByYear")}
-				className="absolute inset-x-0 top-0 grid"
-				style={{
-					gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-					height: floor + YEARS,
-				}}
+			<YearColumns
+				years={years}
+				columns={columns}
+				height={floor + YEARS}
+				year={year}
+				onPick={onPick}
+				labelOf={(one) => yearText(one, columns)}
+				aheadClassName="pb-1.5"
 			>
-				{years.map((entry, at) => (
+				{(entry, choice, at) => (
 					<Column
-						key={entry.year}
 						entry={entry}
 						stack={layout.stacks[at] ?? []}
 						layout={layout}
 						league={league}
 						real={entry.year < careerFrom}
-						group={group}
-						chosen={entry.year === year}
-						onPick={() => onPick(entry.year)}
+						choice={choice}
 					/>
-				))}
-				{ahead.map((later) => (
-					<span
-						key={later}
-						aria-hidden="true"
-						className="self-end pb-1.5 text-center text-[14px] text-line leading-none"
-					>
-						{yearText(later, columns)}
-					</span>
-				))}
-			</div>
+				)}
+			</YearColumns>
 			{coachSpells(years).map(({ coach, from, to }) => {
 				const text = t(from === to ? "history.coachIn" : "history.coachFrom", {
 					coach: coach.name,
@@ -180,18 +163,14 @@ function Column({
 	layout: { columns, tile, y, floor },
 	league,
 	real,
-	group,
-	chosen,
-	onPick,
+	choice,
 }: {
 	entry: ChartYear;
 	stack: Layout["stacks"][number];
 	layout: Layout;
 	league: string;
 	real: boolean;
-	group: string;
-	chosen: boolean;
-	onPick: () => void;
+	choice: YearChoice;
 }) {
 	const { t } = useTranslation();
 	const finish = useFinish();
@@ -203,13 +182,11 @@ function Column({
 			extra={linesOf([...lines, ...(real ? [t("history.before")] : [])])}
 		>
 			<CardRadio
-				group={group}
+				{...choice}
 				label={[year, ...lines].join(". ")}
-				checked={chosen}
-				onPick={onPick}
 				className={cn(
 					"block hover:bg-surface/50",
-					chosen && "outline-2 outline-action",
+					choice.checked && "outline-2 outline-action",
 				)}
 			>
 				<span
@@ -248,7 +225,7 @@ function Column({
 					aria-hidden="true"
 					className={cn(
 						"absolute inset-x-0 bottom-1.5 text-center text-[14px] leading-none",
-						chosen ? "text-action" : yearColor,
+						choice.checked ? "text-action" : yearColor,
 					)}
 				>
 					{yearText(year, columns)}

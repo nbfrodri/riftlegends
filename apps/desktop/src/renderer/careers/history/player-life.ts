@@ -19,7 +19,7 @@ import type { Honour, PastClub, PastPerson, PastPlayer } from "./history-view";
 
 type Answer = CareerPlayerCareer["years"][number];
 
-export interface LifeAward {
+interface LifeAward {
 	readonly award: AwardKind;
 	/** «LCK, Summer Split». */
 	readonly name: string;
