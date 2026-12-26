@@ -172,6 +172,28 @@ describe("the three yeses (G1)", () => {
 		]);
 	});
 
+	// The sidebar shows the next day played, and the market may act before it.
+	test("a day before the next one played is not shown as past", async () => {
+		await openTalks({
+			negotiations: [
+				open({ day: -3, asks: { by: "player", amount: 273_216 } }),
+				open({
+					offerId: "free",
+					to: null,
+					kind: "sign",
+					fee: 0,
+					status: "waiting",
+					player: "breakwater-top",
+					day: -3,
+				}),
+			],
+		});
+		const [turn] = await rows("Te toca responder");
+		expect(turn).toMatch(/Antes de continuar$/);
+		const [waits] = await rows("Esperan respuesta");
+		expect(waits).toMatch(/Elige al continuar$/);
+	});
+
 	test("a renewal has no other club, and no rush", async () => {
 		await openTalks({
 			negotiations: [
