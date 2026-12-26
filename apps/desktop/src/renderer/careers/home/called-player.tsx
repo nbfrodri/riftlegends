@@ -3,7 +3,7 @@ import { type RefObject, useMemo } from "react";
 import { databasePlayers } from "../../database/database-filters";
 import { PlayerDialog } from "../../database/player-dialog";
 import { useSeriesOptions } from "../../draft/session";
-import type { PlayerCall } from "./alert-sources";
+import type { PlayerCall } from "./player-alerts";
 
 /** The card of a player that an alert of the home tells about (#1620). */
 export function CalledPlayer({
