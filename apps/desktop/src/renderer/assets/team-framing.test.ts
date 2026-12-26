@@ -5,7 +5,7 @@ import {
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import raw from "../../../../../packages/core/content/real/photos.json";
-import { standing, type TeamMate } from "./team-framing";
+import { outline, standing, type TeamMate } from "./team-framing";
 
 // #1723: the champions together, as in a photo of the team. Heads and hair are
 // measured (#2066), so what is covered can be told without the photos.
@@ -127,5 +127,33 @@ describe("the champions together", () => {
 
 	test("nobody is no team", () => {
 		expect(standing([], [626, 330])).toEqual([]);
+	});
+});
+
+describe("the outline of someone in the photo", () => {
+	/** The corners of `polygon(…)`, in pixels of the photo. */
+	const corners = (path: string) =>
+		[...path.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g)].map(
+			([, x, y]) => [Number(x), Number(y)] as const,
+		);
+
+	test("rounds the cut sleeves without touching a head or its hair", () => {
+		const size = 100;
+		for (const head of heads) {
+			const [left, top, width, height] = head.box;
+			const scale = size / height;
+			const floor = (top + height) * scale + size / 2;
+			const points = corners(outline(head, size, floor));
+			const highest = (top + height) * scale;
+			// Beside the head, the outline is outside of it.
+			for (const [x, y] of points)
+				if (y < highest)
+					expect(
+						x <= left * scale + 0.1 || x >= (left + width) * scale - 0.1,
+					).toBe(true);
+			// It leaves the edge over the floor, and gets back to it.
+			expect(points.some(([x, y]) => x === 0 && y >= floor - 0.1)).toBe(true);
+			expect(points.length).toBeGreaterThan(8);
+		}
 	});
 });
