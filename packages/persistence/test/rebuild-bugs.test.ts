@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { projectFacts } from "@rift-legends/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { careerLibrary } from "../index";
+import { type CareerStore, careerLibrary } from "../index";
 import { firstCareer, label, peek, tempDir } from "./toy";
 
 // #2070: a bug of the fold is not damage of the career, even when it throws
@@ -50,6 +50,65 @@ describe("what is not damage of a career whose projections are rebuilt", () => {
 		);
 		expect(careers.list()).toMatchObject([{ id: "c1", status: "ok" }]);
 		expect(readFileSync(file()).equals(before)).toBe(true);
+	});
+
+	// The file is to blame only if a restore would not take it either.
+	it("unless the file is not sound", async () => {
+		const careers = await changed(
+			`UPDATE projections_meta SET version = 0;
+			CREATE INDEX extra ON facts (type)`,
+		);
+		vi.mocked(projectFacts).mockImplementation(() => {
+			throw new TypeError("a bug");
+		});
+		expect(careers.check("c1", (store) => store.load())).toBe("damaged");
+	});
+
+	it("a bug of the reader, even if the file is not sound", async () => {
+		const careers = await changed("CREATE INDEX extra ON facts (type)");
+		const buggy = () => {
+			throw new TypeError("a bug");
+		};
+		expect(() => careers.check("c1", buggy)).toThrow(TypeError);
+	});
+
+	it("a move it cannot read", async () => {
+		const careers = await changed(
+			`INSERT INTO projections_moves
+			VALUES (0, 2026, 0, 'someone', 'staff', NULL, NULL, '{', NULL)`,
+		);
+		const read = (store: CareerStore) => {
+			expect(store.moves()).toEqual([]);
+		};
+		expect(careers.check("c1", read)).toBe("ok");
+		careers.open("c1", read).close();
+	});
+
+	// The copy is refused all the same, but the log says why (#1160).
+	it("a bug that refuses an import and a copy, which it logs", async () => {
+		const careers = await changed("SELECT 1");
+		const copies = join(folder(), "backups", "c1");
+		mkdirSync(copies, { recursive: true });
+		copyFileSync(file(), join(copies, "month-2026-01.sqlite"));
+		const db = new DatabaseSync(join(copies, "month-2026-01.sqlite"));
+		db.exec("UPDATE projections_meta SET version = 0");
+		db.close();
+		const bug = new TypeError("a bug");
+		vi.mocked(projectFacts).mockImplementation(() => {
+			throw bug;
+		});
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		try {
+			await expect(careers.import("c2", file())).rejects.toMatchObject({
+				code: "career-invalid",
+			});
+			await expect(
+				careers.restore("c1", "month-2026-01"),
+			).rejects.toMatchObject({ code: "unknown-backup" });
+			expect(log.mock.calls.map(([, error]) => error)).toEqual([bug, bug]);
+		} finally {
+			log.mockRestore();
+		}
 	});
 
 	it.each(["{", "{}"])("a saved context that is %s", async (context) => {

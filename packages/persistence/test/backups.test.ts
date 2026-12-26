@@ -413,6 +413,40 @@ describe("a safety copy before replacing the file (B2)", () => {
 		expect(readFileSync(safety("old")).equals(good)).toBe(true);
 	});
 
+	it("publishes no copy of a career that only its reader refuses", () => {
+		v1("old");
+		const refuse = () => {
+			throw new Error("refused");
+		};
+		expect(() => library().open("old", refuse)).toThrow(/refused/);
+		expect(copiesOf("old")).toEqual([]);
+	});
+
+	it("keeps the copy it had when a restore would refuse the new one", () => {
+		const careers = library();
+		created(careers).store.close();
+		const older = `UPDATE meta SET sim_version = ${SIM_VERSION - 1}`;
+		setMeta("c1", older);
+		careers.open("c1").close();
+		const good = readFileSync(safety("c1"));
+		// Nobody reads that fact, so the career still opens.
+		setMeta("c1", `${older}; UPDATE facts SET fact = '{' WHERE position = 0`);
+		careers.open("c1").close();
+		expect(readFileSync(safety("c1")).equals(good)).toBe(true);
+	});
+
+	it("copies even a career a restore would refuse if it has no other", () => {
+		const careers = library();
+		created(careers).store.close();
+		setMeta(
+			"c1",
+			`UPDATE meta SET sim_version = ${SIM_VERSION - 1};
+			UPDATE facts SET fact = '{' WHERE position = 0`,
+		);
+		careers.open("c1").close();
+		expect(copiesOf("c1")).toEqual(["safety-migrate.sqlite"]);
+	});
+
 	it("does not migrate a career whose copy cannot be published", () => {
 		v1("old");
 		// A folder in the copy's place: the rename onto it fails.
