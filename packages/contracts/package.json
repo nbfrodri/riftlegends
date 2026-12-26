@@ -8,6 +8,8 @@
 		"./age": "./age.ts",
 		"./competition-format": "./competition/format.ts",
 		"./player-level": "./player-level.ts",
+		"./player-attributes": "./draft/player-attributes.ts",
+		"./player-development": "./player-development.ts",
 		"./real-snapshot": "./draft/snapshot-content.ts",
 		"./real-logos": "./draft/real-logos.ts",
 		"./real-internationals": "./draft/real-internationals.ts",
