@@ -298,11 +298,10 @@ describe("the figures as they are read", () => {
 			kind: string;
 			params: { fee: number };
 		}) => {
-			const result = await real(request as never);
-			if (request.kind !== "market.quote" || !result.ok) return result;
-			const { offer: quoted, ...view } = result.view as unknown as {
-				offer: { limits: object };
-			};
+			const result: { ok: boolean; view?: { offer: { limits: object } } } =
+				await real(request as never);
+			if (request.kind !== "market.quote" || !result.view) return result;
+			const { offer: quoted, ...view } = result.view;
 			const transfers = limit - request.params.fee;
 			const limits = { ...quoted.limits, transfers };
 			return { ...result, view: { ...view, offer: { ...quoted, limits } } };
