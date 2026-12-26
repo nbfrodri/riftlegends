@@ -135,8 +135,8 @@ test.skipIf(!process.env.RIFT_BENCH)(
 );
 
 /**
- * #1824: every command saves the user's whole series in play, so a save costs
- * more with each game finished. Only told, by games finished in a Bo5: its
+ * #1824: a save serializes the user's whole series in play, though it writes
+ * only what changes (#2050). Only told, by games finished in a Bo5: its
  * commands are already among those judged, and with four games there are few.
  */
 function reportBo5s(careers: readonly (readonly CareerSave[])[]) {
@@ -193,6 +193,8 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			);
 			const firstOf = of[0] ?? [];
 			const ms = firstOf.map((save) => save.serialize + save.write);
+			const bytes = firstOf.map((save) => save.bytes);
+			const kb = (size: number) => (size / 1024).toFixed(0);
 			const p95 = (pick: (save: (typeof firstOf)[number]) => number) =>
 				percentile(firstOf.map(pick), 0.95).toFixed(1);
 			const verdict = judgeRounds(
@@ -202,6 +204,7 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			console.log(
 				[
 					`save ${kind}, first round: ${ms.length} commands, median ${percentile(ms, 0.5).toFixed(1)} ms, p95 ${percentile(ms, 0.95).toFixed(1)} ms (serialize ${p95((save) => save.serialize)}, write ${p95((save) => save.write)}), worst ${Math.max(...ms).toFixed(1)} ms`,
+					`save ${kind}, written per command: median ${kb(percentile(bytes, 0.5))} KB, p95 ${kb(percentile(bytes, 0.95))} KB`,
 					verdictLine(`save ${kind}`, verdict),
 				].join("\n"),
 			);

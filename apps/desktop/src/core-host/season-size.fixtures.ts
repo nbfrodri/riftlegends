@@ -319,18 +319,36 @@ export interface CareerSave {
 	readonly kind: SaveKind;
 	readonly serialize: number;
 	readonly write: number;
-	/** The state, the facts and the series rows it wrote. */
+	/** The pages of the state that changed, the facts and the series rows. */
 	readonly bytes: number;
 	/** The games already finished in the user's Bo5 in play (#1824). */
 	readonly bo5Games?: number | undefined;
 }
 
-const bytesOf = ({ state, series = [], last }: CommandRecord) =>
+/** A page of SQLite: what a save writes of the state, at least. */
+const PAGE = 4096;
+
+/** The bytes of the pages of `state` that differ from the last one saved. */
+function changedPages(state: Buffer, before: Buffer) {
+	let bytes = 0;
+	for (let at = 0; at < state.length; at += PAGE)
+		if (!state.subarray(at, at + PAGE).equals(before.subarray(at, at + PAGE)))
+			bytes += PAGE;
+	return bytes;
+}
+
+/**
+ * What a command writes, whatever the machine (#2050): its facts, its series
+ * rows and the pages of the state that change.
+ */
+const bytesOf = ({ state, series = [], last }: CommandRecord, before: Buffer) =>
 	[
-		state,
 		...series.map(({ record }) => record),
 		...last.facts.map((fact) => encodeFact(fact)),
-	].reduce((sum, json) => sum + Buffer.byteLength(json), 0);
+	].reduce(
+		(sum, json) => sum + Buffer.byteLength(json),
+		changedPages(Buffer.from(state), before),
+	);
 
 /** The games finished in the user's Bo5, unless it is over: then it is closed. */
 function bo5Games({ career }: CareerState) {
@@ -377,6 +395,7 @@ export function measureCareer(team: string, seed: number, dir: string) {
 	let overviews = 0;
 	let session = openBenchCareer();
 	let store: CareerStore | undefined;
+	let lastState = Buffer.alloc(0);
 	const saves: CareerSave[] = [];
 
 	const send = (kind: string, payload: object) => {
@@ -411,10 +430,11 @@ export function measureCareer(team: string, seed: number, dir: string) {
 				kind: saveKind(kind, session.state),
 				serialize: serialized - started,
 				write: written - serialized,
-				bytes: bytesOf(record),
+				bytes: bytesOf(record, lastState),
 				bo5Games: bo5Games(session.state),
 			});
 		}
+		lastState = Buffer.from(record.state);
 		if (kind === "season.playDay")
 			maxSeries = nextBatch(handled.response.facts, written - startBatch);
 		return handled.response.facts as never;
