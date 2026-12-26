@@ -125,11 +125,12 @@ const humanState = (human: NonNullable<CareerSeason["human"]>) =>
  * the records of the season: it keeps only its own.
  */
 function dayState(
-	{ day, log: { facts, ...log } }: NonNullable<CareerSeason["dayLog"]>,
+	dayLog: NonNullable<CareerSeason["dayLog"]>,
 	season: RunningSeason | undefined,
 ) {
+	const { facts, ...log } = dayLog.log;
 	const records = new Map(newRecords(log.records, season?.records));
-	return { day, log: { facts, ...log, records } };
+	return { ...dayLog, log: { facts, ...log, records } };
 }
 
 /** Saves `state`; with the state of the last save, only its new records. */
