@@ -120,6 +120,8 @@ export interface CareerStore {
 	moves(): Projections["moves"];
 	/** Every fact of the staff and its season, for their posts (#1941). */
 	staffFacts(): readonly { readonly year: number; readonly fact: Fact }[];
+	/** The record of `series` in the closed season `year` (#1595). */
+	closedSeries(year: number, series: string): string | undefined;
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
 	/** Honours, player stats and head-to-head of every fact saved (#731). */
@@ -370,6 +372,14 @@ function* closedSeries(db: DatabaseSync, checked: ReadonlySet<number>) {
 		yield readSaved(() => seriesRow.parse(row));
 }
 
+/** One series of a closed season, by its key. */
+const closedRecord = (db: DatabaseSync, year: number, series: string) => {
+	const row = db
+		.prepare("SELECT id, record FROM series WHERE id = ?")
+		.get(`${year}:${series}`);
+	return row && seriesRow.parse(row).record;
+};
+
 const load = (
 	db: DatabaseSync,
 ): LoadedCareer & { readonly closed: ReadonlyMap<number, string> } => {
@@ -484,6 +494,8 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		},
 		moves: () => readSaved(() => readMoves(db)),
 		staffFacts: () => readSaved(() => staffFacts(db)),
+		closedSeries: (year, series) =>
+			readSaved(() => closedRecord(db, year, series)),
 		save: (record) => {
 			const apply = writes(record);
 			transaction(db, () => apply(db));

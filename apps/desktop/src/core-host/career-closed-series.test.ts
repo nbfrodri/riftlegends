@@ -45,9 +45,7 @@ function finishedSeason() {
 	const slots = game.query("competition.schedule", {}) as unknown as Slot[];
 	const played = slots.filter(({ status }) => status === "played");
 	const mine = played.find(({ teams }) => teams.includes(forge.team))?.id;
-	const others = played.findLast(
-		({ teams }) => !teams.includes(forge.team),
-	)?.id;
+	const others = played.find(({ teams }) => !teams.includes(forge.team))?.id;
 	if (mine === undefined || others === undefined) throw new Error("no series");
 	return { core, game, id, mine, others };
 }

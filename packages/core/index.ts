@@ -21,6 +21,12 @@ export {
 	seasonStateWith,
 } from "./competition/handlers";
 export * from "./competition/season";
+export {
+	closedSeriesMatch,
+	closedSeriesSummary,
+	type SeriesRecord,
+	unknownSeries,
+} from "./competition/season-records";
 export * from "./content/index";
 export * from "./draft/index";
 export { createOddsReader } from "./odds/reader";

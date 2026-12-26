@@ -99,6 +99,7 @@ export const competitionCommands = defineCommands({
 });
 
 const competitionRef = z.strictObject({ competition: id });
+const playedSeries = { series: seriesId, season: z.int().optional() };
 export const competitionQueries = defineQueries({
 	"competition.standings": z.strictObject({ competition: id, stage: stageId }),
 	"competition.bracket": z.strictObject({ competition: id, stage: stageId }),
@@ -134,10 +135,11 @@ export const competitionQueries = defineQueries({
 	"tournament.check": tournamentCreate,
 	/**
 	 * The summary and a game of a played series of the season, by the id that
-	 * `competition.schedule` gives it (plan 13, E5).
+	 * `competition.schedule` gives it (plan 13, E5). A career also opens those of
+	 * its closed seasons, which repeat the ids, by the year `season` (#1595).
 	 */
-	"season.seriesSummary": z.strictObject({ series: seriesId }),
-	"season.matchView": z.strictObject({ series: seriesId, game: position }),
+	"season.seriesSummary": z.strictObject(playedSeries),
+	"season.matchView": z.strictObject({ ...playedSeries, game: position }),
 	/**
 	 * The user's series in play and its facts from `series.started` on, or
 	 * `null`: a reopened career goes on with its draft (plan 14, S2).

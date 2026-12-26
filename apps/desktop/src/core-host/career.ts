@@ -47,6 +47,7 @@ import {
 	playerRecords,
 } from "./career-views";
 import { failureOf } from "./careers";
+import { closedSeries } from "./closed-series";
 import type { HostResult, Report } from "./host";
 import { type HostModule, sessionModule } from "./module";
 import { type SessionOdds, sessionOdds } from "./odds";
@@ -380,6 +381,12 @@ export function careerModule(options: CareerOptions): HostModule & {
 									failed: null,
 								},
 							};
+						case "season.seriesSummary":
+						case "season.matchView":
+							return (
+								closedSeries(open, query) ??
+								careerDispatcher.query(open.session, query)
+							);
 						default:
 							return careerDispatcher.query(open.session, query);
 					}

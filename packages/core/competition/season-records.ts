@@ -6,7 +6,8 @@ import { recountCs } from "../match/recount-cs";
 import type { Emitted } from "../server/dispatcher";
 import { QueryRejection } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
-import type { RunningSeason, SeasonContent, SeasonSession } from "./handlers";
+import type { SeasonContent, SeasonSession } from "./handlers";
+import { type PlayerChanges, withChanges } from "./player-changes";
 import {
 	type Fearless,
 	lineupContent,
@@ -63,6 +64,8 @@ export interface SeriesRecord {
 	readonly seriesStage: SeriesStage;
 	readonly versions: PlayVersions;
 	readonly timeline?: SeriesTimeline;
+	/** What its starters had that day unlike the career's content (#1595). */
+	readonly starters?: readonly PlayerChanges[];
 	readonly games: readonly {
 		readonly winner: string;
 		readonly duration: number;
@@ -84,33 +87,42 @@ export function gamesOf(facts: readonly Emitted[]): SeriesRecord["games"] {
 	);
 }
 
-function recordOf(state: SeasonSession, series: string) {
-	const season = state.season;
+/** A series and, for one of a closed season, the year it was played in. */
+interface SeriesRef {
+	readonly series: string;
+	readonly season?: number | undefined;
+}
+
+export const unknownSeries = (series: string) =>
+	new QueryRejection({ code: "unknown-series", params: { series } });
+
+/** The core only has the series of the season in play (#1595). */
+function recordOf(state: SeasonSession, { series, season: year }: SeriesRef) {
+	const { season } = state;
 	const record = season?.records.get(series);
-	if (!season || !record)
-		return new QueryRejection({ code: "unknown-series", params: { series } });
+	if (!season || !record || (year ?? season.year) !== season.year)
+		return unknownSeries(series);
 	return { season, record };
 }
 
 /**
  * The timeline of a series: the user's as stored; an AI series' played again,
  * only with the simulation and content it was played with (plan 13, D4).
+ * `owner` keeps the last one played again.
  */
-function timelineOf(state: SeasonSession, series: string) {
-	const found = recordOf(state, series);
-	if (found instanceof QueryRejection) return found;
-	const { season, record } = found;
-	if (record.timeline)
-		return withPlayedCs(record.timeline, season.content, record.versions.sim);
-	if (
-		record.versions.sim !== SIM_VERSION ||
-		record.versions.content !== season.content.version
-	)
+function timelineOf(
+	content: SeasonContent,
+	record: SeriesRecord,
+	owner: object,
+) {
+	const { timeline, versions, id: series } = record;
+	if (timeline) return withPlayedCs(timeline, content, versions.sim);
+	if (versions.sim !== SIM_VERSION || versions.content !== content.version)
 		return new QueryRejection({
 			code: "replay-unavailable",
 			params: { series },
 		});
-	return replayed(season, record);
+	return replayed(content, record, owner);
 }
 
 /**
@@ -118,32 +130,37 @@ function timelineOf(state: SeasonSession, series: string) {
  * every map, and each map used to play the whole series again. Only one
  * series is kept, and only its facts and maps, so memory stays small; a season
  * state replaced by a command drops it. The record and the content fix what a
- * replay plays, so a kept timeline is the one it would play again.
+ * replay plays, so a kept timeline is the one it would play again. The series
+ * of closed seasons share the one of the career's content (#1595).
  */
 const lastReplays = new WeakMap<
-	RunningSeason,
+	object,
 	{ readonly record: SeriesRecord; readonly timeline: SeriesTimeline }
 >();
 
-/** The same starters play every game of a series. A later transfer can
- * change either lineup, even leaving a former starter without a club. */
+/**
+ * The content a series was played with. The same starters play every game of
+ * a series; since then any of them may have changed club, or have none, and
+ * have other attributes.
+ */
 function replayContent(set: SeasonContent, record: SeriesRecord) {
-	if (!set.roster?.players) return set;
+	const original = set.roster?.original ?? set;
 	const teams = new Map(
 		record.games[0]?.lines.map((line) => [line.player, line.team]),
 	);
-	const players = set.roster.original.content.players.flatMap((player) => {
+	const then = withChanges(original, record.starters);
+	const players = then.content.players.flatMap((player) => {
 		const team = teams.get(player.id);
 		return team === undefined ? [] : [{ ...player, team }];
 	});
-	return lineupContent(set.roster.original, players);
+	return lineupContent(then, players);
 }
 
-function replayed(season: RunningSeason, record: SeriesRecord) {
-	const kept = lastReplays.get(season);
+function replayed(content: SeasonContent, record: SeriesRecord, owner: object) {
+	const kept = lastReplays.get(owner);
 	if (kept?.record === record) return kept.timeline;
 	const played = playSeasonSeries(
-		replayContent(season.content, record),
+		replayContent(content, record),
 		record.fixture,
 		record.seed,
 		record.fearless,
@@ -152,7 +169,7 @@ function replayed(season: RunningSeason, record: SeriesRecord) {
 	if (!played.ok)
 		return new QueryRejection({ code: played.error.code, params: {} });
 	const { matches, maps } = played.state;
-	lastReplays.set(season, { record, timeline: { matches, maps } });
+	lastReplays.set(owner, { record, timeline: { matches, maps } });
 	return { matches, maps };
 }
 
@@ -188,22 +205,36 @@ function withPlayedCs(
 }
 
 /** The summary of a played series, from its record: nothing is played again. */
-export function seriesSummary(
-	state: SeasonSession,
-	{ series }: { series: string },
-) {
-	const found = recordOf(state, series);
+export function seriesSummary(state: SeasonSession, params: SeriesRef) {
+	const found = recordOf(state, params);
 	return found instanceof QueryRejection
 		? found
-		: summarizeGames(found.record.games);
+		: closedSeriesSummary(found.record);
 }
 
 export function seriesMatch(
 	state: SeasonSession,
-	{ series, game }: { series: string; game: number },
+	params: SeriesRef & { readonly game: number },
 ) {
-	const timeline = timelineOf(state, series);
-	return timeline instanceof QueryRejection
-		? timeline
-		: viewMatch(timeline, { game });
+	const found = recordOf(state, params);
+	if (found instanceof QueryRejection) return found;
+	const { season, record } = found;
+	return gameView(timelineOf(season.content, record, season), params.game);
 }
+
+const gameView = (timeline: SeriesTimeline | QueryRejection, game: number) =>
+	timeline instanceof QueryRejection ? timeline : viewMatch(timeline, { game });
+
+/** `season.seriesSummary` of a series of a closed season, by its record. */
+export const closedSeriesSummary = ({ games }: SeriesRecord) =>
+	summarizeGames(games);
+
+/**
+ * `season.matchView` of a series of a closed season (#1595). `content` is the
+ * career's own copy, which every season is played with.
+ */
+export const closedSeriesMatch = (
+	content: SeasonContent,
+	record: SeriesRecord,
+	{ game }: { readonly game: number },
+) => gameView(timelineOf(content, record, content), game);

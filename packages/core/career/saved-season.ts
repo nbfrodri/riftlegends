@@ -153,6 +153,10 @@ export const readRecords = (series: Iterable<SeriesRow>) =>
 		[...series].map(({ id, record }) => [id, readState(record)] as const),
 	);
 
+/** A series of a closed season from its row, checked when the career opened. */
+export const readClosedSeries = (record: string) =>
+	readState(record) as SeriesRecord;
+
 /**
  * Reads back what `saveSeason` kept, with its series records and the content.
  * A career's file is checked before it gets here (#966).
