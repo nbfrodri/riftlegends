@@ -731,7 +731,7 @@ describe("what can be done (F2, F3)", () => {
 				players: { "forge-mid": { ...until(2029), status: "listed" } },
 			},
 		);
-		expect(state("Quitar de la venta")).toBe("Abre el 5 de marzo");
+		expect(state("Quitar de la venta")).toBe("Le llegarán menos ofertas");
 		expect(state("Renovar")).toBe("Ya firmó hasta 2029");
 	});
 });

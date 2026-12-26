@@ -13,7 +13,7 @@ import { currency } from "../src/renderer/settings/currency";
 import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
 import { plain, rowOf } from "./open-market";
-import { careerWith, PLAYER, request } from "./seed-market";
+import { careerWith, offer, PLAYER, request } from "./seed-market";
 
 // Plan 17, O1 to O6 (#1886), with the real core: the form to offer, renew and
 // pay the clause, in the card of a player.
@@ -235,6 +235,74 @@ describe("the user's limits", () => {
 	});
 });
 
+describe("the figures as they are read", () => {
+	const asks: Seed = () => ({
+		negotiations: [
+			offer({
+				from: "forge",
+				to: "breakwater",
+				player: "breakwater-sub",
+				fee: 100_000,
+				salary: 300_000,
+				status: "open",
+				asks: { by: "club", amount: 450_000 },
+			}),
+		],
+	});
+	/** The whole figure, as it is while it is written. */
+	async function wholeOf({ user, field }: Card, name: string) {
+		await user.click(field(name));
+		const whole = Number(field(name).value.replace(/\D/g, ""));
+		await user.tab();
+		return whole;
+	}
+
+	test("written back, what his club asks for is the exact figure", async () => {
+		const card = await openForm(OTHER, "Cambiar la oferta", asks);
+		const asked = await wholeOf(card, FEE);
+		expect(asked % 10_000).not.toBe(0);
+		const shown = figureOf(card, FEE).replace(" M$", "");
+		await write(card, FEE, "0,3");
+		expect(await wholeOf(card, FEE)).toBe(300_000);
+		await write(card, FEE, shown);
+		expect(await wholeOf(card, FEE)).toBe(asked);
+	});
+
+	test("what was asked for comes back with one button", async () => {
+		const card = await openForm(OTHER, "Cambiar la oferta", asks);
+		const asked = await wholeOf(card, FEE);
+		const shown = figureOf(card, FEE);
+		const back = () => card.view.queryByRole("button", { name: /^Pide / });
+		expect(back()).toBeNull();
+		fireEvent.keyDown(card.slider(FEE), { key: "Home" });
+		expect(plain(back()?.textContent)).toBe(`Pide ${shown}`);
+		await card.press(/^Pide /);
+		expect(back()).toBeNull();
+		expect(document.activeElement).toBe(card.slider(FEE));
+		expect(await wholeOf(card, FEE)).toBe(asked);
+	});
+});
+
+describe("the bar", () => {
+	const isAt = (card: Card) =>
+		Number(card.slider(SALARY).getAttribute("max") ?? 0);
+
+	test("keeps its end while the handle moves", async () => {
+		const card = await openForm(OTHER);
+		const usual = isAt(card);
+		await write(card, SALARY, "3000000");
+		const end = isAt(card);
+		expect(end).toBeGreaterThan(usual);
+		for (const key of ["PageDown", "PageDown", "ArrowLeft"]) {
+			fireEvent.keyDown(card.slider(SALARY), { key });
+			expect(isAt(card)).toBe(end);
+		}
+		// A figure written again brings it back.
+		await write(card, SALARY, "300000");
+		expect(isAt(card)).toBe(usual);
+	});
+});
+
 describe("previews (O1)", () => {
 	test("ask the core one at a time, and always for the last figure", async () => {
 		const card = await openForm(OTHER);
@@ -320,6 +388,60 @@ describe("sending it (O2, O3)", () => {
 		);
 	});
 
+	test("the round and its figures are never those of a form closed before", async () => {
+		const card = await openForm(OTHER);
+		await write(card, FEE, "1000");
+		await write(card, SALARY, "20000");
+		await waitFor(() => expect(card.isOff("Ofrecer")).toBe(false));
+		await card.press("Ofrecer");
+		await card.press(/^Pagar /);
+		const give = await card.view.findByRole("button", { name: /^Darle/ });
+		const asked = plain(give.textContent).replace("Darle ", "");
+		await card.press("Cambiar la oferta");
+		await card.view.findByRole("group", { name: "Años" });
+		expect(card.text()).toContain("Última ronda");
+		expect(figureOf(card, SALARY)).toBe(asked);
+	});
+
+	test("nor those from before anything else happened", async () => {
+		const card = await openForm(OTHER);
+		await card.press("Volver");
+		await card.user.keyboard("{Escape}");
+		const query = vi.mocked(card.core.query);
+		const real = query.getMockImplementation() as typeof card.core.query;
+		query.mockImplementation((async (request: { kind: string }) => {
+			const result: { ok: boolean; view?: object } = await real(
+				request as never,
+			);
+			return request.kind === "market.opening"
+				? {
+						...result,
+						view: {
+							...result.view,
+							terms: { fee: 111_000, salary: 222_000, years: 1 },
+						},
+					}
+				: result;
+		}) as never);
+		// Anything that happens can change it.
+		await card.user.click(rowOf(OWN));
+		await card.user.click(
+			within(await screen.findByRole("dialog")).getByText("Contrato"),
+		);
+		await card.user.click(
+			await screen.findByRole("button", { name: "Poner en venta" }),
+		);
+		await screen.findByText("forge sub está en venta");
+		await card.user.keyboard("{Escape}");
+		await card.user.click(rowOf(OTHER));
+		const view = within(await screen.findByRole("dialog"));
+		await card.user.click(view.getByText("Contrato"));
+		await card.user.click(await view.findByRole("button", { name: "Ofrecer" }));
+		await view.findByRole("group", { name: "Años" });
+		const salary = view.getByRole("textbox", { name: SALARY });
+		expect(plain((salary as HTMLInputElement).value)).toBe("222.000 $");
+	});
+
 	test("what the core refuses keeps its figures", async () => {
 		const card = await openForm(OTHER);
 		await write(card, SALARY, "300000");
@@ -361,6 +483,41 @@ describe("renewing (O5)", () => {
 			expect(card.text()).toContain("forge sub firma contigo"),
 		);
 		await waitFor(() => expect(card.text()).not.toContain("Piderenovar"));
+	});
+});
+
+describe("with no offer left to make", () => {
+	const over: Seed = () => ({
+		requests: [request({ kind: "renew" })],
+		negotiations: [
+			offer({ from: "forge", kind: "renew", fee: 0, round: 3, status: "over" }),
+		],
+	});
+
+	test("his request to renew says why it cannot be met", async () => {
+		const card = await openCard(OWN, over);
+		await card.user.click(card.view.getByText("Su petición"));
+		expect(card.isOff("Renovar")).toBe(true);
+		expect(card.noteOf("Renovar")).toBe(
+			"Ya no negocia hasta la próxima ventana",
+		);
+		expect(card.isOff("Negarse")).toBe(false);
+	});
+
+	test("the form says so and lets go back", async () => {
+		const card = await openCard(OTHER);
+		const query = vi.mocked(card.core.query);
+		const real = query.getMockImplementation() as typeof card.core.query;
+		query.mockImplementation((async (request: { kind: string }) =>
+			request.kind === "market.opening"
+				? { ok: true, view: null }
+				: real(request as never)) as never);
+		await card.press("Ofrecer");
+		await card.view.findByText("Ahora no se puede");
+		await card.press("Volver");
+		expect(document.activeElement).toBe(
+			card.view.getByRole("button", { name: "Ofrecer" }),
+		);
 	});
 });
 
@@ -414,11 +571,33 @@ describe("what else can be done with him", () => {
 		await waitFor(() =>
 			expect(card.text()).toContain("forge sub está en venta"),
 		);
+		expect(card.noteOf("Quitar de la venta")).toBe("Le llegarán menos ofertas");
 		await card.press("Quitar de la venta");
 		await waitFor(() =>
 			expect(card.text()).toContain("forge sub ya no está en venta"),
 		);
 	});
+
+	test.each([
+		[false, "Rompes tu promesa: se enfadará"],
+		[true, "Rompes tu promesa: lo recordará"],
+	])(
+		"off it breaks what was promised to him (unsettled: %s)",
+		async (unsettled, told) => {
+			const card = await openCard(OWN, () => ({
+				listed: [PLAYER] as unknown as NonNullable<SavedMarket["listed"]>,
+				requests: [request({ status: "met" })],
+				unsettled: (unsettled ? [PLAYER] : []) as SavedMarket["unsettled"],
+			}));
+			expect(card.noteOf("Quitar de la venta")).toBe(told);
+			const id = card.view
+				.getByRole("button", { name: "Quitar de la venta" })
+				.getAttribute("aria-describedby");
+			expect(
+				document.getElementById(id ?? "")?.classList.contains("text-warn"),
+			).toBe(true);
+		},
+	);
 
 	test("is only released once its cost is accepted", async () => {
 		const card = await openCard(OWN);

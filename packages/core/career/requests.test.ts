@@ -28,6 +28,7 @@ import {
 	teamOf,
 } from "./market.fixtures";
 import { playerIn, situationOf } from "./market-people";
+import { outlookOf } from "./market-views.fixtures";
 import { benchedIn } from "./request-wishes";
 import { askInPreseason, followRequests } from "./requests";
 
@@ -389,6 +390,35 @@ describe("asking to leave (R3)", () => {
 		answer(listed, TOP, "accept");
 		renew(listed);
 		expect(marketNow(listed).listed).toEqual([]);
+	});
+});
+
+describe("taking him off the market (#1886)", () => {
+	const breaks = (game: MarketGame) =>
+		outlookOf(game, TOP).actions.sell?.breaks;
+
+	it("says it breaks the promise made to him, until the next window", () => {
+		const { game } = unhappy();
+		expect(breaks(game)).toBeUndefined();
+		answer(game, TOP, "accept");
+		// He is unsettled already: there is no more to lose than his trust.
+		expect(breaks(game)).toBe("remembers");
+		change(game, { market: { ...marketNow(game), unsettled: [] } });
+		expect(breaks(game)).toBe("upsets");
+		const requests = marketNow(game).requests.map((request) => ({
+			...request,
+			window: request.window - 1,
+		}));
+		change(game, { market: { ...marketNow(game), requests } });
+		expect(breaks(game)).toBeUndefined();
+	});
+
+	it("breaks none with whoever did not ask", () => {
+		const { game } = unhappy();
+		game.send("market.setListed", { player: "forge-mid", listed: true });
+		expect(outlookOf(game, "forge-mid").actions.sell).not.toHaveProperty(
+			"breaks",
+		);
 	});
 });
 

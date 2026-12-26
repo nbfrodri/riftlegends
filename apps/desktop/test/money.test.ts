@@ -1,6 +1,13 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { convertParts, parseMoney, shortMoney } from "../src/renderer/money";
+import {
+	convertParts,
+	currencyFormat,
+	DOLLARS_PER_UNIT,
+	exactMoney,
+	parseMoney,
+	shortMoney,
+} from "../src/renderer/money";
 
 // #1970: money is counted in dollars and may be shown in euros, at 1 € = 1.13 $.
 // The parts of a breakdown, rounded to whole euros, still add up to its total.
@@ -112,6 +119,22 @@ describe("a figure written by hand (#1886)", () => {
 		"«%s» is none",
 		(text) => {
 			expect(parseMoney(text, "es", "usd")).toBeNull();
+		},
+	);
+
+	test.each(["usd", "eur"] as const)(
+		"in %s, one read on screen is that one to the dollar",
+		(shown) => {
+			const { format } = currencyFormat("es", shown);
+			const whole = (dollars: number) =>
+				format(Math.round(dollars / DOLLARS_PER_UNIT[shown]));
+			const short = (dollars: number) => shortMoney(dollars, "es", shown);
+			for (let told = 453_143; told < 453_343; told++)
+				for (const read of [whole, short]) {
+					const written = parseMoney(read(told), "es", shown) ?? 0;
+					expect(exactMoney(written, [null, 20_000, told], read)).toBe(told);
+				}
+			expect(exactMoney(300_000, [null, 453_143], whole)).toBe(300_000);
 		},
 	);
 

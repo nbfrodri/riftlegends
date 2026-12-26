@@ -145,6 +145,20 @@ describe("Inicio", () => {
 		).toBeTruthy();
 	});
 
+	test("whoever stays by himself and asks for something is one notice", async () => {
+		await open(() => ({
+			extended: [PLAYER] as unknown as NonNullable<SavedMarket["extended"]>,
+			requests: [request({ kind: "renew" })],
+		}));
+		const told = await notice(/^forge sub/);
+		expect(plain(told.textContent)).toBe(
+			"forge sub sigue un año más Cobra lo mismo y quiere renovar. Hasta el 29 ene",
+		);
+		expect(screen.getAllByRole("button", { name: /^forge sub/ })).toHaveLength(
+			1,
+		);
+	});
+
 	test("opens the card on «Contrato» and gets the focus back", async () => {
 		const { user, dialog, trigger, view } = await openCard(offers({}));
 		expect(
