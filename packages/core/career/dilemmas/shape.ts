@@ -19,7 +19,7 @@ export type Family =
  * Who asks, in the inbox or in the news (plan 56). Read from the catalogue, never
  * saved.
  */
-export type Asker =
+type Asker =
 	"board" | "sponsor" | "staff" | "player" | "club" | "press" | "fans";
 
 /** What two dilemmas may ask alike. Each rests for two decisions, a season at most (S2). */
