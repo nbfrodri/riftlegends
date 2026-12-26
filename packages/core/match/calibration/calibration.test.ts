@@ -346,12 +346,13 @@ describe.each(POOLS)(
 		// K21 and K35. K18 counts a pentakill in 2 % of games (about 25 of 1,000)
 		// and K19 an inhibitor in a few hundred takes: one event moved their
 		// verdict.
-		// Played before the tests, 1,000 games a hook: the first test to read
-		// them would pay for all of them, over its 60 s on a busy machine (#1869).
+		// Played before the tests, 250 games a hook: the first test to read them
+		// would pay for all of them, over its 60 s on a busy machine (#1869), and
+		// hooks of 1,000 and of 500 games went over it too (#2022).
 		const four = [...even];
-		for (const from of [1000, 2000, 3000])
+		for (let from = 1000; from < 4000; from += 250)
 			beforeAll(() => {
-				four.push(...sample(1000, 0, pool, from));
+				four.push(...sample(250, 0, pool, from));
 			}, 60_000);
 		const big = () => four;
 
@@ -1303,17 +1304,21 @@ describe.each(POOLS)(
 
 		// Total gold, as the pros' frame at 20:00 (80 of 791 games, 10.1 %).
 		describe("K4 · 3,000 gold behind at minute 20", () => {
-			const behind = even.filter(
-				(g) => gap(g.goldAt20.blue, g.goldAt20.red) >= 3000,
+			// Only 409 of the real pool's 1,000 games have such a gap (a standard
+			// error of 1.8 points), so it is read on its 4,000 (user, 25-12).
+			const behind = lazy(() =>
+				(pool === "real" ? big() : even).filter(
+					(g) => gap(g.goldAt20.blue, g.goldAt20.red) >= 3000,
+				),
 			);
 			const comebacks = () =>
 				rate(
-					behind,
+					behind(),
 					(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
 				) * 100;
 
 			it("K4 · more than 100 games trail, and a team wins at least 7 %", () => {
-				expect(behind.length).toBeGreaterThan(100);
+				expect(behind().length).toBeGreaterThan(100);
 				expect(comebacks()).toBeGreaterThanOrEqual(COMEBACKS.min);
 			});
 			bandTest("K4 · a team wins at most 15 %", comebacks, {

@@ -6,7 +6,7 @@ import { attribute } from "../attribution/attribute";
 import { withMarks } from "../attribution/champion-weights";
 import { huntVictim } from "../attribution/victim";
 import type { MatchCause } from "../cause-keys";
-import { planCause, plannedChance } from "../initiative";
+import { plannedChance } from "../initiative";
 import { pitTimers } from "../pits";
 import { aliveRoles, gameSecond } from "../player-state";
 import type { Calendar } from "../schedule";
@@ -65,7 +65,11 @@ export const visionCause = (state: MatchState, side: Side): MatchCause => ({
 	points: points(mean(state.context[side].vision)),
 });
 
-/** What each side brings to a hunt on top of its profile (V17). */
+/**
+ * What each side brings to a hunt on top of its profile (V17). Not its plan:
+ * looking for hunts brings more of them to both teams (`huntChance`), and who
+ * catches whom is the players' (#2022).
+ */
 function causes(state: MatchState, side: Side): MatchCause[] {
 	const { anticipation, positioning, aggression } = state.context[side];
 	return [
@@ -73,7 +77,6 @@ function causes(state: MatchState, side: Side): MatchCause[] {
 		{ key: "anticipation", points: points(mean(anticipation)) },
 		{ key: "positioning", points: points(positioning) },
 		{ key: "aggression", points: points(aggression) },
-		...planCause(state, side, "hunt"),
 	];
 }
 
