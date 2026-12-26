@@ -21,6 +21,7 @@ import {
 	readFinalSeries,
 	readHistoryRows,
 } from "./history-reads";
+import { type LogStart, readFactsSince } from "./market-log";
 import { readPast } from "./past";
 import {
 	readHeadToHead,
@@ -132,6 +133,8 @@ export interface CareerStore {
 	staffFacts(): readonly { readonly year: number; readonly fact: Fact }[];
 	/** The record of `series` in the closed season `year` (#1595). */
 	closedSeries(year: number, series: string): string | undefined;
+	/** The facts of `types` since the week the market opened (#1887). */
+	factsSince(start: LogStart, types: readonly string[]): readonly Fact[];
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
 	/** Honours, player stats and head-to-head of every fact saved (#731). */
@@ -565,6 +568,8 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		staffFacts: () => readSaved(() => staffFacts(db)),
 		closedSeries: (year, series) =>
 			readSaved(() => closedRecord(db, year, series)),
+		factsSince: (start, types) =>
+			readSaved(() => readFactsSince(db, start, types)),
 		save: (record) => {
 			const apply = writes(record);
 			transaction(db, () => apply(db));
