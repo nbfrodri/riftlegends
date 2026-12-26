@@ -20,7 +20,7 @@ const logosOf = async (dir: string, file: string) =>
 
 /** Every champion and finalist since 2011, by its name of that time. */
 const { competitions } = parsePlayerHonours(
-	await json(realDir, "player-honours.json"),
+	await readFile(join(realDir, "player-honours.json"), "utf8"),
 );
 const finalists = new Set(
 	competitions.flatMap(({ champion, runnerUp }) =>
