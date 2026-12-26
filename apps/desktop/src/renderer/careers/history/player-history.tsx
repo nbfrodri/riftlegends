@@ -115,7 +115,7 @@ function Year({
 	const { t } = useTranslation();
 	const finish = useFinish();
 	return (
-		<section className="mt-auto grid gap-3">
+		<section className={cn("grid gap-3", five.length > 0 && "mt-auto")}>
 			<div className="flex items-center gap-3 text-[14px] text-muted">
 				<h3 className="font-bold font-display text-[19px] text-text tracking-[-0.03em]">
 					{year}
