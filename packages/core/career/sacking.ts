@@ -46,9 +46,11 @@ export type SackingReason = "grave" | "repeated";
 const missedOf = ({ objectives }: SeasonResult) =>
 	objectives.filter(({ met }) => !met).length;
 
+const overHalf = (missed: number, total: number) => missed * 2 > total;
+
 /** A season of more than half of its objectives missed. */
 const mostlyMissed = (result: SeasonResult) =>
-	missedOf(result) * 2 > result.objectives.length;
+	overHalf(missedOf(result), result.objectives.length);
 
 /** One miss alone can repeat a bad season, but is never grave. */
 const grave = (result: SeasonResult) =>
@@ -99,4 +101,50 @@ export function sackingReason(
 	if (boardTrust(seasons).trust > 0) return null;
 	const last = seasons.at(-1);
 	return last && grave(last) ? "grave" : "repeated";
+}
+
+/**
+ * Whether missing the next objective sacks at once, while something is still
+ * `pending` in the season in play (plan 52, M2).
+ */
+export const nextMissSacks = (
+	closed: readonly SeasonResult[],
+	current: SeasonResult,
+	pending: number,
+) =>
+	pending > 0 &&
+	sackingReason([
+		...closed,
+		{
+			...current,
+			objectives: [...current.objectives, { id: "next", met: false }],
+		},
+	]) !== null;
+
+/** Any season of more than half missed, but not of everything. */
+const BAD_SEASON: SeasonResult = {
+	season: 0,
+	objectives: [true, false, false].map((met, n) => ({ id: `${n}`, met })),
+};
+
+/**
+ * Whether another season of more than half missed would sack the manager
+ * (plan 52, M2): the one in play, while its `pending` objectives can still make
+ * it one, or the one after it. A season of everything missed sacks anyone, so
+ * it puts nobody in danger. `closed` are the seasons before `current`.
+ */
+export function inDanger(
+	closed: readonly SeasonResult[],
+	current: SeasonResult,
+	pending: number,
+): boolean {
+	const sacksAfter = (seasons: readonly SeasonResult[]) =>
+		sackingReason([...seasons, BAD_SEASON]) !== null;
+	const canStillBeBad = overHalf(
+		missedOf(current) + pending,
+		current.objectives.length + pending,
+	);
+	return (
+		(canStillBeBad && sacksAfter(closed)) || sacksAfter([...closed, current])
+	);
 }
