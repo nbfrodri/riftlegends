@@ -2,10 +2,12 @@ import { expect, it } from "vitest";
 import type { Emitted } from "../server/dispatcher";
 import { careerCore } from "./career.fixtures";
 import { careerTeamHistory } from "./history-club";
+import { careerNames, coachesOf } from "./history-people";
 import { careerPlayerCareer } from "./history-player";
 import { careerTitles } from "./history-titles";
 import { careerHistory } from "./history-year";
 import { projectFacts } from "./projections";
+import { withRosterMoves } from "./rosters";
 
 // The history of a year with three splits (plan 27, H1 to H3; #1722): a real
 // career whose LCK was played by hand, as its Road to MSI gives no title.
@@ -235,6 +237,61 @@ it("H2: a player wins with each club he played for, split by split", () => {
 	expect(newcomer?.player).toEqual({ id: "Nobody~1", handle: "Nobody" });
 	expect(newcomer?.years).toHaveLength(1);
 	expect(newcomer?.years[0]?.lostFinals).toHaveLength(1);
+	// He joined T1 after its cup, so that title is not his (D1).
+	expect(newcomer?.years[0]?.titles).toEqual([]);
+});
+
+it("H2: whoever changed club shows the new one before playing for it", () => {
+	const moved = withRosterMoves(career, [
+		{
+			...{ position: 900, year: 2026, day: 0, person: "Keria" },
+			...({ kind: "player", from: "T1", to: "Gen.G", post: null } as const),
+		},
+	]);
+	const keria = careerPlayerCareer(moved, "Keria", rows);
+	const { clubs, games, titles } = keria?.years.at(-1) ?? {};
+	expect(clubs?.map(({ club }) => club)).toEqual(["T1", "Gen.G"]);
+	expect(games).toBe(9);
+	expect(titles?.map(({ club }) => club)).toEqual(["T1"]);
+	expect(keria?.spans.at(-1)).toMatchObject({ club: "Gen.G", from: 2026 });
+});
+
+it("leaves out what is real of the career's first year", () => {
+	const { honours } = career.content;
+	if (!honours) throw new Error("no honours");
+	const { competitions, players } = honours;
+	const title = competitions.find(({ champion }) => champion?.id === "T1");
+	if (!title) throw new Error("no title of T1");
+	const content = {
+		...career.content,
+		honours: {
+			...honours,
+			competitions: [...competitions, { ...title, year: 2026 }],
+			players: players.map((row) =>
+				row.player === "Faker"
+					? { ...row, titles: [...row.titles, competitions.length] }
+					: row,
+			),
+		},
+	};
+	const own = { ...career, content };
+	expect(careerTitles(own, rows.titles)).toEqual(
+		careerTitles(career, rows.titles),
+	);
+	expect(careerPlayerCareer(own, "Faker", rows)).toEqual(
+		careerPlayerCareer(career, "Faker", rows),
+	);
+	expect(careerTeamHistory(own, "T1", rows)).toEqual(
+		careerTeamHistory(career, "T1", rows),
+	);
+});
+
+it("H3: whoever coached a club at a moment is not who came with it", () => {
+	const move = rows.moves.find(({ coach }) => coach === "Mata");
+	if (!move) throw new Error("no move");
+	const at = coachesOf(career, careerNames(career), "T1", rows.moves);
+	expect(at(move.position)?.handle).toBe("Tom");
+	expect(at(move.position + 1)?.handle).toBe("Mata");
 });
 
 it("H2: tells the year a player retired in, unless he came back", () => {
