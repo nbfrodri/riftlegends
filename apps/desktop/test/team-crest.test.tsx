@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
-import { TeamCrest } from "../src/renderer/draft/team-crest";
+import { PastCrest, TeamCrest } from "../src/renderer/draft/team-crest";
 import { fakeAssets } from "./fake-assets";
 
 afterEach(cleanup);
@@ -80,5 +80,43 @@ describe("A3: team logos in the crest", () => {
 		);
 		await waitFor(() => expect(assets.api.teamLogos).toHaveBeenCalled());
 		expect(container.querySelector("img")).toBeNull();
+	});
+});
+
+describe("#2109: crests of past clubs", () => {
+	const rng = "rift-asset://logos/teams/royal-never-give-up.png";
+	const renderPast = (team: string, logos: Record<string, string> = {}) => {
+		const assets = fakeAssets({ state: "ready", version: "1.0" });
+		assets.api.teamLogos.mockResolvedValue(logos);
+		return render(
+			<AssetsProvider api={assets.api}>
+				<PastCrest team={team} className="size-8" />
+			</AssetsProvider>,
+		);
+	};
+
+	test("shows the logo of the club by its name of that time", async () => {
+		const { container } = renderPast("Royal Never Give Up", {
+			"Royal Never Give Up": rng,
+		});
+		await waitFor(() =>
+			expect(container.querySelector("img")?.getAttribute("src")).toBe(rng),
+		);
+		fireEvent.error(container.querySelector("img") as HTMLImageElement);
+		expect(container.querySelector("svg")?.textContent).toBe("RNG");
+	});
+
+	test.each([
+		["Qiao Gu Reapers", "QGR"],
+		["Cube Adonis", "CA"],
+		["Griffin (Korean Team)", "G"],
+		["Team Flash.Vietnam", "TF"],
+		["LYON (2024 American Team)", "L"],
+		["Vikings Esports (2023 Vietnamese Team)", "VE"],
+		["Fukuoka SoftBank HAWKS gaming", "FSH"],
+	])("draws the initials of %s without a logo", (team, initials) => {
+		const { container } = renderPast(team);
+		expect(container.querySelector("img")).toBeNull();
+		expect(container.querySelector("svg")?.textContent).toBe(initials);
 	});
 });

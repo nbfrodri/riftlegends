@@ -118,6 +118,14 @@ El mismo comando escribe `player-careers.json`: por jugador de `players.json` y 
 - **Enlaces antiguos:** cada fila trae la página a la que redirige su enlace, así que las partidas de Knight como `Knight9` son suyas. Solo vale para los clubes y las regiones; el historial y los niveles esperan a [#1911](https://github.com/nbfrodri/riftlegends/issues/1911).
 - **Año sin club:** lleva `unknown`: `no-team` (Leaguepedia no da equipo) o `event-side` (solo jugó en un equipo montado para un evento, como el Scouting Grounds). El esquema exige un club o un motivo.
 
+## Agentes libres reales (plan 53)
+
+`pnpm data:free-agents` escribe a mano `free-agents.json`: los jugadores reales sin equipo que cumplen R1–R3 del [plan 53](../../docs/plans/53-segundas-divisiones-y-leyendas.md#47-agentes-libres-reales-decidido-du6-y-du7). Solo datos deportivos: último club y último año, sin decir por qué no hay más. La carrera todavía no lee este fichero ([#1800](https://github.com/nbfrodri/riftlegends/issues/1800)).
+
+- **Antes:** usa las plantillas, el staff, las leyendas y los puntos de las segundas divisiones publicados. Si alguien ficha después, `data:content` lo quita sin red.
+- **Consultas** ([ex-pro-queries.ts](ex-pro-queries.ts)): las personas vivas sin equipo y, por año desde 2011, las sumas por liga, jugador, rol, equipo y resultado. Ninguna nombra a un jugador. Se guardan en `<RIFT_LEGENDS_HISTORY_CACHE>/free-agents`; los clubes y las finales salen de las cachés de `data:legends`. La primera descarga tarda unos 45 minutos por la espera de Cargo; con la caché, `--offline` da los mismos bytes.
+- **Ligas** ([ex-pro-leagues.ts](ex-pro-leagues.ts)): a qué liga o región de hoy corresponde cada una.
+
 ## Palmarés real desde 2011 (plan 27)
 
 `pnpm data:honours` escribe a mano `player-honours.json`: títulos (`titles`), finales perdidas (`lostFinals`), premios (`awards`) y años de titular (`starterYears`) desde 2011, con la temporada del contenido. Es de quien está o puede estar en una carrera: `players.json`, `staff.json` (lo que ganaron como jugadores) y `legends.json`. Quien no tiene nada no sale.
@@ -193,6 +201,16 @@ mise exec -- pnpm data:logos --offline
 ```
 
 Lee los equipos de los JSON del snapshot, los empareja con la API web pública de lolesports.com (`getTeams`) y escribe `packages/core/content/real/logos.json` con la URL, el SHA-256, el tamaño y el tipo de cada logo. Acepta las mismas opciones y la misma caché que `data:snapshot`. Pausa de 1 s entre peticiones, sin redirects. Los equipos sin logo se listan en la salida. Si la API deja de listar un equipo o su imagen falla, conserva el logo del `logos.json` anterior y lo avisa igual (#1136). Los bytes de los logos no se guardan. Detalles y capturas: [plan 11](../../docs/plans/11-datos-reales.md#logos-de-equipos-en-la-caché-252-284) y [fixtures/lolesports](fixtures/lolesports/README.md).
+
+El mismo comando escribe después `past-logos.json` (#2109), con la misma forma, para los clubes de otros años por su nombre de entonces. No se emparejan por nombre, porque lolesports.com reutiliza la ficha de un club para su marca siguiente: [past-clubs.ts](past-clubs.ts) dice qué imagen, ya revisada a ojo, enseña cada uno.
+
+| Tabla | Qué hacer |
+| --- | --- |
+| `pastImages` | Nombre → fichero de imagen de `getTeams`. Mira la imagen antes de añadirla. |
+| `laterBrands` | Nombre sin logo propio en la fuente → equipo actual de la misma organización. |
+| `clubsWithoutLogo` | Campeones y finalistas sin logo: la app dibuja sus iniciales. |
+
+Un test falla si un campeón o finalista de `player-honours.json` no está en ningún sitio o está en dos.
 
 ## Fotos de jugadores
 

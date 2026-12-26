@@ -313,6 +313,7 @@ function agreeOnMarket(
 			...Object.keys(market.joined),
 			...(market.requests ?? []).map(({ player }) => player),
 			...(market.listed ?? []),
+			...(market.extended ?? []),
 			...Object.keys(market.treatment ?? {}),
 		].every((id) => players.has(id))
 	);

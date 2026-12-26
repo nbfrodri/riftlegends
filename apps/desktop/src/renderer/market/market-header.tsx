@@ -1,5 +1,6 @@
 import type { CareerFinances, MarketOverview } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useGameDate } from "../careers/career-session";
 import { Figure } from "../careers/figure";
@@ -99,6 +100,7 @@ function Limit({
 	const left =
 		limit === "wages" ? finances.wageLimit.left : finances.left.transfers;
 	const over = limit === "wages" && left < 0;
+	const reserved = finances.reserved[limit];
 	const tone = left < 0 ? "text-bad" : usable && left > 0 && "text-good";
 	return (
 		<div className={BOX}>
@@ -108,23 +110,44 @@ function Limit({
 				</Figure>{" "}
 				{t(over ? "market.limit.wagesOver" : `market.limit.${limit}`)}
 			</p>
-			<div aria-hidden="true" className={BAR}>
-				{limitParts({ finances, limit }).map((part) => (
-					<span
-						key={part.key}
-						className={TONES[part.tone]}
-						style={partStyle(part.drawn)}
-					/>
-				))}
+			<div className="flex h-3.5 items-center gap-2.5">
+				<div aria-hidden="true" className={cn(BAR, "min-w-0 flex-1")}>
+					{limitParts({ finances, limit }).map((part) => (
+						<span
+							key={part.key}
+							className={TONES[part.tone]}
+							style={partStyle(part.drawn)}
+						/>
+					))}
+				</div>
+				{reserved > 0 && (
+					<Reserved>
+						{short(reserved)}{" "}
+						<span className="sr-only">{t("market.limit.reserved")}</span>
+					</Reserved>
+				)}
 			</div>
 		</div>
 	);
 }
 
-type Roster = MarketOverview["limits"]["roster"];
+/** What the offers without an answer hold, beside the bar in its colour. */
+const Reserved = ({ children }: { children: ReactNode }) => (
+	<span className="flex items-baseline gap-1.5">
+		<i aria-hidden="true" className={cn("size-2.5", TONES.waiting)} />
+		<b className="font-semibold text-text tabular-nums">{children}</b>
+	</span>
+);
 
-const placeTone = (place: number, { players, min }: Roster) =>
-	place < players ? "bg-spent" : place < min ? "bg-bad" : "bg-surface";
+/** Those signed, those with an offer, the ones missing and the rest. */
+const placeTone = (
+	place: number,
+	{ roster: { players, min }, reserved }: MarketOverview["limits"],
+) => {
+	if (place < players) return TONES.spent;
+	if (place < players + reserved.players) return TONES.waiting;
+	return place < min ? TONES.over : "bg-surface";
+};
 
 /** The players signed, one mark per place, and the imports who start. */
 function Squad({ overview }: { overview: MarketOverview }) {
@@ -155,6 +178,9 @@ function Squad({ overview }: { overview: MarketOverview }) {
 				detail={{
 					label: t("market.squad.places"),
 					value: t("market.squad.range", roster),
+					note: limits.reserved.players
+						? t("market.squad.reserved", { count: limits.reserved.players })
+						: undefined,
 				}}
 				className="flex h-3.5 gap-[3px]"
 			>
@@ -162,7 +188,7 @@ function Squad({ overview }: { overview: MarketOverview }) {
 					<span
 						// biome-ignore lint/suspicious/noArrayIndexKey: a place has no other name.
 						key={place}
-						className={cn("min-w-[3px] flex-1", placeTone(place, roster))}
+						className={cn("min-w-[3px] flex-1", placeTone(place, limits))}
 					/>
 				))}
 			</Figure>
