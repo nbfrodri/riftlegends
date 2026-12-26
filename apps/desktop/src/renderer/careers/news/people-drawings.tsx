@@ -169,12 +169,13 @@ export function Five({
 					<span key={id} className="relative min-w-0">
 						{!shared && person.team !== null && (
 							<span className="absolute inset-x-0 top-[6%] flex justify-center">
-								<Crest club={person.team} className="h-[13cqh] w-[13cqw]" />
+								<Crest club={person.team} className="h-[18cqh] w-[15cqw]" />
 							</span>
 						)}
 						<Person
 							person={person}
 							kind="player"
+							isWhole={false}
 							className="inset-x-0 h-[74%]"
 						/>
 						<span

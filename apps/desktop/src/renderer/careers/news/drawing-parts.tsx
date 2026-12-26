@@ -57,10 +57,13 @@ export function NoClub({ className }: { className: string }) {
 export function Person({
 	person,
 	kind,
+	isWhole = true,
 	className,
 }: {
 	person: CardPerson;
 	kind: CardKind;
+	/** Who has no photo is drawn whole, or as tall as the slot. */
+	isWhole?: boolean;
 	className: string;
 }) {
 	return (
@@ -69,7 +72,7 @@ export function Person({
 				<PersonPhoto
 					person={person}
 					kind={kind}
-					isWhole
+					isWhole={isWhole}
 					className="size-full"
 				/>
 			</span>
