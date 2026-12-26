@@ -6,6 +6,7 @@ import {
 	useTeamNames,
 } from "../../competition/season";
 import { useCoreQuery } from "../../core";
+import { useNegotiations } from "../../market/market-data";
 import { useFinances } from "../finances";
 import { useOffers } from "../offers";
 import { useTrajectory } from "../trajectory";
@@ -69,6 +70,7 @@ export function useHomeData(session: number) {
 		rivalRanking: useTeamRanking(session, club?.next?.opponent),
 		offers: useOffers(session),
 		news: useManagerNews(session),
+		negotiations: useNegotiations(),
 		finances: useFinances(session),
 		standings: useHomeStandings(session, club, season),
 		mine: useTeamProfile(session, club?.team),
@@ -85,6 +87,8 @@ export function useHomeData(session: number) {
 		},
 		trajectory,
 		teamName,
+		/** Every player of the career, by name. */
+		content: names.data,
 		season,
 		home,
 		/** What leaves the home without anything to show. */
