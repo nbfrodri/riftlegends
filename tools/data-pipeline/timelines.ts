@@ -24,6 +24,7 @@ import {
 import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
+import { baronFights } from "./timeline-baron-fights.ts";
 import { baronGold } from "./timeline-baron-gold.ts";
 import { baronTakes, sameTeamBarons } from "./timeline-baron-takes.ts";
 import { baronTowers } from "./timeline-baron-towers.ts";
@@ -1396,6 +1397,7 @@ export async function writeTimelines(
 			...baronTakes(digests),
 			sameTeam: sameTeamBarons(digests),
 			gold: baronGold(digests),
+			holder: baronFights(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).

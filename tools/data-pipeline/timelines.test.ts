@@ -1956,6 +1956,9 @@ test("the real pro barons file validates, comes from the same games as timelines
 	expect(file.provenance).toEqual(timelines.provenance);
 	expect(file.games).toEqual(timelines.games);
 	expect(text.length).toBeLessThan(2_000);
+	// The baron helps its holder in a fight, and gold tells less than without it (#2069).
+	expect(file.holder.edge).toBeGreaterThan(5000);
+	expect(file.holder.perPercent).toBeLessThan(file.gold.quiet.first);
 	// The takes of each part are other ones: they cannot add up to more barons.
 	const { quiet, picked, fights } = file;
 	const taken =

@@ -36,6 +36,8 @@ const rateByGold = z.strictObject({
 });
 /** What each 1 % of gold ahead adds to the log odds, per 10,000. */
 const slope = count.min(1).max(10_000);
+/** Log odds, per 10,000. */
+const logOdds = count.min(1).max(50_000);
 
 /**
  * How the pros take the baron (#2005), from the same timelines as
@@ -76,6 +78,12 @@ export const realProBaronsSchema = z.strictObject({
 		/** To who takes one of `quiet`. */
 		quiet: z.strictObject({ first: slope, later: slope }),
 	}),
+	/**
+	 * The fights of two deaths or more while a baron is on (#2069), seen from
+	 * the side that has it: what it adds to its log odds of winning with level
+	 * gold and as many players up, and what each 1 % of gold ahead does.
+	 */
+	holder: z.strictObject({ edge: logOdds, perPercent: slope }),
 });
 
 export type RealProBarons = z.infer<typeof realProBaronsSchema>;

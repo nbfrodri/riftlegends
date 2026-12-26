@@ -1,4 +1,5 @@
 import type { RealProBarons } from "@rift-legends/contracts/real-pro-barons";
+import { logit } from "./logit.ts";
 import { baronSeconds } from "./timeline-baron-takes.ts";
 import type { GameDigest, Team } from "./timelines.ts";
 
@@ -15,7 +16,7 @@ type Second = ReturnType<typeof baronSeconds>[number] & {
 type Order = Second["order"];
 
 /** The gold `team` is ahead at the last five-minute mark by `second`, per 100 of what both have. */
-function leadOf({ gold5 }: GameDigest, team: Team, second: number) {
+export function leadOf({ gold5 }: GameDigest, team: Team, second: number) {
 	const [blue, red] = gold5[
 		Math.min(Math.floor(second / 300), gold5.length) - 1
 	] ?? [0, 0];
@@ -83,17 +84,8 @@ function pickedGold(seconds: readonly Second[]) {
 
 /** How the log odds of taking a quiet baron grow with the lead: a logistic slope with nothing for level gold, by whoever took it. */
 function quietGold(takes: readonly { lead: number; won: boolean }[]) {
-	const slope = top((at) => {
-		let rise = 0;
-		let bend = 0;
-		for (const { lead, won } of takes) {
-			const chance = 1 / (1 + Math.exp(-at * lead));
-			rise += ((won ? 1 : 0) - chance) * lead;
-			bend += chance * (1 - chance) * lead * lead;
-		}
-		return [rise, bend];
-	});
-	return Math.round(10_000 * slope);
+	const cases = takes.map(({ lead, won }) => ({ known: [lead], won }));
+	return Math.round(10_000 * (logit(cases, 1)[0] ?? 0));
 }
 
 /** What the gold does to the barons of `games`: see the module. */

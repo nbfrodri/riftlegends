@@ -74,5 +74,6 @@
 			"later": { "levelBp": 9163, "perPercentBp": 10441 }
 		},
 		"quiet": { "first": 2570, "later": 3872 }
-	}
+	},
+	"holder": { "edge": 9567, "perPercent": 1303 }
 }

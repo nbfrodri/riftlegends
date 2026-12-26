@@ -26,6 +26,7 @@ const file = {
 		picked: { first: gold, later: gold },
 		quiet: { first: 2500, later: 3900 },
 	},
+	holder: { edge: 9500, perPercent: 1300 },
 };
 
 describe("realProBaronsSchema (#2005)", () => {
@@ -58,6 +59,7 @@ describe("realProBaronsSchema (#2005)", () => {
 				},
 			},
 		],
+		["the holder's gold missing", { holder: { edge: 9500 } }],
 		["a slope missing", { gold: { ...file.gold, quiet: { first: 2500 } } }],
 	])("rejects %s", (_, wrong) => {
 		expect(() => realProBaronsSchema.parse({ ...file, ...wrong })).toThrow();
