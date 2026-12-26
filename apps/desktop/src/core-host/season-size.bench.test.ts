@@ -156,7 +156,7 @@ function reportBo5s(careers: readonly (readonly CareerSave[])[]) {
 		const mb = (bytes: number) => (bytes / MB).toFixed(2);
 		console.log(
 			[
-				`save after ${games} games of a Bo5: ${of.map((saves) => saves.length).join(", ")} commands, median ${median((save) => save.serialize + save.write).toFixed(1)} ms (serialize ${median((save) => save.serialize).toFixed(1)}, write ${median((save) => save.write).toFixed(1)}), ${mb(median((save) => save.bytes))} MB per command, at most ${mb(Math.max(...all.map((save) => save.bytes)))} MB`,
+				`save after ${games} games of a Bo5: ${of.map((saves) => saves.length).join(", ")} commands, median ${median((save) => save.serialize + save.write).toFixed(1)} ms (serialize ${median((save) => save.serialize).toFixed(1)}, write ${median((save) => save.write).toFixed(1)}), ${mb(median((save) => save.bytes))} MB of changed pages per command, at most ${mb(Math.max(...all.map((save) => save.bytes)))} MB`,
 				verdictLine(`save after ${games} games of a Bo5`, verdict),
 			].join("\n"),
 		);
