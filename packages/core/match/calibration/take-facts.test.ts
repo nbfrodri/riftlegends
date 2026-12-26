@@ -1,4 +1,4 @@
-import type { MatchEvent } from "@rift-legends/contracts";
+import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { matchSetup } from "../fixtures/setup";
 import { createMatch } from "../state";
@@ -59,9 +59,21 @@ describe("objectiveTimes (K35)", () => {
 			firstDragon: 330,
 			firstBaron: 1215,
 			barons: 2,
+			sameTeamBaron: false,
 			soul: false,
 			elder: false,
 		});
+	});
+
+	it("tells whether the second baron went to the team of the first, whoever takes the third (#2069)", () => {
+		const same = (...sides: Side[]) =>
+			objectiveTimes(
+				base,
+				sides.map((side, i) => event("baron", 21 + 7 * i, 0, side)),
+			).sameTeamBaron;
+		expect(same("red")).toBeNull();
+		expect(same("red", "red")).toBe(true);
+		expect(same("red", "blue", "red")).toBe(false);
 	});
 
 	it("gives null when none fell, and reads soul and elder", () => {
@@ -69,6 +81,7 @@ describe("objectiveTimes (K35)", () => {
 			firstDragon: null,
 			firstBaron: null,
 			barons: 0,
+			sameTeamBaron: null,
 			soul: false,
 			elder: false,
 		});

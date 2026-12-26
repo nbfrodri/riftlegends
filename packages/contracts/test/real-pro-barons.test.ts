@@ -21,6 +21,7 @@ const file = {
 	quiet: rates,
 	picked: rates,
 	fights: { first: [leads, leads, leads, leads, leads], later: leads },
+	sameTeam: [40, 60],
 	gold: {
 		picked: { first: gold, later: gold },
 		quiet: { first: 2500, later: 3900 },
@@ -38,6 +39,7 @@ describe("realProBaronsSchema (#2005)", () => {
 			"a chance above 10,000",
 			{ picked: { ...rates, later: [span, { ...span, perMinuteBp: 10_001 }] } },
 		],
+		["more second barons of a team than games", { sameTeam: [61, 60] }],
 		["a lead missing", { fights: { ...file.fights, later: leads.slice(1) } }],
 		[
 			"a cell without fights",
