@@ -82,7 +82,7 @@ const honourRow = z.object({
 	position: z.int(),
 	mvp: z.string().nullable(),
 });
-const placingRow = z.object({
+export const placingRow = z.object({
 	...entry,
 	stage: z.string(),
 	rank: z.int(),
@@ -96,7 +96,7 @@ const rosterRow = z.object({
 	wins: z.int(),
 	best: z.int(),
 });
-const splitRosterRow = rosterRow.extend({
+export const splitRosterRow = rosterRow.extend({
 	split: z.string(),
 	rating: z.int(),
 	kills: z.int(),
@@ -195,7 +195,7 @@ export function addHistory(
 const mvpOf = (mvp: string | null) =>
 	mvp === null ? null : seriesSummary.shape.mvp.parse(JSON.parse(mvp));
 
-function honourOf(row: unknown) {
+export function honourOf(row: unknown) {
 	const { mvp, ...fields } = honourRow.parse(row);
 	return { ...fields, mvp: mvpOf(mvp) };
 }
@@ -214,7 +214,7 @@ function titleOf(row: unknown) {
 export const readTitles = (
 	db: DatabaseSync,
 	where = "",
-	...values: (string | number)[]
+	...values: (string | number | null)[]
 ) =>
 	db
 		.prepare(`SELECT * FROM projections_titles ${where} ORDER BY position`)
@@ -316,18 +316,20 @@ export function readRecordRows(db: DatabaseSync, player?: string) {
 	};
 }
 
+export function moveOf(row: unknown) {
+	const { post, coach, ...fields } = moveRow.parse(row);
+	return {
+		...fields,
+		post: post === null ? null : staffPost.parse(JSON.parse(post)),
+		coach:
+			coach === null
+				? undefined
+				: z.string().nullable().parse(JSON.parse(coach)),
+	};
+}
+
 export const readMoves = (db: DatabaseSync) =>
 	db
 		.prepare("SELECT * FROM projections_moves ORDER BY position,rowid")
 		.all()
-		.map((row) => {
-			const { post, coach, ...fields } = moveRow.parse(row);
-			return {
-				...fields,
-				post: post === null ? null : staffPost.parse(JSON.parse(post)),
-				coach:
-					coach === null
-						? undefined
-						: z.string().nullable().parse(JSON.parse(coach)),
-			};
-		});
+		.map(moveOf);

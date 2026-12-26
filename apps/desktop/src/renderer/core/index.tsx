@@ -156,6 +156,8 @@ const anyFact = () => true;
 const newSeason = (fact: CoreFact) => fact.type === "season.created";
 const profileFact = (fact: CoreFact) =>
 	competitionFact(fact) || newSeason(fact);
+const pastFact = (fact: CoreFact) =>
+	profileFact(fact) || rosterFact(fact) || fact.type.startsWith("staff.");
 const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.bracket": seasonFact,
 	"competition.schedule": seasonFact,
@@ -202,6 +204,11 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"career.trajectory": (fact) => newSeason(fact) || careerFact(fact),
 	// Each series can make a year one as a starter, which counts too.
 	"career.playerHonours": profileFact,
+	"career.titles": profileFact,
+	"career.history": profileFact,
+	// Whoever comes or goes changes a squad, a coach or a club too.
+	"career.playerCareer": pastFact,
+	"career.teamHistory": pastFact,
 };
 
 export const rosterFact = (fact: CoreFact) =>

@@ -5,6 +5,10 @@ export {
 } from "./career/career";
 export * from "./career/day-reached";
 export { careerDispatcher } from "./career/handlers";
+export { careerTeamHistory } from "./career/history-club";
+export { careerPlayerCareer, realPlayerCareer } from "./career/history-player";
+export { careerTitles, type HistoryRows } from "./career/history-titles";
+export { careerHistory, type FinalRecord } from "./career/history-year";
 export { managerTrajectory } from "./career/manager-history";
 export { managerNews } from "./career/manager-news";
 export { careerRecord } from "./career/player-record";

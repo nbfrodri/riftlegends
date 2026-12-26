@@ -3,6 +3,8 @@ import { DatabaseSync } from "node:sqlite";
 import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
 import type {
 	Fact,
+	FinalRecord,
+	HistoryRows,
 	PlayerSums,
 	Projections,
 	SeriesRow,
@@ -11,7 +13,12 @@ import type {
 } from "@rift-legends/core";
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
-import { readMoves, readRecordRows } from "./history";
+import { readMoves, readRecordRows, readTitles } from "./history";
+import {
+	type HistoryOf,
+	readFinalSeries,
+	readHistoryRows,
+} from "./history-reads";
 import {
 	readHeadToHead,
 	readManagerRows,
@@ -140,6 +147,15 @@ export interface CareerStore {
 	 * whatever values a player reads them (#2020).
 	 */
 	recordRows(player?: string): ReturnType<typeof readRecordRows>;
+	/** Every split won in the career, oldest first (plan 27, #1722). */
+	titles(): Projections["titles"];
+	/** The rows the history of a year, a club or a player is told from (H4). */
+	historyRows(of: HistoryOf): HistoryRows;
+	/** The series that decided a stage, in a closed season with its `year`. */
+	finalSeries(
+		stage: { readonly competition: string; readonly stage: string },
+		year?: number,
+	): FinalRecord | undefined;
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
 	/** Who took and lost each AI club (#1762). */
@@ -509,6 +525,9 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 			everyRecord ??= readRecordRows(db);
 			return everyRecord;
 		},
+		titles: () => readTitles(db),
+		historyRows: (of) => readHistoryRows(db, of),
+		finalSeries: (stage, year) => readFinalSeries(db, stage, year),
 		trajectoryRows: () => readTrajectoryRows(db),
 		managers: () => readManagers(db),
 		managerRows: (manager, team) => readManagerRows(db, manager, team),

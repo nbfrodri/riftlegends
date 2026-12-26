@@ -41,6 +41,10 @@ export function tournamentOf({
 	return RENAMED[league] ?? league;
 }
 
+/** The year the career started in: it is played, so nothing real of it counts. */
+export const firstSeasonOf = ({ content }: Pick<Career, "content">) =>
+	content.season ?? FICTIONAL_YEAR;
+
 const ALL_PRO = ["allPro1", "allPro2", "allPro3"] as const;
 
 /** The projection rows of every competition the players asked about played (#731). */
@@ -59,7 +63,7 @@ interface RecordSource {
  * What a real player won before the career's first season; empty for anyone
  * else (R1). The content also has the season it was made in (D4).
  */
-function realPast(
+export function realPast(
 	{ competitions, players }: RealHonours,
 	player: string,
 	firstSeason: number,
@@ -188,12 +192,22 @@ function awardsOf({ competitions, leagues }: ReturnType<typeof yearAwards>) {
 		if (finalMvp)
 			given.push({ player: finalMvp.player, competition, award: "finalsMvp" });
 	}
-	for (const { league, teams } of leagues)
-		for (const [index, award] of ALL_PRO.entries())
-			for (const { player } of teams[index] ?? [])
-				given.push({ player, competition: league, award });
-	return given;
+	return [...given, ...givenAllPro({ leagues })];
 }
+
+/** Who was in the ideal teams of a year. */
+export const givenAllPro = ({
+	leagues,
+}: Pick<ReturnType<typeof yearAwards>, "leagues">) =>
+	leagues.flatMap(({ league, teams }) =>
+		ALL_PRO.flatMap((award, index) =>
+			(teams[index] ?? []).map(({ player }) => ({
+				player,
+				competition: league,
+				award,
+			})),
+		),
+	);
 
 /** What `careerRecords` gives, from its sources one by one. */
 export function playerRecords({
@@ -233,7 +247,7 @@ export function playerRecords({
 export function careerRecords(career: Career, rows: CareerRows) {
 	const { season } = career.season;
 	if (!season) return null;
-	const firstSeason = career.content.season ?? FICTIONAL_YEAR;
+	const firstSeason = firstSeasonOf(career);
 	const of = playerRecords({
 		honours: career.content.honours,
 		firstSeason,

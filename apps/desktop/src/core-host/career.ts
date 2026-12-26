@@ -36,6 +36,7 @@ import {
 	type Snapshot,
 	saveFailure,
 } from "@rift-legends/persistence";
+import { careerPast } from "./career-history";
 import { careerRanking, teamRanking } from "./career-ranking";
 import {
 	careerLeaders,
@@ -354,6 +355,11 @@ export function careerModule(options: CareerOptions): HostModule & {
 								ok: true,
 								view: playerHonours(open, query.params.player),
 							};
+						case "career.titles":
+						case "career.history":
+						case "career.playerCareer":
+						case "career.teamHistory":
+							return careerPast(open, query);
 						case "career.trajectory":
 							return {
 								ok: true,
