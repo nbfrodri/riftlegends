@@ -128,8 +128,13 @@ const openOffer = ({ offerId, team, expires, kind }: OpenOffer): OpenOffer => ({
 	kind,
 });
 
-export function preseasonDraw(career: OfferCareer, season: RunningSeason) {
-	return preseasonOffers(offerContext(career, season, 0, [])).map(openOffer);
+export function preseasonDraw(
+	career: OfferCareer,
+	season: RunningSeason,
+	impatient: ReadonlySet<string>,
+) {
+	const context = offerContext(career, season, 0, []);
+	return preseasonOffers({ ...context, impatient }).map(openOffer);
 }
 
 /** Lapse old offers before checking which vacant clubs can offer today (O9, O12). */
