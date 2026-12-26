@@ -123,6 +123,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/market-years.test.ts",
 		// Twenty-five sequences of purchases in four real markets (#1742).
 		"packages/core/career/market-cover-real.test.ts",
+		// Offers to a sixth of the real players, and a week of their market (#1620).
+		"packages/core/career/market-opinions-real.test.ts",
 		// Careers played to the end of their season (#1205, #1304).
 		"packages/core/career/career-queries.test.ts",
 		"packages/core/career/career-sacking.test.ts",
@@ -155,6 +157,8 @@ const slow: Record<string, string[]> = {
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
 		"packages/core/career/contract-end-real.test.ts",
+		// Creates a career with the whole real content, for its regions (#2046).
+		"packages/core/career/residency.test.ts",
 		// Creates six careers of each real league, to compare their clubs (#2007).
 		"packages/core/career/clubs-real.test.ts",
 		// Each plays a season until its end or until a club sacks its manager:

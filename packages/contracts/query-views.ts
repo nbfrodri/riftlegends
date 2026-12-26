@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type {
+	CareerClubFans,
 	CareerCopyStatus,
 	CareerFinances,
 	CareerHeadToHead,
@@ -14,6 +15,7 @@ import type {
 	CareerTrajectory,
 	MarketAppraisal,
 	MarketNegotiations,
+	MarketOpinions,
 	MarketOutlook,
 	MarketOverview,
 	MarketPlayers,
@@ -104,6 +106,8 @@ export interface QueryViews {
 	"career.offers": CareerOffers;
 	/** `null` before `career.create` and for a user without a club. */
 	"career.finances": CareerFinances | null;
+	/** `null` before `career.create` and for a club out of the leagues. */
+	"career.clubFans": CareerClubFans | null;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.overview": MarketOverview | null;
 	/** Empty before `career.create`. */
@@ -113,6 +117,8 @@ export interface QueryViews {
 	"market.appraisal": MarketAppraisal | null;
 	/** `null` for the same, and for a user without a club. */
 	"market.outlook": MarketOutlook | null;
+	/** `null` for the same as `market.outlook`. */
+	"market.opinions": MarketOpinions | null;
 	"market.quote": MarketQuote;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.negotiations": MarketNegotiations | null;

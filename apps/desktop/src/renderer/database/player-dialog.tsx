@@ -9,7 +9,7 @@ import type {
 	SearchSelectGroup,
 	SearchSelectItem,
 } from "@rift-legends/ui-kit/components/search-select";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, type RefObject, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
 import { useCareerSession } from "../careers/career-session";
@@ -18,8 +18,9 @@ import { type Cohort, playerGroups } from "./card/card-groups";
 import { Champions } from "./card/champions";
 import { ATTRIBUTE_FLOOR, type Chart, StatsChart } from "./card/chart";
 import { ContractView } from "./card/contract/contract-view";
-import { Honours, Popularity } from "./card/honours";
+import { Honours } from "./card/honours";
 import { compareItem, PersonCard, type PersonView } from "./card/person-card";
+import { Popularity, PopularityAndHonours } from "./card/popularity";
 import type { StatChoice } from "./card/use-card-stats";
 import { VersusRow } from "./card/versus";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
@@ -31,6 +32,10 @@ export interface OpenPlayer {
 	player: DatabasePlayer;
 	/** Gets the focus back when the card closes. */
 	trigger: HTMLElement | null;
+	/** Gets it when the trigger is gone, as an alert once it is answered. */
+	fallback?: RefObject<HTMLElement | null>;
+	/** The offer to start on, when there are several for him (#1620). */
+	offer?: string | undefined;
 	/** The view to open on, and its season: the leaders open the stats. */
 	view?: PersonView;
 	season?: StatSeason;
@@ -215,6 +220,7 @@ export function PlayerDialog({
 			closeLabel={t("database.card.close")}
 			searchLabel={t("playerRadar.search")}
 			trigger={trigger}
+			fallback={open.fallback}
 			onClose={onClose}
 			options={options}
 			compareId={compareId}
@@ -225,7 +231,11 @@ export function PlayerDialog({
 				...(stats ? (["stats"] as const) : []),
 				...(career ? (["contract"] as const) : []),
 			]}
-			contract={career && <ContractView player={player} players={players} />}
+			contract={
+				career && (
+					<ContractView player={player} players={players} first={open.offer} />
+				)
+			}
 			view={view}
 			onView={setView}
 			attributes={attributes}
@@ -246,10 +256,10 @@ export function PlayerDialog({
 				career && (
 					<>
 						<PlayerValue player={player} players={players} />
-						<div className="grid grid-cols-[160px_minmax(0,1fr)] items-start gap-5">
-							<Popularity sessionId={career.session} player={player.id} />
-							<Honours sessionId={career.session} player={player.id} />
-						</div>
+						<PopularityAndHonours
+							sessionId={career.session}
+							player={player.id}
+						/>
 					</>
 				)
 			}
@@ -262,10 +272,10 @@ export function PlayerDialog({
 								<PlayerValue player={who} players={players} plain />
 							))}
 							{row(t("player.popularity.title"), (who) => (
-								<Popularity sessionId={career.session} player={who.id} bare />
+								<Popularity sessionId={career.session} player={who.id} />
 							))}
 							{row(t("player.honours.title"), (who) => (
-								<Honours sessionId={career.session} player={who.id} bare />
+								<Honours sessionId={career.session} player={who.id} />
 							))}
 						</>
 					)}

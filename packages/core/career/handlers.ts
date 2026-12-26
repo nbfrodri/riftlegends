@@ -14,6 +14,7 @@ import {
 	enableSacking,
 } from "./career";
 import { acceptOffer, declineOffer } from "./club-change";
+import { clubFansView } from "./club-fans-view";
 import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
 import { askMore, financesView } from "./finances";
@@ -29,6 +30,7 @@ import {
 } from "./market-commands";
 import { marketPlayers, marketStaff } from "./market-lists";
 import { marketNegotiations } from "./market-negotiations";
+import { marketOpinions } from "./market-opinions";
 import { marketOutlook } from "./market-outlook";
 import { marketOverview } from "./market-overview";
 import { marketQuote } from "./market-quote";
@@ -281,11 +283,13 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.overview": careerOverview,
 			"career.offers": careerOffers,
 			"career.finances": financesView,
+			"career.clubFans": clubFansView,
 			"market.overview": marketOverview,
 			"market.players": marketPlayers,
 			"market.staff": marketStaff,
 			"market.appraisal": marketAppraisal,
 			"market.outlook": marketOutlook,
+			"market.opinions": marketOpinions,
 			"market.quote": marketQuote,
 			"market.negotiations": marketNegotiations,
 			"career.manager": clubManager,

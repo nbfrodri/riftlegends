@@ -35,7 +35,7 @@ export function Slider(props: {
 						<BaseSlider.Thumb
 							aria-label={props.label}
 							getAriaValueText={(_, value) => format(value)}
-							className="block size-3.5 cursor-pointer rounded-control border-2 border-action bg-text outline-offset-2 hover:bg-action focus-visible:outline-2 focus-visible:outline-action"
+							className="block size-3.5 cursor-pointer rounded-control border-2 border-action bg-text outline-offset-2 hover:bg-action has-focus-visible:outline-2 has-focus-visible:outline-action"
 						/>
 					</BaseSlider.Track>
 				</BaseSlider.Control>

@@ -1,10 +1,12 @@
 import {
 	type MarketNegotiations,
+	type MarketOpinions,
 	type MarketOverview,
 	type MarketPlayers,
 	type MarketQuote,
 	type MarketStaff,
 	marketNegotiations,
+	marketOpinions,
 	marketOverview,
 	marketPlayers,
 	marketQuote,
@@ -42,3 +44,6 @@ export const quoteOf = (game: MarketGame, offer: object): MarketQuote =>
 
 export const negotiationsOf = (game: MarketGame): MarketNegotiations =>
 	marketNegotiations.parse(game.query("market.negotiations", {}));
+
+export const opinionsOf = (game: MarketGame, player: string): MarketOpinions =>
+	marketOpinions.parse(game.query("market.opinions", { player }));

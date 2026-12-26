@@ -8,33 +8,19 @@ import type {
 import { FICTIONAL_YEAR } from "../competition/exhibition";
 import type { StageGraph } from "../competition/stage-model";
 import { max } from "../math/int";
-import {
-	type HonourEvent,
-	type PlayerRecord,
-	recordOf,
-	type WonByYear,
-} from "../players/popularity";
+import { type PlayerRecord, recordOf } from "../players/popularity";
+import type { KnownPlayer } from "../players/popularity-course";
 import { type AwardRows, groupBy, yearAwards } from "./awards";
 import type { Career } from "./career";
-import { finalPlacings } from "./history";
+import { careerFinals, honourEvent } from "./finals";
+
+export { honourEvent };
 
 // What a player has won before the career and in it (plan 27, R1 to R3), and
 // the record his popularity is worked out of (plan 16, F3 and F4; #1721).
 
 /** Games in main leagues that make a year one as a starter (plan 16, §5). */
 const STARTER_GAMES = 20;
-
-const INTERNATIONALS: Readonly<Record<string, HonourEvent>> = {
-	worlds: "worlds",
-	msi: "msi",
-	"first-stand": "firstStand",
-};
-/** What a competition of the career counts as; `undefined`, nothing. */
-export const honourEvent = (
-	{ leagues }: Pick<StageGraph, "leagues">,
-	competition: string,
-): HonourEvent | undefined =>
-	leagues.has(competition) ? "league" : INTERNATIONALS[competition];
 
 /** Leagues that go on today under another name. */
 const RENAMED: Readonly<Record<string, string>> = {
@@ -119,27 +105,11 @@ function realPast(
 	};
 }
 
-interface Final {
-	readonly year: number;
-	readonly competition: string;
-	readonly event: HonourEvent;
-	readonly champion: string;
-	/** Who lost the final; without an MVP of it a table decided: nobody did. */
-	readonly second: string | undefined;
-}
 type GivenAward = PastHonours["awards"][number];
 
 /** What the rows tell of everyone, worked out once however many are asked. */
 function careerIndex({ graph, rows }: Pick<RecordSource, "graph" | "rows">) {
-	const finals = rows.honours.flatMap((row): Final[] => {
-		const { year, competition, team: champion, mvp } = row;
-		const event = honourEvent(graph, competition);
-		if (!event) return [];
-		const [, second] = mvp
-			? finalPlacings(graph, rows.placings, year, competition)
-			: [];
-		return [{ year, competition, event, champion, second: second?.team }];
-	});
+	const finals = careerFinals({ graph, rows });
 	const years = [...new Set(finals.map(({ year }) => year))].sort(
 		(a, b) => a - b,
 	);
@@ -237,7 +207,7 @@ export function playerRecords({
 		player: string,
 		levels: readonly number[],
 	): PlayerPast & {
-		readonly won: WonByYear;
+		readonly won: KnownPlayer["won"];
 		readonly record: PlayerRecord;
 	} => {
 		const real = honours ? realPast(honours, player, firstSeason) : null;
@@ -263,9 +233,10 @@ export function playerRecords({
 export function careerRecords(career: Career, rows: CareerRows) {
 	const { season } = career.season;
 	if (!season) return null;
+	const firstSeason = career.content.season ?? FICTIONAL_YEAR;
 	const of = playerRecords({
 		honours: career.content.honours,
-		firstSeason: career.content.season ?? FICTIONAL_YEAR,
+		firstSeason,
 		graph: season.graph,
 		rows,
 	});
@@ -274,10 +245,13 @@ export function careerRecords(career: Career, rows: CareerRows) {
 	const opening = levelsOf(career.content);
 	const present = levelsOf(season.content);
 	return (player: string) => {
+		const openingLevel = opening.get(player) ?? 0;
 		const level = present.get(player) ?? 0;
 		return {
-			...of(player, [opening.get(player) ?? 0, level]),
+			...of(player, [openingLevel, level]),
+			openingLevel,
 			level,
+			firstSeason,
 			season: season.year,
 		};
 	};

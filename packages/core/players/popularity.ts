@@ -43,7 +43,7 @@ const LEAST_POINTS = [
 	["known", 4],
 ] as const;
 /** The same of today's popularity, which is no legend's: that is the legacy. */
-const LEAST_TODAY = [
+export const TODAY_LEVELS = [
 	["star", 18],
 	["popular", 9],
 	["known", 4],
@@ -189,5 +189,5 @@ export function todayPopularity(
 		level: plays ? levelPoints(level) : fromInt(0),
 	};
 	const points = Object.values(parts).reduce(add);
-	return { points, level: levelIn(LEAST_TODAY, points), parts };
+	return { points, level: levelIn(TODAY_LEVELS, points), parts };
 }
