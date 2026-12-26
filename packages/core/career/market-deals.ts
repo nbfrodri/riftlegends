@@ -160,6 +160,7 @@ function dealFacts(
 		from: to,
 		to: from,
 		fee,
+		untilSeason: contract.untilSeason,
 	};
 	return [signed, ...paidFacts({ kind, from, to, fee }, { player })];
 }

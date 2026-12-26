@@ -40,19 +40,28 @@ export function fileOf(facts: readonly Fact[]): NewsFile {
 		newsRows: ({ year, week, position: from }, end, types) => {
 			const inWeek = ({ position }: { position: number }) =>
 				position >= from && position < until(end);
-			const now = rankingWeeks.findIndex(
-				(row) => row.year === year && row.week === week && row.place === 1,
-			);
-			const before = rankingWeeks.slice(0, now).filter((r) => r.place === 1);
-			const leader = rankingWeeks[now];
+			const isWeek = (row: { year: number; week: number }) =>
+				row.year === year && row.week === week;
+			const start = rankingWeeks.findIndex(isWeek);
 			return {
 				facts: facts.filter((f) => inWeek(f) && types.includes(f.type)),
 				series: rankingSeries.filter(
 					(row) => inWeek(row) && row.score[0] > row.score[1],
 				),
-				leaders: leader ? [leader, ...before.slice(-1)] : [],
+				ranking: rankingWeeks.filter(isWeek).sort((a, b) => a.place - b.place),
+				leaderBefore:
+					rankingWeeks
+						.slice(0, start < 0 ? 0 : start)
+						.filter(({ place }) => place === 1)
+						.at(-1)?.team ?? null,
 			};
 		},
+		newsGames: (before, count) =>
+			facts
+				.filter(
+					({ type, position }) => type === "match.ended" && position < before,
+				)
+				.slice(-count),
 		trajectoryRows: () => rows,
 		awardRows: (wanted) => {
 			const of = <T extends { year: number }>(all: readonly T[]) =>

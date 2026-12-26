@@ -1,8 +1,8 @@
 import type { TFunction } from "i18next";
 import type en from "../locales/en.json";
 
-// The text of a news item of the career (plan 22, N4 and N5): the key of its
-// template and variant, filled only with the names and figures it carries.
+// The text of a news item of the career (plan 22, N4 and N5): the headline of
+// its template and variant and the line under it, filled only with the names and figures it carries.
 
 /** What a news item carries for its text, as `career.news` tells it. */
 interface NewsLine {
@@ -21,6 +21,7 @@ interface NewsLine {
 		readonly place?: number | undefined;
 		readonly percent?: number | undefined;
 		readonly fee?: number | undefined;
+		readonly score?: readonly [number, number] | undefined;
 	};
 }
 
@@ -38,13 +39,16 @@ type Params = Record<string, string | number>;
 
 const INTERNATIONALS = ["worlds", "msi", "first-stand"] as const;
 
-/** The text of `item` in `locale`, the language of `t`. */
+/**
+ * The headline of an item and the line under it, if it has one, in `locale`,
+ * the language of `t`.
+ */
 export function newsText(
 	t: TFunction,
 	{ template, variant, values }: NewsLine,
 	names: NewsNames,
 	locale: string,
-): string {
+): { title: string; detail: string | null } {
 	const list = (items: readonly string[]) =>
 		new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
 	/** With its article, which only the leagues always have. */
@@ -55,7 +59,7 @@ export function newsText(
 			: t("news.name.league", { competition: names.competition(id) });
 	};
 	const { club, rival, player, staff, manager, hired } = values;
-	const { players, leagues, place, percent, fee } = values;
+	const { players, leagues, place, percent, fee, score } = values;
 	const given = {
 		club: club && names.team(club),
 		rival: rival && names.team(rival),
@@ -67,10 +71,13 @@ export function newsText(
 		leagues: leagues && list(leagues.map(competition)),
 		place,
 		percent,
+		score: score?.join("–"),
 		fee: fee === undefined ? undefined : names.money(fee),
 	};
 	const params: Params = {};
 	for (const [name, value] of Object.entries(given))
 		if (value !== undefined) params[name] = value;
-	return t(`news.${template}.${variant}` as NewsKey, params);
+	const text = (part: string | number) =>
+		t(`news.${template}.${part}` as NewsKey, { ...params, defaultValue: "" });
+	return { title: text(variant), detail: text("detail") || null };
 }

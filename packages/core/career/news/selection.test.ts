@@ -30,6 +30,7 @@ const items = fc
 				template: NEWS_TEMPLATES[item.class][0],
 				variant: 0,
 				values: {},
+				figure: null,
 				people: [],
 				clubs: [],
 				link: { to: "ranking" },

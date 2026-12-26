@@ -1,4 +1,4 @@
-import type { NewsItem } from "@rift-legends/contracts";
+import { type NewsItem, newsSeasonView } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import {
 	MSI_FINAL,
@@ -6,6 +6,7 @@ import {
 	resultsOf,
 	seasonGraph,
 } from "../../competition/region-seats.fixtures";
+import { careerNewsSeason } from "./index";
 import { fileOf, inPositions, newsOf, openCareer } from "./news.fixtures";
 import type { NewsFile } from "./read";
 
@@ -197,6 +198,7 @@ describe("each class of news, from its fact (N1)", () => {
 			type: "career.managerInDanger",
 			team: "shoal",
 			manager: id,
+			trust: 2700,
 		};
 		expect(itemsOf([day, danger])).toMatchObject([
 			{ template: "danger", values: { club: "shoal", manager: { id, nick } } },
@@ -254,6 +256,7 @@ describe("each class of news, from its fact (N1)", () => {
 					rival: "breakwater",
 					competition: LEAGUE,
 					percent: 18,
+					score: [2, 0],
 				},
 				importance: 1,
 				closeness: "league",
@@ -262,19 +265,23 @@ describe("each class of news, from its fact (N1)", () => {
 	});
 
 	it("tells the new number one of the world, not the same one again", () => {
-		const leader = (week: number, team: string) => ({
-			year: YEAR,
-			week,
-			team,
-			points: 1500,
-			place: 1,
-		});
-		const ledBy = (...teams: string[]) => ({
+		const table = (first: string) =>
+			[first, "sunspoke", "breakwater", "harbor", "forge"].map(
+				(team, index) => ({
+					year: YEAR,
+					week: 2,
+					team,
+					points: 1500 - index,
+					place: index + 1,
+				}),
+			);
+		const ledBy = (first: string, leaderBefore: string | null) => ({
 			file: (file: NewsFile): NewsFile => ({
 				...file,
 				newsRows: (...args) => ({
 					...file.newsRows(...args),
-					leaders: teams.map((team, index) => leader(2 - index, team)),
+					ranking: table(first),
+					leaderBefore,
 				}),
 			}),
 		});
@@ -283,7 +290,22 @@ describe("each class of news, from its fact (N1)", () => {
 			{ template: "ranking", values: { club: "shoal", rival: "forge" } },
 		]);
 		expect(itemsOf([day], ledBy("shoal", "shoal"))).toEqual([]);
-		expect(itemsOf([day], ledBy("shoal"))).toEqual([]);
+		expect(itemsOf([day], ledBy("shoal", null))).toEqual([]);
+		// The podium and the user's own.
+		const row = (club: string, place: number, own = false) => ({
+			...{ club, place, own },
+			value: 1501 - place,
+		});
+		expect(week([day], ledBy("shoal", "forge")).items[0]?.figure).toEqual({
+			kind: "table",
+			unit: "points",
+			rows: [
+				row("shoal", 1),
+				row("sunspoke", 2),
+				row("breakwater", 3),
+				row("forge", 5, true),
+			],
+		});
 	});
 
 	it("tells of the fans who rises, and who falls only if it is the user's", () => {
@@ -366,7 +388,111 @@ describe("each class of news, from its fact (N1)", () => {
 		).items.filter((told) => told.class === "places");
 		expect(rest).toEqual([]);
 		expect(item?.values.competition).toBe("worlds");
-		expect(item?.values.leagues).toHaveLength(2);
+		const { leagues = [] } = item?.values ?? {};
+		expect(leagues).toHaveLength(2);
+		// The champion won the first one for its league.
+		expect(item?.figure).toEqual({
+			kind: "places",
+			leagues: leagues.map((league) => ({
+				league,
+				club: msi.find((id) => graph.teams.get(id)?.competition === league),
+			})),
+		});
+	});
+});
+
+describe("what the screen draws of an item", () => {
+	it("is a series with the best player of each club", () => {
+		const line = (player: string, club: string, rating: number) => ({
+			...{ player, team: club, rating, champion: "x" },
+			...{ kills: 0, deaths: 0, assists: 0, gold: 0, participation: 0 },
+		});
+		const played = [
+			series(["shoal", "breakwater"], [2, 0]),
+			series(["breakwater", "sunspoke"], [2, 1]),
+		];
+		const withGames = (file: NewsFile): NewsFile => ({
+			...file,
+			newsRows: (...args) => {
+				const rows = file.newsRows(...args);
+				return {
+					...rows,
+					series: rows.series
+						.filter(({ team }) => team === "shoal")
+						.map((row) => ({ ...row, expected: 1830 })),
+				};
+			},
+			newsGames: (position, count) => {
+				expect(count).toBe(2);
+				return [1, 2].map((game) => ({
+					type: "match.ended",
+					position: position - game,
+					players: [
+						line("shoal-top", "shoal", 60),
+						line("shoal-mid", "shoal", game === 1 ? 90 : 50),
+						line("breakwater-bot", "breakwater", 40),
+						line("breakwater-mid", "breakwater", 30),
+					],
+				}));
+			},
+		});
+		expect(week(played, { file: withGames }).items[0]?.figure).toEqual({
+			kind: "series",
+			sides: [
+				{ club: "shoal", player: "shoal-mid", games: 2 },
+				{ club: "breakwater", player: "breakwater-bot", games: 0 },
+			],
+			chance: 1830,
+		});
+	});
+
+	it("says until when someone signs, once the fact does", () => {
+		const { items } = week([moved("shoal-top", { untilSeason: 2028 })]);
+		expect(items[0]?.figure).toMatchObject({ kind: "move", until: 2028 });
+	});
+});
+
+describe("the line of a season", () => {
+	it("weighs each week that is over by what it told", () => {
+		const facts = inPositions([
+			...opening,
+			moved("shoal-top", { fee: 1 }),
+			moved("shoal-mid", {}),
+			series(["shoal", "breakwater"], [2, 0], 25),
+		] as never);
+		const file = fileOf(facts);
+		const season = newsSeasonView.parse(careerNewsSeason(over, file));
+		expect(season).toEqual({
+			year: YEAR,
+			weeks: [
+				{ week: 0, monday: -3, weight: 0 },
+				{ week: 2, monday: 11, weight: 3 },
+				{ week: 4, monday: 25, weight: 0 },
+			],
+		});
+		expect(careerNewsSeason(over, file, YEAR + 5)).toBeNull();
+	});
+
+	it("reads again only the last week, the one that may still grow", () => {
+		const read: number[] = [];
+		const file = fileOf(
+			inPositions([
+				...opening,
+				moved("shoal-top", {}),
+				moved("shoal-mid", { day: 18 }),
+			] as never),
+		);
+		const counted: NewsFile = {
+			...file,
+			newsRows: (week, ...rest) => {
+				read.push(week.week);
+				return file.newsRows(week, ...rest);
+			},
+		};
+		const first = careerNewsSeason(over, counted);
+		expect(read).toEqual([0, 2, 3]);
+		expect(careerNewsSeason(over, counted)).toEqual(first);
+		expect(read).toEqual([0, 2, 3, 3]);
 	});
 });
 
@@ -379,6 +505,7 @@ describe("a week of news", () => {
 				type: "career.managerInDanger",
 				team: "sunspoke",
 				manager: managerOf("sunspoke").id,
+				trust: 2700,
 			},
 		];
 		const { items, first } = week(told);
@@ -389,6 +516,8 @@ describe("a week of news", () => {
 				people: [{ kind: "player", id: "shoal-top" }],
 				clubs: ["breakwater", "shoal"],
 				link: { to: "player", player: "shoal-top" },
+				// Its fact is of a time when it did not say until when.
+				figure: { kind: "move", from: "shoal", to: "breakwater", until: null },
 			},
 			{
 				id: `danger:${first + 2}:sunspoke`,
@@ -397,6 +526,7 @@ describe("a week of news", () => {
 				people: [{ kind: "manager", id: managerOf("sunspoke").id }],
 				clubs: ["sunspoke"],
 				link: { to: "team", team: "sunspoke" },
+				figure: { kind: "trust", club: "sunspoke", share: 2700 },
 			},
 		]);
 		expect(week(told).items).toEqual(items);

@@ -11,64 +11,64 @@ import {
 
 const toPlayer = (player: PlayerId) => ({ to: "player", player }) as const;
 
-/** A player who moves, or stays without a club. */
-const move = (
-	fact: { readonly position: number; readonly day: number },
-	player: PlayerId,
-	told: Pick<Story, "template" | "importance"> &
-		Pick<Story["values"], "club" | "rival" | "fee">,
-): Story => {
-	const { template, importance, ...values } = told;
-	return {
-		class: "transfer",
-		template,
-		position: fact.position,
-		day: fact.day,
-		event: eventOf.person(player),
-		values: { player, ...values },
-		importance,
-		link: toPlayer(player),
-	};
-};
+/** Where someone goes from and to, until the last season of the contract. */
+const moveFigure =
+	(from: string | null, to: string | null, until: number | undefined) => () =>
+		({ kind: "move", from, to, until: until ?? null }) as const;
 
 const signings = (week: NewsWeek) =>
 	week.facts("market.transferred").flatMap((fact): Story[] => {
-		const { player, from, to, fee } = fact;
+		const { position, day, player, from, to, fee, untilSeason } = fact;
 		// The end of a contract has its own fact.
 		if (to === null) return [];
-		if (from === null)
-			return [
-				move(fact, player, { template: "signing", importance: 1, club: to }),
-			];
-		const clubs = { club: to, rival: from };
+		const template =
+			from === null ? "signing" : fee > 0 ? "transfer" : "transferFree";
 		return [
-			fee > 0
-				? move(fact, player, {
-						template: "transfer",
-						importance: 2,
-						...clubs,
-						fee,
-					})
-				: move(fact, player, {
-						template: "transferFree",
-						importance: 1,
-						...clubs,
-					}),
+			{
+				class: "transfer",
+				template,
+				position,
+				day,
+				event: eventOf.person(player),
+				values: {
+					player,
+					club: to,
+					...(from !== null && { rival: from }),
+					...(fee > 0 && { fee }),
+				},
+				importance: fee > 0 ? 2 : 1,
+				link: toPlayer(player),
+				figure: moveFigure(from, to, untilSeason),
+			},
 		];
 	});
 
 const departures = (week: NewsWeek) =>
-	week.facts("contract.expired", "contract.released").flatMap((fact) => {
-		const { type, player, team: club } = fact;
-		// It does not say the post of the staff, whose only news is the coach.
-		if (player === undefined) return [];
-		const template = type === "contract.expired" ? "expired" : "released";
-		return [move(fact, player, { template, importance: 1, club })];
-	});
+	week
+		.facts("contract.expired", "contract.released")
+		.flatMap((fact): Story[] => {
+			const { type, position, day, player, team: club } = fact;
+			// It does not say the post of the staff, whose only news is the coach.
+			if (player === undefined) return [];
+			return [
+				{
+					class: "transfer",
+					template: type === "contract.expired" ? "expired" : "released",
+					position,
+					day,
+					event: eventOf.person(player),
+					values: { player, club },
+					importance: 1,
+					link: toPlayer(player),
+					figure: moveFigure(club, null, undefined),
+				},
+			];
+		});
 
 const coaches = (week: NewsWeek) =>
 	week.facts("staff.signed").flatMap((fact): Story[] => {
 		const { position, day, person: staff, from, to: club, post } = fact;
+		const { untilSeason } = fact.contract;
 		if (post.role !== "headCoach") return [];
 		return [
 			{
@@ -80,6 +80,7 @@ const coaches = (week: NewsWeek) =>
 				values: { staff, club, ...(from !== null && { rival: from }) },
 				importance: 1,
 				link: { to: "staff", staff },
+				figure: moveFigure(from, club, untilSeason),
 			},
 		];
 	});
@@ -218,7 +219,7 @@ export const inDanger: NewsSource = {
 	facts: ["career.managerInDanger"],
 	tell: (week) =>
 		week.facts("career.managerInDanger").map((fact) => {
-			const { position, day, team: club } = fact;
+			const { position, day, team: club, trust: share } = fact;
 			const manager = named(week, fact.manager);
 			return {
 				class: "danger",
@@ -230,6 +231,7 @@ export const inDanger: NewsSource = {
 				values: { club, ...(manager && { manager }) },
 				importance: 1,
 				link: toTeam(club),
+				figure: () => ({ kind: "trust" as const, club, share }),
 			};
 		}),
 };

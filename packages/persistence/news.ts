@@ -58,19 +58,35 @@ export function readNewsRows(
 		)
 		.all(year, position, until)
 		.map(seriesOf);
-	const [now, before] = db
+	const ranking = db
 		.prepare(
 			`SELECT * FROM projections_ranking_weeks
-			WHERE place = 1 AND (year, week) <= (?, ?)
-			ORDER BY year DESC, week DESC LIMIT 2`,
+			WHERE year = ? AND week = ? ORDER BY place`,
 		)
 		.all(year, week)
 		.map((row) => rankingWeekRow.parse(row));
-	// A week without series has no table of its own.
-	const own = now?.year === year && now.week === week;
-	return {
-		facts,
-		series,
-		leaders: own ? [now, ...(before ? [before] : [])] : [],
-	};
+	const before = db
+		.prepare(
+			`SELECT * FROM projections_ranking_weeks
+			WHERE place = 1 AND (year, week) < (?, ?)
+			ORDER BY year DESC, week DESC LIMIT 1`,
+		)
+		.get(year, week);
+	const leaderBefore = before ? rankingWeekRow.parse(before).team : null;
+	return { facts, series, ranking, leaderBefore };
 }
+
+/** The last `count` games before the fact `position`, the oldest first. */
+export const readNewsGames = (
+	db: DatabaseSync,
+	position: number,
+	count: number,
+) =>
+	db
+		.prepare(
+			`SELECT fact FROM facts WHERE position < ? AND type = 'match.ended'
+			ORDER BY position DESC LIMIT ?`,
+		)
+		.all(position, count)
+		.map((row) => factOf(row.fact))
+		.reverse();

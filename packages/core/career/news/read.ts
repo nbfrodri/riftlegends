@@ -27,8 +27,9 @@ export interface NewsRows {
 	readonly facts: readonly Fact[];
 	/** The winner's side of each series. */
 	readonly series: Projections["rankingSeries"];
-	/** The first of the world that week, and the week before it with a table. */
-	readonly leaders: readonly RankingWeek[];
+	/** The world ranking of that week, and the first of the one before. */
+	readonly ranking: readonly RankingWeek[];
+	readonly leaderBefore: string | null;
 }
 
 /** The career's file, as the news read it. */
@@ -41,6 +42,8 @@ export interface NewsFile {
 		end: number | undefined,
 		types: readonly string[],
 	): NewsRows;
+	/** The last `count` games before `position`, each as its `match.ended`. */
+	newsGames(position: number, count: number): readonly Fact[];
 	/** The user's clubs and every title. */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
 	/** What the awards of the season `year` are worked out of. */
@@ -50,7 +53,7 @@ export interface NewsFile {
 type Dated<T> = T & { readonly day: number };
 
 export interface NewsWeek
-	extends Pick<NewsRows, "series" | "leaders">,
+	extends Pick<NewsRows, "series" | "ranking" | "leaderBefore">,
 		CareerWeek {
 	readonly career: Career;
 	/** The formats and teams, the same all the career. */
@@ -62,6 +65,7 @@ export interface NewsWeek
 	/** The titles won in it. */
 	readonly honours: Projections["honours"];
 	readonly awardRows: () => AwardRows;
+	readonly gamesBefore: NewsFile["newsGames"];
 	/** The user's club when the fact at `position` was saved, if they had one. */
 	clubAt(position: number): string | null;
 }
@@ -96,15 +100,14 @@ export function readWeek(
 ): NewsWeek {
 	const { season } = career.season;
 	if (!season) throw new RangeError("No season has no news");
-	const { facts, series, leaders } = file.newsRows(week, end, types);
+	const { facts, ...rows } = file.newsRows(week, end, types);
 	const { trajectory, honours } = file.trajectoryRows();
 	const all = dated(facts, max(0, mondayOf(week.year, week.week)));
 	return {
 		...week,
 		career,
 		graph: season.graph,
-		series,
-		leaders,
+		...rows,
 		facts: <T extends NewsFact["type"]>(...wanted: T[]) =>
 			all.filter((fact) =>
 				wanted.some((type) => type === fact.type),
@@ -114,6 +117,7 @@ export function readWeek(
 				position >= week.position && (end === undefined || position < end),
 		),
 		awardRows: () => file.awardRows(week.year),
+		gamesBefore: file.newsGames,
 		clubAt: (position) => {
 			const step = trajectory
 				.filter(

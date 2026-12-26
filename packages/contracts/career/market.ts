@@ -96,6 +96,8 @@ const marketCatalog = defineFacts({
 		from: teamId.nullable(),
 		to: teamId.nullable(),
 		fee: money,
+		/** The last season of the contract signed; older facts lack it. */
+		untilSeason: z.int().exactOptional(),
 	},
 	/** It says its own `day`, as `market.transferred`. */
 	"contract.renewed": {

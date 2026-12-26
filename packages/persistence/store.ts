@@ -13,7 +13,7 @@ import type {
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
 import { readMoves, readRecordRows } from "./history";
-import { readNewsRows, readWeeks } from "./news";
+import { readNewsGames, readNewsRows, readWeeks } from "./news";
 import {
 	readHeadToHead,
 	readManagerRows,
@@ -527,6 +527,7 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 			return everyRecord;
 		},
 		awardRows: (year) => readRecordRows(db, { year }),
+		newsGames: (position, count) => readNewsGames(db, position, count),
 		newsWeeks: () => readWeeks(db),
 		newsRows: (week, end, types) => readNewsRows(db, week, end, types),
 		trajectoryRows: () => readTrajectoryRows(db),

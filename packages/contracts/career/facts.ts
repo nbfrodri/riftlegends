@@ -77,7 +77,12 @@ const factCatalog = defineFacts({
 	 * An AI club's next bad season sacks its manager (plan 52, M2), which was
 	 * not so before: nothing else tells the day it came to it (plan 22, N1).
 	 */
-	"career.managerInDanger": { team: teamId, manager: aiManager.shape.id },
+	"career.managerInDanger": {
+		team: teamId,
+		manager: aiManager.shape.id,
+		/** What its board trusts them that day, from 0 to 10,000. */
+		trust: z.int().min(0).max(10_000),
+	},
 	/**
 	 * Who became a star, or a legend for good, with what he won in the season
 	 * that closes, and the club he played most for in it (plan 22, N1). Told as

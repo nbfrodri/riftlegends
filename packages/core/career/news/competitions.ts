@@ -1,8 +1,10 @@
+import type { ClubBudget } from "@rift-legends/contracts";
 import { eventPlaces } from "../../competition/region-seats";
 import { stageKey } from "../../competition/stage-model";
+import { mvpOf } from "../../draft/summary";
 import { SCALE } from "../../math/fixed";
 import { idiv, roundHalfEven } from "../../math/int";
-import { yearAwards } from "../awards";
+import { byId, yearAwards } from "../awards";
 import type { NewsWeek } from "./read";
 import {
 	eventOf,
@@ -18,8 +20,50 @@ import {
 const toCompetition = (competition: string) =>
 	({ to: "competition", competition }) as const;
 
+type Series = NewsWeek["series"][number];
+
+/** A series with the best player of each club in it. */
+const seriesFigure =
+	(week: NewsWeek, { position, team, opponent, score, expected }: Series) =>
+	() => {
+		const games = week
+			.gamesBefore(position, score[0] + score[1])
+			.map(({ players }) => players as Parameters<typeof mvpOf>[0][number]);
+		const side = (club: string, won: number) => ({
+			club,
+			player: (mvpOf(games, club)?.player ?? null) as PlayerId | null,
+			games: won,
+		});
+		return {
+			kind: "series" as const,
+			sides: [side(team, score[0]), side(opponent, score[1])] as [
+				ReturnType<typeof side>,
+				ReturnType<typeof side>,
+			],
+			chance: expected,
+		};
+	};
+
+/** The series that gave its title, if a final did: only that one has an MVP. */
+function finalOf(week: NewsWeek, { position, honour }: Final) {
+	if (!honour.mvp) return undefined;
+	const last = week.series
+		.filter(
+			(row) =>
+				row.position < position && row.competition === honour.competition,
+		)
+		.at(-1);
+	return last?.team === honour.team ? last : undefined;
+}
+
+interface Final {
+	readonly position: number;
+	readonly day: number;
+	readonly honour: NewsWeek["honours"][number];
+}
+
 /** The facts that finished a competition, each with its title. */
-const finals = (week: NewsWeek) =>
+const finals = (week: NewsWeek): Final[] =>
 	week.facts("competition.stageFinished").flatMap(({ position, day }) => {
 		const honour = week.honours.find((won) => won.position === position);
 		return honour ? [{ position, day, honour }] : [];
@@ -28,21 +72,26 @@ const finals = (week: NewsWeek) =>
 export const titles: NewsSource = {
 	facts: ["competition.stageFinished"],
 	tell: (week) =>
-		finals(week).map(({ position, day, honour }) => {
+		finals(week).map((won) => {
+			const { position, day, honour } = won;
 			const { competition, team: club, mvp } = honour;
+			const final = finalOf(week, won);
+			const told = mvp &&
+				final && {
+					player: mvp.player as PlayerId,
+					rival: final.opponent,
+					score: [...final.score] as [number, number],
+				};
 			return {
 				class: "title",
-				template: mvp ? "titleMvp" : "title",
+				template: told ? "titleMvp" : "title",
 				position,
 				day,
 				event: eventOf.title(competition),
-				values: {
-					club,
-					competition,
-					...(mvp && { player: mvp.player as PlayerId }),
-				},
+				values: { club, competition, ...told },
 				importance: week.graph.leagues.has(competition) ? 2 : 3,
 				link: toCompetition(competition),
+				...(final && { figure: seriesFigure(week, final) }),
 			};
 		}),
 };
@@ -80,6 +129,10 @@ export const awards: NewsSource = {
 					},
 					importance: 1,
 					link: { to: "player", player },
+					figure: () => ({
+						kind: "lineup",
+						players: best.map((line) => line.player as PlayerId),
+					}),
 				},
 			];
 		});
@@ -94,25 +147,16 @@ export const upsets: NewsSource = {
 	tell: (week) => {
 		const played = week.facts("competition.seriesRecorded");
 		const decided = finals(week);
-		/** The competition whose title this series decided, if any. */
-		const titleOf = (position: number, team: string) =>
-			decided.find(
-				(final) =>
-					final.honour.team === team &&
-					played
-						.filter(
-							(row) =>
-								row.position < final.position &&
-								row.competition === final.honour.competition,
-						)
-						.at(-1)?.position === position,
-			)?.honour.competition;
+		const titleOf = (position: number) =>
+			decided.find((won) => finalOf(week, won)?.position === position)?.honour
+				.competition;
 		return week.series
 			.filter(({ expected }) => expected < UPSET)
-			.flatMap(({ position, team, opponent, competition, expected }) => {
-				const day = played.find((row) => row.position === position)?.day;
+			.flatMap((row) => {
+				const { position, team, opponent, competition, expected } = row;
+				const day = played.find((fact) => fact.position === position)?.day;
 				if (day === undefined) return [];
-				const title = titleOf(position, team);
+				const title = titleOf(position);
 				return [
 					{
 						class: "upset" as const,
@@ -124,22 +168,28 @@ export const upsets: NewsSource = {
 							club: team,
 							rival: opponent,
 							competition,
+							score: [...row.score] as [number, number],
 							percent: roundHalfEven(expected, idiv(SCALE, 100)),
 						},
 						importance: 1,
 						link: toCompetition(competition),
+						figure: seriesFigure(week, row),
 					},
 				];
 			});
 	},
 };
 
+/** The first clubs of the world that a new number one is drawn with. */
+const PODIUM = 3;
+
 export const numberOne: NewsSource = {
 	facts: ["competition.seriesRecorded"],
 	tell: (week) => {
-		const [now, before] = week.leaders;
+		const [now] = week.ranking;
+		const before = week.leaderBefore;
 		const last = week.facts("competition.seriesRecorded").at(-1);
-		if (!now || !before || !last || now.team === before.team) return [];
+		if (!now || !before || !last || now.team === before) return [];
 		return [
 			{
 				class: "ranking",
@@ -147,9 +197,24 @@ export const numberOne: NewsSource = {
 				position: last.position,
 				day: last.day,
 				event: "ranking",
-				values: { club: now.team, rival: before.team },
+				values: { club: now.team, rival: before },
 				importance: 2,
 				link: { to: "ranking" },
+				figure: () => {
+					const own = week.clubAt(last.position);
+					return {
+						kind: "table",
+						unit: "points",
+						rows: week.ranking
+							.filter(({ place, team }) => place <= PODIUM || team === own)
+							.map(({ team: club, points: value, place }) => ({
+								club,
+								place,
+								value,
+								own: club === own,
+							})),
+					};
+				},
 			},
 		];
 	},
@@ -162,6 +227,11 @@ export const extraPlaces: NewsSource = {
 			const { position, day, standings } = fact;
 			const key = stageKey(fact);
 			const results = new Map([[key, { standings: { rows: standings } }]]);
+			const bestOf = (league: string) =>
+				[...standings]
+					.sort((a, b) => a.rank - b.rank)
+					.find(({ team }) => graph.teams.get(team)?.competition === league)
+					?.team ?? null;
 			return [...(graph.seatings ?? [])].flatMap(([event, seating]) => {
 				if (!seating.extraPlace || stageKey(seating) !== key) return [];
 				const count = (league: string, known: typeof results) =>
@@ -183,11 +253,39 @@ export const extraPlaces: NewsSource = {
 						values: { competition: event, leagues },
 						importance: 2,
 						link: toCompetition(event),
+						figure: () => ({
+							kind: "places" as const,
+							leagues: leagues.map((league) => ({
+								league,
+								club: bestOf(league),
+							})),
+						}),
 					},
 				];
 			});
 		}),
 };
+
+/** The clubs of a league by what their fans bring in, from the first. */
+function fansFigure(
+	week: NewsWeek,
+	position: number,
+	budgets: readonly (Pick<ClubBudget, "income"> & { readonly team: string })[],
+	league: string,
+) {
+	const own = week.clubAt(position);
+	const rows = budgets
+		.filter(({ team }) => week.graph.teams.get(team)?.competition === league)
+		.map(({ team, income }) => ({ team, value: income.parts.fans }))
+		.sort((a, b) => b.value - a.value || byId(a.team, b.team))
+		.map(({ team, value }, index) => ({
+			club: team,
+			place: index + 1,
+			value,
+			own: team === own,
+		}));
+	return { kind: "table" as const, unit: "fans" as const, rows };
+}
 
 /** A club passes another in the fans of its league: told of the one that rises. */
 export const fans: NewsSource = {
@@ -211,6 +309,7 @@ export const fans: NewsSource = {
 						values: { club: team, competition, place: moved.place },
 						importance: 1,
 						link: toTeam(team),
+						figure: () => fansFigure(week, position, clubs, competition),
 					},
 				];
 			}),

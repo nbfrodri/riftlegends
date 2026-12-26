@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
 	type CareerNews,
 	type NewsWeekRef,
+	newsSeasonView,
 	newsView,
 } from "@rift-legends/contracts";
 import { createI18n, newsText } from "@rift-legends/i18n";
@@ -56,7 +57,26 @@ describe("the news of a career", () => {
 		const classes = weeks.flatMap(({ items }) => items.map((i) => i.class));
 		expect(classes).toContain("title");
 		expect(classes).toContain("awards");
-		expect(everyWeek(reopened(career.id))).toEqual(weeks);
+		const game = reopened(career.id);
+		expect(everyWeek(game)).toEqual(weeks);
+		// A final is drawn with someone of each club.
+		const figures = weeks.flatMap(({ items }) => items.map((i) => i.figure));
+		const final = figures.find((figure) => figure?.kind === "series");
+		expect(final?.sides.map(({ player }) => typeof player)).toEqual([
+			"string",
+			"string",
+		]);
+		// The line of the season weighs the same weeks.
+		const { weeks: line } = newsSeasonView.parse(
+			game.query("career.newsSeason", {}),
+		);
+		expect(line).toEqual(
+			weeks.map(({ week, monday, items }) => ({
+				week,
+				monday,
+				weight: items.reduce((sum, item) => sum + item.importance, 0),
+			})),
+		);
 	}, 60_000);
 
 	it("reads only the facts of its week", () => {
@@ -87,7 +107,10 @@ describe("the news of a career", () => {
 			money: String,
 		};
 		expect(weeks.length).toBeGreaterThan(0);
-		for (const item of weeks.flatMap(({ items }) => items))
-			expect(newsText(t, item, names, locale)).not.toMatch(/news\.|\{\{/);
+		for (const item of weeks.flatMap(({ items }) => items)) {
+			const { title, detail } = newsText(t, item, names, locale);
+			expect(`${title} ${detail}`).toMatch(/^[^{}]+$/);
+			expect(title).not.toBe("");
+		}
 	});
 });

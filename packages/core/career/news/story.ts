@@ -1,6 +1,7 @@
 import {
 	NEWS_VARIANTS,
 	type NewsClass,
+	type NewsFigure,
 	type NewsItem,
 	type NewsTemplate,
 	type NewsValues,
@@ -20,6 +21,8 @@ export interface Story
 	readonly subject?: string;
 	/** What happened: only the best story of each event is told (N3). */
 	readonly event: string;
+	/** What the screen draws, worked out only for the stories that are told. */
+	readonly figure?: () => NewsFigure | null;
 	/** About the user even if it names no club of theirs. */
 	readonly own?: true;
 }
@@ -71,6 +74,7 @@ function closenessOf(
 	return about.includes(league) ? "league" : "world";
 }
 
+/** The item of `story`, still without its figure. */
 export function itemOf(week: NewsWeek, story: Story): NewsItem {
 	const { template, position, subject, values, importance, day, link } = story;
 	const { club, rival } = values;
@@ -81,6 +85,7 @@ export function itemOf(week: NewsWeek, story: Story): NewsItem {
 		template,
 		variant: position % NEWS_VARIANTS,
 		values,
+		figure: null,
 		people: peopleOf(values),
 		clubs,
 		importance,

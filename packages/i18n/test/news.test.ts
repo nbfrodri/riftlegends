@@ -24,6 +24,7 @@ const values = {
 	place: 2,
 	percent: 18,
 	fee: 500,
+	score: [3, 1] as const,
 };
 const LOCALES = ["es", "en"] as const;
 
@@ -36,11 +37,11 @@ const templates = [...new Set(newsKeys.map((key) => key.split(".")[1] ?? ""))];
 describe("the text of the news", () => {
 	it.each(LOCALES)("reads in %s (N4)", async (locale) => {
 		const { t } = await createI18n(locale);
-		const told = templates.flatMap((template) =>
-			[0, 1].map((variant) =>
-				newsText(t, { template, variant, values }, names, locale),
-			),
-		);
+		const told = templates.flatMap((template) => {
+			const of = (variant: number) =>
+				newsText(t, { template, variant, values }, names, locale);
+			return [of(0).title, of(1).title, `  ${of(0).detail}`];
+		});
 		expect(told.join("\n")).toMatchSnapshot();
 	});
 
@@ -48,6 +49,7 @@ describe("the text of the news", () => {
 		const allowed = [
 			...["club", "rival", "person", "manager", "hired"],
 			...["competition", "players", "leagues", "place", "percent", "fee"],
+			"score",
 		];
 		for (const key of newsKeys) {
 			const text = catalogs[locale]?.[key] ?? "";
@@ -70,7 +72,7 @@ describe("the text of the news", () => {
 				},
 				names,
 				"es",
-			);
+			).title;
 		expect(["LEC", "msi", "worlds", "first-stand"].map(title)).toEqual([
 			"Forge gana la LEC",
 			"Forge gana el MSI",

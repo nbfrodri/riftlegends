@@ -48,6 +48,12 @@ export const NEWS_MAX = 8;
 
 const manager = aiManager.pick({ id: true, nick: true });
 
+const seriesSide = z.strictObject({
+	club: teamId,
+	player: playerId.nullable(),
+	games: z.int().min(0),
+});
+
 /** Everything a text can name. */
 const values = z.strictObject({
 	club: teamId.optional(),
@@ -65,8 +71,63 @@ const values = z.strictObject({
 	place: z.int().min(1).optional(),
 	percent: z.int().min(0).max(100).optional(),
 	fee: money.optional(),
+	/** The games of the series, `club` first. */
+	score: z.tuple([z.int().min(0), z.int().min(0)]).optional(),
 });
 export type NewsValues = z.infer<typeof values>;
+
+/** What the screen draws of an item, by `kind`: a new class may add its own. */
+const figure = z.discriminatedUnion("kind", [
+	/** A series, its winner first, each with its best player of it. */
+	z.strictObject({
+		kind: z.literal("series"),
+		sides: z.tuple([seriesSide, seriesSide]),
+		/** What the ranking gave the winner, from 0 to 10,000. */
+		chance: z.int().min(0).max(10_000),
+	}),
+	/** Someone who changes club: `null`, none. */
+	z.strictObject({
+		kind: z.literal("move"),
+		from: teamId.nullable(),
+		to: teamId.nullable(),
+		/** The last season of the contract, if its fact says it. */
+		until: z.int().nullable(),
+	}),
+	/** The team of the season, in lineup order. */
+	z.strictObject({
+		kind: z.literal("lineup"),
+		players: z.array(playerId),
+	}),
+	/** A few clubs of a ranking, the first one first. */
+	z.strictObject({
+		kind: z.literal("table"),
+		/** World ranking points, or what the fans bring in a year, in dollars. */
+		unit: z.enum(["points", "fans"]),
+		rows: z.array(
+			z.strictObject({
+				club: teamId,
+				place: z.int().min(1),
+				value: z.int().min(0),
+				/** The user's club of that day. */
+				own: z.boolean(),
+			}),
+		),
+	}),
+	/** How much the board trusts its manager, from 0 to 10,000. */
+	z.strictObject({
+		kind: z.literal("trust"),
+		club: teamId,
+		share: z.int().min(0).max(10_000),
+	}),
+	/** The leagues with one more place, and the club that won it for them. */
+	z.strictObject({
+		kind: z.literal("places"),
+		leagues: z.array(
+			z.strictObject({ league: competitionId, club: teamId.nullable() }),
+		),
+	}),
+]);
+export type NewsFigure = z.infer<typeof figure>;
 
 const templates = Object.values(NEWS_TEMPLATES).flat();
 const classes = Object.keys(NEWS_TEMPLATES) as NewsClass[];
@@ -84,6 +145,8 @@ export const newsItem = z.strictObject({
 		.min(0)
 		.max(NEWS_VARIANTS - 1),
 	values,
+	/** `null` when its people and clubs say it all. */
+	figure: figure.nullable(),
 	/** Everyone and every club it is about, in the order it names them. */
 	people: z.array(
 		z.strictObject({
@@ -130,3 +193,20 @@ export const newsView = newsWeek.extend({
 	weeks: z.array(newsWeek),
 });
 export type CareerNews = z.infer<typeof newsView>;
+
+/** The line of a season: how much each week that is over had to tell. */
+export const newsSeasonView = z.strictObject({
+	year: z.int(),
+	weeks: z.array(
+		z.strictObject({
+			week: z.int().min(0),
+			monday: z.int(),
+			/** The importance of its items added up; 0, a week without news. */
+			weight: z
+				.int()
+				.min(0)
+				.max(NEWS_MAX * 3),
+		}),
+	),
+});
+export type CareerNewsSeason = z.infer<typeof newsSeasonView>;

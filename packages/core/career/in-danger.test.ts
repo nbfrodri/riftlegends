@@ -11,7 +11,9 @@ describe("a manager who comes to be in danger", () => {
 	it("is told once, of an AI club whose board says so", () => {
 		const { facts, game } = boardCareer(badYear);
 		const told = facts.filter(({ type }) => type === "career.managerInDanger");
-		expect(told).toContainEqual(expect.objectContaining({ team: "forge" }));
+		expect(told).toContainEqual(
+			expect.objectContaining({ team: "forge", trust: expect.any(Number) }),
+		);
 		const pairs = told.map(({ team, manager }) => `${team} ${manager}`);
 		expect(new Set(pairs).size).toBe(pairs.length);
 		const { career } = game.session().state;

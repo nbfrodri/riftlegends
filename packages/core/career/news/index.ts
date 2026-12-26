@@ -1,5 +1,6 @@
 import {
 	type CareerNews,
+	type CareerNewsSeason,
 	NEWS_MAX,
 	type NewsClass,
 	type NewsItem,
@@ -57,18 +58,22 @@ const inOrder = (a: NewsItem, b: NewsItem) =>
 	b.day - a.day ||
 	byId(a.id, b.id);
 
-/** The best story of each event, in order. */
+/** The best item of each event, in order, and how to draw each one. */
 function storiesOf(week: NewsWeek) {
 	const events = new Set<string>();
-	return Object.values(SOURCES)
+	const told = Object.values(SOURCES)
 		.flatMap(({ tell }) => tell(week))
-		.map((story) => ({ event: story.event, item: itemOf(week, story) }))
+		.map((story) => ({ story, item: itemOf(week, story) }))
 		.sort((a, b) => inOrder(a.item, b.item))
-		.flatMap(({ event, item }) => {
-			if (events.has(event)) return [];
+		.filter(({ story: { event } }) => {
+			const isNew = !events.has(event);
 			events.add(event);
-			return [item];
+			return isNew;
 		});
+	return {
+		items: told.map(({ item }) => item),
+		figures: new Map(told.map(({ story, item }) => [item.id, story.figure])),
+	};
 }
 
 /** The user's own, and the best of the rest while there is room (N2). */
@@ -116,6 +121,19 @@ function closedWeeks(career: Career, weeks: readonly CareerWeek[]) {
 	return over ? weeks : weeks.slice(0, -1);
 }
 
+/** The items a week keeps, without what only its own page draws. */
+function toldIn(
+	career: Career,
+	file: NewsFile,
+	weeks: readonly CareerWeek[],
+	row: CareerWeek,
+) {
+	const next = weeks[weeks.indexOf(row) + 1];
+	const week = readWeek(career, file, row, next?.position, FACTS);
+	const { items, figures } = storiesOf(week);
+	return { items: chosenOf(items), figures };
+}
+
 /** The news of the week `at`, or of the last one; `null` if it is not over. */
 export function careerNews(
 	career: Career,
@@ -124,20 +142,67 @@ export function careerNews(
 ): CareerNews | null {
 	const weeks = file.newsWeeks();
 	const closed = closedWeeks(career, weeks);
-	const index = at
-		? closed.findIndex(({ year, week }) => year === at.year && week === at.week)
-		: closed.length - 1;
-	const row = closed[index];
+	const row = at
+		? closed.find(({ year, week }) => year === at.year && week === at.week)
+		: closed.at(-1);
 	if (!row) return null;
 	const { year, week } = row;
-	const read = readWeek(career, file, row, weeks[index + 1]?.position, FACTS);
-	const items = chosenOf(storiesOf(read));
+	const told = toldIn(career, file, weeks, row);
+	const items = told.items.map((item) => ({
+		...item,
+		figure: told.figures.get(item.id)?.() ?? null,
+	}));
 	return {
 		year,
 		week,
 		monday: mondayOf(year, week),
 		items,
-		notice: index === closed.length - 1 ? noticeOf(career, items) : null,
+		notice: row === closed.at(-1) ? noticeOf(career, items) : null,
 		weeks: closed.map((past) => ({ year: past.year, week: past.week })),
+	};
+}
+
+/**
+ * What each week of a file told, by its first fact. A week with another one
+ * after it never changes, so the line of a season is worked out only once.
+ */
+const weights = new WeakMap<NewsFile, Map<number, number>>();
+
+function weightOf(
+	career: Career,
+	file: NewsFile,
+	weeks: readonly CareerWeek[],
+	row: CareerWeek,
+) {
+	const known = weights.get(file) ?? new Map<number, number>();
+	weights.set(file, known);
+	const { position } = row;
+	const weight =
+		known.get(position) ??
+		toldIn(career, file, weeks, row).items.reduce(
+			(sum, { importance }) => sum + importance,
+			0,
+		);
+	if (row !== weeks.at(-1)) known.set(position, weight);
+	return weight;
+}
+
+/** How much each week of `year` that is over told; `null` if it has none. */
+export function careerNewsSeason(
+	career: Career,
+	file: NewsFile,
+	year = career.season.season?.year,
+): CareerNewsSeason | null {
+	const weeks = file.newsWeeks();
+	if (!weeks.some((row) => row.year === year)) return null;
+	return {
+		year: year as number,
+		weeks: closedWeeks(career, weeks)
+			.filter((row) => row.year === year)
+			.map((row) => ({
+				week: row.week,
+				monday: mondayOf(row.year, row.week),
+				weight: weightOf(career, file, weeks, row),
+			})),
 	};
 }

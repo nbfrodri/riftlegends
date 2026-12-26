@@ -89,12 +89,11 @@ export const impatientClubs = (
  * `after` and was not in `before`: only the change is news (plan 22, N1).
  */
 export function newlyInDanger(before: Career, after: Career): Emitted[] {
-	const inDangerIn = ({ season: { season }, ...career }: Career) => {
-		const clubs = season ? impatientClubs(career, season) : new Set<string>();
-		return career.managers.flatMap(({ id, team }) =>
-			team !== null && clubs.has(team) ? [{ team, manager: id }] : [],
-		);
-	};
+	const inDangerIn = ({ season: { season }, ...career }: Career) =>
+		career.managers.flatMap(({ id, team }) => {
+			const board = season && team ? aiBoardView(career, season, team) : null;
+			return board?.inDanger ? [{ team, manager: id, trust: board.trust }] : [];
+		});
 	const known = new Set(
 		inDangerIn(before).map(({ manager, team }) => `${manager} ${team}`),
 	);
