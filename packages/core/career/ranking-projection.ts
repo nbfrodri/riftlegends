@@ -55,7 +55,7 @@ type Series = ReturnType<typeof rankSeries>["changes"][number] & {
 
 // Day zero is January 1. Count Mondays since then, with the opening
 // (possibly partial) week numbered zero. 1 January 1 was a Monday.
-function weekOf(year: number, day: number) {
+export function weekOf(year: number, day: number) {
 	const y = year - 1;
 	const offset = (y + idiv(y, 4) - idiv(y, 100) + idiv(y, 400)) % 7;
 	return idiv(day + offset, 7);

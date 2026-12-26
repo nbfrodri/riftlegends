@@ -30,6 +30,7 @@ import {
 	leagueOf,
 	type MarketPlayer,
 	type MarketState,
+	offerIdOf,
 	playerIn,
 } from "./market-people";
 
@@ -101,7 +102,7 @@ export function talksIn(state: MarketState, from: string, person: string) {
 		seasonWindows(season).filter((own) => own.league === league),
 		day,
 	);
-	const offerId = `market-${season.year}-${window}-${from}-${person}`;
+	const offerId = offerIdOf(season.year, window, from, person);
 	const previous = career.market.negotiations.find(
 		(offer) => offer.offerId === offerId,
 	);

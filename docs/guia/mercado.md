@@ -120,6 +120,25 @@ Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden sa
 
 **Ejemplo:** CTBC Flying Oyster ofrece 0,61 M$ por Vladi, más de lo normal (0,34 a 0,49 M$) y menos que su cláusula (0,85 M$). Se iría por 359.824 $ al año. Si lo vendes, te quedas sin Mid.
 
-## En camino
+## Negociaciones
 
-- Ver tus negociaciones y los fichajes de los demás ([plan 17](../plans/17-mercado.md#4-troceado)).
+En **Mercado > Negociaciones** están todas tus ofertas y las que te hacen, una fila por jugador. El número de la pestaña es lo que te toca responder.
+
+| Columna | Qué dice |
+| --- | --- |
+| **El otro club** | Si lo vende y por cuánto, o cuánto ofrece por el tuyo |
+| **Tú** | Lo que ofreciste o lo que tienes que decidir |
+| **El jugador** | Si vendría, si se iría o cuánto pide |
+
+- **Te toca responder** va primero, con el último día para hacerlo. «Antes de continuar» avisa de que ese día llega antes del próximo que se juega. Si no contestas, caduca.
+- **Esperan respuesta:** decide otro, como un agente libre o un jugador con la cláusula pagada.
+- **Cerradas en esta ventana:** cómo acabó cada una y por quién. Se vacía al abrir la siguiente.
+- Pulsa una fila para responder o cambiar la oferta en su ficha.
+
+## Movimientos
+
+En **Mercado > Movimientos** ves quién se refuerza en cada liga durante su última ventana. En cada club, arriba, quien llega; debajo, en gris, quien se va; y al lado, lo que ha gastado.
+
+Elige una cara y abajo verás de dónde viene, a dónde va, cuándo, por cuánto y **por qué**: «Mejoran en ADC», «Necesitaban un Top» o «Acabó su contrato». Pulsa ese pie para abrir su ficha.
+
+**Ejemplo:** Hanwha Life Esports ficha a Aiming, de Kiwoom DRX, por 2,45 M$ porque mejora en ADC.
