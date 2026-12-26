@@ -10,6 +10,7 @@ import type { MarketRow } from "../../../market-rows";
 import { useMoney } from "../../../money";
 import { sentences } from "../card-groups";
 import { PersonFace } from "../person-photo";
+import { Amounts } from "./amounts";
 import type { Club, ContractFile, Factor, Reason } from "./contract-data";
 import {
 	aheadOf,
@@ -31,7 +32,10 @@ export function FactorDetail({
 }) {
 	const { t } = useTranslation();
 	const id = useId();
-	const Compared = file.club && COMPARED[reason.factor];
+	const isOffer = file.matter?.kind === "offer";
+	const Compared =
+		file.club &&
+		(isOffer && reason.factor === "money" ? Salaries : COMPARED[reason.factor]);
 	const double = doubleText(reason, file, t);
 	return (
 		<section
@@ -126,6 +130,24 @@ const Home: Compare = ({ file: { player, rows }, club }) => {
 			{league && <LeagueLogo id={league} name={league} className="size-9" />}
 			<CountryFlag country={player.nationality} className="h-6 w-9" />
 		</span>
+	);
+};
+
+/** His salary now and the one offered, in full: they can be close. */
+const Salaries: Compare = ({ file: { player, matter } }) => {
+	if (matter?.kind !== "offer") return null;
+	const now = player.market.contract?.salary;
+	return (
+		<Amounts
+			lines={[
+				...(now === undefined ? [] : [{ of: "now" as const, dollars: now }]),
+				{
+					of: matter.received ? "theyOffer" : "youOffered",
+					dollars: matter.salary,
+					main: true,
+				},
+			]}
+		/>
 	);
 };
 

@@ -6,6 +6,7 @@ import type { TransferWindow } from "../market/windows";
 import { min } from "../math/int";
 import type { CareerState } from "./career";
 import { clubMarket } from "./market-appraisal";
+import { asksToday } from "./market-asks";
 import { awaitsAnswer } from "./market-budget";
 import {
 	canTrade,
@@ -45,12 +46,10 @@ const isUsersToAnswer = (
 ) => status === "received" && kind !== "buyout" && to === career.team;
 
 /** The user was asked for more and can still send another round. */
-function canGoOn(
-	{ career, season, day }: MarketState,
-	offer: MarketNegotiation,
-) {
-	const { asks, from, to, kind } = offer;
-	if (!asks || from !== career.team) return false;
+function canGoOn(state: MarketState, offer: MarketNegotiation) {
+	const { career, season, day } = state;
+	const { from, to, kind } = offer;
+	if (from !== career.team || !asksToday(state, offer)) return false;
 	// Free staff sign with the window closed too (plan 29, F1).
 	if (kind === "sign" && "staff" in offer) return true;
 	return canTrade(season, kind, to === null ? [from] : [from, to], day);
@@ -85,7 +84,10 @@ function answerDay(state: MarketState, offer: MarketNegotiation) {
 }
 
 /** Whether it belongs to the last window of the club that offers to open. */
-const isCurrent = ({ season, day }: MarketState, offer: MarketNegotiation) =>
+export const isCurrent = (
+	{ season, day }: MarketState,
+	offer: MarketNegotiation,
+) =>
 	offer.window ===
 	lastWindow(windowsOf(seasonWindows(season), season, offer.from), day);
 
@@ -100,7 +102,7 @@ function rowOf(state: MarketState, offer: MarketNegotiation): Row {
 		fee,
 		salary,
 		years,
-		asks: offer.asks ?? null,
+		asks: asksToday(state, offer),
 		status: statusOf(state, offer),
 		day: answerDay(state, offer),
 	};
