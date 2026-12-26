@@ -115,6 +115,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 7, después de E29 | #1951 + #1982 + #1896 + lo que queda de #1869 | El barón, la base y el nexo al ritmo de los pros: primeros inhibidores con barón (K19), barones por partida (K35) y asedios al nexo con defensores vivos. Es E30 y deja el tope de fallos esperados en 0. |
 | 7, hecho antes de E25 | #1811 + #1255 | El grupo de control se juzga por tipo de campeón (K6 y K8; decisión del 22-12). Solo tests, sin `SIM_VERSION`. |
 | 7, después de #1991 | #2005 + #1924 + lo que queda de #1869 | El primer barón cuando lo toman los pros, robos tras una pelea, torres exteriores desde el 15:00, ritmo de las peleas (K35 y K25) y curvas de poder reajustadas (K15). `SIM_VERSION` 81. |
+| 7, después de #2005 | #2027 + lo que queda de #1848 | Torres interiores con el barón al ritmo de los pros, peleas tras un inhibidor y fila de torres de base (K19) en el informe. `SIM_VERSION` 82. Las interiores sin barón van en #2073. |
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). Hecho. |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. Hecho. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. |
@@ -279,6 +280,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; troceado en #1758, #1760–#1769 y #1604); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; troceado en #2045–#2048) | 6 y 7 |
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; troceado en #1796–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
+| 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; troceado en #2084–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
 
 ## Riesgos y dependencias clave
 

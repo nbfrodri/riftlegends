@@ -11,7 +11,8 @@ import { scenario } from "./scenarios";
 
 // How the outer and base turrets fall next to the pros' (`pro-base.json` and
 // `pro-towers.json`, plan 45, #1848): how often an outer one falls to a team
-// without the reach of a push (#2005), how often an inhibitor follows a base
+// without the reach of a push (#2005) and an inner one to a team with the baron
+// (#2027), how often an inhibitor follows a base
 // one, how often one falls without that reach and the next inhibitor too. 600
 // games of the real pool, with the sieges of the nexus and with the baron
 // (`pro-base.json`, #1951), counted as `tools/data-pipeline` counts the pros'
@@ -237,6 +238,28 @@ const baronSieges = (open: number) => (game: Game, side: Side) => {
 	return { falls, seconds };
 };
 
+/** The seconds a tower of `tier` of the rival stood exposed before `side` with the baron, back from its base, from `from` to `to`, with the numbers or without them, and those that fell (#2027). */
+const buffedTowers =
+	(tier: 1 | 2, from: number, to: number, numbers: boolean) =>
+	(game: Game, side: Side) => {
+		const end = second(game.events.at(-1) as MatchEvent);
+		const fall = (level: number, lane: string) =>
+			level === 0 ? 0 : (taken(game, side, "tower", level, lane)[0] ?? end + 1);
+		const towers = LANES.map((lane) => ({
+			exposed: fall(tier - 1, lane),
+			fell: fall(tier, lane),
+		}));
+		const rate = { falls: 0, seconds: 0 };
+		for (let at = from; at < to && at <= end; at++) {
+			if (!hasBaron(game, side, at, BARON_RESET)) continue;
+			if (hasNumbers(game, side, at - 1) !== numbers) continue;
+			const standing = towers.filter((t) => t.exposed < at && at <= t.fell);
+			rate.seconds += standing.length;
+			rate.falls += standing.filter(({ fell }) => fell === at).length;
+		}
+		return rate;
+	};
+
 type Rate = { readonly falls: number; readonly seconds: number };
 
 /** Expects `mine` and `pros` to fall as often per second, 4 standard errors of two Poisson counts at most. */
@@ -306,6 +329,35 @@ describe("the base turrets next to the pros' (plan 45, #1848)", () => {
 				falls,
 				seconds,
 			});
+		},
+		600_000,
+	);
+
+	it("with the baron and defenders up, an outer one falls as often (#2027)", () => {
+		const [falls = 0, seconds = 0] = sieges.baronTowers.outer;
+		expectSameRate(total(buffedTowers(1, FROM, 99 * 60, false)), {
+			falls,
+			seconds,
+		});
+	}, 600_000);
+
+	it.each([
+		["defenders up", "even", 20, 25],
+		["defenders up", "even", 25, 30],
+		["defenders up", "even", 30, 99],
+		["the numbers", "numbers", 20, 25],
+		["the numbers", "numbers", 25, 30],
+		["the numbers", "numbers", 30, 99],
+	] as const)(
+		"with the baron and %s (%s), an inner one falls as often from %i:00 to %i:00 (#2027)",
+		(_, part, from, to) => {
+			const span = [20, 25, 30].indexOf(from);
+			const [falls = 0, seconds = 0] =
+				sieges.baronTowers.innerBySpan[part][span] ?? [];
+			expectSameRate(
+				total(buffedTowers(2, from * 60, to * 60, part === "numbers")),
+				{ falls, seconds },
+			);
 		},
 		600_000,
 	);

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
 import { LeagueLogo } from "../../assets/league-logo";
 import { PlayerStatusIcon } from "../../assets/status-icon";
+import { useCareerSession } from "../../careers/career-session";
 import { CountryFlag } from "../../draft/country-flag";
 import { levelColor, levelOf } from "../../level-scale";
 import { PlayerAge } from "../../player-age";
@@ -13,6 +14,7 @@ import type { DatabasePlayer } from "../database-filters";
 import { PostIcon } from "../staff-person";
 import { KnownRole, type Member } from "../staff-table";
 import { PersonCrest, PersonPhoto } from "./person-photo";
+import { LegendBadge } from "./popularity";
 
 // Who the card is of (#2002): the photo with their level, and a band under it
 // with their name, club, what they do and their age.
@@ -54,6 +56,7 @@ export function Portrait({
 	close?: ReactNode;
 }) {
 	const { person, kind } = subject;
+	const session = useCareerSession()?.session;
 	const look = SIZE[size];
 	const Name = heading ? "h2" : "p";
 	const room = look.name.room - (swatch ? 24 : 0);
@@ -68,7 +71,7 @@ export function Portrait({
 				<PersonPhoto
 					person={person}
 					kind={kind}
-					className="absolute inset-0 size-full pt-1"
+					className="absolute inset-0 size-full"
 				/>
 				{/* On the shoulder: at the top it would be on somebody's hair. */}
 				<span
@@ -76,6 +79,15 @@ export function Portrait({
 				>
 					<LevelFigure value={person.level} size={look.level.font} />
 				</span>
+				{session !== undefined && kind === "player" && (
+					<span className="absolute right-0 bottom-0">
+						<LegendBadge
+							sessionId={session}
+							player={person.id}
+							small={size === "half"}
+						/>
+					</span>
+				)}
 				{close && <span className="absolute top-3 right-3">{close}</span>}
 			</div>
 			<div className={cn("grid bg-canvas", look.band)}>

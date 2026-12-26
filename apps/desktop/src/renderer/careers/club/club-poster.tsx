@@ -45,7 +45,7 @@ export function ClubPoster({
 	return (
 		<section
 			aria-labelledby={title}
-			className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-[2px]"
+			className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-[2px]"
 		>
 			<div className="grid min-h-0 grid-cols-[clamp(212px,17.5vw,340px)_minmax(0,1fr)]">
 				<div className="flex min-h-0 min-w-0 flex-col justify-between gap-2 bg-panel p-[clamp(14px,2.2vh,28px)]">
@@ -136,7 +136,7 @@ function Starter({
 				<Face
 					person={{ id: player.id, name: player.handle }}
 					club={club}
-					className="absolute top-2 -left-[15%] h-[108%] w-[130%] max-w-none"
+					className="absolute inset-0 size-full"
 				/>
 				<span className="absolute bottom-0 left-0 bg-panel px-2.5 pt-2 pb-1">
 					<Level

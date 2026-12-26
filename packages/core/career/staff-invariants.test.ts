@@ -206,6 +206,7 @@ it.each([1941, 1942, 1943, 1944])(
 				for (const key of [
 					"staffPositions",
 					"tenures",
+					"clubMoves",
 					"contracts",
 					"finances",
 					"market",

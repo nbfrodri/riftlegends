@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { competitionName } from "../competition/names";
 import type { SeasonHandle, SeasonOverview } from "../competition/season";
 import { CoreRequestError, queryKeyOf, useCore } from "../core";
+import { MeetingFans } from "../fans/meeting-fans";
 import { useModalDialog } from "../modal-dialog";
 import { financesQuery } from "./finances";
 import { ObjectiveLogos } from "./objective-logos";
@@ -311,6 +312,7 @@ export function BoardMeeting({
 						{meeting.fate && <Fate fate={meeting.fate} />}
 					</div>
 				)}
+				{meeting.start && <MeetingFans session={season.sessionId} />}
 				{meeting.start && (
 					<div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-[clamp(20px,2.4vw,32px)]">
 						<StartObjectives

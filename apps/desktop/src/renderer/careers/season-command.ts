@@ -11,7 +11,8 @@ import { CoreRequestError, useCore } from "../core";
 type Body<C> = C extends { kind: unknown; payload: unknown }
 	? Pick<C, "kind" | "payload">
 	: never;
-type CareerCommand = Body<CommandOf<typeof careerCommands.kinds>>;
+/** Without what `useSeasonCommand` fills in. */
+export type SeasonCommand = Body<CommandOf<typeof careerCommands.kinds>>;
 
 /**
  * Sends one command at a time to the career of `season` and keeps the
@@ -23,7 +24,7 @@ export function useSeasonCommand(season: SeasonHandle) {
 	const [sending, setSending] = useState(false);
 	const [error, setError] = useState<CoreRequestError | null>(null);
 	const send = useCallback(
-		async (command: CareerCommand): Promise<readonly CoreFact[] | null> => {
+		async (command: SeasonCommand): Promise<readonly CoreFact[] | null> => {
 			setSending(true);
 			setError(null);
 			try {

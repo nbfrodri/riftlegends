@@ -27,7 +27,13 @@ import {
 	readRankingStandings,
 	readRankingWeeks,
 } from "./ranking";
-import { factOf, position as positionRow } from "./rows";
+import {
+	CareerUnreadable,
+	factAt,
+	factOf,
+	position as positionRow,
+	readSaved,
+} from "./rows";
 import {
 	MIGRATIONS,
 	type Migration,
@@ -35,6 +41,9 @@ import {
 	schemaVersionOf,
 } from "./schema";
 import { readStatSums, readTeamSums, type StatFilter } from "./season-stats";
+import { transaction } from "./transaction";
+
+export { CareerUnreadable } from "./rows";
 
 /** The last applied command, kept to answer a retry after reopening. */
 type LastCommand = NonNullable<Session<unknown>["last"]>;
@@ -179,15 +188,6 @@ export class CareerTooNew extends Error {
 	}
 }
 
-/** A career whose rows are not what this build writes (#972). */
-export class CareerUnreadable extends Error {
-	constructor(cause: unknown) {
-		super("The career's file holds rows this build does not write", {
-			cause,
-		});
-	}
-}
-
 /**
  * A connection in WAL (plan 28, G3): a COMMIT reaches the log on disk before
  * the answer, so a killed process reopens at its last COMMIT.
@@ -217,17 +217,6 @@ const close = (db: DatabaseSync) => {
 const removeCareer = (path: string) => {
 	for (const suffix of ["", "-wal", "-shm"])
 		rmSync(`${path}${suffix}`, { force: true });
-};
-
-const transaction = (db: DatabaseSync, write: () => void) => {
-	db.exec("BEGIN IMMEDIATE");
-	try {
-		write();
-		db.exec("COMMIT");
-	} catch (error) {
-		if (db.isTransaction) db.exec("ROLLBACK");
-		throw error;
-	}
 };
 
 /**
@@ -407,12 +396,7 @@ const load = (
 			"SELECT position, fact FROM facts WHERE position >= ? ORDER BY position",
 		)
 		.all(state.last_expected)
-		.map((row) => {
-			const fact = factOf(row.fact);
-			if (fact.position !== row.position)
-				throw new CareerUnreadable("Fact position differs from its key");
-			return fact;
-		});
+		.map(factAt);
 	const closed = closedSeasonDigests(db);
 	const checkedSeasons = readChecked(db, closed);
 	return {
@@ -473,17 +457,6 @@ const migrate = (db: DatabaseSync, migrations: readonly Migration[]) => {
 			db.prepare("UPDATE meta SET schema_version = ?").run(to);
 		}
 	});
-};
-
-/** Loading and migrating both decode rows written by an earlier save. */
-const readSaved = <T>(read: () => T): T => {
-	try {
-		return read();
-	} catch (error) {
-		if (error instanceof z.ZodError || error instanceof SyntaxError)
-			throw new CareerUnreadable(error);
-		throw error;
-	}
 };
 
 /** An honour comes with the last stage of its competition. */
@@ -604,11 +577,13 @@ export const createCareer = (
 /**
  * Opens the file of a saved career, migrated to the schema of `migrations`
  * (P7); it never creates one. A career of a newer schema throws `CareerTooNew`
- * and nothing is written.
+ * and nothing is written. `accept` reads the career before what opening it
+ * wrote is committed: a career it refuses stays as it was (#2070).
  */
 export const openCareer = (
 	path: string,
 	migrations: readonly Migration[] = MIGRATIONS,
+	accept?: (store: CareerStore) => void,
 ): CareerStore => {
 	if (!existsSync(path)) throw new Error(`Career not found: ${path}`);
 	const db = connect(path);
@@ -619,11 +594,17 @@ export const openCareer = (
 			)
 			.get();
 		if (!meta) throw new Error(`${path} is not a career`);
-		readSaved(() => migrate(db, migrations));
-		syncProjections(db);
+		const store = storeOf(db);
+		// It takes the write lock only if there is something to write.
+		const open = () => {
+			readSaved(() => migrate(db, migrations));
+			syncProjections(db);
+			accept?.(store);
+		};
+		transaction(db, open, "BEGIN");
+		return store;
 	} catch (error) {
 		db.close();
 		throw error;
 	}
-	return storeOf(db);
 };

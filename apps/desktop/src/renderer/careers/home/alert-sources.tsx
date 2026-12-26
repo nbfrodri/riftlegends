@@ -3,57 +3,29 @@ import {
 	type CareerOffers,
 	type CareerOverview,
 	CONTRACT_VERSION,
+	type MarketNegotiations,
 } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { dayDate } from "../../competition/names";
 import { useCoreQuery } from "../../core";
 import { reasonKey } from "../../core/save-failed";
-import { PlayerPortrait } from "../../draft/board/player-card";
 import { TeamCrest } from "../../draft/team-crest";
+import { NO_FANS, useClubFans, useFansText } from "../../fans/club-fans";
+import { StandCorner } from "../../fans/stand";
 import { useOpenOffers } from "../offers";
 import type { HomeAlert } from "./alerts";
+import {
+	type OpenPlayerCard,
+	type TeamName,
+	usePlayerAlerts,
+	useUntil,
+} from "./player-alerts";
 
 // Where the alerts of the career's home come from, in the order they are
 // told: what waits for an answer, what went wrong and the news.
 
-type TeamName = (id: string) => string;
-
 const crest = "h-[clamp(26px,3.9vh,40px)] w-[clamp(28px,4.1vh,41px)]";
-
-const useUntil = (year: number) => {
-	const { t, i18n } = useTranslation();
-	return (day: number) =>
-		t("career.alerts.until", { date: dayDate(year, day, i18n.language) });
-};
-
-/** What the players of the user's club ask for (plan 17, R1 to R4; #1618). */
-export function useRequestAlerts({
-	requests,
-	year,
-	openSquad,
-}: {
-	requests: CareerOverview["requests"];
-	year: number;
-	openSquad: () => void;
-}): HomeAlert[] {
-	const { t } = useTranslation();
-	const until = useUntil(year);
-	return (requests ?? []).map((request) => ({
-		key: `request-${request.player}`,
-		picture: (
-			<PlayerPortrait
-				id={request.player}
-				handle={request.handle}
-				size="h-[clamp(34px,5vh,50px)] w-[clamp(28px,4.1vh,41px)]"
-			/>
-		),
-		text: t(`career.requests.${request.kind}`, { player: request.handle }),
-		until: until(request.until),
-		action: { label: t("career.alerts.squad"), run: openSquad },
-	}));
-}
 
 /** The clubs that want a user who has one (plan 14 §6, C6), in one alert. */
 function useOfferAlerts(
@@ -157,25 +129,54 @@ function useManagerAlerts(
 	}));
 }
 
+/** The club won or lost places by its fans this preseason (plan 30, U1). */
+function useFansAlerts(
+	session: number,
+	home: CareerOverview,
+	open: () => void,
+): HomeAlert[] {
+	const { data } = useClubFans(session, home.team, !home.sacked);
+	const text = useFansText(session, data ?? NO_FANS);
+	const moved = data?.preseason && data.moved;
+	if (!moved || !text.climbed) return [];
+	return [
+		{
+			key: "fans",
+			picture: <StandCorner up={text.climbed > 0} />,
+			text: text.news,
+			detail: moved.main ? text.titleOf(moved.main) : undefined,
+			open,
+		},
+	];
+}
+
 /** Everything the home tells, first what waits for an answer. */
 export function useHomeAlerts({
 	session,
 	home,
 	offers,
 	news,
+	negotiations,
 	teamName,
+	handleOf,
+	openPlayer,
 }: {
 	session: number;
 	home: CareerOverview;
+	negotiations: MarketNegotiations;
+	handleOf: (player: string) => string;
+	openPlayer: OpenPlayerCard;
 	offers: CareerOffers;
 	news: CareerManagerNews;
 	teamName: TeamName;
 }): HomeAlert[] {
 	const navigate = useNavigate();
-	const requests = useRequestAlerts({
-		requests: home.requests,
-		year: home.year,
-		openSquad: () => void navigate({ to: "/carrera/plantilla" }),
+	const players = usePlayerAlerts({
+		negotiations,
+		home,
+		teamName,
+		handleOf,
+		openPlayer,
 	});
 	// Without a club, the offers are the home itself (W2).
 	const clubs = useOfferAlerts(home.sacked ? [] : offers, home.year, teamName);
@@ -185,5 +186,10 @@ export function useHomeAlerts({
 		teamName,
 		(team) => void navigate({ to: "/carrera/equipo/$team", params: { team } }),
 	);
-	return [...requests, ...clubs, ...copy, ...managers];
+	const fans = useFansAlerts(
+		session,
+		home,
+		() => void navigate({ to: "/carrera/finanzas", search: { view: "fans" } }),
+	);
+	return [...players, ...fans, ...clubs, ...copy, ...managers];
 }

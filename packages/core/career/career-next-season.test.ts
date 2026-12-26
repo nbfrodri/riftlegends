@@ -20,6 +20,7 @@ import { seasonInput, updateOffers } from "./offer-flow";
 import { offerClubs, preseasonOffers, receivedFact } from "./offers";
 import { maxOfferLevel, reputationOf, seasonRecord } from "./reputation";
 import { reputationOfFacts, seasonRecords } from "./reputation-facts";
+import { TRUST_MAX } from "./sacking";
 import {
 	careerContent,
 	parseCareer,
@@ -368,6 +369,50 @@ describe("the preseason's offers (plan 14 §6, O7; #1101)", () => {
 			},
 		);
 		expect(drawn.some((count) => count > 0)).toBe(true);
+	});
+
+	/** The clubs that offer, as drawn, after a season of `seed` that was `bad` for Shoal. */
+	function offering(seed: number, bad: boolean) {
+		const { game } = finishedCareer("winning");
+		const session = game.session();
+		const ended = career(game);
+		const { season } = ended.season;
+		const record = season && seasonRecord(seasonInput(season), "forge");
+		if (!season || !record) throw new Error("no season");
+		const objectives = [true, !bad, !bad].map((met, n) => ({
+			id: `o${n}`,
+			met,
+		}));
+		const board: AiBoard = {
+			previous: undefined,
+			current: { season: season.year, objectives },
+			trust: TRUST_MAX,
+			reason: null,
+		};
+		const next = {
+			...ended,
+			season: { ...ended.season, season: { ...season, seed } },
+			// Two more seasons as the first: a reputation that all the clubs fit.
+			records: [1, 2].map((ago) => ({ ...record, season: season.year - ago })),
+			aiBoards: new Map(ended.aiBoards).set("shoal", board),
+			managers: ended.managers.map((manager) => ({
+				...manager,
+				since: season.year - 1,
+			})),
+		};
+		game.restore({ ...session, state: { ...session.state, career: next } });
+		game.send("career.nextSeason", {});
+		expect(career(game).aiBoards.get("shoal")?.previous).toEqual(board.current);
+		return career(game)
+			.offers.map(({ team }) => team)
+			.join();
+	}
+
+	it("gives a club in danger its double weight in the draw (plan 52, M6)", () => {
+		const seeds = Array.from({ length: 12 }, (_, seed) => seed + 1);
+		const first = (bad: boolean) =>
+			seeds.filter((seed) => offering(seed, bad).startsWith("shoal")).length;
+		expect(first(true)).toBeGreaterThan(first(false));
 	});
 
 	it("offers and hires the same whatever the order of the teams (plan 52, D1)", () => {

@@ -410,6 +410,8 @@ describe("the open offers (#1104)", () => {
 				languagePenalty: false,
 				leagueRank: expect.any(Number),
 				leagueSize: 4,
+				// Shoal has a manager still: what its card says of them (plan 52, M5).
+				board: game.query("career.manager", { team: "shoal" }).board,
 			},
 		]);
 	});
