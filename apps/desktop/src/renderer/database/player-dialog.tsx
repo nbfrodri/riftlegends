@@ -9,7 +9,7 @@ import type {
 	SearchSelectGroup,
 	SearchSelectItem,
 } from "@rift-legends/ui-kit/components/search-select";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, type RefObject, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
 import { useCareerSession } from "../careers/career-session";
@@ -32,6 +32,10 @@ export interface OpenPlayer {
 	player: DatabasePlayer;
 	/** Gets the focus back when the card closes. */
 	trigger: HTMLElement | null;
+	/** Gets it when the trigger is gone, as an alert once it is answered. */
+	fallback?: RefObject<HTMLElement | null>;
+	/** The offer to start on, when there are several for him (#1620). */
+	offer?: string | undefined;
 	/** The view to open on, and its season: the leaders open the stats. */
 	view?: PersonView;
 	season?: StatSeason;
@@ -216,6 +220,7 @@ export function PlayerDialog({
 			closeLabel={t("database.card.close")}
 			searchLabel={t("playerRadar.search")}
 			trigger={trigger}
+			fallback={open.fallback}
 			onClose={onClose}
 			options={options}
 			compareId={compareId}
@@ -226,7 +231,11 @@ export function PlayerDialog({
 				...(stats ? (["stats"] as const) : []),
 				...(career ? (["contract"] as const) : []),
 			]}
-			contract={career && <ContractView player={player} players={players} />}
+			contract={
+				career && (
+					<ContractView player={player} players={players} first={open.offer} />
+				)
+			}
 			view={view}
 			onView={setView}
 			attributes={attributes}

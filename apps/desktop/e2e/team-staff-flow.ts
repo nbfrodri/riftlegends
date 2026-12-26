@@ -73,19 +73,19 @@ function editStaff(file: string, { full, none, crowd, keep }: Teams) {
 	}
 }
 
-/** Opens a career whose team `full` has every post covered and `none` has no staff. */
-export async function careerWithStaff(
+type Launch = {
+	profileDir: string;
+	systemLocale: string;
+	beforeLaunch?: (() => Promise<void>) | undefined;
+	/** The one money shows in: the app reads it once, before any figure. */
+	currency?: "usd" | "eur" | undefined;
+};
+
+/** Opens a career of Gen.G's with the real content, its closed file edited. */
+export async function editedCareer(
 	playwright: PlaywrightWorkerArgs["playwright"],
-	{
-		profileDir,
-		systemLocale,
-		beforeLaunch,
-		...teams
-	}: Teams & {
-		profileDir: string;
-		systemLocale: string;
-		beforeLaunch?: () => Promise<void>;
-	},
+	{ profileDir, systemLocale, beforeLaunch, currency }: Launch,
+	edit: (file: string) => void,
 ) {
 	await installTestCache(profileDir);
 	await beforeLaunch?.();
@@ -114,12 +114,19 @@ export async function careerWithStaff(
 	} finally {
 		await app.close();
 	}
-	editStaff(join(profileDir, "careers", `${id}.sqlite`), teams);
+	edit(join(profileDir, "careers", `${id}.sqlite`));
 	app = await launch();
 	const page = await app.firstWindow();
 	await page.setViewportSize({ width: 1280, height: 720 });
 	const spanish = systemLocale === "es-ES";
 	const next = spanish ? "Continuar" : "Continue";
+	if (currency) {
+		await page.evaluate(
+			(chosen) => localStorage.setItem("riftlegends.currency", chosen),
+			currency,
+		);
+		await page.reload();
+	}
 	// The startup screen, with the images ready.
 	await page.getByRole("button", { name: next, exact: true }).click();
 	await enterCareer(app, () =>
@@ -133,6 +140,15 @@ export async function careerWithStaff(
 	).toBeFocused();
 	return { app, page };
 }
+
+/** Opens a career whose team `full` has every post covered and `none` has no staff. */
+export const careerWithStaff = (
+	playwright: PlaywrightWorkerArgs["playwright"],
+	{ profileDir, systemLocale, beforeLaunch, ...teams }: Teams & Launch,
+) =>
+	editedCareer(playwright, { profileDir, systemLocale, beforeLaunch }, (file) =>
+		editStaff(file, teams),
+	);
 
 /** From any screen of the career, the Staff view of a team of the ranking. */
 export async function openTeamStaff(page: Page, team: string) {

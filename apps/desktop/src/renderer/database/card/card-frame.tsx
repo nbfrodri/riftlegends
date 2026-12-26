@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import {
 	type ReactNode,
 	type Ref,
+	type RefObject,
 	useEffect,
 	useRef,
 	useSyncExternalStore,
@@ -32,12 +33,15 @@ export function CardFrame({
 	label,
 	closeLabel,
 	trigger,
+	fallback,
 	onClose,
 	children,
 }: {
 	label: string;
 	closeLabel: string;
 	trigger: HTMLElement | null;
+	/** Gets the focus if the trigger is gone from the page; a stable ref. */
+	fallback?: RefObject<HTMLElement | null> | undefined;
 	onClose: () => void;
 	/** Places the cross, which moves when two people are compared. */
 	children: (close: ReactNode) => ReactNode;
@@ -55,9 +59,10 @@ export function CardFrame({
 		close.current?.focus({ preventScroll: true });
 		return () => {
 			current?.close();
-			trigger?.focus({ preventScroll: true });
+			const back = trigger?.isConnected ? trigger : fallback?.current;
+			back?.focus({ preventScroll: true });
 		};
-	}, [trigger]);
+	}, [trigger, fallback]);
 	return (
 		<dialog
 			ref={dialog}

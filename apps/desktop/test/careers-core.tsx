@@ -1,11 +1,16 @@
 import { copyFileSync, mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { CoreError, StaffMember } from "@rift-legends/contracts";
+import type {
+	CoreError,
+	SavedMarket,
+	StaffMember,
+} from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
 import { vi } from "vitest";
 import { forgeAt } from "../../../packages/core/career/career.fixtures";
+import { marketContent } from "../../../packages/core/career/market.fixtures";
 import {
 	careerFolder,
 	careerId,
@@ -42,6 +47,8 @@ export interface SavedState {
 		profile: string;
 		team: string | null;
 	}[];
+	contracts: { player?: string; salary: number; buyout?: number }[];
+	market: SavedMarket;
 }
 
 export function careersCore() {
@@ -69,13 +76,24 @@ export function careersCore() {
 				weak?: boolean;
 				/** The career copies a fictional league of four with this staff. */
 				staff?: StaffMember[];
+				/** The same league, where every club has a substitute top. */
+				bench?: boolean;
 			}[]
 		) {
 			return labels.map(
-				({ name, ironman = false, team = "forge", league, weak, staff }) => {
+				({
+					name,
+					ironman = false,
+					team = "forge",
+					league,
+					weak,
+					staff,
+					bench,
+				}) => {
 					const core = host({
 						...(league && { league }),
 						...(weak && { fictional: forgeAt(0) }),
+						...(bench && { fictional: marketContent() }),
 						...(staff && {
 							fictional: () => {
 								const content = forgeAt()();
