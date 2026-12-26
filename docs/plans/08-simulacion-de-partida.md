@@ -749,18 +749,19 @@ Hecho con `SIM_VERSION` 79. La IA suma un componente `crossing` a sus motivos, c
 - **Quién lo lee:** normal y difícil. Difícil lo evita más porque duda menos entre sus opciones. Fácil no lo lee.
 - **A qué opciones:** solo a las que el coach puede elegir (las 7 mejores tras mirar adelante, 8 con una personalidad), con los empates por id. Una opción fuera de esas no entra aunque su cruce sea bueno.
 
-**Leer los cruces no hace ganar más.** Lo que se gana son menos cruces malos (un punto o más en contra al acabar el draft). Cada ± de esta sección es un error estándar.
+**Leer los cruces casi no hace ganar más.** Lo que se gana son menos cruces malos (un punto o más en contra al acabar el draft). Cada ± de esta sección es un error estándar.
 
-| Escalones de tier por punto | Victorias, difícil contra fácil | Cruces malos, normal | Cruces malos, difícil |
-| --- | ---: | ---: | ---: |
-| 0 (no los lee) | referencia | 4,6 % | 4,2 % |
-| **0,4** | +0,01 ± 0,05 pp | 3,4 % (−1,16 ± 0,21 pp) | 2,9 % (−1,31 ± 0,17 pp) |
-| 0,8 | −0,10 ± 0,06 pp | 2,7 % (−1,88 ± 0,21 pp) | 2,4 % (−1,88 ± 0,19 pp) |
-| 1,6 | −0,32 ± 0,07 pp | 2,0 % (−2,57 ± 0,21 pp) | 1,6 % (−2,60 ± 0,19 pp) |
+| Escalones de tier por punto | Victorias, difícil contra fácil (al hacerlo) | Lo mismo con #2022 (`SIM_VERSION` 83) | Cruces malos, normal | Cruces malos, difícil |
+| --- | ---: | ---: | ---: | ---: |
+| 0 (no los lee) | referencia | referencia | 4,6 % | 4,2 % |
+| **0,4** | +0,01 ± 0,05 pp | +0,14 ± 0,05 pp | 3,4 % (−1,16 ± 0,21 pp) | 2,9 % (−1,31 ± 0,17 pp) |
+| 0,8 | −0,10 ± 0,06 pp | +0,11 ± 0,06 pp | 2,7 % (−1,88 ± 0,21 pp) | 2,4 % (−1,88 ± 0,19 pp) |
+| 1,6 | −0,32 ± 0,07 pp | 0,00 ± 0,07 pp | 2,0 % (−2,57 ± 0,21 pp) | 1,6 % (−2,60 ± 0,19 pp) |
 
-- **Por qué 0,4.** Con 1,6 el coach que lee los cruces pierde más; con 0,8 el coste no es claro, pero apunta igual. Con 0,4 no se ve coste y ya se evita entre un cuarto y un tercio de los cruces malos.
-- **Lo que no se sabe.** Cuánto deja en la partida un punto del cruce, contando lo que se cede por él. Con 0,4 no se distingue de cero (−0,06 ± 0,18 pp), tampoco con 0,8 (0,01 ± 0,17), y con 1,6 apenas (0,32 ± 0,15). Ninguna medida pide 0,4 exactamente.
-- **Por qué no se gana.** El cruce suma (unos 0,66 pp por punto, [plan 41](41-escala-de-composiciones.md)), pero se ceden dominio y tier, y se eligen más composiciones de proteger al tirador, que ganan menos por sí solas ([#2022](https://github.com/nbfrodri/riftlegends/issues/2022)). Al corregir ese issue, el peso se vuelve a medir.
+- **Por qué 0,4.** Al hacerlo, con 1,6 el coach perdía más y con 0,8 el coste apuntaba igual; con 0,4 no se veía coste y ya se evita entre un cuarto y un tercio de los cruces malos.
+- **Medido otra vez con #2022: sigue en 0,4.** Los mismos drafts, con 82 y 83 en las mismas partidas. El 0,8 ya no cuesta victorias (−0,03 ± 0,05 pp frente a 0,4) y evita algunos cruces malos más, pero tampoco gana. El 1,6 sigue perdiendo frente a 0,4 (−0,15 ± 0,06 pp). Los cruces malos no cambian: la IA de draft es la misma.
+- **Lo que no se sabe** (medido al hacerlo). Cuánto deja en la partida un punto del cruce, contando lo que se cede por él. Con 0,4 no se distingue de cero (−0,06 ± 0,18 pp), tampoco con 0,8 (0,01 ± 0,17), y con 1,6 apenas (0,32 ± 0,15). Ninguna medida pide 0,4 exactamente.
+- **Por qué no se gana.** El cruce suma (unos 0,66 pp por punto, [plan 41](41-escala-de-composiciones.md)), pero se ceden dominio y tier. También se eligen más composiciones de proteger al tirador, que ganaban menos por sí solas: los drafts que pasaban a ellas con 0,4 perdían 2,3 ± 0,4 pp en `SIM_VERSION` 82 y ya no pierden nada (0,0 ± 0,4) desde [#2022](#el-plan-no-decide-las-cazadas-2022).
 
 **Cómo se midió**, con el contenido real, equipos al azar, personalidad equilibrada y el mismo draft (semilla y equipos) con cada peso. El que lee es el equipo A en los drafts pares y el B en los impares:
 
