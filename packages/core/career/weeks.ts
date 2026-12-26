@@ -29,18 +29,30 @@ export interface CareerWeek {
 	readonly position: number;
 }
 
+/** The season and the week that the facts folded so far have reached. */
+interface Reached {
+	readonly year: number | null;
+	readonly week?: number | undefined;
+}
+
 /**
- * The week `fact` starts, if any, in a season that has reached `week`. The
- * first fact with a day of it does: every one from there on is of that week.
+ * The weeks that `facts` start, after those `from` counts, and the last one.
+ * The first fact with a day of a week starts it: every one from there on is
+ * of that week. Without a career there are none.
  */
-export function weekStarted(
-	{ type, position, day }: Fact,
-	year: number | null,
-	reached: number | undefined,
-): CareerWeek | undefined {
-	if (year === null) return undefined;
-	if (type === "season.created") return { year, week: 0, position };
-	if (typeof day !== "number") return undefined;
-	const week = weekOf(year, day);
-	return week > (reached ?? 0) ? { year, week, position } : undefined;
+export function foldWeeks(facts: readonly Fact[], from: Reached | null) {
+	const weeks: CareerWeek[] = [];
+	let reached = from;
+	for (const { type, position, day, year } of facts) {
+		if (type === "career.created") reached = { year: null };
+		if (!reached) continue;
+		const isNew = type === "season.created";
+		if (isNew) reached = { year: Number(year), week: 0 };
+		if (reached.year === null) continue;
+		const week = typeof day === "number" ? weekOf(reached.year, day) : 0;
+		if (!isNew && week <= (reached.week ?? 0)) continue;
+		reached = { year: reached.year, week };
+		weeks.push({ year: reached.year as number, week, position });
+	}
+	return { weeks, week: reached?.week };
 }

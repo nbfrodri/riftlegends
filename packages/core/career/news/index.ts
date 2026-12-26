@@ -10,16 +10,10 @@ import { byId } from "../awards";
 import type { Career } from "../career";
 import { dayReached } from "../day-reached";
 import { type CareerWeek, mondayOf, weekOf } from "../weeks";
-import {
-	awards,
-	extraPlaces,
-	fans,
-	numberOne,
-	titles,
-	upsets,
-} from "./competitions";
+import { awards, titles, upsets } from "./competitions";
 import { acclaimed, inDanger, managers, transfers } from "./people";
 import { type NewsFile, type NewsWeek, readWeek } from "./read";
+import { extraPlaces, fans, numberOne } from "./standings";
 import { itemOf, type NewsSource } from "./story";
 
 // The news of a week (plan 22; #2043): each class has a source that tells

@@ -40,6 +40,9 @@ export const eventOf = {
 	bench: (team: string) => `bench:${team}`,
 };
 
+export const toCompetition = (competition: string) =>
+	({ to: "competition", competition }) as const;
+
 export const toTeam = (team: string) => ({ to: "team", team }) as const;
 
 function peopleOf(values: NewsValues): NewsItem["people"] {
