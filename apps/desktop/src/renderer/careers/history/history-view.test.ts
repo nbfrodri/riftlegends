@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { type ChampionTeam, championsPhoto, yearsAround } from "./history-view";
+import { bestChampion, type ChampionTeam, championsPhoto, yearsAround } from "./history-view";
 
 describe("the years of the strip", () => {
 	test.each([
@@ -67,6 +67,13 @@ describe("the champions in their photo", () => {
 		]);
 		const near = photo.map(({ near }) => near);
 		expect(Math.max(...near)).toBe(near[2]);
+	});
+
+	test("the best of the final, when the best of it all was a rival", () => {
+		const champions = { ...team("a-rival"), finalMvp: "support" };
+		expect(ids(champions)[2]).toBe("support");
+		expect(bestChampion(champions)?.id).toBe("support");
+		expect(bestChampion({ ...champions, mvp: "top" })?.id).toBe("top");
 	});
 
 	test("without one they stand in the order of their roles, all alike", () => {

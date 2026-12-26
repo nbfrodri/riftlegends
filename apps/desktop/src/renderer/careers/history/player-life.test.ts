@@ -70,3 +70,19 @@ test("it opens on the last year he played", () => {
 			.last,
 	).toBe(2027);
 });
+
+test("a club goes by its last name in its band", () => {
+	const [year] = playerCareer.years;
+	if (!year) throw new Error("no year");
+	const old = { team: "SK Telecom T1", club: "T1" };
+	const now = { team: "T1", club: "T1" };
+	const { bands } = playerLife(names, {
+		...playerCareer,
+		years: [
+			{ ...year, year: 2018, clubs: [old] },
+			{ ...year, year: 2019, clubs: [now] },
+		],
+		spans: [{ ...old, from: 2018, to: 2019 }],
+	});
+	expect(bands.map(({ club }) => club.name)).toEqual(["T1"]);
+});
