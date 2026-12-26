@@ -40,10 +40,14 @@ describe("what brings a dilemma (S1)", () => {
 		expect(idOf([row("a")], { events: [preseason(1001)] })).toBeUndefined();
 	});
 
-	const met = { sackable: true, trustLow: true, wages: 6_000_000 };
-	const unmet = { sackable: false, trustLow: false, wages: 5_000_000 };
-	const names = ["sackable", "trustLow", "wagesOverCap"] as const;
-	const factOf = { sackable: "sackable", trustLow: "trustLow" } as const;
+	const met = { inDanger: true, wages: 6_000_000, nextSplit: split("top4") };
+	const unmet = { inDanger: false, wages: 5_000_000, nextSplit: null };
+	const factOf = {
+		inDanger: "inDanger",
+		wagesOverCap: "wages",
+		splitLeft: "nextSplit",
+	} as const;
+	const names = ["inDanger", "wagesOverCap", "splitLeft"] as const;
 
 	it("comes up only if every condition holds", () => {
 		fc.assert(
@@ -53,7 +57,7 @@ describe("what brings a dilemma (S1)", () => {
 				(asked, holding) => {
 					const facts = Object.fromEntries(
 						names.map((name) => {
-							const key = name === "wagesOverCap" ? "wages" : factOf[name];
+							const key = factOf[name];
 							return [key, (holding.includes(name) ? met : unmet)[key]];
 						}),
 					);
@@ -117,6 +121,15 @@ describe("how often (S2, S3)", () => {
 		expect(idOf([row("a")], before(2025))).toBe("a");
 	});
 
+	it("forgets the last family and pattern after a season without them", () => {
+		const money = row("a", { pattern: "money" });
+		const before = (season: number) => ({
+			past: [past("b", { family: "press", pattern: "money", season })],
+		});
+		expect(idOf([money], before(2026))).toBeUndefined();
+		expect(idOf([money], before(2025))).toBe("a");
+	});
+
 	it("brings the Worlds final every year", () => {
 		const worlds = row("a", { neverRests: true });
 		expect(idOf([worlds], { past: [past("a", { season: 2026 })] })).toBe("a");
@@ -161,19 +174,18 @@ describe("which one wins (S4)", () => {
 });
 
 describe("options that are possible (S5, S6)", () => {
-	it("dares the club to the step above its place", () => {
+	it("dares the club to one step above what was asked", () => {
 		const picked = pickDilemma(DILEMMAS, input());
 		expect(picked?.situation.id).toBe("board-challenge");
 		expect(picked?.options[0]?.effects).toEqual([
 			{ kind: "transfers", season: "this", share: 800, amount: 320_000 },
-			{ kind: "target", target: "final", harder: true },
+			{ kind: "target", target: "top4", harder: true },
 		]);
 	});
 
 	it.each([
 		["the final was asked for", { asked: split("final"), placement: 1 }],
 		["it did just what was asked", { placement: 5 }],
-		["there is no step above its place", { placement: 2 }],
 	])("does not dare it when %s", (_, changes) => {
 		expect(optionsOf({ events: [fact(changes)] })).toBeUndefined();
 	});

@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { max } from "../../math/int";
 import {
 	movedBy,
 	NOTHING_RESERVED,
@@ -58,27 +59,28 @@ const options = fc
 	);
 const families: Family[] = ["press", "fans", "board", "squad"];
 const patterns: (Pattern | undefined)[] = [undefined, "bet", "money"];
-const catalogue = fc
-	.array(
-		fc.record({
-			family: fc.constantFrom(...families),
-			pattern: fc.constantFrom(...patterns),
-			weight: fc.constantFrom(1 as const, 2 as const, 3 as const),
-			neverRests: fc.boolean(),
-			options,
-		}),
-		{ minLength: 12, maxLength: 24 },
-	)
-	.map((rows) =>
-		rows.map(
-			({ pattern, neverRests, ...rest }, n): Situation =>
-				row(`row-${n}`, {
-					...rest,
-					...(pattern && { pattern }),
-					...(neverRests && { neverRests }),
-				}),
-		),
-	);
+const catalogues = (minLength: number) =>
+	fc
+		.array(
+			fc.record({
+				family: fc.constantFrom(...families),
+				pattern: fc.constantFrom(...patterns),
+				weight: fc.constantFrom(1 as const, 2 as const, 3 as const),
+				neverRests: fc.boolean(),
+				options,
+			}),
+			{ minLength, maxLength: 24 },
+		)
+		.map((rows) =>
+			rows.map(
+				({ pattern, neverRests, ...rest }, n): Situation =>
+					row(`row-${n}`, {
+						...rest,
+						...(pattern && { pattern }),
+						...(neverRests && { neverRests }),
+					}),
+			),
+		);
 
 /** `option` once its promise or bet ended one way. */
 const settled = (
@@ -91,7 +93,7 @@ interface Opened extends PastDilemma {
 	readonly neverRests: boolean;
 }
 
-/** Three seasons with something to ask about at every pass, `gap` days apart. */
+/** Four seasons with something to ask about at every pass, `gap` days apart. */
 function career(
 	situations: readonly Situation[],
 	seed: number,
@@ -101,7 +103,7 @@ function career(
 	const past: Opened[] = [];
 	const seasons: Reserved[] = [];
 	let reserved = NOTHING_RESERVED;
-	for (const season of [2027, 2028, 2029]) {
+	for (const season of [2027, 2028, 2029, 2030]) {
 		const start = season * 365;
 		for (let day = start; day < start + 365; day += gap) {
 			const picked = pickDilemma(
@@ -138,7 +140,7 @@ function career(
 }
 
 const careers = [
-	catalogue,
+	catalogues(12),
 	fc.nat(),
 	fc.array(fc.nat(99), { minLength: 1, maxLength: 20 }),
 	fc.constantFrom(5, 7, 12),
@@ -152,12 +154,16 @@ describe("whole careers", () => {
 				const { past } = career(...drawn);
 				for (const [index, one] of past.entries()) {
 					const [last, before] = [past[index - 1], past[index - 2]];
-					if (last) {
-						expect(one.day - last.day).toBeGreaterThanOrEqual(7);
-						expect(one.family).not.toBe(last.family);
-					}
+					if (last) expect(one.day - last.day).toBeGreaterThanOrEqual(7);
+					// After a whole season without it, neither rests any more.
+					const resting = [last, before].map((other) =>
+						other && one.season - other.season < 2 ? other : undefined,
+					);
+					expect(resting[0]?.family).not.toBe(one.family);
 					if (one.pattern)
-						expect([last?.pattern, before?.pattern]).not.toContain(one.pattern);
+						expect(resting.map((other) => other?.pattern)).not.toContain(
+							one.pattern,
+						);
 					const again = past
 						.slice(0, index)
 						.filter(({ situation }) => situation === one.situation)
@@ -165,7 +171,7 @@ describe("whole careers", () => {
 					if (again && !one.neverRests)
 						expect(one.season - again.season).toBeGreaterThanOrEqual(2);
 				}
-				for (const season of [2027, 2028, 2029]) {
+				for (const season of [2027, 2028, 2029, 2030]) {
 					const year = past.filter((one) => one.season === season);
 					most = year.length > most ? year.length : most;
 					expect(year.length).toBeLessThanOrEqual(10);
@@ -176,6 +182,26 @@ describe("whole careers", () => {
 		);
 		// The careers do reach the cap: the property is not empty.
 		expect(most).toBe(10);
+	});
+
+	it("are never locked out for more than a season", () => {
+		// Any catalogue whose dilemmas can happen, even with one family.
+		const possible = catalogues(1).map((rows) =>
+			rows.map((one) => ({ ...one, options: row("any").options })),
+		);
+		const [, seed, choices, gap] = careers;
+		fc.assert(
+			fc.property(possible, seed, choices, gap, (...drawn) => {
+				const seasons = career(...drawn).past.map(({ season }) => season);
+				const waits = seasons.map(
+					(season, n) => season - (seasons[n - 1] ?? 2027),
+				);
+				expect(seasons).toContain(2027);
+				expect(seasons.at(-1)).toBeGreaterThanOrEqual(2029);
+				expect(waits.reduce(max, 0)).toBeLessThanOrEqual(2);
+			}),
+			{ numRuns: 20 },
+		);
 	});
 
 	it("never go over the caps of a season or of the next (R4)", () => {

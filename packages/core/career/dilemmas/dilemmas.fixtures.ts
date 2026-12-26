@@ -18,8 +18,7 @@ export const club = (changes: Partial<ClubNow> = {}): ClubNow => ({
 	wageCap: 5_000_000,
 	wages: 4_500_000,
 	nextSplit: split("playoffs"),
-	sackable: true,
-	trustLow: true,
+	inDanger: true,
 	odds: {},
 	...changes,
 });

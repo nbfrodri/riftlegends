@@ -113,9 +113,9 @@ describe("board dilemmas", () => {
 		return offeredBy(situation, changes);
 	};
 
-	it("D1: money next year for reaching the final, or less if not", () => {
+	it("D1: money next year for reaching the next step, or less if not", () => {
 		expect(figures("board-challenge")[1]?.later).toEqual({
-			on: { kind: "place", target: "final" },
+			on: { kind: "place", target: "top4" },
 			kept: [
 				{ kind: "transfers", season: "next", share: 1000, amount: 400_000 },
 			],
@@ -127,8 +127,8 @@ describe("board dilemmas", () => {
 
 	it("D2: only with the job in danger", () => {
 		const last = CASES["last-chance"];
-		for (const safe of [{ sackable: false }, { trustLow: false }])
-			expect(figures("last-chance", { ...last, club: club(safe) })).toEqual([]);
+		const safe = { ...last, club: club({ inDanger: false }) };
+		expect(figures("last-chance", safe)).toEqual([]);
 		// Asked for the final, there is nothing higher to stake.
 		const top = { ...last, club: club({ nextSplit: split("final") }) };
 		expect(figures("last-chance", top).map(({ id }) => id)).toEqual([
