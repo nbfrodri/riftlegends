@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { type Fact, projectFacts } from "@rift-legends/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type CareerStore, createCareer, openCareer } from "../index";
 import { meta, tempDir } from "./toy";
@@ -153,8 +153,8 @@ function startOf(year: number, day: number) {
 }
 
 describe("the past of the career", () => {
-	it("is that of the day before, whatever is saved of today and however", () => {
-		fc.assert(
+	it("is that of the day before, whatever is saved of today and however", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(2026, 2027),
 				fc.integer({ min: 1, max: 20 }),

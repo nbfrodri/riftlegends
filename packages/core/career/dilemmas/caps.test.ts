@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { max } from "../../math/int";
 import {
@@ -147,11 +147,11 @@ const careers = [
 ] as const;
 
 describe("whole careers", () => {
-	it("keep the rhythm (S2, S3)", () => {
+	it("keep the rhythm (S2, S3)", async () => {
 		let most = 0;
-		fc.assert(
-			fc.property(...careers, (...drawn) => {
-				const { past } = career(...drawn);
+		await fc.assert(
+			fc.property(...careers, (situations, seed, choices, gap) => {
+				const { past } = career(situations, seed, choices, gap);
 				for (const [index, one] of past.entries()) {
 					const [last, before] = [past[index - 1], past[index - 2]];
 					if (last) expect(one.day - last.day).toBeGreaterThanOrEqual(7);
@@ -184,30 +184,39 @@ describe("whole careers", () => {
 		expect(most).toBe(10);
 	});
 
-	it("are never locked out for more than a season", () => {
+	it("are never locked out for more than a season", async () => {
 		// Any catalogue whose dilemmas can happen, even with one family.
 		const possible = catalogues(1).map((rows) =>
 			rows.map((one) => ({ ...one, options: row("any").options })),
 		);
 		const [, seed, choices, gap] = careers;
-		fc.assert(
-			fc.property(possible, seed, choices, gap, (...drawn) => {
-				const seasons = career(...drawn).past.map(({ season }) => season);
-				const waits = seasons.map(
-					(season, n) => season - (seasons[n - 1] ?? 2027),
-				);
-				expect(seasons).toContain(2027);
-				expect(seasons.at(-1)).toBeGreaterThanOrEqual(2029);
-				expect(waits.reduce(max, 0)).toBeLessThanOrEqual(2);
-			}),
+		await fc.assert(
+			fc.property(
+				possible,
+				seed,
+				choices,
+				gap,
+				(situations, seed, choices, gap) => {
+					const seasons = career(situations, seed, choices, gap).past.map(
+						({ season }) => season,
+					);
+					const waits = seasons.map(
+						(season, n) => season - (seasons[n - 1] ?? 2027),
+					);
+					expect(seasons).toContain(2027);
+					expect(seasons.at(-1)).toBeGreaterThanOrEqual(2029);
+					expect(waits.reduce(max, 0)).toBeLessThanOrEqual(2);
+				},
+			),
 			{ numRuns: 20 },
 		);
 	});
 
-	it("never go over the caps of a season or of the next (R4)", () => {
-		fc.assert(
-			fc.property(...careers, (...drawn) => {
-				for (const { this: now, next } of career(...drawn).seasons)
+	it("never go over the caps of a season or of the next (R4)", async () => {
+		await fc.assert(
+			fc.property(...careers, (situations, seed, choices, gap) => {
+				for (const { this: now, next } of career(situations, seed, choices, gap)
+					.seasons)
 					for (const { transfers, wageCap, target } of [now, next]) {
 						// All settled: what moved is one figure, not a range.
 						expect(transfers.low).toBe(transfers.high);
