@@ -58,6 +58,7 @@ export const MATCH_CAUSE_KEYS = [
 	"objectiveControl",
 	"openLanes",
 	"peel",
+	"pickGold",
 	"pitSide",
 	"positioning",
 	"power",

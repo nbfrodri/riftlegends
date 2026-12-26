@@ -8,6 +8,7 @@ import { createRng } from "../../rng/streams";
 import { leadAt, pressesNumbers, wonFight } from "../conversion-window";
 import { minuteOfSecond } from "../player-state";
 import { inhibitorDown, type MatchState, other } from "../state";
+import { baronOrder, byPickersGold } from "./baron-gold";
 import { roll } from "./contest";
 import { drawFor, minuteDrawFor } from "./siege-chances";
 import { triesFor } from "./steal";
@@ -23,8 +24,7 @@ const LATER_SPANS = [30 * 60];
 const spanOf = (starts: readonly number[], at: number) =>
 	starts.filter((from) => at >= from).length;
 
-const firstUp = (state: MatchState) =>
-	state.blue.barons + state.red.barons === 0;
+const firstUp = (state: MatchState) => baronOrder(state) === "first";
 
 const playersOf = (state: MatchState) => ({
 	blue: state.blue.players,
@@ -57,12 +57,13 @@ export function pickedOff(state: MatchState, at: number): Side | undefined {
  *
  * Counted in 4,000 games of the real pool (seeds 12,000 to 15,999) as the pros'
  * (`tools/data-pipeline/timeline-baron-takes.ts`). Taken: 736 and 861 quiet
- * ones, which measure 11,119 ± 410 and 10,346 ± 353, and 862 and 431 after a
- * pick, 13,155 ± 448 and 10,885 ± 524.
+ * ones, which measure 11,119 ± 410 and 10,346 ± 353. After a pick, with the
+ * gold in (#2069), in 16,000 games (seeds 300,000 to 315,999) and corrected once:
+ * 3451 and 1746, 15,423 ± 263 and 11,442 ± 274.
  */
 export const RATE_GOT = {
 	quiet: { first: 11_119, later: 10_346 },
-	picked: { first: 13_155, later: 10_885 },
+	picked: { first: 15_423, later: 11_442 },
 } as const;
 
 /** Whether the last team fight ended in the minute before `at` with more of its winner's players up: he chose then. */
@@ -79,18 +80,20 @@ function chosen(state: MatchState, at: number) {
 /**
  * Chance, per 10,000, that the baron is contested at `at` in a whole minute out
  * of the window of a team fight: the pros' with nobody pressing his numbers, or
- * after picking off a rival. In the minute after a team fight only the window
- * of its winner takes it, open or not and level again or not: the pros' share
- * of the baron after a fight counts every take in it (#2005).
+ * after picking off a rival, there more or less often by its gold (#2069). In
+ * the minute after a team fight only the window of its winner takes it, open or
+ * not and level again or not: the pros' share of the baron after a fight counts
+ * every take in it (#2005).
  */
 export function baronAlone(state: MatchState, at: number): number {
 	const press = pressing(state, at);
 	if (chosen(state, at) || press?.picked === false) return 0;
 	const kind = press ? "picked" : "quiet";
-	const order = firstUp(state) ? "first" : "later";
+	const order = baronOrder(state);
 	const span = spanOf(order === "first" ? FIRST_SPANS : LATER_SPANS, at);
 	const chance = pros[kind][order][span]?.perMinuteBp ?? 0;
-	return drawFor([chance, SCALE], RATE_GOT[kind][order]);
+	const draw = drawFor([chance, SCALE], RATE_GOT[kind][order]);
+	return press ? byPickersGold(state, press.side, draw) : draw;
 }
 
 /** The winner of a team fight while he has more players up at `at`. */

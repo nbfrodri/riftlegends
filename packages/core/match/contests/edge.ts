@@ -1,5 +1,5 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import { type Fixed, mul } from "../../math";
+import { type Fixed, mul, SCALE } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { drakePoints } from "../drakes";
 import { earlyFade } from "../early-fade";
@@ -170,8 +170,10 @@ export interface Edge {
 export function edge(
 	state: MatchState,
 	contest: Contest,
-	/** Points a contest adds on top, by side. */
-	extra: Partial<Record<Side, readonly MatchCause[]>> = {},
+	/** Points a contest adds on top, by side, and what the gold weighs in it, per 10,000 of the usual (#2069). */
+	extra: Partial<Record<Side, readonly MatchCause[]>> & {
+		readonly goldWeight?: number;
+	} = {},
 	lane?: Lane,
 	at = gameSecond(state.minute > 0 ? state.minute : 1, 0),
 	/** Where a fight is played: the jungle makes it small before 20:00 (#908). */
@@ -246,12 +248,13 @@ export function edge(
 	if (contest !== "lane" && contest !== "jungle") {
 		causes.push(...state.context.composition[contest][phaseOf(state)]);
 	}
-	const gold = goldLead(
+	const lead = goldLead(
 		state.blue.paid,
 		state.red.paid,
 		state.context.rules,
 		contest,
 	);
+	const gold = mul(lead as Fixed, (extra.goldWeight ?? SCALE) as Fixed);
 	const experience =
 		contest === "lane" && lane ? state.plays.laneExperience[lane] : 0;
 	if (experience !== 0)
