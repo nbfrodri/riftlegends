@@ -1,6 +1,8 @@
 import type { MatchContent } from "@rift-legends/contracts";
 import { div, type Fixed, mul, SCALE } from "../../math";
 import { clamp } from "../../math/int";
+import type { MatchCause } from "../cause-keys";
+import type { MatchState } from "../state";
 
 type UsefulGoldRules = Pick<
 	MatchContent["rules"],
@@ -63,4 +65,15 @@ export function goldLead(
 		-cap,
 		cap,
 	);
+}
+
+/** The gold of both teams in a contest, seen from blue: `goldLead` by `weight`, per 10,000 of the usual (#2069). */
+export function goldCauses(
+	{ blue, red, context }: MatchState,
+	contest: keyof GoldRules["goldLeadPoints"],
+	weight: number = SCALE,
+): readonly MatchCause[] {
+	const lead = goldLead(blue.paid, red.paid, context.rules, contest);
+	const points = mul(lead as Fixed, weight as Fixed);
+	return points === 0 ? [] : [{ key: "gold", points }];
 }

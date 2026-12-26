@@ -1,5 +1,5 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import { type Fixed, mul, SCALE } from "../../math";
+import { type Fixed, mul } from "../../math";
 import type { MatchCause, MatchCauseKey } from "../cause-keys";
 import { drakePoints } from "../drakes";
 import { earlyFade } from "../early-fade";
@@ -35,7 +35,7 @@ import { spreeBounty } from "../spree";
 import type { Lane, MatchState } from "../state";
 import { ultimatesIn } from "../ultimates";
 import { chance } from "./chance";
-import { goldLead } from "./gold";
+import { goldCauses } from "./gold";
 import { type Resources, used } from "./resources";
 
 type Contest = (typeof CONTESTS)[number];
@@ -248,18 +248,11 @@ export function edge(
 	if (contest !== "lane" && contest !== "jungle") {
 		causes.push(...state.context.composition[contest][phaseOf(state)]);
 	}
-	const lead = goldLead(
-		state.blue.paid,
-		state.red.paid,
-		state.context.rules,
-		contest,
-	);
-	const gold = mul(lead as Fixed, (extra.goldWeight ?? SCALE) as Fixed);
 	const experience =
 		contest === "lane" && lane ? state.plays.laneExperience[lane] : 0;
 	if (experience !== 0)
 		causes.push({ key: "soloExperience", points: experience * XP_POINTS });
-	if (gold !== 0) causes.push({ key: "gold", points: gold });
+	causes.push(...goldCauses(state, contest, extra.goldWeight));
 	causes.push(...earlyFade(state));
 	const numbers = numbersPoints(contest, present.blue, present.red);
 	if (numbers !== 0) causes.push({ key: "numbers", points: numbers });
