@@ -1,8 +1,9 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
+import { CompetitionLogo } from "../../competition/competition-logo";
 import { competitionName } from "../../competition/names";
 import { Stand, StandCrests } from "../../fans/stand";
-import { CompetitionLogo, Crest, type Drawn, display } from "./drawing-parts";
+import { Crest, type Drawn, display } from "./drawing-parts";
 import { useCast } from "./news-data";
 
 // The drawings of the news about clubs and leagues (#2044).

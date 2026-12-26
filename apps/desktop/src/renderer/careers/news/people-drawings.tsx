@@ -3,6 +3,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Crown, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
+import { CompetitionLogo } from "../../competition/competition-logo";
 import {
 	type CardKind,
 	type CardPerson,
@@ -10,7 +11,6 @@ import {
 } from "../../database/card/person-photo";
 import { percent } from "../board-trust";
 import {
-	CompetitionLogo,
 	Crest,
 	type Drawn,
 	display,

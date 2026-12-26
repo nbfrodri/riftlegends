@@ -3,8 +3,6 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { LeagueLogo } from "../../assets/league-logo";
-import { competitionLogoId, competitionName } from "../../competition/names";
 import { NamedCrest } from "../../draft/team-crest";
 import { useCast } from "./news-data";
 
@@ -31,28 +29,6 @@ export const Crest = ({
 }) => (
 	<NamedCrest id={club} name={useCast().teamName(club)} className={className} />
 );
-
-export function CompetitionLogo({
-	id,
-	className,
-}: {
-	id: string;
-	className: string;
-}) {
-	const { t } = useTranslation();
-	const name = competitionName(t, id);
-	return (
-		<Tooltip content={name}>
-			<span className="inline-flex shrink-0">
-				<LeagueLogo
-					id={competitionLogoId(id)}
-					name={name}
-					className={className}
-				/>
-			</span>
-		</Tooltip>
-	);
-}
 
 /** Where a crest would be, of someone who has no club. */
 export function NoClub({ className }: { className: string }) {
