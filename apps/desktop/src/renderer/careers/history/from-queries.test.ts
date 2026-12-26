@@ -15,6 +15,7 @@ import {
 	editionOf,
 	firstOpen,
 	readYear,
+	teamYears,
 	wonBy,
 } from "./from-queries";
 
@@ -275,6 +276,40 @@ test("of a real year, five at most, those of a known role first", () => {
 		"a",
 	]);
 	expect(mvp).toBeNull();
+});
+
+test("one for each role goes before a second one of the same", () => {
+	const five = [
+		player("Canna", "top"),
+		player("Oner", "jungle"),
+		player("Cuzz", "jungle"),
+		player("Faker", "mid"),
+		player("Gumayusi", "bot"),
+		player("Keria", "support"),
+	];
+	expect(
+		clubYear(names, clubEntry({ real: true, five })).players.map(
+			({ id }) => id,
+		),
+	).toEqual(["Canna", "Oner", "Faker", "Gumayusi", "Keria"]);
+});
+
+test("a year nothing is known of has its place in the row", () => {
+	const years = teamYears(names, {
+		team: "T1",
+		coaches: [],
+		best: [],
+		years: [
+			clubEntry({ year: 2017, real: true, place: null }),
+			clubEntry({ year: 2019, real: true, place: null }),
+		],
+	});
+	expect(years.map(({ year, real }) => [year, real])).toEqual([
+		[2017, true],
+		[2018, true],
+		[2019, true],
+	]);
+	expect(years[1]?.players).toEqual([]);
 });
 
 test("the best years: titles, then lost finals, then places", () => {
