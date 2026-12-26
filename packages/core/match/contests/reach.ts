@@ -3,7 +3,6 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { inhibitorDownIn, towersDownAt } from "../map-state";
-import { BUFF_MINUTES } from "../objective-state";
 import { gameSecond, minuteOfSecond } from "../player-state";
 import { upAt } from "../presence";
 import {
@@ -14,6 +13,7 @@ import {
 	other,
 } from "../state";
 import { fightWinner } from "./baron-choice";
+import { baronAge } from "./baron-hold";
 import { roll } from "./contest";
 import {
 	baronSiegeChance,
@@ -110,16 +110,10 @@ export function reach(state: MatchState, side: Side, at: number): Reach {
 
 /**
  * Whether `side` sieges with Baron's buff at second `at`: from 30 s after it
- * fell, back from its base (#1951), to three minutes after it. The buff counter
- * names only the minute of expiry; the respawn keeps the second at which Baron
- * fell, so a mid-minute take gets its own seconds and none before it.
+ * fell, back from its base (#1951), to three minutes after it.
  */
-export function baronPressure(state: MatchState, side: Side, at: number) {
-	if (state[side].buffs.baron < state.minute) return false;
-	const taken =
-		state.objectives.baron - state.context.rules.objectives.baron.respawn;
-	return taken + BARON_RESET <= at && at < taken + BUFF_MINUTES.baron * 60;
-}
+export const baronPressure = (state: MatchState, side: Side, at: number) =>
+	(baronAge(state, side, at) ?? 0) >= BARON_RESET;
 
 /**
  * Whether the rival of `side` is nearly beaten at second `at`: `closeWithUp`

@@ -34,8 +34,8 @@ import { spikesIn } from "../spikes";
 import { spreeBounty } from "../spree";
 import type { Lane, MatchState } from "../state";
 import { ultimatesIn } from "../ultimates";
+import { goldAndBaron } from "./baron-hold";
 import { chance } from "./chance";
-import { goldCauses } from "./gold";
 import { type Resources, used } from "./resources";
 
 type Contest = (typeof CONTESTS)[number];
@@ -53,13 +53,13 @@ const STRUCTURE_POINTS = 9_000_000;
 const REBUILT_PERCENT = 80;
 /** Share of those points a fight counts for the side that opened the base (#530). */
 const FIGHT_STRUCTURE_PERCENT = 160;
-/** Points of each buff in the contests it helps. Balance constants. */
+/** Points of each buff in the contests it helps, but the baron's in fights (`HELD`). Balance constants. */
 const BUFF_POINTS: Record<
 	"herald" | "baron" | "elder",
 	Partial<Record<Contest, number>>
 > = {
 	herald: { siege: 80_000 },
-	baron: { siege: 150_000, fight: 80_000, objective: 50_000 },
+	baron: { siege: 150_000, objective: 50_000 },
 	elder: { fight: 200_000, siege: 200_000, objective: 100_000 },
 };
 /** Calibrates the probability curve to game outcomes (K4). */
@@ -252,7 +252,7 @@ export function edge(
 		contest === "lane" && lane ? state.plays.laneExperience[lane] : 0;
 	if (experience !== 0)
 		causes.push({ key: "soloExperience", points: experience * XP_POINTS });
-	causes.push(...goldCauses(state, contest, extra.goldWeight));
+	causes.push(...goldAndBaron(state, contest, at, extra.goldWeight));
 	causes.push(...earlyFade(state));
 	const numbers = numbersPoints(contest, present.blue, present.red);
 	if (numbers !== 0) causes.push({ key: "numbers", points: numbers });
