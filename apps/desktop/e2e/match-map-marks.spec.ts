@@ -41,9 +41,7 @@ test("#2142: the tooltip of a play's mark stays while the game runs under the po
 
 	const name = await (await pauseOnMark(page)).getAttribute("aria-label");
 	if (!name) throw new Error("A mark without a name");
-	const mark = page
-		.locator("[data-play]")
-		.getByRole("img", { name, exact: true });
+	const mark = page.getByRole("img", { name, exact: true });
 	await mark.hover();
 	const tooltip = page.getByRole("tooltip");
 	// The play, its team and its minute, then who died or what was taken.
