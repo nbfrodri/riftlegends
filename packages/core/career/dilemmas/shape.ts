@@ -15,6 +15,13 @@ export type Family =
 	| "staff"
 	| "manager";
 
+/**
+ * Who asks, in the inbox or in the news (plan 56). Read from the catalogue, never
+ * saved.
+ */
+export type Asker =
+	"board" | "sponsor" | "staff" | "player" | "club" | "press" | "fans";
+
 /** What two dilemmas may ask alike. Each rests for two decisions, a season at most (S2). */
 export type Pattern = "bet" | "goal" | "fanTime" | "money" | "training";
 
@@ -102,6 +109,7 @@ export interface Option {
 export interface Situation {
 	readonly id: string;
 	readonly family: Family;
+	readonly asker: Asker;
 	readonly pattern?: Pattern;
 	/** 3 a title, a final or a crisis; 2 the usual; 1 only with nothing else. */
 	readonly weight: 1 | 2 | 3;

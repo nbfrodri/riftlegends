@@ -54,6 +54,7 @@ export const row = (
 ): Situation => ({
 	id,
 	family: "press",
+	asker: "press",
 	weight: 2,
 	when: { event: "preseason", all: [] },
 	until: "secondSeries",

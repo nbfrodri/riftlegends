@@ -6,6 +6,7 @@ export const DILEMMAS: readonly Situation[] = [
 	{
 		id: "board-challenge",
 		family: "board",
+		asker: "board",
 		pattern: "money",
 		weight: 2,
 		when: {
@@ -42,6 +43,7 @@ export const DILEMMAS: readonly Situation[] = [
 	{
 		id: "last-chance",
 		family: "board",
+		asker: "board",
 		pattern: "money",
 		weight: 3,
 		when: {
@@ -75,6 +77,7 @@ export const DILEMMAS: readonly Situation[] = [
 	{
 		id: "wages-over-cap",
 		family: "board",
+		asker: "board",
 		pattern: "money",
 		weight: 2,
 		when: { event: "preseason", all: ["wagesOverCap"] },

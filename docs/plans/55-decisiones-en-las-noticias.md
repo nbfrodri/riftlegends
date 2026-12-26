@@ -319,7 +319,7 @@ Lista cerrada: una situación solo combina filas de esta tabla y de la de promes
 
 ```ts
 {
-  id: "board-challenge", family: "board", pattern: "money", weight: 2,
+  id: "board-challenge", family: "board", asker: "board", pattern: "money", weight: 2,
   when: { event: "objectiveMet", all: ["betterThanAsked", "splitLeft", "stepAbove"] },
   until: "secondSeries",
   options: [

@@ -9,6 +9,7 @@ import {
 	type BoardObjectives,
 	type BoardSeason,
 	boardObjectives,
+	resolveObjectives,
 } from "./objectives";
 import { prestigeContent } from "./prestige";
 
@@ -62,6 +63,18 @@ export const objectiveChangesOf = (
 			return [change];
 		});
 
+/** A verdict already given is never judged by another objective. */
+function refuseResolved(
+	{ season: { season }, ...asked }: Career,
+	{ team, season: year, objective }: ObjectiveChange,
+) {
+	if (!season || year > season.year) return;
+	const { objectives } = clubObjectives(season, asked)(team);
+	const resolved = resolveObjectives(season, team, objectives, []);
+	if (year < season.year || resolved.some((row) => row.objective === objective))
+		throw new RangeError(`${objective} of ${team} in ${year} is resolved`);
+}
+
 /**
  * The career once `facts` changed what boards ask for. The objectives of the
  * user's board are saved with the career, so they change with them.
@@ -71,6 +84,7 @@ export function withObjectiveChanges(
 	facts: readonly Emitted[],
 ): Career {
 	const changes = objectiveChangesOf(facts);
+	for (const change of changes) refuseResolved(career, change);
 	return {
 		...career,
 		objectiveChanges: [...career.objectiveChanges, ...changes],
