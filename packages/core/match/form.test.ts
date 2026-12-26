@@ -98,10 +98,18 @@ const contestOf = (state: MatchState, name: Name): Edge =>
 const form = (result: Edge) =>
 	result.causes.find((c) => c.key === "form")?.points ?? 0;
 
+const states = new Map<MatchContent, readonly MatchState[]>();
+/** The match of every seed on `match`, built once for the whole file. */
+function statesOf(match: MatchContent) {
+	const built = states.get(match) ?? SEEDS.map((seed) => stateOf(match, seed));
+	states.set(match, built);
+	return built;
+}
+
 /** The form of blue over red in a contest, seed by seed. */
 const forms = (match: MatchContent, name: Name, down: readonly Role[] = []) =>
-	SEEDS.map((seed) =>
-		form(contestOf(without(stateOf(match, seed), "blue", down), name)),
+	statesOf(match).map((state) =>
+		form(contestOf(without(state, "blue", down), name)),
 	);
 
 /** Spread of a sample: its mean squared deviation from the mean. */

@@ -387,7 +387,7 @@ Presupuestos que comprueba `season-size.bench`:
 | Tiempo del bench | ≈4 min | ≈8 min (+35 s por pasada de la temporada, +75 s por pasada de la carrera) |
 
 - **A favor:** una pasada ruidosa ya no decide, y la cifra juzgada es un p95 real de una pasada, no un mínimo optimista. Cada pasada se imprime, así que la dispersión queda a la vista.
-- **En contra:** un ruido que dure toda la ejecución (las 3 pasadas) sigue tumbándolo; eso es la máquina y no se esconde. El disco de verdad se sigue midiendo: el `fsync` cuenta en cada pasada.
+- **En contra:** un ruido que dure toda la ejecución (las 3 pasadas) sigue pasando el límite. Si es del disco, desde #2050 esa ejecución no se juzga ([abajo](#el-disco-del-runner-2050)). El disco de verdad se sigue midiendo: el `fsync` cuenta en cada pasada.
 - **Medido el 12-12 en el portátil** (peor tipo de comando de la carrera, o la temporada si es peor; «antes» es la primera pasada, que es lo que medía el bench):
 
   | Ejecución | Antes | Por pasada | Juzgado | Veredicto antes / ahora |
@@ -506,7 +506,61 @@ La ejecución 1 es de antes de traer la simulación de #2065 (carga 12 a 20); la
 | 3 | 2,00 y 1,75 MB | 30,5 y 21,5 ms | 67,8, 48,9, 59,3 | 20,9, 34,4, 85,6 | 59,3 y 34,4 ms |
 | 4 | 2,10 MB | 34,7 ms | 50,4, 93,6, 30,7 | sin datos | 50,4 ms |
 
+**Desde #2050 los games terminados ya no se vuelven a escribir** (sección siguiente). Serializar la serie sigue creciendo con ellos.
+
 Con cuatro games solo hay 25 comandos por pasada, así que su p95 es casi el peor. El bench imprime estas cifras sin juzgarlas: esos comandos ya cuentan en «cada comando del draft», que dio 41,9 y 26,4 ms.
+
+### Escribir solo lo que cambia del estado (#2050)
+
+Medido el 26-12 con la carrera de T1 (semilla 9), sus primeros 60 días y lotes de dos series: los mismos 352 comandos antes y después. **Un guardado escribe ahora 3,6 veces menos** (de 640 a 177 MB), sin migración ni cambio de formato.
+
+Antes, cada comando reescribía el estado entero (1,5 MB a mitad de día); la mitad era la serie del usuario, ya terminada. Además, SQLite pasa el diario al fichero cada 1.000 páginas, y con guardados de 500 páginas le tocaba a uno de cada tres: esos eran los del p95.
+
+| Escrito por comando, mediana y p95 | Antes | Después |
+| --- | --- | --- |
+| Lote que deja el día a medias | 2.043 y 6.028 KB | 498 y 2.735 KB |
+| Lote que cierra el día | 1.726 y 5.421 KB | 1.000 y 4.578 KB |
+| Cada comando del draft y de los games | 744 y 3.603 KB | 24 y 1.598 KB |
+
+El peor guardado sigue en 7,2 MB: es uno en el que el estado se escribe entero o el diario pasa al fichero. Estos bytes no dependen de la máquina. Los tiempos sí; en el portátil cargado (carga 14 a 18), escribir el lote a medias pasó de 32,3 y 62,7 ms a 20,3 y 34,9 ms.
+
+- **Cómo:** SQLite escribe una fila del mismo tamaño encima de la anterior y solo toca las páginas que cambian. El estado se guarda con espacios alrededor de su JSON para que su fila no cambie de tamaño; si no cabe, crece a 1,5 veces lo que ocupa y esa vez se escribe entero.
+- **El orden importa:** en el JSON va primero lo que menos cambia (contratos, serie del usuario, temporada) y al final el día en juego. Los contratos y la serie se rellenan hasta 64 KB para no mover lo que les sigue.
+- **Compatibilidad:** los espacios son JSON válido, así que las versiones anteriores del mismo esquema lo leen. El fichero crece unos 2 MB.
+- **Durabilidad:** no cambia. Cada comando sigue siendo una transacción en WAL con `synchronous=FULL`.
+- **Descartado:** pasar el diario al fichero cada 4.000 páginas. Escribe casi lo mismo (165 frente a 172 MB en los mismos 349 comandos) y su peor guardado escribe más (9,5 frente a 7,2 MB).
+- **Tests en cada PR:** `save-pages.test.ts` cuenta las páginas que escribe cada guardado.
+
+**En el mismo runner del CI, el p95 del lote a mitad de día baja de un 19 a un 46 %.** Tres ejecuciones del 26-12, cada una alternando `main` y la rama (`main`, rama, rama, `main`; tres pasadas cada vez). p95 de todos los guardados juntos, `main` y rama, en ms:
+
+| Guardado | Runner 1 | Runner 2 | Runner 3 (disco muy lento) |
+| --- | --- | --- | --- |
+| Lote a mitad de día | 30,7 y 23,4 | 45,3 y 24,4 | 162,2 y 131,3 |
+| Lote que cierra el día | 23,3 y 19,4 | 40,3 y 20,1 | 154,1 y 151,7 |
+| Draft y games | 19,9 y 20,7 | 24,5 y 15,4 | 71,7 y 55,2 |
+| Empezar o simular tu serie | 16,1 y 19,2 | 26,2 y 21,1 | 105,6 y 154,3 |
+
+- **Lo que empeora:** solo empezarla (`season.playSeries`, 11 comandos: de 760 a 3.147 KB de mediana, y de 3,0 a 9,8 ms en un disco de memoria). Simularla escribe menos (de 4.970 a 956 KB) en un tiempo parecido. Causa: la serie terminada sale del estado, todo lo que va detrás se mueve y el texto antiguo se pisa con espacios. Se probó a encoger el hueco cuando pasa del doble de lo que ocupa el estado: empezar baja a 4,9 ms, pero suben los bytes totales y los de mitad de día, así que se queda como está.
+- **Con el disco muy lento** ni `main` ni la rama caben en 50 ms.
+
+#### El disco del runner (#2050)
+
+**Los runners del CI tienen dos clases de disco**, y con uno lento el bench falla sin que cambie el código. En 24 trabajos del 26-12 con el mismo código, el guardado de la temporada pasó de 50 ms en 6. En 12 de ellos se midió además el disco solo, con escrituras sincronizadas de 512 KB entre los comandos:
+
+| Disco solo, p95 (mediana de 3 pasadas) | Trabajos | Guardar la temporada, p95 juzgado |
+| --- | --- | --- |
+| Hasta 1,0 ms | 4 | 13 a 14 ms |
+| De 3,2 a 23,4 ms | 8 | 21 a 118 ms; 3 pasan de 50 ms |
+
+Por eso `season-size.bench` y `backups.bench` miden el disco en la misma ejecución (`disk-probe.ts`). Los límites de 50 y 100 ms no cambian:
+
+- **Dentro del límite:** cumple, sea como sea el disco.
+- **Fuera del límite con un disco normal** (p95 hasta 2 ms): falla.
+- **Fuera del límite con un disco lento:** «no juzgado», con sus cifras. `bench.yml` lo repite en otro runner, como mucho dos veces; el tercero lento falla. Nunca sale en verde sin una ejecución que cumpla.
+- **La carrera se juzga con el peor de los dos discos**, el suyo y el de la temporada. Casi todos sus comandos son pequeños y pueden no notar un disco lento: vio 1,0 y 1,2 ms donde la temporada vio 4,5 y 4,3.
+- **Cuánto cambia el estado se juzga siempre**, sea como sea el disco. Se comparan los datos de un comando y el siguiente, no el fichero; lo que se escribe de verdad lo cuenta `save-pages.test.ts` en cada PR. Presupuesto del p95 por comando: 64 KB en el draft, 1 MB en los lotes de días y 1,5 MB al empezar o simular tu serie (hoy, 13, de 497 a 784 y 1.190 KB). Varía un poco entre ejecuciones, porque los lotes se adaptan a la máquina. Cuentan las páginas del estado que cambian, los hechos y las series.
+- **Comprobado en el CI el 26-12:** tres ejecuciones cumplen a la primera, las tres con disco lento (p95 juzgado peor de 24,5 a 33,5 ms). Con los límites forzados a cero, repite dos veces y la tercera falla.
+- **Descartado:** medir el disco solo antes de empezar. No distingue bien: una pasada con 4 ms guardó en 151 ms y otra, con 8 ms, en 27.
 
 ### Memoria con una carrera larga (#1837)
 
@@ -532,3 +586,24 @@ Cuánto sube la memoria del proceso (pico del kernel, una pasada; con una tempor
 - **Rehacer las proyecciones** lee menos de una vez, pero el pico del proceso no baja de forma clara: lo tapa la basura.
 - **Los tiempos no valen:** la máquina estaba muy cargada (carga 13 a 29).
 - **Tests en cada PR:** cuentan registros y hechos leídos a la vez, bytes de la importación en curso e instantáneas mensuales retenidas; ninguno mide el tiempo ni la memoria del proceso.
+
+### Leer el pasado dentro de un comando (#2085)
+
+Un comando puede leer del fichero los puntos del ranking mundial, los premios de un jugador y los años y títulos de un jugador o un manager en cada club (`career-past.ts`). Lee **lo que había al cerrar el día anterior**: jugar un día en uno o en varios comandos, o reabrir la carrera a mitad, da lo mismo.
+
+- **Los años:** cuenta una temporada si la liga del club ya jugó algún día mientras estaba en él. De antes de la carrera solo se sabe desde cuándo estaba un jugador en su club inicial.
+- **Los títulos y premios:** los de competiciones ya terminadas; los reales, solo hasta el año anterior a la primera temporada.
+- **Un manager de la IA contratado hoy** no tiene pasado hasta el día siguiente. Tampoco el que hoy cambia de club por primera vez.
+- **Sin migración ni trabajo nuevo** al guardar o abrir.
+
+Medido el 26-12 con la carrera de T1 en su cuarta temporada (188 MB), con la máquina muy cargada (carga 14):
+
+| Lectura | Mediana |
+| --- | --- |
+| Dónde empieza el día | 0,1–1,2 ms |
+| Puntos de todos los clubes | 0,3–0,8 ms |
+| Clubes de un manager o del usuario | 0,5–2 ms |
+| Premios de un jugador, o sus clubes | 14–26 ms cada lectura |
+| Las dos cosas para seis jugadores | 160–190 ms |
+
+Lo de un jugador se busca por sus competiciones, así que no crece con las temporadas de los demás: con 16 temporadas en las tablas tarda lo mismo que con 4. Quien lo use debe elegir antes a los candidatos con el estado, no leer la plantilla entera en cada comando.

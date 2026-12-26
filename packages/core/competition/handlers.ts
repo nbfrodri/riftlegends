@@ -40,7 +40,12 @@ import {
 } from "./season-records";
 import type { StageProgress } from "./season-stages";
 import { updateStages } from "./season-update";
-import { bracketView, projectSchedule, standingsView } from "./season-views";
+import {
+	bracketView,
+	destinationsView,
+	projectSchedule,
+	standingsView,
+} from "./season-views";
 import type { StageGraph } from "./stage-model";
 import { teamProfile } from "./team-profile";
 import { presetSlots, tournamentSeason } from "./tournament";
@@ -204,6 +209,7 @@ export const seasonDispatcher = createDispatcher<SeasonSession>()(
 		},
 		queries: {
 			"competition.standings": standingsView,
+			"competition.destinations": destinationsView,
 			"competition.bracket": bracketView,
 			"competition.draw": drawView,
 			"competition.schedule": (state, params: ScheduleQuery) =>

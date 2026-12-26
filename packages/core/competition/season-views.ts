@@ -213,3 +213,15 @@ export function standingsView(state: SeasonSession, ref: StageRef) {
 		destinations: stageDestinations(season, ref, stage.standings.rows),
 	};
 }
+
+/** Where the places of a stage lead, also before it knows its teams (#2034). */
+export function destinationsView({ season }: SeasonSession, ref: StageRef) {
+	const key = stageKey(ref);
+	if (!season?.graph.nodes.has(key))
+		return new QueryRejection({
+			code: "invalid-stage-ref",
+			params: { ...ref },
+		});
+	const rows = season.stages.get(key)?.standings.rows ?? [];
+	return stageDestinations(season, ref, rows);
+}

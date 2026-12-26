@@ -15,11 +15,13 @@ import { NO_FANS, useClubFans, useFansText } from "../../fans/club-fans";
 import { StandCorner } from "../../fans/stand";
 import { useOpenOffers } from "../offers";
 import type { HomeAlert } from "./alerts";
+import { usePlacesAlerts } from "./places-alert";
 import {
 	type OpenPlayerCard,
 	type TeamName,
 	useExtensionAlerts,
 	usePlayerAlerts,
+	useResidentAlerts,
 	useUntil,
 } from "./player-alerts";
 
@@ -183,6 +185,8 @@ export function useHomeAlerts({
 	const clubs = useOfferAlerts(home.sacked ? [] : offers, home.year, teamName);
 	const copy = useCopyFailedAlerts(session);
 	const extended = useExtensionAlerts(home, openPlayer);
+	const places = usePlacesAlerts(session, home, teamName);
+	const residents = useResidentAlerts(home.residents, openPlayer);
 	const managers = useManagerAlerts(
 		news,
 		teamName,
@@ -193,5 +197,14 @@ export function useHomeAlerts({
 		home,
 		() => void navigate({ to: "/carrera/finanzas", search: { view: "fans" } }),
 	);
-	return [...players, ...fans, ...clubs, ...copy, ...extended, ...managers];
+	return [
+		...players,
+		...fans,
+		...clubs,
+		...copy,
+		...extended,
+		...places,
+		...residents,
+		...managers,
+	];
 }

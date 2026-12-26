@@ -1,5 +1,6 @@
 import type { CareerFinances, MarketOverview } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { Hourglass } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useGameDate } from "../careers/career-session";
@@ -152,7 +153,7 @@ const placeTone = (
 /** The players signed, one mark per place, and the imports who start. */
 function Squad({ overview }: { overview: MarketOverview }) {
 	const { t } = useTranslation();
-	const { limits, imports } = overview;
+	const { limits } = overview;
 	const { roster } = limits;
 	const missing = roster.min - roster.players;
 	return (
@@ -165,14 +166,7 @@ function Squad({ overview }: { overview: MarketOverview }) {
 						{`, ${t("market.squad.missing", { count: missing })}`}
 					</span>
 				)}{" "}
-				<span
-					className={cn(
-						"ml-auto ps-5",
-						imports.starters > imports.max && "text-bad",
-					)}
-				>
-					{t("market.squad.imports", imports)}
-				</span>
+				<Imports overview={overview} />
 			</p>
 			<Figure
 				detail={{
@@ -193,5 +187,48 @@ function Squad({ overview }: { overview: MarketOverview }) {
 				))}
 			</Figure>
 		</div>
+	);
+}
+
+/**
+ * The import slots in use and, marked, whether one is about to be free: whose
+ * and what each import lacks, in the tooltip (plan 52, #2047).
+ */
+function Imports({
+	overview: { imports, importPlayers },
+}: {
+	overview: MarketOverview;
+}) {
+	const { t, i18n } = useTranslation();
+	const last = importPlayers.filter(({ seasonsLeft }) => seasonsLeft === 1);
+	return (
+		<Figure
+			detail={{
+				label: t("market.squad.importsTitle"),
+				value: t("market.squad.importsUsed", imports),
+				lines: importPlayers.map(({ player, handle, seasonsLeft }) => ({
+					key: player,
+					label: handle,
+					amount: t("market.squad.lacks", { count: seasonsLeft }),
+				})),
+				note: last.length
+					? t("market.squad.frees", {
+							count: last.length,
+							players: new Intl.ListFormat(i18n.language).format(
+								last.map(({ handle }) => handle),
+							),
+						})
+					: undefined,
+			}}
+			className={cn(
+				"ml-auto flex items-center gap-1.5 ps-5",
+				imports.starters > imports.max && "text-bad",
+			)}
+		>
+			{last.length > 0 && (
+				<Hourglass size={14} aria-hidden="true" className="text-good" />
+			)}
+			{t("market.squad.imports", imports)}
+		</Figure>
 	);
 }
