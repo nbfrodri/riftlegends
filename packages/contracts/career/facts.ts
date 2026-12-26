@@ -82,6 +82,8 @@ const factCatalog = defineFacts({
 		manager: aiManager.shape.id,
 		/** What its board trusts them that day, from 0 to 10,000. */
 		trust: z.int().min(0).max(10_000),
+		/** Whether missing its next objective alone sacks them, that day. */
+		nextMissSacks: z.boolean(),
 	},
 	/**
 	 * Who became a star, or a legend for good, with what he won in the season

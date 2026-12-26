@@ -36,7 +36,13 @@ export const NEWS_TEMPLATES = {
 	fans: ["fansUp", "fansDown"],
 	popularity: ["star", "legend"],
 	places: ["places"],
-	danger: ["danger", "dangerUnnamed"],
+	danger: [
+		"danger",
+		"dangerUnnamed",
+		/** The same when missing the next objective alone sacks them. */
+		"dangerNext",
+		"dangerNextUnnamed",
+	],
 } as const;
 export type NewsClass = keyof typeof NEWS_TEMPLATES;
 export type NewsTemplate = (typeof NEWS_TEMPLATES)[NewsClass][number];

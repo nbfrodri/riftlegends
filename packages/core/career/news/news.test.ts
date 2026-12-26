@@ -217,7 +217,7 @@ describe("each class of news, from its fact (N1)", () => {
 		});
 		const joined = {
 			type: "career.offerAccepted",
-			...{ day: 12, offerId: "offer-1", from: "forge", to: "shoal" },
+			...{ offerId: "offer-1", from: "forge", to: "shoal" },
 		};
 		for (const reason of ["sacked", "replaced"])
 			expect(itemsOf([day, left(reason), joined])).toMatchObject([

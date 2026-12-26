@@ -78,7 +78,13 @@ Dhuta’s job is at risk
   Another bad season would cost them the job at Forge
 The manager of Forge, at risk
 The manager’s job at Forge is at risk
-  Another bad season would cost them the job"
+  Another bad season would cost them the job
+Dhuta, at risk at Forge
+Dhuta’s job is at risk
+  If they miss the next objective, they are sacked
+The manager of Forge, at risk
+The manager’s job at Forge is at risk
+  If they miss the next objective, they are sacked"
 `;
 
 exports[`the text of the news > reads in es (N4) 1`] = `
@@ -159,5 +165,11 @@ El puesto de Dhuta peligra
   Otra mala temporada le costaría el puesto en Forge
 El manager de Forge, en peligro
 El puesto de manager de Forge peligra
-  Otra mala temporada le costaría el puesto"
+  Otra mala temporada le costaría el puesto
+Dhuta, en peligro en Forge
+El puesto de Dhuta peligra
+  Si falla el próximo objetivo, lo despide
+El manager de Forge, en peligro
+El puesto de manager de Forge peligra
+  Si falla el próximo objetivo, lo despide"
 `;

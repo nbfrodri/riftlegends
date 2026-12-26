@@ -2946,5 +2946,11 @@
 	"news.danger.detail": "Another bad season would cost them the job at {{club}}",
 	"news.dangerUnnamed.0": "The manager of {{club}}, at risk",
 	"news.dangerUnnamed.1": "The manager’s job at {{club}} is at risk",
-	"news.dangerUnnamed.detail": "Another bad season would cost them the job"
+	"news.dangerUnnamed.detail": "Another bad season would cost them the job",
+	"news.dangerNext.0": "{{manager}}, at risk at {{club}}",
+	"news.dangerNext.1": "{{manager}}’s job is at risk",
+	"news.dangerNext.detail": "If they miss the next objective, they are sacked",
+	"news.dangerNextUnnamed.0": "The manager of {{club}}, at risk",
+	"news.dangerNextUnnamed.1": "The manager’s job at {{club}} is at risk",
+	"news.dangerNextUnnamed.detail": "If they miss the next objective, they are sacked"
 }

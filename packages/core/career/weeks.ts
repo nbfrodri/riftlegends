@@ -1,5 +1,5 @@
 import { DAYS_PER_WEEK } from "../competition/calendar-windows";
-import { idiv } from "../math/int";
+import { idiv, max } from "../math/int";
 import type { Fact } from "../server/dispatcher";
 
 // The weeks of a season, from Monday to Sunday, as the world ranking (plan 51)
@@ -27,6 +27,37 @@ export interface CareerWeek {
 	readonly year: number;
 	readonly week: number;
 	readonly position: number;
+}
+
+/** A week and the fact after its last one: its own first, if it has none. */
+export interface WeekSpan extends CareerWeek {
+	readonly end: number | undefined;
+}
+
+/**
+ * Every week of `rows`, those with facts, and of the quiet ones between them:
+ * from 0 to the last one of each season, and in the last season to before
+ * `current`, if it is still being played.
+ */
+export function everyWeek(
+	rows: readonly CareerWeek[],
+	current: number | undefined,
+): WeekSpan[] {
+	return rows.flatMap((row, index) => {
+		const next = rows[index + 1];
+		const goesOn = next && next.year === row.year;
+		const until = goesOn ? next.week : next ? row.week + 1 : (current ?? 0);
+		// No fact is saved yet of a quiet week that nothing follows.
+		const none = next?.position ?? Number.MAX_SAFE_INTEGER;
+		const quiet = Array.from(
+			{ length: max(0, until - row.week - 1) },
+			(_, passed): WeekSpan => ({
+				...{ year: row.year, week: row.week + 1 + passed },
+				...{ position: none, end: none },
+			}),
+		);
+		return [{ ...row, end: next?.position }, ...quiet];
+	});
 }
 
 /** The season and the week that the facts folded so far have reached. */

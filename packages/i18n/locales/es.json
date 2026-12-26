@@ -2946,5 +2946,11 @@
 	"news.danger.detail": "Otra mala temporada le costaría el puesto en {{club}}",
 	"news.dangerUnnamed.0": "El manager de {{club}}, en peligro",
 	"news.dangerUnnamed.1": "El puesto de manager de {{club}} peligra",
-	"news.dangerUnnamed.detail": "Otra mala temporada le costaría el puesto"
+	"news.dangerUnnamed.detail": "Otra mala temporada le costaría el puesto",
+	"news.dangerNext.0": "{{manager}}, en peligro en {{club}}",
+	"news.dangerNext.1": "El puesto de {{manager}} peligra",
+	"news.dangerNext.detail": "Si falla el próximo objetivo, lo despide",
+	"news.dangerNextUnnamed.0": "El manager de {{club}}, en peligro",
+	"news.dangerNextUnnamed.1": "El puesto de manager de {{club}} peligra",
+	"news.dangerNextUnnamed.detail": "Si falla el próximo objetivo, lo despide"
 }

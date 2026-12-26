@@ -9,7 +9,7 @@ import {
 import { byId } from "../awards";
 import type { Career } from "../career";
 import { dayReached } from "../day-reached";
-import { type CareerWeek, mondayOf, weekOf } from "../weeks";
+import { everyWeek, mondayOf, type WeekSpan, weekOf } from "../weeks";
 import { awards, titles, upsets } from "./competitions";
 import { acclaimed, inDanger, managers, transfers } from "./people";
 import { type NewsFile, type NewsWeek, readWeek } from "./read";
@@ -70,16 +70,23 @@ function storiesOf(week: NewsWeek) {
 	};
 }
 
-/** The user's own, and the best of the rest while there is room (N2). */
+/**
+ * The user's own, the best new star, whose place no legend takes, and the best
+ * of the rest while there is room (N2).
+ */
 export function chosenOf(items: readonly NewsItem[]) {
 	const chosen = items
 		.filter(({ closeness }) => closeness === "own")
 		.slice(0, NEWS_MAX);
 	const told = new Map<NewsClass, number>();
-	for (const item of items) {
+	const star = items.find(
+		({ template, closeness }) => template === "star" && closeness !== "own",
+	);
+	for (const item of star ? [star, ...items] : items) {
 		if (chosen.length === NEWS_MAX) break;
 		const count = told.get(item.class) ?? 0;
-		if (item.closeness === "own" || count === MAX_OF_CLASS) continue;
+		if (chosen.includes(item) || item.closeness === "own") continue;
+		if (count === MAX_OF_CLASS) continue;
 		told.set(item.class, count + 1);
 		chosen.push(item);
 	}
@@ -106,24 +113,23 @@ function noticeOf(career: Career, items: readonly NewsItem[]) {
 	return own?.id ?? null;
 }
 
-/** The weeks whose Sunday is over, or whose season is. */
-function closedWeeks(career: Career, weeks: readonly CareerWeek[]) {
-	const last = weeks.at(-1);
+/** Every week that is over, as its Sunday or its season is. */
+function closedWeeks(career: Career, file: NewsFile): readonly WeekSpan[] {
 	const reached = dayReached({ career });
-	const over =
-		last && (reached === undefined || weekOf(last.year, reached) > last.week);
-	return over ? weeks : weeks.slice(0, -1);
+	const year = career.season.season?.year;
+	const current =
+		year === undefined || reached === undefined
+			? undefined
+			: weekOf(year, reached);
+	return everyWeek(file.newsWeeks(), current).filter(
+		({ end, week }) =>
+			end !== undefined || current === undefined || week < current,
+	);
 }
 
 /** The items a week keeps, without what only its own page draws. */
-function toldIn(
-	career: Career,
-	file: NewsFile,
-	weeks: readonly CareerWeek[],
-	row: CareerWeek,
-) {
-	const next = weeks[weeks.indexOf(row) + 1];
-	const week = readWeek(career, file, row, next?.position, FACTS);
+function toldIn(career: Career, file: NewsFile, row: WeekSpan) {
+	const week = readWeek(career, file, row, FACTS);
 	const { items, figures } = storiesOf(week);
 	return { items: chosenOf(items), figures };
 }
@@ -134,14 +140,13 @@ export function careerNews(
 	file: NewsFile,
 	at?: NewsWeekRef,
 ): CareerNews | null {
-	const weeks = file.newsWeeks();
-	const closed = closedWeeks(career, weeks);
+	const closed = closedWeeks(career, file);
 	const row = at
 		? closed.find(({ year, week }) => year === at.year && week === at.week)
 		: closed.at(-1);
 	if (!row) return null;
 	const { year, week } = row;
-	const told = toldIn(career, file, weeks, row);
+	const told = toldIn(career, file, row);
 	const items = told.items.map((item) => ({
 		...item,
 		figure: told.figures.get(item.id)?.() ?? null,
@@ -157,27 +162,23 @@ export function careerNews(
 }
 
 /**
- * What each week of a file told, by its first fact. A week with another one
- * after it never changes, so the line of a season is worked out only once.
+ * What each week of a file told, by its first fact. A week with facts of
+ * another one after it never changes, so its part of the line is worked out
+ * only once.
  */
 const weights = new WeakMap<NewsFile, Map<number, number>>();
 
-function weightOf(
-	career: Career,
-	file: NewsFile,
-	weeks: readonly CareerWeek[],
-	row: CareerWeek,
-) {
+function weightOf(career: Career, file: NewsFile, row: WeekSpan) {
+	if (row.end === row.position) return 0;
 	const known = weights.get(file) ?? new Map<number, number>();
 	weights.set(file, known);
-	const { position } = row;
 	const weight =
-		known.get(position) ??
-		toldIn(career, file, weeks, row).items.reduce(
+		known.get(row.position) ??
+		toldIn(career, file, row).items.reduce(
 			(sum, { importance }) => sum + importance,
 			0,
 		);
-	if (row !== weeks.at(-1)) known.set(position, weight);
+	if (row.end !== undefined) known.set(row.position, weight);
 	return weight;
 }
 
@@ -187,16 +188,15 @@ export function careerNewsSeason(
 	file: NewsFile,
 	year = career.season.season?.year,
 ): CareerNewsSeason | null {
-	const weeks = file.newsWeeks();
-	if (!weeks.some((row) => row.year === year)) return null;
+	if (!file.newsWeeks().some((row) => row.year === year)) return null;
 	return {
 		year: year as number,
-		weeks: closedWeeks(career, weeks)
+		weeks: closedWeeks(career, file)
 			.filter((row) => row.year === year)
 			.map((row) => ({
 				week: row.week,
 				monday: mondayOf(row.year, row.week),
-				weight: weightOf(career, file, weeks, row),
+				weight: weightOf(career, file, row),
 			})),
 	};
 }

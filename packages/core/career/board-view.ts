@@ -92,7 +92,9 @@ export function newlyInDanger(before: Career, after: Career): Emitted[] {
 	const inDangerIn = ({ season: { season }, ...career }: Career) =>
 		career.managers.flatMap(({ id, team }) => {
 			const board = season && team ? aiBoardView(career, season, team) : null;
-			return board?.inDanger ? [{ team, manager: id, trust: board.trust }] : [];
+			if (!board?.inDanger) return [];
+			const { trust, nextMissSacks } = board;
+			return [{ team, manager: id, trust, nextMissSacks }];
 		});
 	const known = new Set(
 		inDangerIn(before).map(({ manager, team }) => `${manager} ${team}`),
