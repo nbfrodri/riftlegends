@@ -173,7 +173,7 @@ it("W4: between two splits only the clubs without a position sign", () => {
 	expect(freed.length).toBeGreaterThan(0);
 	game.move(...freed);
 	onDay(game, from);
-	const { career, facts } = playMarket(careerOf(game), from + 60, true);
+	const { career, facts } = playMarket(careerOf(game), from + 60);
 	change(game, career);
 	const buyers = facts
 		.filter(({ type }) => type === "market.transferred")

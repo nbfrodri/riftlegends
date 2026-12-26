@@ -194,7 +194,7 @@ let opened: ReturnType<StaffGame["session"]>;
 let start: number;
 const seen = new Set<string>();
 beforeAll(() => {
-	game = staffMarket({ answers: true });
+	game = staffMarket();
 	for (const player of ["shoal-sub", "breakwater-sub"])
 		game.move({
 			type: "contract.released",

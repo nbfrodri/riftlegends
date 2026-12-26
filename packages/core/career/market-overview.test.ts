@@ -56,6 +56,7 @@ describe("the window", () => {
 
 describe("the limits", () => {
 	it("are the ones the commands apply", () => {
+		const { cap } = clubOverview(game).limits.wageLimit;
 		const { limits } = clubOverview(game);
 		const left = limitsOf(game, "forge");
 		const rules = leagueFinances(leagueOfUser());
@@ -69,6 +70,8 @@ describe("the limits", () => {
 				max: rules.maxRosterSize,
 			},
 			minimumSalary: rules.minimumSalary,
+			reserved: { transfers: 0, wages: 0, players: 0 },
+			wageLimit: { by: "board", cap, left: left.wages },
 		});
 	});
 
@@ -77,7 +80,7 @@ describe("the limits", () => {
 		expect(clubOverview(game).limits.wages).toBe(-5);
 	});
 
-	it("count what an offer without an answer holds", () => {
+	it("tell the signed from what an offer without an answer holds", () => {
 		const before = clubOverview(game).limits;
 		const salary = 500_000;
 		game.send("market.offer", {
@@ -88,7 +91,9 @@ describe("the limits", () => {
 		});
 		expect(clubOverview(game).limits).toMatchObject({
 			wages: before.wages - salary,
-			roster: { players: 7 },
+			roster: { players: before.roster.players },
+			reserved: { transfers: 0, wages: salary, players: 1 },
+			wageLimit: { cap: before.wageLimit.cap, left: before.wages - salary },
 		});
 	});
 

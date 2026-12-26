@@ -1,12 +1,16 @@
 import {
 	type MarketNegotiations,
+	type MarketOpening,
 	type MarketOpinions,
+	type MarketOutlook,
 	type MarketOverview,
 	type MarketPlayers,
 	type MarketQuote,
 	type MarketStaff,
 	marketNegotiations,
+	marketOpening,
 	marketOpinions,
+	marketOutlook,
 	marketOverview,
 	marketPlayers,
 	marketQuote,
@@ -47,3 +51,13 @@ export const negotiationsOf = (game: MarketGame): MarketNegotiations =>
 
 export const opinionsOf = (game: MarketGame, player: string): MarketOpinions =>
 	marketOpinions.parse(game.query("market.opinions", { player }));
+
+/** What a player minds, of a user with a club. */
+export const outlookOf = (game: MarketGame, player: string): MarketOutlook =>
+	marketOutlook.parse(game.query("market.outlook", { player }));
+
+export const openingOf = (
+	game: MarketGame,
+	player: string,
+): MarketOpening | null =>
+	marketOpening.nullable().parse(game.query("market.opening", { player }));

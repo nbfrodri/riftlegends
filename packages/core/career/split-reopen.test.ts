@@ -3,6 +3,8 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { CareerSetup } from "./career";
 import { careerCore, draftTurn, type Fact } from "./career.fixtures";
+import { moneyOf } from "./finances.fixtures";
+import { projectFacts } from "./projections";
 import {
 	careerContent,
 	parseCareer,
@@ -89,7 +91,9 @@ function playSplit(options: {
 		);
 		if (!checked)
 			throw new Error("The saved career is not one this build writes");
-		const state = readCareer(setup, checked);
+		// The facts tell who has changed club, and the money.
+		const { moves } = projectFacts(null, facts as never).rows;
+		const state = readCareer(setup, checked, facts, moves, moneyOf(facts));
 		game.restore({ id: session.id, position: session.position, state });
 		for (const key of ["preSeries", "midDraft", "meeting"] as const)
 			if (at[key]) closes[key]++;

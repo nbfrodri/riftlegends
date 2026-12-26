@@ -114,6 +114,7 @@ describe("buying a player under contract (N1, N2)", () => {
 			askedWindow: 0,
 			listed: [],
 			treatment: {},
+			extended: [],
 		});
 	});
 

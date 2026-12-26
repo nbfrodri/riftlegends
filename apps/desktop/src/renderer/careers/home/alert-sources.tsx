@@ -18,6 +18,7 @@ import type { HomeAlert } from "./alerts";
 import {
 	type OpenPlayerCard,
 	type TeamName,
+	useExtensionAlerts,
 	usePlayerAlerts,
 	useUntil,
 } from "./player-alerts";
@@ -181,6 +182,7 @@ export function useHomeAlerts({
 	// Without a club, the offers are the home itself (W2).
 	const clubs = useOfferAlerts(home.sacked ? [] : offers, home.year, teamName);
 	const copy = useCopyFailedAlerts(session);
+	const extended = useExtensionAlerts(home, openPlayer);
 	const managers = useManagerAlerts(
 		news,
 		teamName,
@@ -191,5 +193,5 @@ export function useHomeAlerts({
 		home,
 		() => void navigate({ to: "/carrera/finanzas", search: { view: "fans" } }),
 	);
-	return [...players, ...fans, ...clubs, ...copy, ...managers];
+	return [...players, ...fans, ...clubs, ...copy, ...extended, ...managers];
 }

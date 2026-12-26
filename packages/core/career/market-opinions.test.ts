@@ -435,7 +435,7 @@ describe("a request", () => {
 	const TOP = "forge-top" as PlayerRequest["player"];
 	/** The top asks for something; unsettled or not. */
 	function asking(kind: PlayerRequest["kind"], unsettled = false) {
-		const game = marketCareer({ answers: true });
+		const game = marketCareer();
 		const { market } = careerOf(game);
 		change(game, {
 			market: {
@@ -475,7 +475,7 @@ describe("a request", () => {
 	});
 
 	it("tells the reasons it was made with", () => {
-		const game = marketCareer({ answers: true });
+		const game = marketCareer();
 		const { market } = careerOf(game);
 		change(game, { market: { ...market, unsettled: [TOP] } });
 		expect(opinionsOf(game, TOP).request).toBeNull();

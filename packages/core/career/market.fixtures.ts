@@ -63,27 +63,19 @@ export const marketContent =
 		};
 	};
 
-/**
- * Forge's career, or `team`'s; `free` leaves Shoal's substitute without a club
- * and `answers` lets the user answer the players, which the app does not yet.
- */
+/** Forge's career, or `team`'s; `free` leaves Shoal's substitute without a club. */
 export function marketCareer({
 	personality,
 	free = false,
-	answers = false,
 	seed = 7,
 	team = "forge",
 }: {
 	personality?: PlayerPersonality;
 	free?: boolean;
-	answers?: boolean;
 	seed?: number;
 	team?: string;
 } = {}) {
-	const game = careerCore(
-		{ fictional: marketContent(personality) },
-		{ userAnswersPlayers: answers },
-	);
+	const game = careerCore({ fictional: marketContent(personality) });
 	game.send("career.create", { team, content: "fictional", seed });
 	if (free)
 		game.move({

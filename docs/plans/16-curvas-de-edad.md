@@ -1,7 +1,7 @@
 # Plan 16: curvas de edad por grupo de atributos
 
 - **Estado:** aprobado por el usuario (11-12-2026; [decisiones](#10-decisiones-del-usuario-11-12-2026)). Hechos #1430, [#1431](#hecho-en-1431) y #1435. Pendientes #1432–#1434. Issue [#1057](https://github.com/nbfrodri/riftlegends/issues/1057) (petición del usuario del 04-12).
-- **Fase:** 6. Es la primera parte del plan 16 (jugadores, evolución y regens); [regens y retiradas](16-regens-y-retiradas.md) tienen su propio fichero, y la forma irá en otra sección.
+- **Fase:** 6. Es la primera parte del plan 16 (jugadores, evolución y regens); [regens y retiradas](16-regens-y-retiradas.md) tienen su propio fichero, y la forma, en el [plan 57](57-forma-de-los-jugadores.md).
 - **Depende de:** [plan 34](34-atributos-nuevos.md) (25 atributos), [plan 11](11-datos-reales.md) (fecha de nacimiento y nivel), [plan 14](14-carrera.md) (pretemporada y «Continuar»), [plan 05](05-rng-determinismo.md) (semillas y punto fijo) y la segunda temporada de la carrera ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)).
 
 ## 1. Objetivo y alcance
@@ -188,7 +188,7 @@ El nivel no se recalcula de cero (el del pipeline lleva un término de carrera q
 - **Cuándo:** una vez al año, al empezar la pretemporada de la segunda temporada y siguientes ([P2](#9-preguntas-para-el-usuario)), con la edad de ese día (`ageOn` con la fecha de la carrera, nunca el reloj).
 - **Hecho `players.developed`:** compacto, una entrada por jugador con cambios visibles (id, atributos nuevos, causas en centésimas). El estado guarda atributos, nivel y restos de todos los jugadores del contenido de la carrera.
 - **Sin azar** en la evolución anual ([P6](#9-preguntas-para-el-usuario)): solo el pico propio sale de la semilla. Lo mismo con cualquier orden de aplicación.
-- **Versión:** sube `SIM_VERSION`. El golden de la temporada (3 primeros días) no cambia; un golden nuevo cubre la primera pretemporada.
+- **Versión:** `SIM_VERSION` no sube ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version); corregido el 26-12): cambian los atributos, no cómo se juega. Antes hace falta #1595, para que una serie de otro año se vuelva a ver con los atributos de entonces. El golden de la temporada (3 primeros días) no cambia; un golden nuevo cubre la primera pretemporada.
 - **Migración:** las carreras guardadas reciben restos 0 (E16).
 
 ## 6. UI
@@ -203,7 +203,7 @@ El nivel no se recalcula de cero (el del pipeline lleva un término de carrera q
 | --- | --- | --- |
 | 1 | #1430 `feat(contracts)`: grupos de edad, curvas y pesos del nivel en contratos; el pipeline los usa sin cambiar ningún byte | E10 |
 | 2 | #1431 `feat(core)`: evolución anual pura (curva, pico propio, ética, techo, restos, enganche del entrenamiento, nivel) | E1–E9 |
-| 3 | #1432 `feat(career)`: aplicar en la pretemporada, hecho, estado y reabrir; depende de la segunda temporada (#1429) | E11–E15 |
+| 3 | #1432 `feat(career)`: aplicar en la pretemporada, hecho, estado y reabrir; depende de la segunda temporada (#1429) y de #1595 | E11–E15 |
 | 4 | #1433 `feat(persistence)`: migración de carreras | E16 |
 | 5 | #1434 `feat(desktop)`: informe de pretemporada, iconos, tooltip y etapa en la ficha; guía `evolucion.md` | E17, E18 |
 | 6 | #1435 `test(calibration)`: bandas A1–A6 en el grupo lento y ajuste de la tabla | A1–A6 |

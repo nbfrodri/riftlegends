@@ -87,14 +87,14 @@ describe("contract.release (K4)", () => {
 		const game = marketCareer();
 		release(game, SUB);
 		expect(release(game, "forge-top")).toEqual(
-			refused("roster-minimum", { by: 1 }),
+			refused("roster-minimum", { by: 1, team: "forge" }),
 		);
 	});
 
 	it("nor the only one of his position, with enough players left", () => {
 		const game = marketCareer();
 		expect(release(game, "forge-mid")).toEqual(
-			refused("roster-minimum", { role: "mid" }),
+			refused("roster-minimum", { role: "mid", team: "forge" }),
 		);
 	});
 
@@ -110,7 +110,9 @@ describe("contract.release (K4)", () => {
 		});
 		expect(negotiationOf(game, "forge-top", "shoal")?.status).toBe("received");
 		// Four stay for sure: not even with another top could they play.
-		expect(release(game, SUB)).toEqual(refused("roster-minimum", { by: 1 }));
+		expect(release(game, SUB)).toEqual(
+			refused("roster-minimum", { by: 1, team: "forge" }),
+		);
 	});
 
 	it("not with the money an unanswered offer holds", () => {

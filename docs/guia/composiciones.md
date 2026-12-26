@@ -40,6 +40,8 @@ El plan influye en las peleas desde el 14:00 y cambia a la fase tardía en el 26
 
 **Ejemplo.** Engage da un 70 % más de peso a iniciar peleas. Si ambos equipos tienen las mismas opciones y el rival juega sin plan, engage empieza unas 63 de cada 100 peleas en vez de 50.
 
+**Las cazadas son la excepción.** El plan cambia cuántas hay en la partida, para los dos equipos, y no quién caza a quién: eso lo deciden los jugadores y cómo vaya la partida. **Ejemplo:** con un equipo de Pick contra uno sin plan hay un 15 % más de cazadas y, a igualdad de jugadores, cada uno gana la mitad.
+
 Empezar una pelea no la gana: eso lo deciden los jugadores, los vivos, los objetos y el cruce de identidades. Y si vas perdiendo, tu plan se impone menos: el oro también cuenta para ver quién empieza.
 
 ## Quién gana a quién
@@ -124,6 +126,6 @@ Los efectos de composición tienen topes para que el draft importe sin decidir s
 | --- | --- |
 | Ficha de campeón (clic derecho o I) | Daño, curva de poder, alcance (melee o a distancia), arquetipos, CC, movilidad, primera línea, los planes a los que aporta y, arriba, el icono de su ulti si está descargado |
 | Plan de partida | Motivos en palabras: «Tienes más iniciación que el rival: acepta las peleas». Abajo, la identidad de tu composición y de la rival y las cuatro jugadas que más cambia cada una: «Cazadas 30 % más»; al pasar el ratón, en qué minutos |
-| Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño», «por el control sobre carries inmóviles», «por el cruce de estilos de juego», «por un plan de juego claro», «por el plan de juego para esta jugada», «por la curva de poder», «por el desgaste de una composición temprana que no sacó ventaja a tiempo». Cada pelea dice qué equipo la empieza |
+| Registro de la partida | «Ventaja por la primera línea», «por el control de masas», «por la protección de los carries», «por el reparto de daño», «por el control sobre carries inmóviles», «por el cruce de estilos de juego», «por un plan de juego claro», «por el plan de juego para esta jugada» (nunca en una cazada), «por la curva de poder», «por el desgaste de una composición temprana que no sacó ventaja a tiempo». Cada pelea dice qué equipo la empieza |
 
 Siguiente: [cómo se decide una partida](partida.md).

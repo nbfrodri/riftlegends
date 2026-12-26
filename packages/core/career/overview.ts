@@ -4,7 +4,7 @@ import { nextSlot } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
 import { aiBoardView, userBoardView } from "./board-view";
 import type { Career, CareerState } from "./career";
-import { everyone } from "./market-people";
+import { everyone, isUsers } from "./market-people";
 import { boardObjectives } from "./objectives";
 import { standingOf } from "./offer-flow";
 import { workingLanguage } from "./offers";
@@ -77,6 +77,24 @@ function openRequests({ season: { season }, market }: Career) {
 		}));
 }
 
+/** Whose contract got a season by itself, until the user plays (#1886). */
+function extensions(career: Career) {
+	const { season } = career.season;
+	const hasPlayed =
+		season &&
+		[...season.records.values()].some(({ teams }) =>
+			teams.includes(career.team),
+		);
+	if (!season || hasPlayed) return [];
+	const players = everyone(season);
+	return career.market.extended.flatMap((player) => {
+		const found = players.find(({ id }) => id === player);
+		return found && isUsers(career, found.team)
+			? [{ player, handle: found.handle }]
+			: [];
+	});
+}
+
 /** The `career.overview` query: `null` before `career.create` (I1). */
 export function careerOverview({ career }: CareerState): CareerOverview | null {
 	if (!career) return null;
@@ -84,6 +102,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 	const { year, day } = seasonOverview(season.season);
 	const profile = teamProfile(season, { team });
 	const requests = openRequests(career);
+	const extended = extensions(career);
 	const board = userBoardView(career);
 	return {
 		team,
@@ -103,6 +122,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 		}),
 		recent: "recent" in profile ? profile.recent : [],
 		...(requests.length && { requests }),
+		...(extended.length && { extended }),
 		...(season.season?.pending && { seriesPending: true as const }),
 		...(board && { board }),
 		...(!career.sacking &&
