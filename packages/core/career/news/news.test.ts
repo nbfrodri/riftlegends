@@ -1,4 +1,3 @@
-import { type NewsItem, newsSeasonView } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import {
 	MSI_FINAL,
@@ -6,87 +5,26 @@ import {
 	resultsOf,
 	seasonGraph,
 } from "../../competition/region-seats.fixtures";
-import { careerNewsSeason } from "./index";
-import { fileOf, inPositions, newsOf, openCareer } from "./news.fixtures";
+import {
+	ended,
+	fileOf,
+	inPositions,
+	itemsOf,
+	LEAGUE,
+	managerOf,
+	moved,
+	newsOf,
+	opened,
+	opening,
+	over,
+	series,
+	week,
+	withTitles,
+	YEAR,
+} from "./news.fixtures";
 import type { NewsFile } from "./read";
 
 // Plan 22 (#2043), N1 to N3: what each class tells, over facts written by hand.
-
-const { career: opened, facts: opening } = openCareer();
-const YEAR = 2026;
-const LEAGUE = "rift-league";
-/** The career once its season is over, so that every week is. */
-const over = (() => {
-	const { season } = opened.season;
-	if (!season) throw new Error("no season");
-	const stages = new Map();
-	const done = { ...season, stages, calendar: [] };
-	return { ...opened, season: { ...opened.season, season: done } };
-})();
-const closing = {
-	type: "season.created",
-	year: YEAR + 1,
-	competitions: [],
-	teams: [],
-};
-
-/** The news of the week of day 11 with `told` in it, and the next one empty. */
-function week(
-	told: readonly object[],
-	{
-		career = opened,
-		file = (facts: NewsFile) => facts,
-		before = [] as readonly object[],
-	} = {},
-) {
-	const facts = inPositions([
-		...opening,
-		...before,
-		...(told as { type: string }[]),
-		closing,
-	] as never);
-	const news = newsOf(career, file(fileOf(facts)), { year: YEAR, week: 2 });
-	if (!news) throw new Error("the week is not over");
-	return { ...news, first: opening.length + before.length };
-}
-const brief = ({ template, values, importance, closeness }: NewsItem) => ({
-	template,
-	values,
-	importance,
-	closeness,
-});
-const itemsOf = (...args: Parameters<typeof week>) =>
-	week(...args).items.map(brief);
-
-const moved = (player: string, change: object) => ({
-	type: "market.transferred",
-	day: 11,
-	player,
-	from: "shoal",
-	to: "breakwater",
-	fee: 0,
-	...change,
-});
-const series = (
-	teams: [string, string],
-	score: [number, number],
-	day = 11,
-) => ({
-	type: "competition.seriesRecorded",
-	competition: LEAGUE,
-	stage: "regular",
-	day,
-	round: 0,
-	teams,
-	score,
-	winner: score[0] > score[1] ? teams[0] : teams[1],
-	tiebreaker: false,
-});
-const managerOf = (club: string) => {
-	const manager = opened.managers.find(({ team }) => team === club);
-	if (!manager) throw new Error(`${club} has no manager`);
-	return { id: manager.id, nick: manager.nick };
-};
 
 describe("each class of news, from its fact (N1)", () => {
 	it("tells transfers with their fee, and more of those that cost one", () => {
@@ -136,6 +74,43 @@ describe("each class of news, from its fact (N1)", () => {
 			).toMatchObject([
 				{ template, values: { player: "shoal-top", club: "shoal" } },
 			]);
+	});
+
+	it("tells of a player who moves twice only where he ends (N3)", () => {
+		const left = (type: string, team: string) => ({
+			...{ type, day: 11, player: "shoal-top", team },
+		});
+		const last = (...facts: object[]) => itemsOf(facts);
+		const signs = moved("shoal-top", { from: null, to: "sunspoke", day: 13 });
+		// Who signs after leaving a club comes from it, even the same day.
+		for (const type of ["contract.expired", "contract.released"])
+			for (const day of [11, 13])
+				expect(last(left(type, "shoal"), { ...signs, day })).toMatchObject([
+					{
+						template: "transferFree",
+						values: { player: "shoal-top", club: "sunspoke", rival: "shoal" },
+					},
+				]);
+		// The user's club loses him, so it is still about the user.
+		expect(last(left("contract.expired", "forge"), signs)).toMatchObject([
+			{ values: { club: "sunspoke", rival: "forge" }, closeness: "own" },
+		]);
+		// He is back in the club he left.
+		expect(last(left("contract.expired", "sunspoke"), signs)).toMatchObject([
+			{ template: "signing", values: { club: "sunspoke" } },
+		]);
+		// A free move after a paid one, and a club that lets him go.
+		const paid = moved("shoal-top", { fee: 900_000 });
+		const free = { from: "breakwater", to: "sunspoke", day: 13 };
+		expect(last(paid, moved("shoal-top", free))).toMatchObject([
+			{
+				template: "transferFree",
+				values: { club: "sunspoke", rival: "breakwater" },
+			},
+		]);
+		expect(last(paid, left("contract.released", "breakwater"))).toMatchObject([
+			{ template: "released", values: { club: "breakwater" } },
+		]);
 	});
 
 	it("tells of the staff only the head coach", () => {
@@ -199,6 +174,7 @@ describe("each class of news, from its fact (N1)", () => {
 			team: "shoal",
 			manager: id,
 			trust: 2700,
+			nextMissSacks: false,
 		};
 		expect(itemsOf([day, danger])).toMatchObject([
 			{ template: "danger", values: { club: "shoal", manager: { id, nick } } },
@@ -212,6 +188,43 @@ describe("each class of news, from its fact (N1)", () => {
 		expect(itemsOf([day, danger, left])).toMatchObject([
 			{ template: "managerSacked" },
 		]);
+	});
+
+	it("says when the next miss alone sacks who is in danger", () => {
+		const { id, nick } = managerOf("shoal");
+		const danger = (manager: string, nextMissSacks: boolean) => ({
+			type: "career.managerInDanger",
+			...{ team: "shoal", manager, trust: 1000, nextMissSacks },
+		});
+		const day = series(["shoal", "breakwater"], [2, 0]);
+		const templateOf = (fact: object) => itemsOf([day, fact])[0]?.template;
+		expect(itemsOf([day, danger(id, true)])).toMatchObject([
+			{
+				template: "dangerNext",
+				values: { club: "shoal", manager: { id, nick } },
+			},
+		]);
+		expect(templateOf(danger(id, false))).toBe("danger");
+		expect(templateOf(danger("manager-99", true))).toBe("dangerNextUnnamed");
+		expect(templateOf(danger("manager-99", false))).toBe("dangerUnnamed");
+	});
+
+	it("tells only of the user the club they take, whoever it had", () => {
+		const day = series(["shoal", "breakwater"], [2, 0]);
+		const left = (reason: string) => ({
+			type: "career.managerLeft",
+			...{ manager: managerOf("shoal").id, team: "shoal", reason },
+		});
+		const joined = {
+			type: "career.offerAccepted",
+			...{ day: 12, offerId: "offer-1", from: "forge", to: "shoal" },
+		};
+		for (const reason of ["sacked", "replaced"])
+			expect(itemsOf([day, left(reason), joined])).toMatchObject([
+				{ template: "youJoined", values: { club: "shoal" }, closeness: "own" },
+			]);
+		// Whom the user replaced is never a sacking.
+		expect(itemsOf([day, left("replaced")])).toEqual([]);
 	});
 
 	it("tells the user's own sacking of the club they leave", () => {
@@ -401,101 +414,6 @@ describe("each class of news, from its fact (N1)", () => {
 	});
 });
 
-describe("what the screen draws of an item", () => {
-	it("is a series with the best player of each club", () => {
-		const line = (player: string, club: string, rating: number) => ({
-			...{ player, team: club, rating, champion: "x" },
-			...{ kills: 0, deaths: 0, assists: 0, gold: 0, participation: 0 },
-		});
-		const played = [
-			series(["shoal", "breakwater"], [2, 0]),
-			series(["breakwater", "sunspoke"], [2, 1]),
-		];
-		const withGames = (file: NewsFile): NewsFile => ({
-			...file,
-			newsRows: (...args) => {
-				const rows = file.newsRows(...args);
-				return {
-					...rows,
-					series: rows.series
-						.filter(({ team }) => team === "shoal")
-						.map((row) => ({ ...row, expected: 1830 })),
-				};
-			},
-			newsGames: (position, count) => {
-				expect(count).toBe(2);
-				return [1, 2].map((game) => ({
-					type: "match.ended",
-					position: position - game,
-					players: [
-						line("shoal-top", "shoal", 60),
-						line("shoal-mid", "shoal", game === 1 ? 90 : 50),
-						line("breakwater-bot", "breakwater", 40),
-						line("breakwater-mid", "breakwater", 30),
-					],
-				}));
-			},
-		});
-		expect(week(played, { file: withGames }).items[0]?.figure).toEqual({
-			kind: "series",
-			sides: [
-				{ club: "shoal", player: "shoal-mid", games: 2 },
-				{ club: "breakwater", player: "breakwater-bot", games: 0 },
-			],
-			chance: 1830,
-		});
-	});
-
-	it("says until when someone signs, once the fact does", () => {
-		const { items } = week([moved("shoal-top", { untilSeason: 2028 })]);
-		expect(items[0]?.figure).toMatchObject({ kind: "move", until: 2028 });
-	});
-});
-
-describe("the line of a season", () => {
-	it("weighs each week that is over by what it told", () => {
-		const facts = inPositions([
-			...opening,
-			moved("shoal-top", { fee: 1 }),
-			moved("shoal-mid", {}),
-			series(["shoal", "breakwater"], [2, 0], 25),
-		] as never);
-		const file = fileOf(facts);
-		const season = newsSeasonView.parse(careerNewsSeason(over, file));
-		expect(season).toEqual({
-			year: YEAR,
-			weeks: [
-				{ week: 0, monday: -3, weight: 0 },
-				{ week: 2, monday: 11, weight: 3 },
-				{ week: 4, monday: 25, weight: 0 },
-			],
-		});
-		expect(careerNewsSeason(over, file, YEAR + 5)).toBeNull();
-	});
-
-	it("reads again only the last week, the one that may still grow", () => {
-		const read: number[] = [];
-		const file = fileOf(
-			inPositions([
-				...opening,
-				moved("shoal-top", {}),
-				moved("shoal-mid", { day: 18 }),
-			] as never),
-		);
-		const counted: NewsFile = {
-			...file,
-			newsRows: (week, ...rest) => {
-				read.push(week.week);
-				return file.newsRows(week, ...rest);
-			},
-		};
-		const first = careerNewsSeason(over, counted);
-		expect(read).toEqual([0, 2, 3]);
-		expect(careerNewsSeason(over, counted)).toEqual(first);
-		expect(read).toEqual([0, 2, 3, 3]);
-	});
-});
-
 describe("a week of news", () => {
 	it("gives each item its id, day, people and clubs, the same every time (C1)", () => {
 		const told = [
@@ -506,6 +424,7 @@ describe("a week of news", () => {
 				team: "sunspoke",
 				manager: managerOf("sunspoke").id,
 				trust: 2700,
+				nextMissSacks: false,
 			},
 		];
 		const { items, first } = week(told);
@@ -530,6 +449,30 @@ describe("a week of news", () => {
 			},
 		]);
 		expect(week(told).items).toEqual(items);
+	});
+
+	it("tells each item in the variant of its fact", () => {
+		const { items } = week([moved("shoal-top", {}), moved("shoal-mid", {})]);
+		const variants = items.map(({ id, variant }) => [
+			Number(id.split(":")[1]) % 2,
+			variant,
+		]);
+		expect(variants).toHaveLength(2);
+		for (const [parity, variant] of variants) expect(variant).toBe(parity);
+		expect(new Set(variants.map(([, variant]) => variant)).size).toBe(2);
+	});
+
+	it("tells a title the week it is won, not the next one", () => {
+		const { length } = opening;
+		const { items } = week([moved("shoal-top", {}), ended], {
+			before: [series(["shoal", "breakwater"], [2, 0], 5), ended],
+			file: withTitles([
+				[length + 1, "breakwater"],
+				[length + 3, "shoal"],
+			]),
+		});
+		const titles = items.filter((told) => told.class === "title");
+		expect(titles.map(({ values }) => values.club)).toEqual(["shoal"]);
 	});
 
 	it("skips facts that this version does not understand", () => {

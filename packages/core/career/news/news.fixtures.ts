@@ -1,11 +1,13 @@
 import {
 	type CareerNews,
+	type NewsItem,
 	type NewsWeekRef,
 	newsView,
 } from "@rift-legends/contracts";
 import type { Fact } from "../../server/dispatcher";
 import type { Career } from "../career";
 import { careerCore, forgeAt } from "../career.fixtures";
+import { dayReached } from "../day-reached";
 import { projectFacts } from "../projections";
 import { careerNews } from "./index";
 import type { NewsFile } from "./read";
@@ -86,3 +88,124 @@ export function newsOf(
 	const news = careerNews(career, file, at);
 	return news && newsView.parse(news);
 }
+
+export const { career: opened, facts: opening } = openCareer();
+export const YEAR = 2026;
+export const LEAGUE = "rift-league";
+/** The career once its season is over, so that every week is. */
+export const over = (() => {
+	const { season } = opened.season;
+	if (!season) throw new Error("no season");
+	const stages = new Map();
+	const done = { ...season, stages, calendar: [] };
+	return { ...opened, season: { ...opened.season, season: done } };
+})();
+export const closing = {
+	type: "season.created",
+	year: YEAR + 1,
+	competitions: [],
+	teams: [],
+};
+
+/** The news of the week of day 11 with `told` in it, and the next one empty. */
+export function week(
+	told: readonly object[],
+	{
+		career = opened,
+		file = (facts: NewsFile) => facts,
+		before = [] as readonly object[],
+	} = {},
+) {
+	const facts = inPositions([
+		...opening,
+		...before,
+		...(told as { type: string }[]),
+		closing,
+	] as never);
+	const news = newsOf(career, file(fileOf(facts)), { year: YEAR, week: 2 });
+	if (!news) throw new Error("the week is not over");
+	return { ...news, first: opening.length + before.length };
+}
+export const brief = ({
+	template,
+	values,
+	importance,
+	closeness,
+}: NewsItem) => ({
+	template,
+	values,
+	importance,
+	closeness,
+});
+export const itemsOf = (...args: Parameters<typeof week>) =>
+	week(...args).items.map(brief);
+
+export const moved = (player: string, change: object) => ({
+	type: "market.transferred",
+	day: 11,
+	player,
+	from: "shoal",
+	to: "breakwater",
+	fee: 0,
+	...change,
+});
+export const series = (
+	teams: [string, string],
+	score: [number, number],
+	day = 11,
+) => ({
+	type: "competition.seriesRecorded",
+	competition: LEAGUE,
+	stage: "regular",
+	day,
+	round: 0,
+	teams,
+	score,
+	winner: score[0] > score[1] ? teams[0] : teams[1],
+	tiebreaker: false,
+});
+export const managerOf = (club: string) => {
+	const manager = opened.managers.find(({ team }) => team === club);
+	if (!manager) throw new Error(`${club} has no manager`);
+	return { id: manager.id, nick: manager.nick };
+};
+
+/** The career on the season day `day`: its first series left is played then. */
+export function careerAt(day: number): Career {
+	const { season } = opened.season;
+	const [first] = season?.calendar.flatMap(({ series }) => series) ?? [];
+	if (!season || !first) throw new Error("no calendar");
+	const calendar = season.calendar.map((entry) => ({
+		...entry,
+		series: entry.series.map((slot) => ({
+			...slot,
+			day: slot.day - first.day + day,
+		})),
+	}));
+	const career = {
+		...opened,
+		season: { ...opened.season, season: { ...season, calendar } },
+	};
+	if (dayReached({ career }) !== day) throw new Error(`not on day ${day}`);
+	return career;
+}
+
+/** The file whose career won `titles`, by the position of their last fact. */
+export const withTitles =
+	(titles: readonly (readonly [position: number, team: string])[]) =>
+	(file: NewsFile): NewsFile => ({
+		...file,
+		trajectoryRows: () => ({
+			...file.trajectoryRows(),
+			honours: titles.map(([position, team]) => ({
+				...{ year: YEAR, competition: LEAGUE, position, team },
+				mvp: { player: `${team}-mid`, team } as never,
+			})),
+		}),
+	});
+
+/** The end of the league, after which it has its title. */
+export const ended = {
+	...{ type: "competition.stageFinished", competition: LEAGUE },
+	...{ stage: "final", standings: [] },
+};
