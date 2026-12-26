@@ -23,10 +23,10 @@ import { useSeasonCommand } from "./season-command";
 type Board = NonNullable<CareerOverview["board"]>;
 
 const FULL = 10_000;
-const percent = (value: number) => Math.round(value / 100);
+export const percent = (value: number) => Math.round(value / 100);
 
 /** Low from half down: one more season of more than half missed takes it all. */
-const trustLevel = (trust: number): Level =>
+export const trustLevel = (trust: number): Level =>
 	trust >= 8_000 ? "high" : trust > FULL / 2 ? "mid" : "low";
 
 /** The seasons that count, each with what it really moved: trust has a top. */
