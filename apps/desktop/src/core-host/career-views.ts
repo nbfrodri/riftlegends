@@ -15,6 +15,7 @@ import {
 	managerTrajectory,
 	playerStatLines,
 	popularity,
+	popularityCourse,
 	previousLeaders,
 	previousStats,
 	type Session,
@@ -94,6 +95,7 @@ export function playerHonours(
 		real,
 		career: past.career,
 		today: todayPopularity(past.won, past),
+		course: popularityCourse(past),
 		popularity: { ...popularity(record), starterYears, peakLevel },
 	};
 }

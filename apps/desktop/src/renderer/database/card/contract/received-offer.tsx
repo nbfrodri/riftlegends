@@ -3,8 +3,8 @@ import { type ReactNode, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { TeamCrest } from "../../../draft/team-crest";
 import { useMoney } from "../../../money";
-import { Popularity } from "../honours";
 import { PersonFace } from "../person-photo";
+import { Popularity } from "../popularity";
 import type { ContractFile } from "./contract-data";
 import { AskMore, FeeLane, useAsks } from "./fee-lane";
 import { Big, Label } from "./figures";
@@ -133,7 +133,7 @@ function Terms({
 			<Loss own={own} />
 			<div className="flex items-center justify-between gap-3">
 				<Label>{t("player.popularity.title")}</Label>
-				<Popularity sessionId={session} player={file.player.id} bare />
+				<Popularity sessionId={session} player={file.player.id} />
 			</div>
 			{own.club && (
 				<MoneyAfter

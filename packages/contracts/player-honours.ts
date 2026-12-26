@@ -125,6 +125,41 @@ export type PopularityParts = Readonly<
 /** The words of today's popularity: «legend» is only of the legacy. */
 export type TodayLevel = Exclude<PopularityLevel, "legend">;
 
+/** Popularity in fixed point, and how high it is over the four words, 0 to 4. */
+interface PopularityMark {
+	readonly points: number;
+	readonly height: number;
+}
+
+/** How today's popularity got here and where it goes (plan 30; #2019). */
+export interface PopularityCourse {
+	/** Against the start of last season. */
+	readonly direction: "up" | "steady" | "down";
+	/**
+	 * What it was as each year started, from the one before he won anything, and
+	 * today's last. There are always two at least.
+	 */
+	readonly years: readonly (PopularityMark & {
+		readonly year: number;
+		/** The most important international he won in the year. */
+		readonly cup: string | null;
+		/** Before the career, whose level then nobody kept: with its first one. */
+		readonly estimated: boolean;
+	})[];
+	/** What is forgotten in a year in which he wins nothing. */
+	readonly forgotten: number;
+	/** The next word and the points it is away; `null` from the highest. */
+	readonly next: {
+		readonly level: TodayLevel;
+		readonly missing: number;
+	} | null;
+	/** The word below and the points over it; `null` from the lowest. */
+	readonly below: {
+		readonly level: TodayLevel;
+		readonly margin: number;
+	} | null;
+}
+
 /** `career.playerHonours`: what a player won and how popular it makes them. */
 export interface CareerPlayerHonours extends PlayerPast {
 	/**
@@ -138,6 +173,7 @@ export interface CareerPlayerHonours extends PlayerPast {
 		readonly level: TodayLevel;
 		readonly parts: Readonly<Record<"recent" | "legacy" | "level", number>>;
 	};
+	readonly course: PopularityCourse;
 	/** Points and parts in fixed point, scale 10,000 (plan 16, U2). */
 	readonly popularity: {
 		readonly points: number;
