@@ -29,7 +29,21 @@ export interface Club {
 	readonly finances: CareerFinances;
 }
 
+/** What the wheel is of, when it is not how he is now (#1620). */
+export type Matter =
+	| {
+			/** An offer: the reasons are of its terms. */
+			readonly kind: "offer";
+			readonly salary: number;
+			readonly years: number;
+			/** Whether another club makes it for a player of the user's. */
+			readonly received: boolean;
+	  }
+	/** What he asks his club for: he sees it as if he were free to choose. */
+	| { readonly kind: "request" };
+
 export interface ContractFile {
+	readonly matter?: Matter;
 	readonly player: MarketRow & { readonly market: MarketTerms };
 	/** Whose he is for the user; without a club, everybody is another's. */
 	readonly whose: "own" | "other" | "free";

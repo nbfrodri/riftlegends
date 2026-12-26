@@ -1,0 +1,239 @@
+import { Check } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useGameDate } from "../../../careers/career-session";
+import { dayDate } from "../../../competition/names";
+import { TeamCrest } from "../../../draft/team-crest";
+import { useQuote } from "../../../market/market-data";
+import { useMoney } from "../../../money";
+import { whyNotSigned } from "./action-state";
+import { Act, Acts, Rounds } from "./acts";
+import { Amounts } from "./amounts";
+import type { ContractFile } from "./contract-data";
+import { ContractTerms } from "./contract-terms";
+import { MoneyAfter } from "./money-after";
+import { HubSays, Scene } from "./scene";
+import { States } from "./states";
+import type { TalkProps } from "./talk-props";
+import { offeredText } from "./talk-text";
+import type { OwnOffer as Own } from "./talks";
+
+// What came of the user's last offer for him (plan 17, U2; #1620): what he or
+// his club ask for, and giving it. Another offer needs its form (#1886).
+
+export function OwnOffer(props: TalkProps<Own>) {
+	const { talk, file, own, titleId } = props;
+	const isMine = talk.offer.status === "your-turn";
+	return (
+		<>
+			<Scene
+				file={file}
+				reasons={file.club?.outlook.reasons ?? []}
+				titleId={titleId}
+				hub={
+					talk.opinion && <Answer offer={talk.offer} opinion={talk.opinion} />
+				}
+			>
+				{isMine ? (
+					<OnTheTable {...props} />
+				) : (
+					<div className="grid gap-5">
+						{talk.offer.day !== null && <Waits day={talk.offer.day} />}
+						<ContractTerms file={own} />
+					</div>
+				)}
+			</Scene>
+			{isMine ? (
+				<Give {...props} />
+			) : (
+				own.club && <States file={own} club={own.club} />
+			)}
+		</>
+	);
+}
+
+/** What he says, in the middle of the wheel. */
+function Answer({
+	offer,
+	opinion,
+}: {
+	offer: Own["offer"];
+	opinion: NonNullable<Own["opinion"]>;
+}) {
+	const { t } = useTranslation();
+	const { money } = useMoney();
+	if (opinion.ask !== null)
+		return (
+			<HubSays
+				says={t("contract.answer.asksFor")}
+				figure={money(opinion.ask)}
+				after={t("contract.answer.perYear")}
+			/>
+		);
+	if (opinion.answer !== "reject")
+		return <HubSays says={t("contract.answer.thinks")} />;
+	return (
+		<HubSays
+			says={t(
+				offer.kind === "renew"
+					? "contract.answer.renewsNot"
+					: "contract.answer.comesNot",
+			)}
+		/>
+	);
+}
+
+function Waits({ day }: { day: number }) {
+	const { t, i18n } = useTranslation();
+	const year = Number(useGameDate().slice(0, 4));
+	return (
+		<p className="text-[15px] leading-snug">
+			{t("contract.answer.chooses", {
+				date: dayDate(year, day, i18n.language),
+			})}
+		</p>
+	);
+}
+
+/** The same offer with the figure asked for. */
+const metOf = ({ offer }: Own) => {
+	const { player, salary, years, fee, asks } = offer;
+	const amount = asks?.amount ?? 0;
+	return asks?.by === "club"
+		? { player, salary, years, fee: amount }
+		: { player, salary: amount, years, fee };
+};
+
+function OnTheTable({ talk, own }: TalkProps<Own>) {
+	const { offer } = talk;
+	const { asks, salary, fee } = offer;
+	const quote = useQuote(metOf(talk)).data?.offer;
+	const now = own.player.market.contract?.salary;
+	const limits = own.club?.overview.limits;
+	return (
+		<div className="grid gap-5">
+			<Seller talk={talk} file={own} />
+			<hr className="border-line" />
+			<Amounts
+				lines={[
+					...(asks?.by === "player"
+						? [{ of: "asks" as const, dollars: asks.amount, main: true }]
+						: []),
+					{ of: "youOffered", dollars: salary },
+					...(now === undefined ? [] : [{ of: "now" as const, dollars: now }]),
+				]}
+			/>
+			{quote && limits && (
+				<>
+					<hr className="border-line" />
+					{(fee > 0 || asks?.by === "club") && (
+						<MoneyAfter
+							what="transfers"
+							now={limits.transfers}
+							then={quote.limits.transfers}
+						/>
+					)}
+					<MoneyAfter
+						what="wages"
+						now={limits.wages}
+						then={quote.limits.wages}
+					/>
+				</>
+			)}
+		</div>
+	);
+}
+
+/** What his club says, or until when he would sign without one to ask, and the round. */
+function Seller({ talk: { offer }, file }: { talk: Own; file: ContractFile }) {
+	const { t } = useTranslation();
+	const { short } = useMoney();
+	const { to, kind, years, fee, asks, round } = offer;
+	if (to === null || kind === "renew")
+		return (
+			<div className="flex items-center justify-between gap-2">
+				<b className="text-[15px] leading-tight">
+					{t(
+						kind === "renew"
+							? "contract.answer.renewal"
+							: "contract.answer.signing",
+						{ year: file.season + years - 1 },
+					)}
+				</b>
+				<Rounds now={round} />
+			</div>
+		);
+	const club = file.teamName(to);
+	return (
+		<div className="grid gap-2.5 leading-tight">
+			<div className="flex items-center gap-2.5">
+				<TeamCrest id={to} name={club} className="size-9" />
+				{asks?.by === "club" ? (
+					<b className="min-w-0 text-[15px] text-warn">
+						{t("contract.told.clubAsks", {
+							club,
+							amount: short(asks.amount),
+						})}
+					</b>
+				) : (
+					<b className="flex min-w-0 items-center gap-1 text-[15px] text-good">
+						<Check
+							size={16}
+							strokeWidth={3}
+							aria-hidden="true"
+							className="shrink-0"
+						/>
+						{t("contract.answer.sells", { club })}
+					</b>
+				)}
+			</div>
+			<div className="flex items-center justify-between gap-2">
+				<span className="text-[13px] text-muted tabular-nums">
+					{t("contract.answer.yourFee", { amount: short(fee) })}
+				</span>
+				<Rounds now={round} />
+			</div>
+		</div>
+	);
+}
+
+/** What giving it leads to. */
+const MET = {
+	signs: "contract.answer.signsToday",
+	chooses: "contract.answer.choosesLater",
+	asksHim: "contract.answer.thenHim",
+} as const;
+
+/** Gives what is asked for, if the club can. */
+function Give({ talk, words, stateWords, off, answer }: TalkProps<Own>) {
+	const { t } = useTranslation();
+	const { money, short } = useMoney();
+	const { asks } = talk.offer;
+	const met = metOf(talk);
+	const quote = useQuote(met).data;
+	if (!asks) return null;
+	const isClub = asks.by === "club";
+	const refusal = quote?.refusal;
+	return (
+		<Acts>
+			<Act
+				main
+				off={off || !quote || !!refusal}
+				warn={!!refusal}
+				note={
+					refusal
+						? whyNotSigned(refusal, stateWords)
+						: talk.met && t(MET[talk.met])
+				}
+				onClick={() =>
+					answer({ kind: "market.offer", payload: met }, (facts) =>
+						offeredText(facts, words),
+					)
+				}
+			>
+				{isClub
+					? t("contract.answer.pay", { amount: short(asks.amount) })
+					: t("contract.answer.give", { amount: money(asks.amount) })}
+			</Act>
+		</Acts>
+	);
+}

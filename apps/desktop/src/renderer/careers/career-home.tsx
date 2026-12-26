@@ -1,6 +1,6 @@
 import type { CareerOverview } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, type RefObject, useRef } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SeasonOverview } from "../competition/season";
 import { CoreErrorMessage } from "../core";
@@ -10,9 +10,11 @@ import { useCareerSession } from "./career-session";
 import { useHomeAlerts } from "./home/alert-sources";
 import { AlertList } from "./home/alerts";
 import { Board } from "./home/board";
+import { CalledPlayer } from "./home/called-player";
 import { type HomeData, useHomeData } from "./home/home-data";
 import { Standings } from "./home/home-standings";
 import { NextSeries } from "./home/next-series";
+import type { PlayerCall } from "./home/player-alerts";
 import { RankingCard } from "./home/ranking-card";
 import { SeasonOver } from "./home/season-over";
 import { NoClubHome } from "./no-club-home";
@@ -91,15 +93,34 @@ function HomeOf({
 	...props
 }: HomeProps & { heading: RefObject<HTMLHeadingElement | null> }) {
 	const { session, home, season, data } = props;
-	const { offers, news, trajectory, teamName } = data;
+	const { offers, news, negotiations, trajectory, teamName, content } = data;
+	const [call, setCall] = useState<PlayerCall | null>(null);
+	const handleOf = (id: string) =>
+		content?.players.find((player) => player.id === id)?.handle ?? id;
 	const alerts = useHomeAlerts({
 		session,
 		home,
 		offers: offers.data ?? [],
 		news: news.data ?? [],
+		negotiations: negotiations.data ?? [],
 		teamName,
+		handleOf,
+		openPlayer: setCall,
 	});
-	const list = <AlertList alerts={alerts} fallback={heading} />;
+	const list = (
+		<>
+			<AlertList alerts={alerts} fallback={heading} />
+			{call && content && (
+				<CalledPlayer
+					session={session}
+					content={content}
+					call={call}
+					fallback={heading}
+					onClose={() => setCall(null)}
+				/>
+			)}
+		</>
+	);
 	if (!home.sacked)
 		return (
 			<ClubHome {...props} roomy={!alerts.length}>
