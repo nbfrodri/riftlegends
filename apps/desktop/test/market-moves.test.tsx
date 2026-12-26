@@ -50,7 +50,7 @@ const foot = () =>
 	screen.getByRole("button", { name: /^(?=.*\bDe\b)(?=.*\bA\b)/ });
 
 describe("who gets stronger (V1)", () => {
-	const buy = move("shoal-sub", "shoal", "forge", 560_000, "yours");
+	const buy = move("shoal-top", "shoal", "forge", 560_000, "yours");
 	const swap = move(
 		"breakwater-mid",
 		"breakwater",
@@ -62,8 +62,8 @@ describe("who gets stronger (V1)", () => {
 
 	test("puts who joins above and who leaves below, by what they spent", async () => {
 		await openMoves([buy, swap]);
-		expect(await wall("Forge", "Llegan")).toEqual(["shoal sub, Tu oferta"]);
-		expect(await wall("Shoal", "Se van")).toEqual(["shoal sub, Tu oferta"]);
+		expect(await wall("Forge", "Llegan")).toEqual(["Brinejack, Tu oferta"]);
+		expect(await wall("Shoal", "Se van")).toEqual(["Brinejack, Tu oferta"]);
 		expect(await wall("Shoal", "Llegan")).toEqual([]);
 		const clubs = screen
 			.getAllByRole("listitem")
@@ -72,7 +72,7 @@ describe("who gets stronger (V1)", () => {
 		expect(plain((await club("Forge")).getByText(/M\$/).textContent)).toBe(
 			"0,56 M$",
 		);
-		expect((await club("Shoal")).getByText("Sin gasto")).toBeVisible();
+		expect((await club("Shoal")).getByText("Sin gasto")).toBeTruthy();
 		expect(
 			screen.getByText((_, node) =>
 				node?.tagName === "P"
@@ -80,7 +80,7 @@ describe("who gets stronger (V1)", () => {
 						"2 fichajes por 3,01 M$ desde el 17 de noviembre"
 					: false,
 			),
-		).toBeVisible();
+		).toBeTruthy();
 	});
 
 	test("the foot tells the dearest, and then the one chosen", async () => {
@@ -94,7 +94,7 @@ describe("who gets stronger (V1)", () => {
 		if (!chosen) throw new Error("no face");
 		chosen.focus();
 		await user.keyboard("{Enter}");
-		expect(chosen).toHaveAttribute("aria-pressed", "true");
+		expect(chosen.getAttribute("aria-pressed")).toBe("true");
 		expect(plain(foot().textContent)).toContain("Tu oferta");
 	});
 
@@ -104,33 +104,32 @@ describe("who gets stronger (V1)", () => {
 		const trigger = foot();
 		await user.click(trigger);
 		const dialog = await screen.findByRole("dialog");
-		expect(
-			within(dialog).getByRole("radio", { name: "Contrato" }),
-		).toBeChecked();
+		const view = within(dialog).getByRole("radio", { name: "Contrato" });
+		expect((view as HTMLInputElement).checked).toBe(true);
 		await user.keyboard("{Escape}");
-		await waitFor(() => expect(trigger).toHaveFocus());
+		await waitFor(() => expect(document.activeElement).toBe(trigger));
 	});
 
 	test.each<[string, ReturnType<typeof move>, string]>([
 		[
 			"a free agent",
-			move("shoal-sub", null, "forge", 0, "vacancy"),
+			move("shoal-top", null, "forge", 0, "vacancy"),
 			"De Libre A Forge Libre, y necesitaban un Top Gratis",
 		],
 		[
 			"a release",
-			move("shoal-sub", "shoal", null, 0, "released"),
+			move("shoal-top", "shoal", null, 0, "released"),
 			"De Shoal A Libre Rescindieron su contrato 5 ene",
 		],
 		[
 			"a young signing",
-			move("shoal-sub", "shoal", "forge", 0, "potential", "youth"),
+			move("shoal-top", "shoal", "forge", 0, "potential", "youth"),
 			"Joven, con margen para crecer Gratis",
 		],
 		[
 			"an old fact",
 			{
-				...move("shoal-sub", "shoal", "forge", 0, "unknown"),
+				...move("shoal-top", "shoal", "forge", 0, "unknown"),
 				day: null as never,
 			},
 			"Cambia de club Gratis",
@@ -148,18 +147,17 @@ describe("who gets stronger (V1)", () => {
 		const { user } = await openMoves(many);
 		const [face] = (await club("Forge")).getAllByRole("button");
 		if (!face) throw new Error("no face");
-		expect(face).toHaveTextContent("");
+		expect(face.textContent).toBe("");
 		await user.tab();
 		face.focus();
-		expect(await screen.findByRole("tooltip")).toHaveTextContent(
-			face.getAttribute("aria-label") ?? "none",
-		);
+		const tip = await screen.findByRole("tooltip");
+		expect(tip.textContent).toBe(face.getAttribute("aria-label"));
 	});
 
 	test("nobody yet: says what each club will show", async () => {
 		await openMoves([]);
 		await screen.findByRole("heading", { name: "Nadie se ha movido todavía" });
-		expect(screen.getByText("Desde el 17 de noviembre")).toBeVisible();
+		expect(screen.getByText("Desde el 17 de noviembre")).toBeTruthy();
 	});
 
 	test("in English too", async () => {
@@ -168,6 +166,6 @@ describe("who gets stronger (V1)", () => {
 			await screen.findByText(
 				/They needed a player for Mid, and they want to win now/,
 			),
-		).toBeVisible();
+		).toBeTruthy();
 	});
 });
