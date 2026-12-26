@@ -2,7 +2,7 @@
 
 - **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §6](#6-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1089](https://github.com/nbfrodri/riftlegends/issues/1089). Ampliación del [plan 29](29-staff.md) (§4, fila «Sugerencias en el draft»), prevista en el triaje del 11-12.
 - **Fase:** 6.
-- **Depende de:** [#1276](https://github.com/nbfrodri/riftlegends/issues/1276) (botón «Pedir ayuda» con su desglose en todos los modos, adelantado a la Fase 6 por [P1](#6-decisiones-del-usuario-16-12-2026)), puestos del staff ([plan 29](29-staff.md), [#1600](https://github.com/nbfrodri/riftlegends/issues/1600)), lectura del meta de cada equipo ([plan 18](18-meta-y-parches.md#lectura-de-cada-equipo)) e IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)).
+- **Depende de:** [#1276](https://github.com/nbfrodri/riftlegends/issues/1276) (adelantado a la Fase 6 por [P1](#6-decisiones-del-usuario-16-12-2026)) y su [plan 59](59-draft-con-el-coach.md): la consulta de la ayuda (#2139) y su panel (#2140), puestos del staff ([plan 29](29-staff.md), [#1600](https://github.com/nbfrodri/riftlegends/issues/1600)), lectura del meta de cada equipo ([plan 18](18-meta-y-parches.md#lectura-de-cada-equipo)) e IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)).
 - **Ya decidido y no se reabre:** el assistant coach sugiere picks y bans con su razón, que es el desglose de la IA de draft ([IDEA §7](../../IDEA.md#staff)); la sugerencia usa sus atributos Preparación, Lectura en vivo y Gestión de pools ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); un puesto vacío no aporta (11-12); cada equipo draftea con la lectura del meta de su staff (03-12); en draft rápido y Torneo, sin staff, la ayuda es la de #1276.
 
 ## 1. Objetivo y alcance
@@ -71,7 +71,7 @@ La sugerencia es la **IA de draft del propio equipo** ejecutada para el turno de
 
 ## 4. Troceado
 
-Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`. Van tras #1276.
+Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`. #1625 va tras #2139 y #1626, tras #1625 y #2140 ([plan 59 §4](59-draft-con-el-coach.md#4-troceado-y-orden-con-1625-y-1626)).
 
 | # | Issue | Tests |
 | --- | --- | --- |
