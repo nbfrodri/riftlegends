@@ -6,7 +6,10 @@ import { DatabaseSync } from "node:sqlite";
 
 export interface Seeded {
 	/** The offers under way, with only what they differ in. */
-	readonly offers?: readonly (object & { player: string; from: string })[];
+	readonly offers?: readonly (Record<string, unknown> & {
+		player: string;
+		from: string;
+	})[];
 	/** What the market told, in order, with its day. */
 	readonly facts?: readonly { type: string; day: number }[];
 }
