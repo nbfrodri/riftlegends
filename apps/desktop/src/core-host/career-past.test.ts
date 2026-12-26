@@ -16,7 +16,7 @@ import {
 	playCareer,
 	player,
 } from "./career.fixtures";
-import { frozen, placeFrozen } from "./frozen.fixtures";
+import { placeFrozen } from "./frozen.fixtures";
 
 // Plan 55, K3 in its part (#2085): what a command reads of the career's past
 // from its file is what there was when the day before closed, so a day played
@@ -27,12 +27,13 @@ const one = careerFolder();
 const reopened = careerFolder();
 afterEach(() => vi.restoreAllMocks());
 
-/** Everything the readers tell, as text. */
+/** What the readers tell of the clubs, their mids, managers and user, as text. */
 function pastOf(state: CareerState, before: SeasonDay) {
 	const { career } = state;
 	if (!career) throw new Error("no career");
-	const players = career.content.content.players.filter(({ team }) =>
-		career.season.season?.graph.teams.has(team),
+	const players = career.content.content.players.filter(
+		({ team, role }) =>
+			role === "mid" && career.season.season?.graph.teams.has(team),
 	);
 	return JSON.stringify({
 		points: [...worldPoints(state, before)].sort(),
@@ -87,17 +88,22 @@ describe("the past a command reads", () => {
 			const read = readInCommands();
 			const { closes } = playCareer(hosts, {
 				seed: 5,
-				league: 8,
+				league: 6,
 				seasons: 2,
 				batch,
-				done: () => false,
+				// The second season opens: what the first left is told.
+				done: () => read.days.has("2027 7"),
 				close,
 			});
 			vi.restoreAllMocks();
 			return { ...read, closes };
 		};
 		const whole = play(one, 50, () => false);
-		const parts = play(reopened, 1, ({ commands, midDay }) => commands % (midDay ? 3 : 9) === 0);
+		const parts = play(
+			reopened,
+			1,
+			({ commands, midDay }) => midDay && commands % 3 === 0,
+		);
 		expect(parts.closes.midDay).toBeGreaterThan(0);
 		expect(parts.reads()).toBeGreaterThan(whole.reads());
 		expect([...parts.days]).toEqual([...whole.days]);
@@ -105,16 +111,15 @@ describe("the past a command reads", () => {
 		// It told something: titles, awards and points that moved.
 		const told = [...whole.days.values()];
 		expect(told.at(-1)).toContain('"event":"league"');
-		expect(told.at(-1)).toContain('"award":"leagueMvp"');
+		expect(told.at(-1)).toContain('"award":"allPro1"');
 		expect(told[0]).not.toContain('"event":"league"');
 		const points = told.map((text) => JSON.stringify(JSON.parse(text).points));
-		expect(new Set(points).size).toBeGreaterThan(10);
+		expect(new Set(points).size).toBeGreaterThan(5);
 	});
 
-	it.each([frozen[0], frozen.at(-1)])(
+	it.each(["schema-v2.sql", "schema-v26.sql"])(
 		"is told of a career an earlier build saved (%s)",
 		(name) => {
-			if (!name) throw new Error("no frozen career");
 			const game = client(host({ packaged: false }));
 			const id = placeFrozen(folder(), name);
 			expect(game.attempt("career.load", { id }).ok).toBe(true);

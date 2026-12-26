@@ -220,13 +220,13 @@ export function readRecordRows(
 			? ""
 			: `(SELECT DISTINCT year, competition FROM projections_rosters WHERE player = ?
 				${end === undefined ? "" : "INTERSECT SELECT year, competition FROM projections_honours WHERE position < ?"})
-				CROSS JOIN`;
+				CROSS JOIN `;
 	const own = player === undefined ? [] : [player];
 	const values = end === undefined ? own : [...own, end];
 	const select = (columns: string, table: string, order: string) =>
 		db
 			.prepare(
-				`SELECT ${columns} FROM ${played} projections_${table}
+				`SELECT ${columns} FROM ${played}projections_${table}
 				${player === undefined ? "" : "USING (year, competition)"} ${order}`,
 			)
 			.all(...values);
