@@ -25,6 +25,7 @@ export const PLAYS = [
 	"objectiveFight",
 	/** Who starts a fight when there is one: it never moves who wins it. */
 	"engage",
+	/** How many hunts there are, for both teams: never whose they are (#2022). */
 	"hunt",
 	"dive",
 	"gank",
