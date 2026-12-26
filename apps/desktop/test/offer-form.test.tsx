@@ -268,6 +268,66 @@ describe("the figures as they are read", () => {
 		expect(await wholeOf(card, FEE)).toBe(asked);
 	});
 
+	test.each([
+		["what is asked for", "Cambiar la oferta", asks, /^Pide /],
+		["his clause", "Pagar la cláusula", nothing, null],
+	] as const)(
+		"written whole, one near %s stays as written",
+		async (_, button, seed, back) => {
+			const card = await openForm(OTHER, button, seed);
+			const told = await wholeOf(card, FEE);
+			const shown = figureOf(card, FEE);
+			// The lowest that reads the same in millions.
+			const near = Math.round(told / 10_000) * 10_000 - 4_999;
+			expect(near).not.toBe(told);
+			await write(card, FEE, String(near));
+			expect(figureOf(card, FEE)).toBe(shown);
+			expect(await wholeOf(card, FEE)).toBe(near);
+			if (back)
+				expect(card.view.getByRole("button", { name: back })).toBeTruthy();
+			else expect(card.text()).not.toContain("Pagar su cláusula");
+		},
+	);
+
+	test("nor does the user's limit take the place of one near it", async () => {
+		const card = await openForm(OTHER);
+		const limit = 452_345;
+		const query = vi.mocked(card.core.query);
+		const real = query.getMockImplementation() as typeof card.core.query;
+		query.mockImplementation((async (request: {
+			kind: string;
+			params: { fee: number };
+		}) => {
+			const result = await real(request as never);
+			if (request.kind !== "market.quote" || !result.ok) return result;
+			const { offer: quoted, ...view } = result.view as unknown as {
+				offer: { limits: object };
+			};
+			const transfers = limit - request.params.fee;
+			const limits = { ...quoted.limits, transfers };
+			return { ...result, view: { ...view, offer: { ...quoted, limits } } };
+		}) as never);
+		await write(card, FEE, "300000");
+		await waitFor(() => expect(card.text()).toContain("Tu límite 0,45 M$"));
+		for (const near of [445_001, 454_000]) {
+			await write(card, FEE, String(near));
+			expect(await wholeOf(card, FEE)).toBe(near);
+		}
+		await write(card, FEE, "0,45");
+		expect(await wholeOf(card, FEE)).toBe(limit);
+	});
+
+	test("in euros too, and there what was asked for is still exact", async () => {
+		currency.set("eur");
+		const card = await openForm(OTHER, "Cambiar la oferta", asks);
+		const told = await wholeOf(card, FEE);
+		const near = Math.round(told / 10_000) * 10_000 - 4_999;
+		await write(card, FEE, String(near));
+		expect(await wholeOf(card, FEE)).toBe(near);
+		await write(card, FEE, String(told));
+		expect(card.view.queryByRole("button", { name: /^Pide / })).toBeNull();
+	});
+
 	test("what was asked for comes back with one button", async () => {
 		const card = await openForm(OTHER, "Cambiar la oferta", asks);
 		const asked = await wholeOf(card, FEE);
