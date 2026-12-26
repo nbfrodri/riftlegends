@@ -87,7 +87,7 @@ En **Mercado > Negociaciones** están todas tus ofertas y las que te hacen, una 
 | **Tú** | Lo que ofreciste o lo que tienes que decidir |
 | **El jugador** | Si vendría, si se iría o cuánto pide |
 
-- **Te toca responder** va primero, con el último día para hacerlo. Si no contestas, caduca.
+- **Te toca responder** va primero, con el último día para hacerlo. «Antes de continuar» avisa de que ese día llega antes del próximo que se juega. Si no contestas, caduca.
 - **Esperan respuesta:** decide otro, como un agente libre o un jugador con la cláusula pagada.
 - **Cerradas en esta ventana:** cómo acabó cada una y por quién. Se vacía al abrir la siguiente.
 - Pulsa una fila para responder o cambiar la oferta en su ficha.
