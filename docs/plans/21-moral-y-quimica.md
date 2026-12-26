@@ -2,7 +2,7 @@
 
 - **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1055](https://github.com/nbfrodri/riftlegends/issues/1055).
 - **Fase:** 7.
-- **Depende de:** forma ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453), Fase 6), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): personalidad, minutos y peticiones), staff ([plan 29](29-staff.md): psicólogo), entrenamiento y scrims ([plan 20](20-entrenamiento-y-scrims.md)), la capa mental de la partida ([plan 08](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762)) y la pantalla Plantilla (plan 15).
+- **Depende de:** forma ([plan 57](57-forma-de-los-jugadores.md), Fase 7), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): personalidad, minutos y peticiones), staff ([plan 29](29-staff.md): psicólogo), entrenamiento y scrims ([plan 20](20-entrenamiento-y-scrims.md)), la capa mental de la partida ([plan 08](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762)) y la pantalla Plantilla (plan 15).
 - **Ya decidido y no se reabre:** nacionalidad e idioma: quien no habla el idioma de trabajo comunica peor y baja la química hasta que lo aprende; compartir nacionalidad suma química (22-11, [índice](../decisions/README.md#producto-y-alcance)); el psicólogo mejora moral y química con Motivación, Manejo de egos, Temple, Disciplina e Idiomas ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); la presión por ofertas rechazadas ya existe y este plan le da efecto ([plan 17](17-decisiones-de-jugadores.md), P5); las plazas de importados son del plan 17; la forma va aparte, en #1453.
 
 ## 1. Objetivo y alcance
@@ -11,7 +11,7 @@ La **moral** de cada jugador y la **química** de cada pareja pasan a ser un est
 
 | Entra | Queda fuera |
 | --- | --- |
-| Moral por jugador: qué la mueve, cómo se ve y su efecto | Forma reciente (#1453, Fase 6) |
+| Moral por jugador: qué la mueve, cómo se ve y su efecto | Forma ([plan 57](57-forma-de-los-jugadores.md)) |
 | Química por pareja que evoluciona, con nacionalidad e idioma | Química por naturalezas (descartada en el [plan 40](40-naturalezas-de-jugador.md)) |
 | Idioma de trabajo, aprenderlo y su efecto en la comunicación | Plazas de importados y residencia ([plan 17](17-decisiones-de-jugadores.md)) |
 | Conflictos por minutos y peticiones rechazadas | Prensa y declaraciones (Fase 8) |
@@ -40,7 +40,7 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | O1 | Cada cambio de moral es un hecho con su motivo; la moral es el pliegue de esos hechos, entre 0 y 100 | Muchos motivos el mismo día: se suman con tope diario |
-| O2 | Victoria y buena nota suben; derrota, banquillo y oferta rechazada que quería bajan; una final pesa más que la fase regular | Victoria con nota muy baja |
+| O2 | Una victoria sube; derrota, banquillo y oferta rechazada que quería bajan; una final pesa más que la fase regular | Victoria con nota muy baja: sube igual. La nota solo cuenta en la forma ([plan 57](57-forma-de-los-jugadores.md#8-decisiones-del-usuario-26-12-2026), D2) |
 | O3 | **Vuelta al centro:** sin motivos, la moral se acerca a su base cada semana; **mejor psicólogo, vuelta más rápida desde abajo** (fast-check sobre Motivación) | Sin psicólogo: valor base del plan 29 |
 | O4 | La personalidad del plan 17 pesa los motivos: al ambicioso le pesan más las derrotas; al mercenario, el contrato | Personalidad estimada |
 | O5 | **Efecto en la partida:** a igual resto, más moral nunca baja la probabilidad de ganar una disputa (fast-check); el efecto entra en temple y concentración con tope | Moral 0 y 100 |
@@ -90,7 +90,7 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 ### Moral
 
 - Estado entero 0–100 por jugador, base 60. Se ve en cinco palabras (cortes a calibrar).
-- **Motivos** con su peso: resultado de la serie (más en playoffs, finales e internacionales), nota del jugador, minutos (titular o no), contrato y peticiones (plan 17), charla de la preparación (P3). La personalidad multiplica cada peso (O4).
+- **Motivos** con su peso: resultado de la serie (más en playoffs, finales e internacionales), minutos (titular o no), contrato y peticiones (plan 17), charla de la preparación (P3). La personalidad multiplica cada peso (O4).
 - **Vuelta al centro** semanal hacia la base; la calidad del psicólogo (Motivación, Temple) la acelera desde abajo.
 - **En la partida:** la media de la moral del equipo, centrada en 60, ajusta temple y concentración de cada jugador con un tope pequeño ([P1](#7-decisiones-del-usuario-16-12-2026)). Causa nueva `morale`.
 

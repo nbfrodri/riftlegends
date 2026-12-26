@@ -69,6 +69,19 @@
 - Regenerar: `pnpm goldens:update`. Si cambian bytes, el PR sube `sim_version` y explica el motivo en la plantilla de PR, que ya tiene la casilla de goldens.
 - Temporada real (#656): `season/9.golden` son los 3 primeros días de la temporada real con semilla 9. Lleva una línea por hecho con día, posición, tipo y un hash corto del hecho (el log entero ocupa unos 4 MB), así que un fallo dice el primer día y hecho distintos. Su `content_version` combina el contenido real con los formatos y equipos de `season.create`. Si solo cambia ese `content_version` (una actualización de datos), `goldens:update` lo regenera sin subir `sim_version`; cualquier otro cambio de bytes sí lo exige. Se comprueba en el grupo lento (`core-slow`).
 
+### Cuándo sube `SIM_VERSION`
+
+**Sube si la misma partida, con los mismos datos de entrada, se jugaría de otra manera.** Es un criterio técnico (26-12-2026), no una decisión del usuario. Subirla de más tiene un coste: las series de la IA ya jugadas en una carrera dejan de poder verse mapa a mapa (#1302).
+
+| Sube | No sube |
+| --- | --- |
+| Reglas y constantes de la partida y de la IA de draft | Atributos que cambian de un año a otro por la edad |
+| Un dato que la partida o el draft empiezan a leer (moral, forma, el head coach en #1442) | Retiradas, regens, leyendas y segundas divisiones |
+| Hechos de una serie, flujos de azar o bytes de un golden que ya existe | Fichajes, renovaciones, staff y academias, también los de la IA (precedente: #2030) |
+
+- **Una carrera que sigue de otra manera no es otra simulación.** Los cambios de la derecha cambian quién juega y con qué atributos, no cómo se juega. Un golden nuevo tampoco la sube. Tampoco van por la cadena `sim:` ni esperan al cierre de la Fase 3.5.
+- **Condición:** volver a ver una serie de la IA la juega otra vez, así que tiene que leer los datos del día en que se jugó. Por eso #1595 (series de temporadas cerradas, con los atributos de ese año) va antes que #1432 (los atributos cambian con la edad). Y desde #1442, una serie se repite con el head coach que tenía ese día.
+
 ### CI
 
 Los checks obligatorios `verify` y `verify-windows` ejecutan los mismos goldens del núcleo en Ubuntu y Windows en cada PR (D4).
