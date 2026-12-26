@@ -7,7 +7,6 @@ import {
 	type CardKind,
 	type CardPerson,
 	PersonPhoto,
-	usePersonPhoto,
 } from "../../database/card/person-photo";
 import { NamedCrest } from "../../draft/team-crest";
 import { useCast } from "./news-data";
@@ -55,9 +54,6 @@ export function NoClub({ className }: { className: string }) {
 	);
 }
 
-/** Who has no photo is drawn whole, crest included, in any slot. */
-const DRAWN = "mx-auto block aspect-[340/420] h-full max-w-full";
-
 export function Person({
 	person,
 	kind,
@@ -67,14 +63,14 @@ export function Person({
 	kind: CardKind;
 	className: string;
 }) {
-	const { src } = usePersonPhoto(person.id);
 	return (
 		<Tooltip content={person.handle}>
 			<span className={cn("absolute bottom-0", className)}>
 				<PersonPhoto
 					person={person}
 					kind={kind}
-					className={src ? "size-full" : DRAWN}
+					isWhole
+					className="size-full"
 				/>
 			</span>
 		</Tooltip>

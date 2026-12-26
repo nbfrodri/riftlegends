@@ -39,12 +39,12 @@ test("Home tells the week once and the news tell the rest", async ({
 		await expect(others).toHaveCount(2);
 		const main = await lead.innerText();
 		const picked = others.last();
-		const title = await picked.locator("b").innerText();
+		const title = await picked.locator("b").last().innerText();
 		await picked.focus();
 		await page.keyboard.press("Enter");
 		await expect(lead).toHaveText(title);
 		await expect(picked).toBeFocused();
-		await expect(picked.locator("b")).toHaveText(main);
+		await expect(picked.locator("b").last()).toHaveText(main);
 
 		const all = page.getByRole("main");
 		for (const size of SIZES) {

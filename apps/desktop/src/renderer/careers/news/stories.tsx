@@ -52,7 +52,7 @@ function Front({
 					<h2
 						className={cn(
 							display,
-							"whitespace-normal text-balance text-[clamp(26px,2.35vw,44px)] leading-[1.12]",
+							"whitespace-normal [text-wrap:balance] text-[clamp(26px,2.35vw,44px)] leading-[1.12]",
 						)}
 					>
 						{title}
