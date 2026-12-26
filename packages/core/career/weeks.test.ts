@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { daysInYear } from "../competition/calendar-windows";
 import { projectFacts } from "./projections";
@@ -7,10 +7,10 @@ import { mondayOf, weekOf } from "./weeks";
 // Plan 22, «Leer una semana» (#2043): the weeks the news are read by.
 
 describe("the weeks of a season", () => {
-	it("start on Monday, also over the end of a year", () => {
+	it("start on Monday, also over the end of a year", async () => {
 		// 1 January 2026 is a Thursday.
 		expect(mondayOf(2026, 0)).toBe(-3);
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.integer({ min: 2020, max: 2200 }), (year) => {
 				const next = daysInYear(year) + mondayOf(year + 1, 0);
 				expect((next - mondayOf(year, 0)) % 7).toBe(0);
@@ -18,8 +18,8 @@ describe("the weeks of a season", () => {
 		);
 	});
 
-	it("have the seven days from their Monday", () => {
-		fc.assert(
+	it("have the seven days from their Monday", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 2020, max: 2200 }),
 				fc.integer({ min: 0, max: 365 }),
