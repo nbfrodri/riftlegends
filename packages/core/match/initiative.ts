@@ -17,8 +17,8 @@ import type { MatchState } from "./state";
 
 // How the game plans of both teams enter a game (plan 08, #355): they move how
 // often each play comes and, on top of what the state says (gold, phase,
-// crossings, players up), which side imposes it. Two teams without a plan
-// play the same game to the last draw (J4).
+// crossings, players up), which side imposes it; in a hunt, only how often
+// (#2022). Two teams without a plan play the same game to the last draw (J4).
 
 const weightOf = (state: MatchState, side: Side, play: Play) =>
 	state.context.plans[side][play][phaseOf(state)];
