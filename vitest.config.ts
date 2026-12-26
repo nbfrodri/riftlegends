@@ -17,14 +17,14 @@ type Project = NonNullable<TestProjectInlineConfiguration["test"]> & {
 const slowWorkers = Number(process.env.RIFT_SLOW_WORKERS ?? 2);
 const root = import.meta.dirname;
 
-// DOM tests that mount the real core through the draft or season harness, or
-// through the core host itself (#1304).
+// DOM tests that mount the real core through the draft, season, career or market
+// harness, or through the core host itself (#1304, #2136).
 const realCoreScreens = globSync("apps/desktop/test/**/*.test.tsx", {
 	cwd: root,
 })
 	.map((path) => path.replaceAll("\\", "/"))
 	.filter((path) =>
-		/from "\.\/(draft-core|season-core|open-career)"|from "\.\.\/src\/core-host\/host"/.test(
+		/from "\.\/(draft-core|season-core|open-career|open-market)"|from "\.\.\/src\/core-host\/host"/.test(
 			readFileSync(join(root, path), "utf8"),
 		),
 	);
@@ -67,6 +67,9 @@ const slow: Record<string, string[]> = {
 		"packages/core/match/roam.test.ts",
 		// 120 whole games, as the siege tests (#1597).
 		"packages/core/match/structures-at-second.test.ts",
+		// Up to 3,000 matches per case, and 2,000 minutes played through the loop:
+		// 3.5 s idle (#2136).
+		"packages/core/match/contests/nexus-siege.test.ts",
 		// 60 whole games, 4,000 marks under a tower and 20,000-draw victims
 		// (#1548).
 		"packages/core/match/champion-deaths.test.ts",
@@ -119,6 +122,11 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/saved-season.test.ts",
 		"packages/core/career/objectives-real.test.ts",
 		"packages/core/career/split-reopen.test.ts",
+		// A season or two played to their end: 1 to 2 s idle, past 5 s with the CPU
+		// busy (#2136).
+		"packages/core/career/board-view.test.ts",
+		"packages/core/career/manager-history-played.test.ts",
+		"packages/core/career/requests-off.test.ts",
 		// Four years of the real market with three seeds (#1619, #1742).
 		"packages/core/career/market-years.test.ts",
 		// Twenty-five sequences of purchases in four real markets (#1742).
@@ -197,6 +205,8 @@ const slow: Record<string, string[]> = {
 		"packages/persistence/test/staff-real.test.ts",
 		// Plays a season, saving and reopening the career after each command (#1304).
 		"packages/persistence/test/season.test.ts",
+		// Saves each command of two series of the user, a checkpoint before each (#2050).
+		"packages/persistence/test/save-pages.test.ts",
 		// Kills a career at each of its writes, over random runs of saves, copies, exports and restores (#975).
 		"packages/persistence/test/crash.test.ts",
 		// Kills a migration of each frozen career at each of its writes (#975).
