@@ -42,6 +42,23 @@ export interface PastRows {
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
 }
 
+/** What a command can read of the career's file: the state does not keep it. */
+export interface CareerReads {
+	/**
+	 * What everyone has won in the career, read when a preseason or a value asks
+	 * for it: the projections of its file, which the state does not keep (#2017).
+	 * Without it, the squads move no fans and nothing won in the career moves a
+	 * value. It gives the same rows until another competition ends (#2020).
+	 */
+	readonly recordRows?: () => CareerRows;
+	/**
+	 * What the career's file tells of before a day, for `career-past`: never what
+	 * today has already saved (plan 55, K3; #2085). Without it, nobody has a past
+	 * in the career.
+	 */
+	readonly past?: (before: SeasonDay) => PastRows;
+}
+
 type Title = Pick<PastResult, "year" | "event" | "competition">;
 
 /** What somebody has been in a club, over all their stays. */

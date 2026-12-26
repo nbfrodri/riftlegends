@@ -9,6 +9,7 @@ import {
 	type Response,
 } from "@rift-legends/contracts";
 import {
+	type CareerReads,
 	type CareerSetup,
 	type CareerState,
 	careerContent,
@@ -179,9 +180,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 	release(id: string): void;
 } {
 	const sessions = new Map<number, CareerSession>();
-	const setup = (
-		reads: Pick<CareerSetup, "recordRows" | "past"> = {},
-	): CareerSetup => ({
+	const setup = (reads: CareerReads = {}): CareerSetup => ({
 		id: randomUUID(),
 		gameVersion: options.gameVersion,
 		schemaVersion: SCHEMA_VERSION,

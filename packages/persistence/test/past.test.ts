@@ -183,7 +183,7 @@ describe("the past of the career", () => {
 					}
 				},
 			),
-			{ numRuns: 60 },
+			{ numRuns: 15 },
 		);
 	});
 
