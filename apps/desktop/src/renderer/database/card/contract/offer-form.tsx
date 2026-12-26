@@ -51,12 +51,42 @@ interface FormProps {
 export function OfferForm(props: FormProps) {
 	const player = props.file.player.id as Offered;
 	const opening = useOpening({ player });
-	// What it opened with: the facts of sending it bring another.
-	const first = useRef(opening.data);
-	first.current ??= opening.data;
-	if (opening.error) return <CoreErrorMessage error={opening.error} />;
-	if (!first.current) return null;
-	return <Form {...props} opening={first.current} />;
+	// What it opened with: the facts of sending it bring another. One kept from
+	// a form closed before is of an earlier round or day until it is asked again.
+	const first = useRef<MarketOpening>(undefined);
+	const isNow = !opening.isFetching && !opening.isStale;
+	if (isNow) first.current ??= opening.data ?? undefined;
+	if (first.current) return <Form {...props} opening={first.current} />;
+	if (!isNow && !opening.error) return null;
+	return <Nothing {...props} error={opening.error} />;
+}
+
+/** There is no offer to make any more: it says so and lets go back. */
+function Nothing({
+	titleId,
+	onBack,
+	error,
+}: FormProps & { error: Error | null }) {
+	const { t } = useTranslation();
+	return (
+		<>
+			<div
+				id={titleId}
+				className="grid flex-1 place-content-center text-[17px]"
+			>
+				{error ? (
+					<CoreErrorMessage error={error} />
+				) : (
+					<p role="status">{t("contract.state.notNow")}</p>
+				)}
+			</div>
+			<Acts>
+				<Act focused onClick={onBack}>
+					{t("contract.answer.back")}
+				</Act>
+			</Acts>
+		</>
+	);
 }
 
 const KIND = {
@@ -324,7 +354,7 @@ function Lanes({
 				value={terms.salary}
 				format={money}
 				step={1_000}
-				top={Math.max(reach, terms.salary)}
+				top={reach}
 				bounds={{
 					min: club.overview.limits.minimumSalary,
 					max: MAX_CONTRACT_MONEY,

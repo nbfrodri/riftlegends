@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { dayDate } from "../../../competition/names";
-import { whyNotSold } from "./action-state";
+import { actionStates, whyNotSold } from "./action-state";
 import { Act, Acts } from "./acts";
 import { Signed } from "./contract-terms";
 import { HubSays, Scene } from "./scene";
@@ -25,6 +25,11 @@ export function PlayerRequest({
 	const { kind, until, upsets, refusal } = request;
 	// Nothing at all can be answered: it is not about him.
 	const halted = refusal && whyNotSold(refusal, stateWords);
+	const renewal =
+		own.club &&
+		actionStates(own, own.club.outlook.actions, stateWords).find(
+			({ key }) => key === "renew",
+		);
 	const reply = (yes: boolean) =>
 		answer(
 			{
@@ -80,8 +85,8 @@ export function PlayerRequest({
 				{kind === "renew" && (
 					<Act
 						main
-						off={off || !!halted}
-						note={halted}
+						off={off || !!halted || !renewal || renewal.off}
+						note={halted ?? (renewal?.off && renewal.text)}
 						onClick={() => offer("offer")}
 					>
 						{t("contract.act.renew")}

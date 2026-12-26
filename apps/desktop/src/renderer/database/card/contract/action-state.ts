@@ -18,6 +18,8 @@ export interface ActionState {
 	readonly note?: string | null;
 	/** It cannot be done now, and `text` or `note` says why. */
 	readonly off: boolean;
+	/** What it does has a cost that its button does not say. */
+	readonly warn?: boolean;
 }
 
 export interface Words {
@@ -54,7 +56,7 @@ function closedToo(actions: Actions): Actions {
 		...actions,
 		offer: offer && { refusal },
 		clause: clause && { refusal },
-		sell: sell && { refusal },
+		sell: sell && { ...sell, refusal },
 		release: release && { ...release, refusal },
 	};
 }
@@ -152,8 +154,19 @@ const release = (
 		: { ...whyNot(refusal, words), note: costs };
 };
 
-/** He goes up for sale on any day; what is told is if somebody can buy him. */
-const sell = ({ refusal }: NonNullable<Actions["sell"]>, words: Told): Said => {
+/**
+ * He goes up for sale on any day; what is told is if somebody can buy him.
+ * Taking him off it can break a promise.
+ */
+const sell = (
+	{ refusal, breaks }: NonNullable<Actions["sell"]>,
+	{ player }: ContractFile,
+	words: Told,
+): Said => {
+	if (player.market.status === "listed")
+		return breaks
+			? { text: words.t(`contract.state.breaks.${breaks}`), warn: true }
+			: { text: words.t("contract.state.unlist") };
 	if (!refusal) return { text: words.t("contract.request.sellNote") };
 	return refusal.code === "window-closed"
 		? { text: words.window.when ?? words.window.word }
@@ -204,7 +217,7 @@ export function actionStates(
 		actions.sell && {
 			key: "sell" as const,
 			off: midDay,
-			...(midDay ? { text: words.notNow } : sell(actions.sell, words)),
+			...(midDay ? { text: words.notNow } : sell(actions.sell, file, words)),
 		},
 		actions.renew && {
 			key: "renew" as const,

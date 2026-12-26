@@ -69,6 +69,7 @@ En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de 
 
 - **Las cifras** se escriben o se mueven con la barra, también con el teclado. «300000» y «0,3» son lo mismo.
 - **En cada barra:** el recuadro es lo normal; la marca blanca, su cláusula o lo que cobra ahora; la ámbar, lo que te han pedido. **Lo rayado en rojo es lo que no puedes pagar**, desde «Tu límite».
+- **«Pide 0,56 M$»:** si cambias una cifra que te han pedido, este botón la vuelve a poner exacta.
 - **Quién contesta:** su club y él, hoy. Un agente libre elige el próximo día de mercado entre todas sus ofertas; hasta entonces puedes cambiarla o retirarla.
 - **Tres rondas** por jugador y ventana. Tras cada respuesta, «Cambiar la oferta» sigue desde lo que te pidieron.
 
@@ -102,7 +103,7 @@ Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden sa
 | --- | --- | --- |
 | **Renovar** | Si le renuevas antes, desde ahí mismo | Lo recuerda al negociar |
 | **Jugar más** | Si pasa a ser titular antes | Lo recuerda al negociar |
-| **Irse** | Si lo pones en venta, desde ahí mismo | Se enfada, si no lo estaba ya |
+| **Irse** | Si lo pones en venta, desde ahí mismo. Si lo quitas en esa ventana, rompes tu promesa: el botón te avisa antes | Se enfada, si no lo estaba ya |
 
 **Ejemplo:** CTBC Flying Oyster ofrece 0,61 M$ por Vladi, más de lo normal (0,34 a 0,49 M$) y menos que su cláusula (0,85 M$). Se iría por 359.824 $ al año. Si lo vendes, te quedas sin Mid.
 

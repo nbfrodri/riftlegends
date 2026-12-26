@@ -49,11 +49,12 @@ export function Options(props: OptionsProps) {
 	return (
 		<Acts label={t("contract.state.label")}>
 			{actionStates(file, club.outlook.actions, words).map(
-				({ key, text, note, off: isRefused }) => (
+				({ key, text, note, warn = false, off: isRefused }) => (
 					<Act
 						key={key}
 						main={key === "sign" || key === "renew"}
 						off={off || isRefused}
+						warn={warn}
 						focused={key === "release" && releasing === "back"}
 						note={
 							<>

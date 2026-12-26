@@ -207,7 +207,15 @@ export const marketOutlook = z.strictObject({
 		clause: action.nullable(),
 		renew: action.nullable(),
 		/** Whether another club could buy him now. */
-		sell: action.nullable(),
+		sell: action
+			.extend({
+				/**
+				 * Taking him off the market breaks what he was promised, which
+				 * unsettles him or only costs his trust; absent if it does not.
+				 */
+				breaks: z.enum(["upsets", "remembers"]).optional(),
+			})
+			.nullable(),
 		release: action.extend({ cost: money }).nullable(),
 	}),
 });

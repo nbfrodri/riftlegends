@@ -29,6 +29,7 @@ import { openMarket } from "./market-quote";
 import { draftRelease } from "./market-release";
 import { reasonsNow, seenBy } from "./market-seen";
 import { draftOffer } from "./negotiation";
+import { promiseTo } from "./request-wishes";
 
 // The `market.outlook` query (plan 17, F1 to F3; #1885): what a player minds of
 // the user's club and what can be done with him. It weighs the same factors as
@@ -132,11 +133,15 @@ function actionsOf(
 			offer: offering(0),
 			clause: buyout === null ? null : offering(buyout),
 		};
+	const breaks = promiseTo(state, player.id);
 	const { owed, refusal } = draftRelease(state, { team, player: player.id });
 	return {
 		...NONE,
 		renew: offering(0),
-		sell: because(halted ?? saleRefusal(state, player, price)),
+		sell: {
+			...because(halted ?? saleRefusal(state, player, price)),
+			...(breaks && { breaks }),
+		},
 		release: { ...because(halted ?? refusal), cost: owed?.salary ?? 0 },
 	};
 }

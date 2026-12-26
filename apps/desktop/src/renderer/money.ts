@@ -85,6 +85,18 @@ export function parseMoney(
 }
 
 /**
+ * The first of `told` that reads as `dollars` do: a figure copied from the
+ * screen, or a handle over it, is that one and not what rounding left of it.
+ */
+export const exactMoney = (
+	dollars: number,
+	told: readonly (number | null)[],
+	read: (dollars: number) => string,
+) =>
+	told.find((exact) => exact !== null && read(exact) === read(dollars)) ??
+	dollars;
+
+/**
  * Converts the parts of a breakdown so that they add up to their converted
  * total. Rounded one by one they can miss it by a few units, which go one each
  * to the parts that rounding moved the most the other way. `quoted` keeps its
