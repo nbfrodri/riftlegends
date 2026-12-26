@@ -83,7 +83,7 @@ test("the five, their substitute, their coach and the best one", async () => {
 	).toEqual([
 		"Rooster",
 		"SkewMond",
-		"PaduckMVP del split y de la final",
+		"PaduckMVP del split y final",
 		"Poby",
 		"Labrov",
 	]);
