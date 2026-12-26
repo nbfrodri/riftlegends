@@ -204,7 +204,7 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			console.log(
 				[
 					`save ${kind}, first round: ${ms.length} commands, median ${percentile(ms, 0.5).toFixed(1)} ms, p95 ${percentile(ms, 0.95).toFixed(1)} ms (serialize ${p95((save) => save.serialize)}, write ${p95((save) => save.write)}), worst ${Math.max(...ms).toFixed(1)} ms`,
-					`save ${kind}, written per command: median ${kb(percentile(bytes, 0.5))} KB, p95 ${kb(percentile(bytes, 0.95))} KB`,
+					`save ${kind}, changed pages of the state, facts and series per command: median ${kb(percentile(bytes, 0.5))} KB, p95 ${kb(percentile(bytes, 0.95))} KB`,
 					verdictLine(`save ${kind}`, verdict),
 				].join("\n"),
 			);
