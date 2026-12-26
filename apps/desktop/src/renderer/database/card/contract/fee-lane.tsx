@@ -46,12 +46,14 @@ export function FeeLane({
 				/>
 			</div>
 			<Ends
-				label={t("contract.answer.normal")}
-				figure={t("contract.answer.range", {
-					min: short(price.min),
-					max: short(price.max),
-				})}
-				clause={clause}
+				start={{
+					label: t("contract.answer.normal"),
+					figure: t("contract.answer.range", {
+						min: short(price.min),
+						max: short(price.max),
+					}),
+				}}
+				end={{ label: t("contract.clause"), figure: short(clause) }}
 			/>
 		</div>
 	);
@@ -115,35 +117,35 @@ export function AskMore({
 				/>
 			</div>
 			<Ends
-				label={t("contract.answer.theyOfferFee")}
-				figure={short(fee)}
-				clause={clause}
+				start={{ label: t("contract.answer.theyOfferFee"), figure: short(fee) }}
+				end={{ label: t("contract.clause"), figure: short(clause) }}
 			/>
 		</div>
 	);
 }
 
-/** Under a bar: what is at its left, and the clause at its end. */
-function Ends({
-	label,
-	figure,
-	clause,
-}: {
-	label: string;
-	figure: string;
-	clause: number;
-}) {
-	const { t } = useTranslation();
-	const { short } = useMoney();
-	return (
-		<div className="flex justify-between gap-2 whitespace-nowrap text-[13px] text-muted leading-none">
-			<span>
-				{label} <b className="text-text tabular-nums">{figure}</b>
-			</span>
-			<span>
-				{t("contract.clause")}{" "}
-				<b className="text-text tabular-nums">{short(clause)}</b>
-			</span>
-		</div>
-	);
+interface End {
+	readonly label: string;
+	readonly figure: string;
 }
+
+/** Under a bar: what is at its start and at its end. */
+export const Ends = ({
+	start,
+	end,
+}: {
+	start: End | null;
+	end: End | null;
+}) => (
+	<div className="flex justify-between gap-2 whitespace-nowrap text-[13px] text-muted leading-none">
+		{[start, end].map((one, index) => (
+			<span key={index === 0 ? "start" : "end"}>
+				{one && (
+					<>
+						{one.label} <b className="text-text tabular-nums">{one.figure}</b>
+					</>
+				)}
+			</span>
+		))}
+	</div>
+);

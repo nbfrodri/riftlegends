@@ -18,6 +18,7 @@ export function PlayerRequest({
 	words: { handle },
 	stateWords,
 	off,
+	offer,
 	answer,
 }: TalkProps<Asked>) {
 	const { t, i18n } = useTranslation();
@@ -76,6 +77,16 @@ export function PlayerRequest({
 				>
 					{t("contract.request.deny")}
 				</Act>
+				{kind === "renew" && (
+					<Act
+						main
+						off={off || !!halted}
+						note={halted}
+						onClick={() => offer("offer")}
+					>
+						{t("contract.act.renew")}
+					</Act>
+				)}
 				{kind === "leave" && (
 					<Act
 						main

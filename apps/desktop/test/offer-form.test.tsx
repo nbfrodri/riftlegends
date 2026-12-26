@@ -84,6 +84,12 @@ async function openForm(
 	const card = await openCard(handle, seed, locale);
 	await card.press(button);
 	await card.view.findByRole("group", { name: /Años|Years/ });
+	// The first quote is here: it can be sent.
+	await waitFor(() =>
+		expect(
+			card.view.getAllByRole("button").at(-1)?.getAttribute("aria-disabled"),
+		).not.toBe("true"),
+	);
 	return card;
 }
 
@@ -95,7 +101,7 @@ async function write({ user, field }: Card, name: string, text: string) {
 	await user.type(field(name), text);
 	await user.tab();
 }
-const valueOf = ({ field }: Card, name: string) => plain(field(name).value);
+const figureOf = ({ field }: Card, name: string) => plain(field(name).value);
 
 describe("the first offer", () => {
 	test("starts from what he has, with the seasons as blocks", async () => {
@@ -103,8 +109,8 @@ describe("the first offer", () => {
 		const { text, year, slider, noteOf } = card;
 		expect(text()).toContain("Tu oferta");
 		expect(text()).toContain("Ronda 1 de 3");
-		expect(valueOf(card, FEE)).toMatch(/^0,\d\d M\$$/);
-		expect(valueOf(card, SALARY)).toMatch(/^\d{3}\.\d{3} \$$/);
+		expect(figureOf(card, FEE)).toMatch(/^0,\d\d M\$$/);
+		expect(figureOf(card, SALARY)).toMatch(/^\d{3}\.\d{3} \$$/);
 		expect(text()).toMatch(/Normal \d,\d\d M\$ a \d,\d\d M\$/);
 		expect(text()).toMatch(/Cláusula \d,\d\d M\$/);
 		expect(text()).toMatch(/Ahora \d,\d\d M\$/);
@@ -125,28 +131,28 @@ describe("the first offer", () => {
 	test("a figure can be written, whole or in millions", async () => {
 		const card = await openForm(OTHER);
 		await write(card, SALARY, "300000");
-		expect(valueOf(card, SALARY)).toBe("300.000 $");
+		expect(figureOf(card, SALARY)).toBe("300.000 $");
 		await write(card, FEE, "0,25");
-		expect(valueOf(card, FEE)).toBe("0,25 M$");
+		expect(figureOf(card, FEE)).toBe("0,25 M$");
 		await write(card, FEE, "nada");
-		expect(valueOf(card, FEE)).toBe("0,25 M$");
+		expect(figureOf(card, FEE)).toBe("0,25 M$");
 		// The least the league lets anybody earn.
 		await write(card, SALARY, "1");
-		expect(valueOf(card, SALARY)).toBe("20.000 $");
+		expect(figureOf(card, SALARY)).toBe("20.000 $");
 	});
 
 	test("the handles move with the keyboard, a step at a time", async () => {
 		const card = await openForm(OTHER);
 		await write(card, SALARY, "300000");
 		fireEvent.keyDown(card.slider(SALARY), { key: "ArrowRight" });
-		expect(valueOf(card, SALARY)).toBe("301.000 $");
+		expect(figureOf(card, SALARY)).toBe("301.000 $");
 		fireEvent.keyDown(card.slider(SALARY), { key: "PageUp" });
-		expect(valueOf(card, SALARY)).toBe("311.000 $");
+		expect(figureOf(card, SALARY)).toBe("311.000 $");
 		await write(card, FEE, "250000");
 		fireEvent.keyDown(card.slider(FEE), { key: "ArrowLeft" });
-		expect(valueOf(card, FEE)).toBe("0,24 M$");
+		expect(figureOf(card, FEE)).toBe("0,24 M$");
 		expect(card.slider(FEE).getAttribute("aria-valuetext")).toMatch(
-			/^0,24 M\$$/u,
+			/^0,24\sM\$$/,
 		);
 	});
 
@@ -175,7 +181,7 @@ describe("the first offer", () => {
 	test("«Pagar la cláusula» starts there", async () => {
 		const card = await openForm(OTHER, "Pagar la cláusula");
 		expect(card.text()).toContain("Pagar su cláusula");
-		expect(card.text()).toContain(`Cláusula ${valueOf(card, FEE)}`);
+		expect(card.text()).toContain(`Cláusula ${figureOf(card, FEE)}`);
 	});
 });
 
@@ -183,7 +189,7 @@ describe("the user's limits", () => {
 	const poor: Seed = (state) => {
 		// What another of the user's players earns leaves little for wages.
 		const paid = state.contracts.find(({ player }) => player === "forge-mid");
-		if (paid) paid.salary += 400_000;
+		if (paid) paid.salary += 350_000;
 		return {};
 	};
 
@@ -236,7 +242,7 @@ describe("previews (O1)", () => {
 		expect(asked).toHaveLength(start + 1);
 		await act(async () => waiting.shift()?.());
 		await waitFor(() => expect(asked).toHaveLength(start + 2));
-		const last = Number(valueOf(card, SALARY).replace(/\D/g, ""));
+		const last = Number(figureOf(card, SALARY).replace(/\D/g, ""));
 		expect(asked.at(-1)).toBe(last);
 		await act(async () => waiting.shift()?.());
 		await waitFor(() => expect(card.isOff("Ofrecer")).toBe(false));
@@ -286,7 +292,7 @@ describe("sending it (O2, O3)", () => {
 		const asked = plain(give.textContent).replace("Darle ", "");
 		await card.press("Cambiar la oferta");
 		expect(card.text()).toContain("Ronda 2 de 3");
-		expect(valueOf(card, SALARY)).toBe(asked);
+		expect(figureOf(card, SALARY)).toBe(asked);
 		expect(card.text()).toContain("Lo vende");
 		expect(card.text()).toContain(`Pide${asked}al año`);
 		await waitFor(() => expect(card.isOff("Volver a ofrecer")).toBe(false));
@@ -307,7 +313,7 @@ describe("sending it (O2, O3)", () => {
 		expect((await card.view.findByRole("alert")).textContent).toBe(
 			"Tu presupuesto de fichajes no llega.",
 		);
-		expect(valueOf(card, SALARY)).toBe("300.000 $");
+		expect(figureOf(card, SALARY)).toBe("300.000 $");
 	});
 });
 
@@ -319,9 +325,9 @@ describe("renewing (O5)", () => {
 		await card.user.click(card.year("Hasta 2028"));
 		await write(card, SALARY, "1500000");
 		await waitFor(() =>
-			expect(card.noteOf("Renovar por 1.500.000 $")).toBe("Responde hoy"),
+			expect(card.noteOf(/^Renovar por 1\.500\.000\s\$$/)).toBe("Responde hoy"),
 		);
-		await card.press("Renovar por 1.500.000 $");
+		await card.press(/^Renovar por 1\.500\.000\s\$$/);
 		await waitFor(() =>
 			expect(card.text()).toContain("forge sub firma contigo"),
 		);
@@ -336,7 +342,7 @@ describe("renewing (O5)", () => {
 		await waitFor(() =>
 			expect(card.text()).toContain("forge sub firma contigo"),
 		);
-		expect(card.text()).not.toContain("quiere renovar");
+		await waitFor(() => expect(card.text()).not.toContain("Piderenovar"));
 	});
 });
 
@@ -400,7 +406,7 @@ describe("what else can be done with him", () => {
 		const card = await openCard(OWN);
 		await card.press("Rescindir");
 		const sure = await card.view.findByRole("button", {
-			name: /^Rescindir por \d,\d\d M\$$/,
+			name: /^Rescindir por \d,\d\d\sM\$$/,
 		});
 		expect(card.noteOf(/^Rescindir por/)).toBe("Se queda libre hoy");
 		await card.press("Volver");
@@ -426,9 +432,9 @@ test("in English and in euros", async () => {
 	currency.set("eur");
 	const card = await openForm(OTHER, "Make an offer", nothing, "en-US");
 	const { user, field } = card;
-	await user.clear(field("For him, per year"));
-	await user.type(field("For him, per year"), "300,000{Enter}");
-	expect(field("For him, per year").value).toBe("€300,000");
+	await user.clear(field("Salary, per year"));
+	await user.type(field("Salary, per year"), "300,000{Enter}");
+	expect(field("Salary, per year").value).toBe("€300,000");
 	await user.keyboard("{Enter}");
 	await waitFor(() =>
 		expect(

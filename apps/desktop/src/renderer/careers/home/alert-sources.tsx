@@ -145,6 +145,24 @@ function useDealAlerts({
 
 const dayOf = ({ day }: HomeAlert) => day ?? Number.MAX_SAFE_INTEGER;
 
+/**
+ * The user's players whose contract got a season by itself, as nobody else has
+ * their position (#1886).
+ */
+function useExtensionAlerts(
+	extended: CareerOverview["extended"],
+	openPlayer: OpenPlayerCard,
+): HomeAlert[] {
+	const { t } = useTranslation();
+	return (extended ?? []).map(({ player, handle }) => ({
+		key: `extended-${player}`,
+		picture: <PlayerPortrait id={player} handle={handle} size={portrait} />,
+		text: t("career.extended.text", { player: handle }),
+		detail: t("career.extended.detail"),
+		open: (trigger) => openPlayer({ player, trigger }),
+	}));
+}
+
 /** The clubs that want a user who has one (plan 14 §6, C6), in one alert. */
 function useOfferAlerts(
 	offers: CareerOffers,
@@ -285,10 +303,11 @@ export function useHomeAlerts({
 	// Without a club, the offers are the home itself (W2).
 	const clubs = useOfferAlerts(home.sacked ? [] : offers, home.year, teamName);
 	const copy = useCopyFailedAlerts(session);
+	const extended = useExtensionAlerts(home.extended, openPlayer);
 	const managers = useManagerAlerts(
 		news,
 		teamName,
 		(team) => void navigate({ to: "/carrera/equipo/$team", params: { team } }),
 	);
-	return [...players, ...clubs, ...copy, ...managers];
+	return [...players, ...clubs, ...copy, ...extended, ...managers];
 }

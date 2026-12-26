@@ -7,7 +7,7 @@ import type { windowText } from "../../../market/window-text";
 import type { ContractFile } from "./contract-data";
 
 // Where each thing the user can do with him stands (plan 17, F2 and F3;
-// #1885), in words. The buttons come with the offers (#1886).
+// #1885), in words: what its button says under it (#1886).
 
 type Actions = MarketOutlook["actions"];
 type Refusal = NonNullable<NonNullable<Actions["offer"]>["refusal"]>;
@@ -16,6 +16,8 @@ export interface ActionState {
 	readonly key: "sign" | "clause" | "release" | "sell" | "renew";
 	readonly text: string;
 	readonly note?: string | null;
+	/** It cannot be done now, and `text` or `note` says why. */
+	readonly off: boolean;
 }
 
 export interface Words {
@@ -42,7 +44,7 @@ type Told = Words & {
 	readonly isOwn: boolean;
 };
 
-type Said = Omit<ActionState, "key">;
+type Said = Omit<ActionState, "key" | "off">;
 
 /** With the market closed, ending the day changes nothing but a renewal. */
 function closedToo(actions: Actions): Actions {
@@ -128,6 +130,16 @@ export const whyNotSigned = (refusal: Refusal, words: Words) =>
 		notNow: words.t("contract.state.notNow"),
 	}).text;
 
+/** The same under the form, with how much money is missing. */
+export function whyNotOffered(refusal: Refusal, words: Words) {
+	const { code, params } = refusal;
+	const amount = words.short(Number(params.by));
+	if (code === "over-budget") return words.t("contract.form.short", { amount });
+	if (code === "over-wage-cap")
+		return words.t("contract.form.over", { amount });
+	return whyNotSigned(refusal, words);
+}
+
 const release = (
 	{ refusal, cost }: NonNullable<Actions["release"]>,
 	words: Told,
@@ -139,22 +151,13 @@ const release = (
 		: { ...whyNot(refusal, words), note: costs };
 };
 
-const sell = (
-	{ refusal }: NonNullable<Actions["sell"]>,
-	{ player }: ContractFile,
-	words: Told,
-): Said => ({
-	text: words.t(
-		player.market.status === "listed"
-			? "contract.state.listed"
-			: "contract.state.notListed",
-	),
-	note:
-		refusal &&
-		(refusal.code === "window-closed"
-			? words.window.when
-			: whyNot(refusal, words).text),
-});
+/** He goes up for sale on any day; what is told is if somebody can buy him. */
+const sell = ({ refusal }: NonNullable<Actions["sell"]>, words: Told): Said => {
+	if (!refusal) return { text: words.t("contract.request.sellNote") };
+	return refusal.code === "window-closed"
+		? { text: words.window.when ?? words.window.word }
+		: whyNot(refusal, words);
+};
 
 const renew = (
 	{ refusal }: NonNullable<Actions["renew"]>,
@@ -194,24 +197,29 @@ export function actionStates(
 	return [
 		actions.release && {
 			key: "release" as const,
+			off: actions.release.refusal !== null,
 			...release(actions.release, words),
 		},
 		actions.sell && {
 			key: "sell" as const,
-			...sell(actions.sell, file, words),
+			off: midDay,
+			...(midDay ? { text: words.notNow } : sell(actions.sell, words)),
 		},
 		actions.renew && {
 			key: "renew" as const,
+			off: actions.renew.refusal !== null,
 			...renew(actions.renew, file, words),
 		},
 		clause && {
 			key: "clause" as const,
+			off: clause.refusal !== null,
 			...(clause.refusal
 				? whyNot(clause.refusal, words)
 				: { text: words.t("contract.state.clauseOk") }),
 		},
 		offer && {
 			key: "sign" as const,
+			off: offer.refusal !== null,
 			...(offer.refusal ? whyNot(offer.refusal, words) : marketNow(words)),
 		},
 	].filter((state) => state !== null);

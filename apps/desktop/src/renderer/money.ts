@@ -52,6 +52,38 @@ export function shortMoney(
 	return symbolLast ? text : `${text}M`;
 }
 
+/** What separates thousands in the language, besides spaces. */
+const groupIn = (language: string) =>
+	new Intl.NumberFormat(language, { useGrouping: true })
+		.formatToParts(1_000_000)
+		.find(({ type }) => type === "group")?.value ?? ",";
+
+/**
+ * The dollars of a figure the player wrote in the currency shown: «560.000»,
+ * or in millions if it says so or has decimals, as `shortMoney` tells it:
+ * «0,56». `null` if it is none.
+ */
+export function parseMoney(
+	text: string,
+	language: string,
+	shown: Currency,
+): number | null {
+	const written = text.replace(/[\s$€]/g, "").toLowerCase();
+	const digits = written.replace(/m$/, "");
+	const group = groupIn(language) === "." ? "\\." : ",";
+	const isWhole = new RegExp(`^(\\d+|[1-9]\\d{0,2}(${group}\\d{3})+)$`).test(
+		digits,
+	);
+	const amount = isWhole
+		? Number(digits.replace(/\D/g, ""))
+		: /^\d*[.,]\d+$/.test(digits)
+			? Number(digits.replace(",", "."))
+			: null;
+	if (amount === null) return null;
+	const isMillions = !isWhole || written !== digits;
+	return Math.round(amount * (isMillions ? 1e6 : 1) * DOLLARS_PER_UNIT[shown]);
+}
+
 /**
  * Converts the parts of a breakdown so that they add up to their converted
  * total. Rounded one by one they can miss it by a few units, which go one each
@@ -89,6 +121,14 @@ export function useMoney() {
 	return {
 		money: (dollars: number) => format(convert(dollars, shown)),
 		short: (dollars: number) => shortMoney(dollars, i18n.language, shown),
+		/** Without the symbol, to write over it. */
+		figure: (dollars: number) =>
+			convert(dollars, shown).toLocaleString(i18n.language, {
+				useGrouping: true,
+			}),
+		parse: (text: string) => parseMoney(text, i18n.language, shown),
+		/** What one unit of what is on screen is worth. */
+		unit: DOLLARS_PER_UNIT[shown],
 		/**
 		 * The parts of a breakdown, which add up to `money` of their total. They
 		 * have no sign: a cut is told by its name.

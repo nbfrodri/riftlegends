@@ -16,11 +16,19 @@ import { Big, Label } from "./figures";
 type Contract = NonNullable<MarketTerms["contract"]>;
 
 export function ContractTerms({ file }: { file: ContractFile }) {
+	const { t } = useTranslation();
 	const { player, whose, club } = file;
 	const { contract, price } = player.market;
 	return (
 		<div className="grid gap-5">
 			{whose === "free" ? <Free /> : <Signed file={file} />}
+			{club?.outlook.extended && (
+				<p className="text-[14px] leading-snug">
+					{t("contract.extended", {
+						role: t(`market.role.${player.role}`),
+					})}
+				</p>
+			)}
 			{whose === "free" && club && (
 				<Have what="wages" amount={club.finances.wageLimit.left} usable />
 			)}
