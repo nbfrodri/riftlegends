@@ -163,7 +163,7 @@ En el estado van la búsqueda en marcha y las cinco últimas listas, en campos o
 | --- | --- | --- | --- | --- |
 | 1 | 6 | [#2116](https://github.com/nbfrodri/riftlegends/issues/2116) `feat(core)`: rank candidates for a need, with reasons and interest | L1–L8 | — |
 | 2 | 6 | [#2117](https://github.com/nbfrodri/riftlegends/issues/2117) `feat(career)`: a staff member searches for some days and comes back with a list | E1–E7 | 1, #1741, #1743 |
-| 3 | 6 | [#2118](https://github.com/nbfrodri/riftlegends/issues/2118) `feat(desktop)`: order a search and read its list in the market and the mail | U1–U3 | 2, #1886, [correo](56-correo-del-manager.md#5-troceado) (paso 3) |
+| 3 | 6 | [#2118](https://github.com/nbfrodri/riftlegends/issues/2118) `feat(desktop)`: order a search and read its list in the market and the mail | U1–U3 | 2, #1886, #2123 (correo) |
 | 4 | 6 | [#2119](https://github.com/nbfrodri/riftlegends/issues/2119) `feat(career)`: search for staff too | L9 y su parte de U1 | 3, #1943, #1944 |
 | 5 | 7 | [#1638](https://github.com/nbfrodri/riftlegends/issues/1638) `scouting`: send a staff member to a region to discover its solo queue players | G3–G5 y G7 del plan 19 | 2, #1056 |
 | 6 | 7 | [#2120](https://github.com/nbfrodri/riftlegends/issues/2120) `scouting`: candidates of a search become better known | El de su issue, como G2 del plan 19 | 2, 5, #1637 |
