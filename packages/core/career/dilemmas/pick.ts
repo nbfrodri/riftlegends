@@ -39,10 +39,7 @@ export interface DilemmaInput {
 	readonly seed: number;
 	readonly club: ClubNow;
 	readonly events: readonly ClubEvent[];
-	/**
-	 * The oldest first. Only the last two and those of this season and the one
-	 * before are read.
-	 */
+	/** The oldest first. Only this season's and the previous one's are read. */
 	readonly past: readonly PastDilemma[];
 	/** Whether one still waits for its answer. */
 	readonly open: boolean;
@@ -83,14 +80,15 @@ function rested(
 	{ id, family, pattern, weight, neverRests }: Situation,
 	{ past, club: { season } }: DilemmaInput,
 ) {
+	// A whole season without it ends any rest, so no club is ever locked out.
+	const recent = past.filter((one) => one.season >= season - 1);
 	const room = weight === TOP_WEIGHT ? MOST_A_SEASON : MOST_A_SEASON - 1;
 	return (
-		past.filter((one) => one.season === season).length < room &&
-		past.at(-1)?.family !== family &&
+		recent.filter((one) => one.season === season).length < room &&
+		recent.at(-1)?.family !== family &&
 		(!pattern ||
-			past.slice(-PATTERN_REST).every((one) => one.pattern !== pattern)) &&
-		(neverRests ||
-			past.every((one) => one.situation !== id || one.season < season - 1))
+			recent.slice(-PATTERN_REST).every((one) => one.pattern !== pattern)) &&
+		(neverRests || recent.every((one) => one.situation !== id))
 	);
 }
 
@@ -111,11 +109,10 @@ function brings(
 
 function optionsOf(
 	{ options }: Situation,
-	event: ClubEvent,
 	{ club, reserved, promises }: DilemmaInput,
 ) {
 	return options.flatMap((raw) => {
-		const option = offerOption(raw, club, event);
+		const option = offerOption(raw, club);
 		return option &&
 			!clashes(option, promises) &&
 			withinCaps(reserve(reserved, option))
@@ -151,7 +148,7 @@ export function pickDilemma(
 				.map((event) => ({
 					situation,
 					event,
-					options: optionsOf(situation, event, input),
+					options: optionsOf(situation, input),
 				})),
 		)
 		.filter(({ options }) => options.length >= FEWEST_OPTIONS);

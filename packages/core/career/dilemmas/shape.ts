@@ -4,7 +4,7 @@ import type { BoardObjective } from "@rift-legends/contracts";
 // of it over closed lists. Shares are fixed point, 100 to the percent, of the
 // club's transfer budget or of its wage cap.
 
-/** Who the dilemma comes from. Never the same twice running (S2). */
+/** Who the dilemma comes from. Never the same twice running, until a season without it (S2). */
 export type Family =
 	| "press"
 	| "rumours"
@@ -15,7 +15,7 @@ export type Family =
 	| "staff"
 	| "manager";
 
-/** What two dilemmas may ask alike. Each rests for two decisions (S2). */
+/** What two dilemmas may ask alike. Each rests for two decisions, a season at most (S2). */
 export type Pattern = "bet" | "goal" | "fanTime" | "money" | "training";
 
 /** When it lapses. */
@@ -46,12 +46,7 @@ export type ClubEvent = {
 );
 
 export type Condition =
-	| "betterThanAsked"
-	| "splitLeft"
-	| "stepAboveAchieved"
-	| "sackable"
-	| "trustLow"
-	| "wagesOverCap";
+	"betterThanAsked" | "splitLeft" | "stepAbove" | "inDanger" | "wagesOverCap";
 
 type TransferShare = {
 	readonly kind: "transfers";
@@ -69,8 +64,8 @@ export type Effect =
 			/** It goes back when the window between splits closes. */
 			readonly until?: "splitWindow";
 	  }
-	/** The objective of the next split. */
-	| { readonly kind: "target"; readonly to: "aboveAchieved" | "up" | "down" }
+	/** One step of the objective of the next split. */
+	| { readonly kind: "target"; readonly to: "up" | "down" }
 	/** Raises the cap just to the wages, each dollar for `price` of transfers. */
 	| {
 			readonly kind: "fitWages";
@@ -79,10 +74,13 @@ export type Effect =
 			readonly spending: number;
 	  };
 
-/** What the user can commit to, always for the whole club. */
-export type Commitment =
-	| { readonly kind: "place"; readonly at: "aboveAchieved" }
-	| { readonly kind: "noSignings" | "signStarter" | "wagesUnderCap" };
+/**
+ * What the user can commit to, always for the whole club. `place` is the step
+ * above what the board asks in the next split.
+ */
+export interface Commitment {
+	readonly kind: "place" | "noSignings" | "signStarter" | "wagesUnderCap";
+}
 
 export type BetOn = "qualify";
 
@@ -133,9 +131,11 @@ export interface ClubNow {
 	readonly wages: number;
 	/** The objective of the next split, or `null` after the last. */
 	readonly nextSplit: SplitObjective | null;
-	/** Whether the board can sack the manager this season. */
-	readonly sackable: boolean;
-	readonly trustLow: boolean;
+	/**
+	 * The board's own word for a manager whose next bad season sacks them
+	 * (`CareerBoard`, plan 52): never with the sacking off or in a first year.
+	 */
+	readonly inDanger: boolean;
 	/** Fixed point. A bet without its odds is not offered. */
 	readonly odds: Readonly<Partial<Record<BetOn, number>>>;
 }

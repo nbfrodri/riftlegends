@@ -10,7 +10,7 @@ export const DILEMMAS: readonly Situation[] = [
 		weight: 2,
 		when: {
 			event: "objectiveMet",
-			all: ["betterThanAsked", "splitLeft", "stepAboveAchieved"],
+			all: ["betterThanAsked", "splitLeft", "stepAbove"],
 		},
 		until: "secondSeries",
 		options: [
@@ -18,13 +18,13 @@ export const DILEMMAS: readonly Situation[] = [
 				id: "accept",
 				effects: [
 					{ kind: "transfers", share: 800 },
-					{ kind: "target", to: "aboveAchieved" },
+					{ kind: "target", to: "up" },
 				],
 			},
 			{
 				id: "no-advance",
 				later: {
-					promise: { kind: "place", at: "aboveAchieved" },
+					promise: { kind: "place" },
 					kept: [{ kind: "transfers", share: 1000, season: "next" }],
 					broken: [{ kind: "transfers", share: -600, season: "next" }],
 				},
@@ -46,7 +46,7 @@ export const DILEMMAS: readonly Situation[] = [
 		weight: 3,
 		when: {
 			event: "objectiveMissed",
-			all: ["sackable", "trustLow", "splitLeft"],
+			all: ["inDanger", "splitLeft"],
 		},
 		until: "secondSeries",
 		options: [

@@ -11,11 +11,8 @@ export const CONDITIONS: Readonly<
 		return harder !== undefined && event.placement <= harder.place;
 	},
 	splitLeft: ({ nextSplit }) => nextSplit !== null,
-	stepAboveAchieved: ({ nextSplit }, event) =>
-		event.kind === "objectiveMet" &&
-		nextSplit !== null &&
-		stepAbove(nextSplit, event.placement) !== undefined,
-	sackable: ({ sackable }) => sackable,
-	trustLow: ({ trustLow }) => trustLow,
+	stepAbove: ({ nextSplit }) =>
+		nextSplit !== null && stepAbove(nextSplit) !== undefined,
+	inDanger: ({ inDanger }) => inDanger,
 	wagesOverCap: ({ wages, wageCap }) => wages > wageCap,
 };
