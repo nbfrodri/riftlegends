@@ -387,7 +387,7 @@ Presupuestos que comprueba `season-size.bench`:
 | Tiempo del bench | ≈4 min | ≈8 min (+35 s por pasada de la temporada, +75 s por pasada de la carrera) |
 
 - **A favor:** una pasada ruidosa ya no decide, y la cifra juzgada es un p95 real de una pasada, no un mínimo optimista. Cada pasada se imprime, así que la dispersión queda a la vista.
-- **En contra:** un ruido que dure toda la ejecución (las 3 pasadas) sigue tumbándolo; eso es la máquina y no se esconde. El disco de verdad se sigue midiendo: el `fsync` cuenta en cada pasada.
+- **En contra:** un ruido que dure toda la ejecución (las 3 pasadas) sigue pasando el límite. Si es del disco, desde #2050 esa ejecución no se juzga ([abajo](#el-disco-del-runner-2050)). El disco de verdad se sigue midiendo: el `fsync` cuenta en cada pasada.
 - **Medido el 12-12 en el portátil** (peor tipo de comando de la carrera, o la temporada si es peor; «antes» es la primera pasada, que es lo que medía el bench):
 
   | Ejecución | Antes | Por pasada | Juzgado | Veredicto antes / ahora |
@@ -530,6 +530,35 @@ El peor guardado sigue en 7,2 MB: es uno en el que el estado se escribe entero o
 - **Durabilidad:** no cambia. Cada comando sigue siendo una transacción en WAL con `synchronous=FULL`.
 - **Descartado:** pasar el diario al fichero cada 4.000 páginas. Escribe casi lo mismo (165 frente a 172 MB en los mismos 349 comandos) y su peor guardado escribe más (9,5 frente a 7,2 MB).
 - **Tests en cada PR:** `save-pages.test.ts` cuenta las páginas que escribe cada guardado.
+
+**En el mismo runner del CI, el p95 del lote a mitad de día baja de un 19 a un 46 %.** Tres ejecuciones del 26-12, cada una alternando `main` y la rama (`main`, rama, rama, `main`; tres pasadas cada vez). p95 de todos los guardados juntos, `main` y rama, en ms:
+
+| Guardado | Runner 1 | Runner 2 | Runner 3 (disco muy lento) |
+| --- | --- | --- | --- |
+| Lote a mitad de día | 30,7 y 23,4 | 45,3 y 24,4 | 162,2 y 131,3 |
+| Lote que cierra el día | 23,3 y 19,4 | 40,3 y 20,1 | 154,1 y 151,7 |
+| Draft y games | 19,9 y 20,7 | 24,5 y 15,4 | 71,7 y 55,2 |
+| Empezar o simular tu serie | 16,1 y 19,2 | 26,2 y 21,1 | 105,6 y 154,3 |
+
+- **Lo que empeora:** empezar o simular tu serie, en dos de los tres. Son 36 comandos al año, frente a unos 1.600 del resto. Causa probable, sin medir: ahí el estado cambia de tamaño y se escribe entero, ahora con su relleno.
+- **Con el disco muy lento** ni `main` ni la rama caben en 50 ms.
+
+#### El disco del runner (#2050)
+
+**Los runners del CI tienen dos clases de disco**, y con uno lento el bench falla sin que cambie el código. En 24 trabajos del 26-12 con el mismo código, el guardado de la temporada pasó de 50 ms en 6. En 12 de ellos se midió además el disco solo, con escrituras sincronizadas de 512 KB entre los comandos:
+
+| Disco solo, p95 (mediana de 3 pasadas) | Trabajos | Guardar la temporada, p95 juzgado |
+| --- | --- | --- |
+| Hasta 1,0 ms | 4 | 13 a 14 ms |
+| De 3,2 a 23,4 ms | 8 | 21 a 118 ms; 3 pasan de 50 ms |
+
+Por eso `season-size.bench` y `backups.bench` miden el disco en la misma ejecución (`disk-probe.ts`). Los límites de 50 y 100 ms no cambian:
+
+- **Dentro del límite:** cumple, sea como sea el disco.
+- **Fuera del límite con un disco normal** (p95 hasta 2 ms): falla.
+- **Fuera del límite con un disco lento:** «no juzgado», con sus cifras. `bench.yml` lo repite en otro runner, como mucho dos veces; el tercero lento falla. Nunca sale en verde sin una ejecución que cumpla.
+- **Los bytes se juzgan siempre**, porque no dependen de la máquina. Presupuesto del p95 por comando: 64 KB en el draft, 1 MB en los lotes de días y 1,5 MB al empezar o simular tu serie (hoy, 13, 784 y 1.190 KB). Cuentan las páginas del estado que cambian, los hechos y las series; no el relleno al crecer ni las proyecciones.
+- **Descartado:** medir el disco solo antes de empezar. No distingue bien: una pasada con 4 ms guardó en 151 ms y otra, con 8 ms, en 27.
 
 ### Memoria con una carrera larga (#1837)
 
