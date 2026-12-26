@@ -22,7 +22,13 @@ import {
 	saveSeason,
 } from "./saved-season";
 import { type StaffFact, tenuresOf } from "./staff-tenure";
-import { readState, StateJson, writeFields, writeState } from "./state-json";
+import {
+	aligned,
+	readState,
+	StateJson,
+	writeFields,
+	writeState,
+} from "./state-json";
 import { restoreWait, withoutUser } from "./waiting";
 
 // How a career is saved and read back (plan 13, #729): one JSON state with its
@@ -81,6 +87,10 @@ export function saveCareer(
 	const { state: kept, ...rows } = saveSeason(season, previous?.career?.season);
 	return {
 		state: writeFields({
+			// A save writes only the pages that differ (#2050): the contracts, which
+			// few commands change, keep their place, and the season follows them.
+			contracts: aligned(writeState(contracts)),
+			season: new StateJson(kept),
 			id,
 			team,
 			versions,
@@ -95,9 +105,7 @@ export function saveCareer(
 			records,
 			staffPositions,
 			managers,
-			contracts,
 			market,
-			season: new StateJson(kept),
 		}),
 		...rows,
 	};

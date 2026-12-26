@@ -6,6 +6,7 @@ import type {
 import type { SeriesRecord } from "../competition/season-records";
 import type { SeriesState } from "../draft/series";
 import {
+	aligned,
 	readState,
 	StateJson,
 	writeFields,
@@ -44,8 +45,13 @@ const newRecords = (
 	before: ReadonlyMap<string, SeriesRecord> | undefined,
 ) => [...next].filter(([id, record]) => before?.get(id) !== record);
 
-/** A series state without its content, which `withContent` puts back. */
-const withoutContent = (state: SeriesState) => ({
+/**
+ * A series state without its content, which `withContent` puts back. Its
+ * finished games go first: what changes in each command moves none of them.
+ */
+const withoutContent = ({ matches, maps, ...state }: SeriesState) => ({
+	matches,
+	maps,
 	...state,
 	content: null,
 	match: null,
@@ -76,10 +82,13 @@ function closedSeason(state: CareerSeason, previous?: CareerSeason) {
 // outcomes. The calendar and the user's series are also replaced on change.
 // Never cache the mutable day log. Weak keys let old snapshots be collected.
 const encoded = new WeakMap<object, StateJson>();
-function unchanged(value: object, prepare: () => unknown = () => value) {
+function unchanged<T extends object>(
+	value: T,
+	encode: (value: T) => StateJson = (plain) => new StateJson(writeState(plain)),
+) {
 	const found = encoded.get(value);
 	if (found !== undefined) return found;
-	const json = new StateJson(writeState(prepare()));
+	const json = encode(value);
 	encoded.set(value, json);
 	return json;
 }
@@ -94,10 +103,33 @@ function runningState(season: RunningSeason) {
 			graph: unchanged(season.graph),
 			formats: unchanged(season.formats),
 			calendar: unchanged(season.calendar),
-			stages: writeRows(season.stages, unchanged),
-			outcomes: writeRows(season.outcomes, unchanged),
+			stages: writeRows(season.stages, (stage) => unchanged(stage)),
+			outcomes: writeRows(season.outcomes, (outcome) => unchanged(outcome)),
 		}),
 	);
+}
+
+/** The user's series, whose finished games keep their place while it grows. */
+const humanState = (human: NonNullable<CareerSeason["human"]>) =>
+	unchanged(human, ({ state, ...rest }) =>
+		aligned(
+			writeFields({
+				state: aligned(writeState(withoutContent(state))),
+				...rest,
+			}),
+		),
+	);
+
+/**
+ * The day in play. Its facts only grow, so they go first. Its log starts from
+ * the records of the season: it keeps only its own.
+ */
+function dayState(
+	{ day, log: { facts, ...log } }: NonNullable<CareerSeason["dayLog"]>,
+	season: RunningSeason | undefined,
+) {
+	const records = new Map(newRecords(log.records, season?.records));
+	return { day, log: { facts, ...log, records } };
 }
 
 /** Saves `state`; with the state of the last save, only its new records. */
@@ -107,23 +139,12 @@ export function saveSeason(
 ): SavedSeason {
 	const { season, human, dayLog } = state;
 	const kept: Record<string, unknown> = {};
+	// What changes least goes first and each part keeps its place, because a
+	// save writes only the pages that differ (#2050): the user's series, then
+	// the season, still while a day is played, and the day in play.
+	if ("human" in state) kept.human = human && humanState(human);
 	if ("season" in state) kept.season = season && runningState(season);
-	if ("human" in state)
-		kept.human =
-			human &&
-			unchanged(human, () => ({
-				...human,
-				state: withoutContent(human.state),
-			}));
-	if ("dayLog" in state)
-		kept.dayLog = dayLog && {
-			...dayLog,
-			// A day log starts from the season's records: it keeps only its own.
-			log: {
-				...dayLog.log,
-				records: new Map(newRecords(dayLog.log.records, season?.records)),
-			},
-		};
+	if ("dayLog" in state) kept.dayLog = dayLog && dayState(dayLog, season);
 	const series: SeriesRow[] = season
 		? newRecords(season.records, previous?.season?.records).map(
 				([id, record]) => ({ id, record: writeState(record) }),
