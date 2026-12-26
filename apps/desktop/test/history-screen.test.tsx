@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { careersCore } from "./careers-core";
 import { asked, withHistory } from "./history-answers";
 import { openCareer } from "./open-career";
+import { withView } from "./with-view";
 
 // Carrera > Historial (plan 27, U1 to U3; #1723). The E2E plays a season.
 
@@ -212,4 +213,29 @@ test("a player in his first season has no titles yet", async () => {
 	const { card } = await openLife(false);
 	expect(await card.findByText("Sin títulos todavía")).toBeTruthy();
 	expect(card.getByRole("heading", { level: 3, name: "2026" })).toBeTruthy();
+});
+
+test("U5: a trophy of the user's track record opens it in the history", async () => {
+	careers.create({ name: "Forge 2026" });
+	const career = await openCareer(careers);
+	withHistory(career);
+	withView(
+		career,
+		"career.trajectory",
+		(view) =>
+			view && {
+				...view,
+				stints: view.stints.map((stint) => ({
+					...stint,
+					trophies: ["rift-league"],
+				})),
+			},
+	);
+	await career.user.click(
+		career.sidebar.getByRole("button", { name: "Tu trayectoria" }),
+	);
+	const row = await screen.findByRole("row", { name: /^2026 / });
+	await career.user.click(within(row).getByRole("button", { name: /Rift/ }));
+	expect(career.router.state.location.pathname).toBe("/carrera/historial");
+	expect(await screen.findByText(/^gana el Summer Split/)).toBeTruthy();
 });
