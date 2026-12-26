@@ -196,7 +196,12 @@ function Detail({
 		<section
 			key={item?.key ?? group.key}
 			aria-labelledby={id}
-			className={cn("flex min-h-0 flex-1 flex-col gap-4", FADE)}
+			className={cn(
+				"flex min-h-0 flex-1 flex-col",
+				// A group lists five: closer, to stay above what follows (#2108).
+				item ? "gap-4" : "gap-3",
+				FADE,
+			)}
 		>
 			<div className="grid gap-2">
 				<h3 id={id} className="font-bold text-[17px] leading-tight">
@@ -230,7 +235,7 @@ function Detail({
 				<p className="font-semibold text-[15px] leading-snug">{place}</p>
 			)}
 			{!item && (
-				<ul className="grid">
+				<ul className="grid *:py-1">
 					{group.items.map((each) => (
 						<Row
 							key={each.key}
