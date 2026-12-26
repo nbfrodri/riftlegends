@@ -117,8 +117,8 @@ describe("preseason offers from their own stream (O7)", () => {
 
 // D1 of plan 52's extension: a proposal the user has not decided on.
 describe("clubs that lose patience, in preseason (M6)", () => {
-	it("draws the same as before without any (property)", () => {
-		fc.assert(
+	it("draws the same as before without any (property)", async () => {
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				expect(
 					preseasonOffers(context({ seed, impatient: new Set() })),
@@ -142,9 +142,9 @@ describe("clubs that lose patience, in preseason (M6)", () => {
 		expect(all).toBeLessThan(calm * 1.2);
 	});
 
-	it("never brings a club over the ceiling of the reputation", () => {
+	it("never brings a club over the ceiling of the reputation", async () => {
 		const every = new Set(clubs.map(({ id }) => id));
-		fc.assert(
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				const limited = { seed, reputation: 4000, impatient: every };
 				for (const { team } of preseasonOffers(context(limited)))

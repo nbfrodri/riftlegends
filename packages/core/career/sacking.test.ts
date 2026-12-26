@@ -210,8 +210,8 @@ describe("T3 a met season between two bad ones", () => {
 describe("M2 a manager in danger (plan 52, part A)", () => {
 	const none = season(0, 0, 9);
 
-	it("is one whom any other bad season would sack (property)", () => {
-		fc.assert(
+	it("is one whom any other bad season would sack (property)", async () => {
+		await fc.assert(
 			fc.property(fc.array(shapes, { maxLength: 3 }), shapes, (list, next) => {
 				const past = list.map(({ met, total }, n) => season(met, total, n + 1));
 				const bad = season(next.met, next.total, 9);
@@ -258,8 +258,8 @@ describe("M2 a manager in danger (plan 52, part A)", () => {
 		expect(nextMissSacks([], season(0, 1), 0)).toBe(false);
 	});
 
-	it("puts in danger everyone whom the next miss sacks (property)", () => {
-		fc.assert(
+	it("puts in danger everyone whom the next miss sacks (property)", async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(shapes, { maxLength: 3 }),
 				fc.option(shapes, { nil: { met: 0, total: 0 } }),
