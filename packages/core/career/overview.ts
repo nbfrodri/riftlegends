@@ -2,14 +2,14 @@ import type { CareerOffers, CareerOverview } from "@rift-legends/contracts";
 import { seasonOverview } from "../competition/season-overview";
 import { nextSlot } from "../competition/season-views";
 import { teamProfile } from "../competition/team-profile";
+import { adjustmentsOf } from "../finance/season-finances";
 import { aiBoardView, userBoardView } from "./board-view";
 import type { Career, CareerState } from "./career";
+import { clubObjectives } from "./club-objectives";
 import { clubMarket } from "./market-appraisal";
 import { everyone, hasPlayed, isUsers } from "./market-people";
-import { boardObjectives } from "./objectives";
 import { standingOf } from "./offer-flow";
 import { workingLanguage } from "./offers";
-import { prestigeContent } from "./prestige";
 import { type Reputation, reputationOf } from "./reputation";
 import { newResidents } from "./residency-news";
 
@@ -139,14 +139,20 @@ export function careerOffers({ career }: CareerState): CareerOffers {
 	const season = career?.season.season;
 	if (!career || !season) return [];
 	const { teams } = season.graph;
-	const content = prestigeContent(season, career.finances);
+	const objectivesOf = clubObjectives(season, career);
+	const { finances } = career;
 	const home = teams.get(career.team)?.region ?? null;
 	return career.offers.flatMap((offer) => {
 		const club = teams.get(offer.team);
 		if (!club) return [];
 		const { competition, region } = club;
-		const { leagueRank, leagueSize } = boardObjectives(content, offer.team);
+		const { leagueRank, leagueSize } = objectivesOf(offer.team);
 		const board = aiBoardView(career, season, offer.team);
+		const owed = finances
+			? adjustmentsOf(finances, offer.team).filter(
+					(due) => due.season > season.year,
+				)
+			: [];
 		const { dismissed } = career.aiBoards.get(offer.team) ?? {};
 		return [
 			{
@@ -158,6 +164,7 @@ export function careerOffers({ career }: CareerState): CareerOffers {
 				...workingLanguage(region, home),
 				...(board && { board }),
 				...(dismissed && { managerSacked: true as const }),
+				...(owed.length && { owed }),
 			},
 		];
 	});

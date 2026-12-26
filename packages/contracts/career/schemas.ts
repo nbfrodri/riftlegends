@@ -35,6 +35,24 @@ export const careerEnd = z.enum(["unemployed"]);
  */
 const OBJECTIVE_TARGETS = ["final", "top4", "playoffs", "notLast"] as const;
 
+const objectiveTarget = z.enum(OBJECTIVE_TARGETS);
+
+/** The decision that causes a change: the id of its dilemma (plan 55). */
+export const dilemmaId = z.string().min(1).max(128);
+
+/**
+ * What a decision of `team` leaves one of its split objectives of `season` at,
+ * the season in play (plan 55, B1).
+ */
+export const objectiveChange = z.strictObject({
+	team: teamId,
+	season: z.int(),
+	objective: z.string().min(1).max(64),
+	target: objectiveTarget,
+	dilemma: dilemmaId,
+});
+export type ObjectiveChange = z.infer<typeof objectiveChange>;
+
 /**
  * Set on an objective already under way when the user took over the club
  * (plan 14, C7): met, it adds trust; missed, it takes none.
@@ -47,7 +65,7 @@ export const placementObjective = z.strictObject({
 	competition: competitionId,
 	/** Absent when the league has no splits: the whole competition counts. */
 	split: stageNameSchema.shape.split,
-	target: z.enum(OBJECTIVE_TARGETS),
+	target: objectiveTarget,
 	inherited,
 });
 export const qualifyObjective = z.strictObject({
