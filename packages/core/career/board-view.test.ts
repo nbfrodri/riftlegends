@@ -4,7 +4,7 @@ import {
 	careerViews,
 	checkSavedCareer,
 } from "@rift-legends/contracts";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { AiBoard } from "./ai-boards";
 import { badYear, boardCareer, inTwoSplits } from "./ai-boards.fixtures";
 import type { Career } from "./career";
@@ -199,15 +199,22 @@ describe("the board behind an offer (M5)", () => {
 	});
 });
 
-it("only reads: the career and what it says are the same reopened (M4)", () => {
-	const { game, facts, saved } = boardCareer(badYear);
-	const session = game.session();
-	const live = boardOf(game, "forge");
-	expect(live).toMatchObject({ inDanger: true, protected: false });
-	expect(game.session()).toBe(session);
-	const checked = checkSavedCareer(parseCareer(saved));
-	if (!checked) throw new Error("invalid career");
-	const { setup } = session.state;
-	game.restore({ ...session, state: readCareer(setup, checked, facts) });
-	expect(boardOf(game, "forge")).toEqual(live);
+describe("after a bad year", () => {
+	let bad: ReturnType<typeof boardCareer>;
+	beforeAll(() => {
+		bad = boardCareer(badYear);
+	});
+
+	it("only reads: the career and what it says are the same reopened (M4)", () => {
+		const { game, facts, saved } = bad;
+		const session = game.session();
+		const live = boardOf(game, "forge");
+		expect(live).toMatchObject({ inDanger: true, protected: false });
+		expect(game.session()).toBe(session);
+		const checked = checkSavedCareer(parseCareer(saved));
+		if (!checked) throw new Error("invalid career");
+		const { setup } = session.state;
+		game.restore({ ...session, state: readCareer(setup, checked, facts) });
+		expect(boardOf(game, "forge")).toEqual(live);
+	});
 });

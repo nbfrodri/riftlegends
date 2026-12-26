@@ -6,7 +6,7 @@ import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { useActiveSeason } from "../active-season";
 import { stageRowOf, stageText } from "../names";
 import { useSeasonOverview, useTeamNames } from "../season";
-import { StandingsTables } from "./standings-tables";
+import { PlacesTable, StandingsTables } from "./standings-tables";
 
 // The standings of one stage of the exhibition season, read again after every
 // played day. A stage whose teams are not known yet has no table (`null`).
@@ -42,7 +42,15 @@ export function StageStandings({
 	if (standings.data === undefined) return null;
 	if (standings.data === null)
 		return (
-			<p className="text-muted">{t("competition.standings.notStarted")}</p>
+			<>
+				<p className="text-muted">{t("competition.standings.notStarted")}</p>
+				<EventPlaces
+					sessionId={sessionId}
+					competition={competition}
+					stage={stage}
+					label={stageOf(competition, stage)}
+				/>
+			</>
 		);
 	return (
 		<StandingsTables
@@ -53,6 +61,44 @@ export function StageStandings({
 			onOpenTeam={(team) =>
 				void navigate({ to: routes.team, params: { team } })
 			}
+		/>
+	);
+}
+
+/** The places a stage still to start gives at the international events. */
+function EventPlaces({
+	sessionId,
+	competition,
+	stage,
+	label,
+}: {
+	sessionId: number;
+	competition: string;
+	stage: string;
+	label: string;
+}) {
+	const { t } = useTranslation();
+	const teamName = useTeamNames(sessionId);
+	const destinations = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "competition.destinations",
+			sessionId,
+			params: { competition, stage },
+		},
+		{ affectedBy: seasonFact },
+	);
+	if (destinations.error)
+		return <CoreErrorMessage error={destinations.error} />;
+	const events = destinations.data?.filter((leads) => !leads.stage) ?? [];
+	if (!events.length) return null;
+	return (
+		<PlacesTable
+			label={t("competition.standings.label", { stage: label })}
+			destinations={events}
+			// None of them leads to a stage.
+			stageOf={(_, name) => name}
+			teamName={teamName}
 		/>
 	);
 }

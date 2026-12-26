@@ -36,7 +36,8 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-const WEEKS = 20;
+/** Few: the reads grow with them alike, and drawing them is what costs. */
+const WEEKS = 5;
 const career = (seasons: number): CareerTeamRanking["weeks"] =>
 	Array.from({ length: seasons * WEEKS }, (_, i) => ({
 		year: 2026 + Math.floor(i / WEEKS),

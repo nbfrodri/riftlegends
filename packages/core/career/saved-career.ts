@@ -7,6 +7,7 @@ import {
 	type CareerState,
 	seasonOf,
 } from "./career";
+import { objectiveChangesOf } from "./club-objectives";
 import { signContracts } from "./contracts";
 import { restoreFinances } from "./finances";
 import type { Move } from "./history";
@@ -22,7 +23,13 @@ import {
 	saveSeason,
 } from "./saved-season";
 import { type StaffFact, tenuresOf } from "./staff-tenure";
-import { readState, StateJson, writeFields, writeState } from "./state-json";
+import {
+	aligned,
+	readState,
+	StateJson,
+	writeFields,
+	writeState,
+} from "./state-json";
 import { restoreWait, withoutUser } from "./waiting";
 
 // How a career is saved and read back (plan 13, #729): one JSON state with its
@@ -81,6 +88,10 @@ export function saveCareer(
 	const { state: kept, ...rows } = saveSeason(season, previous?.career?.season);
 	return {
 		state: writeFields({
+			// A save writes only the pages that differ (#2050): the contracts, which
+			// few commands change, keep their place, and the season follows them.
+			contracts: aligned(writeState(contracts)),
+			season: new StateJson(kept),
 			id,
 			team,
 			versions,
@@ -95,9 +106,7 @@ export function saveCareer(
 			records,
 			staffPositions,
 			managers,
-			contracts,
 			market,
-			season: new StateJson(kept),
 		}),
 		...rows,
 	};
@@ -136,8 +145,8 @@ const withoutReplaced = (
 /**
  * Reads a saved career with its own content, on the setup of this core. Its
  * state and records are the ones `checkSavedCareer` accepted (#966). The save
- * does not keep what its facts tell: the last two seasons' for the boards and
- * the wait (`boardFacts`), this season's for the money (`financeFacts`)
+ * does not keep what its facts tell: the last two seasons' for the boards,
+ * their objectives and the wait (`boardFacts`), this season's for the money (`financeFacts`)
  * and every one of the staff (`staffFacts`). `moves` are the whole career's:
  * they also tell the seasons of each player in a region (#2046).
  */
@@ -171,15 +180,22 @@ export function readCareer(
 		financeFacts,
 		boardFacts,
 	);
+	const objectiveChanges = objectiveChangesOf(boardFacts);
 	const restored = restoreAiBoards(
 		season.season,
-		{ ...career, finances, managers: withoutReplaced(managers, career) },
+		{
+			...career,
+			finances,
+			objectiveChanges,
+			managers: withoutReplaced(managers, career),
+		},
 		boardFacts,
 	);
 	const read = withRosterMoves(
 		{
 			...career,
 			content,
+			objectiveChanges,
 			// One sacked before the wait existed still had its user's series.
 			season: career.sacked ? withoutUser(season) : season,
 			contracts: contracts ?? [],

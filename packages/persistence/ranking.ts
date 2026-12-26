@@ -68,6 +68,35 @@ export function savedRatings(db: DatabaseSync) {
 		.map((row) => ratingRow.parse(row));
 }
 
+const pointsRow = z.object({ points: z.string().nullable() });
+const beforeRow = z.object({ team: z.string(), before: z.int() });
+
+/**
+ * The points of every club before the fact at `end`: those of now, but for
+ * whoever has played since, who had those of before the first of those series.
+ */
+export function readPointsBefore(db: DatabaseSync, end: number) {
+	const { points } = pointsRow.parse(
+		db
+			.prepare(
+				"SELECT json_extract(context, '$.ranking.points') AS points FROM projections_meta",
+			)
+			.get(),
+	);
+	if (points === null) return undefined;
+	const known = new Map(rankingContext.shape.points.parse(JSON.parse(points)));
+	const since = db
+		.prepare(`SELECT team, before FROM projections_ranking_series
+			WHERE year = (SELECT json_extract(context, '$.year') FROM projections_meta)
+			AND position >= ? ORDER BY position DESC`)
+		.all(end);
+	for (const row of since) {
+		const { team, before } = beforeRow.parse(row);
+		known.set(team, before);
+	}
+	return known;
+}
+
 type RankingRows = Pick<Projections, "rankingSeries" | "rankingWeeks">;
 
 export function addRanking(

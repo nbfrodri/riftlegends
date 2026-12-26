@@ -74,6 +74,7 @@ export interface QueryViews {
 
 	/** `null` until the stage knows its teams. */
 	"competition.standings": StandingsView | null;
+	"competition.destinations": StandingsView["destinations"];
 	"competition.bracket": BracketView | null;
 	"competition.draw": DrawView;
 	"competition.schedule": ScheduleView;

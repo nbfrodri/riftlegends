@@ -5,6 +5,7 @@ import siege from "../../content/real/pro-base.json";
 import { SCALE } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { createRng } from "../../rng/streams";
+import { lazy } from "../../test/lazy";
 import { gap } from "../calibration/band-math";
 import { matchSetup } from "../fixtures/setup";
 import { fellInhibitor } from "../map-state";
@@ -15,8 +16,10 @@ import { createMatch, type MatchState } from "../state";
 import { aimsBaron, aimsElder, RATE_GOT } from "./baron-choice";
 import { baronChance, elderChance, objectiveContests } from "./objectives";
 
+const created = lazy(() => createMatch(matchSetup()));
+
 const minute = (at: number, taken = 0): MatchState => {
-	const state = createMatch(matchSetup());
+	const state = created();
 	return {
 		...state,
 		minute: at,

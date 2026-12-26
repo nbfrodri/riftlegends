@@ -10,10 +10,10 @@ import { SCALE } from "../math/fixed";
 import { abs, idiv, roundHalfEven } from "../math/int";
 import type { Career, CareerState } from "./career";
 import { closedYear } from "./closed-year";
+import { type Asked, clubObjectives } from "./club-objectives";
 import { sponsorshipOf } from "./finances";
-import { type BoardSeason, boardObjectives } from "./objectives";
+import type { BoardSeason } from "./objectives";
 import type { CareerRows } from "./player-record";
-import { prestigeTeams } from "./prestige";
 import { dayOf } from "./waiting";
 
 // The `career.clubFans` query (plan 30, fans and prestige, U1; #2018): the
@@ -107,17 +107,13 @@ const splitTarget = (objectives: readonly BoardObjective[]) =>
 	objectives.find((objective) => objective.kind === "placement")?.target;
 
 /** What the board asks of each split in the place of now and in the one before. */
-function askedOf({ season, finances }: League, team: string): Moved["asked"] {
+function askedOf(
+	{ season }: League,
+	asked: Asked,
+	team: string,
+): Moved["asked"] {
 	const targetIn = (year: number) =>
-		splitTarget(
-			boardObjectives(
-				{
-					competitions: season.formats,
-					teams: prestigeTeams({ year, graph: season.graph }, finances),
-				},
-				team,
-			).objectives,
-		);
+		splitTarget(clubObjectives({ ...season, year }, asked)(team).objectives);
 	const now = targetIn(season.year);
 	const before = targetIn(season.year - 1);
 	return now && before ? { now, before } : null;
@@ -150,7 +146,7 @@ function movedOf(
 		main:
 			(!opposite && counted.find(({ amount }) => sign(amount) === way)) || null,
 		...closedYear(career, league, team, rows),
-		asked: askedOf(league, team),
+		asked: askedOf(league, career, team),
 	};
 }
 

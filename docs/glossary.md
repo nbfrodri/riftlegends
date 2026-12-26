@@ -44,4 +44,5 @@ Términos de Rift Legends y su vocabulario en inglés para el código. Los nombr
 | Hecho | fact | Registro inmutable de algo ocurrido en la simulación, como el resultado de una serie. Se añade al historial de hechos de la carrera. |
 | Proyección | projection | Vista derivada de los hechos, como una clasificación, un palmarés o unas estadísticas. |
 | Semilla | seed | Valor inicial del generador pseudoaleatorio. Con el mismo estado inicial, la misma semilla y las mismas decisiones, la simulación reproduce los mismos resultados. |
+| Decisión en las noticias | dilemma | Situación que una noticia le plantea al manager, con dos o tres opciones que enseñan qué dan y qué cuestan. En el código, `decision` es otra cosa: el motivo de un club de la IA. |
 | Desglose | breakdown | Detalle de los factores que explican un resultado simulado o una decisión de la IA. |

@@ -101,6 +101,11 @@ export const competitionCommands = defineCommands({
 const competitionRef = z.strictObject({ competition: id });
 export const competitionQueries = defineQueries({
 	"competition.standings": z.strictObject({ competition: id, stage: stageId }),
+	/** Where the places of a stage lead, also before it knows its teams. */
+	"competition.destinations": z.strictObject({
+		competition: id,
+		stage: stageId,
+	}),
 	"competition.bracket": z.strictObject({ competition: id, stage: stageId }),
 	/** The draw of a stage as a ceremony, step by step (plan 33). */
 	"competition.draw": z.strictObject({ competition: id, stage: stageId }),

@@ -1,0 +1,67 @@
+name: Bench run
+
+# One run of the benches on one runner, for bench.yml. A time over its budget
+# on a slow disk is not judged (packages/persistence/test/disk-probe.ts).
+on:
+  workflow_call:
+    inputs:
+      last:
+        description: No run follows, so a time not judged is a failure
+        type: boolean
+        default: false
+    outputs:
+      not_judged:
+        description: Whether the disk was too slow to judge a time over its budget
+        value: ${{ jobs.run.outputs.not_judged }}
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      not_judged: ${{ steps.disk.outputs.not_judged }}
+    env:
+      RIFT_BENCH: "1"
+      # Plan 12: a real AI-vs-AI year in <= 60 s of CPU (#584).
+      RIFT_BENCH_BUDGET_MS: "60000"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - name: Locate pnpm store
+        id: store
+        shell: bash
+        run: |
+          store_path=$(pnpm store path)
+          echo "path=$store_path" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - name: Run the benches
+        env:
+          RIFT_BENCH_NOT_JUDGED: ${{ runner.temp }}/not-judged
+        run: >
+          pnpm exec vitest run --maxWorkers=1 --silent=false
+          --project desktop --project persistence --project core
+          season-size.bench library.bench backups.bench season-year.bench
+          filters.bench odds.bench long-career.bench
+      - name: Tell what the disk did not let judge
+        id: disk
+        env:
+          NOT_JUDGED: ${{ runner.temp }}/not-judged
+          LAST: ${{ inputs.last }}
+        run: |
+          [ -f "$NOT_JUDGED" ] || exit 0
+          { echo "### Not judged: slow disk"; sed 's/^/- /' "$NOT_JUDGED"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "not_judged=true" >> "$GITHUB_OUTPUT"
+          if [ "$LAST" = "true" ]; then
+            echo "::error::Three runners in a row had a slow disk: the times over budget are still not judged"
+            exit 1
+          fi
+          echo "::warning::Times over budget on a slow disk: not judged, the benches run again on another runner"

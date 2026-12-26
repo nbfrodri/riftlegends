@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { judgeRounds, percentile } from "./save-p95.fixtures";
+import { percentile } from "../../../../packages/persistence/test/disk-probe";
+import { judgeRounds } from "./save-p95.fixtures";
 
 // #1416: the save budget of `season-size.bench` is judged on several rounds of
 // the same deterministic career, so one noisy round on the runner's disk does
