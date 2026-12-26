@@ -55,7 +55,8 @@ export async function serveAsset(
 	if (request.method !== "GET") return notFound();
 	// Chromium and Electron can remove dot segments before dispatch.
 	// Containment must also hold for the canonical URL we receive.
-	const image = imageRequest.exec(request.url);
+	// A photo's address carries where the head is (#2066): not part of the file.
+	const image = imageRequest.exec(request.url.replace(/#.*$/, ""));
 	if (image?.[1] && image[2] && image[3]) {
 		try {
 			return (

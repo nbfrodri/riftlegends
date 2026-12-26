@@ -1,6 +1,7 @@
 import type { SaveFailure } from "@rift-legends/contracts";
 
 // SQLite's primary result codes (the low byte of an extended one).
+const SQLITE_ERROR = 1;
 const SQLITE_BUSY = 5;
 const SQLITE_PERM = 3;
 const SQLITE_READONLY = 8;
@@ -40,6 +41,15 @@ const sqliteCode = (error: unknown) => {
 
 /** Whether `error` is SQLite's: another connection holds the file (#1406). */
 export const isLocked = (error: unknown) => sqliteCode(error) === SQLITE_BUSY;
+
+/**
+ * Whether SQLite's own JSON functions, as those of a migration, found text
+ * that is not JSON. SQLite gives it no code of its own, only its message.
+ */
+export const isMalformedJson = (error: unknown) =>
+	sqliteCode(error) === SQLITE_ERROR &&
+	error instanceof Error &&
+	error.message.includes("malformed JSON");
 
 /**
  * Why a career could not be read, or `undefined` if what it holds is to

@@ -35,6 +35,14 @@ const LATE_STARTS = [840, 1320, 1680] as const;
  */
 export const LATE_GOT = [11_180, 10_801, 10_842] as const;
 
+/** The chance that gives `fights` in `seconds`, per 10,000 of the base (`REFERENCE`), over what the game gets of it in the late `span` (`LATE_GOT`). */
+const shapeOf = (fights: number, seconds: number, span: number) =>
+	idiv(
+		idiv(fights * REFERENCE.seconds * SCALE, seconds * REFERENCE.fights) *
+			SCALE,
+		LATE_GOT[span] ?? SCALE,
+	);
+
 /**
  * The fight chance at second `now` of the game, per 10,000 of the base: the
  * pros' fights of two or more deaths per minute over their rate from 14:00 on
@@ -53,11 +61,7 @@ export function phaseShape(now: number): number {
 		EARLY_FIGHTS,
 		early[2] ?? 1,
 	];
-	const shape = idiv(
-		fights * REFERENCE.seconds * SCALE,
-		seconds * REFERENCE.fights,
-	);
-	return idiv(shape * SCALE, LATE_GOT[span] ?? SCALE);
+	return shapeOf(fights, seconds, span);
 }
 
 /** Seconds after an inhibitor falls in which the fights are those after one (#1848). */
@@ -70,11 +74,13 @@ const LATE_FROM = 1500;
  * fights in the 30 s after one fell from 25:00 with its defenders up, over
  * their rate from 14:00 (`pro-towers.json`, `inhibitorFights`, #1848). They
  * fight 2.4 times as often as in the rest from 25:00: the defenders
- * come out to hold their base.
+ * come out to hold their base. The game gets as many more of them as in the
+ * rest of the last span (#2027).
  */
-const INHIBITOR_SHAPE = idiv(
-	towers.inhibitorFights.fights * REFERENCE.seconds * SCALE,
-	towers.inhibitorFights.seconds * REFERENCE.fights,
+const INHIBITOR_SHAPE = shapeOf(
+	towers.inhibitorFights.fights,
+	towers.inhibitorFights.seconds,
+	LATE_STARTS.length - 1,
 );
 
 /** Whether an inhibitor of either side fell from 25:00 in the 30 s up to `now`. */

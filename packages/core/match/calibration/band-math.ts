@@ -20,6 +20,20 @@ export const spread = (values: readonly number[]) => {
 	const list = [...values].sort((a, b) => a - b);
 	return [mean(list), at(list, 0.1), at(list, 0.9)] as const;
 };
+/** Games, mean and variance of a histogram: `counts[n]` games with `n`. */
+export function histogram(counts: readonly number[]) {
+	const games = counts.reduce((all, n) => all + n, 0);
+	const mean = counts.reduce((all, n, value) => all + n * value, 0) / games;
+	const variance =
+		counts.reduce((all, n, value) => all + n * (value - mean) ** 2, 0) / games;
+	return { games, mean, variance };
+}
+/** As `histogram`, of the values, one per game. */
+export function tally(values: readonly number[]) {
+	const counts: number[] = [];
+	for (const value of values) counts[value] = (counts[value] ?? 0) + 1;
+	return histogram(Array.from(counts, (n) => n ?? 0));
+}
 export const f = (value: number, digits = 1) => value.toFixed(digits);
 export const fs = (values: readonly number[], digits = 1) =>
 	values.map((value) => f(value, digits)).join(" / ");

@@ -6,9 +6,15 @@ import { maxRiotImageBytes } from "@rift-legends/contracts/real-logos";
 import {
 	type ImageDigest,
 	Permanent,
+	type PhotoDigest,
 	parseDigest,
+	parsePhotoDigest,
 	readImage,
+	readPhoto,
+	StaleCache,
 } from "./client-image.ts";
+
+export { StaleCache };
 
 export interface ClientOptions {
 	cacheDir: string;
@@ -40,12 +46,6 @@ const lolesportsHosts = new Set([
 ]);
 
 export class OfflineCacheMiss extends Error {}
-
-/**
- * A reader throws it when a cached entry has an older shape than it needs:
- * online the entry is requested again and replaced, offline it is an error.
- */
-export class StaleCache extends Error {}
 
 function requestHeaders(url: string): Record<string, string> {
 	return new URL(url).hostname === "esports-api.lolesports.com"
@@ -174,6 +174,11 @@ export class Client {
 		limit: number = maxRiotImageBytes,
 	): Promise<ImageDigest> {
 		return this.#enqueue(url, parseDigest, readImage(limit));
+	}
+
+	/** The digest of a player's photo, with where the head is in it. */
+	photoDigest(url: string): Promise<PhotoDigest> {
+		return this.#enqueue(url, parsePhotoDigest, readPhoto);
 	}
 
 	/** `cacheBody` shrinks what is stored; `parse` must accept both shapes. */

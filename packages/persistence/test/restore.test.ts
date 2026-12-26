@@ -730,6 +730,7 @@ describe("how a restore finds the career (#1948)", () => {
 	it.each([
 		...REFUSED_COPIES,
 		["a fact gap", "DELETE FROM facts WHERE position = 0"] as const,
+		["no state row", "DELETE FROM state"] as const,
 	])(
 		"does not keep a career of newer rules with %s over a sound safety copy",
 		async (_case, sql) => {

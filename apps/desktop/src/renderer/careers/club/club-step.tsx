@@ -99,27 +99,33 @@ export function ClubStep({
 					}))}
 				/>
 			</div>
-			<ClubLadder
-				league={shown.league}
-				club={own.club}
-				rival={rival?.club}
-				pick={rival ? setAgainst : onPick}
-				invalid={error?.code === "invalid-format"}
-			/>
-			{rival ? (
-				<ClubVersus
+			<div className="flex min-h-0 flex-1 flex-col gap-[inherit] [container-type:inline-size]">
+				<ClubLadder
+					league={shown.league}
 					club={own.club}
-					rival={rival.club}
-					leagues={[...new Set([own.league, rival.league])]}
-					next={next}
-					onChoose={() => {
-						onPick(rival.club.id);
-						setAgainst(own.club.id);
-					}}
+					rival={rival?.club}
+					pick={rival ? setAgainst : onPick}
+					invalid={error?.code === "invalid-format"}
 				/>
-			) : (
-				<ClubPoster club={own.club} league={own.league} next={next} />
-			)}
+				{/* As tall as its photos need, so the club and the comparison are alike and
+			    the ladder takes the rest. */}
+				<div className="grid min-h-0 flex-[0_1_calc(17cqw+clamp(210px,17vh,300px))]">
+					{rival ? (
+						<ClubVersus
+							club={own.club}
+							rival={rival.club}
+							leagues={[...new Set([own.league, rival.league])]}
+							next={next}
+							onChoose={() => {
+								onPick(rival.club.id);
+								setAgainst(own.club.id);
+							}}
+						/>
+					) : (
+						<ClubPoster club={own.club} league={own.league} next={next} />
+					)}
+				</div>
+			</div>
 		</>
 	);
 }

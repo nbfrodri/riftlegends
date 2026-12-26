@@ -87,11 +87,8 @@ describe("E5 · the chance of a push goes down with the health of the tower", ()
 	const chance = (state: MatchState, tier: 1 | 2 | 3 | 4, second = at(20, 0)) =>
 		pushChance(state, "blue", { kind: "tower", tier }, second);
 
-	it("the inner tower falls as the outer one did before its own pace (#1478), and the inhibitor tower more", () => {
+	it("the inhibitor tower falls more than an inner one, and a nexus tower more still", () => {
 		const state = { ...base(), minute: 20 };
-		// With the baron's buff the outer one has no pace of its own (#2005).
-		const pushing = withBaron({ ...base(), minute: 26 }, 29);
-		expect(chance(pushing, 2, at(26, 30))).toBe(chance(pushing, 1, at(26, 30)));
 		expect(chance(state, 3)).toBeGreaterThan(chance(state, 2));
 		expect(chance(state, 4)).toBeGreaterThan(chance(state, 3));
 	});

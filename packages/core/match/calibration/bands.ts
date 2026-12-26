@@ -1,6 +1,7 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import timelines from "../../content/real/timelines.json";
 import { at, f, gap, rate } from "./band-math";
+import { baseTowerRow } from "./base-towers";
 import { buffedInhibitorRow } from "./buffed-inhibitors";
 import { levelRows } from "./levels";
 import {
@@ -218,7 +219,7 @@ export function bandRows(games: readonly Game[], pool?: string): BandRow[] {
 		);
 	}
 
-	if (realPool) rows.push(buffedInhibitorRow(games));
+	if (realPool) rows.push(buffedInhibitorRow(games), baseTowerRow(games));
 
 	for (const m of k20Margins(games)) {
 		rows.push({

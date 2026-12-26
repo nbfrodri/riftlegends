@@ -1,7 +1,8 @@
 import { inflateSync } from "node:zlib";
 import { convertIndexedToRgb, decode, encode } from "fast-png";
 
-// PNG in and out for the minimap upscale (#1310), with fast-png. The file is
+// PNG in and out, with fast-png: for the minimap upscale (#1310) and, in the
+// data pipeline, to measure the photos of the players (#2066). The file is
 // a download, so before fast-png reads it this module checks its structure:
 // one header as the first chunk, an end chunk with nothing after it, a size
 // within the caller's limit and image data that inflates to exactly that
@@ -83,7 +84,7 @@ export function pngHeader(bytes: Uint8Array): PngHeader {
 }
 
 /**
- * The image as RGBA, only if it is square, at most `maxSide` a side, 8-bit
+ * The image as RGBA, only if it is at most `maxSide` a side, 8-bit
  * and not interlaced. Everything is checked before a pixel is allocated.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
@@ -93,7 +94,7 @@ export function decodePng(bytes: Uint8Array, maxSide: number): RgbaImage {
 	const bpp = channels[colourType];
 	if (depth !== 8 || interlace !== 0 || !bpp)
 		throw new Error("Unsupported PNG format");
-	if (width < 1 || width !== height || width > maxSide)
+	if (Math.min(width, height) < 1 || Math.max(width, height) > maxSide)
 		throw new Error(`Unsupported PNG size: ${width}×${height}`);
 	const expected = height * (width * bpp + 1);
 	const idat = Buffer.concat(

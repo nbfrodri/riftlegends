@@ -200,8 +200,6 @@ export function careerModule(options: CareerOptions): HostModule & {
 	const readSaved = (
 		{ id, state: { setup } }: Pick<Session<CareerState>, "id" | "state">,
 		store: CareerStore,
-		moves: ReturnType<CareerStore["moves"]> = [],
-		staffFacts: ReturnType<CareerStore["staffFacts"]> = [],
 	) => {
 		const saved = store.load();
 		const checked = checkSavedCareer(parseSaved(saved));
@@ -213,9 +211,9 @@ export function careerModule(options: CareerOptions): HostModule & {
 				setup,
 				checked,
 				saved.boardFacts,
-				moves,
+				store.moves(),
 				saved.financeFacts,
-				staffFacts,
+				store.staffFacts(),
 			),
 			last: saved.last,
 		};
@@ -253,12 +251,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		try {
 			// The library stamps the career only once its rules are this build's.
 			store = careers().open(id, (opened) => {
-				loaded = readSaved(
-					open.session,
-					opened,
-					opened.moves(),
-					opened.staffFacts(),
-				);
+				loaded = readSaved(open.session, opened);
 			});
 		} catch (error) {
 			// A disk that cannot take the copy before an upgrade (#1160).

@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import type { CareerEntry, CareerHealth } from "@rift-legends/contracts";
+import type { CareerHealth } from "@rift-legends/contracts";
 import { claimTemporary } from "./atomic";
 import { type Copy, copiesIn, passes, restoreCopy } from "./backups";
 import type { careerCopies } from "./copies";
@@ -12,11 +12,13 @@ import {
 	readingCareer,
 	unlessLocked,
 } from "./damage";
-import { isLocked, saveFailure } from "./failure";
+import { isLocked, rethrowReadFailure, saveFailure } from "./failure";
 import { recoverCopies, removeFiles } from "./leftovers";
 import type { CareerLibrary } from "./library";
 import { isNewer, readCareer, readMeta } from "./meta";
+import { areProjectionsUpToDate } from "./projections";
 import { copyAhead } from "./read-ahead";
+import { MIGRATIONS } from "./schema";
 import { type CareerStore, openCareer, storeOf } from "./store";
 import { checkImport, forgetProjections, isRestorable } from "./transfer";
 
@@ -69,8 +71,12 @@ const openStaged = (
 		// caller's check vouches for its closed seasons.
 		if (probe === part && accept !== onlyReads) store.rememberChecked();
 	} catch (error) {
-		if (shouldRefuse(error, store !== undefined, !!restoreTo))
+		if (shouldRefuse(error, store !== undefined, !!restoreTo)) {
+			// It may be a bug of the migration or the rebuild (#1160).
+			if (!isDamage(error))
+				console.error(`Could not open a copy of ${id}`, error);
 			throw refusal(id, to);
+		}
 		throw error;
 	} finally {
 		try {
@@ -97,6 +103,15 @@ const probeStaged = (part: string, id: string, probe: Probe) => {
 export const probeCareer = (part: string, id: string, probe: Probe) =>
 	unlessLocked(id, () => probeStaged(part, id, probe));
 
+/** What reading the career's file finds before opening it. */
+interface Found {
+	readonly meta: NonNullable<ReturnType<typeof readMeta>>;
+	/** Opening it migrates it or brings its projections up from its facts. */
+	readonly writes: boolean;
+	/** A restore would not take a copy of it (#1948). */
+	readonly lost: boolean;
+}
+
 export function careerRecovery(
 	fileOf: (id: string) => string,
 	existing: (id: string) => string,
@@ -104,50 +119,48 @@ export function careerRecovery(
 	{ ahead, closed }: Pick<ReturnType<typeof careerCopies>, "ahead" | "closed">,
 	damaged: ReturnType<typeof damageMarks>,
 ): Pick<CareerLibrary, "backups" | "check" | "restore"> {
-	/** How `probe` finds a throwaway copy of `source`, which stays as it is. */
-	const probeFile = (
-		id: string,
-		source: string,
-		probe: (part: string) => void,
-	): CareerHealth => {
-		const path = fileOf(id);
-		const part = claimTemporary(path);
+	/** Runs `run` on a throwaway copy of `source`, which stays as it is. */
+	const onCopy = (id: string, source: string, run: (part: string) => void) => {
+		const part = claimTemporary(fileOf(id));
 		try {
 			copyAhead(source, part);
-			probe(part);
-			return "ok";
-		} catch (error) {
-			if (!(error instanceof CareerFileError) || error.code === "career-busy")
-				throw error;
-			return error.code === "career-too-new" ? "too-new" : "damaged";
+			run(part);
 		} finally {
 			removeFiles(part);
 		}
 	};
 
+	/** Opens the career as the game does, on a copy if that would write it. */
+	const tryOpening = (
+		id: string,
+		{ writes }: Found,
+		accept: (store: CareerStore) => void,
+	) => {
+		const path = fileOf(id);
+		if (writes)
+			onCopy(id, path, (part) => openCareer(part, MIGRATIONS, accept).close());
+		else readCareer(path, (db) => accept(storeOf(db)));
+	};
+
 	/** How opening it would find the career, without stamping or migrating it. */
 	const openingOf = (
 		id: string,
-		status: CareerEntry["status"] | undefined,
+		found: Found | undefined,
 		accept: (store: CareerStore) => void,
 	): CareerHealth => {
-		const path = fileOf(id);
-		if (!status) return "damaged";
-		if (status === "upgrade") {
-			const probe = { restoreTo: path, accept };
-			return probeFile(id, path, (part) =>
-				unlessLocked(id, () =>
-					openStaged(part, id, probe, { keepSchema: false }),
-				),
-			);
-		}
+		if (!found) return "damaged";
 		try {
-			unlessLocked(id, () => readCareer(path, (db) => accept(storeOf(db))));
+			unlessLocked(id, () => tryOpening(id, found, accept));
 			return "ok";
 		} catch (error) {
 			if (isDamage(error)) return "damaged";
 			if (error instanceof CareerFileError && error.code === "career-too-new")
 				return "too-new";
+			rethrowReadFailure(error);
+			// What a migration or a rebuild throws is a bug if the file is sound
+			// (#2070). If it is not, the file is to blame.
+			if (found.writes && found.lost && !(error instanceof CareerFileError))
+				return "damaged";
 			throw error;
 		}
 	};
@@ -194,13 +207,14 @@ export function careerRecovery(
 			const newer = isNewer(row);
 			const lost =
 				!isRestorable(db) || (newer && meta.status === "ok" && lacksRows(db));
-			return { meta, newer, lost };
+			// What a newer app wrote is not opened: its tables are not judged.
+			const writes =
+				!newer && (meta.status === "upgrade" || !areProjectionsUpToDate(db));
+			return { meta, newer, lost, writes };
 		});
 		const meta = found?.meta;
 		// As opening it does: what a newer app wrote is never called damaged.
-		const opening = found?.newer
-			? "too-new"
-			: openingOf(id, meta?.status, accept);
+		const opening = found?.newer ? "too-new" : openingOf(id, found, accept);
 		if (opening === "damaged") damaged.mark(id, path);
 		else damaged.clear(id);
 		if (opening !== "damaged" && meta?.ironman)
@@ -226,12 +240,19 @@ export function careerRecovery(
 		copies: readonly Copy[],
 		accept: (store: CareerStore) => void,
 	) =>
-		copies.find(
-			({ copy }) =>
-				probeFile(id, join(backupsOf(id), `${copy}.sqlite`), (part) =>
-					probeCareer(part, id, { restoreTo: fileOf(id), accept }),
-				) === "ok",
-		);
+		copies.find(({ copy }) => {
+			const probe = { restoreTo: fileOf(id), accept };
+			try {
+				onCopy(id, join(backupsOf(id), `${copy}.sqlite`), (part) =>
+					probeCareer(part, id, probe),
+				);
+				return true;
+			} catch (error) {
+				if (!(error instanceof CareerFileError) || error.code === "career-busy")
+					throw error;
+				return false;
+			}
+		});
 
 	return {
 		backups: (id, accept = onlyReads) => {

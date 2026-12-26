@@ -8,18 +8,18 @@ import {
 import type { Translate } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { ChevronRight } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { usePlayerPhotoSrc } from "../../assets";
+import { FramedPhoto } from "../../assets/framed-photo";
 import {
 	ATTRIBUTE_AREAS,
 	areaAverage,
 	SHORT_ATTRIBUTES,
 } from "../../attribute-areas";
+import { usePersonPhoto } from "../../database/card/person-photo";
 import { EstimatedMark } from "../../estimated-mark";
 import { levelColor, levelFill, levelOf } from "../../level-scale";
 import { ChampionPortrait } from "../champion-portrait";
-import { useDraftContent } from "../session";
 
 type Attributes =
 	SeriesOptions["teams"][number]["players"][number]["attributes"];
@@ -35,18 +35,11 @@ export function PlayerPortrait({
 	size?: string;
 }) {
 	const { t } = useTranslation();
-	const photo = usePlayerPhotoSrc(id);
-	const content = useDraftContent();
-	const [failed, setFailed] = useState<string>();
+	const { src, onError } = usePersonPhoto(id);
 	const label = t("draft.board.playerPortrait", { handle });
 	const frame = `${size} shrink-0 border border-line bg-surface`;
-	return content === "real" && photo && photo !== failed ? (
-		<img
-			src={photo}
-			alt={label}
-			className={`${frame} object-cover object-top`}
-			onError={() => setFailed(photo)}
-		/>
+	return src ? (
+		<FramedPhoto src={src} label={label} className={frame} onError={onError} />
 	) : (
 		<svg
 			role="img"

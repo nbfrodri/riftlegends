@@ -112,6 +112,69 @@ export function outerPace(at: number): number {
 	return idiv(taken * 60 * SCALE * SCALE, seconds * (OUTER_GOT[span] ?? SCALE));
 }
 
+/** Where the spans of `BARON_INNER_GOT` start: 20:00, 25:00 and 30:00; the last one is open. */
+const BARON_SPANS = [20 * 60, 25 * 60, 30 * 60];
+/**
+ * Inner towers taken with the baron's buff and without the numbers for each
+ * minute one stands exposed, over the pace of the pushes at it, per 10,000
+ * (`drawFor`): with none, one and two lanes open, in each span. It is
+ * measured: it falls as the game goes and rises with the lanes open.
+ *
+ * Counted in 16,000 games of the real pool (seeds 28,000 to 43,999) as the
+ * pros' are (`tools/data-pipeline/timeline-baron-towers.ts`) with the pace of a
+ * first count by lanes. Taken with these, 0.225, 0.418 and 0.468 a minute (some
+ * 6100, 7600 and 4600 towers; the pros', 0.229, 0.420 and 0.477), and 0.304,
+ * 0.338 and 0.368 by span (0.286, 0.350 and 0.356). Seeds 16,000 to 19,999,
+ * which set none of them, check the result.
+ */
+export const BARON_INNER_GOT = [
+	[4720, 3830, 2920],
+	[5060, 4480, 3570],
+	[8560, 6730, 5690],
+] as const;
+
+/** Lanes open as `baronTowers` counts them: none, one and two. */
+const lanesOpen = (open: number) => min(open, LANES.length - 1);
+
+/**
+ * Pace, per 10,000, of the pushes at an inner tower at second `at` of the game
+ * for a side with the baron's buff and without the numbers, with `open` of the
+ * rival's lanes opened (#2027): the pros' ones taken so for each minute one
+ * stands exposed, 0.23, 0.42 and 0.48 with none, one and two, over what the
+ * simulation gets (`BARON_INNER_GOT`).
+ */
+export function baronInnerPace(open: number, at: number): number {
+	const lanes = lanesOpen(open);
+	const span = max(0, BARON_SPANS.filter((from) => at >= from).length - 1);
+	const [taken = 0, seconds = 1] = siege.baronTowers.inner[lanes] ?? [];
+	const got = BARON_INNER_GOT[lanes]?.[span] ?? SCALE;
+	return idiv(taken * 60 * SCALE * SCALE, seconds * got);
+}
+
+/**
+ * Fights won with the baron's buff that an inner tower follows within 60 s for
+ * each one whose winner goes for it, per 10,000, with none, one and two lanes
+ * open (`drawFor`): the window may close before, or the pushes be lost.
+ *
+ * Counted as `BARON_INNER_GOT`. With these, one follows 78.1 %, 50.1 % and
+ * 15.9 % of some 1660, 2140 and 2960 fights; the pros', 78.7 %, 51.6 % and
+ * 18.4 %.
+ */
+export const AFTER_FIGHT_GOT = [8245, 8700, 10_270] as const;
+
+/** Chance, per 10,000, that the winner of a fight with the baron's buff goes for an inner tower after it, with `open` lanes open when it ended (#2027). */
+export function innerAfterFightChance(open: number): number {
+	const lanes = lanesOpen(open);
+	return drawFor(
+		siege.baronTowers.afterFight[lanes] ?? [],
+		AFTER_FIGHT_GOT[lanes],
+	);
+}
+
+/** As `innerAfterFightChance`, for the next one once he has opened a lane after the fight, with `open` now: the pros' share with a second within the 60 s. */
+export const nextInnerChance = (open: number) =>
+	drawFor(siege.baronTowers.second[open - 1] ?? []);
+
 /** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
 const INNER_FROM = 15 * 60;
 const INNER_SPAN = 5 * 60;

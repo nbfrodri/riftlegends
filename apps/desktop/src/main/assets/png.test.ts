@@ -94,6 +94,12 @@ describe("PNG codec of the minimap (#1310)", () => {
 		expect(pixel(palette, 1, 0)).toEqual([10, 20, 30, 0]);
 	});
 
+	it("reads an image that is not square", () => {
+		const rows = [[0, 1, 2, 3, 4, 5, 6]];
+		const { width, height } = decodePng(handPng(2, 1, 2, rows), 2);
+		expect([width, height]).toEqual([2, 1]);
+	});
+
 	it("refuses what it does not read instead of guessing", () => {
 		const ok = handPng(1, 1, 2, [[0, 1, 2, 3]]);
 		expect(decodePng(ok, 4096).width).toBe(1);
@@ -105,7 +111,6 @@ describe("PNG codec of the minimap (#1310)", () => {
 			"zero size": handPng(0, 0, 2, []),
 			"16-bit": handPng(1, 1, 2, [[0, 0, 0, 0, 0, 0, 0]], [], { depth: 16 }),
 			interlaced: handPng(1, 1, 2, [[0, 1, 2, 3]], [], { interlace: 1 }),
-			"not square": handPng(2, 1, 2, [[0, 1, 2, 3, 4, 5, 6]]),
 			"an unknown colour type": handPng(1, 1, 5, [[0, 1]]),
 			"short image data": handPng(2, 2, 2, [[0, 1, 2, 3, 4, 5, 6]]),
 			// Rows of a 9000-px image behind a 1×1 header: must not inflate.
@@ -116,7 +121,12 @@ describe("PNG codec of the minimap (#1310)", () => {
 		for (const [what, png] of Object.entries(bad))
 			expect(() => decodePng(png, 4096), what).toThrow();
 		// Above the caller's limit, before anything is inflated.
-		expect(() => decodePng(handPng(8, 8, 2, []), 4)).toThrow(/size/);
+		for (const [width, height] of [
+			[8, 8],
+			[8, 1],
+			[1, 8],
+		] as const)
+			expect(() => decodePng(handPng(width, height, 2, []), 4)).toThrow(/size/);
 	});
 
 	it("takes the header only as the first chunk, and only once", () => {

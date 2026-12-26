@@ -225,11 +225,8 @@ it("from 25:00, fights come at the pros' rate after an inhibitor for 30 s after 
 	const [late, lateSeconds] = proFights.rate[2];
 	const ratio = fights / seconds / (late / lateSeconds);
 	const plain = fightChance(state, now);
-	// Only the plain rate is over what the simulation gets of each draw (#2005).
-	expect(fightChance(fell(now - 10), now) / plain).toBeCloseTo(
-		(ratio * LATE_GOT[2]) / 10_000,
-		2,
-	);
+	// Both rates are over what the simulation gets of each draw (#2005, #2027).
+	expect(fightChance(fell(now - 10), now) / plain).toBeCloseTo(ratio, 2);
 	expect(fightChance(fell(now - 30), now)).toBe(plain);
 	// Before 25:00 the phase's rate holds.
 	const early = { ...state, minute: 24 };

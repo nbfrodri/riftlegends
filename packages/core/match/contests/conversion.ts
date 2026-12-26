@@ -22,7 +22,8 @@ import { stepThrough } from "./nexus-siege";
 import { type Objective, objectiveUp } from "./objectives";
 import { pitCauses } from "./pit-side";
 import { pitTake } from "./pit-take";
-import { type Reach, siegeMarks, windowReach } from "./reach";
+import { type Reach, windowReach } from "./reach";
+import { siegeMarks } from "./siege-marks";
 import { stealAfterFight } from "./steal";
 import {
 	type Loss,

@@ -395,6 +395,49 @@ describe("K19: structures by players up", () => {
 	});
 });
 
+describe("K19: base towers per game (#1848)", () => {
+	/** Games with those base towers each, and an inner one more. */
+	const withTowers = (counts: readonly number[]) =>
+		counts.map((count) =>
+			game({
+				takes: [2, ...Array.from({ length: count }, () => 3)].map((tier) => ({
+					kind: "tower",
+					tier,
+					side: "blue" as const,
+					second: 1500,
+					ours: 5,
+					theirs: 5,
+				})),
+			}),
+		);
+	const row = (counts: readonly number[], pool?: string) =>
+		bandRows(withTowers(counts), pool).filter((r) =>
+			r.band.startsWith("K19 base towers"),
+		);
+
+	it("counts those of both sides, next to the pros' within four standard errors", () => {
+		// The pros': 1.76 a game.
+		expect(row([1, 2, 2, 2])).toEqual([
+			{
+				band: "K19 base towers per game (pro 1.76)",
+				measured: "1.75",
+				limit: "pro within 4 standard errors (4 games)",
+				holds: true,
+			},
+		]);
+		const many = (low: number) =>
+			Array.from({ length: 4000 }, (_, i) => (i % 100 < low ? 1 : 2));
+		expect(row(many(25))[0]?.holds).toBe(true);
+		expect(row(many(50))[0]?.holds).toBe(false);
+		expect(row(many(0))[0]?.holds).toBe(false);
+	});
+
+	it("is a row of the real pool", () => {
+		expect(row([1, 2], "real")).toHaveLength(1);
+		expect(row([1, 2], "control")).toEqual([]);
+	});
+});
+
 describe("K20 and K21: fights", () => {
 	const fight = (
 		margin: 1 | 2 | 3,

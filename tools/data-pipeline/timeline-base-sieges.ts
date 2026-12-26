@@ -153,7 +153,7 @@ export function baronSieges(
 }
 
 /** Whether `team` has the baron's buff at `second` and is back from its base. */
-const buffOf = (game: GameDigest, team: Team, second: number): Buff =>
+export const buffOf = (game: GameDigest, team: Team, second: number): Buff =>
 	(buffAge(game, team, second) ?? 0) >= baronReset ? "buffed" : "alone";
 
 /** The seconds a siege of the nexus of `team` starts: a nexus tower with none in the 60 s before. */

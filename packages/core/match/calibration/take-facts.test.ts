@@ -37,6 +37,7 @@ const event = (
 	minute,
 	second,
 	kind,
+	...(kind === "tower" ? { tier: 1 } : {}),
 	side,
 	zone: "lane-mid",
 	kills: [...kills],
@@ -109,7 +110,7 @@ describe("structureTakes (K19)", () => {
 		expect(takes).toEqual([
 			// At 1,230 the blue bot is back, on its own second.
 			{ kind: "baron", side: "blue", second: 1230, ours: 5, theirs: 3 },
-			{ kind: "tower", side: "red", second: 1240, ours: 4, theirs: 5 },
+			{ kind: "tower", tier: 1, side: "red", second: 1240, ours: 4, theirs: 5 },
 			{ kind: "inhibitor", side: "blue", second: 1260, ours: 5, theirs: 5 },
 		]);
 	});
@@ -125,10 +126,10 @@ describe("structureTakes (K19)", () => {
 			event("tower", 10, 3, "blue"),
 		]);
 		expect(takes).toEqual([
-			{ kind: "tower", side: "red", second: 540, ours: 5, theirs: 5 },
-			{ kind: "tower", side: "blue", second: 541, ours: 5, theirs: 4 },
+			{ kind: "tower", tier: 1, side: "red", second: 540, ours: 5, theirs: 5 },
+			{ kind: "tower", tier: 1, side: "blue", second: 541, ours: 5, theirs: 4 },
 			// A kill without a respawn second leaves nobody down.
-			{ kind: "tower", side: "blue", second: 543, ours: 5, theirs: 4 },
+			{ kind: "tower", tier: 1, side: "blue", second: 543, ours: 5, theirs: 4 },
 		]);
 	});
 });

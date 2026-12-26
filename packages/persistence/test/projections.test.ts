@@ -19,6 +19,7 @@ import { careerContent } from "../../core/career/saved-career";
 import { packagedDraftContent } from "../../core/content";
 import { CONTENT_VERSION } from "../../core/version";
 import {
+	CareerUnreadable,
 	type CommandRecord,
 	careerLibrary,
 	createCareer,
@@ -457,7 +458,7 @@ describe("projection tables apart from the facts (R2)", () => {
 		const broken = readFileSync(path);
 		const db = new DatabaseSync(path);
 		try {
-			expect(() => syncProjections(db, 10)).toThrow(SyntaxError);
+			expect(() => syncProjections(db, 10)).toThrow(CareerUnreadable);
 		} finally {
 			db.close();
 		}

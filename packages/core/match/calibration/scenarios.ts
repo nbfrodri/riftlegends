@@ -46,7 +46,8 @@ const lineup = (team: string, champions: readonly (string | undefined)[]) => ({
 });
 export type Pool = "control" | "packaged" | "real-champions" | "real";
 const laneOf = (role: Role) => (role === "support" ? "bot" : role);
-const primaryPools = (draft: typeof packagedDraftContent) =>
+/** The champions each role draws: those whose first position it is. */
+export const primaryPools = (draft: typeof packagedDraftContent) =>
 	ROLES.map((role) =>
 		draft.champions
 			.filter((champion) => champion.positions[0]?.role === role)

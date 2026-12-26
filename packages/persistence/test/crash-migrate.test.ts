@@ -10,8 +10,8 @@ import { arm, disarm } from "./crash";
 import { writeFrozen } from "./toy";
 
 // #975: a process killed while a build migrates a career of an earlier schema
-// leaves it as it was, or migrated whole (P7), and its safety copy of before
-// the migration, if it got that far, is the career as it was. Each frozen
+// leaves it as it was, or migrated whole (P7). A migrated career has its safety
+// copy, the career as it was; until then the copy it had stays (#2070). Each frozen
 // career of `fixtures` is opened with an image before every write.
 
 vi.mock("node:sqlite", async (importOriginal) =>
@@ -43,6 +43,7 @@ function read(path: string) {
 				db.prepare("SELECT * FROM facts ORDER BY position").all(),
 			),
 			series: JSON.stringify(db.prepare("SELECT * FROM series").all()),
+			gameDate: db.prepare("SELECT game_date FROM meta").get()?.game_date,
 			position: db.prepare("SELECT position FROM state").get()?.position,
 			state: db.prepare("SELECT state FROM state").get()?.state,
 			content: db.prepare("SELECT json FROM content").get()?.json,
@@ -67,6 +68,16 @@ describe("a career killed while it is migrated (#975)", () => {
 				mkdirSync(careers);
 				const path = writeFrozen(join(careers, "c1.sqlite"), name);
 				const was = read(path);
+				// The copy of an earlier migration, which only a whole one replaces.
+				const copies = join(careers, "backups", "c1");
+				mkdirSync(copies, { recursive: true });
+				const earlier = writeFrozen(
+					join(copies, "safety-migrate.sqlite"),
+					name,
+				);
+				const mark = new DatabaseSync(earlier);
+				mark.exec("UPDATE meta SET game_date = '2000-01-01'");
+				mark.close();
 				expect(was.version).toBeLessThan(SCHEMA_VERSION);
 
 				arm(root, into, () => undefined);
@@ -98,11 +109,11 @@ describe("a career killed while it is migrated (#975)", () => {
 						"c1",
 						"safety-migrate.sqlite",
 					);
-					if (readdirSync(join(dir, "careers")).includes("backups")) {
-						const names = readdirSync(join(dir, "careers", "backups", "c1"));
-						if (names.includes("safety-migrate.sqlite"))
-							expect(read(copy)).toEqual(was);
-					}
+					// There is always one, and a migrated career has its own.
+					const { gameDate, ...copied } = read(copy);
+					const { gameDate: date, ...career } = was;
+					expect(copied).toEqual(career);
+					if (now.version !== was.version) expect(gameDate).toBe(date);
 				}
 
 				// Opening a few of them, picked at random, finishes the migration.

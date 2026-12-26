@@ -20,6 +20,20 @@ const file = {
 	outerWithoutReach: rates,
 	baseWithoutReach: { turrets: rates, followed: [99, 227] },
 	baronSieges: { even: rates, numbers: rates },
+	baronTowers: {
+		outer: [440, 43_000],
+		inner: rates,
+		innerBySpan: { even: rates, numbers: rates },
+		afterFight: [
+			[137, 174],
+			[112, 217],
+			[68, 370],
+		],
+		second: [
+			[56, 137],
+			[19, 112],
+		],
+	},
 	nexusSieges: {
 		starts: { alone: rates, buffed: rates },
 		fights: byBuff,
@@ -46,6 +60,7 @@ describe("realProBaseSchema (#1951)", () => {
 			{ outerWithoutReach: bad },
 			{ baronSieges: { even: bad, numbers: rates } },
 			{ baronSieges: { even: rates, numbers: bad } },
+			{ baronTowers: { ...file.baronTowers, inner: bad } },
 			{ baseWithoutReach: { turrets: bad, followed: [99, 227] } },
 			{
 				nexusSieges: {
@@ -64,6 +79,12 @@ describe("realProBaseSchema (#1951)", () => {
 		]) {
 			expect(() =>
 				realProBaseSchema.parse({ ...file, stolenBarons: bad }),
+			).toThrow();
+			expect(() =>
+				realProBaseSchema.parse({
+					...file,
+					baronTowers: { ...file.baronTowers, second: [bad, [19, 112]] },
+				}),
 			).toThrow();
 			for (const part of ["fights", "won", "quiet"] as const)
 				expect(() =>

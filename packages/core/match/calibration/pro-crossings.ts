@@ -23,7 +23,11 @@ export type ProGame = Pick<
 	"id" | "teams" | "winner" | "lines"
 >;
 
-const LEAGUES: readonly { games: readonly ProGame[] }[] = [
+/** The 2026 games of the six leagues. */
+export const LEAGUES: readonly {
+	games: readonly (ProGame &
+		Pick<RealSnapshot["games"][number], "lengthSeconds">)[];
+}[] = [
 	cblol as never,
 	lck as never,
 	lcp as never,

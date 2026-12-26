@@ -264,7 +264,9 @@ Probado y descartado: exigir dos jugadores más para el barón (K2 49 min), más
 
 Con el código final (pool real, 4.000 partidas), torres por partida y tramo, sim frente a pro: exteriores 2,28 / 1,62 / 0,65 / 0,18 / 0,03 (pro 2,42 / 1,42 / 0,54 / 0,15 / 0,03) e interiores 0,15 / 0,74 / 1,25 / 0,51 / 0,13 (pro 0,18 / 0,77 / 1,13 / 0,61 / 0,28). Placas desde el 15:00 por tramo: 11,9 / 10,6 / 12,1 / 5,3 / 1,4 (antes 15,6 / 16,8 / 10,5 / 3,0 / 0,6; pro 12,5 / 10,4 / 10,4 / 6,4 / 3,1). Asedios por partida: 9,1 (antes 7,5; pro 12,4).
 
-**Exteriores sin ventaja ni barón (#2005).** Desde el 15:00 caen al ritmo pro de cada tramo ([plan 08](08-simulacion-de-partida.md#barones-torres-exteriores-y-peleas-2005)). Con ventaja o con el barón, y las interiores, siguen como aquí.
+**Exteriores sin ventaja ni barón (#2005).** Desde el 15:00 caen al ritmo pro de cada tramo ([plan 08](08-simulacion-de-partida.md#barones-torres-exteriores-y-peleas-2005)). Con ventaja, y las interiores sin barón, siguen como aquí.
+
+**Con el barón (#2027).** Las interiores caen al ritmo pro según las calles abiertas, y quien gana una pelea decide una vez si va a por una. Un empuje ganado sin ventaja siempre tira la exterior ([plan 08](08-simulacion-de-partida.md#torres-interiores-con-el-barón-2027-1848)). Las interiores sin barón quedan en [#2073](https://github.com/nbfrodri/riftlegends/issues/2073).
 
 **Descartado: separar por alcance desde el 20:00 (E19, #1848, decisión del usuario del 21-12).** Los pros toman las interiores de 6 a 10 veces más a menudo con alcance (pocos defensores o el barón) que sin él. Al aplicarlo, sin alcance caían al ritmo pro, pero con alcance se quedaban cortas (205 por 1.000 min expuestas entre el 25:00 y el 30:00; pro 272). Caían menos interiores en total, se abrían menos calles y las torres de base bajaban de 1,61 a 1,58 por partida (pro 1,76). En el informe de 4.000 partidas, 20 filas que pasaban en `main` salían de su banda en algún bloque, frente a 10 sin este cambio.
 

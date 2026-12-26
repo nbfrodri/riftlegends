@@ -34,7 +34,6 @@ import {
 	DEATH_SHARE,
 	GOLD_SHARE,
 	PIT_SIDE_PRO,
-	PRO_DPM,
 	PRO_GOLD,
 	proShares,
 	SHUTDOWNS,
@@ -42,6 +41,7 @@ import {
 	STREAKS,
 	VISION_30,
 } from "./pro-bands";
+import { poolDpm } from "./pro-dpm";
 import { sample, scenario } from "./scenarios";
 import { PITS, sideEdge } from "./sides";
 import { skirmishingOf, skirmishingParts } from "./skirmishing";
@@ -1659,7 +1659,8 @@ describe.each(POOLS)(
 		});
 
 		// K47 (#1132): damage to champions per minute of each role against the
-		// pro lines, median within 5 % and P10 and P90 within 10 %. Like the
+		// pro lines weighted to the pool's champion kinds (#2027; user, 25-12),
+		// median within 5 % and P10 and P90 within 10 %. Like the
 		// bands by kind, only the pools with real champions: the pro shares are
 		// those of their kinds, and the other pools draft fictional champions
 		// (every one a carry in the control pool).
@@ -1675,7 +1676,7 @@ describe.each(POOLS)(
 				] as const;
 				for (const role of ROLES)
 					QUANTILES.forEach(([name, share, limit], i) => {
-						const pro = PRO_DPM[role][i] as number;
+						const pro = poolDpm()[role][i] as number;
 						// The top's P10 in the real pool lands on its edge since #1227
 						// (10.1 % on 1,000 games): measured on 4,000, approved by the
 						// user (10-12). It gave 10.8 % there after #1227 (#1403); it

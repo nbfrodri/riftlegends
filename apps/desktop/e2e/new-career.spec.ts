@@ -156,6 +156,32 @@ test.describe("with the real content", () => {
 			appWindow.getByRole("button", { name: "Elegir este club" }),
 			appWindow.getByRole("button", { name: "Siguiente" }),
 		]);
+		// #2066: photos in proportion in any window, and nothing moves on comparing.
+		const versus = appWindow.getByRole("region", { name: "Cara a cara" });
+		const slots = versus.locator("[data-slot=photo]");
+		for (const [width, height] of [
+			[1920, 1080],
+			[2560, 1440],
+			[1366, 900],
+			[1280, 720],
+		] as const) {
+			await appWindow.setViewportSize({ width, height });
+			await fits([lpl, versus]);
+			await expect(slots).toHaveCount(10);
+			for (const slot of await slots.all()) {
+				const box = await slot.boundingBox();
+				const shape = (box?.height ?? 0) / (box?.width ?? 1);
+				expect(shape, `${width}×${height}`).toBeGreaterThan(1.4);
+				expect(shape, `${width}×${height}`).toBeLessThan(1.8);
+			}
+			const comparing = await lpl.boundingBox();
+			await appWindow
+				.getByRole("button", { name: "Dejar de comparar" })
+				.click();
+			await fits([lpl, poster]);
+			expect(await lpl.boundingBox()).toEqual(comparing);
+			await appWindow.getByRole("button", { name: "Comparar" }).click();
+		}
 		await appWindow.getByRole("button", { name: "Siguiente" }).click();
 		await fits([
 			appWindow.getByRole("region", { name: "Equipo elegido" }),

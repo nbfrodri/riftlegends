@@ -481,7 +481,7 @@ Todo sale del mismo snapshot de Leaguepedia (4.756 equipos de seis ligas, 2026),
 | Sin azar nuevo | Las dos tiradas de forma ya existían; el daño no decide disputas. Solo cambian `damage` y `rating` de `match.ended` |
 | Nota | Con la cuota más abierta, la escala cóncava baja la media: las referencias del daño de top, mid y ADC se vuelven a fijar con el método de #348 (800 partidas de los pools real y de control, en `SIM_VERSION` 36): 2.175 (`main`: 2.252), 2.275 (2.430) y 2.412 (2.614). No se refijan en la 44, sobre #1197 y #410: el usuario aprobó el 10-12 no refijar la nota, y K8 queda a ≤ 5 en los cuatro pools |
 
-**Banda nueva K47** (1.000 partidas por pool, pools real y de campeones reales, como las bandas por tipo: el pro es el de sus tipos y los demás pools draftean campeones ficticios): por rol, la mediana del DPM a ≤ 5 % del pro y P10 y P90 a ≤ 10 %.
+**Banda nueva K47** (1.000 partidas por pool, pools real y de campeones reales, como las bandas por tipo: el pro es el de sus tipos y los demás pools draftean campeones ficticios): por rol, la mediana del DPM a ≤ 5 % del pro y P10 y P90 a ≤ 10 %. Desde el 25-12 el pro se pesa por los tipos de campeón del pool ([abajo](#k47-con-los-tipos-de-campeón-del-pool-2027)).
 
 | DPM P10 / mediana / P90 | Top | Jungla | Mid | ADC | Support |
 | --- | --- | --- | --- | --- | --- |
@@ -550,6 +550,35 @@ for c in range(n):
 print(len(rows), [round(a[i][n] / a[i][i], 3) for i in range(n)])
 PY
 ```
+
+#### K47 con los tipos de campeón del pool (#2027)
+
+Decisión del usuario del 25-12-2026. K47 compara el daño por minuto con las líneas de los pros **pesadas por los tipos de campeón que salen en el pool**. Los límites (5 % la mediana, 10 % P10 y P90), los cinco roles y los dos pools siguen igual. Solo cambian los tests y el informe: la simulación no se toca.
+
+**Por qué.** Los pools con campeones reales sacan por igual todos los campeones de cada rol. De 42 tops, 4 son de engage (10 %; en los pros, 24 %) y 5 son carry (12 %; en los pros, 4 %). El daño va por tipo, así que la mediana de todos los tops pro no es la de esa mezcla. Un tipo con menos de 100 líneas pro cuenta como todo el rol, igual que en su cuota de daño. La referencia sale de las líneas pro y de los campeones en cada ejecución (`calibration/pro-dpm.ts`).
+
+| P10 / mediana / P90 | Top | Jungla | Mid | ADC | Support |
+| --- | --- | --- | --- | --- | --- |
+| Todos los pros (antes) | 347 / 590 / 876 | 248 / 428 / 686 | 410 / 640 / 935 | 454 / 732 / 1.104 | 112 / 195 / 334 |
+| Con los tipos del pool | 345 / 581 / 872 | 248 / 426 / 681 | 405 / 634 / 932 | 457 / 736 / 1.109 | 112 / 194 / 330 |
+
+El error típico de la mediana del top pesada es de 4,5 (un 0,8 %).
+
+Mediana frente al pro (%), 4.000 partidas en los bloques 0, 4.000 y 8.000, `SIM_VERSION` 82:
+
+| Pool | Referencia | Top | Jungla | Mid | ADC | Support |
+| --- | --- | --- | --- | --- | --- | --- |
+| Campeones reales | Antes | **−5,1**, −4,1 y −4,6 | −2,0, −3,1 y −2,8 | −3,0, −3,0 y −3,8 | −2,0, −3,0 y −1,5 | −0,4, −0,4 y −1,1 |
+| Campeones reales | Ahora | −3,6, −2,6 y −3,1 | −1,6, −2,6 y −2,4 | −2,1, −2,1 y −2,9 | −2,5, −3,5 y −2,0 | 0,1, 0,1 y −0,5 |
+| Real | Antes | −2,3, −1,6 y −1,8 | 0,5, −0,2 y 0,1 | −0,6, −0,7 y −1,3 | 0,1, −0,9 y −0,2 | 1,5, 1,8 y 1,8 |
+| Real | Ahora | −0,8, −0,2 y −0,5 | 0,9, 0,3 y 0,5 | 0,3, 0,3 y −0,4 | −0,4, −1,5 y −0,6 | 2,1, 2,5 y 2,4 |
+
+**A tener en cuenta:**
+
+- Se encontró después de que la mediana del top saliera de su límite (5,12 % en las 4.000 partidas del test), no antes.
+- Explica un tercio de la diferencia. El resto es del propio pool de campeones reales: sus jugadores son todos iguales y cada equipo hace 13,4 bajas (14,2 en los pros y en el pool real), y con menos bajas hay menos daño. La forma del día de sus jugadores también varía un 15 % más que la de los titulares reales, pero pesa poco (0,3 puntos).
+- El reparto del daño está bien: con los marcadores de los pros da una mediana del top de 594 (pro 590). En el pool real, su media es de 603 por minuto (pro 604).
+- La mayor parte es anterior a #2027. En la versión 44 la mediana del top estaba en −0,4 y +0,1 %, y en la 75, en −4,5 y −3,3 (bloques 0 y 4.000). Entre las dos bajaron las bajas por equipo (de 13,9 a 13,5) y la cuota de bajas del top (de 19,4 a 18,4 %; pro 18,3), que hasta entonces tapaba la diferencia.
 
 ### Bandas observadas en competición
 
@@ -2872,7 +2901,7 @@ El ganador de una pelea inicia el barón y el jungla rival se lo puede quitar.
 | Peleas ganadas a las que sigue un barón del ganador (%) | 40,5 | 39,2 |
 | Muertes por partida (4.000 partidas) | 28,3 | 29,0 |
 
-**Tras caer un inhibidor se pelea de más.** En los 30 s siguientes, desde el 25:00, la simulación pelea 0,87 ± 0,02 veces por minuto (8.000 partidas, semillas 50.000 a 57.999) y los pros, 0,77. Antes de #2005 ya daba 0,87 ± 0,03. `LATE_GOT` corrige el ritmo normal y no el de después de un inhibidor (`INHIBITOR_SHAPE`). Queda en [#2027](https://github.com/nbfrodri/riftlegends/issues/2027).
+**Tras caer un inhibidor se pelea de más.** En los 30 s siguientes, desde el 25:00, la simulación pelea 0,87 ± 0,02 veces por minuto (8.000 partidas, semillas 50.000 a 57.999) y los pros, 0,77. Antes de #2005 ya daba 0,87 ± 0,03. `LATE_GOT` corrige el ritmo normal y no el de después de un inhibidor (`INHIBITOR_SHAPE`). Lo corrige [#2027](#torres-interiores-con-el-barón-2027-1848).
 
 **Cómo se eligieron los tramos de las peleas.** El orden importa, así que va tal cual:
 
@@ -2946,7 +2975,60 @@ Las dos de la tabla ya estaban cerca de su límite. Que sea ruido del bloque es 
 
 **Carreras guardadas.** La migración v27 quita `plays.baron` de la copia de las reglas, que ya no se usa, y pone `blueSide` en 20.000.
 
-**Queda fuera** ([#2027](https://github.com/nbfrodri/riftlegends/issues/2027)): el segundo barón es del mismo equipo en el 63 % de los casos (pro 73 %) y un 6–7 % de las partidas acaba sin barón (pro 4 %). Quien gana una pelea con la base rival cerrada acaba la partida menos que en el pro, y las torres interiores caen de más sin ventaja. Al igualar solo las interiores, las partidas con dos barones suben al 44–48 %.
+**Quedó fuera:** las torres interiores con el barón entran en [#2027](#torres-interiores-con-el-barón-2027-1848). El segundo barón es del mismo equipo en el 64 % de los casos (pro 73 %) y un 6–7 % de las partidas acaba sin barón (pro 4 %): [#2069](https://github.com/nbfrodri/riftlegends/issues/2069). Las interiores sin barón y cerrar con la base rival cerrada: [#2073](https://github.com/nbfrodri/riftlegends/issues/2073).
+
+### Torres interiores con el barón (#2027, #1848)
+
+`SIM_VERSION` 82, sin cambio de esquema. Con el barón, las torres interiores caen al ritmo de los pros. Los conteos salen de 1.721 timelines (`baronTowers` en `pro-base.json`), desde 30 s después del barón hasta que acaba.
+
+- **Empujes:** con el barón y sin ventaja, el ritmo por interior expuesta es el pro según las calles abiertas: 0,23, 0,42 y 0,48 por minuto con ninguna, una y dos. Lo que rinde cada empuje (`BARON_INNER_GOT`) se mide por calles y por tramo.
+- **Quien gana una pelea** decide una vez si va a por una interior: le sigue una en 60 s en el 79, el 52 y el 18 % de las peleas de los pros. Si abre una calle, decide otra vez si va a por la siguiente (41 y 17 %). Antes sorteaba cada minuto y las tiraba seguidas.
+- **Exteriores:** con el barón y sin ventaja, un empuje ganado siempre tira la exterior.
+- **Peleas tras un inhibidor:** su ritmo se divide por `LATE_GOT`, como el normal. Antes se quedaba sin esa corrección.
+- **Informe:** fila nueva K19, torres de base por partida (#1848).
+
+**Confirmación** (una sola vez, semillas 70.000 a 85.999, que nadie había usado; lista de aceptación escrita antes). «Antes» es `SIM_VERSION` 81 en las mismas partidas del pool real:
+
+| Medida | Límite (pro) | Antes | Ahora |
+| --- | --- | --- | --- |
+| Interiores con barón y sin ventaja, por minuto, 20–25 | 0,237 a 0,334 (0,286) | 0,196, fuera | 0,300 |
+| Las mismas, 25–30 | 0,304 a 0,395 (0,350) | 0,365 | 0,339 |
+| Las mismas, 30+ | 0,299 a 0,414 (0,356) | 0,343 | 0,361 |
+| Interiores con barón y ventaja, 20–25 | 0,323 a 0,723 (0,523) | 0,285, fuera | 0,517 |
+| Las mismas, 25–30 | 0,387 a 0,701 (0,544) | 0,662 | 0,489 |
+| Las mismas, 30+ | 0,274 a 0,609 (0,441) | 0,733, fuera | 0,409 |
+| Exteriores con barón y sin ventaja, por minuto | (0,60) | 0,39 | 0,58 |
+| Peleas por minuto tras un inhibidor | (0,77) | 0,86 | 0,82 |
+| K19 torres de base por partida | 1,68 a 1,84 (1,76) | 1,76 | 1,75 |
+| K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (36,1) | 39,4 | 37,5 |
+| K15 temprana–media, media–tardía y temprana–tardía (%), 8.000 partidas | 45 a 55 | 49,2, 49,0 y 49,9 | 49,1, 50,2 y 50,7 |
+| Calles abiertas al primer inhibidor, 1 / 2 / 3 (%) | (17 / 38 / 44) | 20,5 / 39,0 / 40,5 | 20,6 / 41,0 / 38,4 |
+
+- **Bandas** en cuatro bloques de los pools real, empaquetado y control: sale **una fila que antes cumplía**, K5 del empaquetado en el bloque 82.000 (54,2 %, antes 53,9; máximo 54). En las 16.000 partidas no se mueve (52,58 y 52,56). Entra K19 del primer inhibidor con barón en el 78.000. K73 del support melee sigue fuera en el 74.000 (1,31), como antes.
+- **Calles abiertas:** #1848 partía de 31 / 44 / 25 %. Este paso no las acerca más: las tres calles bajan 2 puntos. Lo que falta (17 / 38 / 44) va en #2073.
+
+**Bloques del CI (0, 4.000 y 8.000)** ([antes](https://github.com/nbfrodri/riftlegends/actions/runs/51857403772), [ahora](https://github.com/nbfrodri/riftlegends/actions/runs/51858204683)). Entran tres filas del bloque 4.000: K5 del control (54,2 → 53,7), K73 de las muertes en pelea del support melee (1,32 → 1,33) y K9 frente al equipo a ciegas (−0,33 → 0,17). Salen dos:
+
+- **K47, mediana del top** (campeones reales, bloque 0): 562 → 560, a un 5,1 % del pro (máximo 5). Con la referencia de los tipos del pool queda a un 3,6 % ([K47](#k47-con-los-tipos-de-campeón-del-pool-2027)).
+- **K9 frente al equipo a ciegas** (cruces, bloque 8.000): 0,00 → −0,17. En los otros dos bloques sube (0,67 → 0,83 y −0,33 → 0,17).
+
+La fila de K9 y la de K5 del empaquetado en el bloque 82.000 quedan aceptadas por el usuario el 25-12.
+
+**Desvío conocido dentro del barón** (medido en la revisión, sin corregir aquí). El ritmo total de las interiores cuadra (0,327 por minuto y torre expuesta; pros, 0,332), pero no su reparto:
+
+| Minuto de reloj | Aquí | Pros |
+| --- | ---: | ---: |
+| El del propio barón | 0,388 | 0,119 |
+| El tercero después | 0,066 | 0,280 |
+
+- **Causa:** `takeChance` suma la ayuda del barón solo mientras `buffs.baron > minute`, y su presión (`baronPressure`) llega hasta el segundo 180. En el último trozo se asedia sin esa ayuda, y `BARON_INNER_GOT` lo compensa en la media. Ya pasaba antes de este paso (0,059 en `SIM_VERSION` 81).
+- **Calles abiertas:** el ritmo de las interiores cuenta las del principio del minuto, no la que un empuje acaba de abrir en él. Afecta a 330 de 4.000 partidas (de 0,327 a 0,333 si se corrige).
+- **Va en #2073:** corregir solo la ayuda sube el total a 0,363. Hace falta volver a medir los rendimientos y otra confirmación.
+
+**Descartado:**
+
+- **Corregir también las interiores sin barón.** Se abren menos calles, las partidas se alargan y K35 sale (42,0 y 41,5 % en dos bloques; máximo 41,1). Los pros lo compensan porque quien toma el primer barón gana más (85,5 %; aquí, 80 %). Va en #2073, después de #2069.
+- **Rendimiento solo por calles abiertas.** Los empujes rinden menos según avanza la partida: del 20:00 al 25:00 caían 0,365 por minuto, fuera (máximo 0,334).
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
