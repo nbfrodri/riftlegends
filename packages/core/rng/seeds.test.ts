@@ -102,6 +102,7 @@ describe("SCOPES", () => {
 			metaPatch: 24,
 			odds: 25,
 			retirement: 26,
+			dilemmas: 27,
 		});
 	});
 });
