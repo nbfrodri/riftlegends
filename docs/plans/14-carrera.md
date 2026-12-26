@@ -156,6 +156,7 @@ Se reutiliza `useSeasonAdvance` con un modo nuevo, «hasta la siguiente parada»
 | --- | --- | --- |
 | Sorteo | Un sorteo pasa a `ready` (plan 33, SV20) | La ceremonia |
 | Reunión de la directiva | Un objetivo pasa a resuelto, o empieza la temporada | La reunión (O6) |
+| Plaza en Worlds (#2034, [plan 12](12-plazas-extra-de-worlds.md)) | `season.overview` trae las plazas extra y una es de tu liga | El diálogo con las dos ligas que la ganan |
 | Tu serie | `competition.seriesPending` (como hoy) | La previa (S1) |
 | Fin de la temporada | Todas las competiciones `finished` | El resumen (A4) |
 

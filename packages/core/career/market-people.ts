@@ -42,6 +42,10 @@ const UNSETTLED = 10;
 export const everyone = ({ content }: RunningSeason) =>
 	content.roster?.players ?? content.content.players;
 
+/** Whether `team` has played a series this season. */
+export const hasPlayed = ({ records }: RunningSeason, team: string) =>
+	[...records.values()].some(({ teams }) => teams.includes(team));
+
 export function playerIn(
 	{ season }: MarketState,
 	id: PlayerContract["player"],

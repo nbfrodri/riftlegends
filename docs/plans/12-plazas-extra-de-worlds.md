@@ -68,6 +68,13 @@ El MSI vale dos plazas de Worlds. El campeón se clasifica y su liga lleva un eq
 - **«Destino»** sale del mismo reparto (`awardPlaces`) con la tabla como está: el campeón del MSI lleva «Worlds» en su fila aunque acabe octavo, y quien se queda fuera por él, no. También durante los playoffs.
 - **Plaza firme del campeón:** cuando acaban los playoffs finales de su liga.
 
+### Hecho en #2034
+
+- **Antes del MSI no hay tabla.** Los playoffs que dan las plazas empiezan semanas después. Por eso la fase sin empezar muestra ya sus puestos hacia internacionales, con la consulta nueva `competition.destinations`.
+- **«Destino»** separa la plaza extra de las fijas (`extra`): en juego, o ganada y por quién. Es el puesto que la liga no tendría sin ella: si el campeón acaba sexto, es su fila. Mientras la fase no ha empezado, el puesto que ganó el campeón va con reserva (`won.open`), porque puede acabar por debajo y ocuparlo.
+- **Parada y aviso.** `season.overview` da en Worlds las dos ligas que ganan plaza, con qué equipo y cuántos llevan (`extraPlaces`), cuando acaba el MSI. Sin hechos ni migración. Lo ya contado se recuerda en la sesión, como las reuniones: al reabrir la carrera después del MSI no se repite.
+- **Sin hacer:** ninguna pantalla dice hoy por qué vía entró cada equipo de Worlds, así que «Campeón del MSI» solo está en los hechos.
+
 ### Hecho en #2035
 
 - **Regla.** El segundo de la región que gana First Stand entra directo en el cuadro del MSI y los otros cuatro segundos juegan el play-in. Con la LPL ganadora, las entradas son las de antes.

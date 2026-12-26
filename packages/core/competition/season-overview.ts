@@ -1,9 +1,35 @@
+import { max } from "../math/int";
 import { drawStatuses } from "./draw-view";
 import type { RunningSeason } from "./handlers";
+import { extraPlaces } from "./region-seats";
 import { nextSlot, slotById } from "./season-views";
 import { stageKey } from "./stage-model";
 
 type Status = "pending" | "live" | "finished";
+
+/** Who won the extra places of an event, and whether the user's league did. */
+function extraPlacesAt(
+	{ graph, outcomes, calendar, playedDays, humanTeam }: RunningSeason,
+	event: string,
+) {
+	const extra = extraPlaces(graph, event, outcomes);
+	if (!extra) return undefined;
+	const league = graph.teams.get(humanTeam ?? "")?.competition;
+	const day = calendar
+		.filter(({ ref }) => ref.competition === extra.by)
+		.flatMap(({ series }) => series.map(({ id }) => playedDays.get(id) ?? 0))
+		.reduce(max, 0);
+	return {
+		extraPlaces: {
+			...extra,
+			day,
+			leagues: extra.leagues.map((entry) => ({
+				...entry,
+				mine: entry.league === league,
+			})),
+		},
+	};
+}
 
 /** The `season.overview` query (plan 31, Q1). */
 export function seasonOverview(season: RunningSeason | undefined) {
@@ -73,6 +99,7 @@ export function seasonOverview(season: RunningSeason | undefined) {
 				},
 			}),
 			...(champion && { champion }),
+			...extraPlacesAt(season, id),
 			stages,
 			draws: drawStatuses(season, id),
 		};
