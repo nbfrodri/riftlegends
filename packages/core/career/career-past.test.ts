@@ -311,7 +311,17 @@ describe("the clubs of a manager", () => {
 		const newcomer = manager({ id: `manager-${YEAR * 100 + 1}` });
 		const moved = manager({ team: "shoal", since: YEAR + 1 });
 		const managers = [newcomer, moved, manager({ id: "manager-2" })];
-		const state = stateWith({ managers, year: YEAR + 1 });
+		// The seasons are saved; the hirings of today are not.
+		const managerRows = () => ({
+			managers: [opened(YEAR, 1), opened(YEAR + 1, 50)],
+			placings: [],
+			honours: [],
+		});
+		const state = stateWith({
+			managers,
+			year: YEAR + 1,
+			rows: { managerRows },
+		});
 		const today = on(YEAR + 1, last);
 		expect(managerClubs(state, newcomer.id, today)).toEqual([]);
 		expect(managerClubs(state, moved.id, today)).toEqual([]);

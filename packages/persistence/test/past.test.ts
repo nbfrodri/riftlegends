@@ -211,6 +211,27 @@ describe("the past of the career", () => {
 		}
 	});
 
+	it("leaves out the title won and the club joined today", () => {
+		const played = log.slice(0, startOf(2026, 99));
+		const joined = {
+			type: "career.offerAccepted",
+			from: "a",
+			to: "b",
+			position: played.length,
+		};
+		const { store } = saved([...played, joined]);
+		try {
+			const today = store.past({ year: 2026, day: 18 }).trajectoryRows();
+			expect(today.honours).toEqual([]);
+			expect(today.trajectory).toMatchObject([{ kind: "arrived", team: "a" }]);
+			const later = store.past({ year: 2026, day: 19 }).trajectoryRows();
+			expect(later.honours).toMatchObject([{ team: "a" }]);
+			expect(later.trajectory).toMatchObject([{ team: "a" }, { team: "b" }]);
+		} finally {
+			store.close();
+		}
+	});
+
 	it("is the same after reopening with its tables missing", () => {
 		const { path, store } = saved(log.slice(0, startOf(2027, 18)));
 		const wanted = read(store, 2027, 4);

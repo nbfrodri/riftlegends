@@ -272,6 +272,23 @@ describe("the room is taken when it opens (R4)", () => {
 			).toBe(3);
 	});
 
+	it("counts a rise that goes back at its most and as nothing", () => {
+		const loan: Option = {
+			id: "loan",
+			effects: [{ kind: "wageCap", share: 400, until: "splitWindow" }],
+		};
+		const lent = offered(withOption(loan))?.at(-1);
+		if (!lent) throw new Error("not offered");
+		expect(movedBy(lent).this.wageCap).toEqual({ low: 0, high: 400 });
+		// It is no room for a cut: that one stays when the rise is gone.
+		const cut = {
+			...lent,
+			effects: lent.effects.map((effect) => ({ ...effect, share: -500 })),
+		};
+		const after = reserve(reserve(NOTHING_RESERVED, lent), cut);
+		expect(after.this.wageCap.low).toBe(-500);
+	});
+
 	it("does not clip a figure to what is left", () => {
 		const taken = reserve(NOTHING_RESERVED, {
 			id: "z",

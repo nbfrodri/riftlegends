@@ -107,6 +107,17 @@ describe("every row (X3)", () => {
 });
 
 describe("board dilemmas", () => {
+	it("D1, D2 and D5: the board asks", () => {
+		const asker = Object.fromEntries(
+			DILEMMAS.map((row) => [row.id, row.asker]),
+		);
+		expect(asker).toMatchObject({
+			"board-challenge": "board",
+			"last-chance": "board",
+			"wages-over-cap": "board",
+		});
+	});
+
 	const figures = (id: string, changes = CASES[id]) => {
 		const situation = DILEMMAS.find((row) => row.id === id);
 		if (!situation) throw new Error(id);
