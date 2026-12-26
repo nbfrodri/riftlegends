@@ -6,6 +6,7 @@ import { playDay } from "./season-day";
 import {
 	closedSeriesMatch,
 	closedSeriesSummary,
+	type SeriesRecord,
 	seriesMatch,
 	seriesSummary,
 } from "./season-records";
@@ -14,6 +15,8 @@ import { playSeasonSeries } from "./season-series";
 // #1595: an AI series is played again with the players of the day it was
 // played, although they changed later. Its record carries only what differed
 // that day from the career's own content.
+
+const unavailable = { error: { code: "replay-unavailable" } };
 
 const plan = {
 	...season,
@@ -105,7 +108,55 @@ test("a series is played again with its players as they were that day", () => {
 	);
 	// The players of the career's content would give another game.
 	const { starters: _, ...without } = record;
-	expect(closedSeriesMatch(copy, without, params)).not.toEqual(first);
+	expect(closedSeriesMatch(copy, without, params)).toMatchObject(unavailable);
+});
+
+test("a replay that is not the series played is never shown", () => {
+	const { season, record } = played();
+	const [game] = record.games;
+	if (!game) throw new Error("nothing played");
+	const open = (games: SeriesRecord["games"]) =>
+		closedSeriesMatch(season.content, { ...record, games }, { game: 1 });
+	expect(open([{ ...game }])).toMatchObject({ game: 1 });
+	const other = record.teams.find((team) => team !== game.winner) ?? "";
+	expect(open([{ ...game, winner: other }])).toMatchObject(unavailable);
+	expect(open([{ ...game, duration: game.duration + 1 }])).toMatchObject(
+		unavailable,
+	);
+	const [line, ...rest] = game.lines;
+	if (!line) throw new Error("no lines");
+	expect(
+		open([{ ...game, lines: [{ ...line, kills: line.kills + 1 }, ...rest] }]),
+	).toMatchObject(unavailable);
+});
+
+test("the record tells when only the chemistry of its lineups counted", () => {
+	const copy = opened().season.content;
+	expect(played().record).not.toHaveProperty("lineupChemistry");
+	/** The career's content, whose clubs `ids` had one pair more. */
+	const benched = (...ids: string[]) => ({
+		...copy,
+		match: {
+			...copy.match,
+			teams: copy.match.teams.map((team) =>
+				ids.includes(team.id)
+					? {
+							...team,
+							chemistry: [
+								...team.chemistry,
+								{ a: "sunspoke-top", b: "sunspoke-mid", value: 99 },
+							],
+						}
+					: team,
+			),
+		},
+	});
+	const of = (original: SeasonContent) =>
+		played({ ...copy, roster: { players: copy.content.players, original } })
+			.record;
+	expect(of(copy)).not.toHaveProperty("lineupChemistry");
+	expect(of(benched("sunspoke"))).not.toHaveProperty("lineupChemistry");
+	expect(of(benched("forge"))).toHaveProperty("lineupChemistry", true);
 });
 
 test("the record carries only what changed in its starters", () => {
