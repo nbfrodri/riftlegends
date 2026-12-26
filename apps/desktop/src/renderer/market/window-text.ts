@@ -5,7 +5,7 @@ import { competitionName } from "../competition/names";
 const DAY_MS = 86_400_000;
 
 /** «5 de marzo», of a day counted from the 1st of January of the season. */
-const dayText = (season: number, day: number, language: string) =>
+export const dayText = (season: number, day: number, language: string) =>
 	new Intl.DateTimeFormat(language, {
 		day: "numeric",
 		month: "long",
