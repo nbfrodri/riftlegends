@@ -22,6 +22,7 @@ import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
+import type { PastRows, SeasonDay } from "./career-past";
 import { initialManagers } from "./managers";
 import { NO_MARKET } from "./market-deals";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
@@ -55,6 +56,12 @@ export interface CareerSetup {
 	 * value. It gives the same rows until another competition ends (#2020).
 	 */
 	readonly recordRows?: () => CareerRows;
+	/**
+	 * What the career's file tells of before a day, for `career-past`: never what
+	 * today has already saved (plan 55, K3; #2085). Without it, nobody has a past
+	 * in the career.
+	 */
+	readonly past?: (before: SeasonDay) => PastRows;
 	/**
 	 * The whole market: the user answers what their players ask for and loses
 	 * whoever they do not renew (plan 17, R1 to R5), and the AI clubs renew,

@@ -29,8 +29,13 @@ const honours: RealHonours = {
 			name: "Worlds 2024",
 			champion: { name: "Old Shoal", id: "shoal" },
 		},
-		// Won with a club that no longer exists, and in the year the career plays.
-		{ year: 2023, event: "msi", name: "MSI 2023", champion: { name: "Gone" } },
+		// Won with a club that is gone, and in the year the career plays.
+		{
+			year: 2023,
+			event: "msi",
+			name: "MSI 2023",
+			champion: { name: "Gone", id: "gone" },
+		},
 		{
 			year: YEAR,
 			event: "msi",
@@ -112,7 +117,11 @@ function leagueWon(year: number, team: string): CareerRows {
 }
 const on = (year: number, day: number): SeasonDay => ({ year, day });
 const yearsOf = (clubs: ReturnType<typeof playerClubs>) =>
-	Object.fromEntries(clubs.map(({ club, years }) => [club, years]));
+	Object.fromEntries(
+		clubs
+			.filter(({ club }) => club !== "gone")
+			.map(({ club, years }) => [club, years]),
+	);
 
 describe("the points of the world ranking", () => {
 	it("are the host's, and the opening ones before there are any", () => {
@@ -148,10 +157,14 @@ describe("the clubs of a player", () => {
 	it("give the season to both clubs of a move halfway, and to one of a move before or after it", () => {
 		const clubs = (day: number, before = on(YEAR + 1, -30)) =>
 			yearsOf(
-				playerClubs(stateWith({ moves: [[YEAR, day, "ember"]] }), STAR, before),
+				playerClubs(
+					stateWith({ moves: [[YEAR, day, "breakwater"]] }),
+					STAR,
+					before,
+				),
 			);
-		expect(clubs(-20)).toEqual({ shoal: [], ember: [YEAR] });
-		expect(clubs(first + 20)).toEqual({ shoal: [YEAR], ember: [YEAR] });
+		expect(clubs(-20)).toEqual({ shoal: [], breakwater: [YEAR] });
+		expect(clubs(first + 20)).toEqual({ shoal: [YEAR], breakwater: [YEAR] });
 		expect(clubs(last)).toEqual({ shoal: [YEAR] });
 		// Signed the day before: he is there from today on.
 		expect(clubs(first + 20, on(YEAR, first + 21))).toEqual({
@@ -163,33 +176,38 @@ describe("the clubs of a player", () => {
 		const state = stateWith({
 			year: YEAR + 4,
 			moves: [
-				[YEAR + 1, -20, "ember"],
+				[YEAR + 1, -20, "breakwater"],
 				[YEAR + 2, -20, null],
 				[YEAR + 3, -20, "shoal"],
 			],
 		});
 		expect(yearsOf(playerClubs(state, STAR, on(YEAR + 4, last + 1)))).toEqual({
 			shoal: [YEAR, YEAR + 3, YEAR + 4],
-			ember: [YEAR + 1],
+			breakwater: [YEAR + 1],
 		});
 	});
 
 	it("put each title in its club, the real ones only from before the career", () => {
 		const state = stateWith({
 			year: YEAR + 1,
-			moves: [[YEAR, -20, "ember"]],
-			rows: { recordRows: () => leagueWon(YEAR, "ember") },
+			moves: [[YEAR, -20, "breakwater"]],
+			rows: { recordRows: () => leagueWon(YEAR, "breakwater") },
 		});
 		expect(playerClubs(state, STAR, on(YEAR + 1, -30))).toEqual([
+			{
+				club: "breakwater",
+				years: [YEAR],
+				titles: [{ year: YEAR, event: "league", competition: league }],
+			},
 			{
 				club: "shoal",
 				years: [],
 				titles: [{ year: 2024, event: "worlds", competition: "Worlds 2024" }],
 			},
 			{
-				club: "ember",
-				years: [YEAR],
-				titles: [{ year: YEAR, event: "league", competition: league }],
+				club: "gone",
+				years: [],
+				titles: [{ year: 2023, event: "msi", competition: "MSI 2023" }],
 			},
 		]);
 	});
@@ -215,7 +233,7 @@ describe("the clubs of a manager", () => {
 		id: "manager-1",
 		nick: "Vexel",
 		profile: "steady",
-		team: "ember",
+		team: "breakwater",
 		since: YEAR,
 		start: { level: 5000, placement: 2, teams: 4 },
 		records: [],
@@ -240,7 +258,7 @@ describe("the clubs of a manager", () => {
 		const managerRows = () => ({
 			managers: [opened(YEAR, 1), opened(YEAR + 1, 50)],
 			placings: [],
-			honours: [title("ember", 40), title("shoal", 60, YEAR + 1)],
+			honours: [title("breakwater", 40), title("shoal", 60, YEAR + 1)],
 		});
 		const state = stateWith({
 			managers,
@@ -250,7 +268,7 @@ describe("the clubs of a manager", () => {
 		const clubs = managerClubs(state, "manager-1", on(YEAR + 1, first + 1));
 		expect(clubs).toEqual([
 			{
-				club: "ember",
+				club: "breakwater",
 				years: [YEAR, YEAR + 1],
 				titles: [{ year: YEAR, event: "league", competition: league }],
 			},
@@ -269,7 +287,7 @@ describe("the clubs of a manager", () => {
 					position: 9,
 					year: YEAR,
 					day,
-					team: "ember",
+					team: "breakwater",
 				},
 				{
 					...step,
@@ -286,7 +304,7 @@ describe("the clubs of a manager", () => {
 		const state = stateWith({ managers, rows: { managerRows } });
 		expect(
 			managerClubs(state, "manager-1", on(YEAR + 1, -30)).map((c) => c.club),
-		).toEqual(["ember"]);
+		).toEqual(["breakwater"]);
 	});
 
 	it("are none for one hired today, whom no saved fact tells of yet", () => {
@@ -314,17 +332,17 @@ describe("the clubs of a manager", () => {
 					kind: "arrived" as const,
 					position: 20,
 					year: YEAR,
-					team: "ember",
+					team: "breakwater",
 					day: first + 9,
 				},
 			],
-			honours: [title("ember", 40)],
+			honours: [title("breakwater", 40)],
 		});
-		const state = stateWith({ team: "ember", rows: { trajectoryRows } });
+		const state = stateWith({ team: "breakwater", rows: { trajectoryRows } });
 		expect(userClubs(state, on(YEAR, last + 1))).toEqual([
 			{ club: "forge", years: [YEAR], titles: [] },
 			{
-				club: "ember",
+				club: "breakwater",
 				years: [YEAR],
 				titles: [{ year: YEAR, event: "league", competition: league }],
 			},

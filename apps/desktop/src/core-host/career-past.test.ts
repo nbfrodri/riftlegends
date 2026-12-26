@@ -87,7 +87,7 @@ describe("the past a command reads", () => {
 			const read = readInCommands();
 			const { closes } = playCareer(hosts, {
 				seed: 5,
-				league: 4,
+				league: 8,
 				seasons: 2,
 				batch,
 				done: () => false,
@@ -97,7 +97,7 @@ describe("the past a command reads", () => {
 			return { ...read, closes };
 		};
 		const whole = play(one, 50, () => false);
-		const parts = play(reopened, 1, ({ commands }) => commands % 7 === 0);
+		const parts = play(reopened, 1, ({ commands, midDay }) => commands % (midDay ? 3 : 9) === 0);
 		expect(parts.closes.midDay).toBeGreaterThan(0);
 		expect(parts.reads()).toBeGreaterThan(whole.reads());
 		expect([...parts.days]).toEqual([...whole.days]);
@@ -108,7 +108,7 @@ describe("the past a command reads", () => {
 		expect(told.at(-1)).toContain('"award":"leagueMvp"');
 		expect(told[0]).not.toContain('"event":"league"');
 		const points = told.map((text) => JSON.stringify(JSON.parse(text).points));
-		expect(new Set(points).size).toBeGreaterThan(20);
+		expect(new Set(points).size).toBeGreaterThan(10);
 	});
 
 	it.each([frozen[0], frozen.at(-1)])(

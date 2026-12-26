@@ -47,7 +47,11 @@ const game = (a: string, b: string) => ({
 	game: 0,
 	winner: a,
 	duration: 1800,
-	players: [line(`${a}-mid`, a), line(`${b}-mid`, b)],
+	players: [a, b].flatMap((team) =>
+		["top", "jungle", "mid", "bot", "support"].map((role) =>
+			line(`${team}-${role}`, team),
+		),
+	),
 	decisive: [],
 });
 const series = (day: number, a: string, b: string) => [
@@ -197,7 +201,7 @@ describe("the past of the career", () => {
 			});
 			const later = read(store, 2026, 19);
 			expect(later.records[0]?.honours).toHaveLength(1);
-			expect(later.records[0]?.rosters).toHaveLength(4);
+			expect(later.records[0]?.rosters).toHaveLength(20);
 			expect(read(store, 2026, 18).managers.managers).toHaveLength(1);
 			expect(later.managers.managers).toHaveLength(2);
 			// The preseason that opens reads the whole season.
