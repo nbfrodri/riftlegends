@@ -20,6 +20,7 @@ import {
 	type OpenPlayerCard,
 	type TeamName,
 	usePlayerAlerts,
+	useResidentAlerts,
 	useUntil,
 } from "./player-alerts";
 
@@ -183,6 +184,7 @@ export function useHomeAlerts({
 	const clubs = useOfferAlerts(home.sacked ? [] : offers, home.year, teamName);
 	const copy = useCopyFailedAlerts(session);
 	const places = usePlacesAlerts(session, home, teamName);
+	const residents = useResidentAlerts(home.residents, openPlayer);
 	const managers = useManagerAlerts(
 		news,
 		teamName,
@@ -193,5 +195,13 @@ export function useHomeAlerts({
 		home,
 		() => void navigate({ to: "/carrera/finanzas", search: { view: "fans" } }),
 	);
-	return [...players, ...fans, ...clubs, ...copy, ...places, ...managers];
+	return [
+		...players,
+		...fans,
+		...clubs,
+		...copy,
+		...places,
+		...residents,
+		...managers,
+	];
 }

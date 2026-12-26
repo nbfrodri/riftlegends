@@ -13,6 +13,7 @@ import {
 	windowsOf,
 } from "./market-calendar";
 import { importsIn, leagueOf, type MarketState } from "./market-people";
+import { importPlayers } from "./residency-news";
 import { teamPositions } from "./staff";
 
 /** The window of the user's league today (W1, W2). */
@@ -51,6 +52,7 @@ export function marketOverview(state: CareerState): MarketOverview | null {
 		lockedBy: lock?.competition ?? null,
 		limits: limitsView(market, limitsLeft(club)),
 		imports: { starters: importsIn(market, team), max: rules.importSlots },
+		importPlayers: importPlayers(market, team),
 		posts: postCount(teamPositions(career, team)),
 	};
 }

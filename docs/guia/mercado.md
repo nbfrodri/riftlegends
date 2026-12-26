@@ -11,7 +11,7 @@ Plan: [17, mercado](../plans/17-mercado.md). Decisiones: [índice](../decisions/
 | **Abierto o Cerrado** | Si se puede fichar ahora, y hasta qué día o desde cuál. «Cierra al continuar» avisa de que la ventana acaba antes del siguiente día que se juega, y «Abre al continuar», de que empieza antes |
 | **Para fichar** | Lo que queda del presupuesto de fichajes. En blanco con el mercado cerrado: el dinero está, pero no se puede usar |
 | **Para sueldos** | El margen hasta el tope. Si lo pasas, dice por cuánto y sale en rojo |
-| **Jugadores** | Los que tienes, con una marca por plaza, y cuántos de tus titulares son importados |
+| **Jugadores** | Los que tienes, con una marca por plaza, y cuántos de tus titulares son importados. El reloj de arena avisa de que a uno le falta una temporada para dejar libre su plaza; el tooltip dice a quién |
 
 - Los dos números son los de [Finanzas](finanzas.md#la-pantalla-finanzas), con el mismo desglose al pasar el ratón.
 - **Plantilla fija:** mientras juegas un internacional no puedes fichar, aunque la ventana esté abierta.
@@ -44,6 +44,19 @@ En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de 
 - Pasa el ratón o usa las flechas para ver el porqué. El asterisco marca lo que es una estimación.
 
 **Al lado:** lo que cobra, hasta qué año, lo que pide su club y su **cláusula**, la cantidad fija que permite llevárselo sin negociar con su club. La barra es lo que tienes para fichar: verde si hoy puedes, gris con el mercado cerrado o la plantilla fija. También dice si ocuparía una plaza de importado o la de otro importado, y sale en amarillo si no te quedan. De los tuyos ves lo que puedes pedir por ellos.
+
+**Su residencia** decide si ocupa plaza de importado en tu liga:
+
+| Dice | Qué significa |
+| --- | --- |
+| **Local** | Es de un país de tu región o empezó la carrera en tu liga. No ocupa plaza |
+| **Residente** | Empezó la carrera en otra liga de tu región. No ocupa plaza |
+| **Residente desde 2030** | Se lo ganó con cuatro temporadas completas seguidas en tu región. Lo pierde si se va a otra o pasa una temporada entera sin club |
+| **Importado: le faltan 2 temporadas** | Ocupa plaza si es titular. Si se va a otra región o pasa una temporada entera sin club, vuelve a empezar |
+
+Los años son una estimación del juego, por eso llevan asterisco: en la realidad hace falta un permiso que nadie publica. Cuando un jugador tuyo se hace residente, **Inicio** lo avisa hasta tu primera serie de la temporada.
+
+**Ejemplo:** Canna, coreano, ficha por un club de la LEC antes de empezar 2027 y no se mueve de la región. En 2030 dice «Importado: le falta 1 temporada», y en la pretemporada de 2031, «Residente desde 2031»: su plaza queda libre.
 
 **Abajo:** qué puedes hacer con él y, si no puedes, por qué: «Te faltan 2,51 M$», «Mercado cerrado» o «Es tu único Top».
 

@@ -1,4 +1,4 @@
-import type { QueryViews } from "@rift-legends/contracts";
+import type { QueryViews, Residency } from "@rift-legends/contracts";
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
@@ -507,6 +507,70 @@ describe("the contract (F1)", () => {
 	test("nothing of the slots if he takes none", async () => {
 		const { view } = await openContract("Tidewren", slots(2, null));
 		expect(view.queryByText(/plaza/)).toBeNull();
+	});
+
+	const residency = (now: Residency): Setup => ({
+		players: { "shoal-mid": { residency: now } },
+	});
+	test.each([
+		["es-ES", { status: "local" }, "Local", /es de tu región/],
+		[
+			"es-ES",
+			{ status: "resident", since: null },
+			"Residente",
+			/empezó la carrera en otra liga de tu región/,
+		],
+		[
+			"es-ES",
+			{ status: "resident", since: 2029 },
+			"Residente desde 2029*",
+			/Lo pierde si se va a otra región o pasa una temporada entera sin club\. Es una estimación/,
+		],
+		[
+			"es-ES",
+			{ status: "import", seasonsLeft: 2 },
+			"Importado: le faltan 2 temporadas*",
+			/Con 4 temporadas completas seguidas .* Es una estimación/,
+		],
+		[
+			"es-ES",
+			{ status: "import", seasonsLeft: 1 },
+			"Importado: le falta 1 temporada*",
+			/^Residencia: Importado: le falta 1 temporada\./,
+		],
+		["en-US", { status: "local" }, "Local", /from your region/],
+		[
+			"en-US",
+			{ status: "resident", since: 2029 },
+			"Resident since 2029*",
+			/It is an estimate/,
+		],
+		[
+			"en-US",
+			{ status: "import", seasonsLeft: 2 },
+			"Import: 2 seasons to go*",
+			/4 full seasons in a row/,
+		],
+	] as const)(
+		"in %s, what he is in the league: %j",
+		async (locale, now, text, why) => {
+			const { view } = await openContract("Tidewren", {
+				locale,
+				...residency(now),
+			});
+			const line = view.getByRole("img", { name: /^(Residencia|Residency): / });
+			expect(line.textContent).toBe(text);
+			expect(line.getAttribute("aria-label")).toMatch(why);
+		},
+	);
+
+	test("his residency is told to whoever has a club only", async () => {
+		const { view } = await openContract("Tidewren", {
+			...residency({ status: "import", seasonsLeft: 2 }),
+			overview: () => null,
+			outlook: () => null,
+		});
+		expect(view.queryByRole("img", { name: /^Residencia/ })).toBeNull();
 	});
 
 	test("in euros and in English", async () => {

@@ -9,7 +9,7 @@ import { TeamCrest } from "../../draft/team-crest";
 import { useMoney } from "../../money";
 import type { HomeAlert } from "./alerts";
 
-// What waits for the user's answer about a player: it opens their card.
+// What Home tells about a player: it opens their card.
 
 export type TeamName = (id: string) => string;
 
@@ -149,4 +149,19 @@ export function usePlayerAlerts({
 	const asked = useRequestAlerts({ requests, year, openPlayer });
 	const offered = useDealAlerts({ ...deals, team, year, openPlayer });
 	return [...offered, ...asked].sort((a, b) => dayOf(a) - dayOf(b));
+}
+
+/** The user's players who now take no import slot (plan 52, #2047). */
+export function useResidentAlerts(
+	residents: CareerOverview["residents"],
+	openPlayer: OpenPlayerCard,
+): HomeAlert[] {
+	const { t } = useTranslation();
+	return (residents ?? []).map(({ player, handle }) => ({
+		key: `resident-${player}`,
+		picture: <PlayerPortrait id={player} handle={handle} size={portrait} />,
+		text: t("career.resident.text", { player: handle }),
+		detail: t("career.resident.detail"),
+		open: (trigger) => openPlayer({ player, trigger }),
+	}));
 }
