@@ -439,7 +439,7 @@ describe("competition commands and queries", () => {
 		expect(parseCommand(competitionCommands, empty).ok).toBe(false);
 	});
 
-	it("parses the four queries", () => {
+	it("parses the queries of a competition", () => {
 		const q = (kind: string, params: object) =>
 			parseQuery(competitionQueries, { v: 1, kind, sessionId: 1, params }).ok;
 		expect(
@@ -457,6 +457,9 @@ describe("competition commands and queries", () => {
 		expect(q("competition.schedule", { competition: "lcs-spring" })).toBe(true);
 		expect(q("competition.qualified", { competition: "msi" })).toBe(true);
 		expect(q("competition.standings", {})).toBe(false);
+		expect(
+			q("competition.destinations", { competition: "LCK", stage: "playoffs" }),
+		).toBe(true);
 	});
 });
 
