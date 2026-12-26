@@ -157,7 +157,7 @@ describe("AI vacancies in the second season with the real formats", () => {
 	const firstSeason = playedYear(() => ({
 		game: game(),
 		// A seed whose first vacancy offer lapses with series left that day.
-		created: game().send("career.create", { team, seed: 10 }),
+		created: game().send("career.create", { team, seed: 1 }),
 	}));
 
 	it("sacks no AI manager in the first season (D5)", () => {

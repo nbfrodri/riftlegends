@@ -404,10 +404,10 @@ describe("the alerts", () => {
 
 	test("with more, the fourth place says how many are left and opens them all", async () => {
 		careers.create({ name: "Forge" });
-		const { user, router } = await open((apis) => {
+		const { user } = await open((apis) => {
 			four(apis);
 			overview(() => ({
-				requests: ["Emberjaw", "Kilnara", "Ruvo"].map((name) =>
+				requests: ["forge-top", "forge-mid", "forge-bot"].map((name) =>
 					request(name, 27),
 				),
 			}))(apis);
@@ -424,11 +424,12 @@ describe("the alerts", () => {
 		expect(screen.queryByRole("dialog")).toBeNull();
 		await user.click(more);
 		await user.click(
-			within(screen.getByRole("dialog")).getAllByRole("button", {
-				name: "Ver plantilla",
-			})[0] as HTMLElement,
+			within(screen.getByRole("dialog")).getByRole("button", {
+				name: /forge-mid/,
+			}),
 		);
-		expect(router.state.location.pathname).toBe("/carrera/plantilla");
+		const view = await screen.findByRole("radio", { name: "Contrato" });
+		expect((view as HTMLInputElement).checked).toBe(true);
 	});
 });
 

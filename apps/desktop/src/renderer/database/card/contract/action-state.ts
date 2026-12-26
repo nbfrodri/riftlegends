@@ -18,7 +18,7 @@ export interface ActionState {
 	readonly note?: string | null;
 }
 
-interface Words {
+export interface Words {
 	readonly t: Translate;
 	readonly short: (dollars: number) => string;
 	readonly window: ReturnType<typeof windowText>;
@@ -109,6 +109,23 @@ function whyNot(refusal: Refusal, words: Told): Said {
 			return { text: words.notNow };
 	}
 }
+
+/** Why a player of the user's cannot be sold today, in words. */
+export const whyNotSold = (refusal: Refusal, words: Words) =>
+	whyNot(refusal, {
+		...words,
+		isOwn: true,
+		// All that is left is a day half played.
+		notNow: words.t("contract.state.midDay"),
+	}).text;
+
+/** Why the user cannot make an offer, in words. */
+export const whyNotSigned = (refusal: Refusal, words: Words) =>
+	whyNot(refusal, {
+		...words,
+		isOwn: false,
+		notNow: words.t("contract.state.notNow"),
+	}).text;
 
 const release = (
 	{ refusal, cost }: NonNullable<Actions["release"]>,

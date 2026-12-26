@@ -158,12 +158,19 @@ export function createRiotImageCache(
 			if (entry.path === path) return readVerifiedImage(root, entry);
 	}
 
+	/** Every verified image on disk, by id. */
+	async function readEntries(root: string): Promise<Map<string, Entry>> {
+		const entries = await readManifest(root);
+		for (const [id, entry] of entries)
+			if (!(await readVerifiedImage(root, entry).catch(() => undefined)))
+				entries.delete(id);
+		return entries;
+	}
+
 	async function readPaths(root: string): Promise<Record<string, string>> {
-		const paths = new Map<string, string>();
-		for (const [id, entry] of await readManifest(root))
-			if (await readVerifiedImage(root, entry).catch(() => undefined))
-				paths.set(id, entry.path);
-		return Object.fromEntries(paths);
+		return Object.fromEntries(
+			[...(await readEntries(root))].map(([id, { path }]) => [id, path]),
+		);
 	}
 
 	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
@@ -228,5 +235,5 @@ export function createRiotImageCache(
 		return { failed };
 	}
 
-	return { file, readImage, readPaths, sync };
+	return { file, readEntries, readImage, readPaths, sync };
 }

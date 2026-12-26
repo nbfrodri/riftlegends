@@ -1,5 +1,6 @@
 import { dirname } from "node:path";
 import { realPhotoSchema } from "@rift-legends/contracts/real-photos";
+import { withHead } from "../../shared/photo-head";
 import { cachePath } from "./disk";
 import {
 	readLeagueLogos,
@@ -59,14 +60,20 @@ export function createOptionalAssets(
 	const photoRoot = async () =>
 		dirname(await cachePath(userData, "assets/photos/manifest.json", true));
 
-	/** Untrusted snapshot rows; an id listed twice is skipped altogether. */
+	/** Untrusted snapshot rows; the ones that are not a photo are skipped. */
+	const photoRows = photos.flatMap((photo) => {
+		const parsed = realPhotoSchema.safeParse(photo);
+		return parsed.success ? [parsed.data] : [];
+	});
+	/** Where the head is, by the bytes it was measured on (#2066). */
+	const heads = new Map(photoRows.map(({ sha256, head }) => [sha256, head]));
+
+	/** An id listed twice is skipped altogether. */
 	async function syncPhotos(): Promise<void> {
-		const sources = photos.flatMap((photo) => {
-			const parsed = realPhotoSchema.safeParse(photo);
-			if (!parsed.success) return [];
-			const { player, ...source } = parsed.data;
-			return [{ id: player, ...source }];
-		});
+		const sources = photoRows.map(({ player, head: _, ...source }) => ({
+			id: player,
+			...source,
+		}));
 		const counts = new Map<string, number>();
 		for (const { id } of sources) counts.set(id, (counts.get(id) ?? 0) + 1);
 		const root = await photoRoot();
@@ -128,10 +135,19 @@ export function createOptionalAssets(
 			logoListeners.add(listener);
 			return () => logoListeners.delete(listener);
 		},
-		/** Player id to `rift-asset://` URL of every verified photo on disk. */
+		/**
+		 * Player id to `rift-asset://` URL of every verified photo on disk, with
+		 * where the head is in it.
+		 */
 		async getPlayerPhotos(): Promise<Record<string, string>> {
 			await syncingPhotos;
-			return toUrls(await readPlayerPhotos(await photoRoot()), "photos");
+			const photos = await readPlayerPhotos(await photoRoot());
+			return Object.fromEntries(
+				[...photos].map(([id, { path, sha256 }]) => [
+					id,
+					withHead(`rift-asset://photos/${path}`, heads.get(sha256)),
+				]),
+			);
 		},
 		subscribePlayerPhotos(listener: () => void): () => void {
 			photoListeners.add(listener);

@@ -27,7 +27,8 @@ export function objectiveTimes(
 
 /**
  * Who takes each baron, inhibitor and tower, when, and the players up, from
- * the respawn seconds of the facts alone (K19, plan 08 #529).
+ * the respawn seconds of the facts alone, with the tier of a tower (K19, plan 08
+ * #529).
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function structureTakes(
@@ -42,6 +43,7 @@ export function structureTakes(
 	const back = new Map<string, number>();
 	const found: {
 		kind: string;
+		tier?: number | undefined;
 		side: Side;
 		second: number;
 		ours: number;
@@ -56,6 +58,7 @@ export function structureTakes(
 			}
 			found.push({
 				kind: e.kind,
+				...(e.kind === "tower" ? { tier: e.tier } : {}),
 				side: e.side,
 				second: now,
 				ours: up[e.side],
