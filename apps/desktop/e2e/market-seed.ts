@@ -197,6 +197,19 @@ export function busyWindow({ signed }: MarketTools): Seeded {
 			...move(-31, "Career", ABROAD, 480_000, needed),
 			...move(-24, "Aiming", "Hanwha Life Esports", 2_450_000, better),
 			...move(-17, "Bluffing", "HANJIN BRION", 0, needed),
+			// Enough of them for the list to scroll in the smallest window.
+			...["Oner", "Bdd"].flatMap((player) =>
+				closedOffer(
+					{
+						from: "Gen.G",
+						to: signed(player).team,
+						player,
+						day: -12,
+						fee: 900_000,
+					},
+					[["club", "reject"]],
+				),
+			),
 			...closedOffer(
 				{
 					from: "Gen.G",
