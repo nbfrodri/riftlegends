@@ -23,6 +23,8 @@ export function SplitCards({
 }) {
 	const { t } = useTranslation();
 	const group = useId();
+	/** Four in a row: no room for whole names on one line. */
+	const many = editions.length > 3;
 	return (
 		<div
 			role="radiogroup"
@@ -43,7 +45,8 @@ export function SplitCards({
 						checked={at === open}
 						onPick={() => onOpen(at)}
 						className={cn(
-							"flex min-w-0 flex-1 items-center gap-2.5 border px-3 py-1.5",
+							"flex min-w-0 flex-1 items-center border py-1.5",
+							many ? "gap-2 px-2" : "gap-2.5 px-3",
 							at === open
 								? "border-action bg-canvas"
 								: "border-transparent bg-surface hover:border-muted hover:bg-line",
@@ -53,14 +56,15 @@ export function SplitCards({
 						<span aria-hidden="true" className="min-w-0">
 							<b
 								className={cn(
-									"block truncate text-[14px] leading-tight",
+									"block leading-tight",
+									many ? "line-clamp-2 text-[13px]" : "truncate text-[14px]",
 									at === open && "text-action",
 								)}
 							>
 								{champion.name}
 							</b>
 							<span className="block text-[13px] text-muted leading-tight">
-								{split?.name}
+								{many ? split?.short : split?.name}
 							</span>
 						</span>
 					</CardRadio>

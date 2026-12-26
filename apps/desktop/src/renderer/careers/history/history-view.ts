@@ -82,9 +82,22 @@ export function yearsAround({
 /** Five with a best one: in the middle and in front of the others. */
 const NEAR = [0.9, 1, 1.24, 1, 0.9];
 
+/**
+ * The best of the champions: of all of it or, when that one played for another
+ * club, of the final.
+ */
+export const bestChampion = ({
+	players,
+	mvp,
+	finalMvp,
+}: Pick<ChampionTeam, "players" | "mvp" | "finalMvp">) =>
+	players.find(({ id }) => id === mvp) ??
+	players.find(({ id }) => id === finalMvp);
+
 /** The champions from left to right, and how near each one stands. */
-export function championsPhoto({ players, mvp }: ChampionTeam) {
-	const best = players.find(({ id }) => id === mvp);
+export function championsPhoto(champions: ChampionTeam) {
+	const { players } = champions;
+	const best = bestChampion(champions);
 	if (!best || players.length < NEAR.length)
 		return players.map((player) => ({ player, near: 1 }));
 	const others = players.filter((player) => player !== best);

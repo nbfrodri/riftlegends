@@ -7,6 +7,7 @@ import { competitionName } from "../../competition/names";
 import { useTeams } from "../../competition/season";
 import { kdaRatio } from "../../competition/team/team-text";
 import { useCoreQuery } from "../../core";
+import { usePersonPhoto } from "../../database/card/person-photo";
 import { StatsError } from "../../database/stats-error";
 import { useContentSet } from "../career-session";
 import { Face } from "../club/club-people";
@@ -172,32 +173,36 @@ const Mate = ({
 	kind?: "staff";
 	own?: boolean;
 	children?: ReactNode;
-}) => (
-	<li className="bg-canvas">
-		<span
-			aria-hidden="true"
-			className="block h-[80px] overflow-hidden bg-surface"
-		>
-			<Face
-				person={person}
-				club={club}
-				{...(kind && { kind })}
-				className="size-full"
-			/>
-		</span>
-		<span className="flex items-center justify-center gap-1 px-1 py-1.5">
-			{children}
-			<b
-				className={cn(
-					"truncate text-[13px] leading-tight",
-					own && "text-action",
-				)}
+}) => {
+	// A drawn figure is cut at the neck in a slot as wide as this one.
+	const drawn = !usePersonPhoto(person.id).src;
+	return (
+		<li className="bg-canvas">
+			<span
+				aria-hidden="true"
+				className="block h-[80px] overflow-hidden bg-surface"
 			>
-				{person.name}
-			</b>
-		</span>
-	</li>
-);
+				<Face
+					person={person}
+					club={club}
+					{...(kind && { kind })}
+					className={drawn ? "mx-auto h-full w-[88px]" : "size-full"}
+				/>
+			</span>
+			<span className="flex items-center justify-center gap-1 px-1 py-1.5">
+				{children}
+				<b
+					className={cn(
+						"truncate text-[13px] leading-tight",
+						own && "text-action",
+					)}
+				>
+					{person.name}
+				</b>
+			</span>
+		</li>
+	);
+};
 
 /** The figures of the career; those of the real games are not kept. */
 function Totals({ life: { totals, retired } }: { life: PlayerLife }) {

@@ -100,18 +100,23 @@ const unknownYear = (year: number): LifeYear => ({
 	coach: null,
 });
 
-/** Those of a year split it in equal parts. */
+/** Those of a year split it in equal parts; each one by its last name. */
 function bandsOf(
 	names: Names,
-	{ spans }: Pick<CareerPlayerCareer, "spans">,
+	{ spans, years }: Pick<CareerPlayerCareer, "spans" | "years">,
 ): Band[] {
 	const part = (year: number, at: number, end: 0 | 1) => {
 		const there = spans.filter(({ from, to }) => from <= year && year <= to);
 		const order = spans.slice(0, at).filter((span) => there.includes(span));
 		return year + (order.length + end) / there.length;
 	};
+	const lastName = (span: (typeof spans)[number]) =>
+		years
+			.filter(({ year }) => span.from <= year && year <= span.to)
+			.flatMap(({ clubs }) => clubs.filter(({ club }) => club === span.club))
+			.at(-1) ?? span;
 	return spans.map((span, at) => ({
-		club: clubOf(names, span),
+		club: clubOf(names, lastName(span)),
 		from: part(span.from, at, 0),
 		to: part(span.to, at, 1),
 	}));

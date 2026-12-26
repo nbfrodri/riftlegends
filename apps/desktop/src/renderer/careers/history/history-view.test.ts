@@ -1,6 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { bestChampion, type ChampionTeam, championsPhoto, yearsAround } from "./history-view";
+import {
+	bestChampion,
+	type ChampionTeam,
+	championsPhoto,
+	yearsAround,
+} from "./history-view";
 
 describe("the years of the strip", () => {
 	test.each([

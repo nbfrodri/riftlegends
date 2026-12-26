@@ -15,6 +15,7 @@ import {
 } from "./from-queries";
 import { HistoryBar, type HistoryViewProps } from "./history-bar";
 import { useNames, useWorldChampions, useYear } from "./history-data";
+import { bestChampion } from "./history-view";
 import { SeasonCover } from "./season-cover";
 import { YearStrip } from "./year-strip";
 
@@ -141,7 +142,7 @@ function rowOf(
 		competition,
 		editions,
 		finished,
-		best: champions?.players.find(({ id }) => id === champions.mvp),
+		best: champions && bestChampion(champions),
 		starts: startDay === undefined ? undefined : starts(startDay),
 	};
 }

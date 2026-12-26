@@ -204,7 +204,7 @@ function First({ player, own }: AllProCard) {
 function Other({ player, own }: AllProCard) {
 	const { club, name } = player;
 	return (
-		<li className="grid min-h-0 grid-cols-[74px_minmax(0,1fr)_auto] items-center gap-2.5 bg-panel pr-3">
+		<li className="grid min-h-0 grid-cols-[74px_minmax(0,1fr)] items-center gap-2.5 bg-panel pr-3">
 			<span
 				aria-hidden="true"
 				className="block h-full overflow-hidden bg-surface"
@@ -220,9 +220,11 @@ function Other({ player, own }: AllProCard) {
 				>
 					{name}
 				</b>
-				<NamedClubCrest club={club} className="h-5 w-7" />
+				<span className="flex items-center justify-between">
+					<NamedClubCrest club={club} className="h-5 w-7" />
+					<Score player={player} className="text-[15px]" />
+				</span>
 			</span>
-			<Score player={player} className="text-[15px]" />
 		</li>
 	);
 }

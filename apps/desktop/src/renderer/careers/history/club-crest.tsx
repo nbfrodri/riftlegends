@@ -20,7 +20,10 @@ export const ClubCrest = ({
 }) => (
 	<PastCrest
 		team={team}
-		className={cn(className, DARK_LOGOS.has(team) && "bg-[#d5dbe5] p-px")}
+		className={cn(
+			className,
+			DARK_LOGOS.has(team) && "bg-[#d5dbe5] p-px text-canvas",
+		)}
 	/>
 );
 
