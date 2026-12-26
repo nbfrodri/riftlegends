@@ -1,17 +1,11 @@
+import { percentile } from "../../../../packages/persistence/test/disk-probe";
+
 /**
  * How `season-size.bench` judges the save budget (#1416). The career it plays
  * has the same facts each round, though batch sizes and machine load vary.
  * The bench judges the median round's p95: one noisy round does not
  * decide, but a slow save that shows up in most rounds still fails.
  */
-
-/** Nearest-rank percentile, as the benches have always read it. */
-export function percentile(values: readonly number[], p: number): number {
-	const sorted = [...values].sort((a, b) => a - b);
-	return (
-		sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0
-	);
-}
 
 export interface RoundsVerdict {
 	/** The p95 of each round, in the order they ran. */
