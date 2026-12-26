@@ -1,6 +1,6 @@
 // A labelled value of a career or of one of its copies, as «Cargar» shows them.
 
-const label = "text-[12px] text-muted uppercase tracking-[0.08em]";
+export const factLabel = "text-[12px] text-muted uppercase tracking-[0.08em]";
 
 export function Fact({
 	name,
@@ -13,7 +13,7 @@ export function Fact({
 }) {
 	return (
 		<div className={`min-w-0 ${className}`}>
-			<dt className={label}>{name}</dt>
+			<dt className={factLabel}>{name}</dt>
 			<dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
 		</div>
 	);
