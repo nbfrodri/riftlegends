@@ -25,7 +25,7 @@ interface NewsLine {
 }
 
 /** How the screen names what the item only gives by id. */
-export interface NewsNames {
+interface NewsNames {
 	readonly team: (id: string) => string;
 	readonly player: (id: string) => string;
 	readonly staff: (id: string) => string;
