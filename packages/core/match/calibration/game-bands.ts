@@ -12,7 +12,7 @@ import {
 	rate,
 } from "./band-math";
 import { type BandRow, type Game, k20Margins } from "./bands";
-import { baronsPerGame, proBarons } from "./barons";
+import { baronsPerGame, proBarons, proSameTeam, sameTeamShare } from "./barons";
 import { paceAggregate } from "./pace";
 import { ACES, PIT_SIDE_PRO, SHUTDOWNS, SNOWBALL, STREAKS } from "./pro-bands";
 import { PITS, sideEdge } from "./sides";
@@ -233,6 +233,13 @@ function timingRows(games: readonly Game[]): BandRow[] {
 			proBarons.many * 100,
 			"pro within 5 pp",
 			5,
+		),
+		near(
+			`K35 second baron for the team of the first, % (pro ${f(proSameTeam.share * 100)})`,
+			sameTeamShare(games) * 100,
+			proSameTeam.share * 100,
+			`pro within ${f(proSameTeam.margin * 100)} pp`,
+			proSameTeam.margin * 100,
 		),
 		{
 			band: `K39 first tower P50, minutes (pro ${f(minutes(pro.firstTower.p50))})`,

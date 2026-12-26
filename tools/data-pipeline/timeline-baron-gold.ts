@@ -41,7 +41,8 @@ function top(step: (slope: number) => readonly [number, number]) {
  * the span.
  */
 function pickedGold(seconds: readonly Second[]) {
-	const spans = [...Map.groupBy(seconds, ({ span }) => span).values()]
+	const spans = [...new Set(seconds.map(({ span }) => span))]
+		.map((span) => seconds.filter((second) => second.span === span))
 		.map((own) => ({ own, falls: own.filter(({ fell }) => fell) }))
 		.filter(({ falls }) => falls.length > 0);
 	/** Sums of the weight of each second, and of it by the lead and its square. */

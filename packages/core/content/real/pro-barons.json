@@ -67,6 +67,7 @@
 			[82, 116]
 		]
 	},
+	"sameTeam": [454, 621],
 	"gold": {
 		"picked": {
 			"first": { "levelBp": 7692, "perPercentBp": 11388 },

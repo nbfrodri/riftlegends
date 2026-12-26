@@ -61,6 +61,20 @@ export function baronTakes(
 	};
 }
 
+/** The second barons of `games` that go to the team of the first one, and how many there are (#2069). */
+export function sameTeamBarons(
+	games: readonly GameDigest[],
+): RealProBarons["sameTeam"] {
+	const taken: [number, number] = [0, 0];
+	for (const { objectives } of games) {
+		const [first, second] = objectives.filter(([, kind]) => kind === "baron");
+		if (!first || !second) continue;
+		taken[1]++;
+		if (first[2] === second[2]) taken[0]++;
+	}
+	return taken;
+}
+
 /** Adds the seconds `baron` was up away from the 60 s after a team fight. */
 function exposeAway(
 	quiet: ReturnType<typeof noRates>,

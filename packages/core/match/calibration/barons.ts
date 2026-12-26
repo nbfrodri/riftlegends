@@ -1,3 +1,4 @@
+import takes from "../../content/real/pro-barons.json";
 import timelines from "../../content/real/timelines.json";
 import type { Game } from "./bands";
 
@@ -17,3 +18,18 @@ export const proBarons = shape(
 		Array.from({ length: games }, () => barons),
 	),
 );
+
+const [same = 0, seconds = 1] = takes.sameTeam;
+const share = same / seconds;
+/** How often the pros' second baron goes to the team of the first, 73.1 ± 1.8 %, with a margin of four standard errors, set before measuring the change (#2069). */
+export const proSameTeam = { share, margin: 0.071 };
+
+/** The same of `games`, of the ones with a second baron. */
+export function sameTeamShare(
+	games: readonly {
+		readonly objectives: Pick<Game["objectives"], "sameTeamBaron">;
+	}[],
+) {
+	const seconds = games.flatMap((g) => g.objectives.sameTeamBaron ?? []);
+	return seconds.filter(Boolean).length / seconds.length;
+}

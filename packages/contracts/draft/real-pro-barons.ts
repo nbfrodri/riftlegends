@@ -19,12 +19,12 @@ const rates = z.strictObject({
 	later: z.tuple([rate, rate]),
 });
 
-/** Barons the winner took and fights he won. */
+/** Barons a team took and the times it could: the fights it won, or the games with a second one. */
 const taken = z
 	.tuple([count, count])
 	.refine(
-		([barons, fights]) => fights > 0 && barons <= fights,
-		"The core divides by the fights, and each gives one baron at most",
+		([barons, times]) => times > 0 && barons <= times,
+		"The core divides by the times, and each gives one baron at most",
 	);
 /** By the players the winner has up over the rival: 1, 2 and 3 or more. */
 const byLead = z.tuple([taken, taken, taken]);
@@ -63,6 +63,8 @@ export const realProBaronsSchema = z.strictObject({
 		first: z.tuple([byLead, byLead, byLead, byLead, byLead]),
 		later: byLead,
 	}),
+	/** The second barons that go to the team of the first, and the games with a second (#2069). */
+	sameTeam: taken,
 	/**
 	 * What the gold does away from a won fight (#2069), the first baron apart
 	 * from the later ones. The gold is both teams' total at the last
