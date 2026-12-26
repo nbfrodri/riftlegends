@@ -76,15 +76,17 @@ function editStaff(file: string, { full, none, crowd, keep }: Teams) {
 type Launch = {
 	profileDir: string;
 	systemLocale: string;
+	/** The user's club; Gen.G by default. */
+	team?: string;
 	beforeLaunch?: (() => Promise<void>) | undefined;
 	/** The one money shows in: the app reads it once, before any figure. */
 	currency?: "usd" | "eur" | undefined;
 };
 
-/** Opens a career of Gen.G's with the real content, its closed file edited. */
+/** Opens a career with the real content, its closed file edited. */
 export async function editedCareer(
 	playwright: PlaywrightWorkerArgs["playwright"],
-	{ profileDir, systemLocale, beforeLaunch, currency }: Launch,
+	{ profileDir, systemLocale, team = "Gen.G", beforeLaunch, currency }: Launch,
 	edit: (file: string) => void,
 ) {
 	await installTestCache(profileDir);
@@ -102,7 +104,7 @@ export async function editedCareer(
 		await app.firstWindow();
 		const game = await careerSession(app);
 		const created = await game.send("career.create", {
-			team: "Gen.G",
+			team,
 			content: "real",
 			seed: 5,
 			name: "Staff",

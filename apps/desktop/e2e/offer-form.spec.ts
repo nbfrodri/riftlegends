@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { misfits } from "./player-card-fit";
 import { editedCareer, openSaved } from "./team-staff-flow";
@@ -35,31 +35,23 @@ const words = {
 } as const;
 type Words = (typeof words)[keyof typeof words];
 
-/** The market, and the contract of whoever is opened from it. */
-async function marketOf(page: Page, text: Pick<Words, "market" | "contract">) {
-	await page
-		.getByRole("complementary")
-		.first()
-		.getByRole("button", { name: text.market, exact: true })
-		.click();
+/** The card of whoever is opened from the market, on his contract. */
+function marketOf(page: Page, text: Pick<Words, "contract">) {
 	const dialog = page.getByRole("dialog");
 	const button = (name: string | RegExp) =>
 		dialog.getByRole("button", { name, exact: true });
-	const openRow = async (row: Locator) => {
-		await row.click();
-		await dialog.getByText(text.contract, { exact: true }).click();
-		await expect(dialog.getByRole("region").first()).toBeVisible();
-	};
 	const open = async (handle: string) => {
 		await page.getByRole("searchbox").fill(handle);
-		await openRow(page.locator("tr[data-row-id]", { hasText: handle }).first());
+		await page.locator("tr[data-row-id]", { hasText: handle }).first().click();
+		await dialog.getByText(text.contract, { exact: true }).click();
+		await expect(dialog.getByRole("region").first()).toBeVisible();
 	};
 	const write = async (name: string, figure: string) => {
 		const field = dialog.getByRole("textbox", { name });
 		await field.fill(figure);
 		await field.press("Enter");
 	};
-	return { dialog, button, open, openRow, write };
+	return { dialog, button, open, write };
 }
 
 for (const [systemLocale, text] of Object.entries(words))
@@ -76,7 +68,12 @@ for (const [systemLocale, text] of Object.entries(words))
 			() => {},
 		);
 		try {
-			const { dialog, button, open, write } = await marketOf(page, text);
+			const { dialog, button, open, write } = marketOf(page, text);
+			await page
+				.getByRole("complementary")
+				.first()
+				.getByRole("button", { name: text.market, exact: true })
+				.click();
 			const fits = async (what: string) => {
 				for (const [width, height] of [
 					[1920, 1080],
@@ -120,67 +117,99 @@ for (const [systemLocale, text] of Object.entries(words))
 		}
 	});
 
-test("a free agent is offered, asks for more and joins the squad", async ({
+test("a free agent gets an offer, a better one and joins the squad", async ({
 	playwright,
 }, testInfo) => {
+	// The app opens three times.
+	test.setTimeout(120_000);
 	const text = words["es-ES"];
 	const launch = {
 		profileDir: testInfo.outputPath("profile"),
 		systemLocale: "es-ES",
 		currency: text.currency,
 	};
-	let { app, page } = await editedCareer(playwright, launch, () => {});
+	let { app, page } = await editedCareer(
+		playwright,
+		// Seven of its players are on the bench: one can go.
+		{ ...launch, team: "PaiN Gaming" },
+		() => {},
+	);
 	let handle = "";
 	try {
-		const { dialog, button, openRow, write } = await marketOf(page, text);
-		await page.getByRole("button", { name: "Libres", exact: true }).click();
-		const row = page.locator("tr[data-row-id]").first();
-		await openRow(row);
-		const title = await dialog.getByRole("region").first().textContent();
-		handle = /^(.*?) y Gen\.G/.exec(title ?? "")?.[1] ?? "";
-		expect(handle).not.toBe("");
+		const sidebar = page.getByRole("complementary").first();
+		await sidebar.getByRole("button", { name: "Plantilla" }).click();
+		const squad = page.getByRole("table", { name: "Plantilla" });
+		await squad.getByRole("row").last().press("Enter");
+		const { dialog, button, open, write } = marketOf(page, text);
+		handle =
+			(await dialog.getAttribute("aria-label"))?.replace(/^.*: /, "") ?? "";
+		await dialog.getByText(text.contract, { exact: true }).click();
+		await button("Rescindir").click();
+		await button(/^Rescindir por/).click();
+		const told = dialog.getByRole("status").first();
+		await expect(told).toHaveText(`${handle} se queda sin club`);
+		await page.keyboard.press("Escape");
+		await expect(squad.getByText(handle)).toBeHidden();
 
+		await sidebar.getByRole("button", { name: text.market }).click();
+		await page.getByRole("button", { name: "Libres", exact: true }).click();
+		await open(handle);
 		// All of it with the keyboard: the figure is taken, and then sent.
 		await button(text.offer).focus();
 		await page.keyboard.press("Enter");
 		await write(text.salary, "20000");
 		await expect(button(text.offer)).toBeEnabled();
 		await page.keyboard.press("Enter");
-		const told = dialog.getByRole("status").first();
-		await expect(told).toContainText(`${handle} pide`);
+		await expect(told).toHaveText(`${handle} se lo piensa`);
 		await expect(told).toBeFocused();
 
-		// Twice what he asks for.
-		const asked = /pide ([\d.]+)/.exec((await told.textContent()) ?? "")?.[1];
-		const raised = 2 * Number(asked?.replaceAll(".", ""));
+		// He can still choose another club: a better offer takes its place.
 		await button("Cambiar la oferta").click();
 		await expect(dialog.getByText("Ronda 2 de 3")).toBeVisible();
-		await write(text.salary, `${raised}`);
+		await write(text.salary, "0,1");
 		await button("Volver a ofrecer").click();
 		await expect(told).toHaveText(`${handle} se lo piensa`);
 		await expect(button("Retirar la oferta")).toBeVisible();
+		await page.keyboard.press("Escape");
+		// What it would cost is held in the header of the market.
+		const header = page.getByRole("region", { name: "Ventana y límites" });
+		await expect(header.getByText(/en ofertas$/).first()).toBeVisible();
+		for (const width of [1920, 1280]) {
+			await page.setViewportSize({ width, height: 720 });
+			await expect
+				.poll(() => header.evaluate((el) => el.scrollWidth - el.clientWidth))
+				.toBe(0);
+		}
+		const shots = process.env.RIFT_OFFER_SHOTS;
+		if (shots) {
+			await page.screenshot({ path: `${shots}/6b-reservado.png` });
+		}
 	} finally {
 		await app.close();
 	}
 
 	({ app, page } = await openSaved(playwright, launch));
 	try {
-		const { dialog, button, open } = await marketOf(page, text);
+		const { dialog, button, open } = marketOf(page, text);
+		const sidebar = page.getByRole("complementary").first();
+		await sidebar.getByRole("button", { name: text.market }).click();
 		await open(handle);
 		await expect(button("Retirar la oferta")).toBeVisible();
 		await page.keyboard.press("Escape");
 		await expect(dialog).toBeHidden();
-		const sidebar = page.getByRole("complementary").first();
-		await sidebar.getByRole("button", { name: "Inicio", exact: true }).click();
-		await page
-			.getByRole("button", { name: "Continuar", exact: true })
-			.first()
-			.click();
-		await sidebar
-			.getByRole("button", { name: "Plantilla", exact: true })
-			.click();
+		// The board's meeting opens first, and then the user's series.
+		for (const stop of ["Reunión con la directiva", /^Tu serie contra /]) {
+			await sidebar
+				.getByRole("button", { name: "Continuar", exact: true })
+				.click();
+			const opened = page.getByRole("dialog", { name: stop });
+			await expect(opened).toBeVisible({ timeout: 60_000 });
+			await page.keyboard.press("Escape");
+			await expect(opened).toBeHidden();
+		}
+		await sidebar.getByRole("button", { name: "Plantilla" }).click();
 		await expect(
-			page.getByRole("main").getByText(handle).first(),
+			page.getByRole("table", { name: "Plantilla" }).getByText(handle),
 		).toBeVisible();
 	} finally {
 		await app.close();

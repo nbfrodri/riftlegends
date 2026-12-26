@@ -109,32 +109,31 @@ function Limit({
 					{short(Math.abs(left))}
 				</Figure>{" "}
 				{t(over ? "market.limit.wagesOver" : `market.limit.${limit}`)}
-				{reserved > 0 && (
-					<>
-						{" "}
-						<Reserved>
-							{short(reserved)}{" "}
-							<span className="sr-only">{t("market.limit.reserved")}</span>
-						</Reserved>
-					</>
-				)}
 			</p>
-			<div aria-hidden="true" className={BAR}>
-				{limitParts({ finances, limit }).map((part) => (
-					<span
-						key={part.key}
-						className={TONES[part.tone]}
-						style={partStyle(part.drawn)}
-					/>
-				))}
+			<div className="flex h-3.5 items-center gap-2.5">
+				<div aria-hidden="true" className={cn(BAR, "min-w-0 flex-1")}>
+					{limitParts({ finances, limit }).map((part) => (
+						<span
+							key={part.key}
+							className={TONES[part.tone]}
+							style={partStyle(part.drawn)}
+						/>
+					))}
+				</div>
+				{reserved > 0 && (
+					<Reserved>
+						{short(reserved)}{" "}
+						<span className="sr-only">{t("market.limit.reserved")}</span>
+					</Reserved>
+				)}
 			</div>
 		</div>
 	);
 }
 
-/** What the offers without an answer hold, in their colour of the bar. */
+/** What the offers without an answer hold, beside the bar in its colour. */
 const Reserved = ({ children }: { children: ReactNode }) => (
-	<span className="ml-auto flex items-baseline gap-1.5 text-muted">
+	<span className="flex items-baseline gap-1.5">
 		<i aria-hidden="true" className={cn("size-2.5", TONES.waiting)} />
 		<b className="font-semibold text-text tabular-nums">{children}</b>
 	</span>

@@ -210,6 +210,24 @@ describe("the user's limits", () => {
 		expect(card.field(SALARY).getAttribute("aria-invalid")).toBeNull();
 	});
 
+	test("the cap of the league says by how much too", async () => {
+		const card = await openForm(OTHER);
+		vi.mocked(card.core.query).mockResolvedValueOnce({
+			ok: true,
+			view: {
+				refusal: {
+					code: "league-rule",
+					params: { rule: "salaryCap", by: 1_200_000 },
+				},
+				offer: null,
+			},
+		} as never);
+		await write(card, SALARY, "450000");
+		await waitFor(() =>
+			expect(card.noteOf("Ofrecer")).toBe("Pasas 1,20 M$ del tope de sueldos"),
+		);
+	});
+
 	test("one beyond the bar is not told", async () => {
 		const { text } = await openForm("breakwater sub");
 		await waitFor(() => expect(text()).toContain("Fichar"));

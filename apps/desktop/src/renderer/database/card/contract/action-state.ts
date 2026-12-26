@@ -135,7 +135,8 @@ export function whyNotOffered(refusal: Refusal, words: Words) {
 	const { code, params } = refusal;
 	const amount = words.short(Number(params.by));
 	if (code === "over-budget") return words.t("contract.form.short", { amount });
-	if (code === "over-wage-cap")
+	// Of the board or of the league.
+	if (code === "over-wage-cap" || params.rule === "salaryCap")
 		return words.t("contract.form.over", { amount });
 	return whyNotSigned(refusal, words);
 }
