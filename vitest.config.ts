@@ -197,6 +197,8 @@ const slow: Record<string, string[]> = {
 		"packages/persistence/test/staff-real.test.ts",
 		// Plays a season, saving and reopening the career after each command (#1304).
 		"packages/persistence/test/season.test.ts",
+		// Saves each command of two series of the user, a checkpoint before each (#2050).
+		"packages/persistence/test/save-pages.test.ts",
 		// Kills a career at each of its writes, over random runs of saves, copies, exports and restores (#975).
 		"packages/persistence/test/crash.test.ts",
 		// Kills a migration of each frozen career at each of its writes (#975).

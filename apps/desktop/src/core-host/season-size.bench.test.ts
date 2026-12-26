@@ -6,12 +6,17 @@ import { openCareer } from "@rift-legends/persistence";
 import { afterEach, expect, test } from "vitest";
 import { season } from "../../../../packages/core/competition/season.fixtures";
 import { realSeason } from "../../../../packages/core/competition/season-replay.fixtures";
-import { judgeRounds, percentile } from "./save-p95.fixtures";
+import {
+	judgeTime,
+	percentile,
+} from "../../../../packages/persistence/test/disk-probe";
+import { judgeRounds } from "./save-p95.fixtures";
 import {
 	type CareerSave,
 	measureCareer,
 	measureGrowth,
 	measureSeason,
+	type SaveKind,
 	type SizeReport,
 } from "./season-size.fixtures";
 
@@ -31,6 +36,18 @@ const MB = 1024 * 1024;
 const COMPACT_YEAR_BUDGET = 64 * MB;
 /** Serializing and writing the state with the command's facts (plan 13). */
 const SAVE_P95_BUDGET_MS = 50;
+/**
+ * How much of a career may change per command, p95 (`CareerSave.bytes`),
+ * judged on every run whatever the disk (#2050). It varies a little between
+ * runs, as the batches adapt to the machine. It is not what the file gets:
+ * `save-pages.test.ts` counts that on every PR.
+ */
+const SAVE_P95_BUDGET_BYTES: Record<SaveKind, number> = {
+	draft: 64 * 1024,
+	"mid-day": 1 * MB,
+	day: 1 * MB,
+	series: 1.5 * MB,
+};
 /** Rounds of the same career behind each save verdict (#1416). */
 const SAVE_ROUNDS = 3;
 
@@ -47,6 +64,18 @@ afterEach(() => {
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 const rounds = <T>(play: () => T): T[] =>
 	Array.from({ length: SAVE_ROUNDS }, play);
+/** The p95 of the disk alone in the median round, as the saves are judged. */
+const diskOf = (rounds: readonly { readonly disk: readonly number[] }[]) =>
+	percentile(
+		rounds.map(({ disk }) => percentile(disk, 0.95)),
+		0.5,
+	);
+/**
+ * What the real season saw of the disk. It writes without pause, so it shows a
+ * slow disk that the career, mostly small draft commands, may not: 1.0 and
+ * 1.2 ms where the season saw 4.5 and 4.3.
+ */
+let seasonDisk = 0;
 const verdictLine = (label: string, verdict: ReturnType<typeof judgeRounds>) =>
 	`${label}: p95 by round ${verdict.rounds.map((ms) => ms.toFixed(1)).join(", ")} ms; judged (median) ${verdict.judged.toFixed(1)} ms, budget ${SAVE_P95_BUDGET_MS} ms`;
 
@@ -117,7 +146,7 @@ const print = (report: SizeReport) => {
 
 test.skipIf(!process.env.RIFT_BENCH)(
 	"a real season fits the size and save budgets",
-	() => {
+	({ skip }) => {
 		const reports = rounds(() => measureSeason(realSeason(9), scratch()));
 		const [report] = reports;
 		if (!report) throw new Error("one round at least");
@@ -126,17 +155,20 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			reports.map(({ saves }) => saves.map((s) => s.serialize + s.write)),
 			SAVE_P95_BUDGET_MS,
 		);
-		console.log(verdictLine("save", verdict));
+		const line = verdictLine("save", verdict);
+		const disk = diskOf(reports);
+		seasonDisk = disk;
+		console.log(`${line}; disk alone p95 ${disk.toFixed(1)} ms`);
 		expect(report.series.length).toBeGreaterThan(500);
 		expect(report.facts.file).toBeLessThan(COMPACT_YEAR_BUDGET);
-		expect(verdict.judged).toBeLessThan(SAVE_P95_BUDGET_MS);
+		judgeTime({ label: line, fits: verdict.fits, disk, skip });
 	},
 	3_600_000,
 );
 
 /**
- * #1824: every command saves the user's whole series in play, so a save costs
- * more with each game finished. Only told, by games finished in a Bo5: its
+ * #1824: a save serializes the user's whole series in play, though it writes
+ * only what changes (#2050). Only told, by games finished in a Bo5: its
  * commands are already among those judged, and with four games there are few.
  */
 function reportBo5s(careers: readonly (readonly CareerSave[])[]) {
@@ -156,7 +188,7 @@ function reportBo5s(careers: readonly (readonly CareerSave[])[]) {
 		const mb = (bytes: number) => (bytes / MB).toFixed(2);
 		console.log(
 			[
-				`save after ${games} games of a Bo5: ${of.map((saves) => saves.length).join(", ")} commands, median ${median((save) => save.serialize + save.write).toFixed(1)} ms (serialize ${median((save) => save.serialize).toFixed(1)}, write ${median((save) => save.write).toFixed(1)}), ${mb(median((save) => save.bytes))} MB per command, at most ${mb(Math.max(...all.map((save) => save.bytes)))} MB`,
+				`save after ${games} games of a Bo5: ${of.map((saves) => saves.length).join(", ")} commands, median ${median((save) => save.serialize + save.write).toFixed(1)} ms (serialize ${median((save) => save.serialize).toFixed(1)}, write ${median((save) => save.write).toFixed(1)}), ${mb(median((save) => save.bytes))} MB of changed pages per command, at most ${mb(Math.max(...all.map((save) => save.bytes)))} MB`,
 				verdictLine(`save after ${games} games of a Bo5`, verdict),
 			].join("\n"),
 		);
@@ -168,10 +200,10 @@ function reportBo5s(careers: readonly (readonly CareerSave[])[]) {
 // kind of save must fit the same budget.
 test.skipIf(!process.env.RIFT_BENCH)(
 	"a real career fits the save budget mid-day and in each draft command",
-	() => {
-		const careers = rounds(() => {
+	({ skip }) => {
+		const measured = rounds(() => {
 			const dir = scratch();
-			const saves = measureCareer("T1", 9, dir);
+			const career = measureCareer("T1", 9, dir);
 			const path = join(dir, "career.sqlite");
 			// Force the same rebuild as opening a career with an older cache (plan 27).
 			const db = new DatabaseSync(path);
@@ -182,8 +214,9 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			const elapsed = performance.now() - start;
 			reopened.close();
 			console.log(`open and rebuild projections: ${elapsed.toFixed(1)} ms`);
-			return saves;
+			return career;
 		});
+		const careers = measured.map(({ saves }) => saves);
 		const [first] = careers;
 		if (!first) throw new Error("one round at least");
 		const kinds = [...new Set(first.map(({ kind }) => kind))];
@@ -193,6 +226,8 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			);
 			const firstOf = of[0] ?? [];
 			const ms = firstOf.map((save) => save.serialize + save.write);
+			const bytes = firstOf.map((save) => save.bytes);
+			const kb = (size: number) => (size / 1024).toFixed(0);
 			const p95 = (pick: (save: (typeof firstOf)[number]) => number) =>
 				percentile(firstOf.map(pick), 0.95).toFixed(1);
 			const verdict = judgeRounds(
@@ -202,17 +237,37 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			console.log(
 				[
 					`save ${kind}, first round: ${ms.length} commands, median ${percentile(ms, 0.5).toFixed(1)} ms, p95 ${percentile(ms, 0.95).toFixed(1)} ms (serialize ${p95((save) => save.serialize)}, write ${p95((save) => save.write)}), worst ${Math.max(...ms).toFixed(1)} ms`,
+					`save ${kind}, changed pages of the state, facts and series per command: median ${kb(percentile(bytes, 0.5))} KB, p95 ${kb(percentile(bytes, 0.95))} KB`,
 					verdictLine(`save ${kind}`, verdict),
 				].join("\n"),
 			);
-			return verdict;
+			return {
+				kind,
+				line: verdictLine(`save ${kind}`, verdict),
+				verdict,
+				bytes: percentile(bytes, 0.95),
+			};
 		});
 		reportBo5s(careers);
 		expect(kinds).toEqual(
 			expect.arrayContaining(["draft", "mid-day", "day", "series"]),
 		);
-		for (const { judged } of verdicts)
-			expect(judged).toBeLessThan(SAVE_P95_BUDGET_MS);
+		for (const { kind, bytes } of verdicts)
+			expect(bytes, `bytes of save ${kind}`).toBeLessThan(
+				SAVE_P95_BUDGET_BYTES[kind],
+			);
+		const own = diskOf(measured);
+		const disk = Math.max(own, seasonDisk);
+		console.log(
+			`career: disk alone p95 ${own.toFixed(1)} ms, and ${seasonDisk.toFixed(1)} ms in the season; judged with ${disk.toFixed(1)} ms`,
+		);
+		const over = verdicts.filter(({ verdict }) => !verdict.fits);
+		judgeTime({
+			label: over.map(({ line }) => line).join("; "),
+			fits: over.length === 0,
+			disk,
+			skip,
+		});
 	},
 	3_600_000,
 );

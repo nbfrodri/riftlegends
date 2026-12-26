@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type CareerStore, careerLibrary } from "@rift-legends/persistence";
 import { afterEach, expect, test } from "vitest";
+import { percentile } from "../../../../packages/persistence/test/disk-probe";
 import { careerModule } from "./career";
 import {
 	careerFolder,
@@ -12,7 +13,6 @@ import {
 	playFirstDay,
 } from "./career.fixtures";
 import { addClosedSeasons } from "./closed-seasons.fixtures";
-import { percentile } from "./save-p95.fixtures";
 import { measureCareer } from "./season-size.fixtures";
 
 // #1966: what opening a career costs as its closed seasons add up. The file

@@ -8,7 +8,9 @@ name: Bench
 # #1656) and opening a career of ten seasons (#1966)
 # and restoring a copy of it (#1978). The benches
 # assert their own budgets; this workflow only turns them on with RIFT_BENCH.
-# Not a required check, so it never slows a PR.
+# A time over its budget on a runner with a slow disk is not judged: the
+# benches run again in a new job, at most twice, and a third slow one is red
+# (#2050). Not a required check, so it never slows a PR.
 on:
   schedule:
     - cron: "17 4 * * 1"
@@ -19,31 +21,14 @@ permissions:
 
 jobs:
   bench:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      RIFT_BENCH: "1"
-      # Plan 12: a real AI-vs-AI year in <= 60 s of CPU (#584).
-      RIFT_BENCH_BUDGET_MS: "60000"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-      - name: Locate pnpm store
-        id: store
-        shell: bash
-        run: |
-          store_path=$(pnpm store path)
-          echo "path=$store_path" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'pnpm-lock.yaml') }}
-      - run: pnpm install --frozen-lockfile
-      - name: Run the benches
-        run: >
-          pnpm exec vitest run --maxWorkers=1 --silent=false
-          --project desktop --project persistence --project core
-          season-size.bench library.bench backups.bench season-year.bench
-          filters.bench odds.bench long-career.bench
+    uses: ./.github/workflows/bench-run.yml
+  second-runner:
+    needs: bench
+    if: needs.bench.outputs.not_judged == 'true'
+    uses: ./.github/workflows/bench-run.yml
+  third-runner:
+    needs: second-runner
+    if: needs.second-runner.outputs.not_judged == 'true'
+    uses: ./.github/workflows/bench-run.yml
+    with:
+      last: true
