@@ -91,6 +91,8 @@ async function openCard(
 }
 
 describe("Inicio", () => {
+	// The market may act before the next day played, the one of the sidebar: a
+	// day before it is not told as past (#1887).
 	test("tells offers, answers and requests in one list, by deadline", async () => {
 		await open(() => ({
 			negotiations: [
@@ -112,7 +114,7 @@ describe("Inicio", () => {
 					asks: { by: "club", amount: 490_000 },
 				}),
 			],
-			requests: [request({ player: "forge-mid", kind: "renew", until: 1 })],
+			requests: [request({ player: "forge-mid", kind: "renew", until: 40 })],
 		}));
 		const lines = within(await alerts())
 			.getAllByRole("button")
@@ -123,12 +125,14 @@ describe("Inicio", () => {
 				return plain(read.textContent);
 			});
 		expect(lines).toEqual([
-			"Kilnara quiere renovar su contrato Hasta el 2 ene",
-			"Shoal ofrece 0,61 M$ por forge sub Hasta el 5 ene",
-			expect.stringMatching(/^shoal sub pide [\d.]+ \$ al año Hasta el 5 ene$/),
+			"Shoal ofrece 0,61 M$ por forge sub Antes de continuar",
 			expect.stringMatching(
-				/^Breakwater pide [\d,]+ M\$ por breakwater sub Hasta el 5 ene$/,
+				/^shoal sub pide [\d.]+ \$ al año Antes de continuar$/,
 			),
+			expect.stringMatching(
+				/^Breakwater pide [\d,]+ M\$ por breakwater sub Antes de continuar$/,
+			),
+			"Kilnara quiere renovar su contrato Hasta el 10 feb",
 		]);
 	});
 
@@ -615,6 +619,15 @@ describe("a request", () => {
 		expect(await warns("Negarse")).toBe(true);
 		await press("Poner en venta");
 		await waitFor(() => expect(text()).toContain("forge sub está en venta"));
+	});
+
+	test("that ends before the next day played says so, not a past day", async () => {
+		const { text } = await openCard(
+			() => ({ requests: [request({ kind: "leave", until: 1 })] }),
+			/quiere irse/,
+		);
+		expect(text()).toContain("Antes de continuar");
+		expect(text()).not.toContain("2 ene");
 	});
 
 	test.each([
