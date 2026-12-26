@@ -281,6 +281,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; troceado en #1796–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
 | 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; troceado en #2084–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
+| 58 | [Búsqueda de candidatos](58-busqueda-de-candidatos.md) (propuesto, por decidir) | 6 y 7 |
 
 ## Riesgos y dependencias clave
 
