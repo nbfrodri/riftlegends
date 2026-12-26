@@ -133,3 +133,36 @@ export function PastCrest({
 		/>
 	);
 }
+
+/** `Griffin (Korean Team)` and `Team Flash.Vietnam`: not part of the name. */
+const disambiguation = / \(.*\)$|\.[A-Za-z]+$/;
+
+const initialsOf = (team: string) =>
+	team
+		.replace(disambiguation, "")
+		.split(/[\s-]+/)
+		.slice(0, 3)
+		.map((word) => word.slice(0, 1).toUpperCase())
+		.join("");
+
+/**
+ * The crest of a club of any year (#2109): `team` is its name of that time, as
+ * the honours give it, or its id in the years of the career. Without a logo it
+ * shows its initials.
+ */
+export function PastCrest({
+	team,
+	className,
+}: {
+	team: string;
+	className: string;
+}) {
+	return (
+		<TeamCrest
+			id={team}
+			name={team}
+			letters={initialsOf(team)}
+			className={className}
+		/>
+	);
+}

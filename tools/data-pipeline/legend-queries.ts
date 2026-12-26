@@ -7,7 +7,7 @@ import { internationalLeagues } from "./scope.ts";
 /** Leaguepedia has no official games before it. */
 export const firstOfficialYear = 2011;
 
-async function closedYear(client: Client, year: number) {
+export async function closedYear(client: Client, year: number) {
 	const where = `T.Year='${year}' AND T.IsOfficial='1' AND T.TournamentLevel='Primary' AND ${inList("T.League", [...historical.keys(), ...internationalLeagues])}`;
 	const group = "SP.Link,T.League,SP.Role";
 	const games = await client.cargo(

@@ -1,11 +1,13 @@
+import type { Role } from "@rift-legends/contracts";
 import {
-	LEVEL_STRETCH,
 	PLAYER_ATTRIBUTES,
 	type PlayerAttribute,
-	type Role,
-} from "@rift-legends/contracts";
-import { levelWeight } from "@rift-legends/contracts/player-level";
-import { clamp, roundHalfEven } from "../math/int";
+} from "@rift-legends/contracts/player-attributes";
+import {
+	LEVEL_STRETCH,
+	levelWeight,
+} from "@rift-legends/contracts/player-level";
+import { clamp, roundHalfEven } from "../math/int.ts";
 
 export type Attributes = Readonly<Record<PlayerAttribute, number>>;
 
