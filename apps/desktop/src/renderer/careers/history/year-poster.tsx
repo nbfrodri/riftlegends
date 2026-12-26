@@ -3,15 +3,16 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Award } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { GameRoleIcon } from "../../assets/game-role-icon";
-import { TeamCrest } from "../../draft/team-crest";
 import { Face } from "../club/club-people";
+import { ClubCrest } from "./club-crest";
 import { EventLogo } from "./event-logo";
 import type { Honour, PastClub, PastPerson, PastPlayer } from "./history-view";
+import { RoleMark } from "./role-mark";
 import { useFinish } from "./use-finish";
 
 export interface LostFinal extends Honour {
-	readonly winner: PastClub;
+	/** `null` when a table decided it. */
+	readonly winner: PastClub | null;
 }
 
 /** With more honours than this, their logos say it all. */
@@ -61,23 +62,23 @@ export function YearPoster({
 					{lostFinals.map(({ tournament, name, winner }) => (
 						<Result
 							key={name}
-							text={t("history.lostFinalWith", {
-								team: winner.name,
-								competition: name,
-							})}
+							text={
+								winner
+									? t("history.lostFinalWith", {
+											team: winner.name,
+											competition: name,
+										})
+									: t("history.lostFinal", { competition: name })
+							}
 						>
 							<EventLogo
 								competition={tournament}
 								className="size-6 opacity-60 grayscale"
 							/>
-							{words && (
+							{words && winner && (
 								<span className="text-muted">{t("history.finalWith")}</span>
 							)}
-							<TeamCrest
-								id={winner.id}
-								name={winner.name}
-								className="h-5 w-6"
-							/>
+							{winner && <ClubCrest club={winner} className="h-5 w-6" />}
 						</Result>
 					))}
 					{none && <NoHonours place={place} league={league} />}
@@ -156,9 +157,8 @@ function Lineup({
 					className="grid min-h-0 min-w-0 place-items-center"
 					style={{ flex: missing }}
 				>
-					<TeamCrest
-						id={club.id}
-						name={club.name}
+					<ClubCrest
+						club={club}
 						className="h-[62%] max-h-[180px] w-[70%] max-w-[220px]"
 					/>
 				</span>
@@ -194,9 +194,7 @@ function Lineup({
 											className="shrink-0 text-warn"
 										/>
 									) : (
-										<span aria-hidden="true" className="inline-flex text-muted">
-											<GameRoleIcon role={player.role} size={16} />
-										</span>
+										<RoleMark role={player.role} />
 									)}
 									<b className="truncate text-[14px] leading-tight">
 										{player.name}

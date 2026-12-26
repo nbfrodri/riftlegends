@@ -2,8 +2,8 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { TeamCrest } from "../../draft/team-crest";
 import { CardRadio } from "./card-radio";
+import { ClubCrest } from "./club-crest";
 import type { Edition } from "./history-view";
 
 /** Each split and its winner; the open one is framed, as it has a crest. */
@@ -49,11 +49,7 @@ export function SplitCards({
 								: "border-transparent bg-surface hover:border-muted hover:bg-line",
 						)}
 					>
-						<TeamCrest
-							id={champion.id}
-							name={champion.name}
-							className="h-7 w-8 shrink-0"
-						/>
+						<ClubCrest club={champion} className="h-7 w-8 shrink-0" />
 						<span aria-hidden="true" className="min-w-0">
 							<b
 								className={cn(

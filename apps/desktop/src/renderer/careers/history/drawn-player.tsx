@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { TeamCrest } from "../../draft/team-crest";
+import { ClubCrest } from "./club-crest";
 import type { PastClub, PastPerson } from "./history-view";
 
 // Someone without a photo among the ones who have it (#1723): the svg's box is
@@ -54,7 +54,7 @@ export function DrawnPlayer({
 			/>
 			<path d={hairOf(person.id)} fill="#485270" />
 			<foreignObject x="194" y="294" width="62" height="48">
-				<TeamCrest id={club.id} name={club.name} className="size-full" />
+				<ClubCrest club={club} className="size-full" />
 			</foreignObject>
 		</svg>
 	);

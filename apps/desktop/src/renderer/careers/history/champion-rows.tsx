@@ -1,8 +1,8 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
 import { competitionName } from "../../competition/names";
-import { NamedCrest, TeamCrest } from "../../draft/team-crest";
 import { Face } from "../club/club-people";
+import { ClubCrest, NamedClubCrest } from "./club-crest";
 import { EventLogo } from "./event-logo";
 import type { Edition, PastPerson } from "./history-view";
 import { Versus } from "./versus";
@@ -80,11 +80,7 @@ function Finished({
 		>
 			<Badge competition={competition} />
 			<span className="grid justify-items-center gap-1">
-				<TeamCrest
-					id={champion.id}
-					name={champion.name}
-					className={split ? "h-8 w-9" : "size-9"}
-				/>
+				<ClubCrest club={champion} className={split ? "h-8 w-9" : "size-9"} />
 				{split && <SplitName>{split.short}</SplitName>}
 			</span>
 			<span className="min-w-0">
@@ -109,8 +105,8 @@ function Finished({
 						key={edition.split?.name}
 						className="grid justify-items-center gap-1"
 					>
-						<NamedCrest
-							id={edition.champion.id}
+						<NamedClubCrest
+							club={edition.champion}
 							name={t("history.splitChampion", {
 								team: edition.champion.name,
 								split: edition.split?.name,
@@ -163,11 +159,7 @@ function InPlay({
 								{split?.name}
 							</span>
 						</span>
-						<TeamCrest
-							id={champion.id}
-							name={champion.name}
-							className="h-8 w-9 shrink-0"
-						/>
+						<ClubCrest club={champion} className="h-8 w-9 shrink-0" />
 					</span>
 				))}
 			</span>

@@ -1,10 +1,9 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Award } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { GameRoleIcon } from "../../assets/game-role-icon";
 import { TeamPhoto } from "../../assets/team-photo";
 import { usePersonPhotos } from "../../database/card/person-photo";
-import { TeamCrest } from "../../draft/team-crest";
+import { ClubCrest } from "./club-crest";
 import { DrawnPlayer } from "./drawn-player";
 import {
 	type ChampionTeam,
@@ -12,6 +11,7 @@ import {
 	type PastClub,
 	type PastPlayer,
 } from "./history-view";
+import { RoleMark } from "./role-mark";
 
 /** The strip of the names, with a second line for who was the best. */
 const STRIP = { names: 36, best: 46 };
@@ -60,11 +60,7 @@ export function ChampionsPhoto({
 					aria-hidden="true"
 					className="grid min-w-0 flex-1 place-items-center py-10 pl-8"
 				>
-					<TeamCrest
-						id={club.id}
-						name={club.name}
-						className="max-h-[220px] size-full"
-					/>
+					<ClubCrest club={club} className="max-h-[220px] size-full" />
 				</span>
 			)}
 			{people.length > 0 && (
@@ -113,9 +109,7 @@ function Caption({
 						className="shrink-0 text-warn"
 					/>
 				) : (
-					<span aria-hidden="true" className="inline-flex text-muted">
-						<GameRoleIcon role={player.role} size={16} />
-					</span>
+					<RoleMark role={player.role} />
 				)}
 				<b
 					className={cn(

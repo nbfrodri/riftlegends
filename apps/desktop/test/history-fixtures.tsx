@@ -21,7 +21,11 @@ export async function showHistory(child: ReactNode, locale = "es-ES") {
 	);
 }
 
-export const club = (name: string) => ({ id: name, name });
+export const club = (name: string) => ({
+	id: name,
+	name,
+	team: name,
+});
 
 export const edition = (
 	champion: string,
@@ -51,6 +55,7 @@ export const champions: ChampionTeam = {
 			return { id: name, name, role };
 		},
 	),
+	others: [],
 	substitutes: [{ id: "Jun", name: "Jun" }],
 	coach: { id: "Perkz", name: "Perkz" },
 	mvp: "Paduck",

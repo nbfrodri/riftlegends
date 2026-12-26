@@ -2879,6 +2879,8 @@
 	"history.splitChampion": "{{team}}, campeón del {{split}}",
 	"history.untitled": "El {{split}} no tiene campeón: solo reparte las plazas del MSI.",
 	"history.champions": "Campeones",
+	"history.games_one": "{{count}} partida",
+	"history.games_other": "{{count}} partidas",
 	"history.substitute": "Suplente",
 	"history.mvp.mark": "MVP",
 	"history.mvp.tournament": "MVP del torneo",

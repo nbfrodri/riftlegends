@@ -3,8 +3,8 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { competitionName } from "../../competition/names";
-import { TeamCrest } from "../../draft/team-crest";
 import { scoreText } from "../../series-order";
+import { ClubCrest } from "./club-crest";
 import { EventLogo } from "./event-logo";
 import type { Edition } from "./history-view";
 import { cellBeside } from "./wall-keys";
@@ -194,9 +194,8 @@ function WallCell({
 			>
 				{main ? (
 					<span data-lit={lit}>
-						<TeamCrest
-							id={main.champion.id}
-							name={main.champion.name}
+						<ClubCrest
+							club={main.champion}
 							className={cn("h-7 w-[31px] max-w-full", !lit && "opacity-80")}
 						/>
 					</span>
@@ -216,11 +215,7 @@ function WallCell({
 										: "opacity-70",
 								)}
 							>
-								<TeamCrest
-									id={champion.id}
-									name={champion.name}
-									className="size-4 max-w-full"
-								/>
+								<ClubCrest club={champion} className="size-4 max-w-full" />
 							</span>
 						))}
 					</span>

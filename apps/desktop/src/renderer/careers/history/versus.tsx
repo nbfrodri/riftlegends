@@ -1,7 +1,7 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
-import { NamedCrest } from "../../draft/team-crest";
 import { ScoreText } from "../../score-text";
+import { NamedClubCrest } from "./club-crest";
 import type { Edition } from "./history-view";
 
 /** The score of a final and who lost it; «ante», where no score is known. */
@@ -33,8 +33,8 @@ export function Versus({
 				)
 			)}
 			{runnerUp && (
-				<NamedCrest
-					id={runnerUp.id}
+				<NamedClubCrest
+					club={runnerUp}
 					name={t("history.runnerUp", { team: runnerUp.name })}
 					className={cn("opacity-80", crest)}
 				/>

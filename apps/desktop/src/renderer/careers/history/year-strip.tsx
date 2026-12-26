@@ -1,8 +1,8 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { TeamCrest } from "../../draft/team-crest";
 import { CardRadio } from "./card-radio";
+import { ClubCrest } from "./club-crest";
 import { EventLogo } from "./event-logo";
 import { type PastClub, yearsAround } from "./history-view";
 
@@ -55,11 +55,7 @@ export function YearStrip({
 					>
 						<span aria-hidden="true">
 							{champion ? (
-								<TeamCrest
-									id={champion.id}
-									name={champion.name}
-									className="h-6 w-8"
-								/>
+								<ClubCrest club={champion} className="h-6 w-8" />
 							) : (
 								<EventLogo competition="worlds" className="size-6 opacity-40" />
 							)}

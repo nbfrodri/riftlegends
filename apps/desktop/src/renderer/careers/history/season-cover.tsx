@@ -3,9 +3,9 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
 import { competitionName, isInternational } from "../../competition/names";
-import { NamedCrest, TeamCrest } from "../../draft/team-crest";
 import { Face } from "../club/club-people";
 import { ChampionsPhoto } from "./champions-photo";
+import { ClubCrest, NamedClubCrest } from "./club-crest";
 import { EventLogo } from "./event-logo";
 import type {
 	ChampionTeam,
@@ -24,6 +24,7 @@ export function SeasonCover({
 	open,
 	onOpenEdition,
 	untitled,
+	real,
 	champions,
 	places,
 	own,
@@ -37,6 +38,8 @@ export function SeasonCover({
 	onOpenEdition: (edition: number) => void;
 	/** The split of the league that has no champion, if any. */
 	untitled?: string | undefined;
+	/** Before the career: only the titles and the finals are known. */
+	real: boolean;
 	/** `null` when nobody who won it is known. */
 	champions: ChampionTeam | null;
 	places: readonly { club: PastClub; place: number }[];
@@ -48,7 +51,6 @@ export function SeasonCover({
 	const edition = editions[open];
 	if (!edition) return null;
 	const { champion } = edition;
-	const real = edition.score === null;
 	return (
 		<article className="flex min-h-0 flex-col bg-panel">
 			<div className="relative min-h-0 flex-1">
@@ -68,6 +70,16 @@ export function SeasonCover({
 					/>
 				)}
 				<div className="absolute top-3 right-3 grid gap-1.5">
+					{champions?.others.map((person) => (
+						<Chip
+							key={person.id}
+							person={person}
+							club={champion}
+							kind="player"
+							note={t("history.games", { count: person.games })}
+							className="static"
+						/>
+					))}
 					{champions?.substitutes.map((person) => (
 						<Chip
 							key={person.id}
@@ -88,11 +100,7 @@ export function SeasonCover({
 					<Headline competition={competition} edition={edition} />
 					<span className="flex shrink-0 items-center gap-3">
 						<span aria-hidden="true">
-							<TeamCrest
-								id={champion.id}
-								name={champion.name}
-								className="h-12 w-14"
-							/>
+							<ClubCrest club={champion} className="h-12 w-14" />
 						</span>
 						<Versus
 							edition={edition}
@@ -138,6 +146,7 @@ export function SeasonCover({
 
 const NOBODY: ChampionTeam = {
 	players: [],
+	others: [],
 	substitutes: [],
 	coach: null,
 	mvp: null,
@@ -149,6 +158,7 @@ function useWinsText() {
 	const { t } = useTranslation();
 	return (competition: string, split: Edition["split"]) => {
 		const league = competitionName(t, competition);
+		if (split?.own) return t("history.wins.league", { league: split.name });
 		if (split) return t("history.wins.split", { split: split.name, league });
 		return isInternational(competition)
 			? t(`history.wins.${competition}`)
@@ -214,7 +224,7 @@ function Places({
 						club.id === own && "text-action",
 					)}
 				>
-					<NamedCrest id={club.id} name={club.name} className="h-7 w-[34px]" />
+					<NamedClubCrest club={club} className="h-7 w-[34px]" />
 					<b className="text-[13px] leading-none">{finish(place)}</b>
 				</li>
 			))}

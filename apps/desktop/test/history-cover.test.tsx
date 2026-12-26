@@ -14,6 +14,7 @@ const cover = (props: Partial<ComponentProps<typeof SeasonCover>> = {}) => (
 		editions={lec}
 		open={2}
 		onOpenEdition={vi.fn()}
+		real={false}
 		champions={champions}
 		places={[
 			{ club: club("G2 Esports"), place: 1 },
@@ -129,6 +130,7 @@ test("a real year has no score nor places, and says where it comes from", async 
 			open: 0,
 			champions: null,
 			places: [],
+			real: true,
 		}),
 	);
 	expect(screen.getByText("ante")).toBeTruthy();
@@ -179,4 +181,43 @@ test("the other competitions name the split of each champion", async () => {
 	);
 	expect(screen.queryByRole("button", { name: /Worlds/ })).toBeNull();
 	expect(screen.getByText("Empieza el 15 oct")).toBeTruthy();
+});
+
+test("a tournament of its own is told by its name", async () => {
+	await showHistory(
+		cover({
+			competition: "LCK",
+			editions: [
+				edition("Hanwha Life Esports", "Gen.G", {
+					split: { name: "LCK Cup", short: "Cup", own: true },
+				}),
+			],
+			open: 0,
+		}),
+	);
+	expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
+		"Hanwha Life Esportsgana la LCK Cup",
+	);
+});
+
+test("who played some games and not the final is there too", async () => {
+	await showHistory(
+		cover({
+			champions: {
+				...champions,
+				others: [{ id: "Kiin", name: "Kiin", games: 4 }],
+			},
+		}),
+	);
+	expect(screen.getByText("Kiin").parentElement?.textContent).toBe(
+		"Kiin4 partidas",
+	);
+});
+
+test("a table that decided the title leaves no final nor source to tell", async () => {
+	await showHistory(
+		cover({ editions: [edition("T1", null, { score: null })], open: 0 }),
+	);
+	expect(screen.queryByText("Datos de Leaguepedia")).toBeNull();
+	expect(screen.queryByText("ante")).toBeNull();
 });

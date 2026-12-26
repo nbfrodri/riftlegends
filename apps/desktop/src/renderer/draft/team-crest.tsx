@@ -1,5 +1,5 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTeamLogoSrc } from "../assets";
 
 // Crests of the packaged fictional teams (from the approved mockups). Any other
@@ -76,17 +76,30 @@ export function NamedCrest({
 	className: string;
 }) {
 	return (
-		<Tooltip content={name}>
-			<span
-				role="img"
-				aria-label={name}
-				className="inline-flex shrink-0 items-center align-middle"
-			>
-				<TeamCrest id={id} name={name} className={className} />
-			</span>
-		</Tooltip>
+		<OnlyNamed name={name}>
+			<TeamCrest id={id} name={name} className={className} />
+		</OnlyNamed>
 	);
 }
+
+/** A drawing that `name` is not written next to. */
+export const OnlyNamed = ({
+	name,
+	children,
+}: {
+	name: string;
+	children: ReactNode;
+}) => (
+	<Tooltip content={name}>
+		<span
+			role="img"
+			aria-label={name}
+			className="inline-flex shrink-0 items-center align-middle"
+		>
+			{children}
+		</span>
+	</Tooltip>
+);
 
 /** `Griffin (Korean Team)` and `Team Flash.Vietnam`: not part of the name. */
 const disambiguation = / \(.*\)$|\.[A-Za-z]+$/;

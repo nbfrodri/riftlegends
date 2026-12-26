@@ -47,6 +47,7 @@ describe("the champions in their photo", () => {
 			name: role,
 			role,
 		})),
+		others: [],
 		substitutes: [],
 		coach: null,
 		mvp,

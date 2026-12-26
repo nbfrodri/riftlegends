@@ -4,23 +4,35 @@ import type { PastResult, Role } from "@rift-legends/contracts";
 // years and years of the career alike.
 
 export interface PastClub {
-	/** Of its crest. */
+	/** Of the club today, whatever it was called. */
 	readonly id: string;
 	/** As it was called that year. */
 	readonly name: string;
+	/** What its crest goes by: its name of that year or its id in the career. */
+	readonly team: string;
 }
 export interface PastPerson {
 	readonly id: string;
 	readonly name: string;
 }
 export interface PastPlayer extends PastPerson {
-	readonly role: Role;
+	/** `null` for one of the real years whose role is not on record. */
+	readonly role: Role | null;
+}
+
+export interface Split {
+	/** «Summer Split». */
+	readonly name: string;
+	/** «Summer», under a crest. */
+	readonly short: string;
+	/** A tournament of its own by its name, as the «LCK Cup». */
+	readonly own?: true;
 }
 
 /** One title: that of a split of a league, or of an international. */
 export interface Edition {
-	/** «Summer Split» and «Summer»; `null` without splits. */
-	readonly split: { readonly name: string; readonly short: string } | null;
+	/** `null` without splits. */
+	readonly split: Split | null;
 	readonly champion: PastClub;
 	readonly runnerUp: PastClub | null;
 	/** Nobody recorded those of the real years. */
@@ -31,6 +43,8 @@ export interface Edition {
 export interface ChampionTeam {
 	/** By role; of the real years, only who is still in the game. */
 	readonly players: readonly PastPlayer[];
+	/** They played some games, though not the final: they won it too. */
+	readonly others: readonly (PastPerson & { readonly games: number })[];
 	/** They did not play, so they did not win it. */
 	readonly substitutes: readonly PastPerson[];
 	readonly coach: PastPerson | null;
