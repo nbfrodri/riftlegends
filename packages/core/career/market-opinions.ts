@@ -4,7 +4,7 @@ import {
 	type marketQueries,
 } from "@rift-legends/contracts";
 import type { z } from "zod";
-import { limitsLeft, sellContract } from "../finance/limits";
+import { sellContract } from "../finance/limits";
 import { playerComponents } from "../market/decision";
 import type { CareerState } from "./career";
 import { decide, type Rejected, termsOf } from "./market-answers";
@@ -13,7 +13,7 @@ import { asksToday, isStillThere, metBy } from "./market-asks";
 import { awaitsAnswer, clubFinances } from "./market-budget";
 import type { PlayerNegotiation } from "./market-deals";
 import { isCurrent } from "./market-negotiations";
-import { clubView, effectOf } from "./market-outlook";
+import { clubView } from "./market-outlook";
 import {
 	isUsers,
 	type MarketPlayer,
@@ -30,6 +30,7 @@ import {
 	sellRefusal,
 	wouldUpset,
 } from "./market-received";
+import { effectOf } from "./market-seen";
 import { outlook, refusalUpsets, windowOf } from "./request-wishes";
 
 // The `market.opinions` query (plan 17, U1 to U4; #1620): what a player says of
@@ -89,7 +90,7 @@ function receivedView(
 			refusal: refusal?.error ?? null,
 			limits: limitsView(
 				state,
-				limitsLeft(sellContract(finances, { player: player.id }, offer.fee)),
+				sellContract(finances, { player: player.id }, offer.fee),
 			),
 		},
 	};
