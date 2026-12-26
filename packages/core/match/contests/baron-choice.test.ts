@@ -88,6 +88,14 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 		},
 	);
 
+	it("after picking off a rival with level gold it is contested in 4 to 26 % of the minutes with the first one, by span, and in some 40 % with a later one (#2069)", () => {
+		const percent = (at: number, taken = 0) => afterPick(at, taken) / 100;
+		const first = [21, 22, 25, 26, 31].map((at) => percent(at));
+		for (const [i, expected] of [3.9, 7.8, 13.4, 18.2, 26.1].entries())
+			expect(gap((100 * (first[i] ?? 0)) / expected, 100)).toBeLessThan(5);
+		for (const at of [28, 31]) expect(gap(percent(at, 1), 41)).toBeLessThan(2);
+	});
+
 	it("each span holds until the next one starts", () => {
 		// Minute 22 is the one from 21:00.
 		expect(chance(24)).toBe(chance(22));

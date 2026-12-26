@@ -52,6 +52,15 @@ describe("a fight with a baron on (#2069)", () => {
 		expect(fight(held(at, 0, "red"), at).blue).toBeLessThan(none);
 	});
 
+	it("with level gold its holder wins 60 to 75 % of them", () => {
+		// The mean of both holders: the two teams of the fixture are not equal.
+		const blue = fight(held(at), at).blue;
+		const red = SCALE - fight(held(at, 0, "red"), at).blue;
+		const wins = (blue + red) / 2;
+		expect(wins).toBeGreaterThanOrEqual(6000);
+		expect(wins).toBeLessThanOrEqual(7500);
+	});
+
 	it("makes the gold tell less who wins, told as one line", () => {
 		for (const percent of [-6, 3]) {
 			const state = held(at, percent);

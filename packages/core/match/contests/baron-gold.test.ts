@@ -72,6 +72,16 @@ describe("going for the baron after picking off a rival, by the gold (#2069)", (
 		},
 	);
 
+	it("4 % ahead when they go, it is nearly twice as often with the first one and a seventh more with a later one", () => {
+		// More than the pros' 1.7 with the first: theirs is the gold of the last
+		// five-minute mark, and the simulation's of the moment.
+		const more = (taken: number) => goes(4, taken) / goes(0, taken);
+		expect(more(0)).toBeGreaterThan(1.8);
+		expect(more(0)).toBeLessThan(2);
+		expect(more(1)).toBeGreaterThan(1.11);
+		expect(more(1)).toBeLessThan(1.17);
+	});
+
 	it("the first one depends on the gold much more than a later one", () => {
 		const ratio = (taken: number) => goes(5, taken) / goes(-5, taken);
 		expect(ratio(0)).toBeGreaterThan(2 * ratio(1));
@@ -152,6 +162,13 @@ describe("the gold in the contest of a later baron (#2069)", () => {
 			expect(points / usual(later)).toBeCloseTo(LATER_GOLD / SCALE, 3);
 		}
 		expect(LATER_GOLD).toBeGreaterThan(SCALE);
+	});
+
+	it("5 % ahead of an equal rival, who takes seven of ten first ones takes nearly every later one", () => {
+		const takes = (taken: number) =>
+			contest("baron", up(5, { taken })).blue / SCALE;
+		expect(takes(0)).toBeCloseTo(0.7, 1);
+		expect(takes(1)).toBeGreaterThan(0.95);
 	});
 
 	it("makes the richer side take it more often, alike for both sides", () => {
