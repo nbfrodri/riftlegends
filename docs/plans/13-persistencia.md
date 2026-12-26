@@ -540,7 +540,7 @@ El peor guardado sigue en 7,2 MB: es uno en el que el estado se escribe entero o
 | Draft y games | 19,9 y 20,7 | 24,5 y 15,4 | 71,7 y 55,2 |
 | Empezar o simular tu serie | 16,1 y 19,2 | 26,2 y 21,1 | 105,6 y 154,3 |
 
-- **Lo que empeora:** empezar o simular tu serie, en dos de los tres. Son 36 comandos al año, frente a unos 1.600 del resto. Causa probable, sin medir: ahí el estado cambia de tamaño y se escribe entero, ahora con su relleno.
+- **Lo que empeora:** solo empezarla (`season.playSeries`, 11 comandos: de 760 a 3.147 KB de mediana, y de 3,0 a 9,8 ms en un disco de memoria). Simularla escribe menos (de 4.970 a 956 KB) en un tiempo parecido. Causa: la serie terminada sale del estado, todo lo que va detrás se mueve y el texto antiguo se pisa con espacios. Se probó a encoger el hueco cuando pasa del doble de lo que ocupa el estado: empezar baja a 4,9 ms, pero suben los bytes totales y los de mitad de día, así que se queda como está.
 - **Con el disco muy lento** ni `main` ni la rama caben en 50 ms.
 
 #### El disco del runner (#2050)
@@ -558,7 +558,7 @@ Por eso `season-size.bench` y `backups.bench` miden el disco en la misma ejecuci
 - **Fuera del límite con un disco normal** (p95 hasta 2 ms): falla.
 - **Fuera del límite con un disco lento:** «no juzgado», con sus cifras. `bench.yml` lo repite en otro runner, como mucho dos veces; el tercero lento falla. Nunca sale en verde sin una ejecución que cumpla.
 - **La carrera se juzga con el peor de los dos discos**, el suyo y el de la temporada. Casi todos sus comandos son pequeños y pueden no notar un disco lento: vio 1,0 y 1,2 ms donde la temporada vio 4,5 y 4,3.
-- **Los bytes se juzgan siempre**, porque no dependen de la máquina. Presupuesto del p95 por comando: 64 KB en el draft, 1 MB en los lotes de días y 1,5 MB al empezar o simular tu serie (hoy, 13, 784 y 1.190 KB). Cuentan las páginas del estado que cambian, los hechos y las series; no el relleno al crecer ni las proyecciones.
+- **Cuánto cambia el estado se juzga siempre**, sea como sea el disco. Se comparan los datos de un comando y el siguiente, no el fichero; lo que se escribe de verdad lo cuenta `save-pages.test.ts` en cada PR. Presupuesto del p95 por comando: 64 KB en el draft, 1 MB en los lotes de días y 1,5 MB al empezar o simular tu serie (hoy, 13, de 497 a 784 y 1.190 KB). Varía un poco entre ejecuciones, porque los lotes se adaptan a la máquina. Cuentan las páginas del estado que cambian, los hechos y las series.
 - **Comprobado en el CI el 26-12:** tres ejecuciones cumplen a la primera, las tres con disco lento (p95 juzgado peor de 24,5 a 33,5 ms). Con los límites forzados a cero, repite dos veces y la tercera falla.
 - **Descartado:** medir el disco solo antes de empezar. No distingue bien: una pasada con 4 ms guardó en 151 ms y otra, con 8 ms, en 27.
 

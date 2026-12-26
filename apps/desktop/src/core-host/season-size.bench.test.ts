@@ -37,9 +37,10 @@ const COMPACT_YEAR_BUDGET = 64 * MB;
 /** Serializing and writing the state with the command's facts (plan 13). */
 const SAVE_P95_BUDGET_MS = 50;
 /**
- * What a save may write, p95 (`CareerSave.bytes`): it does not depend on the
- * machine, so it is judged on every run (#2050). Before #2050 a save wrote the
- * whole state, 1.2 to 2.2 MB in every kind.
+ * How much of a career may change per command, p95 (`CareerSave.bytes`),
+ * judged on every run whatever the disk (#2050). It varies a little between
+ * runs, as the batches adapt to the machine. It is not what the file gets:
+ * `save-pages.test.ts` counts that on every PR.
  */
 const SAVE_P95_BUDGET_BYTES: Record<SaveKind, number> = {
 	draft: 64 * 1024,

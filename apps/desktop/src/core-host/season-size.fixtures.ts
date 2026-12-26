@@ -347,8 +347,9 @@ function changedPages(state: Buffer, before: Buffer) {
 }
 
 /**
- * What a command writes, whatever the machine (#2050): its facts, its series
- * rows and the pages of the state that change.
+ * What changes with a command (#2050): its facts, its series rows and the
+ * pages of the state's JSON that differ from the last one's. It compares the
+ * records, not the file: `save-pages.test.ts` counts what is written.
  */
 const bytesOf = ({ state, series = [], last }: CommandRecord, before: Buffer) =>
 	[
