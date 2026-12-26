@@ -1,11 +1,12 @@
 import {
 	CONTRACT_VERSION,
 	type MarketOpinions,
+	type MarketQuote,
 	type MoneyRange,
 	type QueryKind,
 	type QueryParams,
 } from "@rift-legends/contracts";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useCareerSession } from "../careers/career-session";
 import { useCoreQueries, useCoreQuery } from "../core";
 import type { DatabasePlayer } from "../database/database-filters";
@@ -78,6 +79,33 @@ export function useReceivedOpinions(
 /** What an offer would leave the user's club, and why it cannot be made. */
 export const useQuote = (offer: QueryParams<"market.quote">) =>
 	useMarketQuery("market.quote", offer);
+
+/** The form of the user's next offer for a player starts from this (#1886). */
+export const useOpening = (params: QueryParams<"market.opening">) =>
+	useMarketQuery("market.opening", params);
+
+type PlayerTerms = Extract<
+	QueryParams<"market.quote">,
+	{ readonly player: string }
+>;
+
+/**
+ * The quote of an offer that keeps changing: the core gets one question at a
+ * time, the next one is always about the last terms, and meanwhile the last
+ * answer stays, with the terms it is of.
+ */
+export function useLiveQuote(offer: PlayerTerms) {
+	const [asked, setAsked] = useState(offer);
+	const { data, isFetching, error } = useQuote(asked);
+	const last = useRef<{ terms: PlayerTerms; quote: MarketQuote } | null>(null);
+	if (data) last.current = { terms: asked, quote: data };
+	const isLast =
+		asked.fee === offer.fee &&
+		asked.salary === offer.salary &&
+		asked.years === offer.years;
+	if (!isLast && !isFetching) setAsked(offer);
+	return { answer: last.current, error };
+}
 
 /**
  * The terms with their values as they are on screen, in the currency chosen:

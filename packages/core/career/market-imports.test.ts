@@ -34,7 +34,7 @@ const tooMany = {
 let game: MarketGame;
 let opened: ReturnType<MarketGame["session"]>;
 beforeAll(() => {
-	game = marketCareer({ answers: true });
+	game = marketCareer();
 	enrich(game, "forge", "shoal", "breakwater", "sunspoke");
 	opened = game.session();
 });
@@ -56,7 +56,7 @@ const offerTo = (player: string) => ({
 	salary: 900_000,
 	years: 2,
 });
-const market = () => change(game, playMarket(careerOf(game), 5, true).career);
+const market = () => change(game, playMarket(careerOf(game), 5).career);
 
 it("a third import who would start is refused, and the quote says so", () => {
 	release("shoal-top", "forge-top", "forge-sub");
@@ -112,11 +112,11 @@ it("M2: with only imports left, a club passes its slots on its last day, not bef
 	release("shoal-top", "shoal-sub", "breakwater-sub");
 	abroad("shoal-mid", "shoal-bot", "shoal-top", "shoal-sub");
 	abroad("breakwater-sub", "breakwater-top", "sunspoke-sub", "sunspoke-top");
-	const before = playMarket(careerOf(game), 4, true).career;
+	const before = playMarket(careerOf(game), 4).career;
 	const signed = () => startersOf(marketOf(game), "shoal").length;
 	change(game, before);
 	expect(signed()).toBe(4);
-	change(game, playMarket(before, 5, true).career);
+	change(game, playMarket(before, 5).career);
 	expect(signed()).toBe(5);
 	expect(importsIn(marketOf(game), "shoal")).toBe(3);
 });

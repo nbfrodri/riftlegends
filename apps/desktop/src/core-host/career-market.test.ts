@@ -143,8 +143,18 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 	const { step, season } = player("forge", 2);
 	while (season() === 1) step(third.game);
 	third.core.close();
-	// Until the screens to answer exist, no player asks for anything (#1618).
-	expect(stateIn(id)).toEqual({ ...kept, negotiations: [] });
+	// The only ones of their position stay a season more. They ask to renew, as
+	// the one signed does in his last season.
+	const stayed = ["forge-jungle", "forge-mid", "forge-bot", "forge-support"];
+	expect(stateIn(id)).toMatchObject({
+		negotiations: [],
+		unsettled: [],
+		joined: kept.joined,
+		extended: stayed,
+		requests: [...stayed, SUB].map((id) =>
+			expect.objectContaining({ player: id, kind: "renew", status: "open" }),
+		),
+	});
 
 	const { game: last } = reopen(id);
 	expect(teamIn(last)).toBe("forge");

@@ -26,6 +26,7 @@ export const NO_MARKET: Career["market"] = {
 	askedWindow: 0,
 	listed: [],
 	treatment: {},
+	extended: [],
 };
 
 /** A saved market with every field: those of the requests came later (#1618). */
@@ -37,6 +38,7 @@ export const readMarket = (
 	askedWindow: saved.askedWindow ?? 0,
 	listed: saved.listed ?? [],
 	treatment: saved.treatment ?? {},
+	extended: saved.extended ?? [],
 });
 
 /** A negotiation of a player; the staff's are in `staff-market.ts`. */
@@ -101,6 +103,7 @@ function withoutMoved(
 		...market,
 		listed: market.listed.filter(stays),
 		unsettled: market.unsettled.filter(stays),
+		extended: market.extended.filter(stays),
 	};
 }
 
@@ -275,7 +278,7 @@ export function closeDeal(
 		contract,
 		dealFacts(state.day, deal, contract),
 	);
-	const { unsettled, listed, joined } = career.market;
+	const { unsettled, listed, joined, extended } = career.market;
 	return {
 		career: {
 			...career,
@@ -283,6 +286,7 @@ export function closeDeal(
 				...career.market,
 				unsettled: unsettled.filter((id) => id !== player),
 				listed: listed.filter((id) => id !== player),
+				extended: extended.filter((id) => id !== player),
 				joined:
 					deal.kind === "renew"
 						? joined

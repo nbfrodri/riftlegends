@@ -320,7 +320,7 @@ Años sin club: 2, ×2; 3 o más, ×4. Reputación de 80 o más: ×0,7. Tope del
 
 - **Estado:** el regen entero (identidad, atributos, potencial, pool) va en el estado de la carrera, como los jugadores del contenido, porque evoluciona. Los hechos solo dicen quién y cuándo. Estado del jugador y `freeSince`, en el estado.
 - **Ámbitos RNG nuevos** en el registro: `retirement` y `regen` (este último también para el staff generado). No se mueve ningún flujo existente.
-- **`SIM_VERSION`:** sube, porque la misma carrera da otros hechos al cierre. Los pasos que la suben siguen la regla de la Fase 6 del 15-12 (esperan al cierre de la 3.5 o van por la cadena `sim:`); las funciones puras van antes. El golden de la temporada no cambia; un golden nuevo cubre el primer cierre.
+- **`SIM_VERSION`:** no sube ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version); corregido el 26-12). La carrera da otros hechos al cierre, pero ninguna partida se juega de otra manera. El golden de la temporada no cambia; un golden nuevo cubre el primer cierre.
 - **Historial ([plan 27](00-plan-general.md#fase-8--narrativa-e-historial)):** `players.retired`, el palmarés, la popularidad y las proyecciones de carrera bastan para la despedida, el Hall of Fame y los récords. El retirado nunca se borra (H3).
 
 ## 8. Riesgos
@@ -370,4 +370,4 @@ Issues del milestone de la Fase 6, en el tablero.
 | 10 | [#1695](https://github.com/nbfrodri/riftlegends/issues/1695) `feat(desktop)`: retirements card, player status, popularity and potential | U1–U4 | 8, #1434, #1641 |
 | 11 | [#1696](https://github.com/nbfrodri/riftlegends/issues/1696) `test(calibration)`: ten-season bands for retirements and regens | B1–B10 | 8, #1435, #1619 |
 
-El paso 8 sube `SIM_VERSION`: sigue la regla de la Fase 6 del 15-12. Los pasos 1–7 son funciones puras y datos, y pueden ir antes. El Hall of Fame (plan 27) leerá los hechos del paso 8 cuando tenga plan.
+Ningún paso sube `SIM_VERSION` ni va por la cadena `sim:`. Los pasos 1–7 son funciones puras y datos; el 8 las aplica en la carrera. El Hall of Fame (plan 27) leerá los hechos del paso 8 cuando tenga plan.

@@ -1,4 +1,4 @@
-import type { Residency } from "@rift-legends/contracts";
+import type { CareerOverview, Residency } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { stageDays } from "../competition/calendar-windows";
@@ -14,6 +14,7 @@ import {
 } from "./market-people";
 import { clubOverview, playerRow } from "./market-views.fixtures";
 import { foldClubMoves, residencyOf } from "./residency";
+import { newResidents } from "./residency-news";
 import { reopened } from "./staff-market.fixtures";
 
 // Plan 52, S1 to S8 (#2046): who is local, resident or an import in a league,
@@ -452,5 +453,97 @@ describe("whatever the moves", () => {
 				expect(residency(korean, steps, 2037, "LCK")).toEqual(local);
 			}),
 		);
+	});
+});
+
+describe("what the screens say (#2047)", () => {
+	/** A starter of the user's who came from Korea as the career started. */
+	let imported: ReturnType<typeof players>[number];
+	beforeEach(() => {
+		const own = players().find(({ team, sub }) => team === G2 && !sub);
+		if (!own) throw new Error("nobody starts");
+		imported = own;
+		const { content } = careerOf(game);
+		change(game, {
+			content: {
+				...content,
+				content: {
+					...content.content,
+					players: content.content.players.map((player) =>
+						player.id === own.id
+							? { ...player, team: clubOf("LCK"), nationality: "KR" }
+							: player,
+					),
+				},
+			},
+		});
+	});
+	/** The career in `year`, once G2 has played `series`. */
+	function reach(year: number, series: readonly object[] = []) {
+		const { career } = after(imported.id, [[FIRST, OFFSEASON, G2]], year);
+		const { season } = career.season;
+		if (!season) throw new Error("no season");
+		const records = new Map(series.map((record, i) => [`${i}`, record]));
+		change(game, {
+			clubMoves: career.clubMoves,
+			season: {
+				...career.season,
+				season: { ...season, year, records: records as never },
+			},
+		});
+	}
+	const he = () => ({ player: imported.id, handle: imported.handle });
+
+	it.each([
+		[2028, 2],
+		[2029, 1],
+	])("in %i the market says that he lacks %i", (year, seasonsLeft) => {
+		reach(year);
+		const { imports, importPlayers } = clubOverview(game);
+		expect(importPlayers).toContainEqual({ ...he(), seasonsLeft });
+		expect(importPlayers).toHaveLength(imports.starters);
+	});
+
+	it("a resident is no longer among them", () => {
+		reach(2030);
+		const { imports, importPlayers } = clubOverview(game);
+		expect(importPlayers.map(({ player }) => player)).not.toContain(
+			imported.id,
+		);
+		expect(importPlayers).toHaveLength(imports.starters);
+	});
+
+	const told = () =>
+		(game.query("career.overview", {}) as CareerOverview).residents;
+	it.each([
+		[2029, undefined],
+		[2030, "told"],
+		[2031, undefined],
+	])("the home in %i: %s", (year, expected) => {
+		reach(year);
+		expect(told()).toEqual(expected && [he()]);
+	});
+
+	it("the new residents of another club are not told", () => {
+		reach(2030);
+		change(game, { team: clubOf("LEC", 1) });
+		expect(residencyOf(marketOf(game), imported.id, "LEC")).toEqual(
+			resident(2030),
+		);
+		expect(newResidents(marketOf(game))).toEqual([]);
+	});
+
+	it("a sacked user has none", () => {
+		reach(2030);
+		change(game, { sacked: { season: 2030, reason: "grave" } });
+		expect(told()).toBeUndefined();
+	});
+
+	it("the home tells it until the user plays a series", () => {
+		const series = (team: string) => ({ day: 10, teams: [team, "other"] });
+		reach(2030, [series(clubOf("LEC", 1))]);
+		expect(newResidents(marketOf(game))).toEqual([he()]);
+		reach(2030, [series(G2)]);
+		expect(newResidents(marketOf(game))).toEqual([]);
 	});
 });

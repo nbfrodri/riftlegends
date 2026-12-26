@@ -9,6 +9,7 @@ import {
 	type Response,
 } from "@rift-legends/contracts";
 import {
+	type CareerReads,
 	type CareerSetup,
 	type CareerState,
 	careerContent,
@@ -20,6 +21,7 @@ import {
 	parseCareer,
 	readCareer,
 	readRecords,
+	type SeasonDay,
 	type Session,
 	saveCareer,
 	upgradeCareer,
@@ -180,12 +182,12 @@ export function careerModule(options: CareerOptions): HostModule & {
 	release(id: string): void;
 } {
 	const sessions = new Map<number, CareerSession>();
-	const setup = (recordRows?: CareerSetup["recordRows"]): CareerSetup => ({
+	const setup = (reads: CareerReads = {}): CareerSetup => ({
 		id: randomUUID(),
 		gameVersion: options.gameVersion,
 		schemaVersion: SCHEMA_VERSION,
 		content: options.content,
-		...(recordRows && { recordRows }),
+		...reads,
 	});
 	const careers = () => {
 		if (!options.library) throw new Error("The core has no careers folder");
@@ -200,8 +202,6 @@ export function careerModule(options: CareerOptions): HostModule & {
 	const readSaved = (
 		{ id, state: { setup } }: Pick<Session<CareerState>, "id" | "state">,
 		store: CareerStore,
-		moves: ReturnType<CareerStore["moves"]> = [],
-		staffFacts: ReturnType<CareerStore["staffFacts"]> = [],
 	) => {
 		const saved = store.load();
 		const checked = checkSavedCareer(parseSaved(saved));
@@ -213,9 +213,9 @@ export function careerModule(options: CareerOptions): HostModule & {
 				setup,
 				checked,
 				saved.boardFacts,
-				moves,
+				store.moves(),
 				saved.financeFacts,
-				staffFacts,
+				store.staffFacts(),
 			),
 			last: saved.last,
 		};
@@ -253,12 +253,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		try {
 			// The library stamps the career only once its rules are this build's.
 			store = careers().open(id, (opened) => {
-				loaded = readSaved(
-					open.session,
-					opened,
-					opened.moves(),
-					opened.staffFacts(),
-				);
+				loaded = readSaved(open.session, opened);
 			});
 		} catch (error) {
 			// A disk that cannot take the copy before an upgrade (#1160).
@@ -334,12 +329,16 @@ export function careerModule(options: CareerOptions): HostModule & {
 				},
 				open: (sessionId): CareerSession => {
 					/** Of the career this session has open by then (#2017). */
-					const recordRows = () => {
+					const file = () => {
 						if (!open.store) throw new Error("The career has no file yet");
-						return open.store.recordRows();
+						return open.store;
+					};
+					const reads = {
+						recordRows: () => file().recordRows(),
+						past: (before: SeasonDay) => file().past(before),
 					};
 					const open: CareerSession = {
-						session: openSession(sessionId, careerStateWith(setup(recordRows))),
+						session: openSession(sessionId, careerStateWith(setup(reads))),
 						odds: sessionOdds(() => open.session.state, options.report),
 					};
 					return open;

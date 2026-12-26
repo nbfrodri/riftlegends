@@ -11,8 +11,9 @@ Plan: [17, mercado](../plans/17-mercado.md). Decisiones: [índice](../decisions/
 | **Abierto o Cerrado** | Si se puede fichar ahora, y hasta qué día o desde cuál. «Cierra al continuar» avisa de que la ventana acaba antes del siguiente día que se juega, y «Abre al continuar», de que empieza antes |
 | **Para fichar** | Lo que queda del presupuesto de fichajes. En blanco con el mercado cerrado: el dinero está, pero no se puede usar |
 | **Para sueldos** | El margen hasta el tope. Si lo pasas, dice por cuánto y sale en rojo |
-| **Jugadores** | Los que tienes, con una marca por plaza, y cuántos de tus titulares son importados |
+| **Jugadores** | Los que tienes, con una marca por plaza, y cuántos de tus titulares son importados. El reloj de arena avisa de que a uno le falta una temporada para dejar libre su plaza; el tooltip dice a quién |
 
+- **Con ofertas sin respuesta:** en morado, junto a la barra, lo que reservan, y entre las plazas, las que ocuparían. Se libera si las retiras o te dicen que no.
 - Los dos números son los de [Finanzas](finanzas.md#la-pantalla-finanzas), con el mismo desglose al pasar el ratón.
 - **Plantilla fija:** mientras juegas un internacional no puedes fichar, aunque la ventana esté abierta.
 
@@ -25,7 +26,7 @@ Plan: [17, mercado](../plans/17-mercado.md). Decisiones: [índice](../decisions/
 
 ## El contrato de un jugador
 
-En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de tu club, qué contrato tiene y qué costaría. Si hay una oferta o una petición suya pendiente, la vista es de eso ([abajo](#ofertas-y-peticiones)). Todavía no puedes hacer tú la primera oferta.
+En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de tu club, qué contrato tiene y qué costaría. Si hay una oferta o una petición suya pendiente, la vista es de eso ([abajo](#ofertas-y-peticiones)).
 
 **La rueda** tiene seis cosas:
 
@@ -45,9 +46,51 @@ En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de 
 
 **Al lado:** lo que cobra, hasta qué año, lo que pide su club y su **cláusula**, la cantidad fija que permite llevárselo sin negociar con su club. La barra es lo que tienes para fichar: verde si hoy puedes, gris con el mercado cerrado o la plantilla fija. También dice si ocuparía una plaza de importado o la de otro importado, y sale en amarillo si no te quedan. De los tuyos ves lo que puedes pedir por ellos.
 
-**Abajo:** qué puedes hacer con él y, si no puedes, por qué: «Te faltan 2,51 M$», «Mercado cerrado» o «Es tu único Top».
+**Su residencia** decide si ocupa plaza de importado en tu liga:
+
+| Dice | Qué significa |
+| --- | --- |
+| **Local** | Es de un país de tu región o empezó la carrera en tu liga. No ocupa plaza |
+| **Residente** | Empezó la carrera en otra liga de tu región. No ocupa plaza |
+| **Residente desde 2030** | Se lo ganó con cuatro temporadas completas seguidas en tu región. Lo pierde si se va a otra o pasa una temporada entera sin club |
+| **Importado: le faltan 2 temporadas** | Ocupa plaza si es titular. Si se va a otra región o pasa una temporada entera sin club, vuelve a empezar |
+
+Los años son una estimación del juego, por eso llevan asterisco: en la realidad hace falta un permiso que nadie publica. Cuando un jugador tuyo se hace residente, **Inicio** lo avisa hasta tu primera serie de la temporada.
+
+**Ejemplo:** Canna, coreano, ficha por un club de la LEC antes de empezar 2027 y no se mueve de la región. En 2030 dice «Importado: le falta 1 temporada», y en la pretemporada de 2031, «Residente desde 2031»: su plaza queda libre.
+
+**Abajo:** los botones de lo que puedes hacer con él. Si uno está apagado, debajo dice por qué: «Te faltan 2,51 M$», «Mercado cerrado» o «Es tu único Top».
+
+| Es | Puedes |
+| --- | --- |
+| De otro club | **Ofrecer** o **Pagar la cláusula** |
+| Agente libre | **Ofrecer** |
+| Tuyo | **Renovar**, **Poner en venta** o **Rescindir**, que cuesta su sueldo de esta temporada y se confirma antes |
 
 **Ejemplo:** Chovy es leal, así que «Su club» le importa el doble. Con T1, «Ganar» está en contra porque Gen.G tiene más nivel. Su cláusula es de 5,61 M$ y T1 tiene 3,10 M$: le faltan 2,51 M$.
+
+## Hacer una oferta
+
+«Ofrecer», «Renovar» y «Pagar la cláusula» abren el mismo formulario junto a la rueda. **La rueda cambia mientras mueves la oferta**, así que ves qué le convence antes de enviarla. No dice si aceptará.
+
+| Parte | Qué es |
+| --- | --- |
+| **Para su club** | El traspaso. No sale al renovar ni con un agente libre. Si llegas a la cláusula, su club no puede negarse, pero el jugador sí |
+| **Para él, al año** | Su sueldo |
+| **Años** | Hasta qué temporada firma, tres como mucho. Al renovar no puedes darle menos de lo que ya tiene |
+| **Fichar y Sueldos** | Lo que te quedaría si dicen que sí |
+
+- **Las cifras** se escriben o se mueven con la barra, también con el teclado. «300000» y «0,3» son lo mismo.
+- **En cada barra:** el recuadro es lo normal; la marca blanca, su cláusula o lo que cobra ahora; la ámbar, lo que te han pedido. **Lo rayado en rojo es lo que no puedes pagar**, desde «Tu límite».
+- **«Pide 0,56 M$»:** si cambias una cifra que te han pedido, este botón la vuelve a poner exacta.
+- **Quién contesta:** su club y él, hoy. Un agente libre elige el próximo día de mercado entre todas sus ofertas; hasta entonces puedes cambiarla o retirarla.
+- **Tres rondas** por jugador y ventana. Tras cada respuesta, «Cambiar la oferta» sigue desde lo que te pidieron.
+
+**Ejemplo:** ofreces por Humanoid 0,56 M$ y 230.000 $ al año. Team Vitality lo vende y él pide 273.216 $. Puedes dárselos o cambiar la oferta en la ronda 2.
+
+## Cuando acaba un contrato
+
+Si no renuevas a un jugador, se va al acabar su contrato. La excepción es **el único de su posición**: sigue un año más con el mismo sueldo, para que puedas jugar. Te lo dicen Inicio, hasta tu primera serie, y su ficha.
 
 ## Ofertas y peticiones
 
@@ -65,15 +108,15 @@ Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden sa
 - **Con una jornada a medias** no se contesta nada, tampoco lo que te piden, hasta que acabe.
 - **Si no puedes vender**, el botón dice por qué, como «Es tu único Mid».
 
-**Contesta a una oferta tuya.** Ves lo que pide, lo que le ofreciste y lo que cobra ahora, con todas las cifras, y lo que te quedaría para fichar y para sueldos. Son las cifras **de hoy**: si su club se refuerza mientras lo piensas, puede pedir más o dejar de querer venir, y entonces el aviso desaparece. «Darle 273.216 $» acepta su cifra y firma hoy; si es agente libre, elige el próximo día de mercado. Si es su club quien pide más, «Pagar» acepta la suya y después decide él.
+**Contesta a una oferta tuya.** Ves lo que pide, lo que le ofreciste y lo que cobra ahora, con todas las cifras, y lo que te quedaría para fichar y para sueldos. Son las cifras **de hoy**: si su club se refuerza mientras lo piensas, puede pedir más o dejar de querer venir, y entonces el aviso desaparece. «Darle 273.216 $» acepta su cifra y firma hoy; si es agente libre, elige el próximo día de mercado. «Cambiar la oferta» abre el formulario para probar otra cifra. Si es su club quien pide más, «Pagar» acepta la suya y después decide él.
 
-**Te pide algo.** Dice hasta cuándo espera y cómo se cumple:
+**Te pide algo.** Tienes 28 días; si no contestas, cuenta como un no. Dice hasta cuándo espera y cómo se cumple:
 
 | Pide | Se cumple | Si te niegas |
 | --- | --- | --- |
-| **Renovar** | Si le renuevas antes | Lo recuerda al negociar |
+| **Renovar** | Si le renuevas antes, desde ahí mismo | Lo recuerda al negociar |
 | **Jugar más** | Si pasa a ser titular antes | Lo recuerda al negociar |
-| **Irse** | Si lo pones en venta, desde ahí mismo | Se enfada, si no lo estaba ya |
+| **Irse** | Si lo pones en venta, desde ahí mismo. Si lo quitas en esa ventana, rompes tu promesa: el botón te avisa antes | Se enfada, si no lo estaba ya |
 
 **Ejemplo:** CTBC Flying Oyster ofrece 0,61 M$ por Vladi, más de lo normal (0,34 a 0,49 M$) y menos que su cláusula (0,85 M$). Se iría por 359.824 $ al año. Si lo vendes, te quedas sin Mid.
 
@@ -99,9 +142,3 @@ En **Mercado > Movimientos** ves quién se refuerza en cada liga durante su últ
 Elige una cara y abajo verás de dónde viene, a dónde va, cuándo, por cuánto y **por qué**: «Mejoran en ADC», «Necesitaban un Top» o «Acabó su contrato». Pulsa ese pie para abrir su ficha.
 
 **Ejemplo:** Hanwha Life Esports ficha a Aiming, de Kiwoom DRX, por 2,45 M$ porque mejora en ADC.
-
-## En camino
-
-- Las ofertas y las peticiones de este apartado llegarán a tu carrera cuando puedas hacer las tuyas ([#1886](https://github.com/nbfrodri/riftlegends/issues/1886)).
-
-- Hacer ofertas, renovar y poner en venta desde la ficha ([plan 17](../plans/17-mercado.md#4-troceado)).

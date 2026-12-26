@@ -35,7 +35,7 @@ const LAST_DAY = 4;
 let game: MarketGame;
 let opened: ReturnType<MarketGame["session"]>;
 beforeAll(() => {
-	game = marketCareer({ answers: true });
+	game = marketCareer();
 	enrich(game, ...CLUBS);
 	opened = game.session();
 });

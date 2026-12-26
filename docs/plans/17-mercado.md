@@ -268,9 +268,8 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Lo que no dice:** el listón, el margen, los puntos ni el total. Cada razón es un paso de tres («un poco», «bastante», «mucho»).
 - **Lo oculto, estimado (\*):** el dinero se calcula desde el rango de su valor que ya se ve. De un jugador ajeno no se cuenta cómo le trata su club. Si su personalidad es estimada, también lo es lo que le importa el doble.
 - **Años en su club:** «Su club» cuenta también los reales, con un tope ([#2052](17-decisiones-de-jugadores.md#4-troceado)). La frase dice todos y, si pasan del tope, cuántos cuentan: «Lleva 13 temporadas en T1. Para su apego cuentan 5.».
-- **Qué puedes hacer** va como texto con su motivo, en el sitio de los botones. No hay ninguno hasta #1886.
 - **La rueda** comparte marco, geometría y teclado con la de la ficha (#2002).
-- **Falta:** ofrecer, pagar la cláusula, renovar, vender y rescindir (#1886). La oferta recibida, en [#1620](#hecho-en-1620).
+- **Los botones** llegan en [#1886](#hecho-en-1886) y la oferta recibida, en [#1620](#hecho-en-1620).
 
 #### Hecho en #1620
 
@@ -281,9 +280,24 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **La cifra que piden es la de hoy.** Se calcula otra vez en cada consulta, también en `market.negotiations`: su club ficha mientras el usuario lo piensa y la del día de la respuesta puede no bastar. Si ya no vendría, no hay cifra ni aviso. La del staff sigue siendo la guardada. `met` dice si con ella firma, elige más tarde (agente libre) o falta preguntarle.
 - **Inicio:** ofertas, respuestas y peticiones van en la lista de avisos, por fecha límite. El aviso entero es el botón, abre la ficha en «Contrato» y recupera el foco al cerrarla; si ya no está, lo recibe el título.
 - **Afición:** solo la popularidad del jugador. Ninguna consulta estima lo que perdería el club.
-- **Interruptor:** `userAnswersPlayers` sigue apagado (lo enciende #1886), así que en la app no llega ninguna oferta. Los tests ponen las ofertas en la carrera guardada.
 - **Límite:** en la tercera ronda, el no de su club se deduce de su precio de hoy, porque el estado no guarda la respuesta. Si ya no está en ese club, no se dice nada de él.
-- **Falta:** «Cambiar la oferta» y renovar tras una petición (#1886) y parar «Continuar» por una oferta recibida (#1743).
+- **Falta:** parar «Continuar» por una oferta recibida (#1743).
+
+#### Hecho en #1886
+
+- **Diseño elegido** por el usuario (26-12): la rueda aprobada se queda y cambia con la oferta, y cada barra va rayada en rojo desde donde no se puede pagar ([registro](../decisions/estilo-visual.md)).
+- **Un solo formulario** para la primera oferta, otra ronda, renovar y la cláusula. Lo abren los botones de «Contrato», «Cambiar la oferta» y la petición de renovar.
+- **Consulta `market.opening`** `{ player }`: con qué cifras se abre, en qué ronda, cuántos años como mínimo y su sueldo normal. Desde la segunda ronda, lo que pidieron.
+- **`market.quote`** da también cómo vería él la oferta, solo con lo que el usuario puede saber, y lo reservado aparte de lo firmado. Nunca dice si aceptaría.
+- **Una pregunta a la vez:** mientras se mueve una cifra, el núcleo contesta de una en una y la última gana. Lo que queda de cada límite se calcula en pantalla y va con el dedo; el núcleo vuelve a comprobarlo todo al enviar.
+- **Cifras escritas:** enteras o en millones, en la moneda elegida. Enter toma la cifra y otro Enter envía. Lo que no es una cifra deja la anterior.
+- **Cifras exactas:** escrita en millones o movida en la barra, la cifra que se lee como lo pedido, la cláusula o tu límite es esa y no la redondeada. Escrita entera, vale tal cual. «Pide …» vuelve a poner lo pedido.
+- **Quitar de la venta:** `market.outlook` dice en `sell.breaks` si rompe la promesa hecha en esa ventana, y el botón lo avisa.
+- **Inicio:** quien sigue un año más y además pide algo sale en un solo aviso.
+- **Rescindir** se confirma en el mismo sitio, con su coste.
+- **Prórroga del único de su posición:** un año con el mismo sueldo, también en los clubes de la IA. `market.extended` guarda a quién le pasó, sin migración: falta en los ficheros anteriores.
+- **Sin interruptor:** desaparece `userAnswersPlayers`. Los jugadores piden, los contratos acaban y la IA ficha en todas las carreras, también en las ya empezadas.
+- **Falta:** parar «Continuar» en el mercado (#1743).
 
 #### Hecho en #1887 y #1888
 
@@ -338,7 +352,7 @@ Todos con `type:task` y milestone «Fase 6 — Jugadores, mercado y temporadas»
 | 8 | [#1887](https://github.com/nbfrodri/riftlegends/issues/1887) `feat(desktop)`: negotiations view in the market | `area:ui` | G1, G2 | 5, 7, #1620 | No |
 | 9 | [#1888](https://github.com/nbfrodri/riftlegends/issues/1888) `feat(desktop)`: moves view in the market | `area:ui` | V1 | 5, #1716, #1763 | No |
 
-En #1886, «N jugadores» de la cabecera cuenta a los fichados y aparte a los reservados por ofertas sin respuesta; hoy `limitsLeft` los suma.
+«N jugadores» de la cabecera cuenta a los fichados y, aparte, a los reservados por ofertas sin respuesta.
 
 A3 (ancho y capturas) entra en cada paso de interfaz. Los botones de venta y rescisión van en Plantilla ([plan 15](15-plantilla.md#4-troceado), paso 2).
 

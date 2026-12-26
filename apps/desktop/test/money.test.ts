@@ -1,6 +1,13 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { convertParts, shortMoney } from "../src/renderer/money";
+import {
+	convertParts,
+	currencyFormat,
+	DOLLARS_PER_UNIT,
+	exactMoney,
+	parseMoney,
+	shortMoney,
+} from "../src/renderer/money";
 
 // #1970: money is counted in dollars and may be shown in euros, at 1 € = 1.13 $.
 // The parts of a breakdown, rounded to whole euros, still add up to its total.
@@ -89,5 +96,49 @@ describe("an amount in short", () => {
 		["en", "usd", 0, "$0"],
 	] as const)("%s, %s: %i is %s %s", (language, shown, dollars, text) => {
 		expect(plain(shortMoney(dollars, language, shown))).toBe(text);
+	});
+});
+
+describe("a figure written by hand (#1886)", () => {
+	test.each([
+		["560000", "es", 560_000],
+		["560.000 $", "es", 560_000],
+		["1.250.000", "es", 1_250_000],
+		["0,56", "es", 560_000],
+		["0.56", "es", 560_000],
+		["1,25 M$", "es", 1_250_000],
+		["2 M", "es", 2_000_000],
+		["$560,000", "en", 560_000],
+		["0.56", "en", 560_000],
+		["1.25M", "en", 1_250_000],
+	])("%s in %s is %i", (text, language, dollars) => {
+		expect(parseMoney(text, language, "usd")?.dollars).toBe(dollars);
+	});
+
+	test.each(["", "nada", "1,2,3", "-5", "M", "1.25.0"])(
+		"«%s» is none",
+		(text) => {
+			expect(parseMoney(text, "es", "usd")).toBeNull();
+		},
+	);
+
+	test.each(["usd", "eur"] as const)(
+		"in %s, one read on screen is that one to the dollar",
+		(shown) => {
+			const { format } = currencyFormat("es", shown);
+			const whole = (dollars: number) =>
+				format(Math.round(dollars / DOLLARS_PER_UNIT[shown]));
+			const short = (dollars: number) => shortMoney(dollars, "es", shown);
+			for (let told = 453_143; told < 453_343; told++)
+				for (const read of [whole, short]) {
+					const written = parseMoney(read(told), "es", shown)?.dollars ?? 0;
+					expect(exactMoney(written, [null, 20_000, told], read)).toBe(told);
+				}
+			expect(exactMoney(300_000, [null, 453_143], whole)).toBe(300_000);
+		},
+	);
+
+	test("in euros it is worth more dollars", () => {
+		expect(parseMoney("300.000 €", "es", "eur")?.dollars).toBe(339_000);
 	});
 });

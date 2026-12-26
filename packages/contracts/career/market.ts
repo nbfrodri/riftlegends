@@ -293,6 +293,11 @@ export const savedMarket = z.strictObject({
 	listed: z.array(playerId).exactOptional(),
 	/** Requests met less those refused, by player, in the club he is in. */
 	treatment: z.record(playerId, z.int()).exactOptional(),
+	/**
+	 * Players of the user's whose contract got one more season as this one
+	 * opened, since nobody else has their position; absent before #1886.
+	 */
+	extended: z.array(playerId).exactOptional(),
 });
 export type SavedMarket = z.infer<typeof savedMarket>;
 
