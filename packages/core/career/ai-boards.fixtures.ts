@@ -1,3 +1,4 @@
+import type { RunningSeason } from "../competition/handlers";
 import type { Fact } from "../server/dispatcher";
 import type { Career } from "./career";
 import { careerCore, forgeAt, playToTheEnd } from "./career.fixtures";
@@ -15,6 +16,9 @@ export const vacancies = ["vacancy", "open vacancy"] as const;
 
 /** The user leaves Forge after its first split, already resolved (#1761). */
 export const departure = "departure";
+
+/** Every board can sack and Forge's misses its only objective (#2045). */
+export const badYear = "bad year";
 
 /**
  * Gives `team` more fans than any season takes away, so it stays first in its
@@ -38,6 +42,18 @@ export function keepFans(game: ReturnType<typeof careerCore>, team: string) {
 			career: { ...career, finances: { ...career.finances, clubs } },
 		},
 	});
+}
+
+/** `season` with a spring and a summer split, so boards ask for one more. */
+export function inTwoSplits(season: RunningSeason): RunningSeason {
+	const formats = structuredClone(season.formats);
+	for (const league of formats)
+		for (const stage of league.stages)
+			stage.name = {
+				split: stage.id === "regular" ? "spring" : "summer",
+				stage: stage.id,
+			};
+	return { ...season, formats };
 }
 
 /** A career of Shoal's, its facts and the series rows of its closed seasons. */
@@ -119,11 +135,14 @@ export function secondSeason(sacking: boolean) {
 
 /** Forge misses its final. Two separate splits can trigger a grave failure. */
 export function boardCareer(
-	scenario: (typeof scenarios | typeof vacancies)[number] | typeof departure,
+	scenario:
+		| (typeof scenarios | typeof vacancies)[number]
+		| typeof departure
+		| typeof badYear,
 ) {
 	const vacancy = scenario === "vacancy" || scenario === "open vacancy";
 	const moves = scenario === "two moves" || scenario === departure;
-	const career = secondSeason(moves || vacancy);
+	const career = secondSeason(moves || vacancy || scenario === badYear);
 	const { game, facts, archived, club, change, send, play, close } = career;
 	const offer = (team: string, expires: number) => {
 		const offerId = `offer-${team}`;
@@ -140,14 +159,7 @@ export function boardCareer(
 	if (twoSplits) {
 		const season = club().season.season;
 		if (!season) throw new Error("no season");
-		const formats = structuredClone(season.formats);
-		for (const league of formats)
-			for (const stage of league.stages)
-				stage.name = {
-					split: stage.id === "regular" ? "spring" : "summer",
-					stage: stage.id,
-				};
-		change({ season: { ...club().season, season: { ...season, formats } } });
+		change({ season: { ...club().season, season: inTwoSplits(season) } });
 	}
 	play(scenario === departure);
 	if (!twoSplits) {

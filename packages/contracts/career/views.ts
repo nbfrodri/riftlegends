@@ -54,6 +54,29 @@ const clubStaff = z.strictObject({
 });
 const scheduleSlot = competitionViews.schedule.element.shape;
 
+/**
+ * How much a board trusts its manager, from 0 to 10,000, and the seasons that
+ * moved it (plan 14 §6, T4; plan 52, part A).
+ */
+const board = z.strictObject({
+	trust: z.int().min(0).max(10000),
+	steps: z.array(
+		z.strictObject({
+			season: z.int(),
+			objectives: z.array(z.strictObject({ id: z.string(), met: z.boolean() })),
+			delta: z.int(),
+			trust: z.int().min(0).max(10000),
+		}),
+	),
+	/** The first year with the club: the board cannot sack in it (D10). */
+	protected: z.boolean(),
+	/** Another season of more than half missed would sack them (M2). */
+	inDanger: z.boolean(),
+	/** Missing the next objective sacks at once, with no other season needed. */
+	nextMissSacks: z.boolean(),
+});
+export type CareerBoard = z.infer<typeof board>;
+
 /** What `career.overview` and `career.teams` answer (plan 14, I1 and E1). */
 export const careerViews = {
 	overview: z.strictObject({
@@ -93,27 +116,8 @@ export const careerViews = {
 		),
 		/** The five latest series, newest first. */
 		recent: competitionViews.teamProfile.shape.recent,
-		/**
-		 * The board's trust, from 0 to 10,000, and the seasons that moved it
-		 * (plan 14 §6, T4); absent with the sacking option off.
-		 */
-		board: z
-			.strictObject({
-				trust: z.int().min(0).max(10000),
-				steps: z.array(
-					z.strictObject({
-						season: z.int(),
-						objectives: z.array(
-							z.strictObject({ id: z.string(), met: z.boolean() }),
-						),
-						delta: z.int(),
-						trust: z.int().min(0).max(10000),
-					}),
-				),
-				/** The first year with the club: the board cannot sack in it (D10). */
-				protected: z.boolean(),
-			})
-			.optional(),
+		/** Absent with the sacking option off. */
+		board: board.optional(),
 		/** What the user's players ask for (plan 17, R1 to R3); absent if nothing. */
 		requests: z.array(openRequest).optional(),
 		/**
@@ -159,6 +163,10 @@ export const careerViews = {
 			language: z.string(),
 			/** The user communicates worse there until they learn it. */
 			languagePenalty: z.boolean(),
+			/** What its board thinks of the manager it has (plan 52, M5). */
+			board: board.optional(),
+			/** It has no manager: it has just sacked them. */
+			managerSacked: z.literal(true).optional(),
 		}),
 	),
 	/** Won by the user's team first, then by the rival, in the season `year`. */
@@ -201,7 +209,13 @@ export const careerViews = {
 	}),
 	/** Who manages a club (plan 52, V1), and since which season. */
 	manager: z.discriminatedUnion("kind", [
-		z.strictObject({ kind: z.literal("user"), since: z.int(), reputation }),
+		z.strictObject({
+			kind: z.literal("user"),
+			since: z.int(),
+			reputation,
+			/** Absent with the sacking option off. */
+			board: board.optional(),
+		}),
 		aiManager
 			.pick({
 				id: true,
@@ -211,7 +225,12 @@ export const careerViews = {
 				team: true,
 				since: true,
 			})
-			.extend({ kind: z.literal("ai"), reputation }),
+			.extend({
+				kind: z.literal("ai"),
+				reputation,
+				/** Absent without a club or with the sacking option off. */
+				board: board.optional(),
+			}),
 	]),
 	/**
 	 * The sackings and takeovers Inicio tells (plan 52, V3), one per club, the
