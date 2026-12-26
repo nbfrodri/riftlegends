@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { checkSavedCareer } from "@rift-legends/contracts";
 import { parseCareer, readCareer } from "@rift-legends/core";
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import { secondSeason } from "../../core/career/ai-boards.fixtures";
 import {
 	careerCore,
@@ -30,13 +30,19 @@ function firstSeason() {
 	return { game, facts, archived: [] };
 }
 
+const opened = () => ({ first: firstSeason(), second: secondSeason(true) });
+let seasons: ReturnType<typeof opened>;
+beforeAll(() => {
+	seasons = opened();
+});
+
 it.each([
-	["first", firstSeason, 2026],
-	["second", () => secondSeason(true), 2027],
+	["first", 2026],
+	["second", 2027],
 ] as const)(
 	"reads back the decisions of a club in the %s season",
-	(_, open, year) => {
-		const { game, facts: before, archived } = open();
+	(name, year) => {
+		const { game, facts: before, archived } = seasons[name];
 		const decision = { team: "forge", season: year, dilemma: "dilemma-1" };
 		const changed: Fact = {
 			type: "career.objectiveChanged",

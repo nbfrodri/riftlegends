@@ -1,5 +1,5 @@
 import { careerViews } from "@rift-legends/contracts";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { idiv } from "../math/int";
 import { inTwoSplits, secondSeason } from "./ai-boards.fixtures";
 import { type Fact, playToTheEnd } from "./career.fixtures";
@@ -20,38 +20,58 @@ import { careerOf, change } from "./prestige.fixtures";
 // decides verdicts, trust, sackings and budgets, live and after reopening.
 
 describe("the changed objectives of a club (plan 55, B1)", () => {
-	it("give an AI club the same verdict, trust and budget, closed at any point", () => {
-		const { game, facts } = closedOne();
-		decide(game, facts, ...asks(game, "forge", "top4"));
-		expectReopens(game, facts);
-		facts.push(...playToTheEnd(game, "shoal"));
-		// Last of four: it missed the final its place asked for.
-		expect(careerOf(game).career.aiBoards.get("forge")).toMatchObject({
-			current: { season: 2027, objectives: [{ met: true }] },
-			trust: 10_000,
-			reason: null,
-		});
-		expectReopens(game, facts);
-		facts.push(...game.send("career.nextSeason", {}));
-		expect(budgetOf(facts, "forge").transferBudget.parts.objectives).toBe(0);
-		expectReopens(game, facts);
-	});
-
-	it("sack the AI manager who misses them two seasons running, closed or not", () => {
-		const { game, facts } = closedOne();
-		const sacked = () =>
-			facts.filter(
-				({ type, team }) => type === "career.managerLeft" && team === "forge",
-			);
-		for (const left of [0, 1]) {
-			decide(game, facts, ...asks(game, "forge", "final"));
+	describe("that an AI club meets", () => {
+		let met: ReturnType<typeof closedOne>;
+		beforeAll(() => {
+			met = closedOne();
+			const { game, facts } = met;
+			decide(game, facts, ...asks(game, "forge", "top4"));
+			expectReopens(game, facts);
 			facts.push(...playToTheEnd(game, "shoal"));
-			expect(sacked()).toHaveLength(left);
+		});
+
+		it("give it the same verdict, trust and budget, closed at any point", () => {
+			const { game, facts } = met;
+			// Last of four: it missed the final its place asked for.
+			expect(careerOf(game).career.aiBoards.get("forge")).toMatchObject({
+				current: { season: 2027, objectives: [{ met: true }] },
+				trust: 10_000,
+				reason: null,
+			});
 			expectReopens(game, facts);
 			facts.push(...game.send("career.nextSeason", {}));
+			expect(budgetOf(facts, "forge").transferBudget.parts.objectives).toBe(0);
 			expectReopens(game, facts);
-		}
-		expect(sacked()).toMatchObject([{ reason: "sacked" }]);
+		});
+	});
+
+	describe("missed by an AI manager", () => {
+		let missed: ReturnType<typeof closedOne>;
+		const miss = () => {
+			const { game, facts } = missed;
+			decide(game, facts, ...asks(game, "forge", "final"));
+			facts.push(...playToTheEnd(game, "shoal"));
+			expectReopens(game, facts);
+		};
+		const sacked = () =>
+			missed.facts.filter(
+				({ type, team }) => type === "career.managerLeft" && team === "forge",
+			);
+		beforeAll(() => {
+			missed = closedOne();
+			miss();
+		});
+
+		it("sack them after two seasons running, closed or not", () => {
+			const { game, facts } = missed;
+			expect(sacked()).toHaveLength(0);
+			facts.push(...game.send("career.nextSeason", {}));
+			expectReopens(game, facts);
+			miss();
+			expect(sacked()).toMatchObject([{ reason: "sacked" }]);
+			facts.push(...game.send("career.nextSeason", {}));
+			expectReopens(game, facts);
+		});
 	});
 
 	it("are inherited by the manager who takes the club over mid-season", () => {
@@ -117,24 +137,29 @@ describe("a raised objective that is missed (plan 55, B2)", () => {
 		return { game, facts, missed, boards };
 	}
 
+	let years: Record<"later" | "first", ReturnType<typeof raised>>;
+	beforeAll(() => {
+		years = { later: raised(false), first: raised(true) };
+	});
+
 	it("costs trust as any other, and alone it never sacks", () => {
-		const { facts, boards } = raised(false);
+		const { facts, boards } = years.later;
 		for (const board of boards)
 			expect(board).toMatchObject({ trust: 1000, reason: null });
 		expect(facts.some(({ type }) => type === "career.managerLeft")).toBe(false);
 	});
 
 	it.each([
-		["", false],
-		[", all it takes in the first year", true],
-	] as const)("cuts the budget as any other%s", (_, first) => {
-		const { game, facts, missed } = raised(first);
+		["", "later"],
+		[", all it takes in the first year", "first"],
+	] as const)("cuts the budget as any other%s", (_, year) => {
+		const { game, facts, missed } = years[year];
 		for (const team of missed) {
 			const { base, objectives } = budgetOf(facts, team).transferBudget.parts;
 			expect(-objectives).toBe(idiv(base, 2));
 		}
 		// Its first year is forgiven: the next season starts from full trust.
-		if (first)
+		if (year === "first")
 			for (const team of missed)
 				expect(careerOf(game).career.aiBoards.get(team)).toMatchObject({
 					trust: 10_000,
