@@ -144,7 +144,7 @@ export function TalksView({
 			<div
 				ref={list}
 				className={cn(
-					"scroll-edge flex min-h-0 flex-1 flex-col gap-2.5 pr-3",
+					"scroll-edge relative flex min-h-0 flex-1 flex-col gap-2.5 pr-3",
 					rows.length <= ROOMY && "justify-between",
 				)}
 			>
