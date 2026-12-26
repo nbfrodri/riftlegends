@@ -19,17 +19,17 @@ El jugador puede repasar lo que ha pasado en su carrera: quién ganó cada compe
 
 ## Cómo se le explica al jugador
 
-En «Historial» eliges una temporada y ves cada competición que ha terminado: el campeón con su plantilla y su coach (solo quien jugó alguna partida suma el título; los suplentes salen marcados), el subcampeón, los puestos de todos los equipos y los premios. El MVP de la competición es quien más veces fue el mejor jugador de un partido ganado, y el de la final, el mejor del equipo campeón en la final; el tooltip dice por qué lo ganó. Al cerrar el año, cada liga elige tres equipos ideales: los mejores de cada rol por su nota media, con un plus si su equipo quedó arriba. En la ficha de cualquier jugador, la pestaña «Carrera» reúne sus títulos (también los reales de antes de la carrera, marcados como de Leaguepedia), sus premios, sus clubes año a año y sus números totales.
+En «Historial» eliges un año y ves a los campeones: el de una competición en la portada, con las fotos de sus cinco jugadores y el MVP en el centro, y los de las demás al lado. Si una liga tiene varios splits, cada uno es un título y se dice cuál decide al campeón del año. «Palmarés» pone todos los títulos desde 2011 en un tapiz e ilumina los de un club, y «Equipos ideales» enseña los tres mejores de cada rol de cada liga por su nota media, con un plus por el puesto de su equipo. La ficha de cada jugador tiene la vista «Carrera», con sus trofeos, premios y clubes año a año, y la de cada club, «Historial», con su puesto, sus trofeos y sus mejores equipos. Lo anterior a la carrera es real, sale atenuado y su tooltip dice qué consta.
 
 | Dónde | Qué ve |
 | --- | --- |
-| Barra lateral de la carrera | «Historial», hoy «Próximamente» (`shell.nav.history`) |
-| Historial, lista | Selector de año; competiciones agrupadas (internacionales primero, después las ligas en el orden de siempre), cada una con su logo, el campeón y el MVP; las que siguen en juego, «En juego» |
-| Historial, detalle | Campeón con su plantilla (rol, partidas y «Jugador del partido»; quien no jugó, «Suplente») y su head coach; subcampeón; tabla de puestos finales; MVP de la competición y de la final con su desglose; «Ver la final» |
-| Historial, premios del año | Primer, segundo y tercer equipo ideal de cada liga, un jugador por rol, con su puntuación, su nota media y sus partidas |
-| Ficha del jugador, «Carrera» | Palmarés (año, competición, club; los reales con la etiqueta «Leaguepedia»), premios, clubes por temporada y totales de carrera |
-| Perfil del equipo, «Historial» | Títulos y puesto final en cada competición de cada año, con el head coach de cada título |
-| Guía | Página nueva `docs/guia/historial.md`, al implementar |
+| Historial, «Por año» | Tira de años con el campeón de Worlds de cada uno; portada con el campeón, el marcador, los splits, los puestos finales y «Ver la final»; a la derecha, el campeón y el MVP de las demás, «En juego» o la fecha en que empiezan |
+| Historial, «Palmarés» | Una fila por competición y una columna por año, el selector de club y sus títulos. Una casilla abre su año |
+| Historial, «Equipos ideales» | Los tres equipos de una liga y un año, con la nota y de dónde sale en el tooltip |
+| Ficha del jugador, «Carrera» | Títulos, MVP y veces en un equipo ideal; sus años con trofeos y premios, sus clubes, los compañeros del año elegido y sus totales en la carrera |
+| Perfil del equipo, «Historial» | Su puesto año a año con los trofeos encima y sus head coaches; los cinco del año elegido y sus mejores equipos |
+| Tu trayectoria | Cada trofeo abre su competición en el Historial |
+| Guía | [`docs/guia/historial.md`](../guia/historial.md) |
 
 ## 2. Lista de tests
 
@@ -89,7 +89,7 @@ En «Historial» eliges una temporada y ves cada competición que ha terminado: 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | U1 | «Historial» activo en la barra lateral; abre el último año con alguna competición terminada | Primera temporada sin nada terminado: texto y año en juego |
-| U2 | Detalle de la competición: campeón, plantilla, coach, subcampeón, puestos y premios con desglose en el tooltip; cada nombre abre su ficha o perfil | Suplente: «Suplente» y sin título en su ficha |
+| U2 | Detalle de la competición: campeón, plantilla, coach, subcampeón, puestos y premios | Suplente: «Suplente» y sin título en su ficha |
 | U3 | Ficha, pestaña «Carrera»: palmarés, premios, clubes y totales; la popularidad la pone #2002 en la cabecera | Sin títulos: «Sin títulos» |
 | U4 | Perfil del equipo, pestaña «Historial» | Equipo nuevo por ascenso (Fase 10) |
 | U5 | «Tu trayectoria» (#1104) enlaza cada trofeo con su competición en el Historial (plan 14, Y3) | Plan 27 sin hacer: sin enlaces rotos |
@@ -184,10 +184,22 @@ Funciones puras en `packages/core/career/awards.ts`, que leen las filas de §3.2
 
 ### 3.6 Pantallas
 
-- **Historial** (`careers/history/*.tsx`, ruta `/carrera/historial`): selector de año arriba; a la izquierda, las competiciones del año en una lista con scroll; a la derecha, el detalle de la elegida. Los equipos ideales van al final del grupo de su liga. Lo elegido va enmarcado, porque lleva logo (15-12).
-- **Ficha del jugador:** tercera opción del control «Atributos | Estadísticas | Carrera» (#1631).
-- **Perfil del equipo:** pestaña «Historial».
-- Los nombres de jugador y equipo abren su ficha o perfil, como en el resto de la app.
+Diseño aprobado por el usuario el 26-12 ([#1723](https://github.com/nbfrodri/riftlegends/issues/1723), [#1724](https://github.com/nbfrodri/riftlegends/issues/1724)). Todo vive en `careers/history/`:
+
+- **Historial** (`history-screen.tsx`, ruta `/carrera/historial`): tres vistas, «Por año», «Palmarés» y «Equipos ideales». Lo elegido va en la búsqueda de la ruta, así que al volver de una final o de una ficha sigue igual.
+- **Ficha del jugador:** la vista «Carrera» (`player-history.tsx`), también en la Base de datos del menú principal, donde solo hay años reales.
+- **Perfil del equipo:** la vista «Historial» (`club-history.tsx`), solo dentro de una carrera.
+- **De las consultas a la pantalla:** solo `from-queries.ts` y `player-life.ts` conocen la forma de las respuestas.
+- **Series de otra temporada:** la pantalla de la serie recibe el año. Sus equipos, fecha y marcador salen de la final en `career.history`.
+
+| Caso | Qué se ve |
+| --- | --- |
+| Primera temporada, sin nada terminado | El año en juego: «Todavía no ha acabado ninguna competición» y cuándo empieza cada una |
+| Temporada recién empezada | Se abre el último año con un campeón |
+| Año real | Sin marcador, coach ni puestos, y solo los jugadores que siguen en el juego. Si constan dos de un rol, el titular de ese año |
+| Año real del que no consta nada | Su hueco en la gráfica del club y del jugador, vacío |
+| Jugador sin foto | La silueta con el escudo de su club |
+| Ligas que la carrera no juega (LMS, PCS, VCS o LJL) | No salen en el Historial, pero sí cuentan en los títulos de un club o de un jugador |
 
 ### 3.7 Versión y efectos en otros planes
 
