@@ -11,8 +11,12 @@ import {
 	type CareerState,
 	careerRecord,
 	type LeadersFilter,
+	MARKET_LOG_FACTS,
 	managerNews,
 	managerTrajectory,
+	marketClosed,
+	marketLogStart,
+	marketMoves,
 	playerStatLines,
 	popularity,
 	popularityCourse,
@@ -133,6 +137,20 @@ export function careerManagerNews({
 		.trajectory.flatMap((row) => (row.kind === "arrived" ? [row.team] : []));
 	return managerNews(career, store.managers(), clubs);
 }
+
+/** The facts since the market's window opened, which its log is told from. */
+function marketLog({ session, store }: OpenCareer) {
+	const start = marketLogStart(session.state);
+	return start && store ? store.factsSince(start, MARKET_LOG_FACTS) : [];
+}
+
+/** `market.closed` (plan 17, G1). */
+export const closedNegotiations = (open: OpenCareer) =>
+	marketClosed(open.session.state, marketLog(open));
+
+/** `market.moves` (plan 17, V1). */
+export const windowMoves = (open: OpenCareer) =>
+	marketMoves(open.session.state, marketLog(open));
 
 type Career = NonNullable<CareerState["career"]>;
 type StatSeason = number | "previous";
