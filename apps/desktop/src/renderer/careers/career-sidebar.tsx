@@ -44,6 +44,7 @@ type SectionPath =
 	| "/carrera/finanzas"
 	| "/carrera/competicion"
 	| "/carrera/ranking"
+	| "/carrera/historial"
 	| "/carrera/trayectoria"
 	| "/carrera/campeones"
 	| "/carrera/base-de-datos";
@@ -91,7 +92,7 @@ const sections: readonly Section[] = [
 	{ label: "shell.nav.trajectory", icon: Route, to: "/carrera/trayectoria" },
 	{ label: "shell.nav.training", icon: Dumbbell },
 	{ label: "shell.nav.news", icon: Newspaper },
-	{ label: "shell.nav.history", icon: History },
+	{ label: "shell.nav.history", icon: History, to: "/carrera/historial" },
 ];
 
 /** Kept across careers and app runs; Ajustes > Datos resets it. */

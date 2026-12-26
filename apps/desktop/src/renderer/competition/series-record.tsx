@@ -6,6 +6,12 @@ import { Mvp } from "../draft/result-series";
 import { teamName, useSeriesOptions } from "../draft/session";
 import { inSeriesOrder, scoreText } from "../series-order";
 
+/** What the header and the record of a series tell of it. */
+export type PlayedSlot = Pick<
+	ScheduleView[number],
+	"competition" | "stage" | "day" | "teams" | "score" | "winner"
+>;
+
 /**
  * A played series whose maps cannot be replayed (#1302): an AI series played
  * with another version of the simulation or the content (plan 13, D4). Its
@@ -16,7 +22,7 @@ export function SeriesRecord({
 	summary,
 	mine,
 }: {
-	slot: ScheduleView[number];
+	slot: PlayedSlot;
 	summary: SeriesSummary;
 	/** The user's team, on the left (#1499). */
 	mine: string | undefined;

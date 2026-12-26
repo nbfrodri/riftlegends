@@ -54,12 +54,21 @@ const personOf = ({ id, handle }: HistoryPerson): PastPerson => ({
 const orderOf = (role: Role | null) =>
 	role === null ? ROLES.length : ROLES.indexOf(role);
 
-/** The five by role; whose role is not known, at the end. */
-const fiveOf = (players: readonly HistoryPlayer[]): PastPlayer[] =>
-	[...players]
-		.sort((a, b) => orderOf(a.role) - orderOf(b.role))
+/**
+ * Five by role; whose role is not known, at the end. More are known of some
+ * real years: the second one of a role only fills a place nobody has.
+ */
+function fiveOf(players: readonly HistoryPlayer[]): PastPlayer[] {
+	const need = (player: HistoryPlayer) => {
+		if (player.role === null) return 1;
+		return players.find(({ role }) => role === player.role) === player ? 0 : 2;
+	};
+	return [...players]
+		.sort((a, b) => need(a) - need(b))
 		.slice(0, ROLES.length)
+		.sort((a, b) => orderOf(a.role) - orderOf(b.role))
 		.map((player) => ({ ...personOf(player), role: player.role }));
+}
 
 /** A real year names its split: «Spring», of «EU LCS 2018 Spring». */
 const realSplit = (competition: string) =>
@@ -279,6 +288,32 @@ export function clubYear(
 	};
 }
 
+/** Every year of a club in a row, also the ones nothing is known of. */
+export function teamYears(names: Names, { years }: CareerTeamHistory) {
+	const known = years.map((entry) => clubYear(names, entry));
+	return known.flatMap((entry, at) => [
+		...yearsBetween(known[at - 1]?.year, entry.year).map(unknownYear),
+		entry,
+	]);
+}
+
+const yearsBetween = (from: number | undefined, to: number) =>
+	from === undefined
+		? []
+		: Array.from({ length: to - from - 1 }, (_, at) => from + 1 + at);
+
+/** Only a real one can be missing: the career keeps all of its own. */
+const unknownYear = (year: number): ClubYear => ({
+	year,
+	real: true,
+	place: null,
+	titles: [],
+	lostFinals: [],
+	coach: null,
+	players: [],
+	mvp: null,
+});
+
 /** Of the years with nothing won, the ones a list has room for. */
 const WITHOUT_TITLES = 8;
 const honoursRank = ({ titles, lostFinals }: ClubYear) => {
@@ -303,6 +338,9 @@ export interface AllPro extends PastPerson {
 	readonly role: Role;
 	readonly club: PastClub;
 	readonly score: number;
+	/** What makes it: the mean of his ratings and the places of his clubs. */
+	readonly rating: number;
+	readonly bonus: number;
 	/** Times the best of a game. */
 	readonly best: number;
 }
@@ -312,6 +350,8 @@ const allPro = (names: Names, player: HistoryAllPro): AllPro => ({
 	role: player.role,
 	club: careerClub(names, player.team),
 	score: player.score / 10,
+	rating: player.rating / 10,
+	bonus: player.bonus / 10,
 	best: player.best,
 });
 
