@@ -2,7 +2,7 @@ import {
 	PLAYER_ATTRIBUTES,
 	PLAYER_PERSONALITY_IDS,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { offerClubs } from "../career/offers";
 import { max, min } from "../math/int";
@@ -27,8 +27,8 @@ const points = fc.integer({ min: 0, max: 100 });
 const attribute = fc.constantFrom(...PLAYER_ATTRIBUTES);
 
 describe("scouted attributes", () => {
-	it("S1: keeps the truth inside integer bounds, even at either extreme", () => {
-		fc.assert(
+	it("S1: keeps the truth inside integer bounds, even at either extreme", async () => {
+		await fc.assert(
 			fc.property(
 				seed,
 				attribute,
@@ -52,8 +52,8 @@ describe("scouted attributes", () => {
 		);
 	});
 
-	it("S2: more knowledge narrows the interval until it is exact", () => {
-		fc.assert(
+	it("S2: more knowledge narrows the interval until it is exact", async () => {
+		await fc.assert(
 			fc.property(
 				seed,
 				attribute,
@@ -124,8 +124,8 @@ describe("knowledge of a player", () => {
 		expect(playerKnowledge(47, false)).toBe(47);
 	});
 
-	it("S6: every outsider loses one step each preseason, even without visible changes", () => {
-		fc.assert(
+	it("S6: every outsider loses one step each preseason, even without visible changes", async () => {
+		await fc.assert(
 			fc.property(points, (known) => {
 				expect(playerKnowledge(known, true, "development")).toBe(100);
 				expect(playerKnowledge(known, false, "development")).toBe(
@@ -137,8 +137,8 @@ describe("knowledge of a player", () => {
 });
 
 describe("S7: personal peak and personality", () => {
-	it("narrows the years around the actual career peak, exact only at high knowledge", () => {
-		fc.assert(
+	it("narrows the years around the actual career peak, exact only at high knowledge", async () => {
+		await fc.assert(
 			fc.property(seed, points, (careerSeed, knowledge) => {
 				const context = { ...report, careerSeed, knowledge };
 				const actual = 25 + agePeak(careerSeed, report.player);

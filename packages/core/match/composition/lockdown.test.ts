@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { abs } from "../../math";
 import {
@@ -126,8 +126,8 @@ const team = fc.record(
 );
 
 describe("C8 · mirror, monotony and cap of the lockdown (#350)", () => {
-	it("swapping sides swaps the points, which never pass 3", () => {
-		fc.assert(
+	it("swapping sides swaps the points, which never pass 3", async () => {
+		await fc.assert(
 			fc.property(team, team, (blue, red) => {
 				const points = compLockdown(blue, red).points;
 				expect(compLockdown(red, blue).points).toBe(-points || 0);
@@ -136,8 +136,8 @@ describe("C8 · mirror, monotony and cap of the lockdown (#350)", () => {
 		);
 	});
 
-	it("a rival protector more never helps the attacker", () => {
-		fc.assert(
+	it("a rival protector more never helps the attacker", async () => {
+		await fc.assert(
 			fc.property(team, team, fc.constantFrom(...ROLES), (blue, red, role) => {
 				const theirs = red[role];
 				if (!theirs || theirs.archetypes.includes("peel")) return;

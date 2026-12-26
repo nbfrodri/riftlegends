@@ -1,5 +1,5 @@
 import { createI18n } from "@rift-legends/i18n";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { valueRange } from "../../../packages/core/market/value-range";
 import { valueCentre } from "../src/renderer/market-rows";
@@ -70,16 +70,16 @@ describe("shownRange", () => {
 			),
 		);
 
-	test("in dollars the core's range has nothing the screen does not tell", () => {
-		fc.assert(
+	test("in dollars the core's range has nothing the screen does not tell", async () => {
+		await fc.assert(
 			fc.property(anyRange, (range) => {
 				expect(shownRange(range, "usd")).toEqual(range);
 			}),
 		);
 	});
 
-	test("ranges that read the same are the same, in either currency", () => {
-		fc.assert(
+	test("ranges that read the same are the same, in either currency", async () => {
+		await fc.assert(
 			fc.property(
 				anyRange,
 				anyRange,

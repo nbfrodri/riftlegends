@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules } from "../content/data";
 import {
@@ -91,8 +91,8 @@ describe("E2 · seconds of a siege", () => {
 		).toBe(4);
 	});
 
-	it("goes faster with the minute of the game, never slower (property)", () => {
-		fc.assert(
+	it("goes faster with the minute of the game, never slower (property)", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(1, 2, 3, 4) as fc.Arbitrary<1 | 2 | 3 | 4>,
 				fc.boolean(),

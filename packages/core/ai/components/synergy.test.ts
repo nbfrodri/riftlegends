@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { indexContent } from "../../content/content-index";
 import { loadRealContent } from "../../content/real";
@@ -27,11 +27,11 @@ it.each([
 	["real", loadRealContent().draft],
 ])(
 	"sums the same synergy as the partners one by one (%s content)",
-	(_, content) => {
+	async (_, content) => {
 		const index = indexContent(content);
 		const ids = [...content.champions.map((c) => c.id), "unknown"];
 		const id = fc.constantFrom(...ids);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.uniqueArray(id, { maxLength: 5 }),
 				fc.array(fc.option(id, { nil: null }), { maxLength: 10 }),

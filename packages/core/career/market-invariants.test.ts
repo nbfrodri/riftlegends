@@ -2,7 +2,7 @@ import {
 	MAX_CONTRACT_MONEY,
 	type PlayerContract,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, expect, it } from "vitest";
 import { unspentOf } from "../finance/season-finances";
 import { min } from "../math/int";
@@ -103,7 +103,7 @@ beforeAll(() => {
 // random markets go in four tests.
 it.each([1617, 1618, 1619, 1620])(
 	"keeps the clubs' money, their limits and one contract per player (%i)",
-	(seed) => {
+	async (seed) => {
 		game.restore(opened);
 		const left = () => {
 			const { finances } = careerOf(game);
@@ -115,7 +115,7 @@ it.each([1617, 1618, 1619, 1620])(
 		const start = total(left());
 		const roomLeft = () => CLUBS.map((team) => limitsOf(game, team));
 		const opening = roomLeft();
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.array(step, { minLength: 1, maxLength: 12 }), (steps) => {
 				game.restore(opened);
 				for (const next of steps) {

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { add, div, type Fixed, fromInt, mul, SCALE, sub, toInt } from "./fixed";
 import { abs, ceilDiv, clamp, idiv, max, min, roundHalfEven } from "./int";
@@ -15,8 +15,8 @@ describe("A1 fixed point", () => {
 		expect(toInt(fx(30_000))).toBe(3);
 	});
 
-	test("add and sub are exact", () => {
-		fc.assert(
+	test("add and sub are exact", async () => {
+		await fc.assert(
 			fc.property(mid, mid, (a, b) => {
 				expect(add(fx(a), fx(b))).toBe(a + b);
 				expect(sub(fx(a), fx(b))).toBe(a - b);
@@ -36,7 +36,7 @@ describe("A1 fixed point", () => {
 		expect(mul(fx(1), fx(5_001))).toBe(1);
 	});
 
-	test("mul matches the exact BigInt rounding, also around the exact halves", () => {
+	test("mul matches the exact BigInt rounding, also around the exact halves", async () => {
 		const exact = (a: number, b: number) => {
 			const n = BigInt(a) * BigInt(b);
 			const d = BigInt(SCALE);
@@ -46,7 +46,7 @@ describe("A1 fixed point", () => {
 			if (abs2 < d || (abs2 === d && q % 2n === 0n)) return Number(q);
 			return Number(n < 0n ? q - 1n : q + 1n);
 		};
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: -3_000_000, max: 3_000_000 }),
 				fc.oneof(
@@ -80,8 +80,8 @@ describe("A1 fixed point", () => {
 		expect(div(fromInt(2), fromInt(3))).toBe(6_667);
 	});
 
-	test("mul and div by one are identities", () => {
-		fc.assert(
+	test("mul and div by one are identities", async () => {
+		await fc.assert(
 			fc.property(safeInt, (a) => {
 				expect(mul(fx(a), fromInt(1))).toBe(a);
 				expect(div(fx(a), fromInt(1))).toBe(a);
@@ -89,8 +89,8 @@ describe("A1 fixed point", () => {
 		);
 	});
 
-	test("mul is within half a unit of the exact product", () => {
-		fc.assert(
+	test("mul is within half a unit of the exact product", async () => {
+		await fc.assert(
 			fc.property(mid, mid, (a, b) => {
 				const r = mul(fx(a), fx(b));
 				const error = BigInt(a) * BigInt(b) - BigInt(r) * 10_000n;
@@ -100,8 +100,8 @@ describe("A1 fixed point", () => {
 		);
 	});
 
-	test("div is within half a unit of the exact quotient", () => {
-		fc.assert(
+	test("div is within half a unit of the exact quotient", async () => {
+		await fc.assert(
 			fc.property(
 				mid,
 				mid.filter((b) => b !== 0),
@@ -182,8 +182,8 @@ describe("A2 integer helpers", () => {
 		expect(() => clamp(1, 10, 0)).toThrow(RangeError);
 	});
 
-	test("properties", () => {
-		fc.assert(
+	test("properties", async () => {
+		await fc.assert(
 			fc.property(safeInt, safeInt, safeInt, (x, a, b) => {
 				const lo = min(a, b);
 				const hi = max(a, b);
@@ -278,8 +278,8 @@ describe("A3 integer division", () => {
 		expect(roundHalfEven(MAX - 1, MAX)).toBe(1);
 	});
 
-	test("match the BigInt references", () => {
-		fc.assert(
+	test("match the BigInt references", async () => {
+		await fc.assert(
 			fc.property(safeInt, divisor, (n, d) => {
 				same(idiv(n, d), truncated(n, d));
 				same(ceilDiv(n, d), ceiling(n, d));

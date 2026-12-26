@@ -5,7 +5,7 @@ import {
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
 	type DevelopmentInput,
@@ -65,8 +65,8 @@ const change = (
 };
 
 describe("E1 and E2: the age part by group", () => {
-	test("E1: at 28 or older the mechanics group never gains from age", () => {
-		fc.assert(
+	test("E1: at 28 or older the mechanics group never gains from age", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 28, max: 40 }),
 				peakArb,
@@ -94,8 +94,8 @@ describe("E1 and E2: the age part by group", () => {
 		expect(change(result, "mechanics")).toBeLessThan(0);
 	});
 
-	test("E2: from 20 to 28 the veterancy group never loses from age", () => {
-		fc.assert(
+	test("E2: from 20 to 28 the veterancy group never loses from age", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 20, max: 28 }),
 				peakArb,
@@ -141,8 +141,8 @@ describe("E4: work ethic", () => {
 		expect(workEthicFactors(0)).toEqual({ rise: 5_000, fall: 15_000 });
 	});
 
-	test("more work ethic never gives less rise nor more decline", () => {
-		fc.assert(
+	test("more work ethic never gives less rise nor more decline", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 14, max: 40 }),
 				peakArb,
@@ -175,8 +175,8 @@ describe("E4: work ethic", () => {
 		);
 	});
 
-	test("work ethic itself does not change with age", () => {
-		fc.assert(
+	test("work ethic itself does not change with age", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 14, max: 40 }),
 				attributesArb,
@@ -215,8 +215,8 @@ describe("E5: diminishing returns", () => {
 		});
 	});
 
-	test("a value never leaves 0..100 and its remainder stays in -99..99", () => {
-		fc.assert(
+	test("a value never leaves 0..100 and its remainder stays in -99..99", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 14, max: 40 }),
 				peakArb,
@@ -285,8 +285,8 @@ describe("E6: fractions without loss", () => {
 		expect(second.remainders.mechanics).toBeUndefined();
 	});
 
-	test("ten years in a row equal the sum of the curve", () => {
-		fc.assert(
+	test("ten years in a row equal the sum of the curve", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 14, max: 30 }),
 				fc.integer({ min: 25, max: 45 }),

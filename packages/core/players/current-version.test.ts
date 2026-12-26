@@ -5,7 +5,7 @@ import {
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { currentVersion, type PastVersion } from "./current-version";
 import { developPlayer } from "./development";
@@ -98,8 +98,8 @@ describe("a past version brought to a season (plan 53, C2 and R4)", () => {
 			expect(idle[key]).toBeGreaterThan(active[key]);
 	});
 
-	test("property: years without a team never help team play, and every value stays in range", () => {
-		fc.assert(
+	test("property: years without a team never help team play, and every value stays in range", async () => {
+		await fc.assert(
 			fc.property(pastArb, fc.integer({ min: 0, max: 8 }), (player, years) => {
 				const season = player.lastYear + years;
 				const idle = currentVersion(player, season);
@@ -127,8 +127,8 @@ describe("a past version brought to a season (plan 53, C2 and R4)", () => {
 			);
 	});
 
-	test("property: nothing rises in a year without competing, and the falls of the age stay", () => {
-		fc.assert(
+	test("property: nothing rises in a year without competing, and the falls of the age stay", async () => {
+		await fc.assert(
 			fc.property(pastArb, fc.integer({ min: 2, max: 8 }), (player, years) => {
 				const season = player.lastYear + years;
 				const before = currentVersion(player, season - 1);

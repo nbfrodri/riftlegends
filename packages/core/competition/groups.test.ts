@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { max, min } from "../math/int";
 import { lazy } from "../test/lazy";
@@ -29,8 +29,8 @@ describe("assignGroups", () => {
 		expect(small).toEqual(["s2", "s3", "s6", "s7", "s10", "s11"]);
 	});
 
-	test("G1: sizes differ by at most one and every team lands once", () => {
-		fc.assert(
+	test("G1: sizes differ by at most one and every team lands once", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 2, max: 32 }).chain((n) =>
 					fc.record({
@@ -87,7 +87,7 @@ describe("assignGroups", () => {
 		);
 	});
 
-	test("G2: never more same-region pairs than the plain snake", () => {
+	test("G2: never more same-region pairs than the plain snake", async () => {
 		const pairs = (groups: string[][], regionOf: (id: string) => string) =>
 			groups.reduce((total, group) => {
 				const counts = new Map<string, number>();
@@ -99,7 +99,7 @@ describe("assignGroups", () => {
 					[...counts.values()].reduce((sum, c) => sum + (c * (c - 1)) / 2, 0)
 				);
 			}, 0);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 2, max: 4 }),
 				fc.array(fc.integer({ min: 0, max: 3 }), {

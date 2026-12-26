@@ -3,7 +3,7 @@ import {
 	defineCommands,
 	defineQueries,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod";
 import { lazy } from "../test/lazy";
@@ -123,8 +123,8 @@ describe("rejections (N2)", () => {
 		expect(next).toBe(session);
 	});
 
-	it("do not change what the valid commands produce", () => {
-		fc.assert(
+	it("do not change what the valid commands produce", async () => {
+		await fc.assert(
 			fc.property(fc.array(fc.integer({ min: -3, max: 5 })), (numbers) => {
 				const run = (list: number[]) => {
 					let session = start();
@@ -143,7 +143,7 @@ describe("rejections (N2)", () => {
 });
 
 describe("positions (N3)", () => {
-	it("are consecutive, without gaps or repeats", () => {
+	it("are consecutive, without gaps or repeats", async () => {
 		const commands = fc.array(
 			fc.oneof(fc.integer({ min: -2, max: 3 }), fc.constant("double" as const)),
 			{
@@ -151,7 +151,7 @@ describe("positions (N3)", () => {
 				maxLength: 1000,
 			},
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(commands, (list) => {
 				let session = start();
 				const positions: number[] = [];
@@ -228,8 +228,8 @@ describe("retries (N4)", () => {
 });
 
 describe("queries (N5)", () => {
-	it("read the state without changing it or emitting facts", () => {
-		fc.assert(
+	it("read the state without changing it or emitting facts", async () => {
+		await fc.assert(
 			fc.property(fc.array(fc.integer({ min: 1, max: 9 })), (numbers) => {
 				let session = start();
 				for (const n of numbers) {

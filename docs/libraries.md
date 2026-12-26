@@ -90,7 +90,7 @@ Todas las animaciones respetan `prefers-reduced-motion` y se pueden saltar sin a
 | --- | --- | --- | --- |
 | Tests | `vitest` | 5.1 | MIT |
 | Tipos para el tooling de Node.js | `@types/node` | 26.6 | MIT |
-| Propiedades | `fast-check` | 4.10 | MIT |
+| Propiedades | `fast-check` | 5.0 | MIT |
 | Componentes | `@testing-library/react` | 16.3 | MIT |
 | Peer de Testing Library | `@testing-library/dom` | 10.4 | MIT |
 | DOM para tests de componentes | `happy-dom` | 21.0 | MIT |

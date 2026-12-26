@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createRng } from "../rng/streams";
 import { drawNick, NICK_COUNT, nickKey } from "./nick";
@@ -22,8 +22,8 @@ function drawMany(seed: number, count: number, taken = new Set<string>()) {
 }
 
 describe("a generated nick (N1)", () => {
-	it("is 3 to 12 ASCII letters and digits, never one taken", () => {
-		fc.assert(
+	it("is 3 to 12 ASCII letters and digits, never one taken", async () => {
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				const nicks = drawMany(seed, 300);
 				for (const nick of nicks) expect(nick).toMatch(/^[A-Za-z0-9]{3,12}$/);
@@ -33,8 +33,8 @@ describe("a generated nick (N1)", () => {
 		);
 	});
 
-	it("is the same for the same stream", () => {
-		fc.assert(
+	it("is the same for the same stream", async () => {
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				expect(drawMany(seed, 20)).toEqual(drawMany(seed, 20));
 			}),
@@ -56,8 +56,8 @@ describe("a real nick (N2)", () => {
 		expect(nickKey("Kim_Jeong")).toBe("kimjeong");
 	});
 
-	it("is never drawn: the stream draws another one", () => {
-		fc.assert(
+	it("is never drawn: the stream draws another one", async () => {
+		await fc.assert(
 			fc.property(seeds, (seed) => {
 				const [first = ""] = drawMany(seed, 1);
 				const real = new Set([nickKey(`${first.toUpperCase()}.`)]);

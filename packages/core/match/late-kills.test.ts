@@ -1,5 +1,5 @@
 import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { scenario } from "./calibration/scenarios";
 import type { Contest, ContestEvent } from "./contests/contest";
@@ -166,8 +166,8 @@ describe("no kill comes after the nexus (#1991)", () => {
 		});
 	};
 
-	it("the game is the one in which those kills were never told", () => {
-		fc.assert(
+	it("the game is the one in which those kills were never told", async () => {
+		await fc.assert(
 			fc.property(
 				fc.nat(59),
 				fc.nat(59),

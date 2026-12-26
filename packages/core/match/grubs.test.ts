@@ -1,5 +1,5 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
 import { edge } from "./contests/edge";
@@ -105,9 +105,9 @@ describe("void grubs (#361)", () => {
 		expect(chance(16)).toBe(0);
 	});
 
-	it("only help the team holding the stacks, and more stacks never hurt", () => {
+	it("only help the team holding the stacks, and more stacks never hurt", async () => {
 		const start = { ...createMatch(matchSetup()), minute: 20 };
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: GRUBS }),
 				fc.integer({ min: 0, max: GRUBS }),

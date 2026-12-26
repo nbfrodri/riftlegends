@@ -1,5 +1,5 @@
 import type { Competition } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { exhibitionSeason, seasonBody } from "../competition/exhibition";
 import { LEAGUE_RULES } from "../content/league-rules";
@@ -150,7 +150,7 @@ describe("W1: transfer dates from league formats", () => {
 			]);
 	});
 
-	it("uses the full span of parallel stages and skips gaps no longer than the lock", () => {
+	it("uses the full span of parallel stages and skips gaps no longer than the lock", async () => {
 		const stage = fictional.stages[0];
 		if (!stage) throw new Error("Missing stage");
 		const phase = (
@@ -165,7 +165,7 @@ describe("W1: transfer dates from league formats", () => {
 			window: { ...stage.window, startWeek, weeks },
 			...(split === "winter" && { parallelGroup: "groups" }),
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 6 }),
 				fc.integer({ min: 0, max: 14 }),

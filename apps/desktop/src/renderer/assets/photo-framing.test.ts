@@ -3,7 +3,7 @@ import {
 	type PhotoHead,
 	realPhotosSchema,
 } from "@rift-legends/contracts/real-photos";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { DRAWING, framing } from "./photo-framing";
 
@@ -245,8 +245,8 @@ describe("any photo", () => {
 		fc.integer({ min: 16, max: 1200 }),
 	);
 
-	test("keeps the whole head inside, in the middle, and reaches the bottom", () => {
-		fc.assert(
+	test("keeps the whole head inside, in the middle, and reaches the bottom", async () => {
+		await fc.assert(
 			fc.property(heads, slots, (head, slot) => {
 				expectWellFramed(head, slot);
 			}),

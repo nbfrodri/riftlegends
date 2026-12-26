@@ -5,7 +5,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Fixed, SCALE } from "../math";
 import { lazy } from "../test/lazy";
@@ -232,8 +232,8 @@ describe("P6 · monotonicity with communication values (D5)", () => {
 	const roles = fc.subarray([...ROLES]);
 	const name = fc.constantFrom(...NAMES);
 
-	it("one more player up never lowers his side's chance, whatever his communication", () => {
-		fc.assert(
+	it("one more player up never lowers his side's chance, whatever his communication", async () => {
+		await fc.assert(
 			fc.property(
 				values,
 				values,

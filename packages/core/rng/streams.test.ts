@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { int, pick, shuffle, weighted } from "./helpers";
 import { createRng, restoreRng, rngState } from "./streams";
@@ -29,7 +29,7 @@ describe("streams", () => {
 		]);
 	});
 
-	test("the mix is MurmurHash3's finalizer: its reference, with BigInt", () => {
+	test("the mix is MurmurHash3's finalizer: its reference, with BigInt", async () => {
 		const fmix = (s: number) => {
 			const times = (a: bigint, b: bigint) => (a * b) & 0xffffffffn;
 			let h = BigInt(s);
@@ -37,7 +37,7 @@ describe("streams", () => {
 			h = times(h ^ (h >> 13n), 0xc2b2ae35n);
 			return Number(h ^ (h >> 16n)) | 0;
 		};
-		fc.assert(
+		await fc.assert(
 			fc.property(seed, (s) => {
 				expect(rngState(createRng(s))[2]).toBe(fmix(s));
 			}),
@@ -45,8 +45,8 @@ describe("streams", () => {
 		);
 	});
 
-	test("G3: a restored stream continues with the same sequence", () => {
-		fc.assert(
+	test("G3: a restored stream continues with the same sequence", async () => {
+		await fc.assert(
 			fc.property(seed, fc.integer({ min: 0, max: 1000 }), (s, cut) => {
 				const original = createRng(s);
 				take(original, cut);
@@ -87,8 +87,8 @@ describe("streams", () => {
 });
 
 describe("int", () => {
-	test("G4: stays within [min, max]", () => {
-		fc.assert(
+	test("G4: stays within [min, max]", async () => {
+		await fc.assert(
 			fc.property(
 				seed,
 				fc.integer({ min: -1000, max: 1000 }),
@@ -142,10 +142,10 @@ describe("int", () => {
 });
 
 describe("pick and shuffle", () => {
-	test("G5: pick is deterministic and returns an element", () => {
+	test("G5: pick is deterministic and returns an element", async () => {
 		const items = ["a", "b", "c", "d"];
 		expect(pick(createRng(4), items)).toBe(pick(createRng(4), items));
-		fc.assert(
+		await fc.assert(
 			fc.property(seed, fc.array(fc.integer(), { minLength: 1 }), (s, list) => {
 				expect(list).toContain(pick(createRng(s), list));
 			}),
@@ -157,8 +157,8 @@ describe("pick and shuffle", () => {
 		expect(() => pick(createRng(1), [])).toThrow(RangeError);
 	});
 
-	test("G5: shuffle is a deterministic permutation and does not mutate", () => {
-		fc.assert(
+	test("G5: shuffle is a deterministic permutation and does not mutate", async () => {
+		await fc.assert(
 			fc.property(seed, fc.array(fc.integer()), (s, list) => {
 				const copy = [...list];
 				const result = shuffle(createRng(s), list);
@@ -215,8 +215,8 @@ describe("weighted", () => {
 		expect(() => weighted(rng, [1, Number.NaN])).toThrow(RangeError);
 	});
 
-	test("G6: frequencies follow the weights", () => {
-		fc.assert(
+	test("G6: frequencies follow the weights", async () => {
+		await fc.assert(
 			fc.property(
 				seed,
 				fc

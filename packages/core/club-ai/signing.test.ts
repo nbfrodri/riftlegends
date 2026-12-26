@@ -1,5 +1,5 @@
 import { MANAGER_PROFILES, type ManagerProfile } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { max } from "../math/int";
 import { rankOptions } from "./decide";
@@ -28,8 +28,8 @@ const totalOf = (option: SigningCase, profile: ManagerProfile = "steady") =>
 const anyProfile = fc.constantFrom(...MANAGER_PROFILES);
 
 describe("the breakdown of a signing", () => {
-	it("has whole points, one line per factor and none that weighs nothing", () => {
-		fc.assert(
+	it("has whole points, one line per factor and none that weighs nothing", async () => {
+		await fc.assert(
 			fc.property(signing, (option) => {
 				const lines = signingLines(option);
 				for (const { points } of lines) {
@@ -42,8 +42,8 @@ describe("the breakdown of a signing", () => {
 		);
 	});
 
-	it("never wants a better player less, with any profile", () => {
-		fc.assert(
+	it("never wants a better player less, with any profile", async () => {
+		await fc.assert(
 			fc.property(signing, fc.nat(50), anyProfile, (option, more, profile) => {
 				const better = { ...option, level: option.level + more };
 				expect(totalOf(better, profile)).toBeGreaterThanOrEqual(
@@ -53,8 +53,8 @@ describe("the breakdown of a signing", () => {
 		);
 	});
 
-	it("never wants more a player who costs more, with any profile", () => {
-		fc.assert(
+	it("never wants more a player who costs more, with any profile", async () => {
+		await fc.assert(
 			fc.property(signing, money, anyProfile, (option, more, profile) => {
 				const total = totalOf(option, profile);
 				for (const dearer of [
@@ -66,8 +66,8 @@ describe("the breakdown of a signing", () => {
 		);
 	});
 
-	it("wants whoever is for sale more, with any profile (plan 17, K2)", () => {
-		fc.assert(
+	it("wants whoever is for sale more, with any profile (plan 17, K2)", async () => {
+		await fc.assert(
 			fc.property(signing, anyProfile, (option, profile) => {
 				expect(totalOf({ ...option, forSale: true }, profile)).toBeGreaterThan(
 					totalOf({ ...option, forSale: false }, profile),

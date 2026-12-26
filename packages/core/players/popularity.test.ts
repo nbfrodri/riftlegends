@@ -1,5 +1,5 @@
 import { AWARD_KINDS, HONOUR_EVENTS } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, test } from "vitest";
 import { fromInt, SCALE } from "../math/fixed";
 import {
@@ -54,8 +54,8 @@ describe("F1: more of a career never lowers the honours nor the popularity", () 
 		});
 	});
 
-	it("a title and a lost final always add", () => {
-		fc.assert(
+	it("a title and a lost final always add", async () => {
+		await fc.assert(
 			fc.property(
 				records,
 				fc.constantFrom(...HONOUR_EVENTS),
@@ -75,8 +75,8 @@ describe("F1: more of a career never lowers the honours nor the popularity", () 
 		);
 	});
 
-	it("an award and a year as a starter always add", () => {
-		fc.assert(
+	it("an award and a year as a starter always add", async () => {
+		await fc.assert(
 			fc.property(records, fc.constantFrom(...AWARD_KINDS), (record, kind) => {
 				const { points } = popularity(record);
 				const awards = { ...record.awards, [kind]: record.awards[kind] + 1 };
@@ -91,8 +91,8 @@ describe("F1: more of a career never lowers the honours nor the popularity", () 
 		);
 	});
 
-	it("a higher peak level never lowers it, and only counts above 75", () => {
-		fc.assert(
+	it("a higher peak level never lowers it, and only counts above 75", async () => {
+		await fc.assert(
 			fc.property(records, fc.integer({ min: 0, max: 100 }), (record, peak) => {
 				const [low, high] = [record.peakLevel, peak].sort((a, b) => a - b);
 				expect(
@@ -107,8 +107,8 @@ describe("F1: more of a career never lowers the honours nor the popularity", () 
 		expect([75, 76, 90].map(peakPoints)).toEqual([0, 5_000, 75_000]);
 	});
 
-	it("the breakdown adds up to the points", () => {
-		fc.assert(
+	it("the breakdown adds up to the points", async () => {
+		await fc.assert(
 			fc.property(records, (record) => {
 				const { points, parts } = popularity(record);
 				expect(Object.values(parts).reduce((a, b) => a + b, 0)).toBe(points);
@@ -172,8 +172,8 @@ describe("F5: the level in words and the stream share one scale", () => {
 		expect(popularityLevel(fromInt(points))).toBe(level);
 	});
 
-	it("streams from «popular» up, never below", () => {
-		fc.assert(
+	it("streams from «popular» up, never below", async () => {
+		await fc.assert(
 			fc.property(records, (record) => {
 				const { points, level } = popularity(record);
 				expect(hostsStream(points)).toBe(
@@ -220,8 +220,8 @@ const wonWorlds = (year: number): WonByYear => ({
 });
 
 describe("today's popularity, apart from the legacy (plan 30, #2016)", () => {
-	it("J1: the legacy counts the same however long ago it was won", () => {
-		fc.assert(
+	it("J1: the legacy counts the same however long ago it was won", async () => {
+		await fc.assert(
 			fc.property(past, levels, fc.nat(20), (won, peakLevel, years) => {
 				const older = <T extends { year: number }>(rows: readonly T[]) =>
 					rows.map((row) => ({ ...row, year: row.year - years }));
@@ -246,8 +246,8 @@ describe("today's popularity, apart from the legacy (plan 30, #2016)", () => {
 		expect(points).toEqual([12, 10, 8, 6, 4, 2, 2, 2]);
 	});
 
-	it("J2: whoever does not play is never better known a year later", () => {
-		fc.assert(
+	it("J2: whoever does not play is never better known a year later", async () => {
+		await fc.assert(
 			fc.property(past, levels, fc.nat(8), (won, level, years) => {
 				const season = NOW + 1 + years;
 				const later = today(won, season + 1, level);
@@ -259,8 +259,8 @@ describe("today's popularity, apart from the legacy (plan 30, #2016)", () => {
 		);
 	});
 
-	it("J3: a title, an award and a year as a starter add as soon as they are won", () => {
-		fc.assert(
+	it("J3: a title, an award and a year as a starter add as soon as they are won", async () => {
+		await fc.assert(
 			fc.property(
 				past,
 				levels,
@@ -342,8 +342,8 @@ describe("today's popularity, apart from the legacy (plan 30, #2016)", () => {
 		expect(hostsStream(popularity(recordOf(twice, 0)).points)).toBe(true);
 	});
 
-	it("the breakdown adds up to the points", () => {
-		fc.assert(
+	it("the breakdown adds up to the points", async () => {
+		await fc.assert(
 			fc.property(past, levels, (won, level) => {
 				const { points, parts } = today(won, NOW, level);
 				expect(Object.values(parts).reduce((a, b) => a + b, 0)).toBe(points);

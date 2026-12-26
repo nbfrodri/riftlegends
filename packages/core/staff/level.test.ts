@@ -5,7 +5,7 @@ import {
 	type StaffRole,
 	staffMember,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { POSITION_WEIGHTS, positionLevel } from "./level";
 
@@ -119,8 +119,8 @@ describe("positionLevel (R3)", () => {
 });
 
 describe("the position decides which attributes count (R1)", () => {
-	it("ignores any attribute with weight 0 in the position", () => {
-		fc.assert(
+	it("ignores any attribute with weight 0 in the position", async () => {
+		await fc.assert(
 			fc.property(
 				attributesArb,
 				roleArb,
@@ -145,8 +145,8 @@ describe("the position decides which attributes count (R1)", () => {
 });
 
 describe("the level is monotonic (R2)", () => {
-	it("never drops when an attribute goes up, in any position", () => {
-		fc.assert(
+	it("never drops when an attribute goes up, in any position", async () => {
+		await fc.assert(
 			fc.property(
 				attributesArb,
 				attributeArb,
@@ -186,13 +186,13 @@ describe("attributes, not the known role (R4)", () => {
 		expectTypeOf(positionLevel).parameter(0).not.toHaveProperty("knownRole");
 	});
 
-	it("gives an analyst and a head coach with the same attributes the same level", () => {
+	it("gives an analyst and a head coach with the same attributes the same level", async () => {
 		const knownRoleArb = fc.constantFrom(
 			{ role: "headCoach" },
 			{ role: "analyst" },
 			{ role: "positionalCoach", position: "mid" },
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				attributesArb,
 				knownRoleArb,

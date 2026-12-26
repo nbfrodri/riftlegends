@@ -6,7 +6,7 @@ import {
 	ROLES,
 	seriesSummary,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Fact } from "../server/dispatcher";
 import { playSeriesSession } from "../test/play-series";
@@ -109,8 +109,8 @@ function checkLanes(
 }
 
 describe("a series' facts, board and results agree (plan 44)", () => {
-	it("S1, S2, D1, D2, T1, T2 for any format, fearless mode, sides and team order", () => {
-		fc.assert(
+	it("S1, S2, D1, D2, T1, T2 for any format, fearless mode, sides and team order", async () => {
+		await fc.assert(
 			fc.property(options, ({ reversed, ...o }) => {
 				const teams = reversed ? ([TEAMS[1], TEAMS[0]] as const) : TEAMS;
 				const boards = new Map<number, { blue: Side; red: Side }>();

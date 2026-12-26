@@ -1,5 +1,5 @@
 import type { AiContent, MatchContent, Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../../ai/fixtures/content";
 import { compositionTable } from "../composition/table";
@@ -144,7 +144,7 @@ describe("F1 · attributes by area", () => {
 		expect(phase(high, ph)).toBeGreaterThan(phase(low, ph));
 	});
 
-	it("never lowers a contest when an attribute goes up", () => {
+	it("never lowers a contest when an attribute goes up", async () => {
 		const attributes = [
 			"lanes",
 			"teamfight",
@@ -161,7 +161,7 @@ describe("F1 · attributes by area", () => {
 			"versatility",
 			"matchupKnowledge",
 		] as const;
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...attributes),
 				fc.integer({ min: 0, max: 99 }),

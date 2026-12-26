@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { readState, writeState } from "./state-json";
 
@@ -44,8 +44,8 @@ const { value } = fc.letrec((tie) => ({
 }));
 
 describe("state JSON", () => {
-	it("reads back the same value, with its key and entry order", () => {
-		fc.assert(
+	it("reads back the same value, with its key and entry order", async () => {
+		await fc.assert(
 			fc.property(value, (state) => {
 				const json = writeState(state);
 				const read = readState(json);

@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { FARM_SHARE, farmed, restOfEvent, split } from "./economy";
 import { nexusAt } from "./fixtures/nexus";
@@ -15,8 +15,8 @@ const by = (parts: readonly number[]) =>
 	>;
 
 describe("G1 · every gold has an owner (#347)", () => {
-	it("split adds up exactly and gives the rest to the largest remainders", () => {
-		fc.assert(
+	it("split adds up exactly and gives the rest to the largest remainders", async () => {
+		await fc.assert(
 			fc.property(
 				fc.nat(1_000_000),
 				fc.array(fc.nat(10_000), { minLength: 1, maxLength: 5 }),

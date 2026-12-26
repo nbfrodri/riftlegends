@@ -3,7 +3,7 @@ import {
 	staffMember,
 	winChance as winChanceSchema,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { idiv } from "../math/int";
 import { bestAnalyst } from "../staff/analyst";
@@ -62,8 +62,8 @@ const estimates = fc
 	);
 
 describe("with an analyst", () => {
-	test("R1, R5: the range holds the estimate, in steps of 5 from 0 to 100", () => {
-		fc.assert(
+	test("R1, R5: the range holds the estimate, in steps of 5 from 0 to 100", async () => {
+		await fc.assert(
 			fc.property(estimates, rating, (estimate, quality) => {
 				const chance = rangeOf(estimate, quality);
 				// The schema bounds both ends, their step and the keys.
@@ -88,8 +88,8 @@ describe("with an analyst", () => {
 		}
 	});
 
-	test("R2: a better analyst's range lies inside the worse one's", () => {
-		fc.assert(
+	test("R2: a better analyst's range lies inside the worse one's", async () => {
+		await fc.assert(
 			fc.property(estimates, rating, rating, (estimate, a, b) => {
 				const worse = rangeOf(estimate, a < b ? a : b);
 				const better = rangeOf(estimate, a < b ? b : a);
@@ -149,8 +149,8 @@ describe("with an analyst", () => {
 		}
 	});
 
-	test("R3: it is the same on reload, and before and after the draft", () => {
-		fc.assert(
+	test("R3: it is the same on reload, and before and after the draft", async () => {
+		await fc.assert(
 			fc.property(estimates, rating, (estimate, quality) => {
 				expect(rangeOf(structuredClone(estimate), quality)).toEqual(
 					rangeOf(estimate, quality),
@@ -159,7 +159,7 @@ describe("with an analyst", () => {
 		);
 		// One shift per game: only a new estimate moves the range, never down
 		// when the estimate rises.
-		fc.assert(
+		await fc.assert(
 			fc.property(series, game, rating, (series, game, quality) => {
 				let last = 0;
 				for (let won = 0; won <= ODDS_SAMPLES; won++) {
@@ -183,8 +183,8 @@ describe("while the estimate runs (P4)", () => {
 		}
 	});
 
-	test("the range narrows to the final width", () => {
-		fc.assert(
+	test("the range narrows to the final width", async () => {
+		await fc.assert(
 			fc.property(series, rating, (series, quality) => {
 				let last = 100;
 				for (let samples = 1; samples <= ODDS_SAMPLES; samples++) {
@@ -230,13 +230,13 @@ describe("without an analyst", () => {
 		});
 	});
 
-	test("R4: the opponent of a favorite is the underdog", () => {
+	test("R4: the opponent of a favorite is the underdog", async () => {
 		const opposite = {
 			favorite: "underdog",
 			even: "even",
 			underdog: "favorite",
 		} as const;
-		fc.assert(
+		await fc.assert(
 			fc.property(estimates, ({ won, samples }) => {
 				expect(wordOf(samples - won, samples)).toBe(
 					opposite[wordOf(won, samples)],
