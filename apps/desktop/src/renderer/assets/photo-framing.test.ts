@@ -5,7 +5,7 @@ import {
 } from "@rift-legends/contracts/real-photos";
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { DRAWING, drawingFrame, framing } from "./photo-framing";
+import { DRAWING, framing } from "./photo-framing";
 
 // #2066: the numbers of every real photo in every slot of the app. The photos
 // are Riot's and never in the repo; where the head is in them, is.
@@ -285,27 +285,29 @@ describe("any photo", () => {
 });
 
 describe("the drawing of someone without a photo", () => {
-	const place = (slot: Slot) => {
-		const style = drawingFrame();
-		const width = pixels(style.width, slot);
-		const height = pixels(style.height, slot);
-		const left = pixels(style.left, slot);
-		const top = slot[1] - pixels(style.bottom, slot) - height;
-		return { left, top, width, height };
-	};
+	/** The slots where it can be: in the others, their crest stands for them. */
+	const places = [
+		"club poster",
+		"club coach and substitutes",
+		"clubs compared",
+		"player card",
+		"two player cards",
+	];
 
-	test.each(Object.entries(SLOTS))(
-		"keeps its head whole in: %s",
-		(_, slots) => {
-			for (const slot of slots) {
-				const { left, top, width, height } = place(slot);
-				const head = (width * DRAWING.head) / DRAWING.width;
-				expect(head).toBeLessThan(slot[0]);
-				expect(Math.abs(left + width / 2 - slot[0] / 2)).toBeLessThan(NEAR);
-				expect(top).toBeGreaterThan(-NEAR);
-				expect(top + height).toBeGreaterThan(slot[1] - NEAR);
-				expect(width).toBeGreaterThan(slot[0] - NEAR);
-			}
-		},
-	);
+	test.each(
+		places.flatMap((name) =>
+			(SLOTS[name] ?? []).map((slot) => [name, ...slot]),
+		),
+	)("keeps its head and its crest whole in: %s, %i×%i", (_, ...slot) => {
+		const [width, height] = slot as unknown as Slot;
+		// As the svg does it: over the whole slot, from its top.
+		const scale = Math.max(width / DRAWING.width, height / DRAWING.height);
+		const head = { x: 108, y: 52, size: 124 };
+		for (const { x, y, size } of [head, ...Object.values(DRAWING.crest)]) {
+			const middle = DRAWING.width / 2;
+			const reach = Math.max(middle - x, x + size - middle);
+			expect(reach * scale).toBeLessThan(width / 2);
+			expect((y + size) * scale).toBeLessThan(height);
+		}
+	});
 });

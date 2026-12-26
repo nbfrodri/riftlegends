@@ -1,6 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { FRAME } from "../../assets/framed-photo";
 import { PersonPhoto } from "./person-photo";
 
 test.each(["player", "staff"] as const)(
@@ -13,9 +12,9 @@ test.each(["player", "staff"] as const)(
 				className="h-20 w-16"
 			/>,
 		);
-		const slot = html.match(/<span[^>]*data-slot="photo"[^>]*>/)?.[0] ?? "";
-		for (const name of [...FRAME.split(" "), "h-20", "w-16"])
-			expect(slot).toContain(name);
-		expect(html).toContain("<svg");
+		// The svg is the slot and clips itself. In a box that clipped it, what is
+		// written on the crest would count as text cut out of the card.
+		expect(html).toMatch(/^<svg [^>]*class="[^"]*h-20 w-16"/);
+		expect(html).toContain('preserveAspectRatio="xMidYMin slice"');
 	},
 );
