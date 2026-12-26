@@ -1,11 +1,11 @@
 import type { Emitted } from "../server/dispatcher";
 import type { Career } from "./career";
+import { type Asked, clubObjectives } from "./club-objectives";
 import {
+	type BoardObjectives,
 	type BoardSeason,
-	boardObjectives,
 	resolveObjectives,
 } from "./objectives";
-import { prestigeContent } from "./prestige";
 import {
 	boardTrust,
 	type SackingReason,
@@ -16,7 +16,7 @@ import {
 
 export type BoardClubs = Pick<
 	Career,
-	"team" | "sacked" | "managers" | "sacking" | "finances"
+	"team" | "sacked" | "managers" | "sacking" | keyof Asked
 >;
 
 /** The club's verdicts and the decision for its current manager, if any. */
@@ -91,11 +91,12 @@ function reviewClub(
 	};
 }
 
-type Content = Parameters<typeof boardObjectives>[0];
-
 /** The verdicts of the club's objectives so far this season. */
-function resultOf(season: BoardSeason, content: Content, team: string) {
-	const { objectives } = boardObjectives(content, team);
+function resultOf(
+	season: BoardSeason,
+	{ objectives }: BoardObjectives,
+	team: string,
+) {
 	return {
 		season: season.year,
 		objectives: resolveObjectives(season, team, objectives, []).map(
@@ -108,9 +109,9 @@ function resultOf(season: BoardSeason, content: Content, team: string) {
 export function startBoard(
 	season: BoardSeason,
 	team: string,
-	finances: Career["finances"],
+	asked: Asked,
 ): AiBoard {
-	const current = resultOf(season, prestigeContent(season, finances), team);
+	const current = resultOf(season, clubObjectives(season, asked)(team), team);
 	const inherited = current.objectives.map(({ id }) => id);
 	return {
 		previous: undefined,
@@ -129,13 +130,13 @@ export function reviewAiBoards(
 ) {
 	const result = new Map<string, AiBoard>();
 	if (!season) return result;
-	const content = prestigeContent(season, clubs.finances);
+	const objectivesOf = clubObjectives(season, clubs);
 	const arrivals = new Map(
 		clubs.managers.map(({ team, since }) => [team, since]),
 	);
-	for (const { id: team } of content.teams) {
+	for (const team of season.graph.teams.keys()) {
 		if (team === clubs.team && !clubs.sacked) continue;
-		const current = resultOf(season, content, team);
+		const current = resultOf(season, objectivesOf(team), team);
 		result.set(
 			team,
 			reviewClub(current, clubs.sacking, arrivals.get(team), boards.get(team)),

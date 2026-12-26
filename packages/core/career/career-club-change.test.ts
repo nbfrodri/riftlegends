@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { SeasonContent } from "../competition/handlers";
 import { packagedDraftContent } from "../content";
 import { CONTENT_VERSION } from "../version";
@@ -135,30 +135,36 @@ describe("C7 a change of club in the middle of a season", () => {
 		]);
 	});
 
-	it("asks for nothing that is already decided, and its season still counts as the first", () => {
-		const game = careerCore({ fictional: shoalAtZero });
-		game.send("career.create", {
-			team: "forge",
-			content: "fictional",
-			seed: 5,
+	describe("once its season is over", () => {
+		let game: Game;
+		beforeAll(() => {
+			game = careerCore({ fictional: shoalAtZero });
+			game.send("career.create", {
+				team: "forge",
+				content: "fictional",
+				seed: 5,
+			});
+			playToTheEnd(game, "forge");
 		});
-		playToTheEnd(game, "forge");
-		withCareer(game, { offers: [offer] });
-		const facts: Fact[] = game.send("career.acceptOffer", {
-			offerId: offer.offerId,
+
+		it("asks for nothing that is already decided, and its season still counts as the first", () => {
+			withCareer(game, { offers: [offer] });
+			const facts: Fact[] = game.send("career.acceptOffer", {
+				offerId: offer.offerId,
+			});
+			expect(
+				facts.find(({ type }) => type === "career.objectivesSet")?.objectives,
+			).toEqual([]);
+			expect(careerOf(game).objectives).toEqual([]);
+			// That season, without verdicts, is still the new board's protected one
+			// (D10). A lone miss in the next season cannot sack.
+			game.send("career.nextSeason", {});
+			expect(careerOf(game).history).toEqual([
+				{ season: 2026, objectives: [], protected: true },
+			]);
+			const next = playToTheEnd(game, "shoal");
+			expect(next.some(({ type }) => type === "career.sacked")).toBe(false);
 		});
-		expect(
-			facts.find(({ type }) => type === "career.objectivesSet")?.objectives,
-		).toEqual([]);
-		expect(careerOf(game).objectives).toEqual([]);
-		// That season, without verdicts, is still the new board's protected one
-		// (D10). A lone miss in the next season cannot sack.
-		game.send("career.nextSeason", {});
-		expect(careerOf(game).history).toEqual([
-			{ season: 2026, objectives: [], protected: true },
-		]);
-		const next = playToTheEnd(game, "shoal");
-		expect(next.some(({ type }) => type === "career.sacked")).toBe(false);
 	});
 
 	it("inherits the season's objective once the new club's league has started (real formats)", () => {

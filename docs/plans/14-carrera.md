@@ -156,6 +156,7 @@ Se reutiliza `useSeasonAdvance` con un modo nuevo, «hasta la siguiente parada»
 | --- | --- | --- |
 | Sorteo | Un sorteo pasa a `ready` (plan 33, SV20) | La ceremonia |
 | Reunión de la directiva | Un objetivo pasa a resuelto, o empieza la temporada | La reunión (O6) |
+| Plaza en Worlds (#2034, [plan 12](12-plazas-extra-de-worlds.md)) | `season.overview` trae las plazas extra y una es de tu liga | El diálogo con las dos ligas que la ganan |
 | Tu serie | `competition.seriesPending` (como hoy) | La previa (S1) |
 | Fin de la temporada | Todas las competiciones `finished` | El resumen (A4) |
 
@@ -232,6 +233,7 @@ Hechos nuevos en el catálogo `career`:
 | Hecho | Campos |
 | --- | --- |
 | `career.objectivesSet` | `leagueRank`, `leagueSize`, `objectives: [{ id, kind: "placement", competition, split?, target } \| { id, kind: "qualify", to: [...] }]` |
+| `career.objectiveChanged` | `team`, `season`, `objective`, `target` y `dilemma`: una decisión del club deja un objetivo de split sin resolver en otro puesto (plan 55, #2086). Todos leen los objetivos de `clubObjectives`: los del puesto más estos cambios. Nadie lo emite hasta #2087 |
 | `career.objectiveResolved` | `objective`, `met` y `placement` (puesto en el split) o `qualified` (internacional o `null`) |
 
 El estado de la carrera guarda los objetivos y los ya resueltos; guardarlos en disco llega con #729.

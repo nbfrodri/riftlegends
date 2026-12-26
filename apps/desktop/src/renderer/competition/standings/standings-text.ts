@@ -21,6 +21,30 @@ export const destinationsOf = (
 	group?: Group,
 ) => destinations.filter((destination) => destination.group === group);
 
+/** The destinations whose range holds `rank`. */
+export const destinationsAt = (
+	destinations: readonly Destination[],
+	rank: number,
+) => destinations.filter(({ from, to }) => from <= rank && rank <= to);
+
+/** Why the place is at stake, or who won it for the league (plan 12, W7). */
+export function extraText(
+	t: Translate,
+	{ by, won }: NonNullable<Destination["extra"]>,
+	teamName: (id: string) => string,
+) {
+	const event = competitionName(t, by);
+	if (!won) return t("competition.standings.extra.openWhy", { by: event });
+	if (!won.champion || !won.team)
+		return t("competition.standings.extra.second");
+	return t(
+		won.open
+			? "competition.standings.extra.mayMoveWhy"
+			: "competition.standings.extra.champion",
+		{ team: teamName(won.team), by: event },
+	);
+}
+
 /**
  * Where a place leads: the stages and events whose range holds it, or
  * «Eliminated» when none does.
@@ -31,12 +55,25 @@ export function destinationText(
 	destinations: readonly Destination[],
 	rank: number,
 	stageOf: (competition: string, stage: string) => string,
+	teamName: (id: string) => string,
 ) {
-	const names = destinations
-		.filter(({ from, to }) => from <= rank && rank <= to)
-		.map(({ competition, stage }) =>
-			stage ? stageOf(competition, stage) : competitionName(t, competition),
-		);
+	const names = destinationsAt(destinations, rank).map(
+		({ competition, stage, extra }) => {
+			if (stage) return stageOf(competition, stage);
+			const event = competitionName(t, competition);
+			if (extra && !extra.won)
+				return t("competition.standings.extra.open", {
+					event,
+					by: competitionName(t, extra.by),
+				});
+			return extra?.won?.open && extra.won.team
+				? t("competition.standings.extra.mayMove", {
+						event,
+						team: teamName(extra.won.team),
+					})
+				: event;
+		},
+	);
 	if (!names.length) return t("competition.standings.eliminated");
 	return new Intl.ListFormat(language, { type: "conjunction" }).format(names);
 }

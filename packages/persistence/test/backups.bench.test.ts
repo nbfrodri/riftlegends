@@ -12,6 +12,7 @@ import { runInNewContext } from "node:vm";
 import type { Session } from "@rift-legends/core";
 import { expect, test, vi } from "vitest";
 import { type CareerFile, careerLibrary, persistCommand } from "../index";
+import { diskProbe, judgeTime, percentile } from "./disk-probe";
 import { add, emit, firstCareer, label, type Toy, tempDir, toy } from "./toy";
 
 // Plan 28, V2 (#808): the monthly copy of a career does not hold the next
@@ -25,6 +26,8 @@ import { add, emit, firstCareer, label, type Toy, tempDir, toy } from "./toy";
 
 const MB = 1024 * 1024;
 const DELAY_BUDGET_MS = 100;
+/** Writes that tell how the disk is before the copy (#2050). */
+const PROBE_WRITES = 200;
 /** V3: the extra memory of a copy, with margin over its 1x (#1417). */
 const copyBudget = (fileBytes: number) => 1.25 * fileBytes + 32 * MB;
 /**
@@ -104,12 +107,13 @@ async function peakAbove(work: () => Promise<unknown>) {
 
 const mb = (bytes: number) => `${(bytes / MB).toFixed(0)} MB`;
 
-test.skipIf(!process.env.RIFT_BENCH).each([
+test.skipIf(!process.env.RIFT_BENCH).for([
 	{ career: "a year", bytes: YEAR_BYTES },
 	{ career: "5 seasons", bytes: SEASONS_BYTES },
 ])(
 	"a monthly copy of $career holds no command back more than 100 ms and its memory stays within budget",
-	async ({ bytes }) => {
+	{ timeout: 600_000 },
+	async ({ bytes }, { skip }) => {
 		const folder = join(dir(), "careers");
 		const library = careerLibrary(folder);
 		const { session: created, career } = firstCareer();
@@ -127,6 +131,11 @@ test.skipIf(!process.env.RIFT_BENCH).each([
 		const exportMemory = await peakAbove(() =>
 			library.export("c1", join(dir(), "c1.rlcareer")),
 		);
+
+		const probe = diskProbe(dir());
+		for (let n = 0; n < PROBE_WRITES; n++) probe.write();
+		probe.close();
+		const disk = percentile(probe.times, 0.95);
 
 		// Commands with no copy, one per turn of the event loop, as the host
 		// gets them.
@@ -187,6 +196,7 @@ test.skipIf(!process.env.RIFT_BENCH).each([
 				`first save after crossing ${firstSaveMs.toFixed(1)} ms ` +
 				`(pin wait ${pinWait.toFixed(1)} ms), ` +
 				`worst during the copy ${worst.toFixed(1)} ms over ${during.length}; ` +
+				`disk alone p95 ${disk.toFixed(1)} ms; ` +
 				`memory: copy +${mb(copyMemory)}, export +${mb(exportMemory)} ` +
 				`(budgets ${mb(copyBudget(fileBytes))} and ${mb(exportBudget(fileBytes))})`,
 		);
@@ -194,9 +204,14 @@ test.skipIf(!process.env.RIFT_BENCH).each([
 			"month-2026-02.sqlite",
 		]);
 		expect(during.length).toBeGreaterThan(1);
-		expect(worst - base).toBeLessThan(DELAY_BUDGET_MS);
 		expect(copyMemory).toBeLessThan(copyBudget(fileBytes));
 		expect(exportMemory).toBeLessThan(exportBudget(fileBytes));
+		const delay = worst - base;
+		judgeTime({
+			label: `delay of a command during the copy of ${mb(fileBytes)}: ${delay.toFixed(1)} ms, budget ${DELAY_BUDGET_MS} ms`,
+			fits: delay < DELAY_BUDGET_MS,
+			disk,
+			skip,
+		});
 	},
-	600_000,
 );

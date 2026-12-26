@@ -135,8 +135,9 @@ describe("objective gold of patch 26.1 (#893)", () => {
 		);
 	});
 
-	it("every game pays its pits and one first tower so", () => {
-		for (let seed = 0; seed < 20; seed++) {
+	it.each(Array.from({ length: 20 }, (_, seed) => seed))(
+		"every game pays its pits and one first tower so, seed %i",
+		(seed) => {
 			const { events } = playMatch(matchSetup({ seed }), MATCH_CONTESTS);
 			const towers = events.filter((e) => e.kind === "tower");
 			expect(towers.map((e) => e.firstTower)).toEqual(
@@ -148,6 +149,6 @@ describe("objective gold of patch 26.1 (#893)", () => {
 				expect(e.gold[e.side]).toBe(killer + 5 * each);
 				expect(e.finishers?.[e.side]?.gold).toBe(killer);
 			}
-		}
-	});
+		},
+	);
 });

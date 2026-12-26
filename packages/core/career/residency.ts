@@ -1,10 +1,9 @@
 import { type Residency, SEASONS_TO_RESIDE } from "@rift-legends/contracts";
-import { daysInYear, stageDays } from "../competition/calendar-windows";
 import { FICTIONAL_YEAR } from "../competition/exhibition";
 import { leagueFinances } from "../content/league-finances";
 import { leagueOfCountry } from "../content/region-countries";
-import { min } from "../math/int";
 import type { Move } from "./history";
+import { leagueDays } from "./league-days";
 import type { MarketState } from "./market-people";
 
 // Who takes an import slot (plan 17, D6; plan 52, S1 to S8; #2046). It is the
@@ -51,10 +50,7 @@ const firstDay = (
 	{ season }: MarketState,
 	league: string | undefined,
 	year: number,
-) =>
-	(season.formats.find(({ id }) => id === league)?.stages ?? [])
-		.map(({ window }) => stageDays(window, year).startDay)
-		.reduce(min, daysInYear(year));
+) => leagueDays(season, league, year).first;
 
 /**
  * The full seasons in a row that a player who started at `home` has played in

@@ -1,4 +1,6 @@
-import type { Career } from "./career";
+import type { Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
+import type { Career, CareerState } from "./career";
 import type { SeasonResult } from "./sacking";
 
 /** The first year with the club: its board cannot sack in it (D10). */
@@ -26,5 +28,20 @@ export function currentSeason({
 		objectives: verdicts
 			.filter(({ objective, met }) => met || !inherited.has(objective))
 			.map(({ objective, met }) => ({ id: objective, met })),
+	};
+}
+
+/**
+ * The `career.enableSacking` command (plan 14 §6, I6): only a career saved
+ * before the option, and only once. The option is fixed otherwise (D11).
+ */
+export function enableSacking(state: CareerState): Outcome<CareerState> {
+	const { career } = state;
+	if (!career || career.sacking || career.sackingChosen)
+		return reject("wrong-action");
+	return {
+		ok: true,
+		state: { ...state, career: { ...career, sacking: true } },
+		facts: [{ type: "career.sackingEnabled" }],
 	};
 }

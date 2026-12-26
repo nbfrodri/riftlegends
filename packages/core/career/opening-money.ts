@@ -16,6 +16,7 @@ export function openingMoney(season: OpeningSeason, set: ContentSet) {
 			closed: null,
 			content: season.content.previousSeason,
 			finances: null,
+			objectiveChanges: [],
 		}),
 		contracts: signContracts(season, set),
 	};
