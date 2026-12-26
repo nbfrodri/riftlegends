@@ -61,7 +61,10 @@ export function Series({
 				{side(winner, half)}
 				<span className={beside}>
 					{isTitle && (
-						<CompetitionLogo id={competition} className="size-[42cqh]" />
+						<CompetitionLogo
+							id={competition}
+							className="size-[min(42cqh,34cqw)]"
+						/>
 					)}
 					<b className={cn("text-[max(15px,13cqw)]", display)}>{score}</b>
 					{!isTitle && (
@@ -178,16 +181,18 @@ export function Five({
 							isWhole={false}
 							className="inset-x-0 h-[74%]"
 						/>
-						<span
-							className={cn(
-								"absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 px-1 py-2 text-[max(13px,1.5cqw)] leading-none",
-								id === mvp ? "bg-action text-on-action" : "bg-canvas",
-							)}
-						>
-							{role && <GameRoleIcon role={role} size={16} />}
-							<b className="min-w-0 break-words">{person.handle}</b>
+						<span className="absolute inset-x-0 bottom-0 bg-canvas text-[max(13px,1.5cqw)] leading-none">
+							<span className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 px-1 py-2">
+								{role && <GameRoleIcon role={role} size={16} />}
+								<b className="min-w-0 break-words">{person.handle}</b>
+							</span>
 							{id === mvp && (
-								<b className={cn(display, "w-full text-center")}>
+								<b
+									className={cn(
+										"block bg-action py-1.5 text-center text-on-action",
+										display,
+									)}
+								>
 									{t("career.news.mvp")}
 								</b>
 							)}
@@ -210,7 +215,10 @@ export function Lineup({ figure, item, isLarge }: Drawn<"lineup">) {
 			<Person person={cast.person(player)} kind="player" className={half} />
 			{competition !== undefined && (
 				<span className={beside}>
-					<CompetitionLogo id={competition} className="size-[52cqh]" />
+					<CompetitionLogo
+						id={competition}
+						className="size-[min(52cqh,34cqw)]"
+					/>
 				</span>
 			)}
 		</>
