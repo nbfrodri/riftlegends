@@ -25,7 +25,7 @@ const CLOSES = 4;
 let game: MarketGame;
 let opened: ReturnType<MarketGame["session"]>;
 beforeAll(() => {
-	game = marketCareer({ answers: true });
+	game = marketCareer();
 	enrich(game, "forge", "shoal", "breakwater", "sunspoke");
 	opened = game.session();
 });
@@ -41,9 +41,9 @@ const release = (...ids: string[]) =>
 			team: player.slice(0, player.indexOf("-")),
 		})),
 	);
-const onlyOne = (role: string) => ({
+const onlyOne = (role: string, team: string | null = "shoal") => ({
 	code: "roster-minimum",
-	params: { role },
+	params: { role, ...(team && { team }) },
 });
 const tooMany = {
 	code: "league-rule",
@@ -101,7 +101,7 @@ describe("whoever is the only one of a position", () => {
 
 	it("nor is the user's, as whoever offers finds", () => {
 		onDay(game, CLOSES);
-		expect(refusalsOf("forge-mid").sell).toEqual(onlyOne("mid"));
+		expect(refusalsOf("forge-mid").sell).toEqual(onlyOne("mid", "forge"));
 		expect(() =>
 			offerBy(game, {
 				from: "shoal",
@@ -136,7 +136,9 @@ describe("whoever is the only one of a position", () => {
 			gone("breakwater-sub", "breakwater"),
 			gone("sunspoke-sub", "sunspoke"),
 		);
-		expect(refusalsOf("shoal-sub")).toMatchObject({ offer: onlyOne("top") });
+		expect(refusalsOf("shoal-sub")).toMatchObject({
+			offer: onlyOne("top", null),
+		});
 	});
 });
 

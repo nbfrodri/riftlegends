@@ -70,10 +70,17 @@ async function openContract(handle: string, setup: Setup = {}) {
 		wedge: (factor: string) =>
 			view.querySelector(`[data-wedge="${factor}"]`) as Element,
 		hub: () => plain(view.querySelector('[data-slot="hub"]')?.textContent),
+		/** What the button of an action says under it. */
 		state: (name: string) => {
-			const term = within(view).getByText(name, { selector: "dt" });
-			return plain(term.nextElementSibling?.textContent);
+			const id = within(view)
+				.getByRole("button", { name })
+				.getAttribute("aria-describedby");
+			return plain(id && document.getElementById(id)?.textContent);
 		},
+		isOff: (name: string) =>
+			within(view)
+				.getByRole("button", { name })
+				.getAttribute("aria-disabled") === "true",
 	};
 }
 
@@ -594,16 +601,24 @@ describe("the contract (F1)", () => {
 		expect(text()).toContain("€1.00M");
 		expect(text()).toContain("between 1 and 1.5 million euros");
 		expect(text()).toContain("€2.00M");
-		expect(state("Buyout")).toContain("You are €1.00M short");
+		expect(state("Pay the buyout")).toContain("You are €1.00M short");
 	});
 });
 
 describe("what can be done (F2, F3)", () => {
-	test("is told as a state: there is no button that does nothing", async () => {
-		const { view, card } = await openContract("Tidewren");
-		expect(view.queryAllByRole("button")).toEqual([]);
-		for (const name of [/ofrecer/i, /pagar/i, /renovar/i, /rescindir/i])
-			expect(card.queryByRole("button", { name })).toBeNull();
+	test("each thing is a button, off with its reason and still in reach", async () => {
+		const { isOff, state, user } = await openContract("Tidewren", {
+			outlook: actions({
+				offer: { refusal: null },
+				clause: refused("over-budget", { by: 2_510_000 }),
+			}),
+		});
+		expect(isOff("Ofrecer")).toBe(false);
+		expect(isOff("Pagar la cláusula")).toBe(true);
+		await user.tab();
+		while (document.activeElement?.textContent !== "Pagar la cláusula")
+			await user.tab();
+		expect(state("Pagar la cláusula")).toBe("Te faltan 2,51 M$");
 	});
 
 	test("another club's: signing him and his clause", async () => {
@@ -617,8 +632,8 @@ describe("what can be done (F2, F3)", () => {
 				clause: refused("over-budget", { by: 2_510_000 }),
 			}),
 		});
-		expect(state("Fichar")).toBe("Mercado abiertohasta el 20 de julio");
-		expect(state("Cláusula")).toBe("Te faltan 2,51 M$");
+		expect(state("Ofrecer")).toBe("Mercado abierto hasta el 20 de julio");
+		expect(state("Pagar la cláusula")).toBe("Te faltan 2,51 M$");
 	});
 
 	test("closed, everything says when it opens", async () => {
@@ -629,8 +644,10 @@ describe("what can be done (F2, F3)", () => {
 				clause: refused("window-closed"),
 			}),
 		});
-		expect(state("Fichar")).toBe("Mercado cerradoAbre el 5 de marzo");
-		expect(state("Cláusula")).toBe("Mercado cerradoAbre el 5 de marzo");
+		expect(state("Ofrecer")).toBe("Mercado cerrado Abre el 5 de marzo");
+		expect(state("Pagar la cláusula")).toBe(
+			"Mercado cerrado Abre el 5 de marzo",
+		);
 	});
 
 	test("open for the user but not for his club", async () => {
@@ -642,7 +659,7 @@ describe("what can be done (F2, F3)", () => {
 			}),
 			outlook: actions({ offer: refused("window-closed") }),
 		});
-		expect(state("Fichar")).toBe("Su club no puede vender ahora");
+		expect(state("Ofrecer")).toBe("Su club no puede vender ahora");
 	});
 
 	test.each([
@@ -654,6 +671,11 @@ describe("what can be done (F2, F3)", () => {
 			"No te quedan plazas de importado",
 		],
 		["roster-minimum", { role: "mid" }, "Otro equipo se quedaría sin Mid"],
+		[
+			"roster-minimum",
+			{ role: "mid", team: "forge" },
+			"Forge se quedaría sin Mid",
+		],
 		["negotiation-over", {}, "Ya no negocia hasta la próxima ventana"],
 		["invalid-command", { path: "player" }, "Trabaja en el staff de un club"],
 		["career-ended", {}, "Ahora no se puede"],
@@ -661,7 +683,7 @@ describe("what can be done (F2, F3)", () => {
 		const { state } = await openContract("Tidewren", {
 			outlook: actions({ offer: refused(code, params) }),
 		});
-		expect(state("Fichar")).toBe(why);
+		expect(state("Ofrecer")).toBe(why);
 	});
 
 	const own = (changes: Partial<Outlook["actions"]>, setup: Setup = {}) =>
@@ -681,13 +703,13 @@ describe("what can be done (F2, F3)", () => {
 			renew: { refusal: null },
 		});
 		expect(state("Rescindir")).toBe("Cuesta 0,65 M$");
-		expect(state("Vender")).toBe("No está en venta");
+		expect(state("Poner en venta")).toBe("Podrán ofrecer por él");
 		expect(state("Renovar")).toBe("Hasta 2028 como mucho");
 	});
 
 	test.each([
-		[{ role: "mid" }, "Es tu único Mid"],
-		[{ by: 1 }, "Te faltarían jugadores"],
+		[{ role: "mid", team: "forge" }, "Es tu único Mid"],
+		[{ by: 1, team: "forge" }, "Te faltarían jugadores"],
 		[
 			{ rule: "importSlots" },
 			"Su sustituto no tiene plaza de importado",
@@ -696,12 +718,14 @@ describe("what can be done (F2, F3)", () => {
 	])(
 		"he cannot be let go with %o",
 		async (params, why, code = "roster-minimum") => {
-			const { state } = await own({
+			const { state, isOff } = await own({
 				release: { ...refused(code, params), cost: 650_000 },
 				sell: refused(code, params),
 			});
-			expect(state("Rescindir")).toBe(`${why}Cuesta 0,65 M$`);
-			expect(state("Vender")).toBe(`No está en venta${why}`);
+			expect(state("Rescindir")).toBe(`${why} Cuesta 0,65 M$`);
+			// He can still be put up for sale, for when nobody would miss him.
+			expect(isOff("Poner en venta")).toBe(false);
+			expect(state("Poner en venta")).toBe(why);
 		},
 	);
 
@@ -709,19 +733,20 @@ describe("what can be done (F2, F3)", () => {
 		const { state } = await own({
 			release: { ...refused("over-budget", { by: 300_000 }), cost: 650_000 },
 		});
-		expect(state("Rescindir")).toBe("Te faltan 0,30 M$Cuesta 0,65 M$");
+		expect(state("Rescindir")).toBe("Te faltan 0,30 M$ Cuesta 0,65 M$");
 	});
 
 	test("with the day half played, selling waits for it, not for the market", async () => {
 		const halted = refused("wrong-action");
-		const { state } = await own({
+		const { state, isOff } = await own({
 			sell: halted,
 			renew: halted,
 			release: { ...halted, cost: 650_000 },
 		});
-		expect(state("Vender")).toBe("No está en ventaCuando acabes la jornada");
+		expect(isOff("Poner en venta")).toBe(true);
+		expect(state("Poner en venta")).toBe("Cuando acabes la jornada");
 		expect(state("Renovar")).toBe("Cuando acabes la jornada");
-		expect(state("Rescindir")).toBe("Cuando acabes la jornadaCuesta 0,65 M$");
+		expect(state("Rescindir")).toBe("Cuando acabes la jornada Cuesta 0,65 M$");
 	});
 
 	test("half played with the market closed too, it says when it opens", async () => {
@@ -730,9 +755,9 @@ describe("what can be done (F2, F3)", () => {
 			{ sell: halted, renew: halted, release: { ...halted, cost: 650_000 } },
 			{ overview: closed },
 		);
-		expect(state("Rescindir")).toBe("Cuesta 0,65 M$Abre el 5 de marzo");
-		expect(state("Vender")).toBe("No está en ventaAbre el 5 de marzo");
-		// Renewing needs no open market.
+		expect(state("Rescindir")).toBe("Cuesta 0,65 M$ Abre el 5 de marzo");
+		// Neither renewing nor putting him up for sale needs an open market.
+		expect(state("Poner en venta")).toBe("Cuando acabes la jornada");
 		expect(state("Renovar")).toBe("Cuando acabes la jornada");
 	});
 
@@ -743,7 +768,7 @@ describe("what can be done (F2, F3)", () => {
 			release: { ...refused("wrong-action"), cost: 650_000 },
 		});
 		expect(state("Renovar")).toBe("Ahora no se puede");
-		expect(state("Rescindir")).toBe("Ahora no se puedeCuesta 0,65 M$");
+		expect(state("Rescindir")).toBe("Ahora no se puede Cuesta 0,65 M$");
 	});
 
 	test("nobody can buy whose contract is over", async () => {
@@ -755,7 +780,7 @@ describe("what can be done (F2, F3)", () => {
 			},
 			{ players: { "forge-mid": { ...until(2025), price: null } } },
 		);
-		expect(state("Vender")).toBe("No está en ventaAhora no se puede");
+		expect(state("Poner en venta")).toBe("Ahora no se puede");
 		expect(state("Renovar")).toBe("Hasta 2028 como mucho");
 	});
 
@@ -770,7 +795,7 @@ describe("what can be done (F2, F3)", () => {
 				players: { "forge-mid": { ...until(2029), status: "listed" } },
 			},
 		);
-		expect(state("Vender")).toBe("En ventaAbre el 5 de marzo");
+		expect(state("Quitar de la venta")).toBe("Le llegarán menos ofertas");
 		expect(state("Renovar")).toBe("Ya firmó hasta 2029");
 	});
 });

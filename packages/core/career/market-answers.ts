@@ -6,9 +6,9 @@ import {
 } from "@rift-legends/contracts";
 import {
 	type ClubFinances,
-	limitsAfter,
 	type MarketOffer,
 	reserveOffer,
+	signedWith,
 } from "../finance/limits";
 import { decidePlayerOffer } from "../market/decision";
 import { transferTerms } from "../market/transfer";
@@ -144,14 +144,14 @@ export function limitRefusal(
 	);
 }
 
-/** What the club that makes `offer` would have left once it is signed. */
-export function limitsWith(
+/** The club that makes `offer` once it is signed, whatever limit it breaks. */
+export function clubSigning(
 	state: MarketState,
 	offer: MarketNegotiation,
 	contract: Contract,
 ) {
 	const club = clubWithout(state, offer);
-	return club && limitsAfter(club, limitOffer(state, offer, contract));
+	return club && signedWith(club, limitOffer(state, offer, contract));
 }
 
 /** The limit of `club` that `operation` breaks, as a command refuses it. */

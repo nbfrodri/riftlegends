@@ -229,7 +229,7 @@ La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas s
 **Hecho en #1762** (punto 6), sin migración.
 
 - **Ficha del club:** una franja con el manager (`career.manager`), en Plantilla y Staff y solo en una carrera. En tu club sales tú. Un club sin manager dice si busca uno o espera tu respuesta.
-- **Perfil, solo el nombre** (decisión del usuario, 22-12): con el mercado de la IA apagado en la app (#1886), el perfil aún no se nota. La frase que lo explica vuelve con #1763, en la ficha, la trayectoria y la guía.
+- **Perfil, solo el nombre** (decisión del usuario, 22-12), porque el mercado de la IA estaba apagado; lo encendió #1886. La frase que lo explica vuelve con #1763, en la ficha, la trayectoria y la guía.
 - **Trayectoria:** la misma página que la tuya, sin objetivos, porque los veredictos de la IA no dejan hechos. Sale de `career.managerHired` y `career.managerLeft`, guardados en la caché `projections_managers` (`PROJECTIONS_VERSION` 7), con los puestos y títulos de sus clubes mientras los dirigía. En una carrera anterior a #1758 empieza en la temporada en que se generaron los managers.
 - **Avisos de Inicio** (`career.managerNews`): uno por club de tu liga o que hayas dirigido, en la lista de avisos ([plan 14](14-carrera.md#inicio)). Dura hasta tu siguiente serie o hasta el cambio de temporada, lo que llegue antes. Si te despidieron, desde ese día hasta el cambio de temporada. No avisa del manager al que tú sustituyes.
 

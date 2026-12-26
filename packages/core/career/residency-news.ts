@@ -5,6 +5,7 @@ import {
 } from "@rift-legends/contracts";
 import {
 	everyone,
+	hasPlayed,
 	leagueOf,
 	type MarketState,
 	startersOf,
@@ -42,10 +43,7 @@ export function newResidents(
 ): NonNullable<CareerOverview["residents"]> {
 	const { career, season } = state;
 	const { team } = career;
-	const hasPlayed = [...season.records.values()].some(({ teams }) =>
-		teams.includes(team),
-	);
-	if (hasPlayed) return [];
+	if (hasPlayed(season, team)) return [];
 	const league = leagueOf(state, team);
 	return everyone(season).flatMap(({ id, handle, team: club }) => {
 		if (club !== team) return [];
