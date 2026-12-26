@@ -2,7 +2,7 @@
 
 - **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Issue [#1055](https://github.com/nbfrodri/riftlegends/issues/1055).
 - **Fase:** 7.
-- **Depende de:** forma ([#1453](https://github.com/nbfrodri/riftlegends/issues/1453), Fase 6), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): personalidad, minutos y peticiones), staff ([plan 29](29-staff.md): psicólogo), entrenamiento y scrims ([plan 20](20-entrenamiento-y-scrims.md)), la capa mental de la partida ([plan 08](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762)) y la pantalla Plantilla (plan 15).
+- **Depende de:** forma ([plan 57](57-forma-de-los-jugadores.md), Fase 7), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): personalidad, minutos y peticiones), staff ([plan 29](29-staff.md): psicólogo), entrenamiento y scrims ([plan 20](20-entrenamiento-y-scrims.md)), la capa mental de la partida ([plan 08](08-simulacion-de-partida.md#ampliación-29-11-atributos-por-jugador-762)) y la pantalla Plantilla (plan 15).
 - **Ya decidido y no se reabre:** nacionalidad e idioma: quien no habla el idioma de trabajo comunica peor y baja la química hasta que lo aprende; compartir nacionalidad suma química (22-11, [índice](../decisions/README.md#producto-y-alcance)); el psicólogo mejora moral y química con Motivación, Manejo de egos, Temple, Disciplina e Idiomas ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); la presión por ofertas rechazadas ya existe y este plan le da efecto ([plan 17](17-decisiones-de-jugadores.md), P5); las plazas de importados son del plan 17; la forma va aparte, en #1453.
 
 ## 1. Objetivo y alcance
@@ -11,7 +11,7 @@ La **moral** de cada jugador y la **química** de cada pareja pasan a ser un est
 
 | Entra | Queda fuera |
 | --- | --- |
-| Moral por jugador: qué la mueve, cómo se ve y su efecto | Forma reciente (#1453, Fase 6) |
+| Moral por jugador: qué la mueve, cómo se ve y su efecto | Forma ([plan 57](57-forma-de-los-jugadores.md)) |
 | Química por pareja que evoluciona, con nacionalidad e idioma | Química por naturalezas (descartada en el [plan 40](40-naturalezas-de-jugador.md)) |
 | Idioma de trabajo, aprenderlo y su efecto en la comunicación | Plazas de importados y residencia ([plan 17](17-decisiones-de-jugadores.md)) |
 | Conflictos por minutos y peticiones rechazadas | Prensa y declaraciones (Fase 8) |
