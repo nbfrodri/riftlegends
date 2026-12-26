@@ -11,6 +11,10 @@ export interface CardFit {
 	outside: string[];
 	/** Names around the wheel that touch one another. */
 	touching: string[];
+	/** Texts that run into one another. */
+	colliding: string[];
+	/** Parts whose content runs past their own bottom, onto what follows. */
+	spilled: string[];
 }
 
 export const FITS: CardFit = {
@@ -18,6 +22,8 @@ export const FITS: CardFit = {
 	cut: [],
 	outside: [],
 	touching: [],
+	colliding: [],
+	spilled: [],
 };
 
 /**
@@ -36,6 +42,45 @@ const inPage = async (root: Element, round: boolean) => {
 		);
 	};
 	const says = (el: Element) => el.textContent ?? "";
+	/** The boxes of the lines of each text that is on screen. */
+	const lines = () => {
+		const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+		const found: { text: string; box: DOMRect }[] = [];
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const parent = node.parentElement;
+			if (!node.textContent?.trim() || parent?.closest(".sr-only, svg"))
+				continue;
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			for (const box of range.getClientRects())
+				if (box.width > 1 && box.height > 1)
+					found.push({ text: node.textContent, box });
+		}
+		return found;
+	};
+	const collisions = () => {
+		const all = lines();
+		return all.flatMap(({ text, box: a }, index) =>
+			all.slice(index + 1).flatMap(({ text: other, box: b }) => {
+				// The boxes of two lines of text always share their leading.
+				const share =
+					Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >
+					Math.min(a.height, b.height) * 0.3;
+				return share && a.left < b.right - 1 && b.left < a.right - 1
+					? [`${text} and ${other}`]
+					: [];
+			}),
+		);
+	};
+	const spills = () =>
+		[...root.querySelectorAll("section")]
+			.filter((section) => {
+				const { bottom } = rect(section);
+				return [...section.querySelectorAll("*")].some(
+					(el) => !el.closest(".sr-only") && rect(el).bottom > bottom + 1,
+				);
+			})
+			.map((section) => section.querySelector("h3")?.textContent ?? "");
 	const measure = () => {
 		const cut = [...root.querySelectorAll("p, span, h2, h3, li, dd, dt")]
 			.filter((el) => {
@@ -74,10 +119,24 @@ const inPage = async (root: Element, round: boolean) => {
 			cut,
 			outside,
 			touching,
+			colliding: collisions(),
+			spilled: spills(),
 		};
 	};
 	const fits = [{ at: "still", fit: measure() }];
 	const slider = root.querySelector<HTMLInputElement>('input[type="range"]');
+	// Only the mouse lights a whole group, from its ring.
+	for (const group of round ? root.querySelectorAll("[data-group]") : []) {
+		do {
+			group.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+			await new Promise(requestAnimationFrame);
+		} while (!group.hasAttribute("data-lit"));
+		fits.push({ at: `group ${group.getAttribute("data-group")}`, fit: measure() });
+		group
+			.closest("svg")
+			?.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+		await new Promise(requestAnimationFrame);
+	}
 	if (!round || !slider) return fits;
 	const setValue = Object.getOwnPropertyDescriptor(
 		HTMLInputElement.prototype,
