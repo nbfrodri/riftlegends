@@ -31,7 +31,7 @@ const refused = (role: string, team: string | null = "shoal") => ({
 let game: MarketGame;
 let opened: ReturnType<MarketGame["session"]>;
 beforeAll(() => {
-	game = marketCareer({ answers: true });
+	game = marketCareer();
 	enrich(game, "forge", "shoal", "breakwater", "sunspoke");
 	opened = game.session();
 });
@@ -105,7 +105,7 @@ describe("with days left in its window", () => {
 		expect(pay("shoal-sub")).toMatchObject({ ok: true });
 		expect(pay("shoal-top")).toMatchObject({ ok: true });
 		expect(teamOf(game, "shoal-top")).toBe("forge");
-		const { career } = playMarket(careerOf(game), CLOSES + 1, true);
+		const { career } = playMarket(careerOf(game), CLOSES + 1);
 		change(game, career);
 		expect(
 			["breakwater", "sunspoke"].filter((club) =>
@@ -163,7 +163,7 @@ it("a clause paid in time does not take him once he is the only one left", () =>
 		to: "sunspoke",
 		fee: 0,
 	});
-	const { career } = playMarket(careerOf(game), CLOSES + 1, true);
+	const { career } = playMarket(careerOf(game), CLOSES + 1);
 	change(game, career);
 	expect(teamOf(game, "forge-top")).toBe("forge");
 });

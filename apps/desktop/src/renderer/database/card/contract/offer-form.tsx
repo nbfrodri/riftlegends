@@ -129,7 +129,7 @@ function Form(props: OpenedProps) {
 	const figures = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		figures.current
-			?.querySelector<HTMLInputElement>('input[type="range"]')
+			?.querySelector<HTMLInputElement>("input:not([inputmode])")
 			?.focus({ preventScroll: true });
 	}, []);
 	const isOff = off || !draft.isQuoted || !!draft.refusal;

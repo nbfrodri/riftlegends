@@ -25,7 +25,7 @@ let over: ReturnType<MarketGame["session"]> | undefined;
  * is played once: a session is a value.
  */
 function atTheEnd() {
-	const game = marketCareer({ answers: true });
+	const game = marketCareer();
 	if (over) game.restore(over);
 	else {
 		playToTheEnd(game, "forge");
@@ -167,7 +167,7 @@ describe("a contract that ends (R5)", () => {
 			game.send("market.offer", {
 				player: "forge-mid",
 				fee: 0,
-				salary: 900_000,
+				salary: 1_900_000,
 				years: 3,
 			});
 			expect(contractIn(game, "forge-mid")?.untilSeason).toBe(2029);

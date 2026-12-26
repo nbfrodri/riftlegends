@@ -41,7 +41,7 @@ it("the last day of the LCS, both ADCs of a rival", { timeout: 60_000 }, () => {
 
 /** The market until `day`, as if nobody had played before it. */
 function marketUntil(game: MarketGame, day: number) {
-	change(game, playMarket(careerOf(game), day, true).career);
+	change(game, playMarket(careerOf(game), day).career);
 	onDay(game, day);
 }
 

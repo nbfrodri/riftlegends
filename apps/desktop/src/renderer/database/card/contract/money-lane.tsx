@@ -122,7 +122,7 @@ function Lane({
 			{limit !== null && limit < top && (
 				<i
 					data-slot="beyond"
-					className="absolute inset-y-0 right-0 border-bad border-l-2"
+					className="absolute inset-y-0 right-0"
 					style={{ ...HATCH, left: at(limit) }}
 				/>
 			)}
@@ -147,6 +147,9 @@ function Lane({
 						right: `calc(100% - ${at(normal.max)})`,
 					}}
 				/>
+			)}
+			{limit !== null && limit < top && (
+				<Mark at={at(limit)} tone="bg-bad" />
 			)}
 			{mark && <Mark at={at(mark.dollars)} tone="bg-text" />}
 			{asked !== null && <Mark at={at(asked)} tone="bg-warn" />}

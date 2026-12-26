@@ -97,22 +97,15 @@ function extension(
  */
 export function settleContracts(state: MarketState): MarketStep {
 	const renewed = renewSquads(state);
-	const ended = endContracts({ ...state, career: renewed.career }, leavers);
+	const ended = endContracts({ ...state, career: renewed.career });
 	return hush(state.career, {
 		career: ended.career,
 		facts: [...renewed.facts, ...ended.facts],
 	});
 }
 
-/** Until the user can answer the players, every club extends its own (#1886). */
-export const extendContracts = (state: MarketState) =>
-	endContracts(state, () => new Set());
-
 /** Ends the contracts that do not reach the season of `state`. */
-function endContracts(
-	state: MarketState,
-	leaversOf: typeof leavers,
-): MarketStep {
+function endContracts(state: MarketState): MarketStep {
 	const { career, season, day } = state;
 	const ended = new Map(
 		career.contracts.flatMap((contract) =>
@@ -124,7 +117,7 @@ function endContracts(
 	const ending = [...ended.keys()]
 		.map((id) => playerIn(state, id))
 		.filter(inClub);
-	const leaving = leaversOf(state, ending);
+	const leaving = leavers(state, ending);
 	const kept = new Map<string, PlayerContract>();
 	const facts = ending.map((player): Emitted => {
 		const { id, team } = player;
