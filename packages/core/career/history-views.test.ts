@@ -266,6 +266,16 @@ it("H3: tells a club's place over the year and each coach it finished with", () 
 		{ id: "Tom~4e93c6657ad07e0e", handle: "Tom", from: 2026, to: 2026 },
 		{ id: "Mata", handle: "Mata", from: 2026, to: 2026 },
 	]);
+	// Of a real year, who won or lost a final with it and is still known.
+	const before = club?.years.find((row) => row.year === 2025);
+	expect(before?.real).toBe(true);
+	expect(before?.five.map(({ id, role }) => [id, role])).toEqual(
+		expect.arrayContaining([
+			["Faker", "mid"],
+			["Keria", "support"],
+		]),
+	);
+	expect(before?.five.find(({ id }) => id === "Chovy")).toBeUndefined();
 	// Worlds weighs most, so a year that won it leads.
 	const [best] = club?.best ?? [];
 	expect(
