@@ -1,5 +1,6 @@
 import type { PlayerAttribute, Role } from "@rift-legends/contracts";
 import { ageOn } from "@rift-legends/contracts/age";
+import { PLAYER_ATTRIBUTES } from "@rift-legends/contracts/player-attributes";
 import { AGE_GROUPS } from "@rift-legends/contracts/player-development";
 import { SCALE } from "../math/fixed.ts";
 import { roundHalfEven } from "../math/int.ts";
@@ -20,7 +21,7 @@ export interface PastVersion
 	readonly birthDate: string;
 	/** The season of these attributes. */
 	readonly year: number;
-	/** The last season with official games. */
+	/** The last season that counts as competing; the one after still does. */
 	readonly lastYear: number;
 }
 
@@ -36,19 +37,29 @@ const TEAM_PLAY = [
 	"objectiveControl",
 ] as const satisfies readonly PlayerAttribute[];
 
-/** A year without a team: the age curve, solo queue and less team play. */
+/**
+ * A year without competing: nothing the curve would raise moves, the falls
+ * stay, solo queue holds back part of the hands and team play wears out.
+ */
 function idleYear(input: Omit<DevelopmentInput, "trained">): Version {
 	const aged = developPlayer({ ...input, trained: 0 });
 	const practised = developPlayer({ ...input, trained: SOLO_QUEUE_TRAINING });
-	const attributes = { ...aged.attributes };
-	const remainders = { ...aged.remainders };
+	const attributes = { ...input.attributes };
+	const remainders = { ...input.remainders };
 	const set = (key: PlayerAttribute, value: number, remainder: number) => {
 		attributes[key] = value;
 		if (remainder === 0) delete remainders[key];
 		else remainders[key] = remainder;
 	};
-	for (const key of AGE_GROUPS.mechanics)
-		set(key, practised.attributes[key], practised.remainders[key] ?? 0);
+	const hands = new Set<PlayerAttribute>(AGE_GROUPS.mechanics);
+	for (const key of PLAYER_ATTRIBUTES) {
+		const next = hands.has(key) ? practised : aged;
+		const value = next.attributes[key];
+		const remainder = next.remainders[key] ?? 0;
+		const change =
+			(value - attributes[key]) * POINT + remainder - (remainders[key] ?? 0);
+		if (change < 0) set(key, value, remainder);
+	}
 	const { fall } = workEthicFactors(input.attributes.workEthic);
 	const loss = -roundHalfEven(POINT * fall, SCALE);
 	for (const key of TEAM_PLAY) {
