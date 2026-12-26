@@ -1,6 +1,7 @@
 import {
 	type HistoryPerson,
 	type HistoryPlayer,
+	type RealHonours,
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
@@ -113,3 +114,21 @@ export function squadOf(
 /** Who played most in each role. */
 export const fiveOf = (squad: readonly HistoryPlayer[]) =>
 	ROLES.flatMap((role) => squad.find((player) => player.role === role) ?? []);
+
+/** Those of the real honours that `was` picks, whose games are not kept. */
+export const realSquad = (
+	players: RealHonours["players"],
+	{ person, roleOf }: Names,
+	was: (player: RealHonours["players"][number]) => boolean,
+) =>
+	players
+		.filter(was)
+		.map(
+			({ player }): HistoryPlayer => ({
+				...person(player),
+				role: roleOf(player),
+				games: null,
+				best: null,
+			}),
+		)
+		.sort(byRole);

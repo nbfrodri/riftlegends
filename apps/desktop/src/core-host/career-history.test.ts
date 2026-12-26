@@ -315,7 +315,7 @@ describe("career.teamHistory", () => {
 			real: true,
 			place: null,
 			coach: null,
-			five: [],
+			five: [{ id: "forge-mid", role: "mid", games: null }],
 			titles: [{ team: "Old Forge" }],
 		});
 		expect(teamOf(game, "nobody")).toMatchObject({

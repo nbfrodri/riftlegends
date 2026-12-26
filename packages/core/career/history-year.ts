@@ -11,12 +11,12 @@ import type { Career } from "./career";
 import { honourEvent } from "./finals";
 import { championRoster, type Title } from "./history";
 import {
-	byRole,
 	careerNames,
 	coachesOf,
 	fiveOf,
 	type Names,
 	openingSquad,
+	realSquad,
 	squadOf,
 } from "./history-people";
 import {
@@ -155,15 +155,9 @@ function realSplits(
 ): HistorySplit[] {
 	return competitions.flatMap((competition, index) => {
 		if (competition.year !== year || !competition.champion) return [];
-		const lineup = players
-			.filter(({ titles }) => titles.includes(index))
-			.map(({ player }) => ({
-				...names.person(player),
-				role: names.roleOf(player),
-				games: null,
-				best: null,
-			}))
-			.sort(byRole);
+		const lineup = realSquad(players, names, ({ titles }) =>
+			titles.includes(index),
+		);
 		const mvp = players.find(({ awards }) =>
 			awards.some(([at, award]) => at === index && award === "finalsMvp"),
 		);

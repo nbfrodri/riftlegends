@@ -3,12 +3,20 @@ import type {
 	HistoryPerson,
 	HistoryResult,
 	HonourCompetition,
+	RealHonours,
 } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
 import { honourPoints } from "../players/popularity";
 import type { Career } from "./career";
 import { finalPlacings, type Placing, type Title } from "./history";
-import { careerNames, coachesOf, fiveOf, squadOf } from "./history-people";
+import {
+	careerNames,
+	coachesOf,
+	fiveOf,
+	type Names,
+	realSquad,
+	squadOf,
+} from "./history-people";
 import { type HistoryRows, realTitle, toldTitle } from "./history-titles";
 import { firstSeasonOf } from "./player-record";
 
@@ -130,6 +138,26 @@ const inYear = <T extends { readonly year: number }>(
 	year: number,
 ) => rows.filter((row) => row.year === year);
 
+/** Who won or lost a final with `team` in a real year and is still known. */
+function realFive(
+	honours: RealHonours | undefined,
+	names: Names,
+	year: number,
+	team: string,
+) {
+	if (!honours) return [];
+	const { competitions, players } = honours;
+	const isOwn = (at: number, side: "champion" | "runnerUp") =>
+		competitions[at]?.year === year && competitions[at]?.[side]?.id === team;
+	return realSquad(
+		players,
+		names,
+		({ titles, lostFinals }) =>
+			titles.some((at) => isOwn(at, "champion")) ||
+			lostFinals.some((at) => isOwn(at, "runnerUp")),
+	);
+}
+
 /** `career.teamHistory` of `team`; `null` before the first season. */
 export function careerTeamHistory(
 	career: Career,
@@ -166,7 +194,9 @@ export function careerTeamHistory(
 				titles: inYear(won, year),
 				lostFinals: inYear(lost, year),
 				coach: real ? null : coachAt(lastPosition(own, year, team)),
-				five: fiveOf(squadOf(inYear(rows.rosters, year), names)),
+				five: real
+					? realFive(career.content.honours, names, year, team)
+					: fiveOf(squadOf(inYear(rows.rosters, year), names)),
 			};
 		});
 	return {

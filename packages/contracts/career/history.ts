@@ -25,7 +25,10 @@ export interface HistoryPlace {
 /** A split, or a whole competition without them, and who won it. */
 export interface HistoryTitle
 	extends Pick<PastResult, "year" | "event" | "tournament" | "competition"> {
-	/** `null` in a competition without splits and in the real years. */
+	/**
+	 * `null` in a competition without splits and in the real years, whose
+	 * `competition` names it: `LCK 2019 Summer`.
+	 */
 	readonly split: string | null;
 	/** `null` for a split that gives no title, as LCK's Road to MSI. */
 	readonly champion: HistoryClub | null;
@@ -152,7 +155,10 @@ export interface CareerTeamHistory {
 		readonly titles: readonly HistoryResult[];
 		readonly lostFinals: readonly HistoryResult[];
 		readonly coach: HistoryPerson | null;
-		/** The one with the most games in each role; empty in the real years. */
+		/**
+		 * The one with the most games in each role; in the real years, everyone
+		 * known who won or lost a final with it.
+		 */
 		readonly five: readonly HistoryPlayer[];
 	}[];
 	/** Its head coaches in the career, by the stages each one finished. */
