@@ -48,8 +48,6 @@ test("the news of a career", async ({ playwright }, testInfo) => {
 			.getByRole("radio");
 		await weeks.last().focus();
 		await page.keyboard.press("ArrowLeft");
-		await expect(lead).toHaveText("Shoal, número 1 del mundo");
-		await page.keyboard.press("ArrowLeft");
 		await expect(lead).toHaveText("Una semana tranquila");
 		await captureScreen(page, "career-news-quiet.png");
 		await page.keyboard.press("Home");

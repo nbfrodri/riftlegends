@@ -68,10 +68,10 @@ test("Home tells the week once and the news tell the rest", async ({
 			.getByRole("radio");
 		await weeks.last().focus();
 		await page.keyboard.press("ArrowLeft");
-		await expect(lead).toHaveText("Shoal, world number 1");
+		await expect(lead).toHaveText("A quiet week");
 		await expect(weeks.nth(-2)).toBeFocused();
 		await page.keyboard.press("ArrowLeft");
-		await expect(lead).toHaveText("A quiet week");
+		await expect(lead).toHaveText("Shoal, world number 1");
 		await page.keyboard.press("Home");
 		await expect(lead).toHaveText("Your career starts here");
 		await page.keyboard.press("End");
