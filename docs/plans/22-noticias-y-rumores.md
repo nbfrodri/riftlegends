@@ -5,7 +5,7 @@
 - **Espera a:** los rumores, a #1619 y #1763 (la IA usa el perfil de su manager). Las noticias no esperan a nadie: cada clase entra cuando existe [su hecho](#qué-es-noticia).
 - **Ya decidido:** las historias salen solo de hechos de la carrera; los rumores, solo del interés real de un club de la IA; como mucho un aviso por semana; de personas reales, solo hechos deportivos, sin citas ni motivos personales. Los fichajes ya tienen su lista en Mercado > Movimientos (#1888): aquí se cuentan, no se duplica la tabla.
 
-**Conclusión.** La sección «Noticias», hoy «Próximamente», se llena cada lunes. Las **noticias** cuentan lo que pasó. Los **rumores** cuentan a quién mira un club de la IA antes de ofertar. Ningún rumor se inventa: si falla, es porque el club cambió de plan.
+**Conclusión.** La sección «Noticias» se llena cada lunes. Las **noticias** cuentan lo que pasó. Los **rumores** cuentan a quién mira un club de la IA antes de ofertar. Ningún rumor se inventa: si falla, es porque el club cambió de plan.
 
 ## Cómo se le explica al jugador
 
@@ -13,7 +13,7 @@ Cada lunes lees lo que ha pasado en tu liga y en el mundo: fichajes, títulos, p
 
 | Dónde | Qué ve |
 | --- | --- |
-| Noticias | La semana elegida: una destacada, el resto en lista y los rumores aparte. Filtros: mi club, mi liga, todo |
+| Noticias | La semana elegida: una destacada, el resto en filas y los rumores aparte. Filtros: mi club, mi liga, todo. [Cómo es](#la-pantalla-2044) |
 | Rumor | Jugador, club (en uno dudoso, solo su liga: [D2](#5-decisiones-del-usuario-24-12-2026)), posición que busca y fiabilidad en palabras, con un enlace a la ficha para renovar u ofertar |
 | Tooltip de la fiabilidad | Por qué: «Es su primera opción desde hace dos semanas y puede pagarlo» |
 | Rumor pasado | Cómo acabó: «Fichó», «Ofertó sin acuerdo», «Fichó a otro» o «No se movió» |
@@ -115,13 +115,24 @@ Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar
 - Una tabla caché, `projections_weeks`, guarda el primer hecho de cada semana. Leer una es leer sus hechos por posición, más el ranking, los títulos y los premios de ese trozo: nunca la carrera entera. **Sin migración:** se rehace al abrir.
 - **Medido** en una carrera real de tres años (409.000 hechos): una semana, 2 ms de mediana y 18 ms la peor (fin de varias ligas, con sus premios). La línea de un año, unos 130 ms la primera vez; después solo se mira la última semana.
 - La noticia depende solo de lo que había esa semana, también tu club de entonces. Reabrir da lo mismo (C1).
-- **Aviso de Inicio:** la vista de la última semana marca una noticia como mucho, y solo si va contigo: tu club o alguien con quien negocias. Apagarlo al abrir Noticias es de #2044.
+- **Aviso de Inicio:** la vista de la última semana marca una noticia como mucho, y solo si va contigo: tu club o alguien con quien negocias. Se apaga al abrir Noticias.
 
 Algunas noticias que te tocan piden además una decisión, con dos o tres opciones: [plan 55](55-decisiones-en-las-noticias.md).
 
 ### Personas reales
 
 La pantalla dice «Noticias de esta carrera», para que nadie las tome por reales. Un rumor habla de lo que busca el club, nunca de lo que quiere el jugador.
+
+### La pantalla (#2044)
+
+Diseño «Portada ilustrada», elegido por el usuario el 26-12 entre cinco (`careers/news/`).
+
+- **Destacada e intercambio.** La primera noticia va en grande y las demás en filas; con una o dos, en casillas con el dibujo encima. Al elegir una, cambia su sitio con la grande y el foco se queda donde estaba.
+- **Un dibujo por `figure`,** el mismo en grande y en pequeño. Sin `figure`, la persona y su club, o solo el club.
+- **La línea de la temporada** sustituye a «Anterior» y «Siguiente»: un botón de radio por semana cerrada (flechas, Inicio y Fin), y con el ratón pulsado se recorre. Semana, filtro y noticia van en la ruta, así que volver de una ficha deja todo igual.
+- **Sin noticias:** los cinco titulares de tu club y una frase, distinta en la primera semana de la carrera.
+- **Aviso de Inicio:** la última semana abierta se recuerda por carrera (`riftlegends.news.seen`), también al reabrirla. El cambio de tu club en afición no lo usa, porque ya tiene su propio aviso.
+- **Sitio reservado:** las decisiones del plan 55 (#2090) ocuparán la columna de la destacada.
 
 ### Guardado y coste
 
@@ -141,7 +152,7 @@ La pantalla dice «Noticias de esta carrera», para que nadie las tome por reale
 | 5 | [#2079](https://github.com/nbfrodri/riftlegends/issues/2079) `feat(desktop): transfer rumours in the news screen and the player card` | U1, U2 con rumores | #2041, #2044 |
 | 6 | [#2081](https://github.com/nbfrodri/riftlegends/issues/2081) `feat(career): records, reunions, team of the week and more news` | N1–N5 con cada clase | #2043 |
 
-#2044 crea la página `docs/guia/noticias.md`. El diseño de la pantalla se elige con capturas.
+La página del jugador es [Noticias](../guia/noticias.md).
 
 ## 4. Riesgos
 

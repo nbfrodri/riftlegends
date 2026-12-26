@@ -1,0 +1,33 @@
+# Noticias
+
+Cada lunes, **Noticias** cuenta lo que pasó en tu carrera la semana anterior: títulos, premios, fichajes, despidos, sorpresas y cambios en el ranking o en la afición. Todo sale de tu partida, no del mundo real. Plan: [22](../plans/22-noticias-y-rumores.md).
+
+## La semana
+
+- La noticia más importante sale en grande, a la izquierda, y las demás a su derecha. Pulsa una y pasa a ser la grande.
+- Hay ocho por semana como mucho. Una semana sin nada que contar lo dice.
+- El botón de la noticia grande lleva a más detalle: la ficha de la persona, el club, la competición o el ranking.
+- **Mi club**, **Mi liga** y **Todo** eligen de quién son las noticias. «Mi liga» incluye las de tu club.
+
+## La línea de la temporada
+
+Cada barra, arriba, es una semana: cuanto más alta, más pasó. Pulsa cualquiera para leerla, o muévete con las flechas del teclado, Inicio y Fin. Las semanas que aún no has jugado salen como puntos bajos. La primera es la pretemporada. Desde tu segunda temporada puedes elegir el año.
+
+## Qué dice cada dibujo
+
+| Noticia | Dibujo |
+| --- | --- |
+| Título | El mejor jugador de cada finalista, el resultado y la competición |
+| Sorpresa | Lo mismo, con una barra: lo que el [ranking](ranking.md) daba al ganador |
+| Fichaje o fin de contrato | De qué club sale, a cuál llega y hasta qué temporada firma. Un recuadro vacío es «sin equipo» |
+| Premios de la liga | El equipo ideal, con el MVP marcado |
+| Ranking | Los primeros del mundo y tu club, con sus puntos |
+| Afición | La grada de la liga, con la del club iluminada ([Finanzas](finanzas.md)) |
+| Manager en peligro | La confianza que le queda a su directiva |
+| Plaza extra en Worlds | Cada liga que la gana y el club que la consiguió |
+
+## El aviso de Inicio
+
+Si algo de la semana va contigo, Inicio lo cuenta en un solo aviso. Se va al abrir Noticias.
+
+**En camino:** rumores de fichajes ([#2079](https://github.com/nbfrodri/riftlegends/issues/2079)) y decisiones que te pide la prensa o la directiva ([plan 55](../plans/55-decisiones-en-las-noticias.md)).
