@@ -20,7 +20,7 @@ const cache = vi.hoisted(() => ({
 }));
 vi.mock("../src/renderer/assets", async (original) => ({
 	...(await original<typeof import("../src/renderer/assets")>()),
-	usePlayerPhotoSrc: (id: string) => photos[id],
+	usePlayerPhotos: () => (id: string) => photos[id],
 	useAssetSrc: (source: string, path: string) =>
 		cache.stats ? `rift-asset://${source}/${path}` : undefined,
 	useOptionalAssets: () => cache.champions && { champions: cache.champions },

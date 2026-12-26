@@ -205,7 +205,8 @@ test("the poster of a year: what they won, who lost and who played", async () =>
 	).toEqual(["Rooster", "SkewMond", "Poby", "Paduck", "Labrov"]);
 	expect(screen.getByText("Andil")).toBeTruthy();
 	expect(
-		screen.getByRole("img", { name: "MVP" }).closest("li")?.textContent,
+		screen.getByRole("img", { name: "MVP" }).closest("li")?.querySelector("b")
+			?.textContent,
 	).toBe("Paduck");
 });
 

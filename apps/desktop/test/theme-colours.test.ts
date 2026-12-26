@@ -12,7 +12,7 @@ const tokens = new Set(
 const utility =
 	/(?:^|[\s"'`!:])((?:bg|text|border|fill|stroke)-([a-z][\w-]*))(?=[\s"'`!/]|$)/g;
 const otherUtilities =
-	/^(?:bg-linear-to-r|text-(?:left|right|center|xs|sm|base|lg|xl|table)|border-(?:[tblry](?:-0)?|collapse|separate|dashed|spacing-[\w-]+)|fill-none)$/;
+	/^(?:bg-linear-to-r|text-(?:left|right|center|balance|xs|sm|base|lg|xl|table)|border-(?:[tblry](?:-0)?|collapse|separate|dashed|spacing-[\w-]+)|fill-none)$/;
 const builtIn = new Set([
 	"black",
 	"white",
