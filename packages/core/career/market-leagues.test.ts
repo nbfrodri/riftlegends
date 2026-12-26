@@ -4,6 +4,7 @@ import { clubYearsOf } from "../content/club-years";
 import { staffMarketValue } from "../market/staff-value";
 import { withSigningBuyout } from "../market/transfer";
 import { max, min } from "../math/int";
+import type { Emitted } from "../server/dispatcher";
 import { careerCore } from "./career.fixtures";
 import { REAL_YEARS_CAP } from "./club-years";
 import {
@@ -238,7 +239,7 @@ it("W5: a club about to be locked signs on a day without a round", () => {
 	// After the round of day 63; the next one is on the 70th.
 	onDay(game, 64);
 	game.move({ type: "contract.released", player: id, team });
-	const { facts } = playMarket(careerOf(game), 70, true);
+	const { facts } = playMarket(careerOf(game), 70);
 	expect(facts).toContainEqual(
 		expect.objectContaining({ type: "market.transferred", to: team, day: 66 }),
 	);
@@ -359,6 +360,13 @@ const marketUntil = (day: number) => {
 	return facts;
 };
 
+/** What the facts of the market say of `player`; the AI clubs move too. */
+const about = (player: string, facts: readonly Emitted[]) =>
+	facts.filter(
+		(fact) =>
+			fact.player === player || `${fact.offerId ?? ""}`.endsWith(`-${player}`),
+	);
+
 describe("two leagues that close on different days", () => {
 	const lcs = () => clubsOf("LCS")[0] as string;
 
@@ -381,12 +389,12 @@ describe("two leagues that close on different days", () => {
 		offersFor(from, id, salary, 1_000);
 		const paid = game.session();
 		// By then G2 could not replace him, so he stays if nobody else has come.
-		expect(marketUntil(82)).toMatchObject([{ answer: "expired" }]);
+		expect(about(id, marketUntil(82))).toMatchObject([{ answer: "expired" }]);
 		game.restore(paid);
 		const him = players().find((player) => player.id === id);
 		if (!him) throw new Error("nobody");
 		signsAnother(him);
-		expect(marketUntil(82)).toMatchObject([
+		expect(about(id, marketUntil(82))).toMatchObject([
 			{ type: "market.offerAnswered", by: "player", answer: "accept" },
 			{ type: "market.transferred", player: id, to: from, day: 81 },
 			{ type: "finance.moved" },
@@ -395,17 +403,23 @@ describe("two leagues that close on different days", () => {
 	});
 
 	it("W3: a free agent does not sign for a club locked since its offer", () => {
-		const id = cheapest(starterOf("LEC").team);
-		game.move({ type: "contract.released", player: id, team: "x" });
-		onDay(game, 64);
-		offersFor(G2, id, wantedSalary(G2, id) ?? 0);
-		const waiting = game.session();
-		expect(marketUntil(71)).toContainEqual(
-			expect.objectContaining({ type: "market.transferred", to: G2 }),
+		const before = game.session();
+		/** G2 offers, and whether he signs for it with other clubs after him. */
+		const joins = (id: string, lock = false) => {
+			game.restore(before);
+			game.move({ type: "contract.released", player: id, team: "x" });
+			onDay(game, 64);
+			offersFor(G2, id, wantedSalary(G2, id) ?? 0);
+			if (lock) qualify(G2);
+			return about(id, marketUntil(71)).some(
+				({ type, to }) => type === "market.transferred" && to === G2,
+			);
+		};
+		const keen = players().find(
+			({ id, team }) => team !== G2 && contractIn(game, id) && joins(id),
 		);
-		game.restore(waiting);
-		qualify(G2);
-		expect(marketUntil(71)).toEqual([]);
+		if (!keen) throw new Error("nobody joins G2");
+		expect(joins(keen.id, true)).toBe(false);
 	});
 
 	it("P7: a free agent compares them all when the first is due", () => {
@@ -416,7 +430,7 @@ describe("two leagues that close on different days", () => {
 		const salary = wantedSalary(G2, id);
 		offersFor(G2, id, salary ?? 0);
 		offersFor(lcs(), id, 3 * (wantedSalary(lcs(), id) ?? 0));
-		const facts = marketUntil(82);
+		const facts = about(id, marketUntil(82));
 		expect(facts).toMatchObject([
 			{ by: "player", answer: "reject", components: expect.any(Array) },
 			{ by: "player", answer: "accept" },

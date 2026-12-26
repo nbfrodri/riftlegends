@@ -8,7 +8,7 @@ import { impatientClubs } from "./board-view";
 import type { Career, CareerState } from "./career";
 import { movedFans } from "./club-fans";
 import { clubObjectives } from "./club-objectives";
-import { extendContracts, settleContracts } from "./contract-end";
+import { settleContracts } from "./contract-end";
 import { setBudgets } from "./finances";
 import { closeManagerSeasons } from "./managers";
 import { expireOffers } from "./market-deals";
@@ -126,9 +126,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	// No negotiation goes on in another season (plan 17, #1617).
 	const market = expireOffers(career, () => true);
 	const requests = closeRequests(market.career, closed);
-	const { userAnswersPlayers = false } = state.setup;
-	const settle = userAnswersPlayers ? settleContracts : extendContracts;
-	const contracts = settle({
+	const contracts = settleContracts({
 		// The clubs renew with the money of the season that opens.
 		career: { ...requests.career, season: created.state, ...carried },
 		season: opened,
@@ -145,9 +143,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		aiBoards,
 	});
 	const retired = retireIdle(hired.career);
-	const asked = userAnswersPlayers
-		? askInPreseason(retired.career, closed)
-		: { career: retired.career, facts: [] };
+	const asked = askInPreseason(retired.career, closed);
 	return {
 		ok: true,
 		state: { ...state, career: asked.career },

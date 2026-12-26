@@ -23,14 +23,15 @@ import { quoteOf } from "./market-views.fixtures";
 
 type Id = PlayerContract["player"];
 const CLOSES = 4;
-const refused = (role: string) => ({
+/** `team` would have nobody as `role`; `null` for one of the other clubs. */
+const refused = (role: string, team: string | null = "shoal") => ({
 	ok: false,
-	error: { code: "roster-minimum", params: { role } },
+	error: { code: "roster-minimum", params: { role, ...(team && { team }) } },
 });
 let game: MarketGame;
 let opened: ReturnType<MarketGame["session"]>;
 beforeAll(() => {
-	game = marketCareer({ answers: true });
+	game = marketCareer();
 	enrich(game, "forge", "shoal", "breakwater", "sunspoke");
 	opened = game.session();
 });
@@ -94,7 +95,7 @@ describe("on the last day of its window", () => {
 			});
 		expect(answer("forge-top", "shoal")).toMatchObject({ ok: true });
 		expect(teamOf(game, "forge-top")).toBe("shoal");
-		expect(answer("forge-sub", "breakwater")).toEqual(refused("top"));
+		expect(answer("forge-sub", "breakwater")).toEqual(refused("top", "forge"));
 	});
 });
 
@@ -104,7 +105,7 @@ describe("with days left in its window", () => {
 		expect(pay("shoal-sub")).toMatchObject({ ok: true });
 		expect(pay("shoal-top")).toMatchObject({ ok: true });
 		expect(teamOf(game, "shoal-top")).toBe("forge");
-		const { career } = playMarket(careerOf(game), CLOSES + 1, true);
+		const { career } = playMarket(careerOf(game), CLOSES + 1);
 		change(game, career);
 		expect(
 			["breakwater", "sunspoke"].filter((club) =>
@@ -162,7 +163,7 @@ it("a clause paid in time does not take him once he is the only one left", () =>
 		to: "sunspoke",
 		fee: 0,
 	});
-	const { career } = playMarket(careerOf(game), CLOSES + 1, true);
+	const { career } = playMarket(careerOf(game), CLOSES + 1);
 	change(game, career);
 	expect(teamOf(game, "forge-top")).toBe("forge");
 });
@@ -180,14 +181,14 @@ describe("M2: the user leaves a top for each of the other clubs", () => {
 
 	it("nobody takes the last one", () => {
 		expect(pay("breakwater-sub")).toMatchObject({ ok: true });
-		expect(pay("sunspoke-sub")).toEqual(refused("top"));
+		expect(pay("sunspoke-sub")).toEqual(refused("top", null));
 	});
 
 	it("nor one of the few left for more clubs than players", () => {
 		// Sunspoke has nobody either: only Breakwater's substitute is left.
 		for (const player of ["sunspoke-top", "sunspoke-sub"])
 			game.move({ ...gone(player), from: "sunspoke" });
-		expect(pay("breakwater-sub")).toEqual(refused("top"));
+		expect(pay("breakwater-sub")).toEqual(refused("top", null));
 		const bid = { ...clauseOf("breakwater-sub"), from: "shoal" };
 		offerBy(game, { ...bid, player: "breakwater-sub" as Id });
 		expect(teamOf(game, "breakwater-sub")).toBe("shoal");
@@ -211,7 +212,7 @@ describe("M2: the user leaves a top for each of the other clubs", () => {
 		expect(offer("forge-sub")).toMatchObject({ ok: true });
 		game.move({ ...gone("forge-sub"), from: null });
 		expect(quoteOf(game, free("breakwater-sub")).refusal).toEqual(
-			refused("top").error,
+			refused("top", null).error,
 		);
 	});
 });

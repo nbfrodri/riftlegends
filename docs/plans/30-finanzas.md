@@ -267,7 +267,7 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 
 ### Pantalla Finanzas (#1622)
 
-U1, U2 y U5. Quedan fuera U3 (el Mercado, con #1886) y U4 (instrucciones del director, tras #1621).
+U1, U2 y U5. U3 (el Mercado) está en [#1886](17-mercado.md#hecho-en-1886). Queda fuera U4 (instrucciones del director, tras #1621).
 
 | Qué | Cómo |
 | --- | --- |

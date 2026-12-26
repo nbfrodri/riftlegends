@@ -7,7 +7,7 @@ import {
 	playToTheEnd,
 	reread,
 } from "./career.fixtures";
-import { extendContracts } from "./contract-end";
+import { settleContracts } from "./contract-end";
 import { prospects } from "./market-people";
 import { boardObjectives } from "./objectives";
 import { offerClubs } from "./offers";
@@ -21,7 +21,7 @@ import { careerOf, change, type Game, turned } from "./prestige.fixtures";
 // What the preseason gives it: nothing it settles today shows the places.
 vi.mock("./contract-end", async (original) => {
 	const module = await original<typeof import("./contract-end")>();
-	return { ...module, extendContracts: vi.fn(module.extendContracts) };
+	return { ...module, settleContracts: vi.fn(module.settleContracts) };
 });
 
 const start = { team: "forge", content: "fictional", seed: 7 } as const;
@@ -214,10 +214,10 @@ describe("the next preseason", { timeout: 60_000 }, () => {
 		const { game } = finished();
 		const closed = careerOf(game);
 		change(game, { finances: turned(closed.season, closed.finances) });
-		vi.mocked(extendContracts).mockClear();
+		vi.mocked(settleContracts).mockClear();
 		game.send("career.nextSeason", {});
 		const { season, finances } = careerOf(game);
-		const [state] = vi.mocked(extendContracts).mock.calls[0] ?? [];
+		const [state] = vi.mocked(settleContracts).mock.calls[0] ?? [];
 		if (!state) throw new Error("no contracts settled");
 		const places = prestigeTeams(state.season, state.career.finances);
 		expect(places).toEqual(prestigeTeams(season, finances));

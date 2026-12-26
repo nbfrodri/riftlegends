@@ -7,7 +7,9 @@ import {
 	PLAYER_PERSONALITY_IDS,
 } from "../player-personalities";
 import { staffPost } from "../staff";
+import { careerFinances } from "./finances";
 import {
+	MAX_CONTRACT_YEARS,
 	MAX_ROUNDS,
 	marketCommands,
 	marketOfferId,
@@ -31,16 +33,23 @@ const moneyRange = z
 export type MoneyRange = z.infer<typeof moneyRange>;
 
 /** What a club has left; its unanswered offers already hold theirs (D3). */
-const clubLimits = z.strictObject({
+export const clubLimits = z.strictObject({
 	transfers: z.int(),
 	/** Up to the board's cap; negative above it (P6). */
 	wages: z.int(),
 	/** Up to the league's cap, `null` in a league without one. */
 	leagueWages: z.int().nullable(),
+	/** The cap that counts, the one that leaves less of the two. */
+	wageLimit: careerFinances.shape.wageLimit,
 	roster: z.strictObject({
+		/** Signed: those an offer holds a place for are in `reserved`. */
 		players: z.int().nonnegative(),
 		min: z.int(),
 		max: z.int(),
+	}),
+	/** What its unanswered offers hold, out of what is left. */
+	reserved: careerFinances.shape.reserved.extend({
+		players: z.int().nonnegative(),
 	}),
 	/** The least the league lets a player earn. */
 	minimumSalary: money,
@@ -179,6 +188,15 @@ const reason = z.strictObject({
 });
 /** In the order of `DECISION_FACTORS`. */
 const reasons = z.array(reason).length(DECISION_FACTORS.length);
+/** The same, before he answers: by what the user can see of him. */
+const seenReasons = z
+	.array(
+		reason.extend({
+			/** Something in it is only estimated, or the user cannot see it. */
+			estimated: z.boolean(),
+		}),
+	)
+	.length(DECISION_FACTORS.length);
 const action = z.strictObject({
 	/** Why the command would refuse it, whatever its figures: the same error. */
 	refusal: coreErrorSchema.nullable(),
@@ -191,15 +209,7 @@ const action = z.strictObject({
  * reach are here: only the answer to a real offer tells more.
  */
 export const marketOutlook = z.strictObject({
-	/** In the order of `DECISION_FACTORS`. */
-	reasons: z
-		.array(
-			reason.extend({
-				/** Something in it is only estimated, or the user cannot see it. */
-				estimated: z.boolean(),
-			}),
-		)
-		.length(DECISION_FACTORS.length),
+	reasons: seenReasons,
 	/** The user's club. */
 	here: clubOutlook,
 	/** His club, the user's or not; `null` for a free agent. */
@@ -211,6 +221,8 @@ export const marketOutlook = z.strictObject({
 	 * import he would start instead of; `null` if he takes none.
 	 */
 	importSlot: z.enum(["takes", "replaces"]).nullable(),
+	/** His contract got this season by itself: nobody else has his position. */
+	extended: z.literal(true).optional(),
 	/** `null` for what does not apply to him (F2). */
 	actions: z.strictObject({
 		offer: action.nullable(),
@@ -218,11 +230,37 @@ export const marketOutlook = z.strictObject({
 		clause: action.nullable(),
 		renew: action.nullable(),
 		/** Whether another club could buy him now. */
-		sell: action.nullable(),
+		sell: action
+			.extend({
+				/**
+				 * Taking him off the market breaks what he was promised, which
+				 * unsettles him or only costs his trust; absent if it does not.
+				 */
+				breaks: z.enum(["upsets", "remembers"]).optional(),
+			})
+			.nullable(),
 		release: action.extend({ cost: money }).nullable(),
 	}),
 });
 export type MarketOutlook = z.infer<typeof marketOutlook>;
+
+/**
+ * The terms the user's next offer for a player starts from (#1886): what was
+ * asked for in the last round or, in the first, what he has now. `null` with no
+ * offer to make, whatever its figures.
+ */
+export const marketOpening = z.strictObject({
+	/** With these terms; a fee that reaches his clause makes it a `buyout`. */
+	kind: offerKind,
+	/** The one it would be. */
+	round: z.int().min(1).max(MAX_ROUNDS),
+	terms: marketTerms,
+	/** The fewest years the rules allow. */
+	minYears: z.int().min(1).max(MAX_CONTRACT_YEARS),
+	/** About what someone of his value earns, by the range of it on screen. */
+	usualSalary: moneyRange,
+});
+export type MarketOpening = z.infer<typeof marketOpening>;
 
 /** What the offer would be, sent now. It never says what they would answer. */
 export const marketQuote = z.strictObject({
@@ -237,6 +275,8 @@ export const marketQuote = z.strictObject({
 			fee: contractMoney,
 			/** About the clause of the new contract. */
 			buyout: moneyRange,
+			/** How a player would see it; `null` for the staff. */
+			reasons: seenReasons.nullable(),
 			/** Who loses the post offered to someone of the staff. */
 			replaces: staffId.nullable(),
 			/** What the club would have left once signed; negative if it cannot. */
@@ -355,6 +395,8 @@ export const marketQueries = {
 	"market.outlook": z.strictObject({ player: playerId }),
 	/** What a player says of the offers for him, and why he asks for something. */
 	"market.opinions": z.strictObject({ player: playerId }),
+	/** What the form of an offer for a player opens on. */
+	"market.opening": z.strictObject({ player: playerId }),
 	/** What `market.offer` or `staff.offer` would do with this payload. */
 	"market.quote": z.union([
 		marketCommands["market.offer"],
