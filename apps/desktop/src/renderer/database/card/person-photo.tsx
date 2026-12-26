@@ -29,14 +29,19 @@ export function usePersonPhoto(id: string) {
 	};
 }
 
-/** The cut-out photo, or a figure drawn like one; `className` is its slot. */
+/**
+ * The cut-out photo, or a figure drawn like one; `className` is its slot, which
+ * the figure fills unless it `isWhole`, like a photo.
+ */
 export function PersonPhoto({
 	person,
 	kind,
+	isWhole = false,
 	className,
 }: {
 	person: CardPerson;
 	kind: CardKind;
+	isWhole?: boolean;
 	className?: string;
 }) {
 	const { t } = useTranslation();
@@ -48,6 +53,7 @@ export function PersonPhoto({
 				person={person}
 				kind={kind}
 				label={label}
+				isWhole={isWhole}
 				className={className}
 			/>
 		);
@@ -106,11 +112,13 @@ function Silhouette({
 	person,
 	kind,
 	label,
+	isWhole,
 	className,
 }: {
 	person: CardPerson;
 	kind: CardKind;
 	label: string;
+	isWhole: boolean;
 	className?: string | undefined;
 }) {
 	const { x, y, size } = DRAWING.crest[kind];
@@ -120,7 +128,7 @@ function Silhouette({
 			role="img"
 			aria-label={label}
 			viewBox={`0 0 ${DRAWING.width} ${DRAWING.height}`}
-			preserveAspectRatio="xMidYMin slice"
+			preserveAspectRatio={isWhole ? "xMidYMax meet" : "xMidYMin slice"}
 			className={className}
 		>
 			<g fill={SKIN}>

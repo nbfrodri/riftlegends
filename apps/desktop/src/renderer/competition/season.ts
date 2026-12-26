@@ -21,6 +21,8 @@ export interface SeasonHandle {
 	readonly sessionId: number;
 	/** Position of the next fact; only the advance loop sends commands. */
 	readonly position: { current: number };
+	/** The id of its career, if it is one: the same whenever it is opened. */
+	readonly career?: string | undefined;
 }
 
 const exhibitionKey = ["competition", "exhibition"] as const;
