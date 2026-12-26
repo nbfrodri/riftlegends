@@ -155,6 +155,14 @@ Propuesta: **guardar siempre los hechos compactos y regenerar solo el timeline**
 
 `season.seriesSummary`, el resultado, las estadísticas y el palmarés leen solo hechos guardados. Solo `season.matchView` de una serie de la IA vuelve a simular, y si las versiones no coinciden contesta `replay-unavailable` y la pantalla lo dice en texto. La simula una vez por apertura: el núcleo guarda la última serie repetida de cada temporada y sirve de ahí cada mapa (#1776). `SeriesRecord.human` (un `SeriesState` entero, con referencias al contenido) desaparece: las instantáneas del mapa de la serie del usuario se derivan de sus `match.event` o se guardan en su registro (lo decide #726). De paso, un día de temporada deja de mandar por IPC el timeline de todas sus series. Alternativas en [P3](#p3-detalle-de-las-series).
 
+#### Repetir una serie de otro año (#1595)
+
+Repetir una serie de la IA usa el contenido con el que empezó la carrera, no el de hoy, porque los jugadores cambian de club y de atributos. Si algún jugador de la alineación era distinto ese día, el registro guarda en `starters` solo sus diferencias. Un registro sin `starters` es de una serie en la que nadie había cambiado.
+
+- **Sin migración:** el campo es opcional y las carreras guardadas siguen valiendo.
+- **Tamaño:** hoy, 0 bytes, porque nadie cambia de atributos. En el peor caso (los diez jugadores con todo cambiado), unos 4,7 KB por serie y 3,3 MB por año, que cabe en los 64 MB.
+- **Con las curvas de edad (#1432):** `season.content.roster.original` tiene que seguir siendo la copia de la carrera. De ahí sale la diferencia.
+
 **Hecho en #726** (`SIM_VERSION` 28):
 
 - `playSeasonSeries` deja fuera los `match.event`; el estado final de la serie sigue entero. Desde #1751 solo se usa para ver una serie: al jugar la jornada, `simulateSeasonSeries` da los mismos hechos y resultado sin capturar las instantáneas del mapa, y su tipo no las tiene. La probabilidad de victoria (plan 37) tampoco las captura.
@@ -221,6 +229,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 
 - **Historial ([plan 27 §3.2](27-historial.md#32-proyecciones-nuevas), #1716).** La caché v6 (la v5 añadió el [ranking](51-ranking-mundial.md)) añade `projections_placings`, `projections_rosters` y `projections_moves`. `projections_honours` guarda también la posición del cierre y el MVP de la final. Cada retirado conserva la posición del hecho colectivo del [plan 16](16-regens-y-retiradas.md), con una fila por persona.
   - En Windows, abrir y reconstruir un año con la caché invalidada tardó 441 ms de mediana al terminar cada una de las tres carreras de `measureCareer` (T1, semilla 9) y 297 ms al repetir tres veces sobre una copia. En el bench aislado, el p95 de guardado superó los 50 ms al cerrar el día (58,1 ms) y a mitad del día (61,3 ms).
+- **Títulos por split ([plan 27](27-historial.md#32-proyecciones-nuevas), #1722).** La caché v8 añade `projections_titles` y separa por split `projections_rosters`, que suma también nota, kills, muertes y asistencias. `projections_honours` no cambia.
 - **Managers de la IA ([plan 52](52-ia-de-los-clubes.md#45-relevo-cuando-el-usuario-cambia-de-club), #1762).** La caché v7 añade `projections_managers` (quién llega a cada club y quién se va) y la posición del cierre en `projections_placings`, para saber quién dirigía al equipo.
 
 ## 4. Entregables

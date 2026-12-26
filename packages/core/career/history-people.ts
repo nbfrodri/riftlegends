@@ -79,7 +79,7 @@ export function coachesOf(
 }
 
 /** By role, who has none last, and then who played most. */
-export const byRole = (a: HistoryPlayer, b: HistoryPlayer) =>
+const byRole = (a: HistoryPlayer, b: HistoryPlayer) =>
 	placeOf(a.role) - placeOf(b.role) ||
 	(b.games ?? 0) - (a.games ?? 0) ||
 	byId(a.id, b.id);

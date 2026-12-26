@@ -39,14 +39,14 @@ En «Historial» eliges una temporada y ves cada competición que ha terminado: 
 | --- | --- | --- |
 | P1 | Cada `competition.stageFinished` deja el puesto de cada equipo en esa fase | Fase sin series jugadas por un equipo (bye): no tiene fila |
 | P2 | **Puesto final de la competición:** primero quien llegó a una fase más avanzada del grafo de fases (plan 12) y, dentro de ella, su puesto. Equipos de fases paralelas con el mismo puesto comparten tramo («5.º–6.º») | Eliminado en grupos frente a eliminado en play-in; las dos escaleras paralelas de la LPL |
-| P3 | Campeón = puesto 1 y subcampeón = puesto 2 de la última fase; coincide con el palmarés que ya existe | Competición del año en juego sin terminar: ni campeón ni premios |
+| P3 | **Cada split ganado es un título** ([D5](#7-decisiones-del-usuario-16-12-2026)): campeón = puesto 1 de la última fase del split y subcampeón = quien perdió su final. El último de la competición coincide con el palmarés que ya existe | Split sin final (Road to MSI de la LCK): puestos y MVP, sin campeón. Split sin terminar: no sale |
 | P4 | **Jugador del partido:** uno por game, el del equipo ganador con la nota más alta; empate por participación, después rol y después lado azul (el orden de #437) | Dos notas iguales en el ganador |
 | P5 | **Plantillas jugadas:** por competición, equipo, jugador y rol, las partidas, victorias y veces «Jugador del partido» | Traspaso entre fases: una fila con cada equipo; cambio de rol: una fila por rol |
 | P6 | **Movimientos:** `market.transferred`, `contract.expired`, `contract.released`, `staff.signed`, `staff.assigned`, `staff.promoted` y `players.retired` dejan una fila con su posición en los hechos. `contract.renewed` del staff también, pero no mueve a nadie | Hechos que aún no existen: tests con hechos sintéticos, como #1103 |
 | P7 | **Plantilla y coach del campeón** = los del contenido de la carrera más los movimientos anteriores a la final; quien estaba en la plantilla sin jugar ninguna partida de la competición sale como «Suplente» ([D1](#7-decisiones-del-usuario-16-12-2026)) | Traspaso el día de la final, después de ella: no cuenta; puesto de head coach cambiado ese día antes de la final: cuenta |
 | P8 | Plegar de una vez o por bloques da las mismas filas (fast-check sobre cortes de los comandos), y cerrar y reabrir da lo mismo (plan 13, R1) | Corte entre el último game y su `competition.seriesRecorded` |
 | P9 | Draft rápido, Torneo y exhibición no suman nada | — |
-| P11 | **Título:** lo suman al palmarés (y a la popularidad, #1687) solo los jugadores del campeón con al menos una partida en la competición, aunque se fueran antes de la final; un suplente sin partidas no ([D1](#7-decisiones-del-usuario-16-12-2026)) | Jugó solo en la fase regular y se fue; entró para la final sin jugar ninguna partida |
+| P11 | **Título:** lo suman al palmarés (y a la popularidad, #1687) solo los jugadores del campeón con al menos una partida en ese split, aunque se fueran antes de la final; un suplente sin partidas no ([D1](#7-decisiones-del-usuario-16-12-2026)) | Jugó solo en la fase regular y se fue; entró para la final sin jugar ninguna partida |
 | P10 | **Dos temporadas** (grupo lento, SQLite real): jugar la segunda no cambia el historial de la primera; exportar e importar rehace lo mismo | Cerrar en la pretemporada |
 
 ### Premios (`packages/core/career/awards.ts`, puro)
@@ -76,9 +76,9 @@ En «Historial» eliges una temporada y ves cada competición que ha terminado: 
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| H1 | `career.history { year }`: competiciones terminadas del año con campeón, plantilla, coach, subcampeón, puestos y premios; las que siguen, `inPlay` | Año que no existe: rechazo `unknown-year` |
-| H2 | `career.playerCareer { player }`: palmarés (real, hasta el año anterior a la carrera, y de la carrera), premios, clubes por temporada y totales; los totales son la suma de las líneas de `career.stats` de cada temporada | Retirado (plan 16): igual, con su año de retirada; regen sin partidas: vacío |
-| H3 | `career.teamHistory { team }`: puesto final y títulos por año y competición, con el head coach de cada título | Equipo que no jugó una competición del año: no sale en ella |
+| H1 | `career.history { year }`: cada split terminado del año con campeón, alineación de la final, suplentes, coach, subcampeón, marcador, puestos y MVP; los equipos ideales, y las que siguen, `inPlay`. `career.titles {}`: todos los campeones desde el primer año real, en corto | Año sin nada: rechazo `unknown-year`. Año real: campeón, finalista, los jugadores que aún se conocen y el MVP de la final |
+| H2 | `career.playerCareer { player }`: año a año, clubes, puesto en la liga, partidas, nota, títulos, finales, premios, compañeros y coach; además, los tramos en cada club y los totales de la carrera | Retirado (plan 16): igual, con su año de retirada; regen sin partidas: vacío |
+| H3 | `career.teamHistory { team }`: año a año, puesto en su liga, títulos, finales, coach y los cinco que más jugaron; además, sus head coaches por tramos y sus mejores años | Equipo que no jugó una competición del año: no sale en ella |
 | H4 | **Lecturas selectivas** (como #1166): cada consulta lee solo sus filas con `WHERE` por año, jugador o equipo; filas ilegibles de otro año o jugador no se leen | Un año con todas sus competiciones |
 | H5 | «Ver la final» de una temporada cerrada abre su resultado (#1595); tras un cambio de `SIM_VERSION`, el resumen sin mapas de #1302 | Final del año en juego |
 | H6 | Una carrera terminada (despido sin club, plan 14 W3) sirve el historial | Ironman |
@@ -106,7 +106,7 @@ En «Historial» eliges una temporada y ves cada competición que ha terminado: 
 | Sumas por jugador, rol y campeón, y por equipo | `projections_players`, `projections_teams` (plan 42, E5) | Totales de carrera y notas medias de los premios |
 | Head-to-head por año | `projections_head_to_head` | Perfil del equipo (ya); histórico en la Fase 8 |
 | Puestos del equipo del usuario | `projections_trajectory` (#1103) | Solo el equipo del usuario: no da los puestos de los demás |
-| Líneas de cada game de cada serie | Registro de la serie (`SeriesRecord.games`), archivado como `<año>:<id>` al cerrar la temporada | MVP de la serie (#437) sin volver a simular; las de años cerrados no se abren hasta #1595 |
+| Líneas de cada game de cada serie | Registro de la serie (`SeriesRecord.games`), archivado como `<año>:<id>` al cerrar la temporada | MVP de la serie (#437) sin volver a simular; las de años cerrados se abren con su año (#1595) |
 | Puestos de cada fase de todos los equipos | Hecho `competition.stageFinished` | Puestos finales y subcampeón (hoy nadie los guarda) |
 | Nota y participación de cada jugador en cada game | Hecho `match.ended` | «Jugador del partido» |
 | **Historial real** | `packages/core/content/real/history.json`, entrada del pipeline | Por jugador y año, de 2019 a 2025: partidas en liga principal, cuántos internacionales jugó, cuántas ligas y cuántos internacionales ganó. Desde #1686, `honours` añade títulos y finales con año, evento y club, premios y años de titular; de una liga no dice cuál. Nada antes de 2019 ni de la temporada del contenido (2026). No llega a la app: solo calcula la fuerza de carrera que sube el nivel (`career.ts`, `careerStrength`) |
@@ -120,7 +120,8 @@ Son caché, como las de #731: sin migración del esquema. Cambiarlas es subir `P
 | Tabla | Clave y campos | De qué hechos |
 | --- | --- | --- |
 | `projections_placings` | (año, competición, fase, equipo) → puesto | `competition.stageFinished` |
-| `projections_rosters` | (año, competición, equipo, jugador, rol) → partidas, victorias, «Jugador del partido» | `match.ended`, contado en la competición de su `competition.seriesRecorded` (como J2 del plan 42) |
+| `projections_titles` | (año, competición, split) → campeón, subcampeón, marcador, día y MVP de la final (#1722) | `competition.stageFinished` de la última fase del split y su última serie |
+| `projections_rosters` | (año, competición, equipo, jugador, rol, split) → partidas, victorias, «Jugador del partido», nota, kills, muertes y asistencias | `match.ended`, contado en la competición de su `competition.seriesRecorded` (como J2 del plan 42) |
 | `projections_moves` | (posición) → año, día, persona, tipo (jugador o staff), de, a, puesto | `market.transferred`, `contract.expired`, `contract.released`, `staff.signed`, `staff.assigned`, `staff.promoted`, `players.retired`; `contract.renewed` solo del staff, con `de` igual a `a` y sin puesto: no es un movimiento y la vista de Movimientos debe saltarla; `career.offerAccepted` y `career.sacked` devuelven el head coach de la IA al club que dejas |
 | `projections_honours` (amplía) | + posición del hecho que cierra la final, MVP de la final con sus cifras | `competition.stageFinished` de la última fase; el MVP, de las líneas de la última serie de esa fase, guardadas en el contexto del pliegue hasta que termina |
 
@@ -158,11 +159,28 @@ Funciones puras en `packages/core/career/awards.ts`, que leen las filas de §3.2
 
 | Consulta | Sesión | Da |
 | --- | --- | --- |
-| `career.history { year }` | Carrera | Lista de competiciones del año; por cada una terminada, campeón, plantilla, coach, subcampeón, puestos finales y premios; los tres equipos ideales de cada liga cuando toca |
-| `career.playerCareer { player }` | Carrera; fuera, solo el palmarés real | Palmarés, premios, clubes por temporada (de `projections_rosters` y los movimientos) y totales (suma de `projections_players` derivada con `stats/derive.ts`) |
-| `career.teamHistory { team }` | Carrera | Puesto final y títulos por año y competición, con el head coach de cada título |
+| `career.titles {}` | Carrera | Todos los splits ganados desde el primer año real, con campeón, subcampeón y marcador, y lo que sigue en juego. Sirve para el tapiz, la tira de Worlds y los títulos por club |
+| `career.history { year }` | Carrera | Los splits del año con todo (H1) y los tres equipos ideales de cada liga |
+| `career.playerCareer { player }` | Carrera; fuera, solo el palmarés real | El jugador año a año (H2) |
+| `career.teamHistory { team }` | Carrera | El club año a año (H3) |
 
-Lecturas con `WHERE` y los índices que ya hay (`projections_players_by_player`), más uno por equipo en las tablas nuevas.
+- **Contrato:** [`contracts/career/history.ts`](../../packages/contracts/career/history.ts). La final se abre con `season.seriesSummary { series, season }` (#1595).
+- **Años reales:** solo títulos y finales. Sin puestos, coach, marcador ni partidas (`null`).
+- **MVP:** el del split sale con la regla A2 aplicada a ese split. En la carrera del jugador cuentan los de liga y los de cualquier final. Los equipos ideales siguen siendo uno por liga y año.
+- **Mejores años de un club:** por lo que pesan sus títulos y finales, como en la popularidad; empate por el puesto en la liga y después el más reciente.
+- **Lecturas:** `store.historyRows` lee solo lo del año, club o jugador. MEDIDA
+
+**Quién cuenta títulos.** Los splits solo cuentan en el historial. Lo demás lee `projections_honours`, un campeón por liga y año, y no ha cambiado:
+
+| Quién | Hoy | Si contara cada split |
+| --- | --- | --- |
+| Valor de mercado | Cada liga, una vez al año, también lo real | Nada: ya lo limita su regla |
+| Popularidad y legado | Lo real, por split; lo de la carrera, una vez al año | Subirían para quien gana varios splits, hasta tres veces lo de la liga |
+| Retirada | El palmarés de la popularidad | Cambiaría con ella |
+| Afición | Solo la última fase del año | Subiría para quien gana los primeros splits |
+| Reputación del manager y «Tu trayectoria» | Solo el campeón del año | Más trofeos y más reputación |
+| Objetivos de la directiva | El puesto de cada split, sin títulos | Nada |
+| Sueldo y valor del staff | No cuentan títulos | Nada |
 
 ### 3.6 Pantallas
 
@@ -230,6 +248,7 @@ Tests de la Fase 8 (se amplían al llegar):
 | D2 | ¿Cómo se elige el MVP de una competición? | **Más veces «Jugador del partido»**; empate por nota media (A2) |
 | D3 | ¿Cuántos equipos ideales? | **Tres por liga y año** (primero, segundo y tercero), por nota media con un plus por el puesto del equipo (A5, A9) |
 | D4 | ¿Cuánto palmarés real antes de la carrera? | **Todos los títulos y premios desde 2011 más la temporada del contenido** (R1). Dentro de una carrera, solo hasta el año anterior a su primera temporada ([decisión del 24-12](../decisions/README.md#producto-y-alcance)) |
+| D5 (26-12) | ¿Ganar un split cuenta como título? | **Sí, cada split es un título** en el historial, como en el palmarés real (P3) |
 
 ## 8. Troceado
 
