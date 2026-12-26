@@ -48,6 +48,17 @@ export class StateJson {
 	constructor(readonly json: string) {}
 }
 
+const BLOCK = 64 * 1024;
+
+/**
+ * `json` with spaces after it up to a whole number of blocks: what follows it
+ * in a state stays where it was until it outgrows its last block (#2050).
+ */
+export function aligned(json: string) {
+	const over = json.length % BLOCK;
+	return new StateJson(over ? json + " ".repeat(BLOCK - over) : json);
+}
+
 export function writeFields(fields: Record<string, unknown>) {
 	written("", fields);
 	let result = "{";

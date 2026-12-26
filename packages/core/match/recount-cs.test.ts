@@ -5,8 +5,9 @@ import { playGame } from "./play";
 import { recountCs } from "./recount-cs";
 
 describe("recountCs (#1174)", () => {
-	it("counts from the facts the CS every snapshot of the game has", () => {
-		for (const seed of [1, 2, 3, 7, 11, 42, 99, 123]) {
+	it.each([1, 2, 3, 7, 11, 42, 99, 123])(
+		"counts from the facts the CS every snapshot of the game has, seed %i",
+		(seed) => {
 			const setup = matchSetup({ seed });
 			const { facts, snapshots } = playGame(setup);
 			const legacy = snapshots.map((snapshot) => ({
@@ -16,8 +17,8 @@ describe("recountCs (#1174)", () => {
 			expect(recountCs(facts, legacy, setup.match.rules, SIM_VERSION)).toEqual(
 				snapshots,
 			);
-		}
-	});
+		},
+	);
 
 	it("gives a game of an older simulation the CS it was played with (#1869)", () => {
 		const setup = matchSetup({ seed: 7 });

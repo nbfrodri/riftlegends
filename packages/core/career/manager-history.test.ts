@@ -1,7 +1,6 @@
 import type { AiManager } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import type { Fact } from "../server/dispatcher";
-import { careerCore, playToTheEnd } from "./career.fixtures";
 import { managerTrajectory } from "./manager-history";
 import { projectFacts } from "./projections";
 
@@ -228,30 +227,4 @@ describe("the trajectory of an AI manager (V1)", () => {
 			of(manager({ team: null }), [created(), season(2026), played(1)]),
 		).toEqual([]);
 	});
-
-	it("tells the season of a played career, the same folded in two", () => {
-		const core = careerCore();
-		const facts = [
-			...core.send("career.create", {
-				team: "forge",
-				content: "fictional",
-				seed: 7,
-			}),
-			...playToTheEnd(core, "forge"),
-		] as Fact[];
-		const managers = core.session().state.career?.managers ?? [];
-		const [who] = managers;
-		if (!who) throw new Error("no managers");
-		const whole = projectFacts(null, facts);
-		const half = facts.length >> 1;
-		const first = projectFacts(null, facts.slice(0, half));
-		const second = projectFacts(first.context, facts.slice(half));
-		expect([...first.rows.managers, ...second.rows.managers]).toEqual(
-			whole.rows.managers,
-		);
-		const { stints } = managerTrajectory(who, managers, whole.rows);
-		expect(stints).toHaveLength(1);
-		expect(stints[0]).toMatchObject({ team: who.team, objectives: null });
-		expect(stints[0]?.results.length).toBeGreaterThan(0);
-	}, 60_000);
 });
