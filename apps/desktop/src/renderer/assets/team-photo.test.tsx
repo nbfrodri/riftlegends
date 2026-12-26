@@ -28,6 +28,7 @@ test("each one is in the photo and their name under them, from left to right", (
 	const { container } = render(
 		<TeamPhoto
 			people={[mate("Siwoo", photo("siwoo")), mate("Onyu")]}
+			label="Team"
 			strip={36}
 		/>,
 	);
@@ -40,7 +41,11 @@ test("each one is in the photo and their name under them, from left to right", (
 
 test("a photo nobody measured leaves its place to the drawing", () => {
 	const { container } = render(
-		<TeamPhoto people={[mate("New", "rift-asset://new.png")]} strip={36} />,
+		<TeamPhoto
+			people={[mate("New", "rift-asset://new.png")]}
+			label="Team"
+			strip={36}
+		/>,
 	);
 	expect(container.querySelector("img")).toBeNull();
 	expect(screen.getAllByTestId("drawing")).toHaveLength(1);
@@ -49,7 +54,7 @@ test("a photo nobody measured leaves its place to the drawing", () => {
 test("who is nearer is in front, and a photo that fails says so", () => {
 	const [behind, front] = [mate("a", photo("a")), mate("b", photo("b"), 1.2)];
 	const { container } = render(
-		<TeamPhoto people={[behind, front]} strip={36} />,
+		<TeamPhoto people={[behind, front]} label="Team" strip={36} />,
 	);
 	const [first, second] = [
 		...container.querySelectorAll<HTMLElement>("[data-slot=mate]"),

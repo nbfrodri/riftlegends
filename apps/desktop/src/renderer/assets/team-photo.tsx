@@ -30,10 +30,13 @@ const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
  */
 export function TeamPhoto({
 	people,
+	label,
 	strip,
 	className,
 }: {
 	people: readonly TeamPhotoPerson[];
+	/** Names the list of who they are. */
+	label: string;
 	/** The height of the names' strip, in pixels. */
 	strip: number;
 	/** The slot: its size and its place. */
@@ -88,6 +91,7 @@ export function TeamPhoto({
 				</span>
 			))}
 			<ul
+				aria-label={label}
 				className="absolute inset-x-0 bottom-0 z-[200] bg-canvas"
 				style={{ height: strip }}
 			>

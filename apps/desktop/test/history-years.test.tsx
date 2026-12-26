@@ -18,21 +18,22 @@ import {
 
 afterEach(cleanup);
 
+function Strip() {
+	const [year, setYear] = useState(2031);
+	return (
+		<YearStrip
+			first={2011}
+			last={2035}
+			year={year}
+			careerFrom={2026}
+			champions={new Map([[2030, club("Hanwha Life Esports")]])}
+			onPick={setYear}
+		/>
+	);
+}
+
 test("the strip walks through every year with the arrow keys", async () => {
 	const user = userEvent.setup();
-	function Strip() {
-		const [year, setYear] = useState(2031);
-		return (
-			<YearStrip
-				first={2011}
-				last={2035}
-				year={year}
-				careerFrom={2026}
-				champions={new Map([[2030, club("Hanwha Life Esports")]])}
-				onPick={setYear}
-			/>
-		);
-	}
 	await showHistory(<Strip />);
 	const chosen = () =>
 		screen
@@ -116,7 +117,8 @@ test("the wall is one stop of the tab key, and the arrows walk it", async () => 
 test("the wall says what the club has won", async () => {
 	await showHistory(wall());
 	const lit = document.querySelectorAll("[data-lit=true]");
-	expect(lit).toHaveLength(2);
+	// Summer and Spring of both years.
+	expect(lit).toHaveLength(4);
 });
 
 const years: ChartYear[] = [
@@ -151,7 +153,7 @@ test("each year of the chart says its place and what was won and lost", async ()
 	const pick = vi.fn();
 	await showHistory(
 		<PlaceChart
-			team="Dplus Kia"
+			club={club("Dplus Kia")}
 			years={years}
 			league="LCK"
 			careerFrom={2026}
@@ -199,7 +201,7 @@ test("the poster of a year: what they won, who lost and who played", async () =>
 	expect(
 		within(screen.getByRole("list", { name: "Equipo de 2032" }))
 			.getAllByRole("listitem")
-			.map(({ textContent }) => textContent),
+			.map((item) => item.querySelector("b")?.textContent),
 	).toEqual(["Rooster", "SkewMond", "Poby", "Paduck", "Labrov"]);
 	expect(screen.getByText("Andil")).toBeTruthy();
 });
