@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../draft/team-crest";
+import { type Moved, toneOf, useClubFans, withSign } from "../fans/club-fans";
 import { useMoney } from "../money";
 import { Figure, type FigureDetail } from "./figure";
 import type { FinanceDetails } from "./finance-details";
@@ -52,20 +53,60 @@ const label =
 /** Centred on its band, however thin it is. */
 const beside = ({ middle }: Band) => ({ top: middle, translate: "0 -50%" });
 
+/** What the fans or the sponsors bring in more than last year, or less. */
+function SourceChange({
+	change,
+	source,
+}: {
+	change: Moved["change"] | undefined;
+	source: string;
+}) {
+	const { short } = useMoney();
+	if (!change || (source !== "fans" && source !== "sponsorship")) return null;
+	const amount = change[source];
+	if (!amount) return null;
+	return (
+		<span
+			className={cn(
+				"ml-auto font-semibold text-[clamp(12px,0.92vw,15px)]",
+				toneOf(amount),
+			)}
+		>
+			{withSign(amount, short(Math.abs(amount)))}
+		</span>
+	);
+}
+
 export function SeasonFlow({
+	sessionId,
 	finances,
 	flow,
 	details,
 	teamName,
 }: {
+	sessionId: number;
 	finances: CareerFinances;
 	flow: Flow;
 	details: FinanceDetails;
 	teamName: string;
 }) {
 	const { t } = useTranslation();
-	const { short } = useMoney();
+	const { short, money } = useMoney();
 	const id = useId();
+	const change = useClubFans(sessionId, finances.team).data?.moved?.change;
+	const sourceDetail = (source: Flow["sources"][number]): FigureDetail => {
+		const detail = details.source(source);
+		const { key } = source;
+		const amount = key === "fans" || key === "sponsorship" ? change?.[key] : 0;
+		return amount
+			? {
+					...detail,
+					note: t("career.fans.change", {
+						amount: withSign(amount, money(Math.abs(amount))),
+					}),
+				}
+			: detail;
+	};
 	const { ref, width, height } = useSize();
 	const layout = layoutFlow(
 		{
@@ -101,7 +142,7 @@ export function SeasonFlow({
 				{flow.sources.map((source, i) => (
 					<Label
 						key={source.key}
-						detail={details.source(source)}
+						detail={sourceDetail(source)}
 						className={cn(label, "justify-between")}
 						style={{
 							left: 0,
@@ -112,6 +153,7 @@ export function SeasonFlow({
 						{(name) => (
 							<>
 								<span className="text-muted">{name}</span>
+								<SourceChange change={change} source={source.key} />
 								<b className="font-semibold">{short(source.value)}</b>
 							</>
 						)}

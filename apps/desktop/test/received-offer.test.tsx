@@ -217,7 +217,7 @@ describe("Inicio", () => {
 
 describe("an offer received", () => {
 	test("shows what they pay, who is left and the money after it", async () => {
-		const { text, hub } = await openCard((state) => {
+		const { text, hub, view } = await openCard((state) => {
 			const { buyout = 0 } = contractIn(state, PLAYER);
 			return { negotiations: [offer({ fee: buyout - 1_000 })] };
 		});
@@ -225,6 +225,12 @@ describe("an offer received", () => {
 		expect(text()).toContain("Lo normal");
 		expect(text()).toContain("En su posición te queda");
 		expect(text()).toContain("Popularidad");
+		// Today's: its word, out of four, and how it moves.
+		const known = await view.findByRole("img", { name: /^Popularidad: / });
+		expect(known.querySelectorAll('[data-slot="popularity-step"]').length).toBe(
+			4,
+		);
+		expect(known.getAttribute("aria-label")).toContain("Igual que");
 		expect(text()).toContain("Para fichar");
 		expect(text()).toContain("Ronda 1 de 3");
 		expect(hub()).toBe("Se iría");

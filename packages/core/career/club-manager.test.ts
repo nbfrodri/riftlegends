@@ -49,11 +49,12 @@ describe("career.manager (V1)", () => {
 
 	it("gives the user in their club, with the reputation of their home", () => {
 		const { game } = newCareer();
-		const { reputation } = game.query("career.overview", {});
+		const { reputation, board } = game.query("career.overview", {});
 		expect(game.query("career.manager", { team: "forge" })).toEqual({
 			kind: "user",
 			since: 2026,
 			reputation,
+			board,
 		});
 		const veteran = newCareer(() => ({
 			history: [{ season: 2024, objectives: [] }],

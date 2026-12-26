@@ -10,6 +10,7 @@ import { marketQueries } from "./market-views";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
 
 export * from "./club-decision";
+export * from "./club-fans";
 export * from "./facts";
 export * from "./finances";
 export * from "./managers";
@@ -126,6 +127,8 @@ export const careerQueries = defineQueries({
 	"career.offers": z.strictObject({}),
 	/** The board's two limits of the season and the request for more (plan 30). */
 	"career.finances": z.strictObject({}),
+	/** The fans of `team` in its league and why they moved (plan 30, U1). */
+	"career.clubFans": z.strictObject({ team: teamId }),
 	...marketQueries,
 	/** Who manages `team`, or the AI manager of an id (plan 52, V1). */
 	"career.manager": z.union([

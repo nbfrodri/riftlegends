@@ -64,7 +64,11 @@ export const leagueRules = z
 		minRosterSize: z.int().min(ROLES.length),
 		maxRosterSize: z.int().positive(),
 		importSlots: z.int().nonnegative(),
-		/** Whoever starts the career in one of these leagues is a resident here. */
+		/**
+		 * The leagues of the region: whoever starts the career in one, is from a
+		 * country of one or plays four full seasons in a row in them takes no
+		 * import slot here.
+		 */
 		residentFrom: z.array(competitionId),
 		rosterLockDays: z.int().nonnegative().default(3),
 		estimated: z.array(

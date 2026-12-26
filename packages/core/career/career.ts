@@ -29,6 +29,7 @@ import type { OpenOffer } from "./offers";
 import { openingMoney } from "./opening-money";
 import type { CareerRows } from "./player-record";
 import type { SeasonRecord } from "./reputation";
+import type { ClubMoves } from "./residency";
 import type { SackingReason, SeasonResult } from "./sacking";
 import { staffPromotions } from "./staff";
 import { type Tenures, tenuresOf } from "./staff-tenure";
@@ -128,6 +129,7 @@ export interface Career {
 	 * its facts, never written to the save (#1941).
 	 */
 	readonly tenures: Tenures;
+	readonly clubMoves: ClubMoves;
 	/** The offers and requests under way and what refusing one left (plan 17). */
 	readonly market: Required<SavedMarket>;
 	/**
@@ -239,6 +241,7 @@ export function createCareer(
 				tenures: tenuresOf(
 					promotions.map((fact) => ({ year: payload.year, fact })),
 				),
+				clubMoves: new Map(),
 				market: NO_MARKET,
 				meta: patchZero(content.content.champions),
 				aiBoards: reviewAiBoards(opened, {

@@ -2,8 +2,8 @@ import type { CareerOverview } from "@rift-legends/contracts";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { useRequestAlerts } from "../src/renderer/careers/home/alert-sources";
 import { AlertList } from "../src/renderer/careers/home/alerts";
+import { useRequestAlerts } from "../src/renderer/careers/home/player-alerts";
 import { renderInLocale } from "./render-in-locale";
 
 // Plan 17, R1 to R4 (#1618): Inicio says what the players ask for, and until when.

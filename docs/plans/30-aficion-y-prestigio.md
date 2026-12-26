@@ -234,7 +234,7 @@ Los umbrales nuevos dejan casi tantos jugadores en cada palabra como hoy: 217 co
 ## 6. Dónde vive
 
 - **Hecho, no estado.** `finance.budgetSet`, que ya se escribe una vez al año para todos los clubes, gana un campo opcional `fans`: puesto, puesto anterior y motivos en dólares. La parte no se repite: es el ingreso de afición, en dólares enteros, así que el total de la liga no cambia ni al redondear. Se escribe desde la segunda temporada, y solo en las ligas que reparten. **Sin migración ni esquema nuevo.**
-- **Carreras anteriores:** sin el campo, el club tiene la parte y el puesto de su sembrado. Empieza a moverse en su siguiente pretemporada. Una anterior a #1612 que ya va por la segunda temporada o más se reabre con el patrocinio de su sembrado, no con el de sus últimos resultados.
+- **Carreras anteriores:** sin el campo, el club tiene la parte y el puesto de su sembrado. Empieza a moverse en su siguiente pretemporada. Una anterior a #1612 que ya va por la segunda temporada o más se reabre con el patrocinio de su sembrado, no con el de sus últimos resultados. Si su presupuesto se guardó entre #1612 y #2014, la pantalla puede decir mal cuánto cambió el patrocinio en su siguiente pretemporada, solo en esa: se acepta y no se guarda un campo nuevo.
 - **Una versión anterior de la app** no abriría una carrera con ese campo. Pasó igual al añadir estos hechos en #1612.
 - **Prestigio:** una sola función da los clubes ordenados por prestigio. Dentro de cada liga se reparten los mismos puestos mundiales de hoy, así que el nivel de la liga no cambia. Es `prestigeTeams` y la leen los objetivos, sus veredictos, los presupuestos, la ambición que ven los jugadores, las ofertas y los relevos. El sembrado de `next-season.ts` se copia como ahora.
 - **Popularidad:** se deduce, no se guarda. El núcleo no ve los premios y títulos de la carrera, que están en SQLite: los da el host por `CareerSetup.recordRows`, que la pretemporada lee una vez para todos los jugadores (una lectura por tabla). El valor de mercado usa la misma (#2020), y el host la guarda hasta que acaba otra competición. También la necesita #1693.
@@ -242,7 +242,7 @@ Los umbrales nuevos dejan casi tantos jugadores en cada palabra como hoy: 217 co
 
 ## 7. Troceado
 
-En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016, #2017, #2020 y #2059. Los cinco primeros, sin nada nuevo en pantalla: la consulta `career.playerHonours` ya da la popularidad de hoy en `today`, aparte de la de siempre. #2020 añade dos motivos al tooltip del valor ([plan 30 §8.2](30-finanzas.md#valor-de-mercado)).
+En orden; cada uno cierra con sus tests. Hechos: del #2013 al #2020, y #2059. Los cinco primeros, sin nada nuevo en pantalla. #2020 añade dos motivos al tooltip del valor ([plan 30 §8.2](30-finanzas.md#valor-de-mercado)).
 
 | # | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
@@ -258,6 +258,15 @@ En orden; cada uno cierra con sus tests. Hechos: #2013, #2014, #2015, #2016, #20
 | 10 | [#2021](https://github.com/nbfrodri/riftlegends/issues/2021) `test(calibration): fans and prestige over ten seasons` | B1–B4 | #2017, #1619 |
 
 #2014, #2015, #2018 y #2019 actualizan la [guía](../guia/finanzas.md) en su PR.
+
+**Pantallas (#2018 y #2019).** El núcleo da los datos ya calculados y la pantalla solo los pinta:
+
+- `career.clubFans` da, para cualquier club: puesto, parte, clubes de su liga, motivos del año y quién está detrás de cada uno. Los lee de `finance.budgetSet` y de los resultados.
+- **Motivo principal:** el que más cuenta en el sentido del cambio. Si el puesto y la afición van en sentidos opuestos, se movió más otro club: la pantalla solo dice el cambio de puesto.
+- **«Reparto de la liga»** (tope, límites y ajuste) no tiene casilla: va en el tooltip del dinero, con los demás motivos, para que sumen el cambio.
+- `career.playerHonours` añade `course`: la popularidad de cada año, lo que se olvidará y lo que falta para cada nivel.
+- **Años anteriores a la carrera, estimados:** usan el nivel con el que empezó la carrera, como ya hace la afición del club. Se marcan con un trazo más fino y en el tooltip.
+- **Al conectar las curvas de edad ([#1432](https://github.com/nbfrodri/riftlegends/issues/1432))** hay que conservar el nivel de cada temporada pasada. Si no, esta curva usaría el nivel de hoy en años que ya se jugaron.
 
 **Qué cambia en otros planes al implementarlo:** plan 30 §3 (tamaño y patrocinio), plan 14 (los objetivos leen el puesto nuevo), plan 16 §5 y D12 (popularidad que baja) y plan 51 §3.6 (los objetivos, la ambición y el patrocinio ya no esperan al ranking mundial).
 

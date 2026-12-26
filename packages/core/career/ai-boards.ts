@@ -35,6 +35,18 @@ const sameVerdicts = (last: AiBoard, current: SeasonResult) =>
 	last.current.season === current.season &&
 	last.current.objectives.length === current.objectives.length;
 
+/** A board cannot sack in the manager's first season with it (D10). */
+export const canSack = (since: number, season: number) => since < season;
+
+/** The verdicts of the season that its manager answers for. */
+export const ownVerdicts = ({
+	current,
+	inherited,
+}: Pick<AiBoard, "current" | "inherited">): SeasonResult => ({
+	...current,
+	objectives: current.objectives.filter(({ id }) => !inherited?.includes(id)),
+});
+
 /** Only a new verdict for this club can trigger a decision (D7, I6). */
 function decision(
 	seasons: SeasonResult[],
@@ -55,17 +67,15 @@ function reviewClub(
 	const closed =
 		last?.current.season === current.season ? last.previous : last?.current;
 	// The first season at a club is forgiven, just as in closedResult (D10).
-	const eligible = sacking && since !== undefined && since < current.season;
+	const eligible =
+		sacking && since !== undefined && canSack(since, current.season);
 	const previous =
 		eligible && closed && closed.season > since ? closed : undefined;
 	const inherited =
 		since === current.season && last?.current.season === since
 			? last.inherited
 			: undefined;
-	const own = {
-		...current,
-		objectives: current.objectives.filter(({ id }) => !inherited?.includes(id)),
-	};
+	const own = ownVerdicts({ current, ...(inherited && { inherited }) });
 	const seasons = previous ? [previous, own] : [own];
 	const { trust } = boardTrust(seasons);
 	const reason =

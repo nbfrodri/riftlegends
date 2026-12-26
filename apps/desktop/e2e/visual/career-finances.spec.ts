@@ -3,7 +3,7 @@ import { careerWithStaff } from "../team-staff-flow";
 import { captureScreen } from "./capture";
 
 // Plan 30, U5 (#1622): the preseason meeting before and after asking for more,
-// what is left on Inicio, and Carrera > Finanzas.
+// what is left on Inicio, and Carrera > Finanzas with its fans (#2018).
 
 test.skip(
 	process.platform !== "linux",
@@ -45,6 +45,10 @@ test("the budget: the meeting, Inicio and Finances", async ({
 		await expect(page.getByRole("region", { name: "Contratos" })).toBeVisible();
 		await page.mouse.move(0, 0);
 		await captureScreen(page, "career-finances.png");
+		await page.locator("label", { hasText: "Afición" }).click();
+		await expect(page.getByTestId("stand")).toBeVisible();
+		await page.mouse.move(0, 0);
+		await captureScreen(page, "career-finances-fans.png");
 	} finally {
 		await app.close();
 	}
