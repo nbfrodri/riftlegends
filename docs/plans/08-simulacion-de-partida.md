@@ -3141,6 +3141,19 @@ Fuera ya en 83 y sin cambios: K73 bajo la torre propia (real, bloque 356.000), K
 
 **Bloques del CI (0, 4.000 y 8.000)** ([83](https://github.com/nbfrodri/riftlegends/actions/runs/51939238959), [84](https://github.com/nbfrodri/riftlegends/actions/runs/51939998020)): sale K74 en el 4.000 (88,4 → 89,6). En los otros dos da 85,7 y 88,2.
 
+**Por qué K74 está alto.** El equipo que va por delante en el 20 gana de más cuando el primer barón se lo lleva el otro:
+
+| Primer barón | Con qué frecuencia (%): pros / 83 / 84 | Gana el que iba por delante (%): pros / 83 / 84 |
+| --- | --- | --- |
+| Del que va por delante | 77,8 ± 2,0 / 70,7 / 73,3 | 92,6 ± 1,5 / 94,4 / 95,0 |
+| Del que va por detrás | 17,7 ± 1,9 / 22,2 / 20,0 | **39,2 ± 5,7 / 61,5 / 60,1** |
+| De nadie | 4,5 ± 1,0 / 7,0 / 6,7 | 100 (19 partidas) / 91,0 / 89,4 |
+
+- Este cambio sube K74 porque el que va por delante se lleva más primeros barones, que es acercarse a los pros. Lo que gana con cada barón casi no cambia.
+- El barón ayuda poco en las peleas a quien lo tiene. Suma 0,62 (logit) en la simulación y 0,96 ± 0,08 en los pros, y con él puesto el oro del rival debería pesar menos (0,222 por 1 %; pros 0,130 ± 0,016).
+- Con un prototipo que iguala esas dos pendientes, en las mismas semillas, K74 baja a 86,2 % y ningún bloque de ocho se sale. No está en este cambio.
+- El error estándar de K74 en un bloque es de 1 punto. Con la media en 87,7, se sale por azar cerca del 11 % de los bloques.
+
 **Dónde lo ve el jugador.** Un barón tras una cazada de quien iba por delante en oro lleva la marca «Oro en la caza»: «Iban por delante en oro: así se va más a menudo al barón tras una cazada». Como la de la cazada, no suma puntos, porque explica por qué fueron y no quién ganó. El peso del segundo barón entra en la línea «Oro» de siempre, que ya es la cifra multiplicada, así que el desglose sigue cuadrando. El tooltip del peso del oro lo dice.
 
 **Queda en [#2073](https://github.com/nbfrodri/riftlegends/issues/2073):** los pros van mucho más al barón si el cazado es el jungla, y el equipo del primer barón les lleva más oro que aquí (2.670 ± 90 los pros, 1.700 ± 20 la simulación).
