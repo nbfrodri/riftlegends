@@ -36,6 +36,15 @@ export const useAppraisal = (person: QueryParams<"market.appraisal">) =>
 export const useOutlook = (params: QueryParams<"market.outlook">) =>
 	useMarketQuery("market.outlook", params);
 
+/** What a player says of the offers for him, and what he asks for (#1620). */
+export const useOpinions = (params: QueryParams<"market.opinions">) =>
+	useMarketQuery("market.opinions", params);
+/** The offers of the user's club, made and received. */
+export const useNegotiations = () => useMarketQuery("market.negotiations", {});
+/** What an offer would leave the user's club, and why it cannot be made. */
+export const useQuote = (offer: QueryParams<"market.quote">) =>
+	useMarketQuery("market.quote", offer);
+
 /**
  * The terms with their values as they are on screen, in the currency chosen:
  * what compares two of them must not know more.
