@@ -3,6 +3,7 @@ import {
 	type BoardObjective,
 	type ContentSet,
 	competitionCommands,
+	type ObjectiveChange,
 	type PlayerContract,
 	type SavedMarket,
 	type StaffContract,
@@ -94,6 +95,11 @@ export interface Career {
 	readonly season: SeasonSession;
 	/** The board's objectives for the season (plan 14, O1). */
 	readonly objectives: readonly BoardObjective[];
+	/**
+	 * What decisions changed in the objectives of any club, last season and this
+	 * one (plan 55, B1). It comes from the facts, never from the save.
+	 */
+	readonly objectiveChanges: readonly ObjectiveChange[];
 	/** The board's verdicts, in the order they came (plan 14, O3). */
 	readonly verdicts: readonly ObjectiveVerdict[];
 	/** The earlier seasons' verdicts, oldest first; the offseason fills it (plan 14 §6). */
@@ -237,6 +243,7 @@ export function createCareer(
 				sackingChosen: true,
 				season: created.state,
 				objectives: board.objectives,
+				objectiveChanges: [],
 				verdicts: [],
 				history: [],
 				sacked: null,
@@ -258,6 +265,7 @@ export function createCareer(
 					managers,
 					sacking,
 					finances: money.finances,
+					objectiveChanges: [],
 				}),
 				finances: money.finances,
 				recordRows: state.setup.recordRows,

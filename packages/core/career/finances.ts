@@ -10,6 +10,7 @@ import { clubBudget } from "../finance/budget";
 import { type ClubFinances, inForce } from "../finance/limits";
 import { answerRequest, requestedAmount } from "../finance/request";
 import {
+	adjustmentsOf,
 	foldFinances,
 	grantedTo,
 	openFinances,
@@ -21,6 +22,11 @@ import type { Emitted, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
 import type { movedFans } from "./club-fans";
+import {
+	type Asked,
+	clubObjectives,
+	objectiveChangesOf,
+} from "./club-objectives";
 import { clubFinances, roomOf, seasonWages } from "./market-budget";
 import {
 	type BoardSeason,
@@ -28,7 +34,6 @@ import {
 	resolveObjectives,
 } from "./objectives";
 import { standingOf } from "./offer-flow";
-import { prestigeContent } from "./prestige";
 import {
 	clubStanding,
 	placementScore,
@@ -44,14 +49,15 @@ import { dayOf } from "./waiting";
 // club, the user's and the AI's, sets its two limits with the same rule; then
 // the user may ask theirs for more, once.
 
-/** What the budgets of a season read of the time before it. */
-interface Before {
+/**
+ * What the budgets of a season read of the time before it, with its money:
+ * `null` when nobody set a budget then.
+ */
+interface Before extends Asked {
 	/** The season that closed, `null` before the first. */
 	readonly closed: BoardSeason | null;
 	/** The last season of the content, which stands in for it. */
 	readonly content: PreviousSeason | undefined;
-	/** Its money, `null` when nobody set a budget then. */
-	readonly finances: SeasonFinances | null;
 	/** The fans it moved, if any: a club's own are its seed's until then. */
 	readonly fans?: ReturnType<typeof movedFans> | null;
 }
@@ -111,7 +117,7 @@ function seasonBudgets(season: OpeningSeason, before: Before): Budgets {
 	const { closed, finances } = before;
 	const teams = [...season.graph.teams.values()];
 	const seeds = { competitions: season.formats, teams };
-	const closedContent = closed && prestigeContent(closed, finances);
+	const closedObjectives = closed && clubObjectives(closed, before);
 	const clubs = teams.map(({ id: team, competition }) => {
 		const league = leagueFinances(competition);
 		const { amount, fans } = before.fans?.get(team) ?? {};
@@ -129,11 +135,11 @@ function seasonBudgets(season: OpeningSeason, before: Before): Budgets {
 				reputation: clubReputation(teams, league, team, amount),
 				results: winsOf(before, team),
 				verdicts:
-					closed && closedContent
+					closed && closedObjectives
 						? resolveObjectives(
 								closed,
 								team,
-								boardObjectives(closedContent, team).objectives,
+								closedObjectives(team).objectives,
 								[],
 							)
 						: [],
@@ -141,7 +147,14 @@ function seasonBudgets(season: OpeningSeason, before: Before): Budgets {
 			}),
 		};
 	});
-	return { season: season.year, clubs };
+	const adjusted = (finances?.adjustments ?? [])
+		.filter((due) => due.season === season.year)
+		.map(({ season: _, ...due }) => due);
+	return {
+		season: season.year,
+		clubs,
+		...(adjusted.length && { adjusted }),
+	};
 }
 
 /**
@@ -198,6 +211,7 @@ export function restoreFinances(
 				closed: closedSeason(season, boardFacts),
 				content,
 				finances: null,
+				objectiveChanges: objectiveChangesOf(boardFacts),
 			}).finances;
 	return foldFinances(opened, told);
 }
@@ -267,6 +281,7 @@ export function financesView({ career }: CareerState): CareerFinances | null {
 	if (!budget || !club || league === undefined) return null;
 	const { income, transferBudget, wageCap } = budget;
 	const base = askableBase(career);
+	const adjusted = adjustmentsOf(finances, team);
 	return {
 		season: finances.season,
 		team,
@@ -275,7 +290,8 @@ export function financesView({ career }: CareerState): CareerFinances | null {
 			value: club.transferBudget,
 			parts: { ...transferBudget.parts, granted: grantedTo(finances, team) },
 		},
-		wageCap,
+		wageCap: { ...wageCap, value: club.wageCap },
+		...(adjusted.length && { adjusted }),
 		wages: seasonWages(club),
 		contracts: inForce(club.contracts, club.season),
 		moved: movedByKind(club.moves),

@@ -7,14 +7,13 @@ import { reviewAiBoards } from "./ai-boards";
 import { impatientClubs } from "./board-view";
 import type { Career, CareerState } from "./career";
 import { movedFans } from "./club-fans";
+import { clubObjectives } from "./club-objectives";
 import { extendContracts, settleContracts } from "./contract-end";
 import { setBudgets } from "./finances";
 import { closeManagerSeasons } from "./managers";
 import { expireOffers } from "./market-deals";
-import { boardObjectives } from "./objectives";
 import { preseasonDraw, withClosedSeason } from "./offer-flow";
 import { offersToAnswer, receivedFact } from "./offers";
-import { prestigeContent } from "./prestige";
 import { askInPreseason, closeRequests } from "./requests";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
@@ -102,21 +101,27 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		closed,
 		content: undefined,
 		finances: career.finances,
+		objectiveChanges: career.objectiveChanges,
 		fans: career.finances && movedFans(closed, career.finances, squads),
 	});
 	const { finances } = money;
+	// The boards look one season back at most, as the facts read back tell.
+	const objectiveChanges = career.objectiveChanges.filter(
+		({ season: changed }) => changed >= closed.year,
+	);
+	const carried = { finances, objectiveChanges };
 	const board = career.sacked
 		? null
-		: boardObjectives(prestigeContent(opened, finances), career.team);
+		: clubObjectives(opened, carried)(career.team);
 	const aiBoards = reviewAiBoards(
 		opened,
-		{ ...career, finances },
+		{ ...career, ...carried },
 		career.aiBoards,
 	);
 	const offers = preseasonDraw(
 		{ ...career, records, finances },
 		opened,
-		impatientClubs({ ...career, finances, aiBoards }, opened),
+		impatientClubs({ ...career, ...carried, aiBoards }, opened),
 	);
 	// No negotiation goes on in another season (plan 17, #1617).
 	const market = expireOffers(career, () => true);
@@ -125,7 +130,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const settle = userAnswersPlayers ? settleContracts : extendContracts;
 	const contracts = settle({
 		// The clubs renew with the money of the season that opens.
-		career: { ...requests.career, season: created.state, finances },
+		career: { ...requests.career, season: created.state, ...carried },
 		season: opened,
 		day: dayOf(created.state),
 	});

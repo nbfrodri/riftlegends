@@ -2,7 +2,7 @@ import { z } from "zod";
 import { defineFacts, type FactOf } from "../facts";
 import { money, savedContracts } from "../finance";
 import { playerId, staffId } from "../ids";
-import { teamId } from "./schemas";
+import { dilemmaId, teamId } from "./schemas";
 
 // The money of a career (plan 30, #1612): what the board of every club sets
 // each preseason, what is spent and the answer to «Pedir más». All of it in
@@ -79,6 +79,19 @@ const requestResolved = {
 export const budgetRequest = z.strictObject(requestResolved);
 export type BudgetRequest = z.infer<typeof budgetRequest>;
 
+/** What a decision gives or takes of one of the two limits (plan 55, B4). */
+const adjustment = {
+	kind: z.enum(["transfers", "wageCap"]),
+	amount: z.int(),
+	dilemma: dilemmaId,
+};
+
+/** The same, with the season it counts in: the one in play or the next one. */
+export const seasonAdjustment = z.strictObject({
+	season: z.int(),
+	...adjustment,
+});
+
 const moveKind = z.enum(["transfer", "buyout", "sale", "release"]);
 
 const financeCatalog = {
@@ -89,7 +102,17 @@ const financeCatalog = {
 	"finance.budgetSet": {
 		season: z.int(),
 		clubs: z.array(clubBudget.extend({ team: teamId })).min(1),
+		/**
+		 * What the decisions of last season left for this one, on top of the
+		 * budgets: it is applied here, once (plan 55, B4).
+		 */
+		adjusted: z
+			.array(z.strictObject({ team: teamId, ...adjustment }))
+			.min(1)
+			.exactOptional(),
 	},
+	/** A decision moves a limit of the club, whoever manages it (plan 55, K6). */
+	"finance.adjusted": { team: teamId, ...seasonAdjustment.shape },
 	/** Money of a club that moved: only a sale brings it in. */
 	"finance.moved": {
 		team: teamId,
@@ -126,7 +149,10 @@ export const financeFacts = {
 		),
 };
 
-/** What `career.finances` answers: the user's club in the season in play. */
+/**
+ * What `career.finances` answers: the user's club in the season in play. The
+ * parts of each limit add up to it with what `adjusted` gives it this season.
+ */
 export const careerFinances = z.strictObject({
 	season: z.int(),
 	team: teamId,
@@ -139,6 +165,8 @@ export const careerFinances = z.strictObject({
 		}),
 	}),
 	wageCap: clubBudget.shape.wageCap,
+	/** What decisions give or take, this season and the next one, if any. */
+	adjusted: z.array(seasonAdjustment).min(1).exactOptional(),
 	/** What its contracts in force cost this season: finished ones do not count. */
 	wages: z.strictObject({
 		value: money,

@@ -4,7 +4,7 @@ import {
 	type FinanceFact,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
-import { roundHalfEven } from "../math/int";
+import { idiv } from "../math/int";
 import { secondSeason } from "./ai-boards.fixtures";
 import {
 	careerCore,
@@ -31,7 +31,7 @@ function decide(game: Game, facts: Fact[], ...decided: Fact[]) {
 	game.move(...money);
 	const { career } = careerOf(game);
 	change(game, withObjectiveChanges(career, decided));
-	facts.push(...decided);
+	for (const fact of decided) facts.push({ ...fact, position: facts.length });
 }
 
 /** The board of `team` asks for `target` in every split of the season. */
@@ -71,7 +71,7 @@ const adjusts = (
 });
 
 const budgetsOf = (facts: readonly Fact[]) => {
-	const set = facts.findLast(({ type }) => type === "finance.budgetSet");
+	const set = facts.filter(({ type }) => type === "finance.budgetSet").at(-1);
 	if (!set) throw new Error("no budgets");
 	return set as unknown as Extract<FinanceFact, { type: "finance.budgetSet" }>;
 };
@@ -86,7 +86,11 @@ const money = (game: Game) =>
 /** What a career keeps out of its save, live and read back from its facts. */
 function expectReopens(game: Game, facts: readonly Fact[]) {
 	const { state } = game.session();
-	const back = reread(state, facts).career;
+	// The file gives the facts back from the start of the last closed season.
+	const starts = facts.flatMap(({ type }, n) =>
+		type === "season.created" ? [n] : [],
+	);
+	const back = reread(state, facts.slice(starts.at(-2))).career;
 	const live = state.career;
 	expect(back?.objectiveChanges).toEqual(live?.objectiveChanges);
 	expect(back?.aiBoards).toEqual(live?.aiBoards);
@@ -103,6 +107,12 @@ function losing() {
 		seed: 7,
 	});
 	return { game, facts };
+}
+
+/** The same career in its second season, in which boards can sack. */
+function closedOne() {
+	const { game, facts } = secondSeason(true);
+	return { game, facts: facts as Fact[] };
 }
 
 describe("the objectives of a club (plan 55, B1)", () => {
@@ -143,7 +153,7 @@ describe("the objectives of a club (plan 55, B1)", () => {
 	it("reach the user's own board at once", () => {
 		const { game, facts } = losing();
 		decide(game, facts, ...asks(game, "shoal", "notLast"));
-		expect(game.query("career.overview", {})["objectives"]).toMatchObject([
+		expect(game.query("career.overview", {}).objectives).toMatchObject([
 			{ target: "notLast", status: "pending" },
 		]);
 		expectReopens(game, facts);
@@ -179,7 +189,7 @@ describe("the objectives of a club (plan 55, B1)", () => {
 	});
 
 	it("give an AI club the same verdict, trust and budget, closed at any point", () => {
-		const { game, facts } = secondSeason(true);
+		const { game, facts } = closedOne();
 		decide(game, facts, ...asks(game, "forge", "top4"));
 		expectReopens(game, facts);
 		facts.push(...playToTheEnd(game, "shoal"));
@@ -194,12 +204,29 @@ describe("the objectives of a club (plan 55, B1)", () => {
 		expect(budgetOf(facts, "forge").transferBudget.parts.objectives).toBe(0);
 		expectReopens(game, facts);
 	});
+
+	it("sack the AI manager who misses them two seasons running, closed or not", () => {
+		const { game, facts } = closedOne();
+		const sacked = () =>
+			facts.filter(
+				({ type, team }) => type === "career.managerLeft" && team === "forge",
+			);
+		for (const left of [0, 1]) {
+			decide(game, facts, ...asks(game, "forge", "final"));
+			facts.push(...playToTheEnd(game, "shoal"));
+			expect(sacked()).toHaveLength(left);
+			expectReopens(game, facts);
+			facts.push(...game.send("career.nextSeason", {}));
+			expectReopens(game, facts);
+		}
+		expect(sacked()).toMatchObject([{ reason: "sacked" }]);
+	});
 });
 
 describe("a raised objective that is missed (plan 55, B2)", () => {
 	/** A season in which every AI club is asked for the final. */
 	function raised(first: boolean) {
-		const { game, facts } = first ? losing() : secondSeason(true);
+		const { game, facts } = first ? losing() : closedOne();
 		const rivals = [...careerOf(game).season.graph.teams.keys()].filter(
 			(team) => team !== "shoal",
 		);
@@ -229,17 +256,23 @@ describe("a raised objective that is missed (plan 55, B2)", () => {
 		["", false],
 		[", all it takes in the first year", true],
 	] as const)("cuts the budget as any other%s", (_, first) => {
-		const { game, facts, missed, boards } = raised(first);
+		const { game, facts, missed } = raised(first);
 		for (const team of missed) {
 			const { base, objectives } = budgetOf(facts, team).transferBudget.parts;
-			expect(-objectives).toBe(roundHalfEven(base, 2));
+			expect(-objectives).toBe(idiv(base, 2));
 		}
-		if (first) for (const board of boards) expect(board?.trust).toBe(10_000);
+		// Its first year is forgiven: the next season starts from full trust.
+		if (first)
+			for (const team of missed)
+				expect(careerOf(game).career.aiBoards.get(team)).toMatchObject({
+					trust: 10_000,
+					reason: null,
+				});
 		expectReopens(game, facts);
 	});
 
 	it("warns the user before the next one can sack them (B3)", () => {
-		const { game, facts } = secondSeason(true);
+		const { game, facts } = closedOne();
 		const { career } = careerOf(game);
 		const [closed] = career.history;
 		if (!closed) throw new Error("no closed season");
@@ -250,7 +283,7 @@ describe("a raised objective that is missed (plan 55, B2)", () => {
 			],
 		});
 		decide(game, facts, ...asks(game, "shoal", "final"));
-		expect(game.query("career.overview", {})["board"]).toMatchObject({
+		expect(game.query("career.overview", {}).board).toMatchObject({
 			nextMissSacks: true,
 		});
 	});
