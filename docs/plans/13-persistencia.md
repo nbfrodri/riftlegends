@@ -557,7 +557,9 @@ Por eso `season-size.bench` y `backups.bench` miden el disco en la misma ejecuci
 - **Dentro del límite:** cumple, sea como sea el disco.
 - **Fuera del límite con un disco normal** (p95 hasta 2 ms): falla.
 - **Fuera del límite con un disco lento:** «no juzgado», con sus cifras. `bench.yml` lo repite en otro runner, como mucho dos veces; el tercero lento falla. Nunca sale en verde sin una ejecución que cumpla.
+- **La carrera se juzga con el peor de los dos discos**, el suyo y el de la temporada. Casi todos sus comandos son pequeños y pueden no notar un disco lento: vio 1,0 y 1,2 ms donde la temporada vio 4,5 y 4,3.
 - **Los bytes se juzgan siempre**, porque no dependen de la máquina. Presupuesto del p95 por comando: 64 KB en el draft, 1 MB en los lotes de días y 1,5 MB al empezar o simular tu serie (hoy, 13, 784 y 1.190 KB). Cuentan las páginas del estado que cambian, los hechos y las series; no el relleno al crecer ni las proyecciones.
+- **Comprobado en el CI el 26-12:** tres ejecuciones cumplen a la primera, las tres con disco lento (p95 juzgado peor de 24,5 a 33,5 ms). Con los límites forzados a cero, repite dos veces y la tercera falla.
 - **Descartado:** medir el disco solo antes de empezar. No distingue bien: una pasada con 4 ms guardó en 151 ms y otra, con 8 ms, en 27.
 
 ### Memoria con una carrera larga (#1837)

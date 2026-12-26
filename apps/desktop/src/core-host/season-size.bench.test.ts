@@ -69,6 +69,12 @@ const diskOf = (rounds: readonly { readonly disk: readonly number[] }[]) =>
 		rounds.map(({ disk }) => percentile(disk, 0.95)),
 		0.5,
 	);
+/**
+ * What the real season saw of the disk. It writes without pause, so it shows a
+ * slow disk that the career, mostly small draft commands, may not: 1.0 and
+ * 1.2 ms where the season saw 4.5 and 4.3.
+ */
+let seasonDisk = 0;
 const verdictLine = (label: string, verdict: ReturnType<typeof judgeRounds>) =>
 	`${label}: p95 by round ${verdict.rounds.map((ms) => ms.toFixed(1)).join(", ")} ms; judged (median) ${verdict.judged.toFixed(1)} ms, budget ${SAVE_P95_BUDGET_MS} ms`;
 
@@ -150,6 +156,7 @@ test.skipIf(!process.env.RIFT_BENCH)(
 		);
 		const line = verdictLine("save", verdict);
 		const disk = diskOf(reports);
+		seasonDisk = disk;
 		console.log(`${line}; disk alone p95 ${disk.toFixed(1)} ms`);
 		expect(report.series.length).toBeGreaterThan(500);
 		expect(report.facts.file).toBeLessThan(COMPACT_YEAR_BUDGET);
@@ -248,8 +255,11 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			expect(bytes, `bytes of save ${kind}`).toBeLessThan(
 				SAVE_P95_BUDGET_BYTES[kind],
 			);
-		const disk = diskOf(measured);
-		console.log(`career: disk alone p95 ${disk.toFixed(1)} ms`);
+		const own = diskOf(measured);
+		const disk = Math.max(own, seasonDisk);
+		console.log(
+			`career: disk alone p95 ${own.toFixed(1)} ms, and ${seasonDisk.toFixed(1)} ms in the season; judged with ${disk.toFixed(1)} ms`,
+		);
 		const over = verdicts.filter(({ verdict }) => !verdict.fits);
 		judgeTime({
 			label: over.map(({ line }) => line).join("; "),
