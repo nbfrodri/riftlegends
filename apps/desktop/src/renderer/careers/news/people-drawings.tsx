@@ -4,18 +4,13 @@ import { Crown, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
 import { CompetitionLogo } from "../../competition/competition-logo";
-import {
-	type CardKind,
-	type CardPerson,
-	PersonPhoto,
-	usePersonPhoto,
-} from "../../database/card/person-photo";
 import { percent } from "../board-trust";
 import {
 	Crest,
 	type Drawn,
 	display,
 	NoClub,
+	Person,
 	Plate,
 	Share,
 } from "./drawing-parts";
@@ -23,32 +18,6 @@ import { useCast } from "./news-data";
 
 // The drawings of the news with people (#2044): each one whole in a slot of
 // its own, over the foot of the drawing.
-
-/** Who has no photo is drawn whole, crest included, in any slot. */
-const DRAWN = "mx-auto block aspect-[340/420] h-full max-w-full";
-
-function Person({
-	person,
-	kind,
-	className,
-}: {
-	person: CardPerson;
-	kind: CardKind;
-	className: string;
-}) {
-	const { src } = usePersonPhoto(person.id);
-	return (
-		<Tooltip content={person.handle}>
-			<span className={cn("absolute bottom-0", className)}>
-				<PersonPhoto
-					person={person}
-					kind={kind}
-					className={src ? "size-full" : DRAWN}
-				/>
-			</span>
-		</Tooltip>
-	);
-}
 
 /** Someone to one side; their club to the other, if there is room for it. */
 const half = "left-0 h-[94%] w-[54%]";
@@ -94,7 +63,7 @@ export function Series({
 					{isTitle && (
 						<CompetitionLogo id={competition} className="size-[42cqh]" />
 					)}
-					<b className={cn(display, "text-[max(15px,13cqw)]")}>{score}</b>
+					<b className={cn("text-[max(15px,13cqw)]", display)}>{score}</b>
 					{!isTitle && (
 						<Share value={chance} fill="bg-action" className="h-2 w-full" />
 					)}
@@ -112,7 +81,7 @@ export function Series({
 			)}
 			<Plate className="gap-[3.4cqw] px-[3.4cqw] py-[2.4cqh]">
 				<Crest club={winner.club} className="h-[8cqw] w-[9.5cqw]" />
-				<b className={cn(display, "text-[7cqw]")}>{score}</b>
+				<b className={cn("text-[7cqw]", display)}>{score}</b>
 				<Crest club={loser.club} className="h-[8cqw] w-[9.5cqw] opacity-60" />
 			</Plate>
 			{!isTitle && (
@@ -229,11 +198,11 @@ export function Five({
 	);
 }
 
-/** The five of the season; in small, its MVP and where. */
+/** The five of the season; in small, or if they left the MVP out, the MVP and where. */
 export function Lineup({ figure, item, isLarge }: Drawn<"lineup">) {
 	const cast = useCast();
 	const { player, competition } = item.values;
-	if (isLarge || player === undefined)
+	if (player === undefined || (isLarge && figure.players.includes(player)))
 		return <Five players={figure.players} mvp={player} />;
 	return (
 		<>
@@ -271,7 +240,7 @@ export function Trust({
 			/>
 			<span className="absolute inset-y-0 right-[6%] left-[53%] flex flex-col items-start justify-center gap-[max(6px,4cqh)]">
 				<Crest club={club} className="h-[28cqh] w-[20cqw]" />
-				<b className={cn(display, "text-[max(16px,9cqw)] text-bad")}>
+				<b className={cn("text-[max(16px,9cqw)] text-bad", display)}>
 					{t("career.trust.percent", { percent: percent(share) })}
 				</b>
 				<Share

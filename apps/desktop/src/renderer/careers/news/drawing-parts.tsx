@@ -3,6 +3,12 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import {
+	type CardKind,
+	type CardPerson,
+	PersonPhoto,
+	usePersonPhoto,
+} from "../../database/card/person-photo";
 import { NamedCrest } from "../../draft/team-crest";
 import { useCast } from "./news-data";
 
@@ -17,6 +23,7 @@ export interface Drawn<Kind extends NewsFigure["kind"] = NewsFigure["kind"]> {
 	readonly isLarge: boolean;
 }
 
+// After any size in `cn`, which would take its line height away.
 export const display =
 	"font-bold font-display leading-none tracking-[-0.03em] whitespace-nowrap";
 
@@ -44,6 +51,32 @@ export function NoClub({ className }: { className: string }) {
 					className,
 				)}
 			/>
+		</Tooltip>
+	);
+}
+
+/** Who has no photo is drawn whole, crest included, in any slot. */
+const DRAWN = "mx-auto block aspect-[340/420] h-full max-w-full";
+
+export function Person({
+	person,
+	kind,
+	className,
+}: {
+	person: CardPerson;
+	kind: CardKind;
+	className: string;
+}) {
+	const { src } = usePersonPhoto(person.id);
+	return (
+		<Tooltip content={person.handle}>
+			<span className={cn("absolute bottom-0", className)}>
+				<PersonPhoto
+					person={person}
+					kind={kind}
+					className={src ? "size-full" : DRAWN}
+				/>
+			</span>
 		</Tooltip>
 	);
 }

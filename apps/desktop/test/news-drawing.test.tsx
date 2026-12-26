@@ -111,6 +111,22 @@ describe("the drawing of", () => {
 		expect(images(lead).filter((name) => name === "Forge")).toHaveLength(1);
 	});
 
+	test("an MVP who is not in the five has the picture", async () => {
+		const players = ["top", "jungle", "mid", "bot"].map(
+			(role) => `forge-${role}`,
+		);
+		const lead = await drawingOf({
+			class: "awards",
+			template: "awards",
+			values: { competition: "LCK", player: "shoal-support", players },
+			figure: { kind: "lineup", players },
+		});
+		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
+			1,
+		);
+		expect(images(lead)).toContain("LCK");
+	});
+
 	test("the first of the world have their points and places", async () => {
 		const lead = await drawingOf({
 			figure: {

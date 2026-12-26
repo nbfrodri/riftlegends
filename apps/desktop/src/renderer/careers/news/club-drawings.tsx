@@ -41,7 +41,7 @@ function Podium({ figure: { rows }, isLarge }: Table) {
 						)}
 						style={{ height: `${height(value)}%` }}
 					>
-						<b className={cn(display, "text-[max(13px,min(5cqw,10cqh))]")}>
+						<b className={cn("text-[max(13px,min(5cqw,10cqh))]", display)}>
 							{t("career.fans.finish", { count: place, ordinal: true })}
 						</b>
 						{isLarge && (
@@ -90,7 +90,7 @@ function Fans({ figure: { rows }, item, isLarge }: Table) {
 				<span className="absolute inset-x-0 top-[70%] flex flex-col items-center gap-[2cqh]">
 					<Crest club={club} className="h-[8cqh] w-[10cqw]" />
 					{place !== undefined && (
-						<b className={cn(display, "text-[8cqw]")}>
+						<b className={cn("text-[8cqw]", display)}>
 							{t("career.fans.place", { count: place, ordinal: true })}
 						</b>
 					)}
