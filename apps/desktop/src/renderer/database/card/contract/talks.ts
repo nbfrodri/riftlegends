@@ -1,0 +1,141 @@
+import {
+	type MarketNegotiations,
+	type MarketOpinions,
+	playerId,
+} from "@rift-legends/contracts";
+import { useNegotiations, useOpinions } from "../../../market/market-data";
+import type { ContractFile, Matter, Reason } from "./contract-data";
+
+// What the user has under way with a player (plan 17, U1 to U3; #1620): the
+// offers other clubs make for him, the user's own and what he asks for.
+
+type PlayerId = ReturnType<typeof playerId.parse>;
+type Offer = Extract<MarketNegotiations[number], { readonly player: string }>;
+type Said = MarketOpinions["received"][number];
+type Own = NonNullable<MarketOpinions["own"]>;
+
+interface Talk<K extends string> {
+	readonly kind: K;
+	readonly id: string;
+	/** Changes with every answer, so that one is never given twice. */
+	readonly step: string;
+}
+export type Received = Talk<"received"> & {
+	readonly offer: Offer;
+	readonly said: Said;
+};
+export type OwnOffer = Talk<"own"> & {
+	readonly offer: Offer;
+	readonly opinion: Own["opinion"];
+	readonly met: Own["met"];
+};
+export type Asked = Talk<"request"> & {
+	readonly player: PlayerId;
+	readonly request: NonNullable<MarketOpinions["request"]>;
+};
+export type AnyTalk = Received | OwnOffer | Asked;
+
+/** The most a club has to pay for him. */
+export const clauseOf = ({ player }: ContractFile) =>
+	player.market.contract?.buyout ?? 0;
+
+/** Both views are read again after each answer, and can come one by one. */
+function talksOf(
+	{ received, own, request }: MarketOpinions,
+	offers: MarketNegotiations,
+	player: PlayerId,
+): AnyTalk[] {
+	const talk = <K extends string>(kind: K, id: string) => {
+		const offer = offers.find(
+			(other): other is Offer => other.offerId === id && "player" in other,
+		);
+		return offer && { kind, id, step: `${id}-${offer.round}`, offer };
+	};
+	return [
+		...received.flatMap((said) => {
+			const found = talk("received", said.offerId);
+			return found ? [{ ...found, said }] : [];
+		}),
+		...(own ? [own] : []).flatMap(({ offerId, opinion, met }) => {
+			const found = talk("own", offerId);
+			return found ? [{ ...found, opinion, met }] : [];
+		}),
+		...(request
+			? [
+					{
+						kind: "request" as const,
+						id: "request",
+						step: `${request.kind}-${request.until}`,
+						player,
+						request,
+					},
+				]
+			: []),
+	];
+}
+
+export function useTalks(id: string): {
+	talks: readonly AnyTalk[] | undefined;
+	error: Error | null;
+} {
+	const player = playerId.parse(id);
+	const opinions = useOpinions({ player });
+	const offers = useNegotiations();
+	const isRead = opinions.data !== undefined && offers.data !== undefined;
+	return {
+		talks: isRead
+			? opinions.data && offers.data
+				? talksOf(opinions.data, offers.data, player)
+				: []
+			: undefined,
+		error: opinions.error ?? offers.error,
+	};
+}
+
+type Weighed = Omit<Reason, "estimated">;
+/** He says it of a real offer: nothing in it is a guess. */
+const certain = (reasons: readonly Weighed[]): Reason[] =>
+	reasons.map((reason) => ({ ...reason, estimated: false }));
+
+const matterOf = ({ salary, years }: Offer, received: boolean): Matter => ({
+	kind: "offer",
+	salary,
+	years,
+	received,
+});
+
+/** How he sees the club that wants him, instead of the user's. */
+function wantedBy(file: ContractFile, { offer, said }: Received): ContractFile {
+	const { club } = file;
+	return {
+		...file,
+		whose: "other",
+		matter: matterOf(offer, true),
+		club: club && {
+			...club,
+			id: offer.from,
+			name: file.teamName(offer.from),
+			outlook: {
+				...club.outlook,
+				here: said.club,
+				reasons: certain(said.opinion.reasons),
+			},
+		},
+	};
+}
+
+/** The contract as what is on the table tells it. */
+export function fileOf(file: ContractFile, talk: AnyTalk): ContractFile {
+	if (talk.kind === "received") return wantedBy(file, talk);
+	const { club } = file;
+	const reasons =
+		talk.kind === "own" ? talk.opinion?.reasons : talk.request.reasons;
+	// His club said no, so he was not asked: only what he already thinks.
+	if (!club || !reasons) return file;
+	return {
+		...file,
+		matter:
+			talk.kind === "own" ? matterOf(talk.offer, false) : { kind: "request" },
+		club: { ...club, outlook: { ...club.outlook, reasons: certain(reasons) } },
+	};
+}

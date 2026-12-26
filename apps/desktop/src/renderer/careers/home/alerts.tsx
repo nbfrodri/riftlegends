@@ -16,13 +16,18 @@ export interface HomeAlert {
 	readonly detail?: string | undefined;
 	/** Until when it waits for an answer. */
 	readonly until?: string | undefined;
+	/** That day of the season, for the order; without one, it goes last. */
+	readonly day?: number | null;
 	/** What answers it; without `run`, not now. */
 	readonly action?: {
 		readonly label: string;
 		readonly run: (() => void) | undefined;
 	};
-	/** Opens what it tells about: the whole alert is then the button. */
-	readonly open?: () => void;
+	/**
+	 * Opens what it tells about: the whole alert is then the button, which gets
+	 * the focus back.
+	 */
+	readonly open?: (trigger: HTMLElement | null) => void;
 }
 
 /** Two rows of two: more would leave the match without room. */
@@ -41,6 +46,7 @@ export function AlertList({
 }) {
 	const { t } = useTranslation();
 	const [all, setAll] = useState(false);
+	const more = useRef<HTMLButtonElement>(null);
 	const fit = alerts.length <= SHOWN;
 	const shown = fit ? alerts : alerts.slice(0, SHOWN - 1);
 	return (
@@ -57,6 +63,7 @@ export function AlertList({
 						{!fit && (
 							<li className="grid min-w-0">
 								<button
+									ref={more}
 									type="button"
 									onClick={() => setAll(true)}
 									className={cn(
@@ -77,6 +84,7 @@ export function AlertList({
 			{all && (
 				<AllAlerts
 					alerts={alerts}
+					opener={more}
 					fallback={fallback}
 					onClose={() => setAll(false)}
 				/>
@@ -119,7 +127,7 @@ function Alert({ alert }: { alert: HomeAlert }) {
 			{open ? (
 				<button
 					type="button"
-					onClick={open}
+					onClick={(event) => open(event.currentTarget)}
 					className={cn(cell, opens, "cursor-pointer")}
 				>
 					{content}
@@ -146,10 +154,13 @@ function Alert({ alert }: { alert: HomeAlert }) {
 /** Every alert, those that did not fit too; answering one closes it. */
 function AllAlerts({
 	alerts,
+	opener,
 	fallback,
 	onClose,
 }: {
 	alerts: readonly HomeAlert[];
+	/** The button of the list that opened it. */
+	opener: RefObject<HTMLElement | null>;
 	fallback: RefObject<HTMLElement | null>;
 	onClose: () => void;
 }) {
@@ -181,7 +192,8 @@ function AllAlerts({
 			</h2>
 			<ul className="grid min-h-0 content-start gap-[2px] overflow-y-auto">
 				{alerts.map(({ action, open, ...alert }) => {
-					const opened = closing(open);
+					// This list is gone by then: the focus goes back to its button.
+					const opened = open && closing(() => open(opener.current));
 					return (
 						<Alert
 							key={alert.key}
