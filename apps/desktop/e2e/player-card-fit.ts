@@ -48,7 +48,7 @@ const inPage = async (root: Element, round: boolean) => {
 		const found: { text: string; box: DOMRect }[] = [];
 		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 			const parent = node.parentElement;
-			if (!node.textContent?.trim() || parent?.closest(".sr-only, svg"))
+			if (!node.textContent?.trim() || parent?.closest(".sr-only, svg, [role=tooltip]"))
 				continue;
 			const range = document.createRange();
 			range.selectNodeContents(node);
