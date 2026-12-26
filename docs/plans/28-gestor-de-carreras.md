@@ -379,6 +379,7 @@ Diseño aprobado por el usuario el 24-12-2026, combinado de tres versiones.
 | --- | --- |
 | Datos | `career.teams` da de cada club `worldPlace`, `starters`, `substitutes`, `staff` (con su puesto y el nivel en él) y `money` (fichajes, sueldos con sus partes y el tope que cuenta). Salen de las funciones de la carrera (`openingMoney`, `clubFinances`, `aiPositions`, `lineupsOf`, `openingRanking`), sin crear una. Ninguna cifra depende de la semilla |
 | Escalera | Radios nativos en un grupo. Alto del escalón, del último al primero de la liga en el mundo. Los clubes a los que se pide lo mismo comparten la franja; la frase entera va en el tooltip |
+| Alturas | El póster y el cara a cara miden lo mismo: lo que piden sus fotos según el ancho de la ventana. La escalera se queda con el resto, así que al pulsar «Comparar» no se mueve nada (#2066) |
 | Póster | Retrato o silueta con el escudo, nivel, staff que hay (los puestos vacíos no se dibujan) y dos barras, a escala del club más rico de la liga |
 | Comparar | Empieza con el siguiente club de la liga. La escalera y las ligas eligen entonces el rival; «Elegir este club» los intercambia. Entre ligas, las barras usan la escala de las dos |
 | Estimado | Un * en los niveles del staff y en los sueldos; el tooltip dice por qué |

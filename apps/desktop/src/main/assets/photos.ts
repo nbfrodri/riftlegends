@@ -4,6 +4,6 @@ import { createRiotImageCache } from "./riot-images";
 
 export const {
 	readImage: readPhoto,
-	readPaths: readPlayerPhotos,
+	readEntries: readPlayerPhotos,
 	sync: syncPlayerPhotos,
 } = createRiotImageCache("players", parseRiotPhotoUrl, maxPlayerPhotoBytes);
