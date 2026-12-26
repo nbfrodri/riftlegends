@@ -1,7 +1,7 @@
 # Plan 56: correo del mánager
 
-- **Estado:** propuesto (26-12-2026). Faltan las [decisiones de §7](#7-decisiones-para-el-usuario), entre ellas el diseño.
-- **Fase:** 6. Cuatro issues nuevos ([§5](#5-troceado)).
+- **Estado:** aprobado por el usuario (26-12-2026), con el diseño A y las [decisiones de §7](#7-decisiones-del-usuario-26-12-2026).
+- **Fase:** 6. Troceado en #2121–#2124 ([§5](#5-troceado)).
 - **Espera a:** #2043 (leer hechos por trozos). #1620 (ofertas recibidas y peticiones) ya está en `main`, así que el paso 1 puede empezar.
 - **Ya decidido por el usuario (26-12):** una sección «Correo» en la barra lateral, con el número de lo que espera; Noticias cuenta el mundo y Correo lo que va dirigido a ti; cada mensaje dice quién, qué y hasta cuándo, tiene su botón y se guarda; Inicio sigue enseñando los cuatro más urgentes. Las decisiones del [plan 55](55-decisiones-en-las-noticias.md) se responden según quién pregunta, con la misma tarjeta con cifras en los dos sitios.
 
@@ -79,6 +79,7 @@ En «Correo» te llega lo que necesita algo de ti: otro club quiere a tu jugador
 | Patrocinador | Una decisión suya | `dilemma.opened` | `dilemma.answered` | Sí |
 | Staff | Una decisión suya | `dilemma.opened` | `dilemma.answered` | Sí |
 | Staff | Quién acaba contrato, jugadores y staff | Los contratos del estado, desde que empieza el último split | `contract.expired`, agrupados | No |
+| Staff | Vuelve con los candidatos que le encargaste buscar, o dice por qué no hay lista ([plan 58](58-busqueda-de-candidatos.md)). Abre la lista en el Mercado | `search.finished` | El mismo hecho | No |
 | Staff | Pagan la cláusula de alguien del staff, y su puesto queda vacío | `staff.signed` desde tu club | El mismo hecho | No |
 
 - **Lo que espera** se lee del estado, que ya lo tiene todo: no se abre ningún hecho. Es lo que cuenta la barra lateral.
@@ -142,6 +143,7 @@ Los mensajes son avisos cortos en tercera persona, no cartas. Un jugador o técn
 | [22](22-noticias-y-rumores.md) | La marca de «visto» es la misma |
 | [29](29-staff-contratacion.md) | Sus dos avisos de Inicio (A5 y contratos que acaban) son mensajes |
 | [55](55-decisiones-en-las-noticias.md) | Dónde se responde cada decisión. Ya corregido |
+| [58](58-busqueda-de-candidatos.md) | Quien vuelve de una búsqueda escribe un mensaje para leer |
 
 ## 3. Cuánto escribe
 
@@ -156,6 +158,7 @@ Los mensajes son avisos cortos en tercera persona, no cartas. Un jugador o técn
 | Respuestas a tus ofertas | 0 a 6 | Estimado: depende de cuánto fiches |
 | Objetivos | 3 o 4 | Uno por split y el de la temporada |
 | Decisiones | 1 a 3 en la Fase 6 | [Plan 55](55-decisiones-en-las-noticias.md#cuenta-previa), 13 de 21 |
+| Búsquedas de candidatos | Las que encargues | [Plan 58](58-busqueda-de-candidatos.md); no están en la suma |
 | Contratos que acaban y staff que se va | 1 a 3 | Reglas del [plan 29](29-staff-contratacion.md) |
 
 La medida son tres temporadas de mercado de G2 Esports, Dplus Kia, HANJIN BRION y T1 con el mercado de la IA y un manager que no actúa: poca muestra, sin partidos y con las semillas elegidas a mano. El paso 4 la repite con temporadas jugadas.
@@ -164,7 +167,7 @@ Dos consecuencias en el diseño: las peticiones iguales del mismo día van en un
 
 ## 4. Pantalla
 
-Tres direcciones, con capturas de la app a 1280×720 para que el usuario elija (semana normal, decisión, buzón lleno, nada pendiente y vacío). El buzón vacío, la barra e Inicio son iguales en las tres.
+**Elegida por el usuario (26-12): A.** Se compararon tres direcciones con capturas de la app a 1280×720 (semana normal, decisión, buzón lleno, nada pendiente y vacío). El buzón vacío, la barra e Inicio son iguales en las tres.
 
 | | Idea | Va bien si | Coste |
 | --- | --- | --- | --- |
@@ -174,18 +177,20 @@ Tres direcciones, con capturas de la app a 1280×720 para que el usuario elija (
 
 ## 5. Troceado
 
-| Paso | Issue propuesto | Tests | Depende de |
+| Paso | Issue | Tests | Depende de |
 | --- | --- | --- | --- |
-| 1 | `feat(career): one list of what waits for the manager` | E1, E2, E4–E6, N1–N3, X1 | — |
-| 2 | `feat(career): keep the manager's mail from the career's facts` | G1–G6, N4 | 1, #2043 |
-| 3 | `feat(desktop): mail screen, its count and the Home notices` | U1–U4, X1 | 2, diseño elegido |
-| 4 | `test(calibration): how many messages a season brings` | N5 | 2 |
+| 1 | #2121 `feat(career): one list of what waits for the manager` | E1, E2, E4–E6, N1–N3, X1 | — |
+| 2 | #2122 `feat(career): keep the manager's mail from the career's facts` | G1–G6, N4 | 1, #2043 |
+| 3 | #2123 `feat(desktop): mail screen, its count and the Home notices` | U1–U4, X1 | 2 |
+| 4 | #2124 `test(calibration): how many messages a season brings` | N5 | 2 |
 
-E3 se cierra en #2091 y #2092, que traen D6 y H1; la decisión de U1, en #2090. El paso 3 crea `docs/guia/correo.md`.
+La decisión abierta entra en la lista con el paso 1 o con #2087, el que llegue después. E3 se cierra en #2091 y #2092, que traen D6 y H1 y dependen del paso 1; la decisión de U1, en #2090. El mensaje de una búsqueda lo añade quien llegue después, el paso 2 o #2117. El paso 3 crea `docs/guia/correo.md`.
 
 **Orden con lo ya abierto:** paso 1, ya; #2043 → paso 2 → paso 3 → #2090. En paralelo, #2044 (usa la misma marca: quien llegue antes la crea), #1887 (no depende) y #1743 (tras el paso 1). #2084–#2089 no esperan al correo.
 
 ### Cambios en los issues del plan 55
+
+Hechos el 26-12 en #2087 y #2089–#2095. El campo de #2084 va en su rama.
 
 | Issue | Cambio en su texto |
 | --- | --- |
@@ -224,10 +229,11 @@ Los de la Fase 7 y la 8 (#2099–#2105) siguen la misma tabla; su texto se cambi
 
 **Lo que queda dudoso:** la fecha de una decisión que vence «antes de tu segunda serie» no existe hasta que hay calendario; mientras tanto dice el plazo con palabras y va al final (E4).
 
-## 7. Decisiones para el usuario
+## 7. Decisiones del usuario (26-12-2026)
 
-| # | Pregunta | Recomendación |
+| # | Pregunta | Decisión |
 | --- | --- | --- |
-| 1 | ¿Qué diseño? | **A.** Enseña a la vez lo que espera y lo que no, funciona igual con ocho mensajes que con ninguno y se lee como la portada que elegiste para Noticias |
-| 2 | ¿Dónde se ven «Tus promesas», si nacen en los dos sitios? | **En Noticias, como en el diseño que elegiste.** Un solo sitio; el mensaje cerrado del correo dice qué elegiste |
-| 3 | Un agente libre responde a tu oferta días después. ¿Te escribe, o solo se ve en Mercado > Negociaciones? | **Te escribe.** Es la única respuesta que no ves en el momento |
+| 1 | ¿Qué diseño? | **A, mensaje y lista.** Enseña a la vez lo que espera y lo que no, y se lee como la portada de Noticias |
+| 2 | ¿Dónde se ven «Tus promesas», si nacen en los dos sitios? | **En Noticias.** El mensaje cerrado del correo dice qué elegiste |
+| 3 | Un agente libre responde a tu oferta días después. ¿Te escribe? | **Sí.** Es la única respuesta que no ves en el momento |
+| 4 | ¿Qué cuenta el número de la barra, y dónde se responde una oferta? | **Lo que espera respuesta,** no lo que falta por leer. Las ofertas se responden en la ficha del jugador |

@@ -410,9 +410,9 @@ El 1, el 2 y el 3 pueden empezar ya. «Depende de» cita los pasos de esta tabla
 | 4 | #2087 | `feat(career): open, answer, expire and save a dilemma` | S7 sin ventanas, R1–R3, R5–R7, K1–K5, K7, K8, X2 | 6 | 1–3 |
 | 5 | #2088 | `feat(core): promises and fair bets settled by the career's facts` | P1–P6 | 6 | 4 |
 | 6 | #2089 | `feat(career): first board dilemmas` (D1, D2, D5) | Un caso por fila, X1 | 6 | 5 |
-| 7 | #2090 | `feat(desktop): answer a dilemma in the news or the mail, with its promises` | U1, U2 | 6 | 6, #1886, #2044 y el paso 3 del [plan 56](56-correo-del-manager.md#5-troceado) |
-| 8 | #2091 | `feat(career): sponsor, money and project dilemmas` (C1, D3, D4, D6, D7) | S7 con ventanas, un caso por fila | 6 | 5, #1620, #1741, #1743, #1886 |
-| 9 | #2092 | `feat(career): press, renewal and manager dilemmas` (A4, A7–A9, B2, E4, H1, H3) | Un caso por fila | 6 | 5, #1741, #1886 |
+| 7 | #2090 | `feat(desktop): answer a dilemma in the news or the mail, with its promises` | U1, U2 | 6 | 6, #1886, #2044, #2123 |
+| 8 | #2091 | `feat(career): sponsor, money and project dilemmas` (C1, D3, D4, D6, D7) | S7 con ventanas, un caso por fila, E3 del plan 56 | 6 | 5, #1620, #1741, #1743, #1886, #2121 |
+| 9 | #2092 | `feat(career): press, renewal and manager dilemmas` (A4, A7–A9, B2, E4, H1, H3) | Un caso por fila, E3 del plan 56 | 6 | 5, #1741, #1886, #2121 |
 | 10 | #2093 | `feat(career): transfer window dilemmas` (B1, B3, B4) | Un caso por fila | 6 | 8 |
 | 11 | #2094 | `feat(career): assistant and academy dilemmas` (G1, G3) | Un caso por fila | 6 | 5, #1705, #1765, #1802 |
 | 12 | #2095 | `feat(core): AI clubs answer their dilemmas by manager profile` | I1, I2 | 6 | 6, #1763 |
