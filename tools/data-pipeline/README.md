@@ -202,6 +202,16 @@ mise exec -- pnpm data:logos --offline
 
 Lee los equipos de los JSON del snapshot, los empareja con la API web pública de lolesports.com (`getTeams`) y escribe `packages/core/content/real/logos.json` con la URL, el SHA-256, el tamaño y el tipo de cada logo. Acepta las mismas opciones y la misma caché que `data:snapshot`. Pausa de 1 s entre peticiones, sin redirects. Los equipos sin logo se listan en la salida. Si la API deja de listar un equipo o su imagen falla, conserva el logo del `logos.json` anterior y lo avisa igual (#1136). Los bytes de los logos no se guardan. Detalles y capturas: [plan 11](../../docs/plans/11-datos-reales.md#logos-de-equipos-en-la-caché-252-284) y [fixtures/lolesports](fixtures/lolesports/README.md).
 
+El mismo comando escribe después `past-logos.json` (#2109), con la misma forma, para los clubes de otros años por su nombre de entonces. No se emparejan por nombre, porque lolesports.com reutiliza la ficha de un club para su marca siguiente: [past-clubs.ts](past-clubs.ts) dice qué imagen, ya revisada a ojo, enseña cada uno.
+
+| Tabla | Qué hacer |
+| --- | --- |
+| `pastImages` | Nombre → fichero de imagen de `getTeams`. Mira la imagen antes de añadirla. |
+| `laterBrands` | Nombre sin logo propio en la fuente → equipo actual de la misma organización. |
+| `clubsWithoutLogo` | Campeones y finalistas sin logo: la app dibuja sus iniciales. |
+
+Un test falla si un campeón o finalista de `player-honours.json` no está en ningún sitio o está en dos.
+
 ## Fotos de jugadores
 
 ```sh

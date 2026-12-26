@@ -15,6 +15,7 @@ import { writeLeagueLogos } from "./league-logos.ts";
 import { writeLegends } from "./legend-content.ts";
 import { writeLogos } from "./logos.ts";
 import { nationalities } from "./nationality.ts";
+import { writePastLogos } from "./past-logos.ts";
 import { writePhotos } from "./photos.ts";
 import { writePlayerCareers } from "./player-careers.ts";
 import { honoursReport, writePlayerHonours } from "./player-honours.ts";
@@ -279,6 +280,11 @@ try {
 			console.log(`${result.logos} of ${result.teams.length} logos`);
 			for (const miss of result.unmatched)
 				console.log(`unmatched ${miss.league} ${miss.team}: ${miss.reason}`);
+			// After the present ones, which some past names show.
+			const past = await writePastLogos(imageOptions);
+			console.log(`${past.logos} logos of past clubs`);
+			for (const { team, reason } of past.unmatched)
+				console.log(`unmatched past club ${team}: ${reason}`);
 		} else {
 			const options = {
 				cacheDir,
