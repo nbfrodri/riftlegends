@@ -292,6 +292,7 @@ describe("the drawing of someone without a photo", () => {
 		"clubs compared",
 		"player card",
 		"two player cards",
+		"finances",
 	];
 
 	test.each(
