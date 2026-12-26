@@ -16,8 +16,18 @@ const CUT = 0.004;
 /** Hides that straight edge where a narrow slot leaves it in sight. */
 const FADE = "linear-gradient(transparent, black 5%)";
 /** The same for the shoulders, which every photo cuts, in a wide slot. */
-const SIDES =
-	"linear-gradient(to right, transparent, black 4%, black 96%, transparent)";
+const SIDE = 4;
+
+const isCut = ({ image, box }: PhotoHead) => box[1] / image[1] < CUT;
+
+/** Fades out the straight edges a photo leaves in sight; `side`, in percent. */
+export function softEdges(measured: PhotoHead, side: number): CSSProperties {
+	const sides = `linear-gradient(to right, transparent, black ${side}%, black ${100 - side}%, transparent)`;
+	return {
+		maskImage: isCut(measured) ? `${FADE}, ${sides}` : sides,
+		maskComposite: "intersect",
+	};
+}
 
 const round = (value: number) => Number(value.toFixed(4));
 
@@ -26,7 +36,8 @@ const round = (value: number) => Number(value.toFixed(4));
  * head is inside and in the middle and the person reaches the bottom. A narrow
  * slot makes the photo smaller, never the head wider than the slot.
  */
-export function framing({ image, box, end }: PhotoHead): CSSProperties {
+export function framing(measured: PhotoHead): CSSProperties {
+	const { image, box, end } = measured;
 	// Everything in heights of the photo, which is what gets sized.
 	const [x, y, width, height] = box.map((side) => side / image[1]) as [
 		number,
@@ -35,8 +46,7 @@ export function framing({ image, box, end }: PhotoHead): CSSProperties {
 		number,
 	];
 	const feet = end / image[1];
-	const cut = y < CUT;
-	const air = cut ? 0 : AIR;
+	const air = isCut(measured) ? 0 : AIR;
 	/** The photo's height by the slot's height: a head's size, or more to reach the bottom. */
 	const tall = Math.max(HEAD_HEIGHT / height, (1 - air) / (feet - y));
 	/** And by its width: as much as the head fits, wide hair included. */
@@ -50,8 +60,7 @@ export function framing({ image, box, end }: PhotoHead): CSSProperties {
 		left: `calc(50cqw - ${size(x + width / 2)})`,
 		// Under the slot's edge what does not fit of the person; never over it.
 		bottom: `calc(min(0px, ${round((1 - air) * 100)}cqh - ${size(feet - y)}) - ${size(1 - feet)}${faint})`,
-		maskImage: cut ? `${FADE}, ${SIDES}` : SIDES,
-		maskComposite: "intersect",
+		...softEdges(measured, SIDE),
 	};
 }
 

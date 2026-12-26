@@ -115,3 +115,43 @@ function lowered(people: readonly Chin[]): number[] {
 			}
 	return chins;
 }
+
+/** How the shoulders fall to the cut sleeve, in heights of the head. */
+const SLEEVE = [
+	[0, 0],
+	[0.012, 0.1],
+	[0.04, 0.2],
+	[0.09, 0.29],
+	[0.16, 0.36],
+	[0.24, 0.41],
+] as const;
+
+/**
+ * What shows of a photo whose head is `tall` pixels high and whose person is
+ * seen down to `floor`. Every photo cuts the arms in a straight line: here
+ * they end as a sleeve does, and the hair stays whole.
+ */
+export function outline(
+	{ image, box }: PhotoHead,
+	tall: number,
+	floor: number,
+): string {
+	const scale = tall / box[3];
+	const [width, height] = [image[0] * scale, image[1] * scale];
+	/** From a side of the photo inwards, without reaching the head. */
+	const side = (room: number) =>
+		SLEEVE.map(
+			([x, y]) => [Math.min(x * tall, room * scale), floor - y * tall] as const,
+		);
+	const left = side(box[0]);
+	const right = side(image[0] - box[0] - box[2]);
+	const points = [
+		[0, height],
+		...left,
+		[left.at(-1)?.[0] ?? 0, 0],
+		[width - (right.at(-1)?.[0] ?? 0), 0],
+		...right.map(([x, y]) => [width - x, y] as const).reverse(),
+		[width, height],
+	] as const;
+	return `polygon(${points.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(", ")})`;
+}
