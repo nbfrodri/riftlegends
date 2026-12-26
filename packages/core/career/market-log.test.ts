@@ -5,6 +5,7 @@ import {
 	marketMoves as movesSchema,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { sackable } from "./career.fixtures";
 import {
 	answersIn,
 	careerOf,
@@ -34,6 +35,9 @@ import {
 
 const SUB = "shoal-sub";
 const low = { player: SUB, fee: 0, salary: 20_000, years: 2 };
+const RENEWAL = { player: "forge-sub", fee: 0, salary: 200_000, years: 3 };
+/** An answer told by hand, where the core would need a whole negotiation. */
+const ANSWERED = { type: "market.offerAnswered", answer: "counter" };
 type Offer = Parameters<typeof offerBy>[1];
 
 /** A game that keeps its facts, as the career's file does. */
@@ -73,6 +77,17 @@ function insist(game: Recorded, offer: typeof low) {
 	insist(game, { ...offer, [by === "club" ? "fee" : "salary"]: ask });
 }
 const today = (game: MarketGame) => marketOf(game).day;
+/** The user leaves for `team`, in the middle of the window. */
+function join(game: Recorded, team: string) {
+	const offerId = `offer-2026-0-${team}`;
+	const offer = { offerId, team, expires: 20, kind: "preseason" as const };
+	change(game, { offers: [offer] });
+	game.send("career.acceptOffer", { offerId });
+}
+const VACANCY = {
+	points: { need: 30 },
+	profile: { profile: "winNow", points: 2 },
+};
 
 describe("the negotiations that are over (G1)", () => {
 	it("has none while they wait for somebody", () => {
@@ -144,7 +159,7 @@ describe("the negotiations that are over (G1)", () => {
 				outcome: "expired",
 				club: "counter",
 				person: null,
-				ask: answer?.ask,
+				asked: { club: answer?.ask, person: null },
 				day: today(game) - 1,
 			},
 		]);
@@ -167,6 +182,151 @@ describe("the negotiations that are over (G1)", () => {
 		const { offerId } = negotiationOf(game, SUB) ?? {};
 		game.send("market.withdraw", { offerId });
 		expect(closed(game)).toMatchObject([{ outcome: "withdrawn" }]);
+	});
+
+	it("keeps what each one asked for, whoever spoke last", () => {
+		const game = start();
+		const offer = { ...low, player: "forge-sub", from: "shoal", fee: 1_000 };
+		game.rival(offer);
+		const { offerId } = negotiationOf(game, "forge-sub", "shoal") ?? {};
+		game.told.push(
+			{ ...ANSWERED, offerId, position: 9_000, by: "club", ask: 3_574_986 },
+			{ ...ANSWERED, offerId, position: 9_001, by: "player", ask: 1_651_644 },
+			{ ...ANSWERED, offerId, position: 9_002, by: "club", answer: "expired" },
+		);
+		while (negotiationOf(game, "forge-sub", "shoal")) game.play();
+		expect(closed(game)).toMatchObject([
+			{
+				outcome: "expired",
+				club: "counter",
+				person: "counter",
+				asked: { club: 3_574_986, person: 1_651_644 },
+			},
+		]);
+	});
+
+	it("keeps the salary he asked for when the user does not sell", () => {
+		const game = start();
+		game.rival({ ...low, player: "forge-sub", from: "shoal", fee: 1_000 });
+		const { offerId } = negotiationOf(game, "forge-sub", "shoal") ?? {};
+		game.told.push({
+			...ANSWERED,
+			offerId,
+			position: 9_000,
+			by: "player",
+			ask: 90_000,
+		});
+		game.told.push(
+			...game
+				.send("market.answer", { offerId, answer: "reject" })
+				.map((fact) => ({ ...fact, position: 9_001 })),
+		);
+		expect(closed(game)).toMatchObject([
+			{ club: "reject", asked: { club: null, person: 90_000 } },
+		]);
+	});
+
+	it("tells nothing of the player once his club says no", () => {
+		const game = start();
+		const [first] = answersIn(game.send("market.offer", low) as never);
+		const fee = first?.ask ?? 0;
+		const [, his] = answersIn(
+			game.send("market.offer", { ...low, fee }) as never,
+		);
+		expect(his).toMatchObject({ by: "player", answer: "counter" });
+		game.send("market.offer", low);
+		closeWindows(game);
+		expect(closed(game)).toMatchObject([
+			{ club: "counter", person: null, asked: { person: null } },
+		]);
+	});
+
+	it("tells whom he chose only if he signed that day", () => {
+		const signs = (days: number) => {
+			const game = start({ free: true });
+			insist(game, low);
+			const { offerId } = negotiationOf(game, SUB) ?? {};
+			game.send("market.withdraw", { offerId });
+			game.told.push({
+				type: "market.transferred",
+				position: 9_000,
+				day: today(game) + days,
+				player: SUB,
+				from: null,
+				to: "breakwater",
+				fee: 0,
+			});
+			return closed(game)[0]?.chose;
+		};
+		expect(signs(0)).toBe("breakwater");
+		expect(signs(1)).toBeNull();
+	});
+
+	it("does not take an earlier signing for the answer to a new offer", () => {
+		const game = start({ free: true });
+		game.told.push({
+			type: "market.transferred",
+			position: 0,
+			day: today(game),
+			player: SUB,
+			from: null,
+			to: "forge",
+			fee: 0,
+		});
+		insist(game, low);
+		const { offerId } = negotiationOf(game, SUB) ?? {};
+		game.send("market.withdraw", { offerId });
+		expect(closed(game)).toMatchObject([{ outcome: "withdrawn" }]);
+	});
+
+	it("forgets those of an earlier window of the season", () => {
+		const game = start();
+		insist(game, low);
+		expect(closed(game)).toHaveLength(1);
+		const { season } = careerOf(game);
+		if (!season.season) throw new Error("no season");
+		const { formats } = sackable(season.season.formats);
+		change(game, {
+			season: { ...season, season: { ...season.season, formats } },
+		});
+		onDay(game, 36);
+		expect(closed(game)).toEqual([]);
+	});
+
+	it.each([
+		["renewed", (game: Recorded) => insist(game, { ...RENEWAL })],
+		[
+			"released",
+			(game: Recorded) =>
+				void game.send("contract.release", { player: "forge-sub" }),
+		],
+	])("tells that the user %s him with an offer to answer", (end, act) => {
+		const game = start();
+		game.rival({ ...low, player: "forge-sub", from: "shoal", fee: 1_000 });
+		act(game);
+		expect(closed(game).find(({ from }) => from === "shoal")).toMatchObject({
+			outcome: "expired",
+			club: null,
+			ended: end,
+		});
+	});
+
+	it("counts from the day the user joins the club", () => {
+		const game = start({ free: true });
+		insist(game, { ...low, player: "forge-sub", salary: 200_000 });
+		game.rival({
+			...low,
+			from: "breakwater",
+			salary: 400_000,
+			decision: VACANCY,
+		});
+		while (negotiationOf(game, SUB, "breakwater")?.status === "interested")
+			game.play();
+		join(game, "breakwater");
+		expect(closed(game)).toEqual([]);
+		const renewal = { player: "breakwater-mid", fee: 0, years: 3 };
+		insist(game, { ...renewal, salary: 200_000 });
+		expect(closed(game)).toMatchObject([{ from: "breakwater", kind: "renew" }]);
 	});
 
 	it("tells the staff's, with their post", () => {
@@ -225,6 +385,23 @@ describe("the moves of the window (V1)", () => {
 				day: today(game),
 				reason: { kind: "yours", profile: null },
 			},
+		]);
+	});
+
+	it("tells whose each offer was when the user changes club", () => {
+		const game = start({ free: true });
+		insist(game, { ...low, player: "shoal-top", fee: 0, salary: 400_000 });
+		game.rival({
+			...low,
+			from: "breakwater",
+			salary: 400_000,
+			decision: VACANCY,
+		});
+		while (only(game).length < 2) game.play();
+		join(game, "breakwater");
+		expect(only(game).map(({ to, reason }) => [to, reason.kind])).toEqual([
+			["breakwater", "vacancy"],
+			["forge", "yours"],
 		]);
 	});
 

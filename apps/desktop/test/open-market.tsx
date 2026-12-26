@@ -56,6 +56,7 @@ export interface Setup {
 	/** What is left of the league's cap, for a club in a league with one. */
 	leagueLeft?: number;
 	appraisal?: QueryViews["market.appraisal"];
+	/** A test may change this list, and `closed`, and `tell` it. */
 	negotiations?: QueryViews["market.negotiations"];
 	/** What every player says of the offers for them. */
 	received?: MarketOpinions["received"];
@@ -117,10 +118,10 @@ export async function openMarket({
 			rows.map((row) => ({ ...row, value: coaches[row.staff] ?? row.value })),
 		"market.appraisal": (view) => appraisal ?? view,
 		"market.outlook": (view) => view && outlook(view),
-		"market.negotiations": (view) => negotiations ?? view,
+		"market.negotiations": (view) => (negotiations ? [...negotiations] : view),
 		"market.opinions": (view) =>
 			received ? { received, own: null, request: null } : view,
-		"market.closed": (view) => closed ?? view,
+		"market.closed": (view) => (closed ? [...closed] : view),
 		"market.moves": (view) => view && moves(view),
 		"content.database": (view) => ({
 			...view,

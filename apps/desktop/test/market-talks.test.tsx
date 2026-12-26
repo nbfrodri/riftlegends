@@ -56,7 +56,8 @@ const over = (offer: object): MarketClosed[number] => {
 			outcome: "refused",
 			club: "accept",
 			person: "reject",
-			ask: null,
+			asked: { club: null, person: null },
+			ended: null,
 			chose: null,
 			day: 7,
 			...offer,
@@ -235,12 +236,21 @@ describe("the three yeses (G1)", () => {
 		],
 		[
 			"a price not met",
-			{ outcome: "expired", club: "counter", person: null, ask: 700_000 },
+			{
+				outcome: "expired",
+				club: "counter",
+				person: null,
+				asked: { club: 700_000, person: null },
+			},
 			"Shoal: Pedía 0,70 M$",
 		],
 		[
 			"a salary not met",
-			{ outcome: "expired", person: "counter", ask: 300_000 },
+			{
+				outcome: "expired",
+				person: "counter",
+				asked: { club: null, person: 300_000 },
+			},
 			"El jugador: Pedía 300.000 $ al año",
 		],
 		[
@@ -267,6 +277,59 @@ describe("the three yeses (G1)", () => {
 			"not sold",
 			{ ...mine, club: "reject", person: "accept" },
 			"Tú: No lo vendiste",
+		],
+		[
+			"a salary he asked for after the user's price",
+			{
+				...mine,
+				outcome: "expired",
+				club: "counter",
+				person: "counter",
+				asked: { club: 3_574_986, person: 1_651_644 },
+			},
+			"Tú: Pediste 3,57 M$ El jugador: Se iría por 1.651.644 $ al año",
+		],
+		[
+			"not sold, whatever he asked for",
+			{
+				...mine,
+				club: "reject",
+				person: "counter",
+				asked: { club: null, person: 1_651_644 },
+			},
+			"Tú: No lo vendiste El jugador: Se iría por 1.651.644 $ al año",
+		],
+		[
+			"accepted, and he stayed",
+			{ ...mine, club: "accept", person: "reject" },
+			"Tú: Aceptaste El jugador: No quería irse",
+		],
+		[
+			"nothing for the club",
+			{ fee: 0, club: "reject", person: null },
+			"Shoal: No lo vende Tú: Ofreciste 0 $",
+		],
+		[
+			"renewed with the offer to answer",
+			{
+				...mine,
+				outcome: "expired",
+				club: null,
+				person: null,
+				ended: "renewed",
+			},
+			"Tú: Lo renovaste",
+		],
+		[
+			"released with the offer to answer",
+			{
+				...mine,
+				outcome: "expired",
+				club: null,
+				person: null,
+				ended: "released",
+			},
+			"Tú: Lo rescindiste",
 		],
 		["without a day", { day: null }, "Prefiere seguir"],
 	])("closed: %s", async (_, offer, text) => {
@@ -310,10 +373,14 @@ describe("the three yeses (G1)", () => {
 		]);
 	});
 
-	test("says why it cannot be read", async () => {
-		await openTalks({ failing: "market.closed" });
-		expect(await screen.findByRole("alert")).toBeTruthy();
-	});
+	test.each(["market.closed", "career.finances"] as const)(
+		"says why it cannot be read: %s",
+		async (failing) => {
+			await openTalks({ failing, closed: [over({})] });
+			expect(await screen.findByRole("alert")).toBeTruthy();
+			await waitFor(() => expect(screen.queryByText("Cargando")).toBeNull());
+		},
+	);
 });
 
 describe("into the card and back (G2)", () => {
@@ -327,6 +394,49 @@ describe("into the card and back (G2)", () => {
 		expect((view as HTMLInputElement).checked).toBe(true);
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(document.activeElement).toBe(row));
+	});
+});
+
+describe("the card of an offer (G2)", () => {
+	test("opens on the offer of the row, not on the first", async () => {
+		const { user } = await openTalks({
+			negotiations: [
+				open({ ...mine, offerId: "one" }),
+				open({ ...mine, offerId: "two", from: "breakwater" }),
+			],
+			received: [says("one", "accept"), says("two", "accept")],
+		});
+		const rows = (await group("Te toca responder")).getAllByRole("button");
+		await user.click(rows[1] as HTMLElement);
+		const dialog = await screen.findByRole("dialog");
+		const chosen = await within(dialog).findByRole("radio", {
+			name: /Breakwater/,
+		});
+		expect((chosen as HTMLInputElement).checked).toBe(true);
+	});
+
+	test("the focus follows a row that changes group", async () => {
+		const negotiations = [open({ ...mine, offerId: "his" })];
+		const closed: MarketClosed = [];
+		const { user, tell } = await openTalks({
+			negotiations,
+			closed,
+			received: [says("his", "accept")],
+		});
+		const row = (await group("Te toca responder")).getByRole("button");
+		row.focus();
+		await user.keyboard("{Enter}");
+		await screen.findByRole("dialog");
+		negotiations.length = 0;
+		closed.push(over({ ...mine, offerId: "his", club: "reject" }));
+		await tell("market.offerAnswered");
+		await waitFor(() => expect(row.isConnected).toBe(false));
+		await user.keyboard("{Escape}");
+		await waitFor(() => {
+			const moved = document.querySelector('[data-offer="his"]');
+			expect(moved).not.toBeNull();
+			expect(document.activeElement).toBe(moved);
+		});
 	});
 });
 
