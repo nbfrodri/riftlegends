@@ -49,14 +49,16 @@ const signingsOf = (facts: readonly MarketFact[]) =>
 			: [],
 	);
 
+const NO_WORD = { answer: null, ask: null };
+
 /** What a club, or the person, said last; an offer that lapses says nothing. */
 function lastWord(answers: readonly Answered[], isClub: boolean) {
-	const words = answers.flatMap(({ by, answer }) =>
+	const words = answers.flatMap(({ by, answer, ask = null }) =>
 		(by === "club") !== isClub || answer === "expired" || answer === "withdrawn"
 			? []
-			: [answer],
+			: [{ answer, ask }],
 	);
-	return words.at(-1) ?? null;
+	return words.at(-1) ?? NO_WORD;
 }
 
 const personOf = ({ player, staff }: OfferMade) => player ?? staff ?? "";
@@ -98,9 +100,28 @@ function endOf(
 	return closing !== null && closing <= state.day ? closing : day;
 }
 
+/** Whether their club renewed or released them with the offer to answer. */
+function endedBy(
+	facts: readonly MarketFact[],
+	{ made, answers }: Talk,
+): MarketClosed[number]["ended"] {
+	const last = answers.at(-1);
+	if (last?.answer !== "expired") return null;
+	const act = facts.find(
+		(fact) =>
+			(fact.type === "contract.renewed" || fact.type === "contract.released") &&
+			(fact.player ?? fact.staff) === personOf(made) &&
+			fact.position > made.position &&
+			fact.position < last.position,
+	);
+	if (!act) return null;
+	return act.type === "contract.renewed" ? "renewed" : "released";
+}
+
 function closedRows(
 	state: MarketState,
 	talk: Talk,
+	facts: readonly MarketFact[],
 	signings: readonly Signing[],
 ): MarketClosed {
 	const { made, answers } = talk;
@@ -114,6 +135,12 @@ function closedRows(
 			signing.to !== from &&
 			signing.day === day,
 	);
+	// Whoever's club says no is not asked, whatever he said of less.
+	const isAsked =
+		from !== state.career.team ||
+		club.answer === null ||
+		club.answer === "accept";
+	const person = isAsked ? lastWord(answers, false) : NO_WORD;
 	const row = {
 		offerId,
 		from,
@@ -123,14 +150,10 @@ function closedRows(
 		salary,
 		years,
 		outcome,
-		club,
-		// Whoever's club says no is not asked, whatever he said of less.
-		person:
-			from === state.career.team && club !== null && club !== "accept"
-				? null
-				: lastWord(answers, false),
-		ask:
-			answers.filter(({ answer }) => answer !== "expired").at(-1)?.ask ?? null,
+		club: club.answer,
+		person: person.answer,
+		asked: { club: club.ask, person: person.ask },
+		ended: endedBy(facts, talk),
 		chose: chosen?.to ?? null,
 		day,
 	};
@@ -147,7 +170,7 @@ export function marketClosed(
 	const state = clubMarket(career);
 	if (!state) return null;
 	const { team } = state.career;
-	const { facts, signings } = readLog(rows);
+	const { facts, signings, clubAt } = readLog(rows, team);
 	const joined = [...signingsOf(facts), ...signings];
 	const goesOn = new Set(
 		(marketNegotiations(career) ?? []).flatMap(({ offerId, status }) =>
@@ -168,10 +191,12 @@ export function marketClosed(
 		.filter(
 			({ made }) =>
 				(made.from === team || made.to === team) &&
+				// Before the user came, they were another manager's.
+				clubAt(made.position) === team &&
 				!goesOn.has(made.offerId) &&
 				isCurrent(made),
 		)
 		.reverse()
-		.flatMap((talk) => closedRows(state, talk, joined))
+		.flatMap((talk) => closedRows(state, talk, facts, joined))
 		.sort(byNewest);
 }

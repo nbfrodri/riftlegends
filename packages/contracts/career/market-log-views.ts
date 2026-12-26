@@ -26,8 +26,13 @@ const closedView = z.strictObject({
 	outcome: z.enum(["signed", "refused", "withdrawn", "expired"]),
 	club: word,
 	person: word,
-	/** The figure of the last `counter`, if nothing came after it. */
-	ask: contractMoney.nullable(),
+	/** What each one asked for in their last word, if it was a `counter`. */
+	asked: z.strictObject({
+		club: contractMoney.nullable(),
+		person: contractMoney.nullable(),
+	}),
+	/** What their club did instead of answering, which ended the offer. */
+	ended: z.enum(["renewed", "released"]).nullable(),
 	/** The other club they signed for that day. */
 	chose: teamId.nullable(),
 	day: z.int().nullable(),

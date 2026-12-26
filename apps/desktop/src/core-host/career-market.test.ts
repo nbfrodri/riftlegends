@@ -158,8 +158,13 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 
 	const { game: last } = reopen(id);
 	expect(teamIn(last)).toBe("forge");
-	// The window of the season before is over, with all it left.
-	expect(views(last)).toMatchObject({ closed: [], moves: { moves: [] } });
+	// The window of the season before is over, with all it left: in the new one
+	// only the contracts that ended with that season have moved anybody.
+	const { closed: over, moves: since } = views(last);
+	expect(over).toEqual([]);
+	expect(since.moves).not.toEqual([]);
+	for (const { to, reason } of since.moves)
+		expect([to, reason.kind]).toEqual([null, "expired"]);
 	expect(last.query("team.profile", { team: "forge" }).players).toContainEqual(
 		expect.objectContaining({ id: SUB }),
 	);

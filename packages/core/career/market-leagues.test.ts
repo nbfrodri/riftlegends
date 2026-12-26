@@ -636,9 +636,9 @@ describe("what the views say between two leagues (#1881)", () => {
 
 	it("V1: tells the moves of each league since its own window opened", () => {
 		onDay(game, 80);
-		const { career } = game.session().state;
+		const { state } = game.session();
 		const moved = (rows: Parameters<typeof marketMoves>[1]) =>
-			marketMoves({ ...game.session().state, career }, rows);
+			marketMoves(state, rows);
 		const leagues = [...(moved([])?.leagues ?? [])].sort(
 			(a, b) => a.since - b.since,
 		);

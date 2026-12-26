@@ -116,7 +116,6 @@ function CareerMarket({ session }: { session: number }) {
 			</div>
 			{data && view === "talks" && mine !== undefined && (
 				<TalksView
-					session={session}
 					team={mine}
 					teamName={teamName}
 					players={players}

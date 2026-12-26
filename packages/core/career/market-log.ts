@@ -17,9 +17,11 @@ export const MARKET_LOG_FACTS = [
 	"market.offerMade",
 	"market.offerAnswered",
 	"market.transferred",
+	"contract.renewed",
 	"contract.expired",
 	"contract.released",
 	"staff.signed",
+	"career.offerAccepted",
 ] as const;
 
 export type MarketFact = ReturnType<typeof marketFacts.schema.parse>;
@@ -56,8 +58,11 @@ export function marketLogStart(state: CareerState) {
 	return { year, week: weekOf(year, days.reduce(min, 0)) };
 }
 
-/** The facts of the season in play, without those this build cannot read. */
-export function readLog(rows: readonly Fact[]) {
+/**
+ * The facts of the season in play, without those this build cannot read.
+ * `clubAt` is the user's club when a fact was told: `team` is today's.
+ */
+export function readLog(rows: readonly Fact[], team: string) {
 	const [start] = rows
 		.filter(({ type }) => type === "season.created")
 		.slice(-1);
@@ -65,11 +70,18 @@ export function readLog(rows: readonly Fact[]) {
 	const facts = own.flatMap(
 		(row) => marketFacts.schema.safeParse(row).data ?? [],
 	);
-	const signings = own.flatMap((row): Signing[] => {
-		const { data } = careerFacts.schema.safeParse(row);
-		return data?.type === "staff.signed" ? [data] : [];
-	});
-	return { facts, signings };
+	const ofCareer = own.flatMap(
+		(row) => careerFacts.schema.safeParse(row).data ?? [],
+	);
+	const signings = ofCareer.flatMap((fact): Signing[] =>
+		fact.type === "staff.signed" ? [fact] : [],
+	);
+	const left = ofCareer.flatMap((fact) =>
+		fact.type === "career.offerAccepted" ? [fact] : [],
+	);
+	const clubAt = (position: number) =>
+		left.find((change) => change.position > position)?.from ?? team;
+	return { facts, signings, clubAt };
 }
 
 /** The newest first; what happened later in a day, before. */

@@ -18,6 +18,7 @@ import {
 	onDay,
 	playDay,
 	sign,
+	teamOf,
 } from "./market.fixtures";
 import { marketClosed } from "./market-closed";
 import { MARKET_LOG_FACTS } from "./market-log";
@@ -83,6 +84,13 @@ function join(game: Recorded, team: string) {
 	const offer = { offerId, team, expires: 20, kind: "preseason" as const };
 	change(game, { offers: [offer] });
 	game.send("career.acceptOffer", { offerId });
+}
+/** The AI manager of `from` pays the clause of Shoal's substitute. */
+function paysClause(game: Recorded, from = "breakwater") {
+	sign(game, SUB, { buyout: 1_000, salary: 20_000 });
+	const terms = { from, fee: 1_000, salary: 400_000, decision: VACANCY };
+	game.rival({ ...low, ...terms });
+	expect(teamOf(game, SUB)).toBe(from);
 }
 const VACANCY = {
 	points: { need: 30 },
@@ -235,9 +243,8 @@ describe("the negotiations that are over (G1)", () => {
 		);
 		expect(his).toMatchObject({ by: "player", answer: "counter" });
 		game.send("market.offer", low);
-		closeWindows(game);
 		expect(closed(game)).toMatchObject([
-			{ club: "counter", person: null, asked: { person: null } },
+			{ club: "reject", person: null, asked: { person: null } },
 		]);
 	});
 
@@ -312,21 +319,15 @@ describe("the negotiations that are over (G1)", () => {
 	});
 
 	it("counts from the day the user joins the club", () => {
-		const game = start({ free: true });
-		insist(game, { ...low, player: "forge-sub", salary: 200_000 });
-		game.rival({
-			...low,
-			from: "breakwater",
-			salary: 400_000,
-			decision: VACANCY,
-		});
-		while (negotiationOf(game, SUB, "breakwater")?.status === "interested")
-			game.play();
+		const game = start({ personality: "mercenary" });
+		insist(game, { ...RENEWAL });
+		paysClause(game);
 		join(game, "breakwater");
 		expect(closed(game)).toEqual([]);
-		const renewal = { player: "breakwater-mid", fee: 0, years: 3 };
-		insist(game, { ...renewal, salary: 200_000 });
-		expect(closed(game)).toMatchObject([{ from: "breakwater", kind: "renew" }]);
+		insist(game, { ...RENEWAL, player: "breakwater-sub" });
+		expect(closed(game)).toMatchObject([
+			{ from: "breakwater", player: "breakwater-sub", outcome: "signed" },
+		]);
 	});
 
 	it("tells the staff's, with their post", () => {
@@ -389,19 +390,23 @@ describe("the moves of the window (V1)", () => {
 	});
 
 	it("tells whose each offer was when the user changes club", () => {
-		const game = start({ free: true });
-		insist(game, { ...low, player: "shoal-top", fee: 0, salary: 400_000 });
-		game.rival({
-			...low,
-			from: "breakwater",
-			salary: 400_000,
-			decision: VACANCY,
-		});
-		while (only(game).length < 2) game.play();
+		const game = start({ personality: "mercenary" });
+		insist(game, { ...low, player: "sunspoke-sub", salary: 400_000 });
+		paysClause(game);
 		join(game, "breakwater");
-		expect(only(game).map(({ to, reason }) => [to, reason.kind])).toEqual([
-			["breakwater", "vacancy"],
+		const kinds = () => only(game).map(({ to, reason }) => [to, reason.kind]);
+		expect(kinds()).toEqual([
+			["breakwater", "clause"],
 			["forge", "yours"],
+		]);
+	});
+
+	it("does not give the user what their old club signs without them", () => {
+		const game = start({ personality: "mercenary" });
+		change(game, { sacked: { season: 2026, reason: "trust" as never } });
+		paysClause(game, "forge");
+		expect(only(game)).toMatchObject([
+			{ to: "forge", reason: { kind: "clause" } },
 		]);
 	});
 

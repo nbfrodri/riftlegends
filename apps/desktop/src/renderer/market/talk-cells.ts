@@ -141,14 +141,11 @@ export const openCells = (
 		? ownCells(talk, words)
 		: receivedCells(talk, said, words);
 
-/** Whose the last figure asked for is: the club's word comes first. */
-const askOf = (talk: ClosedTalk, by: "club" | "person") =>
-	(talk.club === "counter" ? "club" : "person") === by ? talk.ask : null;
-
 /** What the person said in the end, whoever made the offer. */
 function lastPerson(talk: ClosedTalk, words: CellWords): TalkCell {
 	const { t, teamName, team } = words;
 	const { chose, outcome, person, kind, from, to } = talk;
+	const ask = talk.asked.person;
 	const isMine = from === team;
 	const text = (own: string, other: string) =>
 		t((isMine ? own : other) as never);
@@ -165,7 +162,6 @@ function lastPerson(talk: ClosedTalk, words: CellWords): TalkCell {
 				"market.talk.leaves",
 			),
 		};
-	const ask = askOf(talk, "person");
 	if (person === "counter")
 		return {
 			state: "asks",
@@ -187,45 +183,57 @@ function lastPerson(talk: ClosedTalk, words: CellWords): TalkCell {
 	};
 }
 
-function closedReceived(talk: ClosedTalk, words: CellWords): TalkCells {
+/** What the user said to another club. */
+function closedAnswer(talk: ClosedTalk, words: CellWords): TalkCell {
 	const { t, short } = words;
-	const { kind, club, fee } = talk;
-	const isClause = kind === "buyout";
-	const ask = askOf(talk, "club");
-	const you = (): TalkCell => {
-		if (isClause)
-			return { state: "none", text: t("market.talk.couldNotRefuse") };
-		if (club === "counter")
-			return {
-				state: "asks",
-				text: t("market.talk.youAsked"),
-				...(ask !== null && { amount: short(ask) }),
-			};
-		if (club === "accept")
-			return { state: "yes", text: t("market.talk.youSold") };
+	const { kind, club, asked, ended, chose, outcome } = talk;
+	const ask = asked.club;
+	if (kind === "buyout")
+		return { state: "none", text: t("market.talk.couldNotRefuse") };
+	if (ended) return { state: "no", text: t(`market.talk.${ended}`) };
+	// They chose somebody else before the user had to answer.
+	if (chose !== null && club === null) return NOTHING;
+	if (club === "counter")
 		return {
-			state: "no",
+			state: "asks",
+			text: t("market.talk.youAsked"),
+			...(ask !== null && { amount: short(ask) }),
+		};
+	if (club === "accept")
+		return {
+			state: "yes",
 			text: t(
-				club === "reject" ? "market.talk.youRefused" : "market.talk.unanswered",
+				outcome === "signed"
+					? "market.talk.youSold"
+					: "market.talk.youAccepted",
 			),
 		};
+	return {
+		state: "no",
+		text: t(
+			club === "reject" ? "market.talk.youRefused" : "market.talk.unanswered",
+		),
 	};
+}
+
+function closedReceived(talk: ClosedTalk, words: CellWords): TalkCells {
+	const { t, short } = words;
+	const isClause = talk.kind === "buyout";
 	return {
 		club: {
 			state: "yes",
 			text: t(isClause ? "market.talk.paidClause" : "market.talk.offered"),
-			amount: short(fee),
+			amount: short(talk.fee),
 		},
-		// They chose somebody else before the user had to answer.
-		you: talk.chose !== null && club === null ? NOTHING : you(),
+		you: closedAnswer(talk, words),
 		person: lastPerson(talk, words),
 	};
 }
 
 function closedOwn(talk: ClosedTalk, words: CellWords): TalkCells {
 	const { t, short } = words;
-	const { to, kind, fee, salary, club, person, outcome } = talk;
-	const ask = askOf(talk, "club");
+	const { to, kind, fee, salary, club, outcome } = talk;
+	const ask = talk.asked.club;
 	const other = (): TalkCell => {
 		if (to === null || to === words.team) return noClub(talk, words, true);
 		if (kind === "buyout")
@@ -247,7 +255,7 @@ function closedOwn(talk: ClosedTalk, words: CellWords): TalkCells {
 			: { state: "yes", text: t("market.talk.sold"), amount: short(fee) };
 	};
 	// To a club that did not sell, the fee is what was not enough.
-	const isFee = person === null && fee > 0;
+	const isFee = club === "counter" || club === "reject";
 	return {
 		club: other(),
 		you:

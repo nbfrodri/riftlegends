@@ -35,10 +35,15 @@ function groundOf({ points }: ClubDecision): Reason["kind"] {
 	return first && first.points > 0 ? first.kind : "unknown";
 }
 
-function reasonOf(user: string | null, offer: OfferMade | undefined): Reason {
+function reasonOf(
+	offer: OfferMade | undefined,
+	clubAt: (position: number) => string,
+): Reason {
 	const plain = (kind: Reason["kind"]) => ({ kind, profile: null });
 	if (!offer) return plain("unknown");
-	if (offer.from === user) return plain("yours");
+	// Only an AI club tells why it makes an offer, also the user's old one.
+	if (!offer.decision && offer.from === clubAt(offer.position))
+		return plain("yours");
 	if (offer.kind === "buyout") return plain("clause");
 	const { decision } = offer;
 	if (!decision) return plain("unknown");
@@ -55,7 +60,7 @@ export function marketMoves(
 	const state = viewedMarket(career);
 	if (!state) return null;
 	const { graph } = state.season;
-	const { facts } = readLog(rows);
+	const { facts, clubAt } = readLog(rows, state.career.team);
 	const leagues = currentWindows(state).map(({ league, openDay }) => ({
 		league,
 		since: openDay,
@@ -68,7 +73,7 @@ export function marketMoves(
 		if (fact.type === "market.transferred") {
 			const { player, from, to, fee, day = null } = fact;
 			const offer = offers.get(JSON.stringify([to, player]));
-			const reason = reasonOf(state.career.team, offer);
+			const reason = reasonOf(offer, clubAt);
 			return [{ player, from, to, fee, day, reason }];
 		}
 		if (fact.type !== "contract.expired" && fact.type !== "contract.released")

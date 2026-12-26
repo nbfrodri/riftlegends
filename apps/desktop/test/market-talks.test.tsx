@@ -373,14 +373,15 @@ describe("the three yeses (G1)", () => {
 		]);
 	});
 
-	test.each(["market.closed", "career.finances"] as const)(
-		"says why it cannot be read: %s",
-		async (failing) => {
-			await openTalks({ failing, closed: [over({})] });
-			expect(await screen.findByRole("alert")).toBeTruthy();
-			await waitFor(() => expect(screen.queryByText("Cargando")).toBeNull());
-		},
-	);
+	test("says why it cannot be read", async () => {
+		await openTalks({ failing: "market.closed" });
+		expect(await screen.findByRole("alert")).toBeTruthy();
+	});
+
+	test("does not wait for the club's money, which may fail", async () => {
+		await openTalks({ failing: "career.finances", closed: [over({})] });
+		expect(await rows("Cerradas en esta ventana")).toHaveLength(1);
+	});
 });
 
 describe("into the card and back (G2)", () => {
