@@ -8,17 +8,13 @@ import { type CommandHandler, createDispatcher } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { applyAiVerdicts } from "./ai-boards";
 import { newlyInDanger } from "./board-view";
-import {
-	type Career,
-	type CareerState,
-	createCareer,
-	enableSacking,
-} from "./career";
+import { type Career, type CareerState, createCareer } from "./career";
 import { acceptOffer, declineOffer } from "./club-change";
 import { clubFansView } from "./club-fans-view";
 import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
-import { askMore, financesView } from "./finances";
+import { askMore } from "./finances";
+import { financesView } from "./finances-view";
 import {
 	afterMarket,
 	answerOffer,
@@ -31,6 +27,7 @@ import {
 } from "./market-commands";
 import { marketPlayers, marketStaff } from "./market-lists";
 import { marketNegotiations } from "./market-negotiations";
+import { marketOpening } from "./market-opening";
 import { marketOpinions } from "./market-opinions";
 import { marketOutlook } from "./market-outlook";
 import { marketOverview } from "./market-overview";
@@ -43,7 +40,7 @@ import { offersToAnswer } from "./offers";
 import { careerOffers, careerOverview } from "./overview";
 import { answerRequest, withRequests } from "./requests";
 import { sackingReason } from "./sacking";
-import { currentSeason, isProtectedYear } from "./sacking-state";
+import { currentSeason, enableSacking, isProtectedYear } from "./sacking-state";
 import { assignStaff, leaveStaff } from "./staff";
 import { handOver } from "./succession";
 import { dayOf, waitIsOver, withoutUser } from "./waiting";
@@ -255,6 +252,9 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 		},
 		queries: {
 			"competition.standings": fromSeason(queries["competition.standings"]),
+			"competition.destinations": fromSeason(
+				queries["competition.destinations"],
+			),
 			"competition.bracket": fromSeason(queries["competition.bracket"]),
 			"competition.draw": fromSeason(queries["competition.draw"]),
 			"competition.schedule": fromSeason(queries["competition.schedule"]),
@@ -290,6 +290,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"market.appraisal": marketAppraisal,
 			"market.outlook": marketOutlook,
 			"market.opinions": marketOpinions,
+			"market.opening": marketOpening,
 			"market.quote": marketQuote,
 			"market.negotiations": marketNegotiations,
 			"career.manager": clubManager,

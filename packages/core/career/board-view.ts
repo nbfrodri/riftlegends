@@ -2,8 +2,8 @@ import type { CareerBoard } from "@rift-legends/contracts";
 import type { Emitted } from "../server/dispatcher";
 import { canSack, ownVerdicts } from "./ai-boards";
 import type { Career } from "./career";
-import { type BoardSeason, boardObjectives } from "./objectives";
-import { prestigeContent } from "./prestige";
+import { type Asked, clubObjectives } from "./club-objectives";
+import type { BoardSeason } from "./objectives";
 import {
 	boardTrust,
 	inDanger,
@@ -49,7 +49,7 @@ export function userBoardView(career: Career): CareerBoard | undefined {
 
 /** The board of the AI club `team`; none without a manager or the sacking. */
 export function aiBoardView(
-	career: Pick<Career, "managers" | "aiBoards" | "sacking" | "finances">,
+	career: Pick<Career, "managers" | "aiBoards" | "sacking" | keyof Asked>,
 	season: BoardSeason,
 	team: string,
 ): CareerBoard | undefined {
@@ -58,10 +58,7 @@ export function aiBoardView(
 	if (!career.sacking || !manager || !board) return undefined;
 	const { previous, current } = board;
 	const own = ownVerdicts(board);
-	const asked = boardObjectives(
-		prestigeContent(season, career.finances),
-		team,
-	).objectives;
+	const asked = clubObjectives(season, career)(team).objectives;
 	return viewOf(
 		previous ? [previous] : [],
 		own.objectives.length ? own : null,

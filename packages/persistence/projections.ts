@@ -7,12 +7,12 @@ import {
 	projectFacts,
 	savedDayReached,
 } from "@rift-legends/core";
-import { z } from "zod";
-import { addHistory, HISTORY_TABLES } from "./history";
+import { addHistory, HISTORY_TABLES, readMoves } from "./history";
 import { addWeeks, WEEKS_TABLE } from "./news";
 import { contextOf, metaRow } from "./projection-rows";
 import { addRanking, RANKING_TABLES, savedRatings } from "./ranking";
-import { factOf, position } from "./rows";
+import { CareerUnreadable, factAt, position, readSaved } from "./rows";
+import { transaction } from "./transaction";
 
 // The career's projections (plan 13, R1 and R2, #731): honours, player and
 // team stat sums per competition (plan 42, E5) and head-to-head, in tables
@@ -114,7 +114,7 @@ export function project(
 	const before = meta.context === null ? null : contextOf(meta.context);
 	const ratings =
 		!before?.ranking && facts.some((f) => f.type === "season.created")
-			? savedRatings(db)
+			? readSaved(() => savedRatings(db))
 			: undefined;
 	const { context, rows } = projectFacts(before, facts, ratings, reached);
 	add(db, rows);
@@ -233,8 +233,6 @@ function rebuildDay(db: DatabaseSync, reached: unknown) {
 /** The facts a rebuild has in memory at a time: a season projects some 3,500. */
 const FOLD_BATCH = 1_000;
 
-const factRow = z.object({ position: z.int(), fact: z.string() });
-
 /**
  * Projects every fact the tables have not seen, up to `end`, reading `batch`
  * at a time: a long career is never whole in memory (#1837). The context goes
@@ -255,13 +253,10 @@ function foldFacts(
 		db.prepare("SELECT position FROM projections_meta").get(),
 	);
 	for (;;) {
-		const rows = read
-			.all(from, ...PROJECTED_FACTS, batch)
-			.map((row) => factRow.parse(row));
-		const facts = rows.map(({ fact }) => factOf(fact));
-		const last = rows.at(-1);
+		const facts = read.all(from, ...PROJECTED_FACTS, batch).map(factAt);
+		const last = facts.at(-1);
 		// Only after the last fact is the career at the day it has reached.
-		if (!last || rows.length < batch)
+		if (!last || facts.length < batch)
 			return project(db, from, facts, end, reached);
 		project(db, from, facts, last.position + 1);
 		from = last.position + 1;
@@ -269,33 +264,57 @@ function foldFacts(
 }
 
 /**
- * Makes the tables of an opened career current: with one missing, or of
- * another version, they are dropped and every fact is folded again, up to
- * the day reached in the saved career. Then it projects any fact
- * they have not seen yet.
+ * Whether the rows the career goes on from can be read: the context and the
+ * moves. They are a cache of the facts, so if not, those are folded again
+ * (#2070).
  */
-export function syncProjections(db: DatabaseSync, batch = FOLD_BATCH) {
+const isCacheReadable = (db: DatabaseSync, context: unknown) => {
+	try {
+		readSaved(() => {
+			if (context !== null) contextOf(String(context));
+			readMoves(db);
+		});
+		return true;
+	} catch (error) {
+		if (error instanceof CareerUnreadable) return false;
+		throw error;
+	}
+};
+
+/** What the tables of the file hold, and whether they need no work. */
+function projectionsState(db: DatabaseSync) {
 	const tables = new Set(projectionTables(db));
 	const meta = tables.has("projections_meta")
 		? db.prepare("SELECT * FROM projections_meta").get()
 		: undefined;
 	const current =
 		meta?.version === PROJECTIONS_VERSION &&
-		CURRENT_TABLES.every((table) => tables.has(table));
-	const { position: end } = position.parse(
-		db.prepare("SELECT position FROM state").get(),
+		CURRENT_TABLES.every((table) => tables.has(table)) &&
+		isCacheReadable(db, meta.context);
+	const { position: end } = readSaved(() =>
+		position.parse(db.prepare("SELECT position FROM state").get()),
 	);
-	if (current && meta?.position === end) return;
-	db.exec("BEGIN IMMEDIATE");
-	try {
+	return { meta, current, end, upToDate: current && meta?.position === end };
+}
+
+/** Whether opening the career reads no old fact to bring its tables up. */
+export const areProjectionsUpToDate = (db: DatabaseSync) =>
+	projectionsState(db).upToDate;
+
+/**
+ * Makes the tables of an opened career current: with one missing, or of
+ * another version, or with rows it cannot read, they are dropped and every fact is folded again, up to
+ * the day reached in the saved career. Then it projects any fact
+ * they have not seen yet.
+ */
+export function syncProjections(db: DatabaseSync, batch = FOLD_BATCH) {
+	const { meta, current, end, upToDate } = projectionsState(db);
+	if (upToDate) return;
+	transaction(db, () => {
 		if (!current) {
 			dropProjections(db);
 			createProjections(db);
 		}
 		foldFacts(db, end, rebuildDay(db, meta?.reached), batch);
-		db.exec("COMMIT");
-	} catch (error) {
-		if (db.isTransaction) db.exec("ROLLBACK");
-		throw error;
-	}
+	});
 }

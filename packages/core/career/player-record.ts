@@ -45,6 +45,13 @@ const ALL_PRO = ["allPro1", "allPro2", "allPro3"] as const;
 
 /** The projection rows of every competition the players asked about played (#731). */
 export type CareerRows = AwardRows;
+export const NO_ROWS: CareerRows = {
+	honours: [],
+	placings: [],
+	rosters: [],
+	players: [],
+	teams: [],
+};
 
 interface RecordSource {
 	/** Of the career's content copy; absent in one saved before them (R3). */

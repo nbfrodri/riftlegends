@@ -53,6 +53,8 @@ export const SCOPES = {
 	odds: 25,
 	/** Who retires at the close of a season, by season, draw and player (plan 16). */
 	retirement: 26,
+	/** Which of two dilemmas as important comes up, by day and club (plan 55). */
+	dilemmas: 27,
 } as const;
 
 /**
@@ -111,7 +113,11 @@ export const CONTEST_IDS = {
 	gankTrade: 56,
 	/** #1474: whether a side with the rival's base open goes for the next inhibitor in a minute. */
 	nextInhibitor: 57,
-	/** #1478: whether a side goes for the lanes' inner towers in a minute. */
+	/**
+	 * #1478: whether a side goes for the lanes' inner towers in a minute; with
+	 * the baron, whether the winner of a fight goes for one, by the second of the
+	 * fight and the lanes it has open (#2027).
+	 */
 	innerTower: 58,
 	/** #1848: whether a side without the reach of a push goes for the base turrets in a minute. */
 	baseTurret: 59,

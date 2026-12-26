@@ -23,6 +23,7 @@ export {
 	type BoardObjective,
 	boardObjective,
 	careerId,
+	type ObjectiveChange,
 	teamId,
 } from "./schemas";
 export * from "./views";

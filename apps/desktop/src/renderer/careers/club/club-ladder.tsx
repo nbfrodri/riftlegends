@@ -44,7 +44,7 @@ export function ClubLadder({
 		asksOf(t, i18n.language, objectives),
 	);
 	return (
-		<div className="grid shrink-0 grid-cols-[92px_minmax(0,1fr)] gap-x-3">
+		<div className="grid flex-[1_0_auto] grid-cols-[92px_minmax(0,1fr)] grid-rows-[1fr] gap-x-3">
 			<div className="flex flex-col justify-between text-[13px] text-muted leading-tight">
 				<Tooltip
 					focusable
@@ -60,7 +60,7 @@ export function ClubLadder({
 				role="radiogroup"
 				aria-label={t("career.picker.teams", { league: leagueName })}
 				aria-describedby={invalid ? `${group}-error` : undefined}
-				className="grid gap-1.5 [--crest:clamp(36px,5.4vh,58px)] [--rise:clamp(34px,6vh,74px)]"
+				className="grid gap-1.5 [--crest:clamp(36px,5.4vh,80px)] [--low:clamp(26px,2.6vh,38px)]"
 				style={{
 					gridTemplateColumns: demands
 						.map(({ clubs }) => `minmax(0,${clubs.length}fr)`)
@@ -68,8 +68,8 @@ export function ClubLadder({
 				}}
 			>
 				{demands.map(({ key, asks, clubs }, index) => (
-					<div key={key} className="min-w-0">
-						<div className="grid h-[calc(var(--crest)+var(--rise)+34px)] auto-cols-fr grid-flow-col gap-1">
+					<div key={key} className="flex min-w-0 flex-col">
+						<div className="grid min-h-[calc(var(--crest)+clamp(34px,6vh,74px)+var(--low)+8px)] flex-1 auto-cols-fr grid-flow-col gap-1">
 							{clubs.map((option) => (
 								<Step
 									key={option.id}
@@ -160,17 +160,19 @@ function Step({
 				<TeamCrest
 					id={club.id}
 					name={club.name}
-					className="mx-auto mb-1.5 h-(--crest) w-[min(62px,90%)] shrink-0"
+					className="mx-auto mb-1.5 h-(--crest) w-[min(max(62px,var(--crest)),90%)] shrink-0"
 				/>
 				<span
 					className={cn(
-						"flex shrink-0 items-start justify-center gap-1.5 border pt-[5px] font-bold font-display text-[clamp(15px,1.9vh,21px)] leading-none tracking-[-0.03em]",
+						"flex shrink-0 items-start justify-center gap-1.5 border pt-[5px] font-bold font-display text-[clamp(15px,1.9vh,28px)] leading-none tracking-[-0.03em]",
 						own && "border-action bg-action text-on-action",
 						mark === "rival" && "border-action bg-canvas text-action",
 						!mark && "border-transparent bg-surface group-hover:bg-line",
 						"group-has-focus-visible:outline-2 group-has-focus-visible:outline-action group-has-focus-visible:outline-offset-2",
 					)}
-					style={{ height: `calc(26px + var(--rise) * ${rise})` }}
+					style={{
+						height: `calc(var(--low) + (100% - var(--crest) - var(--low) - 8px) * ${rise})`,
+					}}
 				>
 					{own && <Check size={15} strokeWidth={3} aria-hidden="true" />}
 					{mark === "rival" && <Scale size={15} aria-hidden="true" />}

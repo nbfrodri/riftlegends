@@ -68,6 +68,24 @@ export function windowOf({ career, season, day }: MarketState) {
 }
 
 /**
+ * What taking `player` off the market costs, if he was promised in this window
+ * to be on it (R3): it unsettles him or, if he is already, only his trust.
+ */
+export function promiseTo(state: MarketState, player: string) {
+	const { career } = state;
+	const { window } = windowOf(state);
+	const promised = career.market.requests.find(
+		(request) =>
+			request.player === player &&
+			request.kind === "leave" &&
+			request.status === "met" &&
+			request.window === window,
+	);
+	if (!promised || !career.market.listed.includes(promised.player)) return null;
+	return refusalUpsets(career, promised) ? "upsets" : "remembers";
+}
+
+/**
  * Whether he sat out more than half the series of the club's last split to
  * end by `day` (R2). Nobody joins between a split's end and the next window.
  */

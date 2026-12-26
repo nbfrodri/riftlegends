@@ -3,6 +3,7 @@ import {
 	type BoardObjective,
 	type ContentSet,
 	competitionCommands,
+	type ObjectiveChange,
 	type PlayerContract,
 	type SavedMarket,
 	type StaffContract,
@@ -22,12 +23,12 @@ import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
+import type { CareerReads } from "./career-past";
 import { initialManagers } from "./managers";
 import { NO_MARKET } from "./market-deals";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import { openingMoney } from "./opening-money";
-import type { CareerRows } from "./player-record";
 import type { SeasonRecord } from "./reputation";
 import type { ClubMoves } from "./residency";
 import type { SackingReason, SeasonResult } from "./sacking";
@@ -39,7 +40,7 @@ import { NOT_WAITING } from "./waiting";
 // season, and in Phase 6 the market, the staff and the finances.
 
 /** What the host gives a career before it exists. */
-export interface CareerSetup {
+export interface CareerSetup extends CareerReads {
 	/** The id `career.create` gives the career; the host makes it (P9). */
 	readonly id: string;
 	/** Version of the app, for `career.created`. */
@@ -48,21 +49,6 @@ export interface CareerSetup {
 	readonly schemaVersion: number;
 	/** The packaged content sets, loaded when a career copies one. */
 	readonly content: Readonly<Record<ContentSet, () => SeasonContent>>;
-	/**
-	 * What everyone has won in the career, read when a preseason or a value asks
-	 * for it: the projections of its file, which the state does not keep (#2017).
-	 * Without it, the squads move no fans and nothing won in the career moves a
-	 * value. It gives the same rows until another competition ends (#2020).
-	 */
-	readonly recordRows?: () => CareerRows;
-	/**
-	 * The whole market: the user answers what their players ask for and loses
-	 * whoever they do not renew (plan 17, R1 to R5), and the AI clubs renew,
-	 * sign and lose players by the same rules (M1, #1619). The app leaves it off
-	 * until it has the screens to do it: nobody asks nor offers, and every
-	 * contract that ends is extended. #1886 removes it.
-	 */
-	readonly userAnswersPlayers?: boolean;
 }
 
 /**
@@ -94,6 +80,11 @@ export interface Career {
 	readonly season: SeasonSession;
 	/** The board's objectives for the season (plan 14, O1). */
 	readonly objectives: readonly BoardObjective[];
+	/**
+	 * What decisions changed in the objectives of any club, last season and this
+	 * one (plan 55, B1). It comes from the facts, never from the save.
+	 */
+	readonly objectiveChanges: readonly ObjectiveChange[];
 	/** The board's verdicts, in the order they came (plan 14, O3). */
 	readonly verdicts: readonly ObjectiveVerdict[];
 	/** The earlier seasons' verdicts, oldest first; the offseason fills it (plan 14 §6). */
@@ -237,6 +228,7 @@ export function createCareer(
 				sackingChosen: true,
 				season: created.state,
 				objectives: board.objectives,
+				objectiveChanges: [],
 				verdicts: [],
 				history: [],
 				sacked: null,
@@ -258,6 +250,7 @@ export function createCareer(
 					managers,
 					sacking,
 					finances: money.finances,
+					objectiveChanges: [],
 				}),
 				finances: money.finances,
 				recordRows: state.setup.recordRows,
@@ -281,20 +274,5 @@ export function createCareer(
 			{ type: "career.objectivesSet", ...board },
 			...promotions,
 		],
-	};
-}
-
-/**
- * The `career.enableSacking` command (plan 14 §6, I6): only a career saved
- * before the option, and only once. The option is fixed otherwise (D11).
- */
-export function enableSacking(state: CareerState): Outcome<CareerState> {
-	const { career } = state;
-	if (!career || career.sacking || career.sackingChosen)
-		return reject("wrong-action");
-	return {
-		ok: true,
-		state: { ...state, career: { ...career, sacking: true } },
-		facts: [{ type: "career.sackingEnabled" }],
 	};
 }

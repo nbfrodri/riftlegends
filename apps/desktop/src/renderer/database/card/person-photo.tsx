@@ -1,7 +1,8 @@
-import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlayerPhotoSrc } from "../../assets";
+import { FramedPhoto } from "../../assets/framed-photo";
+import { DRAWING } from "../../assets/photo-framing";
 import { useDraftContent } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
 import type { DatabasePlayer } from "../database-filters";
@@ -28,7 +29,7 @@ export function usePersonPhoto(id: string) {
 	};
 }
 
-/** The cut-out photo, or a figure drawn like one. */
+/** The cut-out photo, or a figure drawn like one; `className` is its slot. */
 export function PersonPhoto({
 	person,
 	kind,
@@ -51,11 +52,11 @@ export function PersonPhoto({
 			/>
 		);
 	return (
-		<img
+		<FramedPhoto
 			src={src}
-			alt={label}
+			label={label}
 			onError={onError}
-			className={cn("object-cover object-top", className)}
+			className={className}
 		/>
 	);
 }
@@ -76,7 +77,7 @@ export const PersonCrest = ({
 );
 
 /**
- * His face, to fill a small box that clips it, or his club's crest where a
+ * His photo, to fill a small box, or his club's crest where a
  * figure would not fit.
  */
 export function PersonFace({
@@ -91,7 +92,7 @@ export function PersonFace({
 		<PersonPhoto
 			person={person}
 			kind={kind}
-			className="absolute inset-x-0 top-[-11%] h-[168%] w-full"
+			className="absolute inset-0 size-full"
 		/>
 	) : (
 		<PersonCrest person={person} className="h-[62%] w-[72%]" />
@@ -99,11 +100,6 @@ export function PersonFace({
 }
 
 const SKIN = "color-mix(in srgb, var(--color-line) 78%, var(--color-muted))";
-/** Where the club goes: on the chest of a jersey, on the lapel of a suit. */
-const CREST = {
-	player: { x: 128, y: 278, size: 84 },
-	staff: { x: 222, y: 300, size: 58 },
-};
 
 /** A player in the jersey of their club; someone of the staff in a suit. */
 function Silhouette({
@@ -117,12 +113,13 @@ function Silhouette({
 	label: string;
 	className?: string | undefined;
 }) {
-	const { x, y, size } = CREST[kind];
+	const { x, y, size } = DRAWING.crest[kind];
 	return (
 		<svg
+			data-slot="photo"
 			role="img"
 			aria-label={label}
-			viewBox="0 0 340 420"
+			viewBox={`0 0 ${DRAWING.width} ${DRAWING.height}`}
 			preserveAspectRatio="xMidYMin slice"
 			className={className}
 		>

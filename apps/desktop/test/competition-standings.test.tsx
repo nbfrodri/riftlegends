@@ -3,7 +3,10 @@ import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { StandingsTables } from "../src/renderer/competition/standings/standings-tables";
+import {
+	PlacesTable,
+	StandingsTables,
+} from "../src/renderer/competition/standings/standings-tables";
 import { createAppRouter } from "../src/renderer/router";
 import { renderInLocale } from "./render-in-locale";
 import { hostCore, renderWithCore } from "./season-core";
@@ -315,6 +318,87 @@ describe("standings table (U3)", () => {
 				?.querySelector("[data-tooltip]")
 				?.getAttribute("data-tooltip"),
 		).toBe("Lo decide el enfrentamiento directo: Shoal 1, Breakwater 0");
+	});
+});
+
+describe.each([
+	{
+		locale: "es-ES",
+		label: "Clasificación: Regular",
+		open: "Worlds, si la liga gana plaza en el MSI",
+		openWhy:
+			"Una plaza es para la liga del campeón del MSI y otra para la segunda mejor región",
+		champion: "Plaza ganada por Forge, campeón del MSI",
+		mayMove: "Worlds, salvo que Forge acabe más abajo",
+		mayMoveWhy:
+			"Plaza ganada por Forge, campeón del MSI. Si acaba por debajo de este puesto, la plaza es suya",
+		second: "Plaza de la segunda mejor región",
+	},
+	{
+		locale: "en-US",
+		label: "Standings: Regular",
+		open: "Worlds, if the league wins a place at MSI",
+		openWhy:
+			"One place goes to the league of the MSI champion and another to the second-best region",
+		champion: "Place won by Forge, the MSI champion",
+		mayMove: "Worlds, unless Forge finish lower",
+		mayMoveWhy:
+			"Place won by Forge, the MSI champion. If they finish below this place, it is theirs",
+		second: "Place of the second-best region",
+	},
+])("the Worlds place the MSI gives, in $locale (W7)", (text) => {
+	type Extra = NonNullable<StandingsView["destinations"][number]["extra"]>;
+	const worlds = (extra: Extra): StandingsView["destinations"] => [
+		{ from: 1, to: 3, competition: "worlds" },
+		{ from: 4, to: 4, competition: "worlds", extra },
+	];
+	const last = (row: HTMLElement | undefined) =>
+		within(row as HTMLElement)
+			.getAllByRole("cell")
+			.at(-1) as HTMLElement;
+	const won = (champion: boolean) => ({
+		by: "msi",
+		won: { team: "forge", champion },
+	});
+
+	test.each<[string, Extra, string, string]>([
+		["at stake", { by: "msi" }, text.open, text.openWhy],
+		["won by the champion", won(true), "Worlds", text.champion],
+		[
+			"won by a champion who can still end below it",
+			{ by: "msi", won: { team: "forge", champion: true, open: true } },
+			text.mayMove,
+			text.mayMoveWhy,
+		],
+		["won by the second region", won(false), "Worlds", text.second],
+	])("%s: what the place says and why", async (_, extra, says, why) => {
+		await show({ ...league, destinations: worlds(extra) }, text.locale);
+		const rows = bodyRows(text.label);
+		expect(last(rows[0]).textContent).toBe("Worlds");
+		expect(last(rows[0]).querySelector("[data-tooltip]")).toBeNull();
+		const cell = last(rows[3]);
+		expect(within(cell).getByText(says)).toBeTruthy();
+		expect(
+			cell.querySelector("[data-tooltip]")?.getAttribute("data-tooltip"),
+		).toBe(why);
+		// Screen readers get the reason in the cell.
+		expect(cell.textContent).toContain(why);
+	});
+
+	test("a stage without its teams yet tells where each place leads", async () => {
+		await renderInLocale(
+			<PlacesTable
+				label="Playoffs"
+				destinations={worlds({ by: "msi" })}
+				stageOf={(_, stage) => stage}
+				teamName={teamName}
+			/>,
+			text.locale,
+		);
+		const rows = bodyRows("Playoffs");
+		expect(rows.map((row) => cells(row)[0])).toEqual(["1", "2", "3", "4"]);
+		expect(last(rows[2]).textContent).toBe("Worlds");
+		expect(within(last(rows[3])).getByText(text.open)).toBeTruthy();
 	});
 });
 

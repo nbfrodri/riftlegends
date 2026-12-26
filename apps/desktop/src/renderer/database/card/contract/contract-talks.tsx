@@ -1,6 +1,14 @@
+import { playerId } from "@rift-legends/contracts";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { MessageCircle } from "lucide-react";
-import { type ReactNode, useId, useRef, useState } from "react";
+import {
+	type ComponentProps,
+	type ReactNode,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../../../shared/bridge";
 import {
@@ -12,12 +20,15 @@ import { CoreErrorMessage } from "../../../core";
 import { TeamCrest } from "../../../draft/team-crest";
 import { useMoney } from "../../../money";
 import type { Club, ContractFile } from "./contract-data";
+import { OfferForm } from "./offer-form";
+import type { OptionsProps } from "./options";
 import { OwnOffer } from "./own-offer";
 import { PlayerRequest } from "./player-request";
 import { ReceivedOffer } from "./received-offer";
 import { useStateWords } from "./state-words";
-import type { TalkProps } from "./talk-props";
-import { type AnyTalk, fileOf } from "./talks";
+import type { FormStart, TalkProps } from "./talk-props";
+import { offeredText } from "./talk-text";
+import { type AnyTalk, fileOf, type OwnOffer as Own } from "./talks";
 
 // What waits for the user with a player, one at a time, and what came of the
 // last answer (#1620).
@@ -34,12 +45,18 @@ export function ContractTalks({
 	season: SeasonHandle;
 	first: string | undefined;
 	/** With nothing under way; its title names the view. */
-	children: (titleId: string) => ReactNode;
+	children: (
+		props: Pick<OptionsProps, "off" | "offer" | "answer"> & { titleId: string },
+	) => ReactNode;
 }) {
 	const titleId = useId();
 	const [chosen, setChosen] = useState(first);
 	const [told, setTold] = useState("");
 	const [answered, setAnswered] = useState<string>();
+	const [form, setForm] = useState<FormStart | null>(null);
+	const section = useRef<HTMLElement>(null);
+	/** What opened the form, by its name: it comes back as another button. */
+	const opener = useRef<string | null>(null);
 	const status = useRef<HTMLParagraphElement>(null);
 	const { send, sending, error, clear } = useSeasonCommand(season);
 	const talk = talks.find(({ id }) => id === chosen) ?? talks[0];
@@ -52,11 +69,28 @@ export function ContractTalks({
 		if (!facts) return;
 		setAnswered(talk?.step);
 		setTold(say(facts));
+		setForm(null);
 		// Its button goes with what it answered.
 		status.current?.focus({ preventScroll: true });
 	};
+	const offer = (start: FormStart) => {
+		opener.current = document.activeElement?.textContent ?? null;
+		setTold("");
+		clear();
+		setForm(start);
+	};
+	useEffect(() => {
+		if (form || opener.current === null) return;
+		const name = opener.current;
+		opener.current = null;
+		[...(section.current?.querySelectorAll("button") ?? [])]
+			.find(({ textContent }) => textContent === name)
+			?.focus({ preventScroll: true });
+	}, [form]);
+	const own = talks.find((other): other is Own => other.kind === "own");
 	return (
 		<section
+			ref={section}
 			aria-labelledby={titleId}
 			className="flex min-h-0 flex-1 flex-col gap-4"
 		>
@@ -73,7 +107,7 @@ export function ContractTalks({
 				{told}
 			</p>
 			{error && <CoreErrorMessage error={error} />}
-			{talk && talks.length > 1 && (
+			{!form && talk && talks.length > 1 && (
 				<Choice
 					file={file}
 					talks={talks}
@@ -85,7 +119,22 @@ export function ContractTalks({
 					}}
 				/>
 			)}
-			{talk && club ? (
+			{form && club ? (
+				<FormOf
+					file={file}
+					club={club}
+					titleId={titleId}
+					clause={form === "clause"}
+					last={own}
+					off={sending}
+					onChange={clear}
+					onBack={() => setForm(null)}
+					answer={(...given) => {
+						opener.current = null;
+						void answer(...given);
+					}}
+				/>
+			) : talk && club ? (
 				<Talk
 					key={talk.step}
 					talk={talk}
@@ -94,12 +143,52 @@ export function ContractTalks({
 					titleId={titleId}
 					session={season.sessionId}
 					off={sending || answered === talk.step}
+					offer={offer}
 					answer={(...given) => void answer(...given)}
 				/>
 			) : (
-				children(titleId)
+				children({
+					titleId,
+					off: sending,
+					offer,
+					answer: (...given) => void answer(...given),
+				})
 			)}
 		</section>
+	);
+}
+
+type FormOfProps = Omit<
+	ComponentProps<typeof OfferForm>,
+	"onSend" | "stateWords"
+> &
+	Pick<OptionsProps, "answer">;
+
+function FormOf({ answer, ...form }: FormOfProps) {
+	const { file, club } = form;
+	const { t } = useTranslation();
+	const money = useMoney();
+	const { player, teamName } = file;
+	return (
+		<OfferForm
+			{...form}
+			stateWords={useStateWords(file, club)}
+			onSend={(terms) =>
+				answer(
+					{
+						kind: "market.offer",
+						payload: { player: playerId.parse(player.id), ...terms },
+					},
+					(facts) =>
+						offeredText(facts, {
+							t,
+							...money,
+							handle: player.handle,
+							club: player.team ? teamName(player.team) : "",
+						}),
+				)
+			}
+		/>
 	);
 }
 

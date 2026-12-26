@@ -11,6 +11,7 @@ import {
 	careerEnd,
 	careerId,
 	competitionId,
+	objectiveChange,
 	offerId,
 	offerKind,
 	teamId,
@@ -186,6 +187,11 @@ const factCatalog = defineFacts({
 		leagueSize: z.int().min(1),
 		objectives: z.array(boardObjective).max(16),
 	},
+	/**
+	 * A decision of a club changed an objective not yet resolved (plan 55, B1).
+	 * Its verdict and what missing it costs are those of any other.
+	 */
+	"career.objectiveChanged": objectiveChange.shape,
 	/**
 	 * The verdict on one objective (plan 14, O3 and O4): the place the team
 	 * finished its split in, or the international it qualified for.
