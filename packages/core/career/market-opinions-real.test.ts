@@ -48,7 +48,7 @@ let offers: ReturnType<typeof askMany>;
 beforeAll(() => {
 	game = realMarket(7, USER);
 	offers = askMany(game);
-	change(game, playMarket(careerOf(game), 0, true).career);
+	change(game, playMarket(careerOf(game), 0).career);
 });
 
 it("days later, the figure on screen is one he signs for", () => {

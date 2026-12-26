@@ -81,6 +81,7 @@ it("is not a career of this build with a market of someone it does not have", ()
 	for (const damage of [
 		{ requests: [{ ...request, player: "someone" }] },
 		{ listed: ["someone"] },
+		{ extended: ["someone"] },
 		{ treatment: { someone: 1 } },
 	])
 		expect(

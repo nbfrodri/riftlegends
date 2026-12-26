@@ -18,7 +18,7 @@ import { saveCareer } from "./saved-career";
 // #2052). Creates one: slow group.
 
 const FAKER = "Faker";
-const game: MarketGame = careerCore({}, { userAnswersPlayers: true });
+const game: MarketGame = careerCore();
 let opened: ReturnType<MarketGame["session"]>;
 beforeAll(() => {
 	game.send("career.create", { team: "G2 Esports", content: "real", seed: 7 });

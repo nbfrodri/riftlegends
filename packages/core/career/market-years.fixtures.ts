@@ -15,7 +15,7 @@ export function realMarket(
 	seed: number,
 	team = USER,
 ): MarketGame & { readonly created: readonly Fact[] } {
-	const game = careerCore({}, { userAnswersPlayers: true });
+	const game = careerCore();
 	const created = game.send("career.create", {
 		team,
 		content: "real",
@@ -49,7 +49,7 @@ export function playYear(
 		);
 		const day = left[0]?.day;
 		if (day === undefined || (last !== undefined && day > last)) return facts;
-		const step = playMarket(careerOf(game), day, true);
+		const step = playMarket(careerOf(game), day);
 		change(game, step.career);
 		const told = step.facts.map((fact) => ({ ...fact }) as Fact);
 		facts.push(...told);

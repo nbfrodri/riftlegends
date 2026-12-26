@@ -123,7 +123,8 @@ describe("career.nextSeason after the final stop", () => {
 		const kept = career(game).contracts;
 		expect(kept).toHaveLength(contracts.length);
 		for (const contract of kept.slice(1))
-			if ("player" in contract) expect(contract.untilSeason).toBe(2027);
+			if ("player" in contract)
+				expect(contract.untilSeason).toBeGreaterThanOrEqual(2027);
 		const mine = "player" in first && first.player.startsWith("forge-");
 		expect(mine).toBe(true);
 		expect(wages().value).toBeGreaterThanOrEqual(before);
@@ -146,7 +147,7 @@ describe("career.nextSeason after the final stop", () => {
 		for (const fact of facts.filter(({ type }) => type.startsWith("career.")))
 			expect(careerFacts.schema.safeParse(fact).success).toBe(true);
 		// The board's objectives close the season's facts; the offers follow, and
-		// then the players' contracts (plan 17, R5).
+		// then the players' contracts and what they ask for (plan 17, R1 and R5).
 		const set = facts.findIndex(({ type }) => type === "career.objectivesSet");
 		expect(
 			facts.slice(0, set).every(({ type }) => !type.startsWith("career.")),
@@ -155,6 +156,7 @@ describe("career.nextSeason after the final stop", () => {
 		expect(kinds.filter((type, i) => type !== kinds[i - 1])).toEqual([
 			"career.offerReceived",
 			"contract.renewed",
+			"player.requested",
 		]);
 		expect(game.query("season.overview", {})).toMatchObject({ year: 2027 });
 	});

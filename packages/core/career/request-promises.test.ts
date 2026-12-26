@@ -22,7 +22,7 @@ const marketNow = (game: MarketGame) => careerOf(game).market;
 
 /** Forge's top asked to leave; the second window opens on day 35. */
 function wantsOut() {
-	const game = marketCareer({ answers: true });
+	const game = marketCareer();
 	const { season } = careerOf(game);
 	if (!season.season) throw new Error("no season");
 	const { formats } = sackable(season.season.formats);
