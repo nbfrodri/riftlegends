@@ -91,7 +91,7 @@ const year = (more: Partial<CareerHistory>): CareerHistory => ({
 	inPlay: [],
 	...more,
 });
-const YEARS: Record<number, CareerHistory> = {
+export const YEARS: Record<number, CareerHistory> = {
 	2025: year({
 		year: 2025,
 		real: true,
@@ -143,7 +143,6 @@ const result = (of: HistoryTitle, rival: string) => ({
 });
 const teamHistory: CareerTeamHistory = {
 	team: "forge",
-	coaches: [],
 	best: [2026],
 	years: [
 		{
@@ -183,6 +182,7 @@ const played = {
 };
 export const playerCareer: CareerPlayerCareer = {
 	player: mid,
+	firstSeason: 2026,
 	years: [
 		{
 			...played,
@@ -193,6 +193,7 @@ export const playerCareer: CareerPlayerCareer = {
 				{
 					year: 2023,
 					event: "league",
+					tournament: "LCK",
 					competition: "LCK 2023 Spring",
 					award: "allPro3",
 					split: null,
@@ -220,6 +221,7 @@ export const playerCareer: CareerPlayerCareer = {
 				{
 					year: 2026,
 					event: "league",
+					tournament: "rift-league",
 					competition: "rift-league",
 					award: "allPro1",
 					split: null,
@@ -227,6 +229,7 @@ export const playerCareer: CareerPlayerCareer = {
 				{
 					year: 2026,
 					event: "league",
+					tournament: "rift-league",
 					competition: "rift-league",
 					award: "leagueMvp",
 					split: "summer",

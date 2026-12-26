@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { careersCore } from "./careers-core";
-import { asked, withHistory } from "./history-answers";
+import { asked, withHistory, YEARS } from "./history-answers";
 import { openCareer } from "./open-career";
 import { withView } from "./with-view";
 
@@ -68,6 +68,83 @@ test("the final opens with its season, and coming back keeps the page", async ()
 		expect(router.state.location.pathname).toBe("/carrera/historial"),
 	);
 	expect(await screen.findByText(/^gana el Summer Split/)).toBeTruthy();
+});
+
+test("the final of a closed season is told by its own year and competition", async () => {
+	const career = await openHistory();
+	const { core, router } = career;
+	const played = YEARS[2026];
+	const [winter, summer] = played?.splits ?? [];
+	if (!played || !winter || !summer) throw new Error("no splits");
+	// 2028 has a 29th of February, and the year in play has not.
+	withView(career, "career.history", (view, params) =>
+		"year" in params && params.year === 2028
+			? {
+					...played,
+					splits: [
+						{ ...winter, tournament: "worlds", competition: "worlds" },
+						summer,
+					],
+				}
+			: view,
+	);
+	const query = core.query.getMockImplementation();
+	core.query.mockImplementation(async (request) =>
+		request.kind === "season.seriesSummary"
+			? ({
+					ok: true,
+					view: { mvp: null, lanes: [{ game: 1, lines: [] }] },
+				} as never)
+			: (query?.(request) as never),
+	);
+	await router.navigate({
+		to: "/carrera/serie/$series",
+		params: { series: "rift-league/final" },
+		search: { season: 2028 },
+	});
+	expect(
+		await screen.findByText("Liga Rift 2028, Playoffs, 19 jul"),
+	).toBeTruthy();
+	await waitFor(() =>
+		expect(asked({ core }, "season.matchView")).toEqual([
+			{ series: "rift-league/final", season: 2028, game: 1 },
+		]),
+	);
+});
+
+test("the first season opens on itself, not on the last real year", async () => {
+	careers.create({ name: "Forge 2026" });
+	const career = await openCareer(careers);
+	withHistory(career);
+	withView(
+		career,
+		"career.titles",
+		(view) =>
+			view && { ...view, season: 2026, titles: view.titles.slice(0, 1) },
+	);
+	await career.user.click(
+		career.sidebar.getByRole("button", { name: "Historial" }),
+	);
+	await screen.findByRole("radio", { name: "2026" });
+	expect(isChecked("2026")).toBe(true);
+});
+
+test("what has started is in play, and the rest says when it starts", async () => {
+	const career = await openHistory();
+	withView(
+		career,
+		"career.history",
+		(view) =>
+			view && {
+				...view,
+				inPlay: view.inPlay.map((one) =>
+					one.event === "league" ? { ...one, startDay: -400 } : one,
+				),
+			},
+	);
+	await career.user.click(await screen.findByRole("radio", { name: "2027" }));
+	expect(await screen.findByText("En juego")).toBeTruthy();
+	expect(screen.getAllByText(/^Empieza el /)).toHaveLength(1);
 });
 
 test("a year before the career has no score, and only who is known", async () => {

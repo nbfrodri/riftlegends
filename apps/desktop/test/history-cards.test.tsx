@@ -22,8 +22,8 @@ const coach = staffMember.parse({
 	languages: ["es"],
 });
 
-async function openHistory(view?: string) {
-	careers.create({ name: "Forge 2026", staff: [coach] });
+async function openHistory(view?: string, staff = [coach]) {
+	careers.create({ name: "Forge 2026", staff });
 	const career = await openCareer(careers);
 	withHistory(career);
 	await career.user.click(
@@ -111,6 +111,17 @@ test("who is no longer in the career opens nothing", async () => {
 	).toBeTruthy();
 });
 
+test("a champion who is now on the staff opens the card of the staff", async () => {
+	const retired = { ...coach, id: "best-jungle", name: "Best jungle" };
+	const { user } = await openHistory(undefined, [retired]);
+	const list = within(await screen.findByRole("list", { name: "Campeones" }));
+	await opensCard(
+		user,
+		await list.findByRole("button", { name: /Best jungle$/ }),
+		"Ficha de staff: Best jungle",
+	);
+});
+
 test("the ideal teams: the player, by name or photo, and the club", async () => {
 	const { user, router } = await openHistory("Equipos ideales");
 	const [top] = within(
@@ -166,6 +177,11 @@ test("from the life of a player, the card of whoever is chosen takes its place",
 	);
 	await card(PLAYER);
 	expect(screen.getAllByRole("dialog")).toHaveLength(1);
+	// Closed on another player, the focus goes back to who opened the first.
+	await user.keyboard("{Escape}");
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(document.activeElement).toBe(trigger);
+	await user.keyboard("{Enter}");
 	await user.click(
 		await (await open()).findByRole("button", { name: "The Coach" }),
 	);

@@ -216,7 +216,10 @@ describe("career.playerCareer", () => {
 		expect(spring).toMatchObject({
 			clubs: [{ team: "Old Forge", club: "forge" }],
 			titles: [{ competition: "LCK 2024 Spring", rival: null }],
-			awards: [{ award: "finalsMvp" }, { award: "allPro1" }],
+			awards: [
+				{ award: "finalsMvp", tournament: "LCK" },
+				{ award: "allPro1", tournament: "LCK" },
+			],
 			games: null,
 		});
 		expect(worlds?.lostFinals).toEqual([
@@ -306,7 +309,6 @@ describe("career.teamHistory", () => {
 		});
 		expect(year?.five).toHaveLength(5);
 		expect(lost.years.at(-1)?.lostFinals.at(-1)?.rival?.club).toBe(winner);
-		expect(won.coaches).toEqual([{ ...last?.coach, from: 2026, to: 2026 }]);
 		expect(won.best).toContain(2026);
 
 		const own = teamOf(game, "forge");
@@ -320,7 +322,6 @@ describe("career.teamHistory", () => {
 		});
 		expect(teamOf(game, "nobody")).toMatchObject({
 			years: [],
-			coaches: [],
 			best: [],
 		});
 	});

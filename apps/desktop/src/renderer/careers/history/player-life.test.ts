@@ -1,10 +1,11 @@
-import { ROLES } from "@rift-legends/contracts";
+import { type CareerPlayerCareer, ROLES } from "@rift-legends/contracts";
+import { createI18n } from "@rift-legends/i18n";
 import { expect, test } from "vitest";
 import { playerCareer } from "../../../../test/history-answers";
 import { playerLife } from "./player-life";
 
 const names = {
-	t: ((key: string) => key) as never,
+	t: (await createI18n("es-ES")).t,
 	teamName: (id: string) => id,
 };
 const life = playerLife(names, playerCareer);
@@ -50,9 +51,49 @@ test("the awards of a year, the most important first", () => {
 		"leagueMvp",
 		"allPro1",
 	]);
-	expect(yearOf(2023)?.awards[0]?.name).toContain("LCK 2023 Spring");
+	expect(yearOf(2026)?.awards[0]?.name).toMatch(/, Summer Split$/);
+	expect(yearOf(2023)?.awards[0]?.name).toBe("LCK, Spring Split");
 	expect(life.mvps).toBe(1);
 	expect(life.allPros).toBe(2);
+});
+
+test("the award of a cup goes by the name of the cup", () => {
+	const [year] = playerCareer.years;
+	const [award] = year?.awards ?? [];
+	if (!year || !award) throw new Error("no award");
+	const { years } = playerLife(names, {
+		...playerCareer,
+		years: [{ ...year, awards: [{ ...award, competition: "LCK 2025 Cup" }] }],
+	});
+	expect(years[0]?.awards[0]?.name).toBe("LCK Cup");
+});
+
+const idle = (firstSeason: number | null): CareerPlayerCareer => ({
+	...playerCareer,
+	firstSeason,
+	years: playerCareer.years.filter(({ year }) => year === 2025 || year > 2026),
+});
+
+test("a season of the career without games is of the career", () => {
+	const realOf = (career: CareerPlayerCareer) =>
+		playerLife(names, career).years.map(({ year, real }) => [year, real]);
+	expect(realOf(idle(2026))).toEqual([
+		[2025, true],
+		[2026, false],
+		[2027, false],
+	]);
+	expect(realOf(idle(null))[1]).toEqual([2026, true]);
+});
+
+test("his role is told only when it is the one that is missing", () => {
+	const [, , year] = playerCareer.years;
+	if (!year) throw new Error("no year");
+	const { years } = playerLife(names, {
+		...playerCareer,
+		years: [{ ...year, mates: year.mates.slice(1) }],
+	});
+	expect(years[0]?.five.at(-1)).toMatchObject({ id: "best-mid", role: null });
+	expect(yearOf(2026)?.five[2]).toMatchObject({ id: "best-mid", role: "mid" });
 });
 
 test("two clubs in a year share its width", () => {

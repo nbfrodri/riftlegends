@@ -1,12 +1,17 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import type { CareerPlayerCareer } from "@rift-legends/contracts";
+import { createI18n } from "@rift-legends/i18n";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { HonoursWall } from "../src/renderer/careers/history/honours-wall";
+import { LifeChart } from "../src/renderer/careers/history/life-chart";
 import { PlaceChart } from "../src/renderer/careers/history/place-chart";
 import type { ChartYear } from "../src/renderer/careers/history/place-layout";
+import { playerLife } from "../src/renderer/careers/history/player-life";
 import { YearPoster } from "../src/renderer/careers/history/year-poster";
 import { YearStrip } from "../src/renderer/careers/history/year-strip";
+import { playerCareer } from "./history-answers";
 import {
 	champions,
 	club,
@@ -229,4 +234,47 @@ test.each([
 	);
 	expect(screen.getByText(text)).toBeTruthy();
 	expect(screen.queryByRole("list", { name: /Equipo/ })).toBeNull();
+});
+
+async function showLife(career: CareerPlayerCareer) {
+	const { t } = await createI18n("es-ES");
+	await showHistory(
+		<LifeChart
+			life={playerLife({ t, teamName: (id) => id }, career)}
+			leagueOf={() => "LCK"}
+			year={2025}
+			onPick={vi.fn()}
+		/>,
+	);
+	const user = userEvent.setup();
+	return async (year: string) => {
+		await user.hover(
+			screen.getByRole("radio", { name: new RegExp(`^${year}`) }),
+		);
+		return waitFor(() => {
+			const tip = screen.getByRole("tooltip").textContent;
+			expect(tip).toContain(year);
+			return tip;
+		});
+	};
+}
+
+test("a season he spent without a game says so, and is not a real year", async () => {
+	const tooltip = await showLife({
+		...playerCareer,
+		years: playerCareer.years.filter(({ year }) => year !== 2026),
+	});
+	expect(await tooltip("2025")).toContain("Antes de tu carrera");
+	expect(await tooltip("2026")).toBe(
+		"2026No jugó ninguna partida en todo el año.",
+	);
+});
+
+test("without a career, nothing is said of one", async () => {
+	const tooltip = await showLife({
+		...playerCareer,
+		firstSeason: null,
+		years: playerCareer.years.filter(({ real }) => real),
+	});
+	expect(await tooltip("2025")).not.toContain("carrera");
 });

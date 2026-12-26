@@ -217,8 +217,13 @@ it("H2: a player wins with each club he played for, split by split", () => {
 		["summer", "Gen.G"],
 	]);
 	expect(own?.lostFinals).toEqual([]);
+	expect(faker?.firstSeason).toBe(2026);
 	expect(own?.awards).toContainEqual(
-		expect.objectContaining({ split: "winter", award: "leagueMvp" }),
+		expect.objectContaining({
+			tournament: "LCK",
+			split: "winter",
+			award: "leagueMvp",
+		}),
 	);
 	expect(own).toMatchObject({ games: 9, rating: 677 });
 	expect(own?.mates.map(({ id }) => id)).toEqual([
@@ -319,10 +324,6 @@ it("H3: tells a club's place over the year and each coach it finished with", () 
 	});
 	expect(year?.titles.map(({ split }) => split)).toEqual(["winter"]);
 	expect(year?.lostFinals.map(({ split }) => split)).toEqual(["summer"]);
-	expect(club?.coaches).toEqual([
-		{ id: "Tom~4e93c6657ad07e0e", handle: "Tom", from: 2026, to: 2026 },
-		{ id: "Mata", handle: "Mata", from: 2026, to: 2026 },
-	]);
 	// Of a real year, who won or lost a final with it and is still known.
 	const before = club?.years.find((row) => row.year === 2025);
 	expect(before?.real).toBe(true);

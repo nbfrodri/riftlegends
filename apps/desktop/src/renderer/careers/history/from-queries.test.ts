@@ -15,6 +15,7 @@ import {
 	editionOf,
 	firstOpen,
 	readYear,
+	resultsOf,
 	teamYears,
 	wonBy,
 } from "./from-queries";
@@ -87,6 +88,48 @@ test.each([
 	);
 });
 
+test.each([
+	["Rogue (European Team)", "Rogue"],
+	["LYON (2024 American Team)", "LYON"],
+	["Evil Geniuses.NA", "Evil Geniuses"],
+	["Gen.G", "Gen.G"],
+])("%s is called %s, and its crest keeps its whole name", (team, name) => {
+	expect(
+		editionOf(names, title({ champion: { team, club: team } }))?.champion,
+	).toEqual({ id: team, name, team });
+});
+
+test("a year of a league without a split, next to its cup, has the league's name", () => {
+	const lck = { tournament: "LCK", split: null, score: null };
+	const both = [
+		split({ ...lck, competition: "LCK 2025 Cup" }),
+		split({ ...lck, competition: "LCK 2025" }),
+	];
+	const read = (splits: HistorySplit[]) =>
+		readYear(names, year({ real: true, splits }), ["LCK"])[0]?.editions.map(
+			(edition) => edition.split,
+		);
+	expect(read(both)).toEqual([
+		{ name: "LCK Cup", short: "Cup", own: true },
+		{ name: "LCK", short: "LCK", own: true },
+	]);
+	expect(read(both.slice(1))).toEqual([null]);
+});
+
+test("a cell of the wall ends with its competition", () => {
+	const result = resultsOf(names, {
+		firstSeason: 2026,
+		season: 2027,
+		titles: [title({ year: 2026 }), title({ year: 2027, split: "winter" })],
+		inPlay: [
+			{ event: "league", tournament: "LEC", startDay: 1, splits: ["summer"] },
+		],
+	});
+	expect(result("LEC", 2026)?.finished).toBe(true);
+	expect(result("LEC", 2027)?.finished).toBe(false);
+	expect(result("LEC", 2025)).toBeUndefined();
+});
+
 test("a split that gives no title is told apart from the ones that do", () => {
 	const spring = split({
 		split: "spring",
@@ -131,6 +174,7 @@ test("the photo has the five of the final by role, and who else won it", () => {
 					others: [{ ...player("other", "top"), games: 4 }],
 					substitutes: [{ id: "sub", handle: "Sub" }],
 					coach: { id: null, handle: "Dylan" },
+					finalMvp: { id: "mid", handle: "mid", line: null },
 					places: [
 						{ team: "Fnatic", from: 2, to: 2 },
 						{ team: "g2", from: 1, to: 1 },
@@ -152,6 +196,7 @@ test("the photo has the five of the final by role, and who else won it", () => {
 		{ id: "other", name: "other", games: 4 },
 	]);
 	expect(cover?.champions?.coach).toEqual({ id: "Dylan", name: "Dylan" });
+	expect(cover?.champions?.finalMvp).toBe("mid");
 	expect(cover?.places.map(({ club, place }) => [club.name, place])).toEqual([
 		["G2 Esports", 1],
 		["Fnatic", 2],
@@ -297,7 +342,6 @@ test("one for each role goes before a second one of the same", () => {
 test("a year nothing is known of has its place in the row", () => {
 	const years = teamYears(names, {
 		team: "T1",
-		coaches: [],
 		best: [],
 		years: [
 			clubEntry({ year: 2017, real: true, place: null }),
@@ -312,7 +356,7 @@ test("a year nothing is known of has its place in the row", () => {
 	expect(years[1]?.players).toEqual([]);
 });
 
-test("the best years: titles, then lost finals, then places", () => {
+test("the best years: by what they weigh and, without honours, by place", () => {
 	const years = [
 		clubEntry({ year: 2024, real: true, place: null }),
 		clubEntry({ year: 2025, place: { from: 3, to: 4 } }),
@@ -321,9 +365,24 @@ test("the best years: titles, then lost finals, then places", () => {
 		clubEntry({ year: 2028, lostFinals: [result()] }),
 		clubEntry({ year: 2029, titles: [result()] }),
 	].map((entry) => clubYear(names, entry));
-	expect(bestYears(years).map(({ year }) => year)).toEqual([
-		2029, 2026, 2028, 2027, 2025,
+	// A final of Worlds can weigh more than a split: the core tells.
+	expect(bestYears(years, [2026, 2028, 2029]).map(({ year }) => year)).toEqual([
+		2026, 2028, 2029, 2027, 2025,
 	]);
+});
+
+test("the list of best years keeps every title, and eight years at most without", () => {
+	const row = (more: (year: number) => Partial<ClubYear>) =>
+		Array.from({ length: 10 }, (_, at) =>
+			clubYear(names, clubEntry({ year: 2026 + at, ...more(2026 + at) })),
+		);
+	const places = row((year) => ({ place: { from: year - 2025, to: 10 } }));
+	expect(bestYears(places, []).map(({ year }) => year)).toEqual([
+		2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033,
+	]);
+	const titled = row(() => ({ titles: [result()] }));
+	const order = titled.map(({ year }) => year);
+	expect(bestYears(titled, order)).toHaveLength(10);
 });
 
 test("the ideal teams of a league go by role, and the score is out of tenths", () => {
