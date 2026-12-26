@@ -3,6 +3,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -398,14 +399,73 @@ describe("a safety copy before replacing the file (B2)", () => {
 		);
 	});
 
-	it("leaves the career as it was and its copy when the migration fails", () => {
+	it("keeps the copy it had when the career turns out damaged", () => {
+		v1("old");
+		library().open("old").close();
+		const good = readFileSync(safety("old"));
+		rmSync(file("old"));
+		v1("old", "UPDATE state SET state = '{'");
+		const before = contents(file("old"));
+
+		expect(() => library().open("old")).toThrow(/career-damaged/);
+		expect(contents(file("old"))).toEqual(before);
+		expect(copiesOf("old")).toEqual(["safety-migrate.sqlite"]);
+		expect(readFileSync(safety("old")).equals(good)).toBe(true);
+	});
+
+	it("publishes no copy of a career that only its reader refuses", () => {
+		v1("old");
+		const refuse = () => {
+			throw new Error("refused");
+		};
+		expect(() => library().open("old", refuse)).toThrow(/refused/);
+		expect(copiesOf("old")).toEqual([]);
+	});
+
+	it("keeps the copy it had when a restore would refuse the new one", () => {
+		const careers = library();
+		created(careers).store.close();
+		const older = `UPDATE meta SET sim_version = ${SIM_VERSION - 1}`;
+		setMeta("c1", older);
+		careers.open("c1").close();
+		const good = readFileSync(safety("c1"));
+		// Nobody reads that fact, so the career still opens.
+		setMeta("c1", `${older}; UPDATE facts SET fact = '{' WHERE position = 0`);
+		careers.open("c1").close();
+		expect(readFileSync(safety("c1")).equals(good)).toBe(true);
+	});
+
+	it("copies even a career a restore would refuse if it has no other", () => {
+		const careers = library();
+		created(careers).store.close();
+		setMeta(
+			"c1",
+			`UPDATE meta SET sim_version = ${SIM_VERSION - 1};
+			UPDATE facts SET fact = '{' WHERE position = 0`,
+		);
+		careers.open("c1").close();
+		expect(copiesOf("c1")).toEqual(["safety-migrate.sqlite"]);
+	});
+
+	it("does not migrate a career whose copy cannot be published", () => {
+		v1("old");
+		// A folder in the copy's place: the rename onto it fails.
+		mkdirSync(join(safety("old"), "taken"), { recursive: true });
+		const before = contents(file("old"));
+
+		expect(() => library().open("old")).toThrow();
+		expect(contents(file("old"))).toEqual(before);
+		expect(copiesOf("old")).toEqual(["safety-migrate.sqlite"]);
+	});
+
+	it("leaves the career as it was, with no copy, when the migration fails", () => {
 		// The v2 migration adds `team`: a meta that already has it fails it.
 		v1("old", "ALTER TABLE meta ADD COLUMN team TEXT NOT NULL DEFAULT ''");
 		const before = contents(file("old"));
 
 		expect(() => library().open("old")).toThrow(/team/);
 		expect(contents(file("old"))).toEqual(before);
-		expect(contents(safety("old"))).toEqual(before);
+		expect(copiesOf("old")).toEqual([]);
 	});
 
 	it("copies a career saved with an earlier simulation before it is upgraded", () => {

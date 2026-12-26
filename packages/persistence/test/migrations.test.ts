@@ -1,8 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
 	CareerTooNew,
+	CareerUnreadable,
 	createCareer,
 	type Migration,
 	openCareer,
@@ -169,6 +171,21 @@ describe("migrations (P7)", () => {
 		expect(dump(path)).toEqual(before);
 	});
 
+	// #2070: SQLite reads that JSON itself, and its error is not the parser's.
+	it("tells a fact with malformed JSON that a migration reads", () => {
+		const path = fixture();
+		const db = new DatabaseSync(path);
+		db.exec("UPDATE facts SET fact = '{'");
+		db.close();
+		const before = dump(path);
+		const reading: Migration = {
+			sql: "UPDATE meta SET game_version = (SELECT json_extract(fact, '$.type') FROM facts WHERE position = 0)",
+		};
+
+		expect(() => openCareer(path, [reading])).toThrow(CareerUnreadable);
+		expect(dump(path)).toEqual(before);
+	});
+
 	it("does not open a career of a newer schema, and writes nothing", () => {
 		const path = fixture();
 		const { migration } = naming();
@@ -186,6 +203,18 @@ describe("migrations (P7)", () => {
 		expect(error).toMatchObject({ version: 3, supported: 2 });
 		expect(readFileSync(path)).toEqual(bytes);
 		expect(readdirSync(dir())).toEqual(files);
+	});
+
+	it("opens a career with nothing to write while another connection writes", () => {
+		const path = fixture();
+		openCareer(path, []).close();
+		const other = new DatabaseSync(path);
+		try {
+			other.exec("BEGIN IMMEDIATE");
+			expect(() => openCareer(path, []).close()).not.toThrow();
+		} finally {
+			other.close();
+		}
 	});
 
 	it("creates a new career with the schema a migrated one has", () => {
