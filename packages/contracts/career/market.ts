@@ -50,8 +50,12 @@ const requestKind = z.enum(["renew", "minutes", "leave"]);
 export type PlayerRequestKind = z.infer<typeof requestKind>;
 
 const marketCatalog = defineFacts({
-	/** `from` offers for someone of `to`, itself in a renewal or no club. */
+	/**
+	 * `from` offers for someone of `to`, itself in a renewal or no club. The
+	 * market also moves between two days with series, so it says its own `day`.
+	 */
 	"market.offerMade": {
+		day: z.int().exactOptional(),
 		offerId: marketOfferId,
 		from: teamId,
 		to: teamId.nullable(),
@@ -72,6 +76,8 @@ const marketCatalog = defineFacts({
 	 * and `expired`, of who had to answer. The hidden threshold is never told.
 	 */
 	"market.offerAnswered": {
+		/** As in `market.offerMade`. */
+		day: z.int().exactOptional(),
 		offerId: marketOfferId,
 		by: z.enum(["club", "player", "staff"]),
 		answer: z.enum([
@@ -86,10 +92,7 @@ const marketCatalog = defineFacts({
 		ask: contractMoney.exactOptional(),
 		components: z.array(component).exactOptional(),
 	},
-	/**
-	 * From no club, a signing; to none, a release. The fee is what was paid. The
-	 * market also moves between two days with series, so it says its own `day`.
-	 */
+	/** From no club, a signing; to none, a release. The fee is what was paid. */
 	"market.transferred": {
 		day: z.int().exactOptional(),
 		player: playerId,
