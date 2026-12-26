@@ -66,9 +66,7 @@ function lifeYear(
 	const { clubs, mates, awards, titles, lostFinals, coach, place } = entry;
 	const [club] = clubs;
 	const role = ROLES.find((one) => !mates.some((mate) => mate.role === one));
-	const five = role
-		? fiveOf([...mates, { ...player, role, games: null, best: null }])
-		: [];
+	const him = role && { ...player, role, games: null, best: null };
 	return {
 		year: entry.year,
 		real: entry.real,
@@ -83,7 +81,7 @@ function lifeYear(
 			.sort(
 				(a, b) => AWARD_KINDS.indexOf(a.award) - AWARD_KINDS.indexOf(b.award),
 			),
-		five: mates.length ? five : [],
+		five: mates.length ? fiveOf(him ? [...mates, him] : mates) : [],
 		coach: coach && personOf(coach),
 	};
 }
