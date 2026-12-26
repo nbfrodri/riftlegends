@@ -129,3 +129,87 @@ test("the best five of a league, with what makes their score", async () => {
 		"84,0 de nota media y 2,0 por el puesto de su equipo",
 	);
 });
+
+async function openClub(played = true) {
+	const career = await openHistory(played);
+	await career.router.navigate({
+		to: "/carrera/equipo/$team",
+		params: { team: "forge" },
+	});
+	await career.user.click(
+		await screen.findByRole("radio", { name: "Historial" }),
+	);
+	return career;
+}
+
+test("a club year by year: its last year played, and any other from the list", async () => {
+	const { user } = await openClub();
+	expect(
+		await screen.findByRole("heading", { level: 2, name: "2026" }),
+	).toBeTruthy();
+	const chart = screen.getByRole("radiogroup", { name: "Año a año" });
+	expect(within(chart).getAllByRole("radio")).toHaveLength(2);
+	const best = screen.getByRole("radiogroup", { name: "Sus mejores equipos" });
+	expect(
+		within(best).getByRole<HTMLInputElement>("radio", {
+			name: /^2026\. 1\.º de la /,
+		}).checked,
+	).toBe(true);
+	expect(screen.getByRole("list", { name: "Títulos" }).textContent).toBe("1");
+	await user.click(within(chart).getByRole("radio", { name: "2027" }));
+	expect(
+		await screen.findByRole("heading", { level: 2, name: "2027" }),
+	).toBeTruthy();
+	expect(screen.getByText("Sin títulos ni finales")).toBeTruthy();
+});
+
+test("a club in its first season has nothing to list yet", async () => {
+	await openClub(false);
+	expect(
+		await screen.findByRole("heading", { level: 2, name: "2026" }),
+	).toBeTruthy();
+	expect(screen.getByText("Sin títulos")).toBeTruthy();
+	expect(
+		screen.getByText("Todavía no ha acabado ningún año en tu carrera."),
+	).toBeTruthy();
+});
+
+async function openLife(played = true) {
+	const career = await openHistory(played);
+	await career.router.navigate({
+		to: "/carrera/equipo/$team",
+		params: { team: "forge" },
+	});
+	const roster = await screen.findByRole("table", { name: "Plantilla" });
+	const [, player] = await within(roster).findAllByRole("row");
+	player?.focus();
+	await career.user.keyboard("{Enter}");
+	const card = within(await screen.findByRole("dialog"));
+	await career.user.click(await card.findByRole("radio", { name: "Carrera" }));
+	return { ...career, card };
+}
+
+test("the life of a player: what he won each year, and who with", async () => {
+	const { user, card } = await openLife();
+	const years = await card.findByRole("radiogroup", { name: "Año a año" });
+	expect(within(years).getAllByRole("radio")).toHaveLength(5);
+	expect(
+		within(years).getByRole<HTMLInputElement>("radio", { name: /^2026\. / })
+			.checked,
+	).toBe(true);
+	const team = card.getByRole("list", { name: "Equipo de 2026" });
+	expect(within(team).getAllByRole("listitem")).toHaveLength(6);
+	expect(card.getByText("40 partidas, nota media 82")).toBeTruthy();
+	expect(card.getByText("75 %")).toBeTruthy();
+	expect(card.getByText("5,0")).toBeTruthy();
+	await user.click(within(years).getByRole("radio", { name: /^2025\. / }));
+	expect(card.getByRole("heading", { level: 3, name: "2025" })).toBeTruthy();
+	expect(card.queryByRole("list", { name: "Equipo de 2025" })).toBeNull();
+	expect(card.getByText("SK Telecom T1", { selector: "b" })).toBeTruthy();
+});
+
+test("a player in his first season has no titles yet", async () => {
+	const { card } = await openLife(false);
+	expect(await card.findByText("Sin títulos todavía")).toBeTruthy();
+	expect(card.getByRole("heading", { level: 3, name: "2026" })).toBeTruthy();
+});

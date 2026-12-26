@@ -1,0 +1,54 @@
+import { expect, test } from "vitest";
+import { playerCareer } from "../../../../test/history-answers";
+import { playerLife } from "./player-life";
+
+const names = {
+	t: ((key: string) => key) as never,
+	teamName: (id: string) => id,
+};
+const life = playerLife(names, playerCareer);
+const yearOf = (year: number) => life.years.find((one) => one.year === year);
+
+test("his years go in a row, also the ones nothing is known of", () => {
+	expect(life.years.map(({ year }) => year)).toEqual([
+		2023, 2024, 2025, 2026, 2027,
+	]);
+	expect(yearOf(2024)).toMatchObject({ real: true, club: null, five: [] });
+});
+
+test("he plays with his mates in his own role", () => {
+	expect(yearOf(2026)?.five.map(({ id }) => id)).toEqual([
+		"best-top",
+		"best-jungle",
+		"best-mid",
+		"best-bot",
+		"best-support",
+	]);
+	expect(yearOf(2027)?.five).toEqual([]);
+});
+
+test("the awards of a year, the most important first", () => {
+	expect(yearOf(2026)?.awards.map(({ award }) => award)).toEqual([
+		"leagueMvp",
+		"allPro1",
+	]);
+	expect(yearOf(2023)?.awards[0]?.name).toContain("LCK 2023 Spring");
+	expect(life.mvps).toBe(1);
+	expect(life.allPros).toBe(2);
+});
+
+test("two clubs in a year share its width", () => {
+	expect(life.bands.map(({ club, from, to }) => [club.id, from, to])).toEqual([
+		["KT Rolster", 2023, 2024],
+		["T1", 2025, 2026.5],
+		["forge", 2026.5, 2028],
+	]);
+});
+
+test("it opens on the last year he played", () => {
+	expect(life.last).toBe(2026);
+	expect(
+		playerLife(names, { ...playerCareer, years: playerCareer.years.slice(3) })
+			.last,
+	).toBe(2027);
+});

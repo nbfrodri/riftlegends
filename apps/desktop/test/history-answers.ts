@@ -1,5 +1,6 @@
 import type {
 	CareerHistory,
+	CareerPlayerCareer,
 	CareerTeamHistory,
 	CareerTitles,
 	HistoryPlayer,
@@ -164,12 +165,99 @@ const teamHistory: CareerTeamHistory = {
 	],
 };
 
+const mid = {
+	id: "best-mid",
+	handle: "Best mid",
+};
+const played = {
+	place: null,
+	games: null,
+	rating: null,
+	titles: [],
+	lostFinals: [],
+	awards: [],
+	mates: [],
+	coach: null,
+};
+export const playerCareer: CareerPlayerCareer = {
+	player: mid,
+	years: [
+		{
+			...played,
+			year: 2023,
+			real: true,
+			clubs: [club("KT Rolster")],
+			awards: [
+				{
+					year: 2023,
+					event: "league",
+					competition: "LCK 2023 Spring",
+					award: "allPro3",
+					split: null,
+				},
+			],
+		},
+		{
+			...played,
+			year: 2025,
+			real: true,
+			clubs: [{ team: "SK Telecom T1", club: "T1" }],
+			titles: [{ ...result(real, "KT Rolster"), team: "SK Telecom T1" }],
+		},
+		{
+			...played,
+			year: 2026,
+			real: false,
+			clubs: [club("forge"), { team: "SK Telecom T1", club: "T1" }],
+			place: { from: 1, to: 1 },
+			games: 40,
+			rating: 816,
+			titles: [result(summer, "shoal")],
+			lostFinals: [result(winter, "shoal")],
+			awards: [
+				{
+					year: 2026,
+					event: "league",
+					competition: "rift-league",
+					award: "allPro1",
+					split: null,
+				},
+				{
+					year: 2026,
+					event: "league",
+					competition: "rift-league",
+					award: "leagueMvp",
+					split: "summer",
+				},
+			],
+			mates: five.filter(({ role }) => role !== "mid"),
+			coach: { id: "coach", handle: "The Coach" },
+		},
+		{ ...played, year: 2027, real: false, clubs: [club("forge")], games: 0 },
+	],
+	spans: [
+		{ ...club("KT Rolster"), from: 2023, to: 2023 },
+		{ team: "SK Telecom T1", club: "T1", from: 2025, to: 2026 },
+		{ ...club("forge"), from: 2026, to: 2027 },
+	],
+	totals: {
+		games: 40,
+		wins: 30,
+		kills: 120,
+		deaths: 50,
+		assists: 130,
+		best: 7,
+	},
+	retired: null,
+};
+
 type Career = Pick<ReturnType<ReturnType<typeof careersCore>["apis"]>, "core">;
 
 const ANSWERS: Partial<Record<QueryKind, (params: never) => unknown>> = {
 	"career.titles": () => titles,
 	"career.history": ({ year }: { year: number }) => YEARS[year] ?? null,
 	"career.teamHistory": () => teamHistory,
+	"career.playerCareer": () => playerCareer,
 };
 
 /** The core of `career` answers the history above, whatever it has played. */
