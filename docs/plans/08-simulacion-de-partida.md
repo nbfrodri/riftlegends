@@ -890,7 +890,27 @@ Con el mismo equipo en los dos lados y solo el plan distinto (3.000 semillas por
 
 En semillas nuevas (220.000 y 3.000.000), el plan de front-to-back pasa de −5,23 a −2,50 y los drafts pro de −2,79 ± 0,75 a −0,45 ± 0,76.
 
-**Lo que queda.** Los empujes: front-to-back prefiere el centro y evita los laterales, y eso le cuesta unos 2 pp (−1,32 y −2,77 en las dos muestras). No se toca aquí porque K10 pide que split tome más torres laterales que front-to-back. También queda por mirar el escalado tardío, que en los drafts pro gana mucho menos que Pick en la simulación (−13 ± 4 pp con `SIM_VERSION` 81; pros −7 ± 6).
+**Confirmación sobre la versión final de #2027** (una sola vez, semillas 230.000 a 245.999, 250.000 y 3.400.000, que nadie había usado; lista de aceptación escrita antes). «Antes» es `SIM_VERSION` 82 en las mismas partidas:
+
+| Medida | Límite (pro) | Antes | Ahora |
+| --- | --- | --- | --- |
+| Solo el plan de front-to-back, su parte de las cazadas (pp) | 0 | −2,68 ± 0,23 | 0 |
+| Solo el plan de Pick (pp) | 0 | +2,70 ± 0,23 | 0 |
+| Drafts pro, front-to-back frente al resto, 4 semillas cada uno (pp) | −2,65 a +1,77 (−0,44) | −3,01 ± 0,54 | −0,33 ± 0,53 |
+| K63 muertes en solitario desde el 14:00, pools real, empaquetado y control | 3,40 a 5,00 (4,20) | 4,16, 4,00 y 3,68 | 4,17, 4,00 y 3,68 |
+| K4 remontadas, los mismos pools (%) | 7 a 15 (10,1) | 11,0, 12,5 y 12,5 | 11,1, 12,9 y 12,5 |
+| K9 front-to-back contra engage, 8.000 parejas (pp) | 0 a 1,7 | 1,52 | 1,46 |
+| K15 temprana–media, media–tardía y temprana–tardía (%) | 45 a 55 | 49,0, 49,5 y 50,0 | igual |
+| K10 torres laterales, split y front-to-back | 1 a 3 más | 4 y 3 | 4 y 3 |
+
+- **Bandas** en cuatro bloques de cada pool: no sale ni entra ninguna fila. Fuera en un solo bloque, el 234.000, y también antes: K5 de los tres pools (54,6, 55,4 y 54,9 %; máximo 54) y K27 de rachas de 5 o más en control (71,3 %; mínimo 71,6). Sus medias de cuatro bloques cumplen.
+- **Bloques del CI (0, 4.000 y 8.000)** ([antes](https://github.com/nbfrodri/riftlegends/actions/runs/51871846224), [ahora](https://github.com/nbfrodri/riftlegends/actions/runs/51872427314)): ninguna fila queda fuera. Entra K9 frente al equipo a ciegas en el 8.000 (−0,17 → 0,50).
+- **K4 del pool real se lee en 4.000 partidas** (decisión del usuario del 25-12). En las 1.000 primeras daba 16,1 % (máximo 15), pero solo 409 llegan a 3.000 de diferencia, con un error típico de 1,8 puntos. Con 4.000 da 12,6 ± 0,8 %. Los límites no cambian.
+
+**Lo que queda:**
+
+- **Los empujes.** Front-to-back prefiere el centro y evita los laterales, y eso le cuesta unos 2 pp (−1,32, −2,77 y −2,07 en tres muestras). En las timelines pro toma tantas torres laterales como el resto (+0,01 ± 0,10). No se toca aquí porque K10 pide que split tome más, y ya da 4 y 4 con el empuje lateral de front-to-back al 90 %.
+- **El escalado tardío no necesita arreglo.** En los drafts pro gana menos que Pick, 7,5 ± 2,7 pp, igual que en la realidad (7,4 ± 6,4, con solo 70 equipos). Antes de este paso la simulación daba 10,0 ± 2,7.
 
 #### Disponibilidad de definitivas (#339)
 
