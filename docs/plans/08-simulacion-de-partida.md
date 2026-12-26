@@ -3014,6 +3014,17 @@ Las dos de la tabla ya estaban cerca de su límite. Que sea ruido del bloque es 
 
 La fila de K9 y la de K5 del empaquetado en el bloque 82.000 quedan aceptadas por el usuario el 25-12.
 
+**Desvío conocido dentro del barón** (medido en la revisión, sin corregir aquí). El ritmo total de las interiores cuadra (0,327 por minuto y torre expuesta; pros, 0,332), pero no su reparto:
+
+| Minuto de reloj | Aquí | Pros |
+| --- | ---: | ---: |
+| El del propio barón | 0,388 | 0,119 |
+| El tercero después | 0,066 | 0,280 |
+
+- **Causa:** `takeChance` suma la ayuda del barón solo mientras `buffs.baron > minute`, y su presión (`baronPressure`) llega hasta el segundo 180. En el último trozo se asedia sin esa ayuda, y `BARON_INNER_GOT` lo compensa en la media. Ya pasaba antes de este paso (0,059 en `SIM_VERSION` 81).
+- **Calles abiertas:** el ritmo de las interiores cuenta las del principio del minuto, no la que un empuje acaba de abrir en él. Afecta a 330 de 4.000 partidas (de 0,327 a 0,333 si se corrige).
+- **Va en #2073:** corregir solo la ayuda sube el total a 0,363. Hace falta volver a medir los rendimientos y otra confirmación.
+
 **Descartado:**
 
 - **Corregir también las interiores sin barón.** Se abren menos calles, las partidas se alargan y K35 sale (42,0 y 41,5 % en dos bloques; máximo 41,1). Los pros lo compensan porque quien toma el primer barón gana más (85,5 %; aquí, 80 %). Va en #2073, después de #2069.
