@@ -86,6 +86,12 @@ export interface OfferContext {
 	/** Days spent sacked and without a club. */
 	readonly waitedDays: number;
 	readonly clubs: readonly OfferClub[];
+	/**
+	 * The clubs that lose patience with their manager, twice as likely to offer
+	 * in the preseason (D1 of plan 52, part A: a proposal the user has not
+	 * decided on). Take it out and the draw is the one without them.
+	 */
+	readonly impatient?: ReadonlySet<string>;
 	/** The club the user manages, if any. */
 	readonly current: string | null;
 	/** The club that just sacked the user, if any. */
@@ -163,7 +169,9 @@ export function preseasonOffers(context: OfferContext): Offer[] {
 		const [club] = pool.splice(
 			weighted(
 				rng,
-				pool.map(({ level }) => level + 1),
+				pool.map(
+					({ id, level }) => (level + 1) * (context.impatient?.has(id) ? 2 : 1),
+				),
 			),
 			1,
 		);

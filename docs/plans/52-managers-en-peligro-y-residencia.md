@@ -1,6 +1,6 @@
 # Planes 52 y 17, ampliación: managers en peligro y residencia
 
-- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones del final](#decisiones-del-usuario-24-12-2026), salvo D1, que es una propuesta comunicada; [troceado](#troceado). Issue [#2012](https://github.com/nbfrodri/riftlegends/issues/2012).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones del final](#decisiones-del-usuario-24-12-2026); [troceado](#troceado). Issue [#2012](https://github.com/nbfrodri/riftlegends/issues/2012).
 - **Fase:** 6. Amplía el [plan 52](52-ia-de-los-clubes.md) (parte A) y el [plan 17](17-mercado.md) (parte B). Son independientes.
 - **Espera a:** la parte A, a nada. La parte B, a #1619 (PR [#2030](https://github.com/nbfrodri/riftlegends/pull/2030)), que toca el mismo código; el límite de titulares lo aplica #1705.
 - **Ya decidido:** la directiva de la IA usa la misma confianza que la tuya (16-12); las plazas de importado cuentan a los cinco titulares y quien empieza la carrera en una liga es residente en ella (21-12, D6).
@@ -13,7 +13,7 @@ Las directivas de los demás clubes también se cansan. En la ficha de cada club
 
 | Dónde | Qué ve |
 | --- | --- |
-| Ficha del club, franja del manager | «Confianza alta», «media» o «baja», las palabras que ya usa la tuya; con baja, «En peligro» |
+| Ficha del club, franja del manager | «Confianza alta», «media» o «baja», las palabras que ya usa la tuya; si otra mala temporada lo despide, «En peligro» |
 | Tooltip | Los objetivos cumplidos y fallados que cuentan. En su primer año: «Recién llegado: la directiva no lo despide este año» |
 | Oferta de un club | Cómo acabó el manager anterior o qué confianza tiene el actual, y que tú empiezas con la confianza llena |
 | Ficha del jugador, vista «Contrato» | «Local», «Residente desde 2029» o «Importado: le faltan 2 temporadas» |
@@ -29,9 +29,18 @@ Las directivas de los demás clubes también se cansan. En la ficha de cada club
 | M3 | Sin manager, recién llegado o con la opción de despido apagada, no sale la palabra | Relevo a mitad de temporada: no hereda los fallos |
 | M4 | La consulta solo lee: no cambia hechos ni despidos | Reabrir da lo mismo |
 | M5 | La oferta muestra la confianza del club que la hace | Vacante: «Despidió a su manager» |
-| M6 | [D1](#decisiones-del-usuario-24-12-2026): en pretemporada, un club con confianza baja cuenta el doble en el sorteo de ofertas; sin ninguno, sale lo mismo que hoy | Todos con la misma confianza |
+| M6 | [D1](#decisiones-del-usuario-24-12-2026): en pretemporada, un club con el manager en peligro cuenta el doble en el sorteo de ofertas; sin ninguno, sale lo mismo que hoy | Todos con la misma confianza |
 
-**Diseño.** `career/ai-boards.ts` ya tiene la confianza y los veredictos de cada club, y se rehacen al abrir. Basta con añadirlos a `career.manager` y a las ofertas. El corte del 50 % coincide con M2: una temporada mala quita al menos la mitad y dos seguidas, todo. **Sin migración ni hechos nuevos.** Los managers de la IA son personas inventadas.
+**Diseño.** `career/ai-boards.ts` ya tiene la confianza y los veredictos de cada club, y se rehacen al abrir. Basta con añadirlos a `career.manager` y a las ofertas. **Sin migración ni hechos nuevos.** Los managers de la IA son personas inventadas.
+
+**Hecho en #2045**, sin migración ni hechos nuevos.
+
+- **Una sola regla:** `inDanger` (`career/sacking.ts`) añade una temporada mala a las que cuentan y pregunta a `sackingReason`, la función que despide. No repite ningún corte.
+- **«En peligro» no es lo mismo que «Confianza baja».** Un club que falló el año pasado y este ya no puede acabar con más de la mitad de fallos sigue con la confianza baja, pero otra mala temporada no lo despide: la del año pasado ya no contará. En la pretemporada sí coinciden.
+- **Temporada en juego:** cuentan los objetivos pendientes. El aviso se quita cuando ya no puede ser mala y aparece si empieza mal.
+- **Dónde:** `career/board-view.ts` da la misma vista para tu directiva y las de la IA, en `career.manager` y `career.offers`. En la ficha de tu club ves la tuya; Inicio no cambia.
+- **El motivo lo decide el núcleo:** mientras queda algún objetivo, `nextMissSacks` pregunta a `sackingReason` con un fallo más. Si despide, ese es el motivo; si no, otra mala temporada.
+- **D1 (M6):** `impatientClubs` (`board-view.ts`) da los clubes en peligro al sorteo de pretemporada. Sin ninguno, el sorteo es el de antes.
 
 ## Parte B: residencia
 
@@ -83,11 +92,11 @@ La política global vigente no se pudo leer: el reglamento de la LEC solo remite
 
 ## Decisiones del usuario (24-12-2026)
 
-D2, D3 y D4, aprobadas por el usuario. D1 es una propuesta: se le ha comunicado al usuario.
+D2, D3 y D4, aprobadas por el usuario. D1, aprobada el 25-12-2026 junto con las pantallas de #2045.
 
 | # | Pregunta | Decisión |
 | --- | --- | --- |
-| D1 | ¿Un club que pierde la paciencia te busca más? | **Propuesta; se le ha comunicado al usuario:** sí, cuenta el doble en las ofertas de pretemporada |
+| D1 | ¿Un club que pierde la paciencia te busca más? | **Sí:** cuenta el doble en las ofertas de pretemporada |
 | D2 | ¿Cuántas temporadas hacen falta para ser residente? | **Cuatro seguidas.** Es la cifra que usó Riot (8 splits); en la realidad, desde 2016 los años ya no bastan |
 | D3 | ¿Se pierde al irse a otra región? | **Sí** |
 | D4 | ¿Quien vuelve a su país es local allí? | **Sí,** como en la regla real |
