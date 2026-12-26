@@ -6,10 +6,12 @@ import { adjustmentsOf } from "../finance/season-finances";
 import { aiBoardView, userBoardView } from "./board-view";
 import type { Career, CareerState } from "./career";
 import { clubObjectives } from "./club-objectives";
-import { everyone, isUsers } from "./market-people";
+import { clubMarket } from "./market-appraisal";
+import { everyone, hasPlayed, isUsers } from "./market-people";
 import { standingOf } from "./offer-flow";
 import { workingLanguage } from "./offers";
 import { type Reputation, reputationOf } from "./reputation";
+import { newResidents } from "./residency-news";
 
 // The career's own queries (plan 14): its home and the offers it gets.
 
@@ -80,12 +82,7 @@ function openRequests({ season: { season }, market }: Career) {
 /** Whose contract got a season by itself, until the user plays (#1886). */
 function extensions(career: Career) {
 	const { season } = career.season;
-	const hasPlayed =
-		season &&
-		[...season.records.values()].some(({ teams }) =>
-			teams.includes(career.team),
-		);
-	if (!season || hasPlayed) return [];
+	if (!season || hasPlayed(season, career.team)) return [];
 	const players = everyone(season);
 	return career.market.extended.flatMap((player) => {
 		const found = players.find(({ id }) => id === player);
@@ -96,13 +93,16 @@ function extensions(career: Career) {
 }
 
 /** The `career.overview` query: `null` before `career.create` (I1). */
-export function careerOverview({ career }: CareerState): CareerOverview | null {
+export function careerOverview(state: CareerState): CareerOverview | null {
+	const { career } = state;
 	if (!career) return null;
 	const { team, set, season, objectives, verdicts } = career;
 	const { year, day } = seasonOverview(season.season);
 	const profile = teamProfile(season, { team });
 	const requests = openRequests(career);
 	const extended = extensions(career);
+	const market = clubMarket(state);
+	const residents = market ? newResidents(market) : [];
 	const board = userBoardView(career);
 	return {
 		team,
@@ -122,6 +122,7 @@ export function careerOverview({ career }: CareerState): CareerOverview | null {
 		}),
 		recent: "recent" in profile ? profile.recent : [],
 		...(requests.length && { requests }),
+		...(residents.length && { residents }),
 		...(extended.length && { extended }),
 		...(season.season?.pending && { seriesPending: true as const }),
 		...(board && { board }),

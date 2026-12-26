@@ -13,6 +13,7 @@ import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
 import { plain } from "./open-market";
 import { careerWith, contractIn, offer, PLAYER, request } from "./seed-market";
+import { withView } from "./with-view";
 
 // Plan 17, U1 to U3 (#1620), with the real core: what other clubs offer for
 // the user's players, what they answer and what they ask for, from Inicio to
@@ -174,6 +175,35 @@ describe("Inicio", () => {
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(document.activeElement).toBe(trigger);
+	});
+
+	test("who is sold is no longer told as a new resident", async () => {
+		careerWith(careers, offers({}));
+		const apis = careers.apis();
+		// It takes four seasons to be one, so the view says it while he stays.
+		let isOwn = true;
+		apis.core.subscribe((facts) => {
+			if (facts.some(({ type }) => type === "market.transferred"))
+				isOwn = false;
+		});
+		withView(apis, "career.overview", (home) =>
+			home && isOwn
+				? {
+						...home,
+						residents: [{ player: PLAYER, handle: "forge sub" }] as never,
+					}
+				: home,
+		);
+		const { user } = await openCareer({ ...careers, apis: () => apis });
+		await notice(/^forge sub ya es residente/);
+		await user.click(await notice(/ofrece/));
+		await user.click(await screen.findByRole("button", { name: "Vender" }));
+		await waitFor(() => expect(isOwn).toBe(false));
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() =>
+			expect(screen.queryByText(/ya es residente/)).toBeNull(),
+		);
 	});
 
 	test("the focus goes to the heading if the notice is gone", async () => {

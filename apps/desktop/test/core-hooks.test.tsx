@@ -320,6 +320,11 @@ const snapshots = [
 	["career.overview", {}, "season.created"],
 	["career.overview", {}, "player.requested"],
 	["career.overview", {}, "player.requestResolved"],
+	// Who left is no longer among the user's new residents.
+	["career.overview", {}, "market.transferred"],
+	["career.overview", {}, "contract.released"],
+	["career.overview", {}, "contract.expired"],
+	["career.overview", {}, "players.retired"],
 	["career.manager", { team: "rival" }, "career.managerHired"],
 	["career.manager", { team: "rival" }, "season.created"],
 	["career.managerNews", {}, "competition.seriesRecorded"],

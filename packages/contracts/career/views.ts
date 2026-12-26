@@ -121,6 +121,13 @@ export const careerViews = {
 		/** What the user's players ask for (plan 17, R1 to R3); absent if nothing. */
 		requests: z.array(openRequest).optional(),
 		/**
+		 * The user's players who have become residents this season, until their
+		 * first series (plan 52, #2047); absent if nobody.
+		 */
+		residents: z
+			.array(z.strictObject({ player: playerId, handle: z.string() }))
+			.optional(),
+		/**
 		 * The user's players whose contract got one more season by itself, until
 		 * the user's first series (#1886); absent if nobody.
 		 */
