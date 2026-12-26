@@ -144,7 +144,7 @@ describe("each class of news, from its fact (N1)", () => {
 			person,
 			from,
 			to: "shoal",
-			post: { role },
+			post: { role, ...(role === "analyst" && { slot: 0 }) },
 			contract: { salary: 100_000, untilSeason: YEAR + 1 },
 			fee: 0,
 		});

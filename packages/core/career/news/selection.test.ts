@@ -10,7 +10,8 @@ import { chosenOf } from "./index";
 
 // Plan 22, N2 (#2043): the items a week keeps.
 
-const classes = Object.keys(NEWS_TEMPLATES) as NewsClass[];
+/** Few, so that a week often has too many of one. */
+const classes: NewsClass[] = ["title", "transfer", "upset"];
 const items = fc
 	.array(
 		fc.record({

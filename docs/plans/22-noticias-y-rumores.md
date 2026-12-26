@@ -41,7 +41,7 @@ Cada lunes lees lo que ha pasado en tu liga y en el mundo: fichajes, títulos, p
 | N1 | Cada noticia apunta a un hecho guardado; sin hecho, no hay noticia (fast-check) | Semana vacía: lo dice |
 | N2 | Orden fijo por importancia y cercanía a ti; como mucho ocho por semana y tres de cada clase, salvo las tuyas | La semana de la final de Worlds |
 | N3 | Un mismo suceso da una sola noticia | Título y MVP de la misma final |
-| N4 | Golden de un mes con semilla fija, en ES y EN | Nombres largos |
+| N4 | Golden de todos los textos, en ES y EN, con valores fijos: así un cambio de la simulación no lo toca | Las dos variantes de cada uno |
 | N5 | Los textos solo admiten club, persona, competición, cifra y fecha: sin citas, salud, vida privada ni opiniones | Repaso de todas las claves |
 
 ### Carrera y pantallas
@@ -78,7 +78,7 @@ Cada lunes se calcula esa lista **como si la ventana se abriera ese día**. Hoy 
 | `manager` | Despido, relevo y tu propio cambio de club | `career.managerLeft`, `career.managerHired`, `career.sacked`, `career.offerAccepted` |
 | `upset` | Gana quien tenía menos del 25 % según el [ranking](51-ranking-mundial.md) | `competition.seriesRecorded` |
 | `ranking` | Nuevo número 1 del mundo | La última serie de la semana |
-| `fans` | Un club gana o pierde puesto en la afición de su liga | `finance.budgetSet`, que ya guarda el puesto de antes y el de ahora |
+| `fans` | Un club gana puesto en la afición de su liga; si lo pierde, solo se cuenta el tuyo | `finance.budgetSet`, que ya guarda el puesto de antes y el de ahora |
 | `popularity` | Un jugador pasa a ser «Estrella» o «Leyenda» | **Hecho nuevo** `career.playersAcclaimed`, en la pretemporada |
 | `places` | Ligas con plaza extra en Worlds | El `competition.stageFinished` del MSI |
 | `danger` | Un manager entra en peligro | **Hecho nuevo** `career.managerInDanger`, al dar el veredicto |
@@ -87,7 +87,7 @@ Cada lunes se calcula esa lista **como si la ventana se abriera ese día**. Hoy 
 - **Dos hechos nuevos, porque no se pueden rehacer después.** La popularidad depende del nivel de hoy y la confianza de una directiva de la IA no deja hecho. Se apuntan cuando ocurren y dicen quién, nunca la cifra. Una carrera anterior no tiene los de sus años pasados.
 - **La popularidad se mira una vez al año,** con todo lo ganado en la temporada que se cierra. A mitad de año, el núcleo aún no puede leer lo que se acaba de ganar.
 - **Los parches (`patch`)** dirán la lectura de tu staff al salir el parche. Esa lectura cambia después, con las partidas y con el staff, así que #999 guarda junto a `meta.patched` los tiers que tu staff leyó antes y después; la noticia nunca lee el poder real.
-- **Fuera por ahora:** los debuts, hasta que haya regens (#1692), y las rivalidades, hasta #2036.
+- **Fuera por ahora:** las retiradas (`retirement`), que hoy no dejan hecho; los debuts, hasta que haya regens (#1692), y las rivalidades, hasta #2036.
 - **Un suceso, una noticia.** Cada una dice de qué suceso es, y del mismo solo queda la más importante: el título tapa la sorpresa de su final, y un fichaje, el fin de contrato de esa semana.
 
 Una noticia lleva: id fijo (`clase:posición del hecho`, y el sujeto si el hecho cuenta varias), clase, plantilla y variante, sus **valores con nombre** (club, persona, competición, cifra o dinero), importancia de 1 a 3, cercanía (tú, tu liga, el mundo), día y pantalla a la que lleva. Las decisiones del [plan 55](55-decisiones-en-las-noticias.md) la citan por su id.
@@ -98,7 +98,7 @@ Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar
 
 ### Leer una semana
 
-- La semana va de lunes a domingo, como el ranking, y se publica cuando la carrera pasa de su domingo o acaba la temporada. La pretemporada es la semana 0.
+- La semana va de lunes a domingo, como el ranking, y se publica cuando la carrera pasa de su domingo o acaba la temporada. La pretemporada es la semana 0. Una semana ya publicada aún puede sumar lo que hagas en el mercado antes del siguiente día de juego.
 - Una tabla caché, `projections_weeks`, guarda el primer hecho de cada semana. Leer una es leer sus hechos por posición, más el ranking, los títulos y los premios de ese trozo: nunca la carrera entera. **Sin migración:** se rehace al abrir.
 - La noticia depende solo de lo que había esa semana, también tu club de entonces. Reabrir da lo mismo (C1).
 - **Aviso de Inicio:** la vista de la última semana marca una noticia como mucho, y solo si va contigo: tu club o alguien con quien negocias. Apagarlo al abrir Noticias es de #2044.

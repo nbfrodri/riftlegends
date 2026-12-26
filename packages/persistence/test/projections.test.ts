@@ -371,6 +371,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			"projections_rosters",
 			"projections_teams",
 			"projections_trajectory",
+			"projections_weeks",
 		]);
 	});
 
@@ -478,7 +479,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 7 });
+		).toEqual({ version: 8 });
 	});
 
 	// #1733 shipped version 5 with the ranking and none of the history (#1716).
@@ -515,7 +516,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 7 });
+		).toEqual({ version: 8 });
 		for (const key of ["placings", "rosters", "rankingWeeks"] as const)
 			expect(rows[key].length).toBeGreaterThan(0);
 	});
@@ -525,7 +526,7 @@ describe("the columns of the projections", () => {
 	// The tables are a cache: changing a column without raising the version
 	// leaves old files with the old columns. When this fails, raise
 	// PROJECTIONS_VERSION and pin the new columns and version here.
-	it("are the ones of version 7", () => {
+	it("are the ones of version 8", () => {
 		const path = save(file(), [50]);
 		const columns = (table: string) =>
 			peek(path, (db) =>
@@ -545,8 +546,10 @@ describe("the columns of the projections", () => {
 			managers: columns("projections_managers"),
 			series: columns("projections_ranking_series"),
 			weeks: columns("projections_ranking_weeks"),
+			newsWeeks: columns("projections_weeks"),
 		}).toEqual({
-			version: { version: 7 },
+			version: { version: 8 },
+			newsWeeks: ["year", "week", "position"],
 			honours: ["year", "competition", "team", "position", "mvp"],
 			placings: ["year", "competition", "stage", "team", "rank", "position"],
 			managers: ["seq", "row"],
@@ -837,6 +840,7 @@ describe("queries that read only their rows (#1166)", () => {
 			"projections_head_to_head",
 			"projections_honours",
 			"projections_trajectory",
+			"projections_weeks",
 		])
 			unconstrained(path, table);
 		const store = openCareer(path);

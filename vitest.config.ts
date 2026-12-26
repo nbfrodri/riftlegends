@@ -163,6 +163,7 @@ const slow: Record<string, string[]> = {
 		// 1 s idle, past 5 s with the CPU busy (#1618).
 		"packages/core/career/contract-end.test.ts",
 		"packages/core/career/manager-news.test.ts",
+		"packages/core/career/in-danger.test.ts",
 		// Plays the real content to its first window between splits (#1618).
 		"packages/core/career/request-windows-real.test.ts",
 		// A season played to its end for each personality or club (#1618).
@@ -215,6 +216,8 @@ const slow: Record<string, string[]> = {
 		// A signing kept into the second season in SQLite (#1617).
 		"apps/desktop/src/core-host/career-market.test.ts",
 		"apps/desktop/src/core-host/career-staff-market.test.ts",
+		// Two seasons played to read their news (#2043).
+		"apps/desktop/src/core-host/career-news.test.ts",
 		// Whole series read as the result screen reads them (plan 44).
 		"apps/desktop/test/result-consistency.test.ts",
 	],
