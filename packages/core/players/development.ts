@@ -1,14 +1,16 @@
+import type { Role } from "@rift-legends/contracts";
+import {
+	PLAYER_ATTRIBUTES,
+	type PlayerAttribute,
+} from "@rift-legends/contracts/player-attributes";
 import {
 	AGE_GROUPS,
 	ageChanges,
-	PLAYER_ATTRIBUTES,
-	type PlayerAttribute,
-	type Role,
-} from "@rift-legends/contracts";
-import { SCALE } from "../math/fixed";
-import { clamp, idiv, min, roundHalfEven } from "../math/int";
-import { effectiveAge } from "./age";
-import { levelAfter } from "./level";
+} from "@rift-legends/contracts/player-development";
+import { SCALE } from "../math/fixed.ts";
+import { clamp, idiv, min, roundHalfEven } from "../math/int.ts";
+import { effectiveAge } from "./age.ts";
+import { levelAfter } from "./level.ts";
 
 type Attributes = Readonly<Record<PlayerAttribute, number>>;
 type Remainders = Readonly<Partial<Record<PlayerAttribute, number>>>;
