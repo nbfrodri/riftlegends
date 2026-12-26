@@ -196,12 +196,13 @@ function safetyCopy(path: string, dir: string, beforePublish?: () => void) {
  * Runs `open`, which migrates the closed career at `path` in one transaction
  * and calls `publish` just before its commit. The copy of the career as it was
  * takes the place of the last one only then (#2070): a career that does not
- * open keeps the copy it had, and a process killed at any point leaves no
- * migrated career without its copy.
+ * open keeps the copy it had, and so does one whose new copy is not `isGood`.
+ * A process killed at any point leaves no migrated career without its copy.
  */
 export function withMigrationCopy<T>(
 	path: string,
 	dir: string,
+	isGood: (copy: string) => boolean,
 	open: (publish: () => void) => T,
 ): T {
 	mkdirSync(dir, { recursive: true });
@@ -209,7 +210,9 @@ export function withMigrationCopy<T>(
 	const copy = claimTemporary(target);
 	try {
 		copyCareer(path, copy);
-		return open(() => finish(copy, target));
+		return open(() => {
+			if (!existsSync(target) || isGood(copy)) finish(copy, target);
+		});
 	} finally {
 		// Nothing is left there once it is published.
 		removeFiles(copy);

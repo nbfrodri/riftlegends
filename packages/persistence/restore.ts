@@ -71,8 +71,12 @@ const openStaged = (
 		// caller's check vouches for its closed seasons.
 		if (probe === part && accept !== onlyReads) store.rememberChecked();
 	} catch (error) {
-		if (shouldRefuse(error, store !== undefined, !!restoreTo))
+		if (shouldRefuse(error, store !== undefined, !!restoreTo)) {
+			// It may be a bug of the migration or the rebuild (#1160).
+			if (!isDamage(error))
+				console.error(`Could not open a copy of ${id}`, error);
 			throw refusal(id, to);
+		}
 		throw error;
 	} finally {
 		try {

@@ -36,7 +36,7 @@ import {
 	removeLeftovers,
 	unmarkDeleted,
 } from "./leftovers";
-import { isNewer, readMeta, setMeta } from "./meta";
+import { isNewer, readCareer, readMeta, setMeta } from "./meta";
 import { careerRecovery, probeCareer } from "./restore";
 import { MIGRATIONS } from "./schema";
 import { LOCK_TIMEOUT, SnapshotTooLarge } from "./snapshot";
@@ -50,6 +50,7 @@ import {
 } from "./store";
 import {
 	exportCareer,
+	isRestorable,
 	MAX_IMPORT_BYTES,
 	stageImport,
 	uniqueName,
@@ -352,6 +353,8 @@ export function careerLibrary(
 			}
 			// Before opening it, which may write its projections (#1835).
 			if (meta.newer) throw new CareerFileError("career-too-new", id);
+			// One a restore would refuse never replaces another (#2070).
+			const isGoodCopy = (copy: string) => readCareer(copy, isRestorable);
 			const openIt = (publish?: () => void) =>
 				openCareer(path, MIGRATIONS, (opened) => {
 					accept?.(opened);
@@ -365,7 +368,7 @@ export function careerLibrary(
 				let store: CareerStore | undefined;
 				try {
 					store = replaces
-						? withMigrationCopy(path, backupsOf(id), openIt)
+						? withMigrationCopy(path, backupsOf(id), isGoodCopy, openIt)
 						: openIt();
 					if (accept) damaged.clear(id);
 					setMeta(path, "last_opened = ?", now().toISOString());

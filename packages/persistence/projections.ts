@@ -7,10 +7,10 @@ import {
 	projectFacts,
 	savedDayReached,
 } from "@rift-legends/core";
-import { addHistory, HISTORY_TABLES } from "./history";
+import { addHistory, HISTORY_TABLES, readMoves } from "./history";
 import { contextOf, metaRow } from "./projection-rows";
 import { addRanking, RANKING_TABLES, savedRatings } from "./ranking";
-import { factAt, position, readSaved } from "./rows";
+import { CareerUnreadable, factAt, position, readSaved } from "./rows";
 import { transaction } from "./transaction";
 
 // The career's projections (plan 13, R1 and R2, #731): honours, player and
@@ -262,15 +262,21 @@ function foldFacts(
 	}
 }
 
-/** Whether the next command can go on from the saved context. */
-const isContext = (json: unknown) => {
-	if (json === null) return true;
+/**
+ * Whether the rows the career goes on from can be read: the context and the
+ * moves. They are a cache of the facts, so if not, those are folded again
+ * (#2070).
+ */
+const isCacheReadable = (db: DatabaseSync, context: unknown) => {
 	try {
-		contextOf(String(json));
+		readSaved(() => {
+			if (context !== null) contextOf(String(context));
+			readMoves(db);
+		});
 		return true;
-	} catch {
-		// It is a cache of the facts: they are folded again (#2070).
-		return false;
+	} catch (error) {
+		if (error instanceof CareerUnreadable) return false;
+		throw error;
 	}
 };
 
@@ -283,7 +289,7 @@ function projectionsState(db: DatabaseSync) {
 	const current =
 		meta?.version === PROJECTIONS_VERSION &&
 		CURRENT_TABLES.every((table) => tables.has(table)) &&
-		isContext(meta.context);
+		isCacheReadable(db, meta.context);
 	const { position: end } = readSaved(() =>
 		position.parse(db.prepare("SELECT position FROM state").get()),
 	);
@@ -296,7 +302,7 @@ export const areProjectionsUpToDate = (db: DatabaseSync) =>
 
 /**
  * Makes the tables of an opened career current: with one missing, or of
- * another version, or a context it cannot read, they are dropped and every fact is folded again, up to
+ * another version, or with rows it cannot read, they are dropped and every fact is folded again, up to
  * the day reached in the saved career. Then it projects any fact
  * they have not seen yet.
  */
