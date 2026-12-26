@@ -506,7 +506,30 @@ La ejecución 1 es de antes de traer la simulación de #2065 (carga 12 a 20); la
 | 3 | 2,00 y 1,75 MB | 30,5 y 21,5 ms | 67,8, 48,9, 59,3 | 20,9, 34,4, 85,6 | 59,3 y 34,4 ms |
 | 4 | 2,10 MB | 34,7 ms | 50,4, 93,6, 30,7 | sin datos | 50,4 ms |
 
+**Desde #2050 los games terminados ya no se vuelven a escribir** (sección siguiente). Serializar la serie sigue creciendo con ellos.
+
 Con cuatro games solo hay 25 comandos por pasada, así que su p95 es casi el peor. El bench imprime estas cifras sin juzgarlas: esos comandos ya cuentan en «cada comando del draft», que dio 41,9 y 26,4 ms.
+
+### Escribir solo lo que cambia del estado (#2050)
+
+Medido el 26-12 con la carrera de T1 (semilla 9), sus primeros 60 días y lotes de dos series: los mismos 352 comandos antes y después. **Un guardado escribe ahora 3,6 veces menos** (de 640 a 177 MB), sin migración ni cambio de formato.
+
+Antes, cada comando reescribía el estado entero (1,5 MB a mitad de día); la mitad era la serie del usuario, ya terminada. Además, SQLite pasa el diario al fichero cada 1.000 páginas, y con guardados de 500 páginas le tocaba a uno de cada tres: esos eran los del p95.
+
+| Escrito por comando, mediana y p95 | Antes | Después |
+| --- | --- | --- |
+| Lote que deja el día a medias | 2.043 y 6.028 KB | 498 y 2.735 KB |
+| Lote que cierra el día | 1.726 y 5.421 KB | 1.000 y 4.578 KB |
+| Cada comando del draft y de los games | 744 y 3.603 KB | 24 y 1.598 KB |
+
+Estos bytes no dependen de la máquina. Los tiempos sí; en el portátil cargado (carga 14 a 18), escribir el lote a medias pasó de 32,3 y 62,7 ms a 20,3 y 34,9 ms.
+
+- **Cómo:** SQLite escribe una fila del mismo tamaño encima de la anterior y solo toca las páginas que cambian. El estado se guarda con espacios alrededor de su JSON para que su fila no cambie de tamaño; si no cabe, crece a 1,5 veces lo que ocupa y esa vez se escribe entero.
+- **El orden importa:** en el JSON va primero lo que menos cambia (contratos, serie del usuario, temporada) y al final el día en juego. Los contratos y la serie se rellenan hasta 64 KB para no mover lo que les sigue.
+- **Compatibilidad:** los espacios son JSON válido, así que las versiones anteriores del mismo esquema lo leen. El fichero crece unos 2 MB.
+- **Durabilidad:** no cambia. Cada comando sigue siendo una transacción en WAL con `synchronous=FULL`.
+- **Descartado:** pasar el diario al fichero cada 4.000 páginas. No escribe menos (165 frente a 155 MB) y su peor guardado escribe más (9,8 frente a 6,0 MB).
+- **Tests en cada PR:** `save-pages.test.ts` cuenta las páginas que escribe cada guardado.
 
 ### Memoria con una carrera larga (#1837)
 
