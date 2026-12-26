@@ -18,7 +18,9 @@ import {
 	playDay,
 	sign,
 } from "./market.fixtures";
-import { MARKET_LOG_FACTS, marketClosed, marketMoves } from "./market-log";
+import { marketClosed } from "./market-closed";
+import { MARKET_LOG_FACTS } from "./market-log";
+import { marketMoves } from "./market-moves";
 import { offerStaffFrom } from "./staff-market";
 import {
 	agree,

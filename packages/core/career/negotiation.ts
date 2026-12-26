@@ -30,6 +30,7 @@ import {
 	leagueOf,
 	type MarketPlayer,
 	type MarketState,
+	offerIdOf,
 	playerIn,
 } from "./market-people";
 
@@ -89,14 +90,6 @@ function kindOf(
 	if (player.team === from) return "renew";
 	return buyout !== null && fee >= buyout ? "buyout" : "transfer";
 }
-
-/** What names the only negotiation of a club and a person in a window. */
-export const offerIdOf = (
-	year: number,
-	window: number,
-	from: string,
-	person: string,
-) => `market-${year}-${window}-${from}-${person}`;
 
 /**
  * The negotiation of `from` with a person in its window: its id and how it
