@@ -1,4 +1,4 @@
-import type { ElectronApplication } from "@playwright/test";
+import type { ElectronApplication, Page } from "@playwright/test";
 import type {
 	CareerOverview,
 	MarketOverview,
@@ -99,18 +99,19 @@ for (const text of [
 		frees: `${IMPORTS[0]} will free their slot after one more full season.`,
 	},
 ])
-	test(`residency fits where it is told in ${text.systemLocale}`, async ({
-		playwright,
-	}, testInfo) => {
-		const { app, page } = await editedCareer(
-			playwright,
-			{
-				profileDir: testInfo.outputPath("profile"),
-				systemLocale: text.systemLocale,
-			},
-			() => {},
-		);
-		try {
+	test.describe(`residency in ${text.systemLocale}`, () => {
+		let app: ElectronApplication;
+		let page: Page;
+
+		test.beforeEach(async ({ playwright }, testInfo) => {
+			({ app, page } = await editedCareer(
+				playwright,
+				{
+					profileDir: testInfo.outputPath("profile"),
+					systemLocale: text.systemLocale,
+				},
+				() => {},
+			));
 			// A new session asks for everything again.
 			await fourSeasonsLater(app);
 			await page.getByRole("button", { name: text.menu }).click();
@@ -120,32 +121,43 @@ for (const text of [
 					.getByRole("button", { name: text.next })
 					.click(),
 			);
-			const dialog = page.getByRole("dialog");
-			const cardFits = async () => {
-				for (const [width, height] of [
-					[1920, 1080],
-					[1280, 720],
-				] as const) {
-					await page.setViewportSize({ width, height });
-					await expect
-						.poll(() => misfits(dialog, 6), `${width}x${height}`)
-						.toEqual([]);
-				}
-			};
+		});
+		test.afterEach(() => app?.close());
 
-			// The notice of the home opens the card on what it tells.
+		const cardFits = async () => {
+			for (const [width, height] of [
+				[1920, 1080],
+				[1280, 720],
+			] as const) {
+				await page.setViewportSize({ width, height });
+				await expect
+					.poll(
+						() => misfits(page.getByRole("dialog"), 6),
+						`${width}x${height}`,
+					)
+					.toEqual([]);
+			}
+		};
+
+		test("the notice of the home opens the card on what it tells", async () => {
+			const dialog = page.getByRole("dialog");
 			const notice = page
 				.getByRole("list", { name: text.alerts })
 				.getByRole("button", { name: text.notice });
 			await expect(notice).toBeVisible();
 			expect(await windowScroll(page)).toBe(0);
 			await notice.click();
+			// Left where it clicked, it may light a reason of the wheel, which
+			// takes the place of the contract.
+			await page.mouse.move(0, 0);
 			await expect(dialog.getByRole("img", { name: text.since })).toBeVisible();
 			await cardFits();
 			await page.keyboard.press("Escape");
 			await expect(notice).toBeFocused();
+		});
 
-			// The header marks that a slot is about to be free, and says whose.
+		test("the Market marks a slot about to be free, and an import's card", async () => {
+			const dialog = page.getByRole("dialog");
 			await page
 				.getByRole("complementary")
 				.first()
@@ -163,12 +175,11 @@ for (const text of [
 				.locator("tr[data-row-id]")
 				.getByText(IMPORTS[1], { exact: true })
 				.click();
+			await page.mouse.move(0, 0);
 			await dialog
 				.getByRole("radio", { name: /Contrato|Contract/ })
 				.check({ force: true });
 			await expect(dialog.getByRole("img", { name: text.lacks })).toBeVisible();
 			await cardFits();
-		} finally {
-			await app.close();
-		}
+		});
 	});
