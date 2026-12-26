@@ -238,11 +238,9 @@ describe("options that are possible (S5, S6)", () => {
 		);
 	});
 
-	it("still pays out to a club in debt", () => {
-		expect(optionsOf({ club: club({ transfersLeft: -1 }) })).toEqual([
-			"accept",
-			"no-advance",
-		]);
+	it("still pays out to a club already over a limit", () => {
+		for (const over of [{ transfersLeft: -1 }, { leagueCap: 4_000_000 }])
+			expect(optionsOf({ club: club(over) })).toEqual(["accept", "no-advance"]);
 	});
 
 	it("never goes against an open promise", () => {

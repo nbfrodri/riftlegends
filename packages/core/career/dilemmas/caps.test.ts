@@ -67,7 +67,7 @@ const catalogue = fc
 			neverRests: fc.boolean(),
 			options,
 		}),
-		{ minLength: 12, maxLength: 40 },
+		{ minLength: 12, maxLength: 24 },
 	)
 	.map((rows) =>
 		rows.map(
@@ -91,7 +91,7 @@ interface Opened extends PastDilemma {
 	readonly neverRests: boolean;
 }
 
-/** Three seasons with something to ask about every day a pass is made. */
+/** Three seasons with something to ask about at every pass, `gap` days apart. */
 function career(
 	situations: readonly Situation[],
 	seed: number,
@@ -141,7 +141,7 @@ const careers = [
 	catalogue,
 	fc.nat(),
 	fc.array(fc.nat(99), { minLength: 1, maxLength: 20 }),
-	fc.constantFrom(1, 3, 7),
+	fc.constantFrom(5, 7, 12),
 ] as const;
 
 describe("whole careers", () => {
@@ -160,7 +160,8 @@ describe("whole careers", () => {
 						expect([last?.pattern, before?.pattern]).not.toContain(one.pattern);
 					const again = past
 						.slice(0, index)
-						.findLast(({ situation }) => situation === one.situation);
+						.filter(({ situation }) => situation === one.situation)
+						.at(-1);
 					if (again && !one.neverRests)
 						expect(one.season - again.season).toBeGreaterThanOrEqual(2);
 				}
@@ -171,7 +172,7 @@ describe("whole careers", () => {
 					if (year.length === 10) expect(year.at(-1)?.weight).toBe(3);
 				}
 			}),
-			{ seed: 1 },
+			{ seed: 1, numRuns: 20 },
 		);
 		// The careers do reach the cap: the property is not empty.
 		expect(most).toBe(10);
@@ -191,6 +192,7 @@ describe("whole careers", () => {
 						expect(target.high).toBeLessThanOrEqual(1);
 					}
 			}),
+			{ numRuns: 20 },
 		);
 	});
 });

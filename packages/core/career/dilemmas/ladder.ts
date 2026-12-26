@@ -31,7 +31,9 @@ function stepsOf(split: SplitObjective): Step[] {
 /** The step above what `split` asks and above `achieved`, if it says a place. */
 export function stepAbove(split: SplitObjective, achieved = split.teams) {
 	const asked = placeOf(split.target, split);
-	return stepsOf(split).findLast(({ place }) => place < min(asked, achieved));
+	return stepsOf(split)
+		.filter(({ place }) => place < min(asked, achieved))
+		.at(-1);
 }
 
 export function stepBelow(split: SplitObjective) {
