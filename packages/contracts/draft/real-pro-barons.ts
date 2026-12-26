@@ -29,6 +29,14 @@ const taken = z
 /** By the players the winner has up over the rival: 1, 2 and 3 or more. */
 const byLead = z.tuple([taken, taken, taken]);
 
+/** Per 10,000: the rate with level gold over that of any, and what each 1 % of gold ahead multiplies it by. */
+const rateByGold = z.strictObject({
+	levelBp: count.min(1).max(20_000),
+	perPercentBp: count.min(10_000).max(20_000),
+});
+/** What each 1 % of gold ahead adds to the log odds, per 10,000. */
+const slope = count.min(1).max(10_000);
+
 /**
  * How the pros take the baron (#2005), from the same timelines as
  * `realTimelinesSchema`. Only counts over many games. Apart from
@@ -54,6 +62,17 @@ export const realProBaronsSchema = z.strictObject({
 	fights: z.strictObject({
 		first: z.tuple([byLead, byLead, byLead, byLead, byLead]),
 		later: byLead,
+	}),
+	/**
+	 * What the gold does away from a won fight (#2069), the first baron apart
+	 * from the later ones. The gold is both teams' total at the last
+	 * five-minute mark.
+	 */
+	gold: z.strictObject({
+		/** To the rate of `picked`, by the lead of the side that got the kill. */
+		picked: z.strictObject({ first: rateByGold, later: rateByGold }),
+		/** To who takes one of `quiet`. */
+		quiet: z.strictObject({ first: slope, later: slope }),
 	}),
 });
 

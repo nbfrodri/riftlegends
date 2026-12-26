@@ -69,6 +69,19 @@ function exposeAway(
 	won: readonly Fight[],
 	baron: Baron,
 ) {
+	for (const { order, span: index, picker, fell } of away(game, won, baron)) {
+		const span = (picker ? picked : quiet)[order][index];
+		if (!span) continue;
+		span.upSeconds++;
+		if (fell) span.taken++;
+	}
+}
+
+/**
+ * The seconds `baron` was up away from the 60 s after a team fight, with the
+ * team that has more players up after a lone kill, if one does.
+ */
+function* away(game: GameDigest, won: readonly Fight[], baron: Baron) {
 	const press = pressing(game);
 	const [order, starts] =
 		baron.index === 0
@@ -77,12 +90,21 @@ function exposeAway(
 	for (let second = baron.from + 1; second <= baron.to; second++) {
 		const fight = fightAt(won, second);
 		if (fight && isChoice(fight)) continue;
-		const rates = press(second)?.lone ? picked : quiet;
-		const span = rates[order][spanOf(starts, second)];
-		if (!span) continue;
-		span.upSeconds++;
-		if (baron.fell && second === baron.to) span.taken++;
+		const pressed = press(second);
+		yield {
+			order,
+			span: spanOf(starts, second),
+			second,
+			picker: pressed?.lone ? pressed.winner : undefined,
+			fell: baron.fell && second === baron.to,
+		};
 	}
+}
+
+/** As `away`, every baron of `game`. */
+export function baronSeconds(game: GameDigest) {
+	const won = fightsWon(game);
+	return baronsUp(game).flatMap((baron) => [...away(game, won, baron)]);
 }
 
 /** Adds the fights whose winner could go for `baron`, and whether he took it. */

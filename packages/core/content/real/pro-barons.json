@@ -66,5 +66,12 @@
 			[65, 109],
 			[82, 116]
 		]
+	},
+	"gold": {
+		"picked": {
+			"first": { "levelBp": 7692, "perPercentBp": 11388 },
+			"later": { "levelBp": 9163, "perPercentBp": 10441 }
+		},
+		"quiet": { "first": 2570, "later": 3872 }
 	}
 }
