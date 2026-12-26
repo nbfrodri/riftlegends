@@ -285,3 +285,17 @@ it("H3: tells a club's place over the year and each coach it finished with", () 
 	).toBe(true);
 	expect(careerTeamHistory(career, "Nobody", rows)?.years).toEqual([]);
 });
+
+it("puts the starters of a real year first in their role", () => {
+	const five = careerTeamHistory(career, "T1", rows)?.years.find(
+		({ year }) => year === 2024,
+	)?.five;
+	const junglers = (players: typeof five) =>
+		players?.filter(({ role }) => role === "jungle").map(({ id }) => id);
+	expect(junglers(five)).toEqual(["Oner", "Guwon"]);
+	const worlds = careerHistory(career, 2024, {
+		rows,
+		finalOf: () => undefined,
+	})?.splits.find(({ event }) => event === "worlds");
+	expect(junglers(worlds?.lineup.slice())?.[0]).toBe("Oner");
+});
