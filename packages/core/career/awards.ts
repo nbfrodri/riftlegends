@@ -2,7 +2,8 @@ import { ROLES, type Role } from "@rift-legends/contracts";
 import type { StageGraph } from "../competition/stage-model";
 import { mvpOf, type SummaryGame } from "../draft/summary";
 import { idiv, max } from "../math/int";
-import { finalPlacings, type Roster, type SplitRoster } from "./history";
+import type { Roster, SplitRoster } from "./history";
+import { finalPlacings } from "./placings";
 import type { Projections } from "./projections";
 import type { PlayerStats, TeamStats } from "./stat-rows";
 

@@ -115,13 +115,23 @@ export function squadOf(
 export const fiveOf = (squad: readonly HistoryPlayer[]) =>
 	ROLES.flatMap((role) => squad.find((player) => player.role === role) ?? []);
 
-/** Those of the real honours that `was` picks, whose games are not kept. */
-export const realSquad = (
+/**
+ * Those of the real honours that `was` picks, whose games are not kept: in
+ * each role, the starters of `year` go first.
+ */
+export function realSquad(
 	players: RealHonours["players"],
 	{ person, roleOf }: Names,
+	year: number,
 	was: (player: RealHonours["players"][number]) => boolean,
-) =>
-	players
+): HistoryPlayer[] {
+	const starters = new Set(
+		players
+			.filter(({ starterYears }) => starterYears.includes(year))
+			.map(({ player }) => player),
+	);
+	const isStarter = ({ id }: HistoryPlayer) => Number(starters.has(id));
+	return players
 		.filter(was)
 		.map(
 			({ player }): HistoryPlayer => ({
@@ -131,4 +141,10 @@ export const realSquad = (
 				best: null,
 			}),
 		)
-		.sort(byRole);
+		.sort(
+			(a, b) =>
+				placeOf(a.role) - placeOf(b.role) ||
+				isStarter(b) - isStarter(a) ||
+				byRole(a, b),
+		);
+}

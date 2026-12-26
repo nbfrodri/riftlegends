@@ -3,7 +3,6 @@ import type { Fact } from "../server/dispatcher";
 import type { EndedGame } from "../stats/sums";
 import {
 	assignedCoach,
-	type CoachPost,
 	type Honour,
 	MOVE_FACTS,
 	type Move,
@@ -17,21 +16,19 @@ import {
 import { type ManagerRow, managerRow } from "./manager-history";
 import {
 	type Candidate,
+	type ProjectionContext,
 	type SeasonCreated,
-	type Split,
 	splitOf,
 	startSeason,
 	titleOf,
 } from "./projection-season";
 import {
-	type RankingContext,
 	RankingProjection,
 	type RankingSeason,
 	type RankingTeam,
 } from "./ranking-projection";
 import {
 	type HeadToHead,
-	type PendingGames,
 	type PlayerStats,
 	type SeriesRecorded,
 	SeriesTotals,
@@ -40,7 +37,9 @@ import {
 } from "./stat-rows";
 import type { TrajectoryRow } from "./trajectory";
 
-export { championRoster, finalPlacings } from "./history";
+export { championRoster } from "./history";
+export { finalPlacings } from "./placings";
+export type { ProjectionContext } from "./projection-season";
 
 // Projections of a career (plan 13, R1 and R2, #731): honours, player and
 // team stat sums per season and competition (plan 42, E5), head-to-head and
@@ -63,34 +62,6 @@ export const PROJECTED_FACTS = [
 	"competition.seriesRecorded",
 	"competition.stageFinished",
 ] as const;
-
-/** What the fold keeps between commands: the season being played. */
-export interface ProjectionContext {
-	/** The club the career manages. */
-	readonly team: string;
-	/** The day of the season of the last series recorded, or of the user's that waits. */
-	readonly day: number;
-	/** `null` between `career.created` and the first season. */
-	readonly year: number | null;
-	/** The last stage of each competition: its first place wins the title. */
-	readonly finals: Readonly<Record<string, string>>;
-	/** The splits of each competition, and the stage that gives their title. */
-	readonly splits: Readonly<Record<string, readonly Split[]>>;
-	/** The latest series of each final not finished yet. */
-	readonly candidates: Readonly<Record<string, Candidate>>;
-	/**
-	 * The club's head coach, once the user has changed its staff; `null` once
-	 * they are sacked, as its AI holds the posts for good.
-	 */
-	readonly coach?: CoachPost | null | undefined;
-	/**
-	 * The games of a series not recorded yet, summed: they count in the
-	 * competition of the `competition.seriesRecorded` that follows them (J2).
-	 * Absent when there are none.
-	 */
-	readonly pending?: PendingGames | undefined;
-	readonly ranking?: RankingContext | undefined;
-}
 
 export interface Projections {
 	readonly rankingSeries: Readonly<RankingProjection["series"]>;

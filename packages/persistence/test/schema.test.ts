@@ -34,6 +34,7 @@ describe("schema v1", () => {
 			"projections_ranking_weeks",
 			"projections_rosters",
 			"projections_teams",
+			"projections_titles",
 			"projections_trajectory",
 			"series",
 			"state",

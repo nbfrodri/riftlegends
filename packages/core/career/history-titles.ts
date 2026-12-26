@@ -10,14 +10,8 @@ import { min } from "../math/int";
 import { type AwardRows, byId, groupBy, splitMvp, teamGames } from "./awards";
 import type { Career } from "./career";
 import { honourEvent } from "./finals";
-import {
-	finalPlacings,
-	type Honour,
-	type Move,
-	type Placing,
-	type SplitRoster,
-	type Title,
-} from "./history";
+import type { Honour, Move, Placing, SplitRoster, Title } from "./history";
+import { finalPlacings } from "./placings";
 import { firstSeasonOf, tournamentOf } from "./player-record";
 
 // Every split won, in the career and in the real years before it (plan 27,
