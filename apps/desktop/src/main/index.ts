@@ -15,6 +15,7 @@ import {
 import itemBuilds from "../../../../packages/core/content/real/item-builds.json";
 import leagueLogos from "../../../../packages/core/content/real/leagues.json";
 import teamLogos from "../../../../packages/core/content/real/logos.json";
+import pastLogos from "../../../../packages/core/content/real/past-logos.json";
 import playerPhotos from "../../../../packages/core/content/real/photos.json";
 import coreHostPath from "../core-host/index?modulePath";
 import { pingChannel } from "../shared/bridge";
@@ -107,7 +108,8 @@ async function start() {
 	});
 	const assets = createAssetCache(userData, {
 		upscale: upscaleInWorker,
-		logos: teamLogos.logos,
+		// The present ones first: a cut leaves out the past clubs (#2109).
+		logos: [...teamLogos.logos, ...pastLogos.logos],
 		photos: Array.isArray(playerPhotos.photos) ? playerPhotos.photos : [],
 		leagueLogos: leagueLogos.leagues,
 		sounds: championSelectSounds,
