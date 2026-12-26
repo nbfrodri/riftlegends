@@ -123,6 +123,13 @@ describe("#2027 · inner towers with the baron's buff", () => {
 		const last = { ...buffed(0), minute: EXPIRES - 1 };
 		expect(outer(last, gameSecond(EXPIRES - 1, 59))).toBe(SCALE);
 	});
+
+	it("with the numbers, a push has neither pace: an inner one falls as an outer one, whatever the lanes open", () => {
+		const chance = (open: number, tier: 1 | 2) =>
+			pushChance(won(buffed(open)), "blue", { kind: "tower", tier }, NOW);
+		expect(chance(0, 1)).toBeLessThan(SCALE);
+		for (const open of [0, 1, 2]) expect(chance(open, 2)).toBe(chance(0, 1));
+	});
 });
 
 describe("#2027 · the choice of the winner of a fight with the baron", () => {
