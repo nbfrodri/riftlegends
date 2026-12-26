@@ -27,6 +27,13 @@ test("tells the weeks a career did not play from its quiet ones", () => {
 	]);
 });
 
+test("a week in between without a match is over, and as low as a quiet one", () => {
+	const weeks = [week(0, 0), week(3, 4)];
+	const [quiet, gap, , , next] = lineOf({ year: 2026, weeks });
+	expect(gap).toMatchObject({ isOver: false, height: quiet?.height });
+	expect(next?.height).toBeLessThan(quiet?.height ?? 0);
+});
+
 test("the busiest week is the tallest, and any with news stands out", () => {
 	const weeks = [week(0, 0), week(1, 1), week(2, 12)];
 	const [quiet, little, busy, next] = lineOf({ year: 2026, weeks }).map(

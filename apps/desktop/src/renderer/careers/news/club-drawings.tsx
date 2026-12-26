@@ -41,11 +41,11 @@ function Podium({ figure: { rows }, isLarge }: Table) {
 						)}
 						style={{ height: `${height(value)}%` }}
 					>
-						<b className={cn(display, "text-[max(13px,5cqw)]")}>
+						<b className={cn(display, "text-[max(13px,min(5cqw,10cqh))]")}>
 							{t("career.fans.finish", { count: place, ordinal: true })}
 						</b>
 						{isLarge && (
-							<span className="mt-[2cqh] text-[max(14px,2.8cqw)] tabular-nums leading-none">
+							<span className="mt-[2cqh] text-[max(14px,min(2.8cqw,6cqh))] tabular-nums leading-none">
 								{value}
 							</span>
 						)}

@@ -44,7 +44,7 @@ describe("the drawing of", () => {
 			expect.arrayContaining([
 				"Shoal",
 				"Forge",
-				"El ranking le daba un 14 % de ganar",
+				"El ranking le daba un 14\u00a0% de ganar",
 			]),
 		);
 		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(

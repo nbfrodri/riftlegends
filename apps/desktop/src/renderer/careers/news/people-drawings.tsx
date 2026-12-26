@@ -8,6 +8,7 @@ import {
 	type CardKind,
 	type CardPerson,
 	PersonPhoto,
+	usePersonPhoto,
 } from "../../database/card/person-photo";
 import { percent } from "../board-trust";
 import {
@@ -23,6 +24,9 @@ import { useCast } from "./news-data";
 // The drawings of the news with people (#2044): each one whole in a slot of
 // its own, over the foot of the drawing.
 
+/** Who has no photo is drawn whole, crest included, in any slot. */
+const DRAWN = "mx-auto block aspect-[340/420] h-full max-w-full";
+
 function Person({
 	person,
 	kind,
@@ -32,10 +36,15 @@ function Person({
 	kind: CardKind;
 	className: string;
 }) {
+	const { src } = usePersonPhoto(person.id);
 	return (
 		<Tooltip content={person.handle}>
 			<span className={cn("absolute bottom-0", className)}>
-				<PersonPhoto person={person} kind={kind} className="size-full" />
+				<PersonPhoto
+					person={person}
+					kind={kind}
+					className={src ? "size-full" : DRAWN}
+				/>
 			</span>
 		</Tooltip>
 	);
