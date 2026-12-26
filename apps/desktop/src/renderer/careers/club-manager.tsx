@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, useCoreQuery } from "../core";
 import { CountryFlag } from "../draft/country-flag";
-import { Fact } from "./fact";
+import { ClubTrust } from "./club-trust";
+import { Fact, factLabel } from "./fact";
 import { useOffers } from "./offers";
 
 // Who manages a club (plan 52, V1; #1762), on its page in a career: the user
@@ -98,6 +99,14 @@ function Known({ manager }: { manager: CareerManager }) {
 					}).format(manager.reputation.value)}
 				/>
 				<Fact name={t("career.manager.since")} value={String(manager.since)} />
+				{manager.board && (
+					<div>
+						<dt className={factLabel}>{t("career.clubTrust.board")}</dt>
+						<dd className="mt-0.5">
+							<ClubTrust board={manager.board} mine={manager.kind === "user"} />
+						</dd>
+					</div>
+				)}
 			</dl>
 			<Button
 				variant="secondary"

@@ -33,5 +33,20 @@ export const objectiveScope = (t: Translate, objective: Placement) =>
 		.filter(Boolean)
 		.join(" ");
 
+const SPLITS = ["winter", "spring", "summer"] as const;
+
+/** «LCK Winter Split»: what a verdict was on, read from its objective's id. */
+export function verdictName(t: Translate, id: string) {
+	if (id === "qualify") return t("career.clubTrust.qualify");
+	const [competition = id, part] = id.split("/");
+	const split = SPLITS.find((name) => name === part);
+	return [
+		competitionName(t, competition),
+		split && t(`competition.split.${split}`),
+	]
+		.filter(Boolean)
+		.join(" ");
+}
+
 export const capitalize = (text: string) =>
 	text.charAt(0).toLocaleUpperCase() + text.slice(1);
