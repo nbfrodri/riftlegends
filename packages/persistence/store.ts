@@ -3,8 +3,10 @@ import { DatabaseSync } from "node:sqlite";
 import { type CareerLabel, encodeFact } from "@rift-legends/contracts";
 import type {
 	Fact,
+	PastRows,
 	PlayerSums,
 	Projections,
+	SeasonDay,
 	SeriesRow,
 	Session,
 	TeamSums,
@@ -12,6 +14,7 @@ import type {
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
 import { readMoves, readRecordRows } from "./history";
+import { readPast } from "./past";
 import {
 	readHeadToHead,
 	readManagerRows,
@@ -80,7 +83,7 @@ export interface CommandRecord {
 }
 
 interface LoadedCareer {
-	/** Last season's results, club changes and the boundary of a late activation. */
+	/** Last season's results, changed objectives, club changes and the boundary of a late activation. */
 	readonly boardFacts: readonly Fact[];
 	/** The `finance.*` facts of the season in play (plan 30, #1612). */
 	readonly financeFacts: readonly Fact[];
@@ -140,6 +143,8 @@ export interface CareerStore {
 	recordRows(player?: string): ReturnType<typeof readRecordRows>;
 	/** The rows a trajectory is told from, without the player tables (#1166). */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
+	/** The career as it was before a day, whatever is saved of it (#2085). */
+	past(before: SeasonDay): PastRows;
 	/** Who took and lost each AI club (#1762). */
 	managers(): Projections["managers"];
 	/** The rows the trajectory of an AI manager, now at `team`, is told from. */
@@ -291,7 +296,7 @@ const writes = (record: CommandRecord) => {
 };
 
 /**
- * What the AI boards and the wait of a sacked user are rebuilt from: the last
+ * What the boards, their objectives and the wait of a sacked user are rebuilt from: the last
  * closed season, from its start, and the current.
  * The results count up to the last season start, move, takeover or activation.
  * Each boundary is read from the end, so no earlier season is (#1966).
@@ -305,7 +310,7 @@ function boardFacts(db: DatabaseSync) {
 				ORDER BY position DESC LIMIT 1) AS season)
 		SELECT fact FROM facts, boundary
 		WHERE position >= (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1 OFFSET 1)
-		AND (type IN ('season.created','career.offerAccepted','career.managerLeft','career.sackingEnabled','career.waitingStarted','career.ended')
+		AND (type IN ('season.created','career.offerAccepted','career.managerLeft','career.sackingEnabled','career.waitingStarted','career.ended','career.objectiveChanged')
 			OR (type = 'career.managerHired' AND position > season)
 			OR (type IN ('competition.stageFinished','competition.qualified')
 				AND position < cutoff))
@@ -313,6 +318,15 @@ function boardFacts(db: DatabaseSync) {
 		.all()
 		.map((row) => factOf(row.fact));
 }
+
+/** What the decisions of the first season changed: it has no closed one behind. */
+const firstObjectiveChanges = (db: DatabaseSync) =>
+	db
+		.prepare(
+			"SELECT fact FROM facts WHERE type = 'career.objectiveChanged' ORDER BY position",
+		)
+		.all()
+		.map((row) => factOf(row.fact));
 
 /**
  * What the money of the season in play is folded from. Both ends of the read
@@ -323,7 +337,7 @@ const financeFacts = (db: DatabaseSync) =>
 	db
 		.prepare(`SELECT fact FROM facts
 		WHERE position > (SELECT position FROM facts WHERE type = 'season.created' ORDER BY position DESC LIMIT 1)
-		AND type IN ('finance.budgetSet','finance.moved','finance.requestResolved')
+		AND type IN ('finance.budgetSet','finance.moved','finance.requestResolved','finance.adjusted')
 		ORDER BY position`)
 		.all()
 		.map((row) => factOf(row.fact));
@@ -409,7 +423,7 @@ const load = (
 		},
 		content,
 		position: state.position,
-		boardFacts: closed.size ? boardFacts(db) : [],
+		boardFacts: closed.size ? boardFacts(db) : firstObjectiveChanges(db),
 		financeFacts: financeFacts(db),
 		state: state.state,
 		series: seriesInPlay(db),
@@ -498,6 +512,7 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 			return everyRecord;
 		},
 		trajectoryRows: () => readTrajectoryRows(db),
+		past: (before) => readPast(db, before),
 		managers: () => readManagers(db),
 		managerRows: (manager, team) => readManagerRows(db, manager, team),
 		rankingStandings: () => readRankingStandings(db),

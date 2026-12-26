@@ -252,6 +252,7 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 | `finance.budgetSet` | `season` y `clubs`: por club, `team`, `income`, `transferBudget` y `wageCap`, cada uno con su valor y sus partes. Uno por temporada con todos los clubes, porque lo que pasa de un año a otro depende de todos los anteriores |
 | `finance.moved` | `team`, `kind` (`transfer`, `buyout`, `sale`, y `release` al rescindir, [plan 17](17-mercado.md)), `amount`, `player` o `staff`, y `counterpart` salvo en `release` |
 | `finance.requestResolved` | `team`, `asked`, `granted`, `reason`, `reputation`, `trust` |
+| `finance.adjusted` | `team`, `season` (la que se juega o la siguiente), `kind` (`transfers` o `wageCap`), `amount` con signo y `dilemma`: lo que da o quita una decisión del club (plan 55, #2086). Lo de la siguiente se aplica una vez, en `adjusted` de su `finance.budgetSet`. Nadie lo emite hasta #2087 |
 
 - Presupuesto gastado y margen salen de plegar los hechos y los contratos; no se guardan aparte (H1, H2).
 - Contratos en el estado de la carrera, firmados al abrir si faltan (H4). Claves con nombre y forma canónica ([plan 04](../archive/plans/04-contratos-ipc.md)). Hecho en #1613:

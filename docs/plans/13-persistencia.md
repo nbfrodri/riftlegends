@@ -532,3 +532,24 @@ Cuánto sube la memoria del proceso (pico del kernel, una pasada; con una tempor
 - **Rehacer las proyecciones** lee menos de una vez, pero el pico del proceso no baja de forma clara: lo tapa la basura.
 - **Los tiempos no valen:** la máquina estaba muy cargada (carga 13 a 29).
 - **Tests en cada PR:** cuentan registros y hechos leídos a la vez, bytes de la importación en curso e instantáneas mensuales retenidas; ninguno mide el tiempo ni la memoria del proceso.
+
+### Leer el pasado dentro de un comando (#2085)
+
+Un comando puede leer del fichero los puntos del ranking mundial, los premios de un jugador y los años y títulos de un jugador o un manager en cada club (`career-past.ts`). Lee **lo que había al cerrar el día anterior**: jugar un día en uno o en varios comandos, o reabrir la carrera a mitad, da lo mismo.
+
+- **Los años:** cuenta una temporada si la liga del club ya jugó algún día mientras estaba en él. De antes de la carrera solo se sabe desde cuándo estaba un jugador en su club inicial.
+- **Los títulos y premios:** los de competiciones ya terminadas; los reales, solo hasta el año anterior a la primera temporada.
+- **Un manager de la IA contratado hoy** no tiene pasado hasta el día siguiente. Tampoco el que hoy cambia de club por primera vez.
+- **Sin migración ni trabajo nuevo** al guardar o abrir.
+
+Medido el 26-12 con la carrera de T1 en su cuarta temporada (188 MB), con la máquina muy cargada (carga 14):
+
+| Lectura | Mediana |
+| --- | --- |
+| Dónde empieza el día | 0,1–1,2 ms |
+| Puntos de todos los clubes | 0,3–0,8 ms |
+| Clubes de un manager o del usuario | 0,5–2 ms |
+| Premios de un jugador, o sus clubes | 14–26 ms cada lectura |
+| Las dos cosas para seis jugadores | 160–190 ms |
+
+Lo de un jugador se busca por sus competiciones, así que no crece con las temporadas de los demás: con 16 temporadas en las tablas tarda lo mismo que con 4. Quien lo use debe elegir antes a los candidatos con el estado, no leer la plantilla entera en cada comando.
