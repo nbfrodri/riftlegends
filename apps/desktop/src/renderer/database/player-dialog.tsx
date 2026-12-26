@@ -13,6 +13,7 @@ import { type ReactNode, type RefObject, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
 import { useCareerSession } from "../careers/career-session";
+import { PlayerHistory } from "../careers/history/player-history";
 import { PlayerValue } from "../market/value-in-card";
 import { type Cohort, playerGroups } from "./card/card-groups";
 import { Champions } from "./card/champions";
@@ -228,9 +229,14 @@ export function PlayerDialog({
 			views={[
 				"profile",
 				"attributes",
-				...(stats ? (["stats"] as const) : []),
+				...(stats ? (["stats", "career"] as const) : []),
 				...(career ? (["contract"] as const) : []),
 			]}
+			career={
+				stats && (
+					<PlayerHistory sessionId={stats.sessionId} player={player.id} />
+				)
+			}
 			contract={
 				career && (
 					<ContractView player={player} players={players} first={open.offer} />

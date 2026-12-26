@@ -46,7 +46,7 @@ export const clubOf = (
 const careerClub = (names: Names, team: string) =>
 	clubOf(names, { team, club: team });
 
-const personOf = ({ id, handle }: HistoryPerson): PastPerson => ({
+export const personOf = ({ id, handle }: HistoryPerson): PastPerson => ({
 	id: id ?? handle,
 	name: handle,
 });
@@ -58,7 +58,7 @@ const orderOf = (role: Role | null) =>
  * Five by role; whose role is not known, at the end. More are known of some
  * real years: the second one of a role only fills a place nobody has.
  */
-function fiveOf(players: readonly HistoryPlayer[]): PastPlayer[] {
+export function fiveOf(players: readonly HistoryPlayer[]): PastPlayer[] {
 	const need = (player: HistoryPlayer) => {
 		if (player.role === null) return 1;
 		return players.find(({ role }) => role === player.role) === player ? 0 : 2;
@@ -255,7 +255,10 @@ export function honourOf(
 	return { event, tournament, name: full ?? name };
 }
 
-const lostFinalOf = (names: Names, result: HistoryResult): LostFinal => ({
+export const lostFinalOf = (
+	names: Names,
+	result: HistoryResult,
+): LostFinal => ({
 	...honourOf(names, result),
 	winner: result.rival && clubOf(names, result.rival),
 });
@@ -297,7 +300,8 @@ export function teamYears(names: Names, { years }: CareerTeamHistory) {
 	]);
 }
 
-const yearsBetween = (from: number | undefined, to: number) =>
+/** Those that nobody recorded, from one year to a later one. */
+export const yearsBetween = (from: number | undefined, to: number) =>
 	from === undefined
 		? []
 		: Array.from({ length: to - from - 1 }, (_, at) => from + 1 + at);
@@ -313,6 +317,14 @@ const unknownYear = (year: number): ClubYear => ({
 	players: [],
 	mvp: null,
 });
+
+/** The one to open: the last one with something to show. */
+export const lastPlayed = (years: readonly ClubYear[]) =>
+	(
+		years
+			.filter(({ players, place }) => players.length || place !== null)
+			.at(-1) ?? years.at(-1)
+	)?.year;
 
 /** Of the years with nothing won, the ones a list has room for. */
 const WITHOUT_TITLES = 8;

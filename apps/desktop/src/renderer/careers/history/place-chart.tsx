@@ -1,13 +1,14 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Face } from "../club/club-people";
 import { CardRadio } from "./card-radio";
-import { EventLogo } from "./event-logo";
 import type { PastClub } from "./history-view";
 import { type ChartYear, coachSpells, placeLayout } from "./place-layout";
+import { Trophy } from "./trophy";
 import { useFinish } from "./use-finish";
+import { linesOf, useYearLines } from "./year-lines";
 import { yearText } from "./year-text";
 
 /** Under the chart: the years, then the head coaches. */
@@ -194,24 +195,12 @@ function Column({
 }) {
 	const { t } = useTranslation();
 	const finish = useFinish();
-	const lines = [
-		...(place === null
-			? []
-			: [t("history.placeIn", { place: finish(place), league })]),
-		...titles.map(({ name }) => t("history.title", { competition: name })),
-		...lostFinals.map(({ name }) =>
-			t("history.lostFinal", { competition: name }),
-		),
-	];
+	const lines = useYearLines()({ place, league, titles, lostFinals });
 	const yearColor = real ? "font-semibold text-muted" : "";
 	return (
 		<Tooltip
 			heading={String(year)}
-			extra={[...lines, ...(real ? [t("history.before")] : [])].map((line) => (
-				<span key={line} className="block">
-					{line}
-				</span>
-			))}
+			extra={linesOf([...lines, ...(real ? [t("history.before")] : [])])}
 		>
 			<CardRadio
 				group={group}
@@ -229,8 +218,12 @@ function Column({
 					style={{ height: place === null ? floor - 4 : y(place) - 14 }}
 				>
 					{stack.map(({ tournament, count, won }) => (
-						<Trophy key={`${tournament}${won}`} won={won} size={tile}>
-							<EventLogo competition={tournament} className="size-[80%]" />
+						<Trophy
+							key={`${tournament}${won}`}
+							tournament={tournament}
+							won={won}
+							size={tile}
+						>
 							{count > 1 && (
 								<b className="absolute -right-2 bottom-0 bg-canvas px-0.5 text-[13px] leading-none">
 									×{count}
@@ -264,24 +257,3 @@ function Column({
 		</Tooltip>
 	);
 }
-
-/** A title, or a lost final in grey and dashed. */
-const Trophy = ({
-	won,
-	size,
-	children,
-}: {
-	won: boolean;
-	size: number;
-	children: ReactNode;
-}) => (
-	<span
-		className={cn(
-			"relative grid shrink-0 place-items-center",
-			won ? "bg-line" : "border border-line border-dashed opacity-60 grayscale",
-		)}
-		style={{ width: size, height: size }}
-	>
-		{children}
-	</span>
-);
