@@ -107,6 +107,8 @@ describe("the drawing of", () => {
 			5,
 		);
 		expect(lead.getByText("MVP")).toBeTruthy();
+		// All five are of the same club, shown once.
+		expect(images(lead).filter((name) => name === "Forge")).toHaveLength(1);
 	});
 
 	test("the first of the world have their points and places", async () => {

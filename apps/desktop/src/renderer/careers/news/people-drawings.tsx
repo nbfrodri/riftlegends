@@ -165,7 +165,7 @@ export function Move({
 	);
 }
 
-/** Up to five players of a lineup, each with their club and position. */
+/** Up to five players of a lineup, each with their club (once if they share it) and position. */
 export function Five({
 	players,
 	mvp,
@@ -175,14 +175,21 @@ export function Five({
 }) {
 	const { t } = useTranslation();
 	const cast = useCast();
+	const clubs = new Set(players.map((id) => cast.person(id).team));
+	const [shared] = clubs.size === 1 ? clubs : [];
 	return (
 		<span className="absolute inset-0 grid auto-cols-fr grid-flow-col">
+			{shared && (
+				<span className="absolute inset-x-0 top-[5%] flex justify-center">
+					<Crest club={shared} className="h-[17cqh] w-[24cqw]" />
+				</span>
+			)}
 			{players.map((id) => {
 				const person = cast.person(id);
 				const role = cast.roleOf(id);
 				return (
 					<span key={id} className="relative min-w-0">
-						{person.team !== null && (
+						{!shared && person.team !== null && (
 							<span className="absolute inset-x-0 top-[6%] flex justify-center">
 								<Crest club={person.team} className="h-[13cqh] w-[13cqw]" />
 							</span>
@@ -194,7 +201,7 @@ export function Five({
 						/>
 						<span
 							className={cn(
-								"absolute inset-x-1 bottom-0 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 px-1 py-2 text-[max(13px,1.5cqw)] leading-none",
+								"absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 px-1 py-2 text-[max(13px,1.5cqw)] leading-none",
 								id === mvp ? "bg-action text-on-action" : "bg-canvas",
 							)}
 						>
