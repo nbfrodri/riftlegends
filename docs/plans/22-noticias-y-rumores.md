@@ -96,7 +96,7 @@ Una noticia lleva: id fijo (`clase:posición del hecho`, y el sujeto si el hecho
 | --- | --- | --- |
 | `series` | Los dos clubes, el mejor jugador de cada uno, los games y lo que el ranking daba al ganador | Título, sorpresa |
 | `move` | Club de origen y de destino, y hasta qué temporada | Fichajes |
-| `lineup` | Los cinco jugadores | Premios |
+| `lineup` | Los cinco jugadores, cada uno con su posición y el club en el que jugó esa temporada | Premios |
 | `table` | Unas filas con club, puesto y cifra, con la tuya marcada | Afición, ranking |
 | `trust` | La confianza de la directiva, la misma que enseña la ficha del club | Peligro |
 | `places` | Cada liga con plaza extra y el club que la ganó | Plazas |

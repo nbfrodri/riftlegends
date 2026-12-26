@@ -2,6 +2,7 @@ import { mvpOf } from "../../draft/summary";
 import { SCALE } from "../../math/fixed";
 import { idiv, roundHalfEven } from "../../math/int";
 import { yearAwards } from "../awards";
+import { homesOf } from "../squad-popularity";
 import type { NewsWeek } from "./read";
 import {
 	eventOf,
@@ -97,7 +98,8 @@ export const awards: NewsSource = {
 		);
 		// Only the week a league ends reads its year.
 		if (!leagues.length) return [];
-		const given = yearAwards(week.graph, week.awardRows(), week.year);
+		const rows = week.awardRows();
+		const given = yearAwards(week.graph, rows, week.year);
 		return leagues.flatMap(({ position, day, honour }): Story[] => {
 			const { competition } = honour;
 			const mvp = given.competitions.find(
@@ -124,7 +126,22 @@ export const awards: NewsSource = {
 					link: { to: "player", player },
 					figure: () => ({
 						kind: "lineup",
-						players: best.map((line) => line.player as PlayerId),
+						// The club of that season, which may not be theirs any more.
+						players: best.flatMap(({ player, role }) =>
+							homesOf(
+								rows.rosters.filter(
+									(row) =>
+										row.year === week.year &&
+										row.competition === competition &&
+										row.player === player &&
+										row.role === role,
+								),
+							).map(({ team: club }) => ({
+								player: player as PlayerId,
+								club,
+								role,
+							})),
+						),
 					}),
 				},
 			];
