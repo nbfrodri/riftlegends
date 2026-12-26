@@ -1,0 +1,318 @@
+import type {
+	CareerHistory,
+	CareerTeamHistory,
+	HistoryPlayer,
+	HistorySplit,
+	HistoryTitle,
+} from "@rift-legends/contracts";
+import { createI18n } from "@rift-legends/i18n";
+import { expect, test } from "vitest";
+import {
+	allProOf,
+	bestYears,
+	clubYear,
+	competitionsIn,
+	editionOf,
+	firstOpen,
+	readYear,
+	wonBy,
+} from "./from-queries";
+
+// The one place that knows the shape of the core's answers (#1722).
+
+const names = {
+	t: (await createI18n("es-ES")).t,
+	teamName: (id: string) => (id === "g2" ? "G2 Esports" : id),
+};
+const title = (more: Partial<HistoryTitle> = {}): HistoryTitle => ({
+	year: 2026,
+	event: "league",
+	tournament: "LEC",
+	competition: "LEC",
+	split: "summer",
+	champion: { team: "g2", club: "g2" },
+	runnerUp: { team: "Fnatic", club: "Fnatic" },
+	score: [3, 1],
+	...more,
+});
+const player = (
+	id: string,
+	role: HistoryPlayer["role"],
+	best: number | null = null,
+): HistoryPlayer => ({ id, handle: id, role, games: null, best });
+const split = (more: Partial<HistorySplit> = {}): HistorySplit => ({
+	...title(),
+	final: { series: "lec/final", stage: "playoffs", day: 200 },
+	lineup: [],
+	others: [],
+	substitutes: [],
+	coach: null,
+	mvp: null,
+	finalMvp: null,
+	places: [],
+	...more,
+});
+const year = (more: Partial<CareerHistory> = {}): CareerHistory => ({
+	year: 2026,
+	real: false,
+	splits: [],
+	allPro: [],
+	inPlay: [],
+	...more,
+});
+
+test("a club is called as the content calls it, or as it was called then", () => {
+	expect(editionOf(names, title())?.champion).toEqual({
+		id: "g2",
+		name: "G2 Esports",
+		team: "g2",
+	});
+	expect(
+		editionOf(names, title({ champion: { team: "SK Telecom T1", club: "T1" } }))
+			?.champion,
+	).toEqual({ id: "T1", name: "SK Telecom T1", team: "SK Telecom T1" });
+});
+
+test.each([
+	["summer", "LEC", { name: "Summer Split", short: "Summer" }],
+	[null, "EU LCS 2018 Spring", { name: "Spring Split", short: "Spring" }],
+	[null, "CBLOL 2023 Split 1", { name: "Split 1", short: "Split 1" }],
+	[null, "LEC 2025", null],
+	[null, "LEC", null],
+	[null, "LEC 2023 Finals", { name: "LEC Finals", short: "Finals", own: true }],
+] as const)("the split %s of «%s»", (id, competition, expected) => {
+	expect(editionOf(names, title({ split: id, competition }))?.split).toEqual(
+		expected,
+	);
+});
+
+test("a split that gives no title is told apart from the ones that do", () => {
+	const spring = split({
+		split: "spring",
+		tournament: "LCK",
+		champion: null,
+		runnerUp: null,
+		score: null,
+	});
+	const [lck] = readYear(
+		names,
+		year({
+			splits: [split({ tournament: "LCK", split: "winter" }), spring],
+			inPlay: [
+				{
+					event: "league",
+					tournament: "LCK",
+					startDay: 10,
+					splits: ["summer"],
+				},
+			],
+		}),
+		["LCK"],
+	);
+	expect(lck?.editions.map(({ split }) => split?.short)).toEqual(["Winter"]);
+	expect(lck?.untitled).toBe("Spring Split");
+	expect(lck?.finished).toBe(false);
+	expect(lck?.startDay).toBe(10);
+});
+
+test("the photo has the five of the final by role, and who else won it", () => {
+	const [lec] = readYear(
+		names,
+		year({
+			splits: [
+				split({
+					lineup: [
+						player("sup", "support"),
+						player("top", "top"),
+						player("nobody", null),
+						player("mid", "mid"),
+					],
+					others: [{ ...player("other", "top"), games: 4 }],
+					substitutes: [{ id: "sub", handle: "Sub" }],
+					coach: { id: null, handle: "Dylan" },
+					places: [
+						{ team: "Fnatic", from: 2, to: 2 },
+						{ team: "g2", from: 1, to: 1 },
+						{ team: "MKOI", from: 3, to: 4 },
+					],
+				}),
+			],
+		}),
+		["LEC"],
+	);
+	const [cover] = lec?.covers ?? [];
+	expect(cover?.champions?.players.map(({ id }) => id)).toEqual([
+		"top",
+		"mid",
+		"sup",
+		"nobody",
+	]);
+	expect(cover?.champions?.others).toEqual([
+		{ id: "other", name: "other", games: 4 },
+	]);
+	expect(cover?.champions?.coach).toEqual({ id: "Dylan", name: "Dylan" });
+	expect(cover?.places.map(({ club, place }) => [club.name, place])).toEqual([
+		["G2 Esports", 1],
+		["Fnatic", 2],
+		["MKOI", 3],
+	]);
+	expect(cover?.final?.series).toBe("lec/final");
+});
+
+test("a year of nobody known has no photo", () => {
+	const [lec] = readYear(names, year({ splits: [split()] }), ["LEC"]);
+	expect(lec?.covers[0]?.champions).toBeNull();
+});
+
+test("the screen opens on the competition that weighs most of those that ended", () => {
+	const read = (view: CareerHistory) =>
+		firstOpen(readYear(names, view, ["worlds", "msi", "LCK", "LEC"]));
+	const winter = split({ split: "winter", tournament: "LCK" });
+	const ahead = (tournament: string) => ({
+		event: "league" as const,
+		tournament,
+		startDay: 0,
+		splits: ["summer"],
+	});
+	expect(read(year())).toBeNull();
+	expect(read(year({ splits: [winter], inPlay: [ahead("LCK")] }))).toBe("LCK");
+	// A champion of the year goes before one of a split.
+	expect(
+		read(year({ splits: [winter, split()], inPlay: [ahead("LCK")] })),
+	).toBe("LEC");
+	expect(
+		read(
+			year({
+				splits: [
+					split(),
+					split({ event: "msi", tournament: "msi", split: null }),
+				],
+			}),
+		),
+	).toBe("msi");
+});
+
+test("the competitions are those of the career, the internationals first", () => {
+	const titles = [
+		title({ year: 2016, tournament: "LMS" }),
+		title({ tournament: "LCS" }),
+		title({ tournament: "msi", event: "msi" }),
+	];
+	expect(
+		competitionsIn({
+			firstSeason: 2026,
+			season: 2027,
+			titles,
+			inPlay: [
+				{ event: "worlds", tournament: "worlds", startDay: 1, splits: [] },
+				{ event: "league", tournament: "LCK", startDay: 1, splits: [] },
+			],
+		}),
+	).toEqual(["worlds", "msi", "LCK", "LCS"]);
+});
+
+test("a club's titles count every split", () => {
+	const titles = [
+		title({ split: "winter" }),
+		title(),
+		title({ champion: { team: "Fnatic", club: "Fnatic" } }),
+	];
+	expect(wonBy({ titles }, "g2")).toEqual([["LEC", 2]]);
+});
+
+type ClubYear = CareerTeamHistory["years"][number];
+const clubEntry = (more: Partial<ClubYear> = {}): ClubYear => ({
+	year: 2027,
+	real: false,
+	place: { from: 5, to: 6 },
+	titles: [],
+	lostFinals: [],
+	coach: null,
+	five: [],
+	...more,
+});
+const result = (more = {}) => ({
+	year: 2027,
+	event: "league" as const,
+	tournament: "LEC",
+	competition: "LEC",
+	split: "summer",
+	team: "g2",
+	club: "g2",
+	rival: { team: "Fnatic", club: "Fnatic" },
+	...more,
+});
+
+test("the year of a club, with the best of its five", () => {
+	const read = clubYear(
+		names,
+		clubEntry({
+			titles: [result()],
+			five: [player("mid", "mid", 9), player("top", "top", 4)],
+		}),
+	);
+	expect(read.place).toBe(5);
+	expect(read.titles[0]?.name).toBe("LEC, Summer Split");
+	expect(read.players.map(({ id }) => id)).toEqual(["top", "mid"]);
+	expect(read.mvp).toBe("mid");
+	// Nobody was the best of a game: nobody stands out.
+	const none = clubEntry({ five: [player("mid", "mid", 0)] });
+	expect(clubYear(names, none).mvp).toBeNull();
+});
+
+test("of a real year, five at most, those of a known role first", () => {
+	const five = [
+		player("a", null),
+		player("b", null),
+		...(["support", "bot", "mid", "top"] as const).map((r) => player(r, r)),
+	];
+	const { players, mvp } = clubYear(names, clubEntry({ real: true, five }));
+	expect(players.map(({ id }) => id)).toEqual([
+		"top",
+		"mid",
+		"bot",
+		"support",
+		"a",
+	]);
+	expect(mvp).toBeNull();
+});
+
+test("the best years: titles, then lost finals, then places", () => {
+	const years = [
+		clubEntry({ year: 2024, real: true, place: null }),
+		clubEntry({ year: 2025, place: { from: 3, to: 4 } }),
+		clubEntry({ year: 2026, titles: [result()] }),
+		clubEntry({ year: 2027, place: { from: 2, to: 2 } }),
+		clubEntry({ year: 2028, lostFinals: [result()] }),
+		clubEntry({ year: 2029, titles: [result()] }),
+	].map((entry) => clubYear(names, entry));
+	expect(bestYears(years).map(({ year }) => year)).toEqual([
+		2029, 2026, 2028, 2027, 2025,
+	]);
+});
+
+test("the ideal teams of a league go by role, and the score is out of tenths", () => {
+	const one = (id: string, role: "top" | "mid") => ({
+		id,
+		handle: id,
+		role,
+		team: "g2",
+		games: 30,
+		best: 12,
+		rating: 840,
+		bonus: 20,
+		score: 861,
+	});
+	const [first] = allProOf(
+		names,
+		year({
+			allPro: [{ league: "LEC", teams: [[one("m", "mid"), one("t", "top")]] }],
+		}),
+		"LEC",
+	);
+	expect(first?.map(({ id, score }) => [id, score])).toEqual([
+		["t", 86.1],
+		["m", 86.1],
+	]);
+	expect(first?.[0]?.club.name).toBe("G2 Esports");
+});
