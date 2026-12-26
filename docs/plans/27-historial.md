@@ -168,7 +168,7 @@ Funciones puras en `packages/core/career/awards.ts`, que leen las filas de §3.2
 - **Años reales:** solo títulos y finales. Sin puestos, coach, marcador ni partidas (`null`).
 - **MVP:** el del split sale con la regla A2 aplicada a ese split. En la carrera del jugador cuentan los de liga y los de cualquier final. Los equipos ideales siguen siendo uno por liga y año.
 - **Mejores años de un club:** por lo que pesan sus títulos y finales, como en la popularidad; empate por el puesto en la liga y después el más reciente.
-- **Lecturas:** `store.historyRows` lee solo lo del año, club o jugador. MEDIDA
+- **Lecturas:** `store.historyRows` lee solo lo del año, club o jugador. Medido el 26-12 con un año real y con diez iguales (T1, semilla 9): `career.history` tarda 21 y 17 ms; `career.titles`, 1 y 2 ms; `career.teamHistory`, 2 y 5 ms; `career.playerCareer`, 3 y 20 ms, porque lee las competiciones de cada año que jugó. Las filas nuevas suman unos 0,1 MB por año.
 
 **Quién cuenta títulos.** Los splits solo cuentan en el historial. Lo demás lee `projections_honours`, un campeón por liga y año, y no ha cambiado:
 
