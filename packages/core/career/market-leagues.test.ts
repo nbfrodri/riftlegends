@@ -21,6 +21,7 @@ import {
 	sign,
 } from "./market.fixtures";
 import { seasonWindows } from "./market-calendar";
+import { marketMoves } from "./market-moves";
 import { offerFrom, playerIn, situationOf } from "./market-people";
 import { purseFor } from "./market-pursuit";
 import { playMarket } from "./market-rounds";
@@ -631,6 +632,31 @@ describe("what the views say between two leagues (#1881)", () => {
 		expect(made?.buyout).toBe(buyout);
 		expect(min).toBeLessThan(buyout);
 		expect(most).toBeGreaterThan(buyout);
+	});
+
+	it("V1: tells the moves of each league since its own window opened", () => {
+		onDay(game, 80);
+		const { state } = game.session();
+		const moved = (rows: Parameters<typeof marketMoves>[1]) =>
+			marketMoves(state, rows);
+		const leagues = [...(moved([])?.leagues ?? [])].sort(
+			(a, b) => a.since - b.since,
+		);
+		const [first, last] = [leagues[0], leagues.at(-1)];
+		if (!first || !last) throw new Error("no windows");
+		expect(first.since).toBeLessThan(last.since);
+		const rows = [first, last].map(({ league }, position) => ({
+			type: "market.transferred",
+			position,
+			day: first.since,
+			player: starterOf(league).id,
+			from: starterOf(league).team,
+			to: null,
+			fee: 0,
+		}));
+		expect(moved(rows)?.moves.map(({ player }) => player)).toEqual([
+			starterOf(first.league).id,
+		]);
 	});
 
 	it("an offer goes on only while the seller's window is open too", () => {

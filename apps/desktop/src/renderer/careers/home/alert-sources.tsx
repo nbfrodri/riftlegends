@@ -13,6 +13,7 @@ import { reasonKey } from "../../core/save-failed";
 import { TeamCrest } from "../../draft/team-crest";
 import { NO_FANS, useClubFans, useFansText } from "../../fans/club-fans";
 import { StandCorner } from "../../fans/stand";
+import { useUntil } from "../../market/window-text";
 import { useOpenOffers } from "../offers";
 import type { HomeAlert } from "./alerts";
 import { usePlacesAlerts } from "./places-alert";
@@ -22,7 +23,6 @@ import {
 	useExtensionAlerts,
 	usePlayerAlerts,
 	useResidentAlerts,
-	useUntil,
 } from "./player-alerts";
 
 // Where the alerts of the career's home come from, in the order they are
