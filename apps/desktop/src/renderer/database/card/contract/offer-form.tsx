@@ -30,7 +30,7 @@ import { YearBlocks } from "./year-blocks";
 // it moves, by what the user can see of him; only sending it tells the rest.
 
 type Offered = QueryParams<"market.opening">["player"];
-export type Terms = Pick<MarketOpening["terms"], "fee" | "salary" | "years">;
+type Terms = Pick<MarketOpening["terms"], "fee" | "salary" | "years">;
 
 interface FormProps {
 	readonly file: ContractFile;

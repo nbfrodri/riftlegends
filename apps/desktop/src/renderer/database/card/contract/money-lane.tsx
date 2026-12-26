@@ -148,9 +148,7 @@ function Lane({
 					}}
 				/>
 			)}
-			{limit !== null && limit < top && (
-				<Mark at={at(limit)} tone="bg-bad" />
-			)}
+			{limit !== null && limit < top && <Mark at={at(limit)} tone="bg-bad" />}
 			{mark && <Mark at={at(mark.dollars)} tone="bg-text" />}
 			{asked !== null && <Mark at={at(asked)} tone="bg-warn" />}
 		</span>

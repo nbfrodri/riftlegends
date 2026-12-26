@@ -89,16 +89,14 @@ export async function editedCareer(
 ) {
 	await installTestCache(profileDir);
 	await beforeLaunch?.();
-	const launch = () =>
-		launchApp(
-			{ playwright },
-			{
-				profileDir,
-				systemLocale,
-				env: { RIFT_E2E_CORE: "1", RIFT_E2E_CONTENT: "real" },
-			},
-		);
-	let app = await launch();
+	const app = await launchApp(
+		{ playwright },
+		{
+			profileDir,
+			systemLocale,
+			env: { RIFT_E2E_CORE: "1", RIFT_E2E_CONTENT: "real" },
+		},
+	);
 	let id: unknown;
 	try {
 		await app.firstWindow();
@@ -115,7 +113,28 @@ export async function editedCareer(
 		await app.close();
 	}
 	edit(join(profileDir, "careers", `${id}.sqlite`));
-	app = await launch();
+	return openSaved(playwright, { profileDir, systemLocale, currency });
+}
+
+/** Opens the app on the last career of the profile, at its home. */
+export async function openSaved(
+	playwright: PlaywrightWorkerArgs["playwright"],
+	{
+		profileDir,
+		systemLocale,
+		currency,
+	}: Pick<Launch, "profileDir" | "systemLocale"> & {
+		currency: string | undefined;
+	},
+) {
+	const app = await launchApp(
+		{ playwright },
+		{
+			profileDir,
+			systemLocale,
+			env: { RIFT_E2E_CORE: "1", RIFT_E2E_CONTENT: "real" },
+		},
+	);
 	const page = await app.firstWindow();
 	await page.setViewportSize({ width: 1280, height: 720 });
 	const spanish = systemLocale === "es-ES";
