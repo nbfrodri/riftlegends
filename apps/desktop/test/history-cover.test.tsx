@@ -238,13 +238,16 @@ test("the few who are known stand across the whole cover, their names under them
 			},
 		}),
 	);
-	// Before it is measured, the photo is 626 px wide.
+	const photo = document.querySelector<HTMLElement>('[data-slot="team-photo"]');
+	const slot = photo?.parentElement;
+	// As wide as the cover: neither the photo nor its slot has a width of its own.
+	expect(photo?.className).toContain("size-full");
+	expect(slot?.className).toContain("size-full");
+	expect(slot?.className).not.toContain("flex");
 	const middles = within(screen.getByRole("list", { name: "Campeones" }))
 		.getAllByRole("listitem")
 		.map(({ style }) => Number.parseFloat(style.left));
-	expect(middles[1]).toBeCloseTo(313, 0);
-	expect((middles[0] ?? 0) + (middles[2] ?? 0)).toBeCloseTo(626, 0);
-	const photo = document.querySelector('[data-slot="team-photo"]');
-	expect(photo?.className).toContain("size-full");
-	expect(photo?.parentElement?.style.width).toBe("");
+	const middle = (photo?.clientWidth ?? 0) / 2;
+	expect(middles[1]).toBeCloseTo(middle, 0);
+	expect((middles[0] ?? 0) + (middles[2] ?? 0)).toBeCloseTo(2 * middle, 0);
 });

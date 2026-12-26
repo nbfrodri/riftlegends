@@ -2,6 +2,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
 import { AwardIcon } from "./award-icon";
+import { CardLink, useCards } from "./card-link";
 import { CardRadio } from "./card-radio";
 import { ClubCrest } from "./club-crest";
 import type { Honour } from "./history-view";
@@ -56,6 +57,7 @@ export function LifeChart({
 	year: number;
 	onPick: (year: number) => void;
 }) {
+	const cards = useCards();
 	const { years, bands } = life;
 	const { columns, wide, tile } = layoutOf(life);
 	const first = years[0]?.year ?? year;
@@ -100,8 +102,10 @@ export function LifeChart({
 				const width = (to - from) * wide - 2;
 				return (
 					<Tooltip key={`${club.id}${from}`} content={club.name}>
-						<span
-							role="img"
+						<CardLink
+							kind="club"
+							of={club.id}
+							{...(!cards("club", club.id) && { role: "img" })}
 							aria-label={club.name}
 							className="absolute bottom-0 flex items-center justify-center gap-2 overflow-hidden bg-surface px-1"
 							style={{ left: (from - first) * wide, width, height: CLUBS }}
@@ -111,7 +115,7 @@ export function LifeChart({
 							{width > 60 + club.name.length * 8 && (
 								<b className="whitespace-nowrap text-[14px]">{club.name}</b>
 							)}
-						</span>
+						</CardLink>
 					</Tooltip>
 				);
 			})}

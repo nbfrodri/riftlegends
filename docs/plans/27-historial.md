@@ -89,7 +89,7 @@ En «Historial» eliges un año y ves a los campeones: el de una competición en
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | U1 | «Historial» activo en la barra lateral; abre el último año con alguna competición terminada | Primera temporada sin nada terminado: texto y año en juego |
-| U2 | Detalle de la competición: campeón, plantilla, coach, subcampeón, puestos y premios | Suplente: «Suplente» y sin título en su ficha |
+| U2 | Detalle de la competición: campeón, plantilla, coach, subcampeón, puestos y premios; cada nombre o foto abre su ficha, y cada club, su perfil | Suplente: «Suplente» y sin título en su ficha |
 | U3 | Ficha, pestaña «Carrera»: palmarés, premios, clubes y totales; la popularidad la pone #2002 en la cabecera | Sin títulos: «Sin títulos» |
 | U4 | Perfil del equipo, pestaña «Historial» | Equipo nuevo por ascenso (Fase 10) |
 | U5 | «Tu trayectoria» (#1104) enlaza cada trofeo con su competición en el Historial (plan 14, Y3) | Plan 27 sin hacer: sin enlaces rotos |
@@ -189,6 +189,7 @@ Diseño aprobado por el usuario el 26-12 ([#1723](https://github.com/nbfrodri/ri
 - **Historial** (`history-screen.tsx`, ruta `/carrera/historial`): tres vistas, «Por año», «Palmarés» y «Equipos ideales». Lo elegido va en la búsqueda de la ruta, así que al volver de una final o de una ficha sigue igual.
 - **Ficha del jugador:** la vista «Carrera» (`player-history.tsx`), también en la Base de datos del menú principal, donde solo hay años reales.
 - **Perfil del equipo:** la vista «Historial» (`club-history.tsx`), solo dentro de una carrera.
+- **Abrir fichas** (`card-link.tsx`): el nombre o la foto de un jugador o de un coach abre su ficha, y el escudo o el nombre de un club, su perfil. Quien ya no está en el contenido de la carrera se ve igual, pero no se pulsa. Desde «Carrera», la ficha elegida sustituye a la abierta. En la columna de al lado, el tapiz y las tarjetas de splits, la pulsación sigue cambiando la portada.
 - **De las consultas a la pantalla:** solo `from-queries.ts` y `player-life.ts` conocen la forma de las respuestas.
 - **Series de otra temporada:** la pantalla de la serie recibe el año. Sus equipos, fecha y marcador salen de la final en `career.history`.
 

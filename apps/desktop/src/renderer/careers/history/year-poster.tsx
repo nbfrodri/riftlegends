@@ -4,6 +4,7 @@ import { Award } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Face } from "../club/club-people";
+import { CardLink, ClubLink } from "./card-link";
 import { ClubCrest } from "./club-crest";
 import { EventLogo } from "./event-logo";
 import type { Honour, PastClub, PastPerson, PastPlayer } from "./history-view";
@@ -60,31 +61,36 @@ export function YearPoster({
 						</Result>
 					))}
 					{lostFinals.map(({ tournament, name, winner }) => (
-						<Result
-							key={name}
-							text={
-								winner
-									? t("history.lostFinalWith", {
-											team: winner.name,
-											competition: name,
-										})
-									: t("history.lostFinal", { competition: name })
-							}
-						>
-							<EventLogo
-								competition={tournament}
-								className="size-6 opacity-60 grayscale"
-							/>
-							{words && winner && (
-								<span className="text-muted">{t("history.finalWith")}</span>
-							)}
-							{winner && <ClubCrest club={winner} className="h-5 w-6" />}
-						</Result>
+						<span key={name} className="flex shrink-0 items-center gap-1.5">
+							<Result
+								text={
+									winner
+										? t("history.lostFinalWith", {
+												team: winner.name,
+												competition: name,
+											})
+										: t("history.lostFinal", { competition: name })
+								}
+							>
+								<EventLogo
+									competition={tournament}
+									className="size-6 opacity-60 grayscale"
+								/>
+								{words && winner && (
+									<span className="text-muted">{t("history.finalWith")}</span>
+								)}
+							</Result>
+							{winner && <ClubLink club={winner} className="h-5 w-6" />}
+						</span>
 					))}
 					{none && <NoHonours place={place} league={league} />}
 				</div>
 				{coach && (
-					<span className="-mr-4 flex h-full items-center gap-2">
+					<CardLink
+						kind="staff"
+						of={coach.id}
+						className="-mr-4 flex h-full items-center gap-2 pl-2"
+					>
 						<b className="text-[14px]">{coach.name}</b>
 						<span
 							aria-hidden="true"
@@ -97,7 +103,7 @@ export function YearPoster({
 								className="size-full"
 							/>
 						</span>
-					</span>
+					</CardLink>
 				)}
 			</div>
 			<Lineup club={club} year={year} players={players} mvp={mvp} />
@@ -175,31 +181,37 @@ function Lineup({
 							<li
 								key={player.id}
 								className={cn(
-									"flex min-h-0 min-w-0 flex-col",
+									"grid min-h-0 min-w-0",
 									best ? "flex-[1.22]" : "flex-1",
 								)}
 							>
-								<span
-									aria-hidden="true"
-									className="block min-h-0 flex-1 overflow-hidden"
+								<CardLink
+									kind="player"
+									of={player.id}
+									className="flex min-h-0 min-w-0 flex-col bg-canvas"
 								>
-									<Face person={player} club={club} className="size-full" />
-								</span>
-								<span className="flex h-8 shrink-0 items-center justify-center gap-1.5 bg-canvas px-1">
-									{best ? (
-										<Award
-											role="img"
-											aria-label={t("history.mvp.mark")}
-											size={16}
-											className="shrink-0 text-warn"
-										/>
-									) : (
-										<RoleMark role={player.role} />
-									)}
-									<b className="truncate text-[14px] leading-tight">
-										{player.name}
-									</b>
-								</span>
+									<span
+										aria-hidden="true"
+										className="block min-h-0 w-full flex-1 overflow-hidden bg-surface"
+									>
+										<Face person={player} club={club} className="size-full" />
+									</span>
+									<span className="flex h-8 w-full shrink-0 items-center justify-center gap-1.5 px-1">
+										{best ? (
+											<Award
+												role="img"
+												aria-label={t("history.mvp.mark")}
+												size={16}
+												className="shrink-0 text-warn"
+											/>
+										) : (
+											<RoleMark role={player.role} />
+										)}
+										<b className="truncate text-[14px] leading-tight">
+											{player.name}
+										</b>
+									</span>
+								</CardLink>
 							</li>
 						);
 					})}

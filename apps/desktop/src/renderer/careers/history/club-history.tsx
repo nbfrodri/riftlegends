@@ -5,6 +5,7 @@ import { competitionName } from "../../competition/names";
 import { CoreErrorMessage } from "../../core";
 import { BestYears } from "./best-years";
 import { lastPlayed, teamYears } from "./from-queries";
+import { HistoryCards } from "./history-cards";
 import { useNames, useTeamHistory } from "./history-data";
 import type { PastClub } from "./history-view";
 import { PlaceChart } from "./place-chart";
@@ -49,25 +50,27 @@ export function ClubHistory({ sessionId, team }: ClubOfCareer) {
 	const careerFrom =
 		years.find(({ real }) => !real)?.year ?? (years.at(-1)?.year ?? 0) + 1;
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-3">
-			<PlaceChart
-				club={club}
-				years={years}
-				league={league}
-				careerFrom={careerFrom}
-				year={shown.year}
-				onPick={setPicked}
-			/>
-			<div className="grid min-h-[230px] flex-1 grid-cols-[minmax(0,1fr)_330px] gap-3">
-				<YearPoster {...shown} club={club} league={league} />
-				<BestYears
+		<HistoryCards sessionId={sessionId}>
+			<div className="flex min-h-0 flex-1 flex-col gap-3">
+				<PlaceChart
 					club={club}
 					years={years}
 					league={league}
+					careerFrom={careerFrom}
 					year={shown.year}
 					onPick={setPicked}
 				/>
+				<div className="grid min-h-[230px] flex-1 grid-cols-[minmax(0,1fr)_330px] gap-3">
+					<YearPoster {...shown} club={club} league={league} />
+					<BestYears
+						club={club}
+						years={years}
+						league={league}
+						year={shown.year}
+						onPick={setPicked}
+					/>
+				</div>
 			</div>
-		</div>
+		</HistoryCards>
 	);
 }

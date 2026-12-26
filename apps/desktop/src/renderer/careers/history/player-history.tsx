@@ -11,7 +11,8 @@ import { StatsError } from "../../database/stats-error";
 import { useContentSet } from "../career-session";
 import { Face } from "../club/club-people";
 import { AwardIcon } from "./award-icon";
-import { NamedClubCrest } from "./club-crest";
+import { CardLink, CardsProvider } from "./card-link";
+import { ClubCrest } from "./club-crest";
 import { EventLogo } from "./event-logo";
 import { useNames } from "./history-data";
 import type { PastClub, PastPerson } from "./history-view";
@@ -19,6 +20,7 @@ import { LifeChart } from "./life-chart";
 import { type LifeYear, type PlayerLife, playerLife } from "./player-life";
 import { RoleMark } from "./role-mark";
 import { TitleCounts } from "./title-counts";
+import { type CardPerson, useContentCards } from "./use-content-cards";
 import { useFinish } from "./use-finish";
 
 const never = () => false;
@@ -27,14 +29,21 @@ const never = () => false;
 export function PlayerHistory({
 	sessionId,
 	player,
+	onPerson,
+	onLeave,
 }: {
 	sessionId: number;
 	player: string;
+	/** Shows the card of someone else in place of his. */
+	onPerson: (person: CardPerson) => void;
+	/** The page of a club opens. */
+	onLeave: () => void;
 }) {
 	const { t } = useTranslation();
 	const names = useNames(sessionId);
 	const teamOf = useTeams(sessionId);
 	const content = useContentSet();
+	const { cards } = useContentCards(sessionId, onPerson, onLeave);
 	const [picked, setPicked] = useState<number>();
 	const { data, error, refetch } = useCoreQuery(
 		{
@@ -54,20 +63,22 @@ export function PlayerHistory({
 	if (!shown)
 		return <p className="text-[15px] text-muted">{t("history.noLife")}</p>;
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-3.5">
-			<Won life={life} />
-			<LifeChart
-				life={life}
-				leagueOf={(year) => {
-					const league = leagueOf(year);
-					return league ? competitionName(t, league) : "";
-				}}
-				year={shown.year}
-				onPick={setPicked}
-			/>
-			<Year player={player} year={shown} league={leagueOf(shown)} />
-			<Totals life={life} />
-		</div>
+		<CardsProvider cards={cards}>
+			<div className="flex min-h-0 flex-1 flex-col gap-3.5">
+				<Won life={life} />
+				<LifeChart
+					life={life}
+					leagueOf={(year) => {
+						const league = leagueOf(year);
+						return league ? competitionName(t, league) : "";
+					}}
+					year={shown.year}
+					onPick={setPicked}
+				/>
+				<Year player={player} year={shown} league={leagueOf(shown)} />
+				<Totals life={life} />
+			</div>
+		</CardsProvider>
 	);
 }
 
@@ -121,10 +132,14 @@ function Year({
 					{year}
 				</h3>
 				{club ? (
-					<>
-						<NamedClubCrest club={club} className="h-6 w-8" name="" />
+					<CardLink
+						kind="club"
+						of={club.id}
+						className="-mx-1 flex items-center gap-3 rounded-control px-1"
+					>
+						<ClubCrest club={club} className="h-6 w-8" />
 						<b className="text-[15px] text-text">{club.name}</b>
-					</>
+					</CardLink>
 				) : (
 					<span>{t("history.noClub")}</span>
 				)}
@@ -163,42 +178,55 @@ function Year({
 const Mate = ({
 	person,
 	club,
-	kind,
+	kind = "player",
 	own = false,
 	children,
 }: {
 	person: PastPerson;
 	club: PastClub;
-	kind?: "staff";
+	kind?: "player" | "staff";
 	own?: boolean;
 	children?: ReactNode;
-}) => (
-	<li className="bg-canvas">
-		<span
-			aria-hidden="true"
-			className="block h-[80px] overflow-hidden bg-surface"
-		>
-			<Face
-				person={person}
-				club={club}
-				{...(kind && { kind })}
-				// In a slot as wide as this one, the figure of a coach is cut at the neck.
-				className={kind === "staff" ? "mx-auto h-full w-[88px]" : "size-full"}
-			/>
-		</span>
-		<span className="flex items-center justify-center gap-1 px-1 py-1.5">
-			{children}
-			<b
-				className={cn(
-					"truncate text-[13px] leading-tight",
-					own && "text-action",
-				)}
+}) => {
+	const content = (
+		<>
+			<span
+				aria-hidden="true"
+				className="block h-[80px] overflow-hidden bg-surface"
 			>
-				{person.name}
-			</b>
-		</span>
-	</li>
-);
+				<Face
+					person={person}
+					club={club}
+					kind={kind}
+					// In a slot as wide as this one, the figure of a coach is cut at the neck.
+					className={kind === "staff" ? "mx-auto h-full w-[88px]" : "size-full"}
+				/>
+			</span>
+			<span className="flex items-center justify-center gap-1 px-1 py-1.5">
+				{children}
+				<b
+					className={cn(
+						"truncate text-[13px] leading-tight",
+						own && "text-action",
+					)}
+				>
+					{person.name}
+				</b>
+			</span>
+		</>
+	);
+	return (
+		<li className="bg-canvas">
+			{own ? (
+				content
+			) : (
+				<CardLink kind={kind} of={person.id} className="block w-full">
+					{content}
+				</CardLink>
+			)}
+		</li>
+	);
+};
 
 /** The figures of the career; those of the real games are not kept. */
 function Totals({ life: { totals, retired } }: { life: PlayerLife }) {

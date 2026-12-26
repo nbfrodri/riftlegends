@@ -19,7 +19,7 @@ test("his years go in a row, also the ones nothing is known of", () => {
 
 test("he plays with his mates in his own role", () => {
 	expect(yearOf(2026)?.five.map(({ id }) => id)).toEqual([
-		"best-top",
+		"forge-top",
 		"best-jungle",
 		"best-mid",
 		"best-bot",

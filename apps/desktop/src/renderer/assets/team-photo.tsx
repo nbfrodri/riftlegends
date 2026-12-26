@@ -11,6 +11,8 @@ export interface TeamPhotoPerson {
 	/** Their size to the others': who is nearer is in front. */
 	readonly near: number;
 	readonly onError: () => void;
+	/** Pressing the photo; the keyboard has the caption, which does the same. */
+	readonly onOpen?: (() => void) | undefined;
 	/** Stands for them without a photo: its box is that of the head. */
 	readonly drawing: ReactNode;
 	/** Under them, on the strip. */
@@ -60,21 +62,20 @@ export function TeamPhoto({
 		// Isolated: its layers are its own, never over the rest of the app.
 		<div
 			ref={ref}
+			data-slot="team-photo"
 			className={cn("relative isolate overflow-hidden", className)}
 		>
 			{shown.map(({ mate, place }) => (
-				<span
+				<Slot
 					key={mate.id}
-					data-slot="mate"
-					aria-hidden="true"
-					className="absolute"
+					onOpen={mate.onOpen}
 					style={{
 						zIndex: Math.round(mate.near * 100),
 						left: place.left,
 						bottom: strip + place.chin,
 						width: place.head[0],
 						height: place.head[1],
-						filter: `drop-shadow(0 0 10px rgb(0 0 0 / 0.38)) brightness(${0.82 + 0.18 * Math.min(1, mate.near)})`,
+						filter: `drop-shadow(0 0 10px rgb(0 0 0 / 0.38)) brightness(calc(${0.82 + 0.18 * Math.min(1, mate.near)} * var(--lit, 1)))`,
 					}}
 				>
 					{mate.src && mate.head ? (
@@ -88,7 +89,7 @@ export function TeamPhoto({
 					) : (
 						mate.drawing
 					)}
-				</span>
+				</Slot>
 			))}
 			<ul
 				aria-label={label}
@@ -98,7 +99,7 @@ export function TeamPhoto({
 				{shown.map(({ mate, place }) => (
 					<li
 						key={mate.id}
-						className="absolute grid h-full -translate-x-1/2 place-content-center justify-items-center whitespace-nowrap"
+						className="absolute h-full -translate-x-1/2 whitespace-nowrap"
 						style={{ left: middle(place) }}
 					>
 						{mate.caption}
@@ -106,6 +107,28 @@ export function TeamPhoto({
 				))}
 			</ul>
 		</div>
+	);
+}
+
+/** The place of someone, which lights up when it can be pressed. */
+function Slot({
+	onOpen,
+	...rest
+}: {
+	onOpen: (() => void) | undefined;
+	style: CSSProperties;
+	children: ReactNode;
+}) {
+	const slot = { ...rest, "data-slot": "mate", "aria-hidden": true } as const;
+	if (!onOpen) return <span {...slot} className="absolute" />;
+	return (
+		<button
+			{...slot}
+			type="button"
+			tabIndex={-1}
+			onClick={onOpen}
+			className="press absolute cursor-pointer hover:[--lit:1.12]"
+		/>
 	);
 }
 

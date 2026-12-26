@@ -2,13 +2,13 @@ import type { CareerHistory } from "@rift-legends/contracts";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { competitionName, isInternational } from "../../competition/names";
 import { useTeams } from "../../competition/season";
 import { CoreErrorMessage } from "../../core";
 import { Face } from "../club/club-people";
-import { NamedClubCrest } from "./club-crest";
+import { CardLink, CardPhoto, ClubLink } from "./card-link";
 import { EventLogo } from "./event-logo";
 import { type AllPro, allProOf, type Names } from "./from-queries";
 import { HistoryBar, type HistoryViewProps } from "./history-bar";
@@ -169,26 +169,32 @@ function Score({ player, className }: { player: AllPro; className: string }) {
 function First({ player, own }: AllProCard) {
 	const { t } = useTranslation();
 	const { club, name, role, best } = player;
+	const nameId = useId();
 	return (
 		<li className="flex min-h-0 flex-col bg-panel">
-			<span
-				aria-hidden="true"
+			<CardPhoto
+				kind="player"
+				of={player.id}
+				name={nameId}
 				className="block min-h-0 flex-1 overflow-hidden bg-surface"
 			>
 				<Face person={player} club={club} className="size-full" />
-			</span>
+			</CardPhoto>
 			<span className="grid gap-2 p-3">
 				<span className="flex items-center gap-1.5">
 					<RoleMark role={role} size={20} />
-					<b
+					<CardLink
+						kind="player"
+						of={player.id}
+						id={nameId}
 						className={cn(
-							"min-w-0 flex-1 truncate text-[17px]",
+							"-mx-1 min-w-0 flex-1 truncate rounded-control px-1 text-left font-bold text-[17px]",
 							club.id === own && "text-action",
 						)}
 					>
 						{name}
-					</b>
-					<NamedClubCrest club={club} className="h-6 w-8" />
+					</CardLink>
+					<ClubLink club={club} className="h-6 w-8" />
 				</span>
 				<span className="flex items-baseline justify-between">
 					<Score player={player} className="text-[24px]" />
@@ -203,25 +209,31 @@ function First({ player, own }: AllProCard) {
 
 function Other({ player, own }: AllProCard) {
 	const { club, name } = player;
+	const nameId = useId();
 	return (
 		<li className="grid min-h-0 grid-cols-[74px_minmax(0,1fr)] items-center gap-2.5 bg-panel pr-3">
-			<span
-				aria-hidden="true"
+			<CardPhoto
+				kind="player"
+				of={player.id}
+				name={nameId}
 				className="block h-full overflow-hidden bg-surface"
 			>
 				<Face person={player} club={club} className="size-full" />
-			</span>
+			</CardPhoto>
 			<span className="grid min-w-0 gap-1.5">
-				<b
+				<CardLink
+					kind="player"
+					of={player.id}
+					id={nameId}
 					className={cn(
-						"truncate text-[14px] leading-tight",
+						"-mx-1 truncate rounded-control px-1 text-left font-bold text-[14px] leading-tight",
 						club.id === own && "text-action",
 					)}
 				>
 					{name}
-				</b>
+				</CardLink>
 				<span className="flex items-center justify-between">
-					<NamedClubCrest club={club} className="h-5 w-7" />
+					<ClubLink club={club} className="h-5 w-7" />
 					<Score player={player} className="text-[15px]" />
 				</span>
 			</span>

@@ -4,8 +4,9 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
 import { competitionName, isInternational } from "../../competition/names";
 import { Face } from "../club/club-people";
+import { CardLink, ClubLink } from "./card-link";
 import { ChampionsPhoto } from "./champions-photo";
-import { ClubCrest, NamedClubCrest } from "./club-crest";
+import { ClubCrest } from "./club-crest";
 import { EventLogo } from "./event-logo";
 import type {
 	ChampionTeam,
@@ -105,6 +106,7 @@ export function SeasonCover({
 						<Versus
 							edition={edition}
 							crest="h-10 w-12"
+							opens
 							className="font-bold font-display text-[36px] tracking-[-0.03em]"
 						/>
 					</span>
@@ -179,16 +181,18 @@ function Headline({
 	const nameSize = champion.name.length > 12 ? "text-[25px]" : "text-[34px]";
 	return (
 		<h2 className="min-w-0 flex-1 font-bold font-display tracking-[-0.03em]">
-			<span
+			<CardLink
+				kind="club"
+				of={champion.id}
 				className={cn(
-					"block text-balance",
+					"-mx-1 block text-balance rounded-control px-1 text-left",
 					long ? "text-[21px]" : nameSize,
 					// After the size, which would reset it.
 					"leading-[1.05]",
 				)}
 			>
 				{champion.name}
-			</span>
+			</CardLink>
 			<span
 				className={cn(
 					"block text-balance",
@@ -224,7 +228,7 @@ function Places({
 						club.id === own && "text-action",
 					)}
 				>
-					<NamedClubCrest club={club} className="h-7 w-[34px]" />
+					<ClubLink club={club} className="h-7 w-[34px]" />
 					<b className="text-[13px] leading-none">{finish(place)}</b>
 				</li>
 			))}
@@ -248,9 +252,11 @@ function Chip({
 	className: string;
 }) {
 	return (
-		<span
+		<CardLink
+			kind={kind}
+			of={person.id}
 			className={cn(
-				"absolute flex items-center gap-2.5 bg-canvas pr-3",
+				"absolute flex items-center gap-2.5 bg-canvas pr-3 text-left",
 				className,
 			)}
 		>
@@ -264,6 +270,6 @@ function Chip({
 				<b className="text-[14px] leading-tight">{person.name}</b>
 				<span className="text-[13px] text-muted leading-tight">{note}</span>
 			</span>
-		</span>
+		</CardLink>
 	);
 }

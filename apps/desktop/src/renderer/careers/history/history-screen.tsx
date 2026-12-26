@@ -4,6 +4,7 @@ import { SeriesContentProvider } from "../../draft/session";
 import { AllProView } from "./all-pro-view";
 import { competitionsIn } from "./from-queries";
 import type { HistoryViewProps } from "./history-bar";
+import { HistoryCards } from "./history-cards";
 import { useTitles } from "./history-data";
 import type { HistorySearch } from "./history-search";
 import { WallView } from "./wall-view";
@@ -47,11 +48,13 @@ function History({
 	if (!titles.data) return null;
 	const Screen = SCREENS[props.search.view ?? "year"];
 	return (
-		<Screen
-			{...props}
-			sessionId={sessionId}
-			titles={titles.data}
-			competitions={competitionsIn(titles.data)}
-		/>
+		<HistoryCards sessionId={sessionId}>
+			<Screen
+				{...props}
+				sessionId={sessionId}
+				titles={titles.data}
+				competitions={competitionsIn(titles.data)}
+			/>
+		</HistoryCards>
 	);
 }

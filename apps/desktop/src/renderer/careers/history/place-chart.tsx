@@ -2,6 +2,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
 import { Face } from "../club/club-people";
+import { CardLink, useCards } from "./card-link";
 import { CardRadio } from "./card-radio";
 import type { PastClub } from "./history-view";
 import { type ChartYear, coachSpells, placeLayout } from "./place-layout";
@@ -35,6 +36,7 @@ export function PlaceChart({
 	onPick: (year: number) => void;
 }) {
 	const { t } = useTranslation();
+	const cards = useCards();
 	const layout = placeLayout(years);
 	const { columns, floor } = layout;
 	const first = years[0]?.year ?? careerFrom;
@@ -83,10 +85,12 @@ export function PlaceChart({
 				});
 				return (
 					<Tooltip key={from} content={text}>
-						<span
-							role="img"
+						<CardLink
+							kind="staff"
+							of={coach.id}
+							{...(!cards("staff", coach.id) && { role: "img" })}
 							aria-label={text}
-							className="@container absolute flex h-[38px] items-center gap-2 overflow-hidden bg-surface pr-1.5"
+							className="@container absolute flex h-[38px] items-center gap-2 overflow-hidden bg-surface pr-1.5 text-left"
 							style={{
 								left: left(from),
 								width: `calc(${(to - from + 1) * wide}% - 2px)`,
@@ -107,7 +111,7 @@ export function PlaceChart({
 							<span className="@min-[210px]:block hidden whitespace-nowrap text-[13px] text-muted">
 								{t("staff.role.headCoach")}
 							</span>
-						</span>
+						</CardLink>
 					</Tooltip>
 				);
 			})}

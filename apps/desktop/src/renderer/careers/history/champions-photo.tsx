@@ -1,8 +1,10 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Award } from "lucide-react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamPhoto } from "../../assets/team-photo";
 import { usePersonPhotos } from "../../database/card/person-photo";
+import { CardLink, type Cards, useCards } from "./card-link";
 import { ClubCrest } from "./club-crest";
 import { DrawnPlayer } from "./drawn-player";
 import {
@@ -15,10 +17,8 @@ import { RoleMark } from "./role-mark";
 
 /** The strip of the names, with a second line for who was the best. */
 const STRIP = { names: 36, best: 46 };
-/** Of the width, in percent: what the known ones of a real year take. */
-const widthOf = (known: number) => Math.min(known * 29, 84);
 
-/** The champions together; beside the crest when some are not known. */
+/** The champions together; with the crest over them when some are not known. */
 export function ChampionsPhoto({
 	club,
 	champions,
@@ -35,50 +35,63 @@ export function ChampionsPhoto({
 	const { t } = useTranslation();
 	const photoOf = usePersonPhotos();
 	const { mvp, finalMvp } = champions;
+	const cards = useCards();
+	const names = useId();
+	const nameOf = (player: PastPlayer) => names + player.id;
 	const people = championsPhoto(champions).map(({ player, near }) => ({
 		id: player.id,
 		near,
+		onOpen: opening(cards("player", player.id), nameOf(player)),
 		...photoOf(player.id),
 		drawing: <DrawnPlayer person={player} club={club} />,
 		caption: (
 			<Caption
+				id={nameOf(player)}
 				player={player}
 				award={awardOf(player.id, { mvp, finalMvp }, period)}
 			/>
 		),
 	}));
-	const some = people.length < 5;
+	const known = people.length;
 	return (
 		<div
 			className={cn(
-				"flex min-h-0 bg-[radial-gradient(70%_90%_at_50%_62%,color-mix(in_srgb,var(--color-line)_85%,transparent),transparent)] bg-surface",
+				"relative min-h-0 bg-[radial-gradient(70%_90%_at_50%_62%,color-mix(in_srgb,var(--color-line)_85%,transparent),transparent)] bg-surface",
 				className,
 			)}
 		>
-			{some && (
+			{known > 0 && (
+				<TeamPhoto
+					people={people}
+					label={t("history.champions")}
+					strip={mvp || finalMvp ? STRIP.best : STRIP.names}
+					className="size-full"
+				/>
+			)}
+			{known < 5 && (
 				<span
 					aria-hidden="true"
-					className="grid min-w-0 flex-1 place-items-center py-10 pl-8"
+					className={cn(
+						"absolute",
+						// The corner is over the heads; alone, it has it all.
+						known > 0
+							? "top-4 left-5"
+							: "inset-x-8 inset-y-10 grid place-items-center",
+					)}
 				>
-					<ClubCrest club={club} className="max-h-[220px] size-full" />
-				</span>
-			)}
-			{people.length > 0 && (
-				<div
-					className="h-full shrink-0"
-					style={{ width: some ? `${widthOf(people.length)}%` : "100%" }}
-				>
-					<TeamPhoto
-						people={people}
-						label={t("history.champions")}
-						strip={mvp || finalMvp ? STRIP.best : STRIP.names}
-						className="size-full"
+					<ClubCrest
+						club={club}
+						className={known > 0 ? "h-14 w-[72px]" : "max-h-[220px] size-full"}
 					/>
-				</div>
+				</span>
 			)}
 		</div>
 	);
 }
+
+/** The photo gives the focus to the name, which does the same. */
+const opening = (open: ReturnType<Cards>, name: string) =>
+	open && (() => open(document.getElementById(name)));
 
 function awardOf(
 	player: string,
@@ -91,15 +104,22 @@ function awardOf(
 }
 
 function Caption({
+	id,
 	player,
 	award,
 }: {
+	id: string;
 	player: PastPlayer;
 	award: ReturnType<typeof awardOf>;
 }) {
 	const { t } = useTranslation();
 	return (
-		<>
+		<CardLink
+			kind="player"
+			of={player.id}
+			id={id}
+			className="grid h-full place-content-center justify-items-center px-2"
+		>
 			<span className="flex items-center gap-1.5">
 				{award ? (
 					<Award
@@ -125,6 +145,6 @@ function Caption({
 					{t(`history.mvp.${award}`)}
 				</span>
 			)}
-		</>
+		</CardLink>
 	);
 }

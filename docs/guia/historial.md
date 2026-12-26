@@ -2,6 +2,8 @@
 
 En **Historial**, en la barra lateral de la carrera, están todos los campeones: los de tu carrera y los reales desde 2011.
 
+Pulsa el nombre o la foto de un jugador o de un coach para abrir su ficha, y el escudo o el nombre de un club para ver su perfil. Quien ya no está en tu carrera no se puede pulsar.
+
 ## Por año
 
 La portada enseña al campeón de una competición, con el MVP en el centro. A la derecha están las demás. Pulsa una para llevarla a la portada, o un año de la tira para cambiar de temporada. Debajo de cada año sale el campeón de Worlds.
