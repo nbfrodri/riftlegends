@@ -58,8 +58,9 @@ const titles: CareerTitles = {
 };
 
 const ROLES = ["top", "jungle", "mid", "bot", "support"] as const;
+/** Only the top laner is still in the career's content. */
 const five: HistoryPlayer[] = ROLES.map((role, at) => ({
-	id: `best-${role}`,
+	id: role === "top" ? "forge-top" : `best-${role}`,
 	handle: `Best ${role}`,
 	role,
 	games: 30,
@@ -100,6 +101,7 @@ const YEARS: Record<number, CareerHistory> = {
 		splits: [
 			split(winter, {}),
 			split(summer, {
+				coach: { id: "coach", handle: "The Coach" },
 				final: { series: "rift-league/final", stage: "playoffs", day: 200 },
 				finalMvp: { id: "best-mid", handle: "Best mid", line: null },
 				places: [

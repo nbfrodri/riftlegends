@@ -221,3 +221,30 @@ test("a table that decided the title leaves no final nor source to tell", async 
 	expect(screen.queryByText("Datos de Leaguepedia")).toBeNull();
 	expect(screen.queryByText("ante")).toBeNull();
 });
+
+test("the few who are known stand across the whole cover, their names under them", async () => {
+	await showHistory(
+		cover({
+			editions: [edition("FunPlus Phoenix", "G2 Esports", { score: null })],
+			open: 0,
+			real: true,
+			champions: {
+				...champions,
+				players: champions.players.slice(0, 3),
+				substitutes: [],
+				coach: null,
+				mvp: null,
+				finalMvp: null,
+			},
+		}),
+	);
+	// Before it is measured, the photo is 626 px wide.
+	const middles = within(screen.getByRole("list", { name: "Campeones" }))
+		.getAllByRole("listitem")
+		.map(({ style }) => Number.parseFloat(style.left));
+	expect(middles[1]).toBeCloseTo(313, 0);
+	expect((middles[0] ?? 0) + (middles[2] ?? 0)).toBeCloseTo(626, 0);
+	const photo = document.querySelector('[data-slot="team-photo"]');
+	expect(photo?.className).toContain("size-full");
+	expect(photo?.parentElement?.style.width).toBe("");
+});
