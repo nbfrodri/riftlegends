@@ -34,11 +34,11 @@ En su ficha, **Carrera** enseña sus títulos, sus premios y sus clubes año a a
 | Medalla azul | Primer equipo ideal |
 | Medalla gris | Segundo o tercer equipo ideal |
 
-Elige un año para ver con quién jugó, su nota media y el puesto de su club. Las cifras de abajo son solo de tu carrera.
+Elige un año para ver con quién jugó, su nota media y el puesto de su club. Si en un año de tu carrera no jugó ninguna partida, lo dice. Las cifras de abajo son solo de tu carrera.
 
 ## El historial de un club
 
-En el perfil de un equipo, **Historial** dibuja su puesto en la liga año a año, con los trofeos encima y sus head coaches debajo. Elige un año en la gráfica o en **Sus mejores equipos** para ver a sus cinco jugadores, qué ganó y contra quién perdió una final. Un club sin títulos enseña **Sus mejores años**.
+En el perfil de un equipo, **Historial** dibuja su puesto en la liga año a año, con los trofeos encima y sus head coaches debajo. Elige un año en la gráfica o en **Sus mejores equipos**, ordenados por lo que pesan sus títulos y finales, para ver a sus cinco jugadores, qué ganó y contra quién perdió una final. Un club sin títulos enseña **Sus mejores años**.
 
 ## Los años anteriores a tu carrera
 
