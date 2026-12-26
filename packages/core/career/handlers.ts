@@ -7,17 +7,13 @@ import {
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { applyAiVerdicts } from "./ai-boards";
-import {
-	type Career,
-	type CareerState,
-	createCareer,
-	enableSacking,
-} from "./career";
+import { type Career, type CareerState, createCareer } from "./career";
 import { acceptOffer, declineOffer } from "./club-change";
 import { clubFansView } from "./club-fans-view";
 import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
-import { askMore, financesView } from "./finances";
+import { askMore } from "./finances";
+import { financesView } from "./finances-view";
 import {
 	afterMarket,
 	answerOffer,
@@ -41,7 +37,7 @@ import { offersToAnswer } from "./offers";
 import { careerOffers, careerOverview } from "./overview";
 import { answerRequest, withRequests } from "./requests";
 import { sackingReason } from "./sacking";
-import { currentSeason, isProtectedYear } from "./sacking-state";
+import { currentSeason, enableSacking, isProtectedYear } from "./sacking-state";
 import { assignStaff, leaveStaff } from "./staff";
 import { handOver } from "./succession";
 import { dayOf, waitIsOver, withoutUser } from "./waiting";

@@ -1,5 +1,4 @@
 import {
-	type CareerFinances,
 	type FinanceFact,
 	financeFacts,
 	type Money,
@@ -7,12 +6,9 @@ import {
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import { clubBudget } from "../finance/budget";
-import { type ClubFinances, inForce } from "../finance/limits";
-import { answerRequest, requestedAmount } from "../finance/request";
+import { answerRequest } from "../finance/request";
 import {
-	adjustmentsOf,
 	foldFinances,
-	grantedTo,
 	openFinances,
 	type SeasonFinances,
 	unspentOf,
@@ -27,7 +23,6 @@ import {
 	clubObjectives,
 	objectiveChangesOf,
 } from "./club-objectives";
-import { clubFinances, roomOf, seasonWages } from "./market-budget";
 import {
 	type BoardSeason,
 	boardObjectives,
@@ -228,7 +223,7 @@ function requestTrust({ sacking, history }: Career) {
 }
 
 /** The club's yearly transfer budget while the user can ask for more (A1). */
-function askableBase({ team, finances, season, sacked, ended }: Career) {
+export function askableBase({ team, finances, season, sacked, ended }: Career) {
 	const preseason = season.season && dayOf(season) < 0;
 	if (!preseason || sacked || ended || !finances || finances.request)
 		return null;
@@ -260,43 +255,5 @@ export function askMore(state: CareerState): Outcome<CareerState> {
 			career: { ...career, finances: { ...career.finances, request } },
 		},
 		facts: [{ type: "finance.requestResolved", ...request }],
-	};
-}
-
-/** The season's money by kind. */
-function movedByKind(moves: ClubFinances["moves"]): CareerFinances["moved"] {
-	const moved = { sale: 0, transfer: 0, buyout: 0, release: 0 };
-	for (const { kind, amount } of moves) moved[kind] += amount;
-	return moved;
-}
-
-/** The `career.finances` query: the money of the user's club (B2, U1). */
-export function financesView({ career }: CareerState): CareerFinances | null {
-	const season = career?.season.season;
-	if (!career?.finances || !season || career.sacked) return null;
-	const { team, finances } = career;
-	const budget = finances.clubs.get(team)?.budget;
-	const league = season.graph.teams.get(team)?.competition;
-	const club = clubFinances({ career, season }, team);
-	if (!budget || !club || league === undefined) return null;
-	const { income, transferBudget, wageCap } = budget;
-	const base = askableBase(career);
-	const adjusted = adjustmentsOf(finances, team);
-	return {
-		season: finances.season,
-		team,
-		income,
-		transferBudget: {
-			value: club.transferBudget,
-			parts: { ...transferBudget.parts, granted: grantedTo(finances, team) },
-		},
-		wageCap: { ...wageCap, value: club.wageCap },
-		...(adjusted.length && { adjusted }),
-		wages: seasonWages(club),
-		contracts: inForce(club.contracts, club.season),
-		moved: movedByKind(club.moves),
-		...roomOf(club, leagueFinances(league)),
-		request: finances.request,
-		canAsk: base === null ? null : requestedAmount(base),
 	};
 }

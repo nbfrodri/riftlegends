@@ -291,18 +291,3 @@ export function createCareer(
 		],
 	};
 }
-
-/**
- * The `career.enableSacking` command (plan 14 §6, I6): only a career saved
- * before the option, and only once. The option is fixed otherwise (D11).
- */
-export function enableSacking(state: CareerState): Outcome<CareerState> {
-	const { career } = state;
-	if (!career || career.sacking || career.sackingChosen)
-		return reject("wrong-action");
-	return {
-		ok: true,
-		state: { ...state, career: { ...career, sacking: true } },
-		facts: [{ type: "career.sackingEnabled" }],
-	};
-}
