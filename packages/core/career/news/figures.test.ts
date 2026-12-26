@@ -37,6 +37,7 @@ function bestOf(team: string): AwardRows {
 	};
 }
 
+type LineupFigure = Extract<NewsFigure, { kind: "lineup" }>;
 type SeriesFigure = Extract<NewsFigure, { kind: "series" }>;
 
 describe("what the screen draws of an item", () => {
@@ -123,7 +124,36 @@ describe("what the screen draws of an item", () => {
 		);
 		const players = ROLES.map((role) => `shoal-${role}`);
 		expect(item?.values).toMatchObject({ player: "shoal-mid", players });
-		expect(item?.figure).toEqual({ kind: "lineup", players });
+		const five = ROLES.map((role) => ({
+			...{ player: `shoal-${role}`, club: "shoal", role },
+		}));
+		expect(item?.figure).toEqual({ kind: "lineup", players: five });
+	});
+
+	it("gives each of the five the club he played for, whatever his club now", () => {
+		// The top played for three clubs, in another league and another year too.
+		const known = bestOf("shoal");
+		const [top, ...rest] = known.rosters;
+		if (!top) throw new Error("no top");
+		const rosters = [
+			{ ...top, team: "breakwater", games: 1, wins: 1 },
+			{ ...top, games: 3, wins: 3 },
+			{ ...top, team: "sunspoke", competition: "other", games: 9 },
+			{ ...top, team: "sunspoke", year: YEAR - 1, games: 9 },
+			{ ...top, team: "sunspoke", role: "mid", games: 2 },
+			...rest,
+		];
+		const file = (facts: NewsFile): NewsFile => ({
+			...withTitles([[opening.length + 1, "shoal"]])(facts),
+			awardRows: () => ({ ...known, rosters }),
+		});
+		// He signs for another club the same week.
+		const signs = moved("shoal-top", { to: "forge" });
+		const { items } = week([signs, ended], { file });
+		const item = items.find((told) => told.class === "awards");
+		expect((item?.figure as LineupFigure | undefined)?.players[0]).toEqual({
+			...{ player: "shoal-top", club: "shoal", role: "top" },
+		});
 	});
 
 	it("says until when someone signs, once the fact does", () => {

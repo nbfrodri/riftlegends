@@ -126,12 +126,7 @@ export function week(
 	if (!news) throw new Error("the week is not over");
 	return { ...news, first: opening.length + before.length };
 }
-const brief = ({
-	template,
-	values,
-	importance,
-	closeness,
-}: NewsItem) => ({
+const brief = ({ template, values, importance, closeness }: NewsItem) => ({
 	template,
 	values,
 	importance,
