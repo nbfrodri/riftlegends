@@ -96,8 +96,8 @@ describe("how often a group of plates falls (#2028)", () => {
 			);
 	});
 
-	it("whenever a group can fall there are plates for it to take, never more than are left", () => {
-		fc.assert(
+	it("whenever a group can fall there are plates for it to take, never more than are left", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...LANES),
 				fc.integer({ min: 2 * 60, max: LATE - 1 }),
@@ -112,15 +112,21 @@ describe("how often a group of plates falls (#2028)", () => {
 		);
 	});
 
-	it("gives that pace to each tower, whoever wins the lane", () => {
-		// Both towers of the lane stand alike, so the sum of their chances is
-		// twice one's: 4,000 draws leave it within 4 standard errors.
-		const N = 4000;
+	// Both towers of the lane stand alike, so a group falls twice as often as at
+	// one: 10,000 draws leave it within 4 standard errors.
+	it.each([
+		["a tower with a plate off, from 12:00", 13, 1, 10_000],
+		["one with its last plate, before 14:00", 14, 4, 10_000],
+		// The other 144 of the pros' 2,138 falls in 10,000 games come after a
+		// won fight, which has its own window.
+		["one with its last plate, from 14:00", 15, 4, 10_000 - 673],
+	])("gives its pace to %s, whoever wins the lane", (_, minute, off, kept) => {
+		const N = 10_000;
 		const lane = "top";
-		const chance = (2 * groupChance(lane, 12 * 60, 1)) / 10_000;
-		const found = resolveMany(stateAt(13, 1), lane, N).length / N;
-		const error = Math.sqrt((chance * (1 - chance)) / N);
-		expect(Math.abs(found - chance)).toBeLessThan(4 * error);
+		const pace = 2 * groupChance(lane, gameSecond(minute, 0), off);
+		const chance = (pace * kept) / 10_000 / 10_000;
+		const gap = resolveMany(stateAt(minute, off), lane, N).length / N - chance;
+		expect(gap * gap).toBeLessThan((16 * chance * (1 - chance)) / N);
 	});
 });
 

@@ -5,6 +5,7 @@ import type { RealProBase } from "@rift-legends/contracts/real-pro-base";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealProFights } from "@rift-legends/contracts/real-pro-fights";
 import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
+import type { RealProPlates } from "@rift-legends/contracts/real-pro-plates";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
@@ -1247,7 +1248,8 @@ export function serializeTimelines(
 		| RealProTowers
 		| RealProFights
 		| RealProBase
-		| RealProBarons,
+		| RealProBarons
+		| RealProPlates,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(

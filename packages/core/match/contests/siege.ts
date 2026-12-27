@@ -17,18 +17,18 @@ import { gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
 import { lanesNextTo, type PitArea } from "../siege-priority";
 import { type MatchState, other } from "../state";
-import { type Contest, paid, roll } from "./contest";
+import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { objectiveUp } from "./objectives";
 
-// Sieges of plan 45, E3 (#1397): from 14:00 a side takes plates of a lane
+// Sieges of plan 45, E3 (#1397): from 15:00 a side takes plates of a lane
 // tower of the other without felling it, on side pressure (stream 43) or as
 // a poke before a living objective (stream 41; user, decision 8: one kind,
-// two triggers). The last plate falls with the tower, so a siege leaves at
+// two triggers). Before it the plates have a pace of their own (`early-plates`, #2028). The last plate falls with the tower, so a siege leaves at
 // least one. Rates, plates and pokes are the pros' (`pro-plays.json`).
 
-/** The first minute with sieges: 14:00 to 15:00. */
-const FIRST_MINUTE = 15;
+/** The first minute with these sieges: 15:00 to 16:00. */
+const FIRST_MINUTE = 16;
 /** Where the phases of the pro rate start: 14:00, 20:00, 25:00, 30:00, 35:00. */
 const PHASE_STARTS = [14, 20, 25, 30, 35].map((minute) => minute * 60);
 const LANERS = ["top", "mid", "bot"] as const;
@@ -84,7 +84,7 @@ function platesAt(lost: MatchState["blue"], lane: Lane, at: number) {
 }
 
 /** The lane pressure and game plan a side brings to a siege, on top of its profile. */
-function causes(
+export function siegeCauses(
 	state: MatchState,
 	side: Side,
 	play: "poke" | "sidePressure",
@@ -107,6 +107,33 @@ function platesOf(rng: Rng, most: number) {
 	return weighted(rng, weights) + 1;
 }
 
+/** The event of a siege: `winner` took `taken` plates of a tower of `lane` that stands. */
+export const siegeEvent = ({
+	winner,
+	lane,
+	tier,
+	second,
+	taken,
+	told,
+}: {
+	winner: Side;
+	lane: Lane;
+	tier: 1 | 2 | 3;
+	second: number;
+	taken: number;
+	told: ReturnType<typeof outcome>;
+}): ContestEvent => ({
+	kind: "siege",
+	side: winner,
+	zone: `lane-${lane}`,
+	tier,
+	second,
+	kills: [],
+	plates: paid(winner, taken),
+	gold: paid(winner, taken * PLATE_GOLD),
+	...told,
+});
+
 const siege = (id: number, poke: boolean): Contest => ({
 	id,
 	due: (state) => state.minute >= FIRST_MINUTE,
@@ -119,7 +146,10 @@ const siege = (id: number, poke: boolean): Contest => ({
 		const result = edge(
 			state,
 			"siege",
-			{ blue: causes(state, "blue", play), red: causes(state, "red", play) },
+			{
+				blue: siegeCauses(state, "blue", play),
+				red: siegeCauses(state, "red", play),
+			},
 			undefined,
 			at,
 		);
@@ -137,17 +167,14 @@ const siege = (id: number, poke: boolean): Contest => ({
 		const lane = pick(rng, targets);
 		const taken = platesOf(rng, platesAt(lost, lane, at) - 1);
 		return [
-			{
-				kind: "siege",
-				side: winner,
-				zone: `lane-${lane}`,
+			siegeEvent({
+				winner,
+				lane,
 				tier: (towersDownAt(lost, lane, at) + 1) as 1 | 2 | 3,
 				second,
-				kills: [],
-				plates: paid(winner, taken),
-				gold: paid(winner, taken * PLATE_GOLD),
-				...outcome(result, winner),
-			},
+				taken,
+				told: outcome(result, winner),
+			}),
 		];
 	},
 });

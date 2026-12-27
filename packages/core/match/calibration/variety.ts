@@ -75,7 +75,8 @@ export function varietyOf(
 				0,
 			),
 	);
-	const sieges = events.filter((e) => e.kind === "siege");
+	// The pros' sieges are counted from 14:00; before it, only plates (#2028).
+	const sieges = events.filter((e) => e.kind === "siege" && at(e) >= FOURTEEN);
 	const poked = sieges.map((siege) =>
 		events.find(
 			(e) =>

@@ -12,6 +12,7 @@ import { fightInitiator, plannedChance, startChance } from "./initiative";
 import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
 import { gameSecond } from "./player-state";
 import { createMatch, type MatchState } from "./state";
+import { withoutLateKills } from "./telling";
 
 // Plan 08 (#355): the composition decides the plays. What each identity goes
 // for is in `composition/plans.test.ts`; the mix of whole games, in K10 (`calibration/play-mix.test.ts`).
@@ -41,14 +42,17 @@ describe("J4 · neutral plans change nothing", () => {
 		(seed) => {
 			const setup = setupOf(seed, "none", "none");
 			const { events, state } = playMatch(setup, MATCH_CONTESTS);
-			let reference = withoutPlans(createMatch(setup));
-			const expected = [];
+			const start = withoutPlans(createMatch(setup));
+			let reference = start;
+			const played = [];
 			while (reference.minute < state.minute && !reference.winner) {
 				const next = playMinute(reference, MATCH_CONTESTS);
-				expected.push(...next.events);
+				played.push(next);
 				reference = next.state;
 			}
-			expect(events).toStrictEqual(expected);
+			// As `playMatch`: no kill of the last fight comes after the nexus.
+			const expected = withoutLateKills(start, played);
+			expect(events).toStrictEqual(expected.flatMap((m) => m.events));
 			expect(
 				events.flatMap((e) => e.causes).filter((c) => c.key === "gamePlan"),
 			).toEqual([]);

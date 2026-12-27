@@ -17,9 +17,9 @@ const FULL_TEAMS = { blue: ROLES, red: ROLES };
 
 /** The plays K10 counts for a team: those it starts and what it takes. */
 export const COUNTS = {
-	/** Sieges of a lane it starts. */
+	/** Sieges of a lane it starts, from 15:00: the plates before it are not a play of its plan (#2028). */
 	sieges: (e: MatchEvent, side: Side) =>
-		e.kind === "siege" && (e.initiator ?? e.side) === side,
+		e.kind === "siege" && e.minute > 15 && (e.initiator ?? e.side) === side,
 	/** Full teams after laning, excluding small jungle fights. */
 	fiveOnFive: (e: MatchEvent, side: Side) =>
 		e.kind === "fight" &&
