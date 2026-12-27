@@ -160,8 +160,28 @@ export class MailThreads {
 		this.threads.delete(thread.id);
 	}
 
+	/** The newest one: an older one may wait for an end nobody could read. */
 	protected find(is: (thread: MailThread) => boolean) {
-		return [...this.threads.values()].find(is);
+		return [...this.threads.values()].reverse().find(is);
+	}
+
+	/** The message about `key` that still waits, of this season. */
+	protected waitingOn(key: string) {
+		return this.find(
+			(thread) =>
+				thread.key === key && thread.year === this.year && waits(thread),
+		);
+	}
+
+	/**
+	 * Nobody goes on with what they asked for. No fact tells when it could no
+	 * longer be, so the message is the same whenever this is known.
+	 */
+	protected drop(thread: MailThread) {
+		this.keep({
+			...thread,
+			matters: thread.matters.map((own) => ({ ...own, turn: "over" })),
+		});
 	}
 
 	protected withOffer(offerId: string) {
@@ -172,7 +192,7 @@ export class MailThreads {
 		return thread && matter ? { thread, matter } : undefined;
 	}
 
-	/** Ends the matter `of` of the first thread that is waiting for it. */
+	/** Ends the matter `of` of the last thread that is waiting for it. */
 	protected end(
 		is: (thread: MailThread) => boolean,
 		of: string,

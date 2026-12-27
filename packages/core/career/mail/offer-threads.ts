@@ -4,7 +4,6 @@ import {
 	type MailThread,
 	MailThreads,
 	type Matter,
-	waits,
 } from "./threads";
 
 // The offers of the mail (plan 56, step 2; #2122): those other clubs make for
@@ -32,9 +31,7 @@ export class OfferThreads extends MailThreads {
 			return this.put(own.thread, { ...raised, turn: "other" }, false);
 		}
 		const thread =
-			this.find((other) => other.key === key && waits(other)) ??
-			own?.thread ??
-			this.open("offers", key, position);
+			this.waitingOn(key) ?? own?.thread ?? this.open("offers", key, position);
 		if (own && own.thread.id !== thread.id)
 			this.keep({
 				...own.thread,

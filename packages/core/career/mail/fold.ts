@@ -64,9 +64,7 @@ class MailFold extends OfferThreads {
 		position,
 	}: FactOf<"player.requested">) {
 		const key = `requests-${kind}-${until}`;
-		const thread =
-			this.find((other) => other.key === key && waits(other)) ??
-			this.open("requests", key, position);
+		const thread = this.waitingOn(key) ?? this.open("requests", key, position);
 		this.put(thread, { of: player, facts: [position], turn: "user" }, true);
 	}
 
@@ -74,7 +72,8 @@ class MailFold extends OfferThreads {
 	private leaveClub(position: number) {
 		for (const thread of [...this.threads.values()]) {
 			if (thread.kind === "bench") continue;
-			if (!isOver(thread))
+			if (thread.kind === "talks" && waits(thread)) this.drop(thread);
+			else if (!isOver(thread))
 				this.keep({
 					...thread,
 					position,
@@ -96,13 +95,14 @@ class MailFold extends OfferThreads {
 		this.changed = {};
 	}
 
-	/** No fact ends what somebody asked for and the user let be. */
 	private openSeason(fact: Fact) {
 		for (const thread of [...this.threads.values()]) {
-			if (thread.kind === "talks" && waits(thread))
+			if (thread.kind === "talks" && waits(thread)) this.drop(thread);
+			// The facts of a season end the matters of the last one, not older.
+			else if (thread.year < this.year && !isOver(thread))
 				this.keep({
 					...thread,
-					matters: thread.matters.map((own) => ({ ...own, turn: "over" })),
+					matters: thread.matters.filter(({ turn }) => turn === "over"),
 				});
 			const now = this.threads.get(thread.id);
 			if (now && isOver(now)) this.threads.delete(thread.id);
