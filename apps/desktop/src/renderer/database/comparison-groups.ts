@@ -1,5 +1,6 @@
 import {
 	bestInRow,
+	MIN_GAMES,
 	PLAYER_STATS,
 	type PlayerStatLine,
 } from "@rift-legends/contracts";
@@ -20,11 +21,20 @@ export const colors = ["action", "warn", "series-3", "series-4"].map(
 	(name) => `var(--color-${name})`,
 );
 
+const pendingCell = (index: number) => ({
+	color: colors[index] ?? "",
+	value: null,
+	figure: "",
+	detail: "",
+	best: false,
+});
+
 export interface Column {
 	player: DatabasePlayer;
 	line: PlayerStatLine | undefined;
 	groups: CardGroup[];
 	missing: string | undefined;
+	pending?: boolean;
 }
 
 export function comparisonColumn(
@@ -34,6 +44,7 @@ export function comparisonColumn(
 	season: StatSeason,
 	text: ReturnType<typeof useStatText>,
 	t: Translate,
+	pending: boolean,
 ): Column {
 	if (!stats)
 		return {
@@ -47,6 +58,8 @@ export function comparisonColumn(
 				t,
 			),
 		};
+	if (pending)
+		return { player, line: undefined, groups: [], pending, missing: undefined };
 	return {
 		player,
 		line,
@@ -55,7 +68,15 @@ export function comparisonColumn(
 	};
 }
 
-/** The row compares raw results. Only the wheel compares percentiles. */
+/** Shares arrive in hundredths of a percent and display one decimal. */
+function rankedValue(line: PlayerStatLine | undefined, key: ShownStat) {
+	if (!line || line.games < MIN_GAMES || key === "soloKills") return null;
+	const { value } = line.stats[key];
+	return value !== null && PLAYER_STATS[key].scale === 10_000
+		? Math.round(value / 10)
+		: value;
+}
+
 export function comparisonGroups(
 	columns: Column[],
 	stats: boolean,
@@ -69,12 +90,11 @@ export function comparisonGroups(
 			const key = item.key as ShownStat;
 			const cells = columns.map((col) => col.groups[g]?.items[i]);
 			const values = columns.map((col, index) =>
-				stats
-					? (col.line?.stats[key].value ?? null)
-					: (cells[index]?.value ?? null),
+				stats ? rankedValue(col.line, key) : (cells[index]?.value ?? null),
 			);
 			const best = bestInRow(stats ? PLAYER_STATS[key].better : "high", values);
-			const series = columns.map(({ player, missing }, index) => {
+			const series = columns.map(({ player, missing, pending }, index) => {
+				if (pending) return pendingCell(index);
 				const cell = cells[index];
 				const figure = cell?.figure ?? "—";
 				return {
@@ -105,28 +125,31 @@ export function areaWheel(
 	t: Translate,
 ): CardGroup[] {
 	return groups.map((group, area) => {
-		const series = columns.map(({ player, missing, groups }, index) => {
-			const values = group.items.flatMap((item) => {
-				const value = item.series?.[index]?.value;
-				return value == null ? [] : [value];
-			});
-			const value = values.length
-				? Math.round(values.reduce((sum, n) => sum + n, 0) / values.length)
-				: null;
-			const figure = String(value ?? "—");
-			const reason = missing ?? groups[area]?.items[0]?.place;
-			return {
-				color: colors[index] ?? "",
-				value,
-				figure,
-				best: false,
-				detail: t("draft.board.averageValue", {
-					name: player.handle,
-					value:
-						value === null ? (reason ?? t("stats.reason.no-data")) : figure,
-				}),
-			};
-		});
+		const series = columns.map(
+			({ player, missing, groups, pending }, index) => {
+				if (pending) return pendingCell(index);
+				const values = group.items.flatMap((item) => {
+					const value = item.series?.[index]?.value;
+					return value == null ? [] : [value];
+				});
+				const value = values.length
+					? Math.round(values.reduce((sum, n) => sum + n, 0) / values.length)
+					: null;
+				const figure = String(value ?? "—");
+				const reason = missing ?? groups[area]?.items[0]?.place;
+				return {
+					color: colors[index] ?? "",
+					value,
+					figure,
+					best: false,
+					detail: t("draft.board.averageValue", {
+						name: player.handle,
+						value:
+							value === null ? (reason ?? t("stats.reason.no-data")) : figure,
+					}),
+				};
+			},
+		);
 		return {
 			...group,
 			items: [

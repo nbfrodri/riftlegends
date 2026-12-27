@@ -13,6 +13,7 @@ import { CareerSessionProvider } from "../src/renderer/careers/career-session";
 import { StatsChart } from "../src/renderer/database/card/chart";
 import { middleSetting } from "../src/renderer/database/card/versus";
 import { compareSuggestions } from "../src/renderer/database/compare-suggestions";
+import { DatabaseCompare } from "../src/renderer/database/database-compare";
 import {
 	type DatabasePlayer,
 	databasePlayers,
@@ -924,6 +925,11 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 		expect(
 			card.getByRole("combobox", { name: "League and role" }).textContent,
 		).toContain("LCP, Mid");
+		await user.click(card.getByRole("button", { name: "Compare" }));
+		expect(await screen.findByText("LCP")).toBeTruthy();
+		expect(
+			screen.getByRole("combobox", { name: "Season" }).textContent,
+		).toContain("Real season 2026");
 	});
 
 	it.each(["content.previousStats", "content.previousLeaders"] as const)(
@@ -990,6 +996,14 @@ it("U4–U6: compares four distinct players, reads every series and frees slots"
 		await user.click(
 			await screen.findByRole("option", { name: new RegExp(`^${handle}\\b`) }),
 		);
+		expect
+			.soft(
+				document.activeElement ===
+					(handle === "ShowMaker"
+						? screen.getByRole("button", { name: "Remove ShowMaker" })
+						: add()),
+			)
+			.toBe(true);
 		if (handle === "Faker")
 			expect(screen.getByText("Add another player")).toBeTruthy();
 	}
@@ -1027,6 +1041,7 @@ it("U4–U6: compares four distinct players, reads every series and frees slots"
 	await user.click(screen.getByRole("radio", { name: "Attributes" }));
 	expect(screen.getByRole("slider", { name: "Attributes" })).toBeTruthy();
 	await user.click(screen.getByRole("button", { name: "Remove Caps" }));
+	expect.soft(document.activeElement === add()).toBe(true);
 	await user.click(add());
 	expect(screen.queryByRole("option", { name: /^Faker/ })).toBeNull();
 });
@@ -1070,6 +1085,12 @@ it("U8: switches to sortable club results in the same league", async () => {
 		String(Math.max(...lines.map((l) => l.wins))),
 	);
 	expect(first.textContent).toMatch(/\d+:\d\d/);
+	await user.click(leaders.getByRole("combobox", { name: "League" }));
+	await user.click(await screen.findByRole("option", { name: "LPL" }));
+	const missing = await leaders.findAllByText("—");
+	expect(missing[0]?.dataset.tooltip).toBe(
+		"No first blood or objective timing data for the LPL.",
+	);
 });
 
 it("opens Compare from the stats card with the player selected", async () => {
@@ -1125,4 +1146,131 @@ it("offers portraits by role and compares the five attribute areas", async () =>
 	await user.click(screen.getByRole("radio", { name: "Attributes" }));
 	expect(document.querySelectorAll("[data-wedge]")).toHaveLength(5);
 	expect(document.querySelectorAll("[data-bar]")).toHaveLength(25);
+});
+
+it("retains the season and known lines during changes and ranks eligible displayed figures", async () => {
+	const [base] = previousStats(real.previousSeason, ["Faker"]).lines;
+	if (!base) throw new Error("Missing stats");
+	const lines = ["Faker", "Chovy", "Caps"].map((player, index) => ({
+		...base,
+		player,
+		league: "msi",
+		games: index === 1 ? 7 : 12,
+		stats: {
+			...base.stats,
+			goldShare: { ...base.stats.goldShare, value: index === 0 ? 2103 : 2101 },
+			deathShare: { ...base.stats.deathShare, value: 1300 - index * 100 },
+			gd15: { ...base.stats.gd15, value: index === 1 ? 900 : 100 },
+		},
+	}));
+	let release!: () => void;
+	const pending = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	let finish!: () => void;
+	const removing = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	await renderWithCore(
+		<DatabaseCompare
+			players={databasePlayers(realDatabase())}
+			source={{ sessionId: 1, career: true }}
+			start={{ id: "Faker", choice: {} }}
+		/>,
+		{
+			...databaseCore,
+			query: async (request) => {
+				if (request.kind === "season.overview")
+					return { ok: true, view: { year: 2027, competitions: [] } };
+				if (request.kind === "career.trajectory")
+					return { ok: true, view: { stints: [] } };
+				if (request.kind !== "career.stats") return databaseCore.query(request);
+				const { players, season } = request.params as {
+					players: string[];
+					season: unknown;
+				};
+				if (players.length === 3) await pending;
+				if (players[0] === "Chovy") await removing;
+				return {
+					ok: true,
+					view: {
+						year: season === "previous" ? 2026 : 2027,
+						lines: lines.filter((line) => players.includes(line.player)),
+					},
+				};
+			},
+		},
+	);
+	const user = userEvent.setup();
+	const cells = (name: RegExp) =>
+		within(screen.getByRole("row", { name })).getAllByRole("cell");
+	await screen.findByText("+100");
+	expect.soft(screen.queryByText("MSI") !== null).toBe(true);
+	for (const name of ["Chovy", "Caps"]) {
+		await user.click(screen.getByRole("combobox", { name: "Add player" }));
+		await user.type(
+			screen.getByRole("combobox", { name: "Search player" }),
+			name,
+		);
+		await user.click(
+			await screen.findByRole("option", { name: new RegExp(`^${name}\\b`) }),
+		);
+		if (name === "Chovy") await screen.findByText("+900");
+	}
+	expect.soft(cells(/^GD@15/)[1]?.textContent).toContain("+900");
+	expect.soft(cells(/^GD@15/)[2]?.textContent).toBe("");
+	expect
+		.soft(screen.queryAllByText(/No data for the 2027 season/).length === 0)
+		.toBe(true);
+	release();
+	await screen.findByText("11.0%");
+	const wins = (name: RegExp) =>
+		cells(name).map((cell) => cell.textContent.includes("Best"));
+	expect.soft(wins(/^GOLD%/)).toEqual([true, false, true]);
+	expect.soft(wins(/^GD@15/)).toEqual([true, false, true]);
+	expect.soft(wins(/^DTH%/)).toEqual([false, false, true]);
+	expect.soft(wins(/^SOLO/)).toEqual([false, false, false]);
+	expect
+		.soft(cells(/^GD@15/)[0]?.getAttribute("aria-label"))
+		.toMatch(/Better than .*Sample:/);
+	await user.click(screen.getByRole("button", { name: "Remove Faker" }));
+	expect(cells(/^GD@15/)[0]?.textContent).toContain("+900");
+	finish();
+	expect(
+		screen.getByRole("combobox", { name: "Season" }).textContent,
+	).toContain("2027 season");
+});
+
+it("passes a non-default season and league from the card to Compare", async () => {
+	const player = databasePlayers(realDatabase()).find((p) => p.id === "Keine");
+	const stats = previousStats(real.previousSeason, ["Keine"]);
+	const line = stats.lines.find((l) => l.league === "LCP");
+	if (!player || !line) throw new Error("Missing Keine");
+	const compare = vi.fn();
+	await renderWithCore(
+		<StatsChart
+			source={{ sessionId: 1, career: true }}
+			player={player}
+			rival={undefined}
+			choice={{ season: 2027, line }}
+			onChoose={() => {}}
+			onCompare={compare}
+		>
+			{({ pickers, summary }) => summary && pickers}
+		</StatsChart>,
+		{
+			...databaseCore,
+			query: async ({ kind }) => {
+				if (kind === "season.overview")
+					return { ok: true, view: { year: 2028, competitions: [] } };
+				if (kind === "career.trajectory")
+					return { ok: true, view: { stints: [{ year: 2027 }] } };
+				return { ok: true, view: stats };
+			},
+		},
+	);
+	await userEvent
+		.setup()
+		.click(await screen.findByRole("button", { name: "Compare" }));
+	expect(compare).toHaveBeenCalledWith("Keine", { season: 2027, line });
 });

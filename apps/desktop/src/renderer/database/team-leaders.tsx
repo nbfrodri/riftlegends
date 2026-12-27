@@ -63,8 +63,10 @@ export function TeamLeaders({
 								content={
 									value === null &&
 									season === "previous" &&
-									line.league === "LPL"
-										? t("stats.reason.lpl")
+									line.league === "LPL" &&
+									id !== "dragonControl" &&
+									id !== "averageDuration"
+										? t("stats.teams.lpl")
 										: text.sample(sample)
 								}
 							>

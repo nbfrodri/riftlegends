@@ -2,6 +2,7 @@ import { ROLES } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { X } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import type { CardItem } from "./card/card-groups";
@@ -69,14 +70,20 @@ export function FirstPlayer({
 
 export function PlayerHead({
 	column: { player, line, missing },
+	league,
 	index,
 	remove,
 }: {
 	column: Column;
+	league: string | undefined;
 	index: number;
 	remove: (id: string) => void;
 }) {
 	const { t } = useTranslation();
+	const button = useRef<HTMLButtonElement>(null);
+	useLayoutEffect(() => {
+		if (index === 3) button.current?.focus();
+	}, [index]);
 	const label = t("compare.remove", { handle: player.handle });
 	return (
 		<th scope="col" className="relative py-2">
@@ -84,6 +91,7 @@ export function PlayerHead({
 			<Tooltip content={label}>
 				<Button
 					variant="ghost"
+					ref={button}
 					aria-label={label}
 					onClick={() => remove(player.id)}
 					className="absolute top-0 right-0"
@@ -107,8 +115,11 @@ export function PlayerHead({
 				</span>
 			</Tooltip>
 			{line && (
-				<span className="text-muted text-xs">
-					{line.league} / {line.games} {t("card.games", { count: line.games })}
+				<span className="flex justify-center gap-2 text-muted text-xs">
+					<span>{league}</span>
+					<span>
+						{line.games} {t("card.games", { count: line.games })}
+					</span>
 				</span>
 			)}
 			{missing && (

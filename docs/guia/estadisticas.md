@@ -69,7 +69,7 @@ Está en la ficha de cada jugador y de cada miembro del staff: una cuña por atr
 
 En **Base de datos**, elige de dos a cuatro jugadores. También puedes empezar desde «Estadísticas» en la ficha. La temporada es común. Se usa el rol y la liga con más partidas, salvo que hayas elegido otros en la ficha.
 
-- La tabla resalta en negrita la mejor cifra, incluidos los empates. En DTH% gana la menor.
+- La tabla resalta la mejor cifra visible, incluidos los empates. En DTH% gana la menor. Solo se comparan estadísticas de jugadores con al menos 8 partidas. SOLO es un total y no se destaca.
 - La barra bajo cada cifra muestra el percentil o el atributo en el color del jugador.
 - Cada cuña reúne las medias de un área. Señálala para verlas o señala una fila para comparar esa cifra. Si faltan percentiles, solo cuentan los disponibles. Sin ninguno, el jugador queda sin barra en esa área.
 

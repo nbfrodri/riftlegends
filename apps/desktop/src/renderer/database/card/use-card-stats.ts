@@ -76,15 +76,19 @@ function useKept<T extends Answer>(answer: T, ready: boolean, failed: boolean) {
 		: { ...kept, otherLine: undefined, awaitsOther: true };
 }
 
+function subjects(player: string, other?: string, extra?: readonly string[]) {
+	return other ? [player, other, ...(extra ?? [])] : [player];
+}
+
 export function useCardStats(
 	source: StatsSource,
 	player: string,
 	other: string | undefined,
 	choice: StatChoice,
-	extra: readonly string[] = [],
+	extra?: readonly string[],
 ) {
 	const seasons = useStatSeasons(source);
-	const ids = other ? [player, other, ...extra] : [player];
+	const ids = subjects(player, other, extra);
 	const previous = useSeasonStats(source, "previous", ids);
 	const current = useSeasonStats(
 		source,
@@ -105,23 +109,26 @@ export function useCardStats(
 		(choice.season === undefined && seasons.current !== null
 			? failedQuery(current)
 			: undefined);
-	const lines = linesOf(selected.data?.lines, player);
-	const of = `${source.sessionId} ${player}`;
+	// The comparer keeps the batch, including when its first column is removed.
+	const of = `${source.sessionId} ${extra ? "comparison" : player}`;
 	const answer = {
 		of,
+		ids,
 		allLines: selected.data?.lines,
 		other,
 		seasons: seasons.seasons,
 		previousYear: previous.data?.year ?? null,
 		season,
-		lines,
-		line: chosenLine(lines, choice),
 		otherLine: linesOf(selected.data?.lines, other)[0],
 	};
 	const ready = settled && Boolean(selected.data && previous.data);
 	const shown = useKept(answer, ready, failure !== undefined);
+	const visible = shown ?? { ...answer, awaitsOther: false };
+	const lines = linesOf(visible.allLines, player);
 	return {
-		...(shown ?? { ...answer, awaitsOther: false }),
+		...visible,
+		lines,
+		line: chosenLine(lines, choice),
 		failure,
 		/** The season is known, though not yet its stats. */
 		seasonKnown: Boolean(shown) || (settled && previous.data !== undefined),

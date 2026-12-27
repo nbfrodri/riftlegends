@@ -2,7 +2,7 @@ import { SearchSelect } from "@rift-legends/ui-kit/components/search-select";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ATTRIBUTE_FLOOR } from "./card/chart";
 import { findLit, useLit } from "./card/lit";
@@ -38,6 +38,13 @@ export function DatabaseCompare({
 }) {
 	const { t } = useTranslation();
 	const [ids, setIds] = useState<string[]>(start ? [start.id] : []);
+	const picker = useRef<HTMLDivElement>(null);
+	const previous = useRef(ids);
+	useLayoutEffect(() => {
+		if (previous.current !== ids)
+			picker.current?.querySelector<HTMLButtonElement>("button")?.focus();
+		previous.current = ids;
+	}, [ids]);
 	const selected = ids.flatMap((id) => players.filter((p) => p.id === id));
 	const first = selected[0];
 	const choices = useMemo(() => {
@@ -54,7 +61,7 @@ export function DatabaseCompare({
 		};
 	}, [first, players, ids, t]);
 	const add = ids.length < 4 && (
-		<div className="flex items-center gap-2 text-[14px]">
+		<div ref={picker} className="flex items-center gap-2 text-[14px]">
 			{ids.length === 1 && <span>{t("compare.more")}</span>}
 			<SearchSelect
 				key={ids.join(",")}
@@ -130,9 +137,21 @@ function Comparison({
 					data.season,
 					text,
 					t,
+					!data.ready || !data.ids.includes(player.id),
 				),
 			),
-		[selected, first, data.line, data.allLines, data.season, stats, text, t],
+		[
+			selected,
+			first,
+			data.ready,
+			data.ids,
+			data.line,
+			data.allLines,
+			data.season,
+			stats,
+			text,
+			t,
+		],
 	);
 	const groups = useMemo(
 		() => comparisonGroups(columns, stats, t),
@@ -182,8 +201,13 @@ function Comparison({
 										<PlayerHead
 											key={col.player.id}
 											column={col}
+											league={col.line && text.league(col.line.league)}
 											index={index}
-											remove={remove}
+											remove={(id) => {
+												if (id === first.id && data.seasonKnown)
+													setSeason(data.season);
+												remove(id);
+											}}
 										/>
 									))}
 								</tr>
@@ -224,6 +248,11 @@ function Comparison({
 											{item.series?.map((cell) => (
 												<td
 													key={cell.color}
+													aria-label={
+														cell.best
+															? `${cell.detail} ${t("compare.best")}`
+															: cell.detail
+													}
 													className={cn(
 														"relative",
 														cell.best && "bg-action/20 font-bold",

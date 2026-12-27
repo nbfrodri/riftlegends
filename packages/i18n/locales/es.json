@@ -1968,6 +1968,7 @@
 	"compare.more": "Añade otro jugador",
 	"compare.remove": "Quitar a {{handle}}",
 	"compare.best": "Mejor",
+	"stats.teams.lpl": "Sin datos de primera sangre ni de cuándo se lograron los objetivos en la LPL.",
 	"stats.teams.label": "Líderes por equipo",
 	"stats.teams.count": "{{shown}} de {{total}} equipos con 8 partidas o más",
 	"stats.teams.empty": "Ningún equipo lleva 8 partidas en {{league}} esta temporada.",
