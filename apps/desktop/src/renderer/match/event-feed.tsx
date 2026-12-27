@@ -35,6 +35,7 @@ const TOLD = [
 	"chase",
 	"chaseAgain",
 	"afterPick",
+	"pickGold",
 	"baronSiege",
 	"openLanes",
 	"nexusSiege",

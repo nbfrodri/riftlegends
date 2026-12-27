@@ -5,7 +5,8 @@ import type { MatchState } from "../state";
 
 /**
  * Second of the first dragon and the first baron (null if none fell), how
- * many barons fell (#1254) and whether a side got its soul and an elder fell
+ * many barons fell (#1254), whether the second went to the team of the first
+ * (#2069; null without a second) and whether a side got its soul and an elder fell
  * (K35, plan 35).
  */
 export function objectiveTimes(
@@ -16,10 +17,13 @@ export function objectiveTimes(
 		const e = events.find((event) => event.kind === kind);
 		return e ? (e.minute - 1) * 60 + e.second : null;
 	};
+	const barons = events.filter((e) => e.kind === "baron");
+	const [taken, second] = barons;
 	return {
 		firstDragon: first("dragon"),
 		firstBaron: first("baron"),
-		barons: events.filter((e) => e.kind === "baron").length,
+		barons: barons.length,
+		sameTeamBaron: taken && second ? taken.side === second.side : null,
 		soul: soulTaken(state),
 		elder: events.some((e) => e.kind === "elder"),
 	};
