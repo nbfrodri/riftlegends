@@ -22,9 +22,22 @@ beforeAll(async () => {
 	const game = busyMarket();
 	for (const steps of await fc.sample(marketSteps, { numRuns: 12, seed: 5 }))
 		for (const next of steps) takeStep(game, next);
+	// Turned down after asking for more, and offered again: open once more.
+	const offerId = "market-2026-0-forge-breakwater-sub";
+	const answer = { type: "market.offerAnswered", offerId, by: "player" };
+	const offers = [1, 2, 3].map((round) => ({
+		...{ type: "market.offerMade", offerId, from: "forge", to: "breakwater" },
+		...{ player: "breakwater-sub", kind: "transfer", round },
+		...{ fee: 9, salary: 9, years: 1, buyout: 9 },
+	}));
+	const again = [
+		...[offers[0], { ...answer, answer: "counter", ask: 10 }],
+		...[offers[1], { ...answer, answer: "reject" }, offers[2]],
+	];
 	const benches = Array.from({ length: 12 }, (_, i) => `bench-${i}`);
 	const facts = [
 		...game.told,
+		...again,
 		...benches.map((offerId) => ({
 			...{ type: "career.offerReceived", offerId, team: "shoal" },
 			...{ expires: 40, kind: "vacancy" },
@@ -72,11 +85,13 @@ const read = (path: string) => {
 	}
 };
 
-it.each([12, 40, 1_000])("saves the messages %i facts at a time", (size) => {
+it.each([1, 12, 40, 1_000])("saves the messages %i facts at a time", (size) => {
 	const whole = projectFacts(null, log).rows.mail;
 	expect(whole.length).toBeGreaterThan(10);
 	const path = save(size);
 	const saved = read(path);
+	const ids = saved.mail.map(({ id }) => id).join(" ");
+	expect(ids).not.toContain("breakwater-sub");
 	expect(saved.mail).toEqual(whole);
 	const newest = [...whole].reverse();
 	expect(saved.pages).toEqual([newest.slice(0, 5), newest.slice(5, 10)]);

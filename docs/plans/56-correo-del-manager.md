@@ -122,7 +122,9 @@ Una tabla caché, `projections_mail`, guarda la posición de los hechos que son 
 La consulta es `career.keptMail`: una página de lo que queda para leer, de lo más nuevo a lo más viejo, y desde qué hecho es nuevo cada mensaje de `career.waitingMail`.
 
 - **Cuándo queda un mensaje:** cuando ya no espera nada de lo que lleva dentro. Las ofertas por un jugador van juntas mientras alguna espere, y lo mismo las peticiones iguales del mismo día. Cada una enseña cómo acabó.
-- **Tus ofertas:** solo quedan si te pidieron más o si contestan otro día (N1). Si pidieron más y no seguiste, ningún hecho lo cierra: sale como caducada.
+- **Tus ofertas:** solo quedan si te pidieron más o si contestan otro día (N1). Si pidieron más y no seguiste, ningún hecho lo cierra: sale como caducada, con la fecha en que lo pidieron. También si después cambias de club, te despiden o esa persona firma en otro sitio: ningún hecho dice si ya había caducado, y un mensaje cerrado no cambia.
+- **Al llegar a un club** con negociaciones abiertas, sus ofertas se cuentan en ese momento con los hechos de siempre (`market.offerMade` y `market.offerAnswered`). El mercado entre clubes de la IA no las cuenta (#1619), así que antes no había nada que leer.
+- **Un final que no se entiende** no arrastra lo que llega en otras temporadas: el asunto viejo se cierra con lo que sí se lee, sin esa parte.
 - **Quién acaba contrato:** desde el último split sale del estado, con el equipo de hoy; al irse, de `contract.expired`. Son dos mensajes, uno antes y otro después.
 - **La caché:** `projections_mail` tiene una fila por mensaje cerrado, con el club y las posiciones de sus hechos. Lo que sigue abierto va en el contexto de las proyecciones. Es la versión 10, sin migración.
 - **El límite de 60 hechos** corta la página antes de 30 mensajes si alguno lleva muchos. Un mensaje solo siempre cabe.
