@@ -998,11 +998,32 @@ it("U4–U6: compares four distinct players, reads every series and frees slots"
 		name: "Percentiles: Faker, Chovy, Caps, and ShowMaker",
 	});
 	expect(list.textContent).toContain("ShowMaker");
+	expect(document.querySelectorAll("[data-wedge]")).toHaveLength(4);
+	expect(document.querySelectorAll("[data-wedge] path[fill]")).toHaveLength(16);
 	const row = screen.getByRole("row", { name: /^GD@15/ });
 	expect(within(row).getAllByRole("cell")).toHaveLength(4);
 	const best = within(row).getByText("Best").closest("td");
 	expect(best?.className).toContain("font-bold");
 	expect(best?.className).toContain("bg-");
+	expect(best?.className).toContain("relative");
+	expect(row.querySelectorAll("[data-bar]")).toHaveLength(4);
+	const [faker] = previousStats(real.previousSeason, ["Faker"]).lines;
+	if (!faker) throw new Error("Missing Faker stats");
+	const { gd10, gd15, csd10, csd15, xpd10, xpd15 } = faker.stats;
+	const sum = [gd10, gd15, csd10, csd15, xpd10, xpd15].reduce(
+		(total, stat) => total + (stat.percentile ?? 0),
+		0,
+	);
+	expect(list.textContent).toContain(`Lane. Faker: ${Math.round(sum / 6)}.`);
+	expect(row.querySelector<HTMLElement>("[data-bar]")?.style.width).toBe(
+		`${gd15.percentile}%`,
+	);
+	for (const target of ['[data-group="lane"]', '[data-wedge="lane"]']) {
+		fireEvent.pointerMove(document.querySelector(target) as Element);
+		expect(screen.getByText("Lane", { selector: "strong" })).toBeTruthy();
+	}
+	fireEvent.pointerMove(row);
+	expect(document.querySelector('[data-wedge="lane"][data-lit]')).toBeTruthy();
 	await user.click(screen.getByRole("radio", { name: "Attributes" }));
 	expect(screen.getByRole("slider", { name: "Attributes" })).toBeTruthy();
 	await user.click(screen.getByRole("button", { name: "Remove Caps" }));
@@ -1092,27 +1113,16 @@ it("U5–U6: marks all tied values, skips neutral rows and explains a missing se
 		"No data for the real season",
 	);
 	expect(
-		document.querySelectorAll('[data-wedge="gd15"] path[fill]'),
+		document.querySelectorAll('[data-wedge="lane"] path[fill]'),
 	).toHaveLength(2);
 });
 
-it("offers portraits by role and reads scouting intervals in the wheel", async () => {
-	const database = realDatabase();
-	for (const player of database.players)
-		player.ranges = Object.fromEntries(
-			Object.keys(player.attributes).map((key) => [key, { min: 68, max: 76 }]),
-		) as typeof player.ranges;
-	const user = await open("en-US", {}, false, {
-		...databaseCore,
-		query: async (request) =>
-			request.kind === "content.database"
-				? { ok: true, view: database }
-				: databaseCore.query(request),
-	});
+it("offers portraits by role and compares the five attribute areas", async () => {
+	const user = await open();
 	await user.click(tab("Compare"));
 	const mids = within(screen.getByRole("group", { name: "Mid" }));
 	await user.click(mids.getAllByRole("button")[0] as HTMLElement);
 	await user.click(screen.getByRole("radio", { name: "Attributes" }));
-	expect(screen.getByRole("list").textContent).toContain("Between 68 and 76");
-	expect(screen.getAllByText("68–76")).toHaveLength(25);
+	expect(document.querySelectorAll("[data-wedge]")).toHaveLength(5);
+	expect(document.querySelectorAll("[data-bar]")).toHaveLength(25);
 });

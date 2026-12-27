@@ -5,13 +5,21 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ATTRIBUTE_FLOOR } from "./card/chart";
-import { findLit, type Lit } from "./card/lit";
+import { findLit, useLit } from "./card/lit";
 import { compareItem } from "./card/person-card";
 import { PersonCrest } from "./card/person-photo";
 import { linesOf, type StatChoice, useCardStats } from "./card/use-card-stats";
 import { Wheel } from "./card/wheel";
-import { comparisonColumn, comparisonGroups } from "./comparison-groups";
-import { FirstPlayer, PlayerHead } from "./comparison-players";
+import {
+	areaWheel,
+	comparisonColumn,
+	comparisonGroups,
+} from "./comparison-groups";
+import {
+	ComparisonDetail,
+	FirstPlayer,
+	PlayerHead,
+} from "./comparison-players";
 import type { DatabasePlayer } from "./database-filters";
 import { compareOptions } from "./player-dialog";
 import { StatSeasonSelect } from "./stat-season-select";
@@ -100,7 +108,7 @@ function Comparison({
 	const { t, i18n } = useTranslation();
 	const [view, setView] = useState<"stats" | "attributes">("stats");
 	const [season, setSeason] = useState(initial?.season);
-	const [lit, setLit] = useState<Lit | null>(null);
+	const [lit, setLit] = useLit();
 	const stats = view === "stats";
 	const data = useCardStats(
 		source,
@@ -132,7 +140,14 @@ function Comparison({
 	);
 	const names = selected.map((p) => p.handle);
 	const handles = new Intl.ListFormat(i18n.language).format(names);
-	const active = findLit(groups, lit)?.item;
+	const areas = useMemo(
+		() => areaWheel(groups, columns, t),
+		[groups, columns, t],
+	);
+	const row =
+		lit?.by === "list" && !lit.group ? findLit(groups, lit) : undefined;
+	const wheelLit = lit && { key: row?.group.key ?? lit.key, by: lit.by };
+	const active = row?.item ?? findLit(areas, wheelLit)?.item;
 	const label = stats
 		? t("database.card.stats")
 		: t("database.card.attributes");
@@ -154,7 +169,7 @@ function Comparison({
 			{stats && data.failure ? (
 				<StatsError {...data.failure} />
 			) : (
-				<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_34%] gap-4">
+				<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_34%] grid-rows-[minmax(0,1fr)] gap-4">
 					<div className="scroll-edge min-h-0 overflow-y-auto bg-panel">
 						<table
 							aria-label={t("database.tab.compare")}
@@ -175,7 +190,12 @@ function Comparison({
 							</thead>
 							{groups.map((group) => (
 								<tbody key={group.key}>
-									<tr>
+									<tr
+										onPointerMove={() =>
+											setLit({ key: group.key, by: "list", group: true })
+										}
+										onPointerLeave={() => setLit(null)}
+									>
 										<th
 											colSpan={columns.length + 1}
 											className="bg-surface px-3 py-1 text-left text-muted"
@@ -187,7 +207,7 @@ function Comparison({
 										<tr
 											key={item.key}
 											className={cn("h-8", active === item && "bg-line/50")}
-											onPointerEnter={() =>
+											onPointerMove={() =>
 												setLit({ key: item.key, by: "list" })
 											}
 											onPointerLeave={() => setLit(null)}
@@ -204,11 +224,29 @@ function Comparison({
 											{item.series?.map((cell) => (
 												<td
 													key={cell.color}
-													className={cn(cell.best && "bg-action/20 font-bold")}
+													className={cn(
+														"relative",
+														cell.best && "bg-action/20 font-bold",
+													)}
 												>
 													<Tooltip content={cell.detail}>
 														<span>{cell.figure}</span>
 													</Tooltip>
+													{cell.value !== null && (
+														<span
+															aria-hidden="true"
+															className="absolute inset-x-2 bottom-0.5 h-[3px] bg-line"
+														>
+															<span
+																data-bar=""
+																className="block h-full"
+																style={{
+																	width: `${cell.value}%`,
+																	backgroundColor: cell.color,
+																}}
+															/>
+														</span>
+													)}
 													{cell.best && (
 														<span className="sr-only">
 															{" "}
@@ -227,7 +265,7 @@ function Comparison({
 						<div className="flex min-h-0 flex-col justify-center">
 							<div className="min-h-0 max-h-[75%] flex-1">
 								<Wheel
-									groups={groups}
+									groups={areas}
 									label={label}
 									mode="plain"
 									names={names}
@@ -236,7 +274,7 @@ function Comparison({
 										{ handles },
 									)}
 									floor={stats ? 0 : ATTRIBUTE_FLOOR}
-									lit={lit}
+									lit={wheelLit}
 									onLight={setLit}
 									hub={
 										<div className="grid grid-cols-2 gap-2">
@@ -251,21 +289,7 @@ function Comparison({
 									}
 								/>
 							</div>
-							<div className="h-24 text-center text-[14px]" aria-hidden="true">
-								{active && (
-									<>
-										<strong>{active.full}</strong>
-										<div className="flex justify-evenly font-bold tabular-nums">
-											{active.series?.map((cell) => (
-												<span key={cell.color} style={{ color: cell.color }}>
-													{cell.figure}
-												</span>
-											))}
-										</div>
-										<span className="text-muted">{active.what}</span>
-									</>
-								)}
-							</div>
+							<ComparisonDetail active={active} selected={selected} />
 						</div>
 					)}
 				</div>

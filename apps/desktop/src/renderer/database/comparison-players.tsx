@@ -4,6 +4,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
+import type { CardItem } from "./card/card-groups";
 import { PersonCrest, PersonPhoto } from "./card/person-photo";
 import { type Column, colors } from "./comparison-groups";
 import type { DatabasePlayer } from "./database-filters";
@@ -116,5 +117,41 @@ export function PlayerHead({
 				</span>
 			)}
 		</th>
+	);
+}
+
+export function ComparisonDetail({
+	active,
+	selected,
+}: {
+	active: CardItem | undefined;
+	selected: DatabasePlayer[];
+}) {
+	return (
+		<div className="h-24 text-center text-[14px]" aria-hidden="true">
+			{active && (
+				<>
+					<strong>{active.full}</strong>
+					<div className="mt-1 flex justify-evenly gap-1 font-bold tabular-nums">
+						{active.series?.map((cell, index) => {
+							const player = selected[index];
+							return (
+								player && (
+									<span
+										key={cell.color}
+										className="flex min-w-0 flex-col items-center"
+										style={{ color: cell.color }}
+									>
+										<PersonCrest person={player} className="size-5" />
+										<span className="max-w-full truncate">{player.handle}</span>
+										{cell.figure}
+									</span>
+								)
+							);
+						})}
+					</div>
+				</>
+			)}
+		</div>
 	);
 }

@@ -1968,7 +1968,6 @@
 	"compare.more": "Add another player",
 	"compare.remove": "Remove {{handle}}",
 	"compare.best": "Best",
-	"compare.range": "Between {{min}} and {{max}}",
 	"stats.teams.label": "Team leaders",
 	"stats.teams.count": "{{shown}} of {{total}} teams with 8 games or more",
 	"stats.teams.empty": "No team has 8 games in {{league}} yet this season.",

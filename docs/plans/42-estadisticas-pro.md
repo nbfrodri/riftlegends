@@ -125,9 +125,9 @@ El jugador ve las estadísticas que se usan en pro play y compara jugadores con 
 | U1 | La ficha alterna «Atributos» y «Estadísticas»; el selector ofrece «Temporada anterior (2026)» y cada temporada de la carrera | Fuera de la carrera, solo la anterior | R9, R12 |
 | U2 | Cada cifra lleva tooltip con fórmula y muestra; el percentil, «Mejor que el 72 % de los ADC de la LCK (10 con 8 partidas o más)» | «Pocas partidas: 3 de 8» | R5, R6 |
 | U3 | «Sin datos» si no hay partidas; «—» en LPL con «Sin datos de línea en la LPL» | Regen | R7 |
-| U4 | Comparador: añadir y quitar hasta 4; con 1 pide otro | El quinto no se puede añadir | R10 |
-| U5 | Mejor de cada fila con relleno y negrita, nunca con línea inferior ni borde lateral; el lector oye «mejor» | Empate: todos | R10 |
-| U6 | Rueda de la ficha con hasta 4 series y leyenda; quien no tiene percentil no se dibuja y la leyenda dice por qué | — | R10 |
+| U4 | Comparador: añadir y quitar hasta 4; con 1 pide otro | El quinto no se puede añadir. Solo se desplaza el panel de la tabla | R10 |
+| U5 | Barra de percentil o atributo en cada celda. Mejor de cada fila con relleno y negrita, nunca con línea inferior ni borde lateral; el lector oye «mejor» | Empate: todos | R10 |
+| U6 | Una cuña por área y hasta cuatro medias. Probar cuñas, anillo y filas | Sin percentiles, motivo en la lista | R10 |
 | U7 | Líderes: grupos de columnas con un control segmentado, orden por cabecera, anchos fijos, filas virtualizadas; un clic abre la ficha | Lista vacía con texto y botón «Ver la temporada anterior» | R11 |
 | U8 | Vista de equipos de Líderes con las estadísticas de equipo | — | R11 |
 | U9 | ES y EN: siglas pro iguales en los dos idiomas y nombre completo en el tooltip | — | R13 |
@@ -268,10 +268,9 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 
 - **[Ficha desde #2002](#la-ficha-desde-2002).** Desde «Estadísticas», «Comparar» abre la pestaña con el jugador, la temporada y la línea elegida. El selector de temporada real acredita a Leaguepedia.
 - **Comparador:** pestaña «Comparar» de Base de datos. El buscador sugiere compañeros de rol como «Comparar con». La foto, el escudo y el nombre identifican cada columna.
-  - En carrera, `content.database` con `scouting` usa el conocimiento inicial del plan 19 para los rivales. La ficha y el comparador muestran el rango y dibujan su centro. Los resultados son públicos.
   - Las filas que no caben hacen scroll en su panel (`scroll-edge`), nunca la página.
   - La temporada es común. Por defecto es la en curso si el primer jugador ya tiene el mínimo; si no, la anterior.
-- **Rueda (#2002):** una franja por jugador dentro de cada cuña. La tabla compara cifras y la rueda muestra percentiles. Sin percentil se omite la franja y el tooltip explica el motivo. El lector dispone de una lista.
+- **Rueda del comparador:** una cuña por área y una barra por jugador con la media de sus percentiles disponibles o de sus atributos. Sin percentiles se omite la barra y el lector explica el motivo. Señalar una fila ilumina su área y muestra las cifras bajo la rueda.
 - **Líderes:** pestaña de Base de datos.
   - Usa `DataTable` (TanStack Virtual, anchos fijos, columnas numéricas centradas).
   - Filtros de rol, liga y temporada.
@@ -346,9 +345,9 @@ Milestone «Fase 6 — Jugadores, mercado y temporadas». Cada issue con la plan
 | E5 | `persistence: project pro stat sums per competition and role` | `area:persistence` | J1–J7 | `feat(persistence): project pro stat sums per competition and role` | E2 (los campos son opcionales: no espera a E4) |
 | E6 | `career: serve season stats, leaders and percentiles` | `area:career` | H1–H5 | `feat(career): serve season stats, leaders and percentiles` | E3, E5 |
 | E7 | `ui: player stats tab with seasons and percentiles` | `area:ui` | U1–U3, U9, E2E de la ficha | `feat(ui): player stats tab with seasons and percentiles` | E6 |
-| E8 | `ui: compare up to four players side by side` | `area:ui` | U4–U6, E2E del comparador | `feat(ui): compare up to four players side by side` | E7 (rueda de la ficha) |
+| E8 | `ui: compare up to four players side by side` | `area:ui` | U4–U6, E2E a tres tamaños | `feat(ui): compare up to four players side by side` | E7 (rueda de la ficha) |
 | E9 | `ui: stat leaders in the database` | `area:ui` | U7, E2E de Líderes | `feat(ui): stat leaders in the database` | E6 |
-| E10 | `ui: team stats in the leaders table` | `area:ui` | U8 | `feat(ui): team stats in the leaders table` | E9 |
+| E10 | `ui: team stats in the leaders table` | `area:ui` | U8, E2E a tres tamaños | `feat(ui): team stats in the leaders table` | E9 |
 
 - **Orden:** E1, E2 y E4 en paralelo (E4 cuando le toque en la cadena) → E3 y E5 → E6 → E7 y E9 → E8 y E10.
 - **E4 en la cadena:** no cambia ningún resultado (solo añade campos y una estimación de solo lectura). Se propone en el siguiente hueco libre.

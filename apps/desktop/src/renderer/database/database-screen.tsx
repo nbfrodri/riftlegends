@@ -33,7 +33,7 @@ function Database() {
 	const { t } = useTranslation();
 	const stats = useStatsSource();
 	const { block, blocked, data, error, teams, players, championNames } =
-		useContentDatabase(stats.career);
+		useContentDatabase();
 	const [tab, setTab] = useState<Tab>("players");
 	const [start, setStart] = useState<{ id: string; choice: StatChoice }>();
 	const [open, setOpen] = useState<OpenPlayer | null>(null);

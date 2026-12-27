@@ -126,10 +126,7 @@ export const draftQuerySchemas = {
 	 */
 	"series.options": z.strictObject({ content: contentSet.optional() }),
 	/** Every player and team of `content`, or of the session's content (#443). */
-	"content.database": z.strictObject({
-		content: contentSet.optional(),
-		scouting: z.boolean().optional(),
-	}),
+	"content.database": z.strictObject({ content: contentSet.optional() }),
 	/** The last real season's stats, outside a career (plan 42, E6). */
 	...previousStatsQueries,
 };

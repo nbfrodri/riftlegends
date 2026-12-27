@@ -236,7 +236,7 @@ function Wedge({
 						item.value <= 50 ? "fill-text" : "fill-canvas",
 					)}
 				>
-					{item.figure === String(item.value) ? item.figure : ""}
+					{item.value}
 				</text>
 			)}
 		</g>
@@ -278,15 +278,11 @@ function Name({
 				textAnchor={right ? "start" : "end"}
 				className={cn(
 					"fill-text group-data-lit/name:fill-action group-data-lit/name:font-bold",
-					versus
-						? "text-[17px]"
-						: floor && item.figure !== String(item.value)
-							? "text-[12px]"
-							: "text-[14px]",
+					versus ? "text-[17px]" : "text-[14px]",
 				)}
 			>
 				{item.name}
-				{!versus && (floor === 0 || item.figure !== String(item.value)) && (
+				{!versus && floor === 0 && (
 					<tspan dx="6" className="font-bold">
 						{item.figure}
 					</tspan>

@@ -1,7 +1,6 @@
 import {
 	bestInRow,
 	PLAYER_STATS,
-	type PlayerAttribute,
 	type PlayerStatLine,
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
@@ -77,9 +76,7 @@ export function comparisonGroups(
 			const best = bestInRow(stats ? PLAYER_STATS[key].better : "high", values);
 			const series = columns.map(({ player, missing }, index) => {
 				const cell = cells[index];
-				const range = player.ranges?.[item.key as PlayerAttribute];
 				const figure = cell?.figure ?? "—";
-				const spoken = range ? t("compare.range", range) : figure;
 				return {
 					color: colors[index] ?? "",
 					value: cell?.value ?? null,
@@ -87,7 +84,7 @@ export function comparisonGroups(
 					detail: sentences([
 						t("draft.board.averageValue", {
 							name: player.handle,
-							value: spoken,
+							value: figure,
 						}),
 						cell?.place ?? missing,
 						cell?.estimated,
@@ -99,4 +96,51 @@ export function comparisonGroups(
 			return { ...item, series };
 		}),
 	}));
+}
+
+/** One spoke per area. Each player's mean uses only their available figures. */
+export function areaWheel(
+	groups: readonly CardGroup[],
+	columns: readonly Column[],
+	t: Translate,
+): CardGroup[] {
+	return groups.map((group, area) => {
+		const series = columns.map(({ player, missing, groups }, index) => {
+			const values = group.items.flatMap((item) => {
+				const value = item.series?.[index]?.value;
+				return value == null ? [] : [value];
+			});
+			const value = values.length
+				? Math.round(values.reduce((sum, n) => sum + n, 0) / values.length)
+				: null;
+			const figure = String(value ?? "—");
+			const reason = missing ?? groups[area]?.items[0]?.place;
+			return {
+				color: colors[index] ?? "",
+				value,
+				figure,
+				best: false,
+				detail: t("draft.board.averageValue", {
+					name: player.handle,
+					value:
+						value === null ? (reason ?? t("stats.reason.no-data")) : figure,
+				}),
+			};
+		});
+		return {
+			...group,
+			items: [
+				{
+					key: group.key,
+					name: group.name,
+					full: group.name,
+					what: "",
+					value: null,
+					figure: "",
+					notes: [],
+					series,
+				},
+			],
+		};
+	});
 }

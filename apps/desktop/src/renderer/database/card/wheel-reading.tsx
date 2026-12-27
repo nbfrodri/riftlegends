@@ -60,6 +60,8 @@ export function useReading({ against, names }: WordsProps) {
 			]);
 		},
 		group: ({ name, average, otherAverage, items }: CardGroup) => {
+			const [area] = items;
+			if (area?.series) return sentences([name, ...figuresOf(area)]);
 			const averages = [average, otherAverage].filter((each) => each != null);
 			const head = [name, averages.join(" / ")].filter(Boolean).join(" ");
 			const list = items.map(
