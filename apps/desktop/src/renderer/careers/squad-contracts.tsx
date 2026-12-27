@@ -8,7 +8,7 @@ import {
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type LucideIcon, MessageCircle, Tag } from "lucide-react";
-import { type RefObject, useMemo } from "react";
+import { type RefObject, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Position } from "../competition/team/team-roster";
 import { CoreErrorMessage, useCoreQuery } from "../core";
@@ -82,16 +82,19 @@ export function SquadContracts({
 		finances.error ??
 		overview.error ??
 		career.error;
-	const open = (player: Row, trigger: Element | null) =>
-		setOpen({
-			player,
-			trigger: trigger instanceof HTMLElement ? trigger : null,
-			view: "contract",
-		});
+	const open = useCallback(
+		(player: Row, trigger: Element | null) =>
+			setOpen({
+				player,
+				trigger: trigger instanceof HTMLElement ? trigger : null,
+				view: "contract",
+			}),
+		[setOpen],
+	);
 	const columns = useContractColumns({
 		rows,
 		season: finances.data?.season ?? 0,
-		requests: career.data?.requests ?? [],
+		requests: career.data?.requests,
 		onRenew: open,
 	});
 	if (error) return <CoreErrorMessage error={error} />;
@@ -130,78 +133,81 @@ function useContractColumns({
 }: {
 	rows: readonly Row[];
 	season: number;
-	requests: Requests;
+	requests: Requests | undefined;
+	/** Kept stable, as the rest: a new column mounts its cells again. */
 	onRenew: (row: Row, trigger: Element) => void;
 }): DataTableColumn<Row>[] {
 	const { t } = useTranslation();
-	const topSalary = highest(
-		rows.map(({ market }) => market.contract?.salary ?? 0),
-	);
-	const topValue = highest(
-		rows.flatMap(({ market }) => [
-			market.value.max,
-			market.contract?.buyout ?? 0,
-		]),
-	);
-	return [
-		{
-			id: "player",
-			header: t("competition.team.column.player"),
-			value: (row) => row.handle,
-			cell: (row) => (
-				<Name
-					row={row}
-					request={requests.find(({ player }) => player === row.id)}
-					season={season}
-					large={rows.length <= FEW}
-				/>
-			),
-			width: "13.5rem",
-		},
-		{
-			id: "salary",
-			header: t("contract.salary"),
-			value: ({ market }) => market.contract?.salary ?? null,
-			cell: ({ market }) => <Salary market={market} top={topSalary} />,
-			descFirst: true,
-			width: "12rem",
-		},
-		{
-			id: "until",
-			header: t("career.squad.until"),
-			value: ({ market }) => market.contract?.untilSeason ?? null,
-			cell: ({ market }) => <Until market={market} season={season} />,
-			width: "12rem",
-		},
-		{
-			id: "value",
-			header: t("career.squad.worth"),
-			value: ({ market }) => valueCentre(market.value),
-			cell: ({ market }) => <Worth market={market} top={topValue} />,
-			descFirst: true,
-			width: "18rem",
-		},
-		{
-			id: "renew",
-			header: t("contract.act.renew"),
-			action: true,
-			value: () => null,
-			cell: (row) => (
-				<Button
-					variant="secondary"
-					aria-label={t("career.squad.renew", { handle: row.handle })}
-					onClick={(event) => {
-						event.stopPropagation();
-						onRenew(row, event.currentTarget);
-					}}
-					className="w-full py-[5px] align-middle text-[14px]"
-				>
-					{t("contract.act.renew")}
-				</Button>
-			),
-			width: "7.5rem",
-		},
-	];
+	return useMemo(() => {
+		const topSalary = highest(
+			rows.map(({ market }) => market.contract?.salary ?? 0),
+		);
+		const topValue = highest(
+			rows.flatMap(({ market }) => [
+				market.value.max,
+				market.contract?.buyout ?? 0,
+			]),
+		);
+		return [
+			{
+				id: "player",
+				header: t("competition.team.column.player"),
+				value: (row) => row.handle,
+				cell: (row) => (
+					<Name
+						row={row}
+						request={requests?.find(({ player }) => player === row.id)}
+						season={season}
+						large={rows.length <= FEW}
+					/>
+				),
+				width: "13.5rem",
+			},
+			{
+				id: "salary",
+				header: t("contract.salary"),
+				value: ({ market }) => market.contract?.salary ?? null,
+				cell: ({ market }) => <Salary market={market} top={topSalary} />,
+				descFirst: true,
+				width: "12rem",
+			},
+			{
+				id: "until",
+				header: t("career.squad.until"),
+				value: ({ market }) => market.contract?.untilSeason ?? null,
+				cell: ({ market }) => <Until market={market} season={season} />,
+				width: "12rem",
+			},
+			{
+				id: "value",
+				header: t("career.squad.worth"),
+				value: ({ market }) => valueCentre(market.value),
+				cell: ({ market }) => <Worth market={market} top={topValue} />,
+				descFirst: true,
+				width: "18rem",
+			},
+			{
+				id: "renew",
+				header: t("contract.act.renew"),
+				action: true,
+				value: () => null,
+				cell: (row) => (
+					<Button
+						variant="secondary"
+						aria-label={t("career.squad.renew", { handle: row.handle })}
+						onClick={(event) => {
+							event.stopPropagation();
+							onRenew(row, event.currentTarget);
+						}}
+						className="w-full py-[5px] align-middle text-[14px]"
+					>
+						{t("contract.act.renew")}
+					</Button>
+				),
+				width: "7.5rem",
+			},
+		];
+	}, [t, rows, season, requests, onRenew]);
 }
 
 function Name({

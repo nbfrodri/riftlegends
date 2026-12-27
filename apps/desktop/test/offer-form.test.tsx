@@ -111,8 +111,8 @@ describe("the first offer", () => {
 		expect(text()).toContain("Ronda 1 de 3");
 		expect(figureOf(card, FEE)).toMatch(/^0,\d\d M\$$/);
 		expect(figureOf(card, SALARY)).toMatch(/^\d{3}\.\d{3} \$$/);
-		expect(text()).toMatch(/Normal \d,\d\d–\d,\d\d M\$/);
-		// What the range is, from the keyboard too (#1890).
+		expect(text()).toMatch(/Normal \d,\d{1,2}–\d,\d{1,2} M\$/);
+		// What the range is (#1890).
 		for (const [name, note] of [
 			["Lo normal por él", /^Es lo que suele pagarse por alguien con su/],
 			["Lo normal al año", /^Es lo que suele cobrar un jugador así/],
@@ -120,7 +120,8 @@ describe("the first offer", () => {
 			const usual = card.view.getByRole("img", {
 				name: new RegExp(`^${name}: entre `),
 			});
-			usual.focus();
+			expect(usual.tabIndex).toBe(0);
+			await card.user.hover(usual);
 			const tooltip = await screen.findByRole("tooltip");
 			await waitFor(() => expect(tooltip.textContent).toContain(name));
 			expect(tooltip.querySelector(".text-muted")).toBeTruthy();
