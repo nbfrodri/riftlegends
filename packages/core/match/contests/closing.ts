@@ -43,11 +43,10 @@ const BASE_DOWN = 3;
  * 60 s, and of the rest, per 10,000: a defence may still come, and a siege of
  * the nexus may follow the inhibitor.
  *
- * Counted in 8,000 games of the real pool (seeds 404,000 to 411,999): 3079 of
- * 3191 and 248 of 6534. In the next 8,000, 32.7 % of the fights that could end
- * the game do, against the 33.3 % of the pros in the same cells.
+ * Counted in 8,000 games of the real pool (seeds 404,000 to 411,999): 3173 of
+ * 3323 and 330 of 7416.
  */
-export const CLOSED = { goes: 9650, rest: 380 } as const;
+export const CLOSED = { goes: 9550, rest: 445 } as const;
 
 /**
  * Chance, per 10,000, that a fight won at second `last` with `lead` players up
