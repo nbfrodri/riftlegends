@@ -2007,12 +2007,21 @@ test("the real pro barons file validates, comes from the same games as timelines
 	expect(file.holder.edge).toBeGreaterThan(5000);
 	expect(file.holder.perPercent).toBeLessThan(file.gold.quiet.first);
 	// The takes of each part are other ones: they cannot add up to more barons.
-	const { quiet, picked, fights } = file;
+	const { baronAfterPick } = realProLeadsSchema.parse(
+		JSON.parse(await read("pro-leads.json")),
+	);
+	const { quiet, fights } = file;
 	const taken =
-		[quiet, picked]
-			.flatMap(({ first, later }) => [...first, ...later])
-			.reduce((sum, span) => sum + span.taken, 0) +
-		[...fights.first.flat(), ...fights.later].reduce((sum, [n]) => sum + n, 0);
+		[...quiet.first, ...quiet.later].reduce(
+			(sum, { taken }) => sum + taken,
+			0,
+		) +
+		[
+			...fights.first.flat(),
+			...fights.later,
+			...baronAfterPick.first,
+			...baronAfterPick.later,
+		].reduce((sum, [n]) => sum + n, 0);
 	const { perGame } = timelines.bands.k35.baron;
 	expect(taken).toBeLessThanOrEqual(
 		perGame.reduce((sum, games, barons) => sum + games * barons, 0) +

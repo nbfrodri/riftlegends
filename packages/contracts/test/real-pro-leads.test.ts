@@ -18,6 +18,15 @@ const defenders = [
 const closed = (shares: unknown, perSecondBp = 10_650) => ({
 	closings: { shares, perSecondBp },
 });
+const gold = { levelBp: 5000, perPercentBp: 12_000 };
+const share = [30, 100];
+const picks = {
+	first: [share, share, share, share, share],
+	later: [share, share],
+	seconds: [5, 10, 30, 40, 15, 5],
+	gold: { first: gold, later: gold },
+	junglerBp: 33_000,
+};
 const file = {
 	provenance: {
 		source: "Leaguepedia",
@@ -32,7 +41,7 @@ const file = {
 	firstInhibitors: rates,
 	innerTowers: { even: spans, numbers: spans },
 	baronAfterFight: { levelBp: 9100, perPercentBp: 10_390 },
-	baronAfterPick: { restBp: 8600, junglerBp: 18_100 },
+	baronAfterPick: picks,
 	elder: 7760,
 };
 
@@ -62,6 +71,18 @@ describe("realProLeadsSchema (#2073)", () => {
 		[
 			"less gold, more barons",
 			{ baronAfterFight: { levelBp: 1, perPercentBp: 9000 } },
+		],
+		[
+			"a span of picks without kills",
+			{ baronAfterPick: { ...picks, later: [share, [0, 0]] } },
+		],
+		[
+			"picks without a second",
+			{ baronAfterPick: { ...picks, seconds: [0, 0, 0, 0, 0, 0] } },
+		],
+		[
+			"a jungler up who invites them",
+			{ baronAfterPick: { ...picks, junglerBp: 9999 } },
 		],
 		["an elder that hurts", { elder: -1 }],
 	])("rejects %s", (_, wrong) => {

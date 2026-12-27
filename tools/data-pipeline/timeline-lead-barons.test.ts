@@ -54,28 +54,70 @@ test("how the odds of the first baron after a won fight grow with the winner's g
 	});
 });
 
-/** `n` lone kills of blue on `victim` at 26:40 that give it the baron 20 s later `taken` times, or nothing until 27:20. */
-const picks = (victim: number, n: number, taken: number) =>
+/** `n` lone kills of blue on `victim` at 26:40, `percent` ahead, that give it the baron 25 s later `taken` times. */
+const picks = (
+	victim: number,
+	n: number,
+	taken: number,
+	percent = 0,
+	before: Objectives = [],
+) =>
 	Array.from({ length: n }, (_, index) =>
 		emptyDigest({
 			levels,
-			end: 1640,
-			gold5: gold(0),
+			gold5: gold(percent),
 			deaths: [[1600, victim]],
-			objectives: index < taken ? [[1620, "baron", 100]] : [],
+			objectives: [
+				...before,
+				...(index < taken ? ([[1625, "baron", 100]] as Objectives) : []),
+			],
 		}),
 	);
 
-test("how much more often the baron falls after a lone kill of the rival's jungler, over the rate of any (#2073)", () => {
-	const { restBp, junglerBp } = baronAfterPick([
-		...picks(7, 200, 40),
-		...picks(6, 200, 20),
+test("the lone kills with the baron up and those that give it to their side, by span, and when (#2073)", () => {
+	const before: Objectives = [[1201, "baron", 200]];
+	const own = baronAfterPick([
+		...picks(6, 100, 20),
+		...picks(6, 50, 15, 0, before),
 	]);
-	// Twice as many in some 90 % of the seconds of the others.
-	expect(junglerBp / 10_000).toBeGreaterThan(2);
-	expect(junglerBp / 10_000).toBeLessThan(2.2);
-	expect(restBp).toBeLessThan(10_000);
-	expect((restBp * junglerBp) / 10_000).toBeGreaterThan(10_000);
+	const { first, later, seconds } = own;
+	expect(first).toEqual([
+		[0, 0],
+		[0, 0],
+		[0, 0],
+		[20, 100],
+		[0, 0],
+	]);
+	expect(later).toEqual([
+		[15, 50],
+		[0, 0],
+	]);
+	// 25 s after it is in the third ten.
+	expect(seconds).toEqual([0, 0, 35, 0, 0, 0]);
+});
+
+test("what the gold and the rival's jungler dead do to the odds of the baron after a lone kill, over the share of all (#2073)", () => {
+	// Odds of 1 to 4 on another with level gold; three times that on the
+	// jungler, and at 10 %.
+	const before: Objectives = [[1201, "baron", 200]];
+	const games = [
+		...picks(6, 100, 40, 0, before),
+		...picks(6, 100, 60, 5, before),
+		...picks(6, 500, 100),
+		...picks(7, 700, 300),
+		...picks(6, 700, 300, 10),
+	];
+	const { gold: weight, junglerBp } = baronAfterPick(games);
+	expect(junglerBp / 10_000).toBeCloseTo(3, 1);
+	expect(weight.first.perPercentBp / 10_000).toBeCloseTo(3 ** 0.1, 2);
+	// 700 in 1,900: odds of 7 to 12, and of 1 to 4 with neither.
+	expect(weight.first.levelBp / 10_000).toBeCloseTo(3 / 7, 2);
+	// It is the side that killed, not blue: a poor blue picks as little.
+	const poor = baronAfterPick([...games, ...picks(6, 700, 60, -10)]);
+	expect(poor.gold.first.perPercentBp).toBeGreaterThan(10_000);
+	// A later baron has a weight of its own.
+	const later = picks(6, 200, 100, 10, before);
+	expect(baronAfterPick([...games, ...later]).gold.first).toEqual(weight.first);
 });
 
 /** Blue has four dragons, its soul, by 30:00. */
