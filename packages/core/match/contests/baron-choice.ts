@@ -5,7 +5,7 @@ import { max, min, SCALE } from "../../math";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
-import { isChosen } from "../choices";
+import { choiceAt } from "../choices";
 import { type BaronChoice, leadAt, pressesNumbers } from "../conversion-window";
 import { minuteOfSecond } from "../player-state";
 import { inhibitorDown, type MatchState, other } from "../state";
@@ -53,7 +53,7 @@ export const RATE_GOT = { first: 11_340, later: 10_350 } as const;
  * level again or not (`choices.ts`, #2005, #2073).
  */
 export function baronAlone(state: MatchState, at: number): number {
-	if (isChosen(state, at)) return 0;
+	if (choiceAt(state, at)) return 0;
 	const order = baronOrder(state);
 	const span = spanOf(order === "first" ? FIRST_SPANS : LATER_SPANS, at);
 	const chance = pros.quiet[order][span]?.perMinuteBp ?? 0;
@@ -101,11 +101,11 @@ const ELDER_SHUT = pitTry("elderShut");
  * two and three or more players up (`drawFor`): he may press nothing, end the
  * game first or lose the pit.
  *
- * Counted in 4,000 games of the real pool (seeds 12,000 to 15,999). Taken: 131,
- * 742 and 1541, which measure 4199 ± 367,
- * 5824 ± 214 and 7053 ± 180.
+ * Counted as the pros' in 16,000 games of the real pool (seeds 404,000 to
+ * 419,999). Taken: 648, 3335 and 6603, which measure 4919 ± 138, 6457 ± 67 and
+ * 8116 ± 43.
  */
-const FIGHT_GOT = [4199, 5824, 7053] as const;
+export const FIGHT_GOT = [4919, 6457, 8116] as const;
 
 /** The barons and fights of `lead` among the first ones, every span together. */
 const allSpans = (lead: number) =>

@@ -27,9 +27,9 @@ export interface Choice {
 const holds = ({ at }: Choice, second: number) =>
 	at < second && second <= at + CONVERSION_TIME;
 
-/** Whether a baron at `second` belongs to a choice of `state`. */
-export const isChosen = (state: MatchState, second: number) =>
-	state.choices.some((choice) => holds(choice, second));
+/** The choice of `state` a baron at `second` belongs to, the last one before it, or none. */
+export const choiceAt = (state: MatchState, second: number) =>
+	state.choices.filter((choice) => holds(choice, second)).at(-1);
 
 /** Second of the last death of `events`, or 0. */
 const lastDeath = (events: readonly MatchEvent[]) =>

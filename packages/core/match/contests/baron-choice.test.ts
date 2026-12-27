@@ -11,7 +11,7 @@ import { fellInhibitor } from "../map-state";
 import { chanceWithin } from "../minute-chance";
 import { gameSecond } from "../player-state";
 import { createMatch, type MatchState } from "../state";
-import { aimsBaron, aimsElder, RATE_GOT } from "./baron-choice";
+import { aimsBaron, aimsElder, FIGHT_GOT, RATE_GOT } from "./baron-choice";
 import { baronChance, elderChance } from "./objectives";
 
 const created = lazy(() => createMatch(matchSetup()));
@@ -217,14 +217,18 @@ describe("whether the winner of a fight goes for the baron (#1254)", () => {
 		["the first", {}, pros.fights.first[3]],
 		["a later one", { blue: minute(28, 1).blue }, pros.fights.later],
 	])(
-		"more often the more players it left up, for %s, and more than the pros take it: a try is not a take (#2005)",
+		"takes it more often the more players it left up, for %s, and tries it more than the pros take it: a try is not a take (#2005)",
 		(_, over, cells) => {
 			const shares = [1, 2, 3, 4].map((lead) =>
 				goes(aimsBaron, won(lead, over)),
 			);
 			const [one = 0, two = 0, three = 0, four = 0] = shares;
-			expect(one).toBeLessThan(two);
-			expect(two).toBeLessThanOrEqual(three);
+			// The more it left up, the more of its tries end in a baron.
+			const [first = 0, second = 0, third = 0] = [one, two, three].map(
+				(share, i) => (share * (FIGHT_GOT[i] ?? 0)) / SCALE,
+			);
+			expect(first).toBeLessThan(second);
+			expect(second).toBeLessThan(third);
 			expect(gap(three, four)).toBeLessThan(0.03);
 			for (const [i, share] of [one, two, three].entries()) {
 				const [taken = 0, fights = 1] = cells?.[i] ?? [];

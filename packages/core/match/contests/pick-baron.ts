@@ -4,7 +4,7 @@ import { SCALE } from "../../math";
 import { int, weighted } from "../../rng/helpers";
 import type { Rng } from "../../rng/streams";
 import { withMarks } from "../attribution/champion-weights";
-import { choiceIn } from "../choices";
+import { choiceAt, choiceIn } from "../choices";
 import { type ConversionWindow, leadAt } from "../conversion-window";
 import { gameSecond } from "../player-state";
 import type { MatchState } from "../state";
@@ -33,11 +33,11 @@ import { drawFor } from "./siege-chances";
  * Barons taken for each lone kill whose side goes for one, per 10,000
  * (`drawFor`): the rival may win the pit.
  *
- * Counted as `RATE_GOT`: 1153 and 489, of the 1333 and 686 the pros would take
- * with those spans, that gold and those junglers. In the next 8,000 games, 0.98
- * and 0.97 times them, and the gold and the jungler do what they do there.
+ * Counted as the pros' in 16,000 games of the real pool (seeds 404,000 to
+ * 419,999): 2590 and 1081 with 8650 and 7130, 0.973 and 0.942 times what the
+ * pros would take with those spans, that gold and those junglers.
  */
-export const PICK_GOT = { first: 8650, later: 7130 } as const;
+export const PICK_GOT = { first: 8420, later: 6720 } as const;
 
 /** Seconds in each part of `seconds` of the pros' picks. */
 const PART = 10;
@@ -60,13 +60,16 @@ export function pickChance(state: MatchState, side: Side, at: number) {
  * The window `state` goes on with after the `events` just applied to it: the
  * one of the side that picks off a rival in them, if it goes for the baron,
  * which is there when the pros take it; the last choice stands, so with that
- * kill the ones before it are over. A siege that ends the game goes on.
+ * kill the ones before it are over. If the kill turns out to be part of a fight
+ * nobody wins, nobody chose. A siege that ends the game goes on.
  */
 export function pickBaron(
 	state: MatchState,
 	events: readonly MatchEvent[],
 ): ConversionWindow | null {
-	const { window } = state;
+	const over =
+		state.window?.picked && choiceAt(state, state.window.at)?.team !== false;
+	const window = over ? null : state.window;
 	const pick = choiceIn(state, events);
 	if (!pick || pick.team || window?.through) return window;
 	const { side, at: last } = pick;
