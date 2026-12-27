@@ -10,6 +10,7 @@ export const {
 	file: logoFile,
 	readImage: readLogo,
 	readPaths: readTeamLogos,
+	readEntries: readTeamEntries,
 	sync: syncTeamLogos,
 } = createRiotImageCache("teams", parseRiotLogoUrl);
 
@@ -18,7 +19,7 @@ export const teamLogoSlugs = (ids: readonly string[]) =>
 
 export const {
 	readImage: readLeagueLogo,
-	readPaths: readLeagueLogos,
+	readEntries: readLeagueEntries,
 	sync: syncLeagueLogos,
 } = createRiotImageCache("leagues", (value) =>
 	parseRiotLogoUrl(value, "league"),
