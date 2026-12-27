@@ -1,0 +1,133 @@
+import { expect, test } from "vitest";
+import { emptyDigest } from "./digest.fixtures.ts";
+import { closings, firstInhibitors, innerTowers } from "./timeline-leads.ts";
+import type { GameDigest } from "./timelines.ts";
+
+// What the pros do with a won fight or with the numbers (#2073).
+
+const levels = Array.from({ length: 10 }, () => Array(17).fill(60));
+const LANES = ["top", "mid", "bot"] as const;
+/** Red's outer towers down early and `open` of its inner ones. */
+const lanes = (open: number): GameDigest["turrets"] => [
+	...LANES.map((lane): GameDigest["turrets"][number] => [900, 200, lane, 1]),
+	...LANES.slice(0, open).map((lane): GameDigest["turrets"][number] => [
+		1000,
+		200,
+		lane,
+		2,
+	]),
+];
+/** A fight that ends at `last` with `up` of red dead and none of blue. */
+const fight = (last: number, up: number) =>
+	Array.from({ length: up }, (_, i): [number, number] => [last - i, 6 + i]);
+
+/** `n` fights won at `last`, `won` of which end the game 50 s later. */
+const fights = (
+	n: number,
+	won: number,
+	{ open = 0, up = 2, last = 1600, more = {} as Partial<GameDigest> } = {},
+) =>
+	Array.from({ length: n }, (_, index) =>
+		emptyDigest({
+			levels,
+			turrets: lanes(open),
+			deaths: fight(last, up),
+			winner: index < won ? 100 : 200,
+			end: last + (index < won ? 50 : 400),
+			...more,
+		}),
+	);
+
+/** Odds of 1/9 with two up, no lane open and before 30:00; every other thing multiplies them by 3, four up by 9. */
+const additive = [
+	...fights(1000, 100),
+	...[1, 2, 3].flatMap((open) => fights(1000, 250, { open })),
+	...fights(1000, 250, { up: 3 }),
+	...fights(1000, 500, { up: 4 }),
+	...fights(1000, 250, { last: 1900 }),
+];
+
+test("the share of the fights won with the base shut that end the game, by lanes open, players up and minute, fitted with one effect each", () => {
+	const [early, late] = closings(additive);
+	const near = (share: number | undefined, percent: number) =>
+		expect((share ?? 0) / 100).toBeCloseTo(percent, 0);
+	near(early[0][0], 10);
+	near(early[0][3], 25);
+	near(early[1][0], 25);
+	near(early[2][0], 50);
+	near(late[0][0], 25);
+	// No fight of these: an effect after another.
+	near(early[2][2], 75);
+	near(late[2][3], 90);
+});
+
+test("only the fights that can end it count: two deaths or more, two up, from 25:00, before the first inhibitor and with an outer tower down", () => {
+	const found = closings(additive);
+	const inhibitor: GameDigest["objectives"] = [[1200, "inhibitor", 100]];
+	const out = [
+		...fights(500, 500, { up: 1 }),
+		...fights(500, 500, { last: 1490 }),
+		...fights(500, 500, { more: { objectives: inhibitor } }),
+		...fights(500, 500, { more: { turrets: [] } }),
+		// Two dead each: nobody won it.
+		...fights(500, 500, {
+			more: { deaths: [...fight(1600, 2), [1601, 1], [1602, 2]] },
+		}),
+	];
+	expect(closings([...additive, ...out])).toEqual(found);
+	expect(closings([...additive, ...fights(500, 500)])).not.toEqual(found);
+	// The game that ends later than 60 s after it was not closed by it.
+	const slow = fights(500, 0, { more: { winner: 100, end: 1661 } });
+	expect(closings([...additive, ...slow])).toEqual(
+		closings([...additive, ...fights(500, 0)]),
+	);
+});
+
+const game = (fields: Partial<GameDigest>) =>
+	emptyDigest({ levels, turrets: lanes(1), winner: 200, ...fields });
+
+test("the first inhibitors with the numbers and without the baron, by lanes open, out of the fights that end the game", () => {
+	const deaths = fight(1600, 3);
+	const taken: GameDigest["objectives"] = [[1630, "inhibitor", 100]];
+	const [one, two] = firstInhibitors([game({ deaths, objectives: taken })]);
+	// Three dead from 1600: with the numbers from the next second.
+	expect(one).toEqual([1, 30]);
+	expect(two).toEqual([0, 0]);
+	// With the buff, 30 s after the baron, it is of the baron's sieges.
+	const buffed: GameDigest["objectives"] = [[1500, "baron", 100], ...taken];
+	expect(firstInhibitors([game({ deaths, objectives: buffed })])[0]).toEqual([
+		0, 0,
+	]);
+	// A fight that ends the game has its own share.
+	const closed = game({ deaths, objectives: taken, winner: 100, end: 1650 });
+	expect(firstInhibitors([closed])[0]).toEqual([0, 0]);
+	const slow = game({ deaths, objectives: taken, winner: 100, end: 1670 });
+	expect(firstInhibitors([slow])[0]).toEqual([1, 30]);
+});
+
+test("the inner towers without the baron, by second one stands exposed, with the numbers and without, from 15:00, 20:00, 25:00 and 30:00", () => {
+	const turrets: GameDigest["turrets"] = [
+		[1100, 200, "top", 1],
+		[1300, 200, "top", 2],
+	];
+	const { even, numbers } = innerTowers([game({ turrets })]);
+	expect(even).toEqual([
+		[0, 99],
+		[1, 101],
+		[0, 0],
+		[0, 0],
+	]);
+	expect(numbers.flat().every((count) => count === 0)).toBe(true);
+	const fought = innerTowers([game({ turrets, deaths: fight(1250, 3) })]);
+	const [, withNumbers] = fought.numbers;
+	expect(withNumbers?.[0]).toBe(1);
+	expect((withNumbers?.[1] ?? 0) + (fought.even[1]?.[1] ?? 0)).toBe(101);
+	// From 30 s after a baron until its buff ends it is of the baron's.
+	const baron: GameDigest["objectives"] = [[1200, "baron", 100]];
+	expect(innerTowers([game({ turrets, objectives: baron })]).even).toEqual([
+		[0, 99],
+		[0, 30],
+		[0, 0],
+		[0, 0],
+	]);
+});

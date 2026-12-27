@@ -6,6 +6,7 @@ import { realProBaseSchema } from "@rift-legends/contracts/real-pro-base";
 import { realProChampionsSchema } from "@rift-legends/contracts/real-pro-champions";
 import { realProFightsSchema } from "@rift-legends/contracts/real-pro-fights";
 import { realProGanksSchema } from "@rift-legends/contracts/real-pro-ganks";
+import { realProLeadsSchema } from "@rift-legends/contracts/real-pro-leads";
 import { realProPlatesSchema } from "@rift-legends/contracts/real-pro-plates";
 import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
 import { realProTowersSchema } from "@rift-legends/contracts/real-pro-towers";
@@ -1961,6 +1962,31 @@ test("the real pro plates file validates, comes from the same games as timelines
 	const fifths = (lanes: typeof file.mid) =>
 		lanes.plates.flat().reduce((sum, taken) => sum + (taken.at(-1) ?? 0), 0);
 	expect(fifths(file.side)).toBeGreaterThan(5 * fifths(file.mid));
+});
+
+test("the real pro leads file validates, comes from the same games as timelines.json and stays small (#2073)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-leads.json");
+	const file = realProLeadsSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(file.provenance).toEqual(timelines.provenance);
+	expect(file.games).toEqual(timelines.games);
+	expect(text.length).toBeLessThan(2_000);
+	// More lanes open, more players up and a later minute end more games.
+	const [early, late] = file.closings;
+	for (const [span, cells] of [early, late].entries())
+		for (const [i, up] of cells.entries())
+			for (const [open, share] of up.entries()) {
+				expect(share).toBeGreaterThan(up[open - 1] ?? 0);
+				expect(share).toBeGreaterThan(cells[i - 1]?.[open] ?? 0);
+				if (span) expect(share).toBeGreaterThan(early[i]?.[open] ?? 0);
+			}
 });
 
 test("the real pro barons file validates, comes from the same games as timelines.json and stays small (#2005)", async () => {
