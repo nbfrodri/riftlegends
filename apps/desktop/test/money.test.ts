@@ -129,12 +129,19 @@ describe("a figure written by hand (#1886)", () => {
 			const whole = (dollars: number) =>
 				format(Math.round(dollars / DOLLARS_PER_UNIT[shown]));
 			const short = (dollars: number) => shortMoney(dollars, "es", shown);
-			for (let told = 453_143; told < 453_343; told++)
-				for (const read of [whole, short]) {
-					const written = parseMoney(read(told), "es", shown)?.dollars ?? 0;
-					expect(exactMoney(written, [null, 20_000, told], read)).toBe(told);
+			for (const read of [whole, short]) {
+				const readBack = (dollars: number) =>
+					parseMoney(read(dollars), "es", shown)?.dollars;
+				for (let told = 453_143; told < 453_343; told++) {
+					const written = readBack(told) ?? 0;
+					expect(exactMoney(written, [null, 20_000, told], readBack)).toBe(
+						told,
+					);
 				}
-			expect(exactMoney(300_000, [null, 453_143], whole)).toBe(300_000);
+				expect(exactMoney(300_000, [null, 453_143], readBack)).toBe(300_000);
+				// As close as it is, it does not read as the one told.
+				expect(exactMoney(465_000, [470_798], readBack)).toBe(465_000);
+			}
 		},
 	);
 

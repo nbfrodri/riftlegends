@@ -289,6 +289,17 @@ describe("the figures as they are read", () => {
 		},
 	);
 
+	test("with more decimals than are read, it stays as written", async () => {
+		const card = await openForm(OTHER, "Cambiar la oferta", asks);
+		const told = await wholeOf(card, FEE);
+		const shown = figureOf(card, FEE);
+		// As «0,465» beside the 470.798 $ asked for: both read «0,47 M$».
+		const near = Math.round(told / 10_000) * 10_000 - 5_000;
+		await write(card, FEE, String(near / 1e6).replace(".", ","));
+		expect(figureOf(card, FEE)).toBe(shown);
+		expect(await wholeOf(card, FEE)).toBe(near);
+	});
+
 	test("nor does the user's limit take the place of one near it", async () => {
 		const card = await openForm(OTHER);
 		const limit = 452_345;
