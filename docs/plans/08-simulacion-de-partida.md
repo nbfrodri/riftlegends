@@ -3242,7 +3242,7 @@ K1 mide cuánto gana un equipo con 10 puntos más en todos sus atributos. El má
 | K1, empaquetado (%) | 70,0 | 75,0 | 74,7 |
 | K1, real (%) | 70,7 | 71,7 | 71,9 |
 
-Campeones reales, con 12.000: de 70,6 a 74,9. En el control, antes (1.000 partidas), el favorito tomaba 6,8 placas por partida ganando líneas y el rival ninguna, y cada torre exterior les pagaba 484 y 734; ahora, 520 y 572. Las placas tempranas por sí solas no mueven K1 de forma medible (+0,35 ± 0,30).
+Son semillas desde la 600.000, no las del CI, cuyos tres bloques dan de 74,3 a 75,2 en el control ([run](https://github.com/nbfrodri/riftlegends/actions/runs/52119785407)). Campeones reales, con 12.000: de 70,6 a 74,9. En el control, antes (1.000 partidas), el favorito tomaba 6,8 placas por partida ganando líneas y el rival ninguna, y cada torre exterior les pagaba 484 y 734; ahora, 520 y 572. Las placas tempranas por sí solas no mueven K1 de forma medible (+0,35 ± 0,30).
 
 **Con los pros.** Quien va por delante en el 15:00 ha tomado el 61,1 ± 0,3 % de las placas; aquí, el 61,2 % en el real y el 60,0 % en el control.
 
