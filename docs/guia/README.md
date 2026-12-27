@@ -2,6 +2,8 @@
 
 Cómo funciona Rift Legends por dentro, para entenderlo y decidir mejor. Cada fichero explica un sistema con ejemplos y los números que se ven en el juego, y enlaza su plan. Es la base del tutorial guiado (Fase 10b) y de la ayuda dentro del juego.
 
+Al abrir el juego, ves los escudos, logos de liga y fotos que ya tienes guardados mientras se descargan los demás. Los nuevos aparecen sin reiniciar.
+
 | Sistema | Qué explica | Plan |
 | --- | --- | --- |
 | [Draft](draft.md) | Orden de vetos y picks, lado y orden, fearless, cómo piensa la IA y cómo leerla | [06](../archive/plans/06-reglas-de-draft.md), [07](../archive/plans/07-ia-de-draft.md), [09](../archive/plans/09-draft-rapido-en-la-app.md) |
