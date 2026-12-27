@@ -79,12 +79,12 @@ test("the 60 s after a team fight are its winner's, level again or not, if it le
 		})?.upSeconds,
 	).toBe(59);
 	// Nor does a fight won by one with three of his own down from the last one,
-	// which was the rival's up to 1211.
+	// won by the rival before the baron was up: a choice of nobody's.
 	expect(
 		quiet({
 			deaths: [[1190, 1], [1190, 2], [1190, 3], ...fight],
 		})?.upSeconds,
-	).toBe(48);
+	).toBe(59);
 });
 
 test("the 60 s after a lone kill are its side's too, level again or not, if it left it with more players up (#2073)", () => {
@@ -97,14 +97,17 @@ test("the 60 s after a lone kill are its side's too, level again or not, if it l
 	const levels = Array.from({ length: 10 }, () => []);
 	expect(quiet({ levels })?.upSeconds).toBe(20);
 	// With one of his own already down the kill leaves nobody ahead.
-	expect(
-		quiet({
-			deaths: [
-				[1190, 1],
-				[1220, 6],
-			],
-		})?.upSeconds,
-	).toBe(39);
+	const down: GameDigest["deaths"] = [
+		[1190, 1],
+		[1220, 6],
+	];
+	expect(quiet({ deaths: down })?.upSeconds).toBe(59);
+	// Nor does it end the minute of the rival, if he chose with the baron up.
+	const chose: GameDigest["deaths"] = [
+		[1201, 1],
+		[1220, 6],
+	];
+	expect(quiet({ deaths: chose })?.upSeconds).toBe(1);
 });
 
 describe("the choice of the baron after a lone kill (#2073)", () => {
@@ -251,7 +254,7 @@ test("a baron in the minute of two won fights is of the last of them", () => {
 	]);
 });
 
-test("a later fight won by the rival, a lone kill or more, takes the baron from the one before it", () => {
+test("a later team fight won by the rival takes the baron from the one before it, and a lone kill is part of its minute (#2073)", () => {
 	const takes = (later: GameDigest["deaths"]) =>
 		baronTakes([
 			digest({
@@ -264,11 +267,12 @@ test("a later fight won by the rival, a lone kill or more, takes the baron from 
 		[1, 1],
 		[0, 0],
 	]);
-	expect(takes([[1320, 1]])).toEqual([
-		[0, 0],
-		[0, 1],
-		[0, 0],
-	]);
+	for (const player of [1, 8])
+		expect(takes([[1320, player]])).toEqual([
+			[0, 0],
+			[1, 1],
+			[0, 0],
+		]);
 	// Three for two: red chooses too, with one more player up.
 	expect(
 		takes([
@@ -297,4 +301,31 @@ test("the second barons that go to the team of the first, of the games that have
 			barons(200, 100, 200),
 		]),
 	).toEqual([2, 3]);
+});
+
+test("every baron counts once: after a team fight, after a lone kill or away from them (#2073)", () => {
+	const counts = (...deaths: GameDigest["deaths"]) => {
+		const game = digest({ deaths, objectives: [[1550, "baron", 100]] });
+		const { quiet, fights } = baronTakes([game]);
+		return {
+			fight: fights.first.flat().reduce((sum, [taken]) => sum + taken, 0),
+			pick: pickChoices(game).filter(({ after }) => after).length,
+			quiet: quiet.first.reduce((sum, { taken }) => sum + taken, 0),
+		};
+	};
+	const [fight, pick, quiet] = ["fight", "pick", "quiet"].map((own) => ({
+		...{ fight: 0, pick: 0, quiet: 0 },
+		[own]: 1,
+	}));
+	expect(counts()).toEqual(quiet);
+	expect(counts([1489, 6])).toEqual(quiet);
+	expect(counts([1500, 6])).toEqual(pick);
+	// The rival kills one back, and it is still of the first kill.
+	expect(counts([1517, 6], [1548, 1])).toEqual(pick);
+	expect(counts([1500, 6], [1530, 7])).toEqual(pick);
+	// Nobody won the fight before the kill: it does not choose for it.
+	expect(counts([1470, 1], [1471, 6], [1520, 7])).toEqual(pick);
+	expect(counts([1500, 6], [1501, 7])).toEqual(fight);
+	expect(counts([1500, 6], [1501, 7], [1530, 8])).toEqual(fight);
+	expect(counts([1500, 6], [1530, 7], [1531, 8])).toEqual(fight);
 });
