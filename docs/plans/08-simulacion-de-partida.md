@@ -3324,6 +3324,11 @@ Las cifras de los tres párrafos anteriores son de antes de traer los últimos c
 
 **Calibración del CI** (bloques 0, 4.000 y 8.000): ninguna fila sale de su banda. K27 del control, que en la 86 salía en dos bloques, está dentro en los tres (74,7 / 72,5 / 73,8). Sigue fuera, como en la 86, el cruce K9 de tempo contra scaling al principio, en un bloque. K4 del control llega a 14,9 en uno (máximo 15).
 
+**Dos filas del grupo lento quedan fuera, por decidir** (no están en el informe del CI; 16.000 partidas o parejas, contra la 86):
+
+- **K35, barón en 60 s tras una baja suelta:** 19,9 → 16,4 % (pros, 20,5; mínimo, unos 16,7). Lo baja este paso. El ritmo por segundo tras una cazada iba un 21 % por encima del pro y ahora coincide, pero los pros también toman barones que aquí casi no hay: tras otra muerte o cuando los vivos ya se han igualado (6,5 de cada 100 bajas sueltas; aquí, 2,2). El ritmo de más los tapaba. Con el jungla cazado, la parte también se queda corta: 23 %; pros, 40.
+- **K31, presión de línea del mid:** su equipo gana 5,01 → 5,31 puntos más (± 0,20 cada una; máximo 5, estimado). La diferencia, +0,29 ± 0,20, no se distingue del azar; la 86 ya estaba en el límite y salía en dos de cuatro bloques.
+
 **Queda lejos del pro:** las partidas sin barón (7,2 %; pros, 4,1) y las muertes del que cierra (0,01 por cierre; pros, 0,17). El peso del alma en las peleas va en [#2155](https://github.com/nbfrodri/riftlegends/issues/2155).
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
