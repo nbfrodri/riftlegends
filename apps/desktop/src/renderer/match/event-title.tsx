@@ -1,4 +1,4 @@
-import type { MatchEvent } from "@rift-legends/contracts";
+import { isLanePlates, type MatchEvent } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import { useTranslation } from "react-i18next";
 
@@ -10,18 +10,22 @@ const LANES: Partial<Record<MatchEvent["zone"], string>> = {
 
 /**
  * The kind an event is named by: a dive the defender denied has its own
- * (plan 45, E4).
+ * (plan 45, E4), and so have the plates taken before the sieges (#2028).
  */
-export const namedKind = (
-	event: Pick<MatchEvent, "kind" | "side" | "initiator">,
-) =>
-	event.kind === "dive" && event.initiator && event.initiator !== event.side
+export function namedKind(
+	event: Pick<MatchEvent, "kind" | "minute" | "side" | "initiator">,
+) {
+	if (isLanePlates(event)) return "plates";
+	return event.kind === "dive" &&
+		event.initiator &&
+		event.initiator !== event.side
 		? "diveDenied"
 		: event.kind;
+}
 
 type Titled = Pick<
 	MatchEvent,
-	"kind" | "zone" | "tier" | "side" | "initiator" | "drake"
+	"kind" | "minute" | "zone" | "tier" | "side" | "initiator" | "drake"
 >;
 
 /**

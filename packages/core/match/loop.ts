@@ -11,6 +11,7 @@ import {
 } from "./contests/contest";
 import { CONVERSION_ID, stepWindow } from "./contests/conversion";
 import { DIVE_CONTEST } from "./contests/dive";
+import { EARLY_PLATE_CONTESTS } from "./contests/early-plates";
 import { FIGHT_CONTEST } from "./contests/fights";
 import { withGankTrades } from "./contests/gank-trades";
 import { huntContest } from "./contests/hunt";
@@ -56,7 +57,7 @@ export function matchContests(calendar: Calendar): readonly Contest[] {
 		kills(FIGHT_CONTEST),
 		...STRUCTURE_CONTESTS.map(withNexusSiege),
 		...(calendar.hunts ? [kills(huntContest(calendar))] : []),
-		...(calendar.sieges ? SIEGE_CONTESTS : []),
+		...(calendar.sieges ? [...EARLY_PLATE_CONTESTS, ...SIEGE_CONTESTS] : []),
 		...(calendar.dives ? [roams(DIVE_CONTEST)] : []),
 		...(calendar.invades ? [INVADE_CONTEST] : []),
 	];

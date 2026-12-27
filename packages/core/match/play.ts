@@ -6,7 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import type { Emitted } from "../server/dispatcher";
 import { levelIn } from "./experience";
-import { decisive } from "./explain";
+import { decisive, weighedAs } from "./explain";
 import { itemsIn } from "./items";
 import { MATCH_CONTESTS, matchDuration, playEvents, playMatch } from "./loop";
 import { multikillsOf } from "./multikills";
@@ -123,6 +123,6 @@ function gameOf(
 		},
 	];
 	/** Where the winner gained the most: what the loser's coach adapts to. */
-	const edge = top ? CONTEST_OF[top.kind] : null;
+	const edge = top ? CONTEST_OF[weighedAs(top)] : null;
 	return { winner, edge, events, facts, state };
 }

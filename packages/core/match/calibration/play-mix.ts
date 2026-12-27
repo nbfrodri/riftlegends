@@ -1,4 +1,9 @@
-import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
+import {
+	isLanePlates,
+	type MatchEvent,
+	ROLES,
+	type Side,
+} from "@rift-legends/contracts";
 import { idiv } from "../../math/int";
 import {
 	type IdentityTemplate,
@@ -17,9 +22,9 @@ const FULL_TEAMS = { blue: ROLES, red: ROLES };
 
 /** The plays K10 counts for a team: those it starts and what it takes. */
 export const COUNTS = {
-	/** Sieges of a lane it starts. */
+	/** Sieges of a lane it starts, from 15:00: the plates before it are not a play of its plan (#2028). */
 	sieges: (e: MatchEvent, side: Side) =>
-		e.kind === "siege" && (e.initiator ?? e.side) === side,
+		e.kind === "siege" && !isLanePlates(e) && (e.initiator ?? e.side) === side,
 	/** Full teams after laning, excluding small jungle fights. */
 	fiveOnFive: (e: MatchEvent, side: Side) =>
 		e.kind === "fight" &&
@@ -50,8 +55,8 @@ export function median(values: readonly number[]) {
 }
 
 /**
- * The median of each count of a team of `identity`, and the mean of the
- * fights of both with the teams full (`fullTeams`), against a team without an
+ * The median of each count of a team of `identity`, but the mean of its side
+ * turrets and of the fights of both with the teams full (`fullTeams`), against a team without an
  * identity over `perSide` games on each side: same seeds, attributes and rival
  * for every identity, so two of them differ only by their composition (K10).
  */
@@ -72,20 +77,20 @@ export function playMix(
 			return { side, events, fullTeams: fullTeamsOf(state, events) };
 		}),
 	);
-	const of = (count: Count) =>
-		median(
-			games.map(
-				({ side, events }) =>
-					events.filter((e) => COUNTS[count](e, side)).length,
-			),
+	const counts = (count: Count) =>
+		games.map(
+			({ side, events }) => events.filter((e) => COUNTS[count](e, side)).length,
 		);
+	const of = (count: Count) => median(counts(count));
+	const mean = (values: readonly number[]) =>
+		values.reduce((sum, value) => sum + value, 0) / values.length;
 	return {
 		sieges: of("sieges"),
 		fiveOnFive: of("fiveOnFive"),
-		sideTowers: of("sideTowers"),
+		/** The mean, as the pros' (#2028): the median jumps a whole turret. */
+		sideTowers: mean(counts("sideTowers")),
 		earlyObjectives: of("earlyObjectives"),
 		/** The mean of the fights with both teams full, whoever starts them. */
-		fullTeams:
-			games.reduce((sum, game) => sum + game.fullTeams, 0) / games.length,
+		fullTeams: mean(games.map((game) => game.fullTeams)),
 	};
 }

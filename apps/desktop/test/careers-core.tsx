@@ -47,7 +47,12 @@ export interface SavedState {
 		profile: string;
 		team: string | null;
 	}[];
-	contracts: { player?: string; salary: number; buyout?: number }[];
+	contracts: {
+		player?: string;
+		salary: number;
+		buyout?: number;
+		estimated?: string[];
+	}[];
 	market: SavedMarket;
 }
 

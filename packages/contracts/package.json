@@ -20,6 +20,7 @@
 		"./real-pro-towers": "./draft/real-pro-towers.ts",
 		"./real-pro-barons": "./draft/real-pro-barons.ts",
 		"./real-pro-base": "./draft/real-pro-base.ts",
+		"./real-pro-plates": "./draft/real-pro-plates.ts",
 		"./real-pro-fights": "./draft/real-pro-fights.ts",
 		"./real-pro-ganks": "./draft/real-pro-ganks.ts",
 		"./real-summoners": "./draft/real-summoners.ts",

@@ -49,7 +49,14 @@ const HEAVY_GOLD: ReadonlySet<MatchEvent["kind"]> = new Set([
 	"nexus",
 ]);
 
-type Contest = Pick<MatchEvent, "kind" | "side" | "down" | "onCooldown">;
+/** Whether gold weighed so in `event`: a tower that falls before 14:00 does in its lane (#2028). */
+const heavyGold = ({ kind, minute }: Pick<MatchEvent, "kind" | "minute">) =>
+	HEAVY_GOLD.has(kind) && (kind !== "tower" || minute > 14);
+
+type Contest = Pick<
+	MatchEvent,
+	"kind" | "minute" | "side" | "down" | "onCooldown"
+>;
 
 function causeWeight(
 	causes: readonly Cause[],
@@ -198,7 +205,7 @@ export function CauseTags({
 	const contest = [
 		numbersSentence(event, dead, t, list),
 		resourcesSentence(event, names, t, list),
-		HEAVY_GOLD.has(event.kind) && causes.some(({ key }) => key === "gold")
+		heavyGold(event) && causes.some(({ key }) => key === "gold")
 			? t("draft.match.causes.goldWeight")
 			: null,
 	].filter((text): text is string => text !== null);

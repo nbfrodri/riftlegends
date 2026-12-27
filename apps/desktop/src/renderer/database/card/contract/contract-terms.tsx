@@ -3,6 +3,14 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { TeamCrest } from "../../../draft/team-crest";
+import {
+	AtPlace,
+	ClauseLine,
+	placeOn,
+	Stretch,
+	Usual,
+	useClause,
+} from "../../../market/usual-range";
 import { ValueText } from "../../../market/value-text";
 import type { MarketTerms } from "../../../market-rows";
 import { useMoney } from "../../../money";
@@ -174,7 +182,7 @@ function Seasons({
 
 /** What his club asks and his clause, on a bar as long as the dearest. */
 function Cost({
-	contract: { buyout, estimated },
+	contract,
 	price,
 	own,
 	club,
@@ -186,54 +194,50 @@ function Cost({
 }) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
-	const most = Math.max(buyout ?? 0, price.max, 1);
-	const at = (dollars: number) =>
-		`${Math.min(100, Math.max(0, (100 * dollars) / most))}%`;
+	const { buyout, estimated } = contract;
+	const clause = useClause(contract);
+	const place = placeOn(Math.max(buyout ?? 0, price.max));
+	const [from, to] = [place(price.min), place(price.max)];
 	const have = own ? undefined : club?.overview.limits.transfers;
 	// Neither closed nor stopped by a tournament, as in the header of the Market.
 	const usable =
 		club?.overview.window.status === "open" && club.overview.lockedBy === null;
 	return (
-		<div className="grid gap-2">
-			<div className="flex items-end justify-between gap-3">
-				<span className="grid gap-1.5">
-					<Label>{t(own ? "contract.price.own" : "contract.price.asks")}</Label>
+		<div className="grid gap-2.5">
+			<Usual of="price" range={price} mark={clause} className="grid gap-2.5">
+				<AtPlace at={(from + to) / 2}>
+					<Label>{t(own ? "contract.price.own" : "contract.price.asks")}</Label>{" "}
 					<Big size={20}>
 						<ValueText range={price} />
 					</Big>
+				</AtPlace>
+				<span className="relative h-4 bg-surface">
+					<Stretch from={from} to={to} />
+					{buyout !== null && <ClauseLine at={place(buyout)} />}
 				</span>
 				{buyout !== null && (
-					<span className="grid justify-items-end gap-1.5">
-						<Label>{t("contract.clause")}</Label>
+					<AtPlace at={place(buyout)}>
+						<Label>{t("contract.clause")}</Label>{" "}
 						<Big size={20}>
 							<Money
 								text={short(buyout)}
 								estimated={estimated.includes("buyout")}
 							/>
 						</Big>
-					</span>
+					</AtPlace>
 				)}
-			</div>
-			<div aria-hidden="true" className="relative h-4 bg-surface">
-				{have !== undefined && (
-					<i
-						className={cn(
-							"absolute inset-y-0 left-0",
-							usable ? "bg-good" : "bg-line",
-						)}
-						style={{ width: at(have) }}
-					/>
-				)}
-				<i
-					className="absolute -inset-y-1 border-2 border-text"
-					style={{ left: at(price.min), width: at(price.max - price.min) }}
-				/>
-				{buyout !== null && (
-					<i className="absolute -inset-y-1 right-0 w-[3px] bg-text" />
-				)}
-			</div>
+			</Usual>
 			{have !== undefined && (
-				<Have what="transfers" amount={have} usable={usable} />
+				<>
+					<div aria-hidden="true" className="relative h-1.5 bg-surface">
+						<Stretch
+							from={0}
+							to={place(have)}
+							className={cn("min-w-0", usable ? "bg-good" : "bg-line")}
+						/>
+					</div>
+					<Have what="transfers" amount={have} usable={usable} />
+				</>
 			)}
 		</div>
 	);

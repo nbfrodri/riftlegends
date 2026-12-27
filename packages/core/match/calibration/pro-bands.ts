@@ -31,6 +31,13 @@ const PARTICIPATION: RoleShares = {
 export const COMEBACKS = { min: 7, max: 15 } as const;
 
 /**
+ * K1: how often a side with 10 more points in every attribute wins, in %. A
+ * design range of plan 08, not a count of the pros. 75 in the real pool and,
+ * since #2028, 78 in the pools whose players are all alike (user, 27-12).
+ */
+export const FAVOURITE = { min: 60, max: 78, realMax: 75 } as const;
+
+/**
  * K10 (#1898; user, 23-12): the fights of a game from 14:00 with both teams
  * full, of either one (`fullTeamsOf`), in the 1,721 timelines of
  * `timelines.json`. From the mean of the league with the fewest (LCS, 3.38) to
@@ -38,6 +45,17 @@ export const COMEBACKS = { min: 7, max: 15 } as const;
  * and 0.09): what one pro league differs from another.
  */
 export const FULL_TEAMS = { pro: 3.65, min: 3.09, max: 4.14 } as const;
+
+/**
+ * K10 (#2028; user, 27-12): the side turrets (top and bot, outer to base) a
+ * split team takes more than a front-to-back one, on average. The pros' 0.24
+ * comes from the 1,703 of the 1,721 timelines of `timelines.json` matched to
+ * their draft, by primary identity (`detectIdentities`), with side and
+ * strength of the teams held equal: 31 split teams, mean 3.35, and 1,055
+ * front-to-back ones, 3.14. So few that its standard error is 0.31: the band
+ * is above 0 and up to two of them over the pros'.
+ */
+export const SPLIT_SIDE_TURRETS = { pro: 0.24, max: 0.85 } as const;
 
 /**
  * K74 (#1926): the team 3,000 to 5,000 of total gold ahead at minute 20, in
