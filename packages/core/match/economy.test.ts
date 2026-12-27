@@ -47,12 +47,14 @@ describe("G1 · every gold has an owner (#347)", () => {
 
 	it("lane gold goes to the laners; the bottom lane is 80 % ADC, 20 % support", () => {
 		expect(
-			by(restOfEvent({ kind: "lane", zone: "lane-top" }, 150)),
+			by(restOfEvent({ minute: 9, kind: "lane", zone: "lane-top" }, 150)),
 		).toMatchObject({ top: 150, jungle: 0, support: 0 });
 		expect(
-			by(restOfEvent({ kind: "lane", zone: "lane-mid" }, 150)),
+			by(restOfEvent({ minute: 9, kind: "lane", zone: "lane-mid" }, 150)),
 		).toMatchObject({ mid: 150, bot: 0 });
-		expect(by(restOfEvent({ kind: "lane", zone: "lane-bot" }, 150))).toEqual({
+		expect(
+			by(restOfEvent({ minute: 9, kind: "lane", zone: "lane-bot" }, 150)),
+		).toEqual({
 			top: 0,
 			jungle: 0,
 			mid: 0,
@@ -61,9 +63,33 @@ describe("G1 · every gold has an owner (#347)", () => {
 		});
 	});
 
+	it("a plate before 15:00 pays the laners of its lane; a siege from it, the five (#2028)", () => {
+		const paid = (minute: number, zone: "lane-top" | "lane-bot") =>
+			by(restOfEvent({ minute, kind: "siege", zone, tier: 1 }, 120));
+		const none = { top: 0, jungle: 0, mid: 0, bot: 0, support: 0 };
+		for (const minute of [3, 14, 15]) {
+			expect(paid(minute, "lane-top")).toEqual({ ...none, top: 120 });
+			expect(paid(minute, "lane-bot")).toEqual({
+				...none,
+				bot: 96,
+				support: 24,
+			});
+		}
+		expect(paid(16, "lane-top")).toEqual({
+			top: 24,
+			jungle: 24,
+			mid: 24,
+			bot: 24,
+			support: 24,
+		});
+	});
+
 	it("a tower pays half to its lane and half to the five; the rest, the five", () => {
 		const top = by(
-			restOfEvent({ kind: "tower", zone: "lane-top", tier: 1 }, 550),
+			restOfEvent(
+				{ minute: 20, kind: "tower", zone: "lane-top", tier: 1 },
+				550,
+			),
 		);
 		expect(top).toEqual({
 			top: 275 + 55,
@@ -74,7 +100,7 @@ describe("G1 · every gold has an owner (#347)", () => {
 		});
 		for (const kind of ["dragon", "baron", "inhibitor", "fight"] as const) {
 			expect(
-				by(restOfEvent({ kind, zone: "pit-dragon" as never }, 200)),
+				by(restOfEvent({ minute: 20, kind, zone: "pit-dragon" as never }, 200)),
 			).toEqual({
 				top: 40,
 				jungle: 40,
@@ -85,7 +111,12 @@ describe("G1 · every gold has an owner (#347)", () => {
 		}
 		// A nexus tower has no lane: it pays the five.
 		expect(
-			by(restOfEvent({ kind: "tower", zone: "base-red", tier: 4 }, 550)),
+			by(
+				restOfEvent(
+					{ minute: 20, kind: "tower", zone: "base-red", tier: 4 },
+					550,
+				),
+			),
 		).toMatchObject({ top: 110, support: 110 });
 	});
 });
