@@ -118,6 +118,17 @@ describe("the market's days without series (W6)", () => {
 			});
 	});
 
+	it("takes none once the season is over", () => {
+		const { game } = offseason();
+		game.restore(closed.session);
+		expect(overview(game).day).toBeNull();
+		for (const day of [1, 366])
+			expect(game.attempt("season.playDay", { day })).toMatchObject({
+				ok: false,
+				error: { code: "wrong-action" },
+			});
+	});
+
 	it("goes on with a day half played, and with the user's series", () => {
 		const { game } = offseason();
 		while (overview(game).day !== 7)

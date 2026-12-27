@@ -68,8 +68,10 @@ export const orRest =
 	): CommandHandler<SeasonSession, P> =>
 	(session, payload) => {
 		const { season } = session;
-		if (!season || nextSlot(season)?.day === payload.day)
-			return playDay(session, payload);
+		const rests =
+			nextDay(session) === payload.day &&
+			(season && nextSlot(season))?.day !== payload.day;
+		if (!season || !rests) return playDay(session, payload);
 		const { facts, ...rested } = restOn(season, payload.day);
 		return { ok: true, state: { ...session, ...rested }, facts };
 	};
