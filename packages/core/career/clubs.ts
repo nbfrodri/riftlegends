@@ -14,7 +14,7 @@ import { POSITION_WEIGHTS, positionLevel } from "../staff/level";
 import { aiPositions, heldPosts } from "../staff/positions";
 import type { CareerState } from "./career";
 import { clubFinances, roomOf, seasonWages } from "./market-budget";
-import { NO_MARKET } from "./market-deals";
+import { NO_MARKET } from "./market-empty";
 import { boardObjectives } from "./objectives";
 import { openingMoney } from "./opening-money";
 import { openingRanking } from "./ranking-projection";
