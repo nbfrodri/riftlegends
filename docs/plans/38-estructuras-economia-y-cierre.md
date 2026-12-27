@@ -266,9 +266,11 @@ Con el código final (pool real, 4.000 partidas), torres por partida y tramo, si
 
 **Exteriores antes del 15:00 (#2028).** Los empujes siguen empezando en el 15:00 (E4). Antes, la torre se gasta placa a placa y cae con la quinta ([plan 45](45-variedad-de-eventos.md#placas-antes-del-1500-2028)).
 
-**Exteriores sin ventaja ni barón (#2005).** Desde el 15:00 caen al ritmo pro de cada tramo ([plan 08](08-simulacion-de-partida.md#barones-torres-exteriores-y-peleas-2005)). Con ventaja, y las interiores sin barón, siguen como aquí.
+**Exteriores sin ventaja ni barón (#2005).** Desde el 15:00 caen al ritmo pro de cada tramo ([plan 08](08-simulacion-de-partida.md#barones-torres-exteriores-y-peleas-2005)). Con ventaja siguen como aquí.
 
-**Con el barón (#2027).** Las interiores caen al ritmo pro según las calles abiertas, y quien gana una pelea decide una vez si va a por una. Un empuje ganado sin ventaja siempre tira la exterior ([plan 08](08-simulacion-de-partida.md#torres-interiores-con-el-barón-2027-1848)). Las interiores sin barón quedan en [#2073](https://github.com/nbfrodri/riftlegends/issues/2073).
+**Con el barón (#2027).** Las interiores caen al ritmo pro según las calles abiertas, y quien gana una pelea decide una vez si va a por una. Un empuje ganado sin ventaja siempre tira la exterior ([plan 08](08-simulacion-de-partida.md#torres-interiores-con-el-barón-2027-1848)). 
+
+**Interiores sin barón y cierre (#2073).** Las interiores caen al ritmo pro de cada tramo, con ventaja de vivos y sin ella. Desde el 25:00, quien gana una pelea con dos vivos más decide una vez si acaba la partida ([plan 08](08-simulacion-de-partida.md#cerrar-la-partida-y-el-primer-barón-2073)).
 
 **Descartado: separar por alcance desde el 20:00 (E19, #1848, decisión del usuario del 21-12).** Los pros toman las interiores de 6 a 10 veces más a menudo con alcance (pocos defensores o el barón) que sin él. Al aplicarlo, sin alcance caían al ritmo pro, pero con alcance se quedaban cortas (205 por 1.000 min expuestas entre el 25:00 y el 30:00; pro 272). Caían menos interiores en total, se abrían menos calles y las torres de base bajaban de 1,61 a 1,58 por partida (pro 1,76). En el informe de 4.000 partidas, 20 filas que pasaban en `main` salían de su banda en algún bloque, frente a 10 sin este cambio.
 
