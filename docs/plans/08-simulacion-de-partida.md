@@ -3259,6 +3259,44 @@ Con las [placas de antes del 15:00](45-variedad-de-eventos.md#placas-antes-del-1
 
 El cambio no la mueve. La fila está a medio punto de su mínimo y un bloque de 4.000 tiene un error de 0,7, así que uno de cada cuatro bloques, más o menos, sale por azar con cualquiera de las dos versiones. En los otros tres pools está dentro.
 
+### Cerrar la partida y el primer barón (#2073)
+
+`SIM_VERSION` 87. Sin migración. El equipo del primer barón ganaba menos que en el pro (80 %; los pros, 85,5) y llegaba a él con menos oro. La causa estaba en lo que se hacía con la ventaja: las torres interiores sin barón caían de más con los defensores vivos y de menos con ventaja, y quien ganaba una pelea tarde casi nunca iba a acabar la partida.
+
+**Qué cambia.** Cada cifra sale de las 1.721 timelines pro (`pro-leads.json`):
+
+1. **Torres interiores sin barón** (`innerTowerChance`): cada una cae al ritmo de su tramo (15:00, 20:00, 25:00 y 30:00), con ventaja de vivos y sin ella.
+2. **Primer inhibidor con ventaja y sin barón** (`firstInhibitorChance`): por minuto, según las calles abiertas. Antes eran tantas veces como tras una pelea.
+3. **Acabar tras una pelea** (`closing.ts`): desde el 25:00, quien la gana con dos vivos más y la base cerrada decide una vez si va a por el nexo. Cuentan las calles abiertas, los vivos, el minuto y el tiempo que le queda al tercer caído: cada segundo por encima de 40 multiplica las opciones por 1,065. Si va, toma lo que quede de una calle y el nexo, a los tiempos medianos de los pros.
+4. **Defensores que caen en ese camino** (`nexus-defence.ts`): al caer la primera torre del nexo mueren tantos como en el pro, según cuántos había para defender. Con uno, cae el 57 %; con dos, 1,4 de media, y con tres, 2,1. Son bajas como las de una persecución: mismas víctimas, asesinos, asistencias, oro y rachas.
+5. **Primer barón tras una pelea** (`byWinnersGold`): cada 1 % de oro de ventaja multiplica por 1,07 las opciones de ir.
+6. **Barón tras cazar al jungla** (`byJungler`): 1,73 veces más que tras otra baja suelta; los pros, 1,73 ± 0,17.
+7. **Los dos defectos de [#2069](#el-oro-en-los-barones-2069):** el barón ya nunca resta en una pelea a quien va muy por delante (`HELD.points` o lo que su oro deja de sumar, lo mayor), y el anciano pasa de 200.000 puntos a los que dan su efecto en el pro (0,776 en logit; tres de cada cuatro barones).
+
+**Por qué el tiempo y los defensores.** Con las otras cinco piezas, la banda K21 «el perdedor acaba con tres caídos o más» se salía: real, 77,9 / 77,3 / 76,4 → 68,7 / 68,0 / 66,5 % en los tres bloques del CI; los otros pools, de unos 75,5 a entre 65 y 67 (mínimo 69,1; pros, 79,1). No se ajustó nada a esa banda. Al buscar la causa aparecieron dos cosas que los pros hacen y la simulación no:
+
+- **Eligen por el tiempo.** Con tres caídos o más, cada 10 s que le quedan al tercero suman 0,63 ± 0,09 (logit): 0,59 en LCK y LEC y 0,69 en el resto. Aquí sumaban 0,08.
+- **Matan a quien vuelve.** En los pros mueren 0,81 defensores entre la pelea y el nexo; aquí, 0,26.
+
+**De dónde sale cada constante.** La regla pone el ritmo pro entre lo que la simulación saca de él, medido una vez en las semillas 404.000 a 411.999 y corregido una vez como mucho. Los defensores no necesitan ninguna: salen 0,83 sin corregir.
+
+**Lo que mueven las dos últimas piezas** (semillas ya gastadas, mismas partidas; «antes» es el paso con las otras cinco):
+
+| Medida | Pros | Antes | Ahora |
+| --- | ---: | ---: | ---: |
+| El perdedor acaba con tres caídos o más, todas las partidas (%) | 80,9 | 69,0 | 78,3 y 78,0 |
+| Lo mismo, al acabar con la base cerrada (%) | 79,8 ± 1,5 | 59,4 | 81,2 y 80,7 |
+| Defensores muertos entre la pelea y el nexo | 0,81 | 0,26 | 0,83 y 0,81 |
+| Muertes por partida | 28,3 ± 0,2 | 28,0 y 28,2 | 28,4 y 28,6 |
+
+Dos cifras por celda: semillas 404.000 a 411.999 y 412.000 a 419.999, del pool real. El reparto de muertes por posición no se mueve más de 0,1 puntos.
+
+**Las rachas suben hacia los pros.** K27 (racha de cinco o más, pool de control) pasa de 72,11 a 73,79 % (+1,68 ± 0,19; pros, 80,2) en 32.000 partidas contra #2028, y los ocho bloques quedan por encima del mínimo (71,6). De siete o más, de 30,9 a 32,7 %.
+
+**El favorito no gana más.** K1 (un lado con 10 puntos más en todo) contra #2028, 12.000 partidas por pool con las mismas semillas: control +0,14, empaquetado −0,01, real +0,05 y campeones reales −0,03, todos ± 0,27. Los límites son los de [K1](#k1-el-favorito-sin-el-freno-de-las-placas-2028).
+
+**Pendiente:** la confirmación con semillas nuevas y la calibración del CI, las dos una sola vez y sobre la versión final de #2028. Las cifras de este apartado son de antes de traer sus últimos cambios (oro de las torres antes del 15:00 y química de los cinco que juegan).
+
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
 En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
