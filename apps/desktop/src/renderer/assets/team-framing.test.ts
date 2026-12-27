@@ -2,7 +2,7 @@ import {
 	type PhotoHead,
 	realPhotosSchema,
 } from "@rift-legends/contracts/real-photos";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import raw from "../../../../../packages/core/content/real/photos.json";
 import { outline, standing, type TeamMate } from "./team-framing";
@@ -87,7 +87,7 @@ describe("the champions together", () => {
 				expectTeam(mates(heads.slice(at, at + 5)), area);
 	});
 
-	test("any one to five, with or without a photo, in any place", () => {
+	test("any one to five, with or without a photo, in any place", async () => {
 		const mate = fc.record({
 			head: fc.option(fc.constantFrom(...heads), { nil: undefined }),
 			near: fc.double({ min: 0.8, max: 1.3, noNaN: true }),
@@ -96,7 +96,7 @@ describe("the champions together", () => {
 			fc.integer({ min: 180, max: 1400 }),
 			fc.integer({ min: 120, max: 900 }),
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.array(mate, { minLength: 1, maxLength: 5 }),
 				area,

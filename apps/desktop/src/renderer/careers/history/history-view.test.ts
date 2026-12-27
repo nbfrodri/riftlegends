@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
 	bestChampion,
@@ -24,7 +24,7 @@ describe("the years of the strip", () => {
 		]);
 	});
 
-	test("the chosen one is always there, and nothing out of range", () => {
+	test("the chosen one is always there, and nothing out of range", async () => {
 		const range = fc
 			.tuple(fc.integer({ min: 2011, max: 2030 }), fc.nat(60), fc.nat(60))
 			.map(([first, more, at]) => ({
@@ -32,7 +32,7 @@ describe("the years of the strip", () => {
 				last: first + more,
 				year: first + Math.min(at, more),
 			}));
-		fc.assert(
+		await fc.assert(
 			fc.property(range, ({ first, last, year }) => {
 				const years = yearsAround({ first, last, year });
 				expect(years).toContain(year);
