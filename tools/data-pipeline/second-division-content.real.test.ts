@@ -28,10 +28,12 @@ interface Player {
 	leader: boolean;
 	attributes: Record<string, number>;
 	mastery: unknown;
+	sub: boolean;
 	[key: string]: unknown;
 }
 interface Team {
 	id: string;
+	chemistry: { a: string; b: string }[];
 	league: string;
 	seed: number;
 }
@@ -42,13 +44,27 @@ beforeAll(async () => {
 	files = await buildContent();
 });
 
-/** The player the core fields in each role: the last of the team's rows. */
-function starters(players: readonly Player[]) {
-	const last = new Map<string, Player>();
-	for (const player of players)
-		last.set(`${player.team}/${player.role}`, player);
-	return [...last.values()];
-}
+/** The players the core fields: the one of each role who is not a sub. */
+const starters = (players: readonly Player[]) =>
+	players.filter(({ sub }) => !sub);
+
+test("each club has one starter per role, and its chemistry and leader are theirs (#2143)", () => {
+	const players = rows<Player>("second-division-players.json");
+	const wrong = rows<Team>("second-division-teams.json").filter((team) => {
+		const own = players.filter((player) => player.team === team.id);
+		const five = starters(own);
+		const ids = new Set(five.map(({ id }) => id));
+		const calling = own.filter(({ leader }) => leader);
+		return !(
+			new Set(five.map(({ role }) => role)).size === five.length &&
+			five.length === new Set(own.map(({ role }) => role)).size &&
+			team.chemistry.every(({ a, b }) => ids.has(a) && ids.has(b)) &&
+			calling.length === Math.min(1, own.length) &&
+			calling.every(({ id }) => ids.has(id))
+		);
+	});
+	expect(wrong.map(({ id }) => id)).toEqual([]);
+});
 
 const median = (values: readonly number[]) => {
 	const sorted = [...values].sort((a, b) => a - b);

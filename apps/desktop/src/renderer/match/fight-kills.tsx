@@ -60,7 +60,11 @@ export function FightKills({
 									{clockTime(eventSecond(taken))}
 								</time>
 								{isObjectiveKind(taken.kind) && (
-									<MapIcon kind={taken.kind} size="size-5" />
+									<MapIcon
+										kind={taken.kind}
+										drake={taken.drake}
+										size="size-5"
+									/>
 								)}
 								<EventTitle event={taken} />
 							</li>
