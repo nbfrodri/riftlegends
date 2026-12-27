@@ -194,7 +194,22 @@ function Wedge({
 				d={slicePath(arc, RIM)}
 				className="fill-transparent group-data-lit/wedge:fill-surface"
 			/>
-			{item.value !== null && (
+			{item.series?.map(({ color, value }, index, series) => {
+				if (value === null) return null;
+				const step = (arc.to - arc.from) / series.length;
+				const from = arc.from + index * step;
+				return (
+					<path
+						key={color}
+						d={slicePath({ from, to: from + step, mid }, reach(value, floor), {
+							trim: 0.003,
+						})}
+						fill={color}
+						className={DIMMED}
+					/>
+				);
+			})}
+			{!item.series && item.value !== null && (
 				<path
 					d={slicePath(arc, length, { trim: TRIM })}
 					fill={versus ? "var(--color-action)" : tone(item.value)}
@@ -221,7 +236,7 @@ function Wedge({
 						item.value <= 50 ? "fill-text" : "fill-canvas",
 					)}
 				>
-					{item.value}
+					{item.figure === String(item.value) ? item.figure : ""}
 				</text>
 			)}
 		</g>
@@ -263,11 +278,15 @@ function Name({
 				textAnchor={right ? "start" : "end"}
 				className={cn(
 					"fill-text group-data-lit/name:fill-action group-data-lit/name:font-bold",
-					versus ? "text-[17px]" : "text-[14px]",
+					versus
+						? "text-[17px]"
+						: floor && item.figure !== String(item.value)
+							? "text-[12px]"
+							: "text-[14px]",
 				)}
 			>
 				{item.name}
-				{!versus && floor === 0 && (
+				{!versus && (floor === 0 || item.figure !== String(item.value)) && (
 					<tspan dx="6" className="font-bold">
 						{item.figure}
 					</tspan>
@@ -293,6 +312,15 @@ function Name({
 
 /** The figure of what is lit, or both when comparing. */
 function Hub({ found, mode, hub }: PartProps) {
+	if (found?.item?.series)
+		return (
+			<span
+				className="font-bold"
+				style={{ fontSize: fit(found.item.name, 16) }}
+			>
+				{found.item.name}
+			</span>
+		);
 	const figures = litFigures(found);
 	if (!found || figures.length === 0) return hub;
 	const shown = mode === "versus" ? figures : figures.slice(0, 1);

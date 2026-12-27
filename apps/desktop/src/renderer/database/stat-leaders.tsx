@@ -3,6 +3,7 @@ import {
 	type PlayerStatLine,
 	ROLES,
 	type Role,
+	type TeamStatLine,
 } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import {
@@ -37,6 +38,7 @@ import {
 	useStatSeasons,
 	useStatsSource,
 } from "./stats-queries";
+import { TeamLeaders } from "./team-leaders";
 
 // «Líderes» in the Database (plan 42, E9, §3.7): the players of a league and
 // season with 8 games or more, by role. A segmented control picks the group
@@ -59,6 +61,10 @@ export function LeadersView({
 	roleFilter,
 	onRoleChange,
 	lines,
+	teamLines,
+	teamNames,
+	view = "players",
+	onViewChange,
 	players,
 	onOpen,
 }: {
@@ -74,6 +80,10 @@ export function LeadersView({
 	roleFilter: Role | null;
 	onRoleChange: (role: Role | null) => void;
 	/** `undefined` while they load. */
+	view?: "players" | "teams";
+	onViewChange?: (value: "players" | "teams") => void;
+	teamLines?: readonly TeamStatLine[] | undefined;
+	teamNames?: ReadonlyMap<string, string>;
 	lines: readonly PlayerStatLine[] | undefined;
 	/** The players of the content, by id: who has a card. */
 	players: ReadonlyMap<string, DatabasePlayer>;
@@ -91,6 +101,7 @@ export function LeadersView({
 		() => [...(lines ?? [])].sort((a, b) => b.games - a.games),
 		[lines],
 	);
+	const rows = view === "teams" ? teamLines : lines;
 	const leagueItems = leagues.map((id) => ({
 		value: id,
 		label: text.league(id),
@@ -145,52 +156,69 @@ export function LeadersView({
 						))}
 					</SelectContent>
 				</Select>
-				<Select
-					items={roleItems}
-					value={roleFilter ?? ALL_ROLES}
-					onValueChange={(value) =>
-						value &&
-						onRoleChange(
-							value === ALL_ROLES
-								? null
-								: (ROLES.find((option) => option === value) ?? null),
-						)
-					}
-				>
-					<SelectTrigger
-						aria-label={t("stats.leaders.role")}
-						icon={chosenRole?.icon}
-						className="min-w-[9rem]"
-					>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						{roleItems.map(({ value, label, icon }) => (
-							<SelectItem key={value} value={value} icon={icon}>
-								{label}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				<SegmentedControl
-					label={t("stats.leaders.columns")}
-					value={group}
-					onChange={setGroup}
-					options={STAT_GROUPS.map(([value]) => ({
-						value,
-						label: t(`stats.group.${value}`),
-					}))}
-					className="ml-auto"
-				/>
+				{onViewChange && (
+					<SegmentedControl
+						label={t("stats.leaders.label")}
+						value={view}
+						onChange={onViewChange}
+						options={[
+							{ value: "players", label: t("database.tab.players") },
+							{ value: "teams", label: t("database.tab.teams") },
+						]}
+					/>
+				)}
+				{view === "players" && (
+					<>
+						<Select
+							items={roleItems}
+							value={roleFilter ?? ALL_ROLES}
+							onValueChange={(value) =>
+								value &&
+								onRoleChange(
+									value === ALL_ROLES
+										? null
+										: (ROLES.find((option) => option === value) ?? null),
+								)
+							}
+						>
+							<SelectTrigger
+								aria-label={t("stats.leaders.role")}
+								icon={chosenRole?.icon}
+								className="min-w-[9rem]"
+							>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{roleItems.map(({ value, label, icon }) => (
+									<SelectItem key={value} value={value} icon={icon}>
+										{label}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						<SegmentedControl
+							label={t("stats.leaders.columns")}
+							value={group}
+							onChange={setGroup}
+							options={STAT_GROUPS.map(([value]) => ({
+								value,
+								label: t(`stats.group.${value}`),
+							}))}
+							className="ml-auto"
+						/>
+					</>
+				)}
 			</div>
-			{lines && shown.length === 0 ? (
+			{rows && rows.length === 0 ? (
 				<div className="flex flex-1 flex-col items-center justify-center gap-3 bg-panel text-center">
 					{season === "previous" ? (
 						<p className="text-muted">{t("stats.empty.previous")}</p>
 					) : (
 						<>
 							<p className="text-muted">
-								{t("stats.leaders.empty", { league: text.league(league) })}
+								{view === "teams"
+									? t("stats.teams.empty", { league: text.league(league) })
+									: t("stats.leaders.empty", { league: text.league(league) })}
 							</p>
 							<Button
 								variant="secondary"
@@ -201,6 +229,8 @@ export function LeadersView({
 						</>
 					)}
 				</div>
+			) : view === "teams" ? (
+				<TeamLeaders season={season} lines={teamLines} names={teamNames} />
 			) : (
 				<DataTable
 					className="min-h-0 flex-1"
@@ -324,7 +354,7 @@ export function StatLeaders({
 	onOpen,
 }: {
 	players: readonly DatabasePlayer[];
-	teams: readonly { id: string; league?: string | undefined }[];
+	teams: readonly { id: string; name?: string; league?: string | undefined }[];
 	onOpen: (
 		player: DatabasePlayer,
 		trigger: HTMLElement | null,
@@ -337,6 +367,7 @@ export function StatLeaders({
 	const mine = useCareerTeam(source);
 	const [chosenSeason, setSeason] = useState<StatSeason>();
 	const [chosenLeague, setLeague] = useState<string>();
+	const [view, setView] = useState<"players" | "teams">("players");
 	const [role, setRole] = useState<Role | null>(null);
 	const season = chosenSeason ?? seasons.current ?? "previous";
 	const leagues =
@@ -350,7 +381,7 @@ export function StatLeaders({
 		) ??
 		leagues[0] ??
 		"";
-	const leaders = useStatLeaders(source, season, league, role);
+	const leaders = useStatLeaders(source, season, league, role, view);
 	const previousYear = usePreviousYear(source, players[0]?.id);
 	const byId = useMemo(
 		() => new Map(players.map((player) => [player.id, player])),
@@ -370,6 +401,10 @@ export function StatLeaders({
 			onLeagueChange={setLeague}
 			roleFilter={role}
 			onRoleChange={setRole}
+			view={view}
+			onViewChange={setView}
+			teamLines={leaders.teams}
+			teamNames={new Map(teams.map(({ id, name }) => [id, name ?? id]))}
 			lines={leaders.lines}
 			players={byId}
 			onOpen={(player, trigger, line) => onOpen(player, trigger, season, line)}

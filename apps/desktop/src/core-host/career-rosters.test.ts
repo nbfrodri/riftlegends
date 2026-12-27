@@ -139,3 +139,16 @@ it("keeps the staff in its club, or without one, after reopening (#1938)", () =>
 	expect(view.staff?.positions.forge).not.toHaveProperty("assistantCoach");
 	expect(view.staff?.positions.shoal).not.toHaveProperty("psychologist");
 });
+
+it("returns comparison ranges only for players outside the managed club", () => {
+	const game = client(host());
+	game.send("career.create", forge);
+	const { players } = contentDatabase.parse(
+		game.query("content.database", { scouting: true }),
+	);
+	expect(players.find((p) => p.id === "forge-top")?.ranges).toBeUndefined();
+	const rival = players.find((p) => p.id === "shoal-top");
+	expect(rival?.ranges).toBeDefined();
+	for (const range of Object.values(rival?.ranges ?? {}))
+		expect(range.max - range.min).toBe(8);
+});

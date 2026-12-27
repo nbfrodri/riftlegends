@@ -47,6 +47,11 @@ const TOP_LEAGUES: Readonly<Record<string, TopLeague>> = {
 	},
 };
 
+export const leagueDivision = (league: string) =>
+	Object.values(TOP_LEAGUES).some(({ seconds }) => seconds.includes(league))
+		? 2
+		: 1;
+
 /** A second division asks for a quarter of its top league (plan 53 §4.4). */
 const SECOND_DIVISION_PARTS = 4;
 

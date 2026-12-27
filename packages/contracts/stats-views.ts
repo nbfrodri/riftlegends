@@ -221,3 +221,20 @@ export type StatLeaders =
 			readonly view: "teams";
 			readonly lines: readonly TeamStatLine[];
 	  };
+
+/**
+ * Which figures of a comparison row are the best (R10): every tie at the top,
+ * and none for a neutral stat or with fewer than two figures.
+ */
+export function bestInRow(
+	better: StatBetter,
+	values: readonly (number | null)[],
+): boolean[] {
+	const figures = values.filter((value) => value !== null);
+	if (better === "neutral" || figures.length < 2)
+		return values.map(() => false);
+	const sign = better === "low" ? -1 : 1;
+	let best = sign * (figures[0] ?? 0);
+	for (const value of figures) if (sign * value > best) best = sign * value;
+	return values.map((value) => value !== null && sign * value === best);
+}

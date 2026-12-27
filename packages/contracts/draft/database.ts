@@ -8,6 +8,7 @@ import {
 import { positionMastery } from "./ai";
 import { ROLES, seriesOptions } from "./index";
 import { matchContent } from "./match";
+import { PLAYER_ATTRIBUTES } from "./player-attributes";
 
 // The database section (#443): every player and team of a content set, with
 // what the content brings and nothing more.
@@ -61,6 +62,12 @@ export const contentDatabase = z.strictObject({
 	players: z.array(
 		option.shape.players.element.extend({
 			team: option.shape.id.nullable(),
+			ranges: z
+				.record(
+					z.enum(PLAYER_ATTRIBUTES),
+					z.strictObject({ min: z.int(), max: z.int() }),
+				)
+				.optional(),
 			level: z.int().min(0).max(100),
 			/** The main position first and then the ones they know (plan 50, U1). */
 			positions: z.array(positionMastery).min(1),

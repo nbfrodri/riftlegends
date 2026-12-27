@@ -35,6 +35,13 @@ export interface CardItem {
 	/** As it reads: a stat has its own unit. */
 	readonly figure: string;
 	/** Of whoever is compared. */
+	readonly series?: readonly {
+		color: string;
+		value: number | null;
+		figure: string;
+		detail: string;
+		best: boolean;
+	}[];
 	readonly other?: number | null | undefined;
 	readonly otherFigure?: string | undefined;
 	/** The average of those of the same post. */
@@ -84,6 +91,7 @@ interface Words<K extends string, A extends string> {
 
 /** Somebody's attributes, or an average, which has no estimates. */
 interface Rated<K extends string> {
+	readonly ranges?: Record<K, { min: number; max: number }> | undefined;
 	readonly attributes: Values<K>;
 	readonly estimated?: readonly string[] | undefined;
 }
@@ -109,16 +117,22 @@ function attributeGroups<K extends string, A extends string>(
 	};
 	const whyOf = (who: Rated<K> | undefined, key: K) =>
 		who?.estimated?.includes(key) ? words.estimated : undefined;
+	const show = (person: Rated<K>, key: K) => {
+		const range = person.ranges?.[key];
+		return range && range.min !== range.max
+			? `${range.min}–${range.max}`
+			: String(person.attributes[key]);
+	};
 	const item = (key: K): CardItem => ({
 		key,
 		name: words.short(key),
 		full: words.full(key),
 		what: words.what(key),
 		value: person.attributes[key],
-		figure: String(person.attributes[key]),
+		figure: show(person, key),
 		...(other && {
 			other: other.attributes[key],
-			otherFigure: String(other.attributes[key]),
+			otherFigure: show(other, key),
 			otherEstimated: whyOf(other, key),
 		}),
 		...(mean && { mean: mean[key], meanFigure: String(mean[key]) }),

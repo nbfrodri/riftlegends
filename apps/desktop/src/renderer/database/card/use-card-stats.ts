@@ -24,7 +24,7 @@ export interface StatChoice {
 }
 
 /** Of one player, the line with the most games first. */
-const linesOf = (
+export const linesOf = (
 	lines: readonly PlayerStatLine[] | undefined,
 	id: string | undefined,
 ) =>
@@ -81,9 +81,10 @@ export function useCardStats(
 	player: string,
 	other: string | undefined,
 	choice: StatChoice,
+	extra: readonly string[] = [],
 ) {
 	const seasons = useStatSeasons(source);
-	const ids = other ? [player, other] : [player];
+	const ids = other ? [player, other, ...extra] : [player];
 	const previous = useSeasonStats(source, "previous", ids);
 	const current = useSeasonStats(
 		source,
@@ -108,6 +109,7 @@ export function useCardStats(
 	const of = `${source.sessionId} ${player}`;
 	const answer = {
 		of,
+		allLines: selected.data?.lines,
 		other,
 		seasons: seasons.seasons,
 		previousYear: previous.data?.year ?? null,

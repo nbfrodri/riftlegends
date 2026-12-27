@@ -7,7 +7,8 @@ Cada jugador tiene las estadísticas que se usan en las retransmisiones: ventaja
 | Dónde | Qué ves |
 | --- | --- |
 | Ficha del jugador, «Estadísticas» | Selector de temporada, partidas y victorias, y la rueda con sus percentiles en cuatro grupos. Al lado, lo que hace mejor y peor que los de su posición y liga |
-| Base de datos, «Líderes» | Los jugadores con 8 partidas o más de una liga, por temporada y rol, en una tabla que se ordena por cualquier columna. Un clic abre la ficha en esa temporada |
+| Base de datos, «Comparar» | [De dos a cuatro jugadores](#comparar) con sus atributos y estadísticas |
+| Base de datos, «Líderes» | Los equipos y jugadores con 8 partidas o más de una liga, por temporada y rol, en una tabla que se ordena por cualquier columna. Un clic abre la ficha en esa temporada |
 
 Fuera de una carrera solo está la **temporada real**, la de los datos de Leaguepedia. Dentro, también cada temporada de la carrera.
 
@@ -64,15 +65,22 @@ Está en la ficha de cada jugador y de cada miembro del staff: una cuña por atr
 
 **Comparar con** pone los dos retratos en grande. En medio eliges **Barras** (área por área, y cada atributo al pasar el ratón) o **Rueda** (los dos perfiles superpuestos); el juego recuerda tu elección. En «Estadísticas» solo se compara con jugadores, porque las medias de una posición no tienen cifras.
 
+## Comparar
+
+En **Base de datos**, elige de dos a cuatro jugadores. También puedes empezar desde «Estadísticas» en la ficha. La temporada es común. Se usa el rol y la liga con más partidas, salvo que hayas elegido otros en la ficha.
+
+- La tabla resalta en negrita la mejor cifra, incluidos los empates. En DTH% gana la menor.
+- La rueda usa el color de cada nombre. Señala una cuña para ver las cifras. Si falta una franja, consulta el motivo en la cifra o el nombre.
+- En «Atributos» ves los rangos de los rivales en carrera. La rueda usa el centro de cada rango.
+
 ## Líderes
 
 - Filtros: temporada, liga (en una temporada de la carrera, también los internacionales) y rol. Dentro de una carrera abre en la temporada en curso y en la liga de tu equipo; fuera, en la temporada real de la LCK.
 - «Línea», «Oro y daño», «Peleas» y «Visión» cambian las columnas de cifras. El tooltip de cada cabecera da su nombre y su fórmula.
 - Cada columna ordena al pulsar su cabecera; un jugador sin esa cifra va al final.
 - Al empezar una temporada nadie tiene aún 8 partidas: la tabla lo dice y ofrece «Ver la temporada real».
+- **Equipos** mantiene la liga y la temporada. Compara victorias, duración media, primera sangre, primera torre, primer dragón, Heraldo, primer Barón y control de dragones.
 
 ## En camino
 
-- **Comparador** de hasta cuatro jugadores lado a lado (E8 del [plan 42](../plans/42-estadisticas-pro.md)).
-- **Vista de equipos** en Líderes (E10).
 - **MVP y forma:** GD@15 y solo kills entrarán en el MVP de la serie y en la forma del jugador ([#1301](https://github.com/nbfrodri/riftlegends/issues/1301)). El resto de cifras solo se muestran.

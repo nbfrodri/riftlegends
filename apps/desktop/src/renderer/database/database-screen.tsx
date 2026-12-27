@@ -3,7 +3,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
 import { BrowseSessionProvider } from "../draft/session";
+import type { StatChoice } from "./card/use-card-stats";
 import { useContentDatabase } from "./content-database";
+import { DatabaseCompare } from "./database-compare";
 import type { DatabasePlayer } from "./database-filters";
 import { PlayerTable } from "./database-tables";
 import { type OpenPlayer, PlayerDialog } from "./player-dialog";
@@ -16,7 +18,7 @@ import { TeamList } from "./team-list";
 // The database section (#443): every player, team and staff member of the content,
 // and the stat leaders of each league and season (plan 42, E9).
 
-type Tab = "players" | "teams" | "staff" | "leaders";
+type Tab = "players" | "teams" | "staff" | "leaders" | "compare";
 
 /** The `/base-de-datos` screen: the career's session inside one, its own outside. */
 export function DatabaseScreen() {
@@ -29,12 +31,13 @@ export function DatabaseScreen() {
 
 function Database() {
 	const { t } = useTranslation();
+	const stats = useStatsSource();
 	const { block, blocked, data, error, teams, players, championNames } =
-		useContentDatabase();
+		useContentDatabase(stats.career);
 	const [tab, setTab] = useState<Tab>("players");
+	const [start, setStart] = useState<{ id: string; choice: StatChoice }>();
 	const [open, setOpen] = useState<OpenPlayer | null>(null);
 	const { members, openStaff, staffCard } = useStaffCard(data);
-	const stats = useStatsSource();
 	const openPlayer = (player: DatabasePlayer, trigger: HTMLElement | null) =>
 		setOpen({ player, trigger });
 
@@ -47,11 +50,15 @@ function Database() {
 				<SegmentedControl
 					label={t("database.section")}
 					value={tab}
-					onChange={setTab}
+					onChange={(next: Tab) => {
+						setStart(undefined);
+						setTab(next);
+					}}
 					options={[
 						{ value: "players", label: t("database.tab.players") },
 						{ value: "teams", label: t("database.tab.teams") },
 						{ value: "staff", label: t("database.tab.staff") },
+						{ value: "compare", label: t("database.tab.compare") },
 						{ value: "leaders", label: t("database.tab.leaders") },
 					]}
 					className="text-[13px]"
@@ -84,6 +91,13 @@ function Database() {
 							{tab === "staff" && (
 								<StaffTable members={members} onOpen={openStaff} />
 							)}
+							{tab === "compare" && (
+								<DatabaseCompare
+									players={players}
+									source={stats}
+									start={start}
+								/>
+							)}
 							{tab === "leaders" && (
 								<StatLeaders
 									players={players}
@@ -104,6 +118,11 @@ function Database() {
 					averages={data?.averages ?? []}
 					championNames={championNames}
 					stats={stats}
+					onCompare={(id, choice) => {
+						setStart({ id, choice });
+						setOpen(null);
+						setTab("compare");
+					}}
 					onClose={() => setOpen(null)}
 				/>
 			)}

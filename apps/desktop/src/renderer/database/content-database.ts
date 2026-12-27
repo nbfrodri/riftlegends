@@ -14,7 +14,7 @@ const noFact = () => false;
 const leagueRank = (league = "") =>
 	LEAGUES.includes(league) ? LEAGUES.indexOf(league) : LEAGUES.length;
 
-export function useContentDatabase() {
+export function useContentDatabase(scouting = false) {
 	const { sessionId, content, options } = useDraftSession();
 	const block = useRealBlock(sessionId);
 	/** The real content is chosen but the asset cache cannot show it yet. */
@@ -24,7 +24,7 @@ export function useContentDatabase() {
 			v: CONTRACT_VERSION,
 			kind: "content.database",
 			sessionId,
-			params: { content },
+			params: { content, ...(scouting && { scouting }) },
 		},
 		{ affectedBy: noFact, enabled: !blocked },
 	);

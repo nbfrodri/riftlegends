@@ -976,3 +976,143 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 		expect(card.getByRole("combobox", { name: "Season" })).toBeTruthy();
 	});
 });
+
+it("U4–U6: compares four distinct players, reads every series and frees slots", async () => {
+	const user = await open();
+	await user.click(tab("Compare"));
+	const add = () => screen.getByRole("combobox", { name: "Add player" });
+	for (const handle of ["Faker", "Chovy", "Caps", "ShowMaker"]) {
+		await user.click(add());
+		await user.type(
+			screen.getByRole("combobox", { name: "Search player" }),
+			handle,
+		);
+		await user.click(
+			await screen.findByRole("option", { name: new RegExp(`^${handle}\\b`) }),
+		);
+		if (handle === "Faker")
+			expect(screen.getByText("Add another player")).toBeTruthy();
+	}
+	expect(screen.queryByRole("combobox", { name: "Add player" })).toBeNull();
+	const list = await screen.findByRole("list", {
+		name: "Percentiles: Faker, Chovy, Caps, and ShowMaker",
+	});
+	expect(list.textContent).toContain("ShowMaker");
+	const row = screen.getByRole("row", { name: /^GD@15/ });
+	expect(within(row).getAllByRole("cell")).toHaveLength(4);
+	const best = within(row).getByText("Best").closest("td");
+	expect(best?.className).toContain("font-bold");
+	expect(best?.className).toContain("bg-");
+	await user.click(screen.getByRole("radio", { name: "Attributes" }));
+	expect(screen.getByRole("slider", { name: "Attributes" })).toBeTruthy();
+	await user.click(screen.getByRole("button", { name: "Remove Caps" }));
+	await user.click(add());
+	expect(screen.queryByRole("option", { name: /^Faker/ })).toBeNull();
+});
+
+it("U8: switches to sortable club results in the same league", async () => {
+	const user = await open();
+	await user.click(tab("Leaders"));
+	const leaders = within(
+		await screen.findByRole("region", { name: "Leaders" }),
+	);
+	await user.click(leaders.getByRole("radio", { name: "Teams" }));
+	const table = within(
+		await leaders.findByRole("table", { name: "Team leaders" }),
+	);
+	expect(
+		table.getAllByRole("columnheader").map((el) => el.textContent),
+	).toEqual([
+		"Team",
+		"Games",
+		"Wins",
+		"FB%",
+		"FT%",
+		"FD%",
+		"HLD%",
+		"FBN%",
+		"DRG%",
+		"Duration",
+	]);
+	expect(leaders.queryByRole("combobox", { name: "Role" })).toBeNull();
+	await user.click(
+		within(table.getByRole("columnheader", { name: "Wins" })).getByRole(
+			"button",
+		),
+	);
+	const first = table.getAllByRole("row")[1] as HTMLElement;
+	const lines = previousLeaders(real.previousSeason, {
+		league: "LCK",
+		view: "teams",
+	}).lines;
+	expect(within(first).getAllByRole("cell")[2]?.textContent).toBe(
+		String(Math.max(...lines.map((l) => l.wins))),
+	);
+	expect(first.textContent).toMatch(/\d+:\d\d/);
+});
+
+it("opens Compare from the stats card with the player selected", async () => {
+	const user = await open();
+	await user.click(rowOf("Faker"));
+	const card = within(screen.getByRole("dialog"));
+	await user.click(card.getByRole("radio", { name: "Stats" }));
+	await user.click(await card.findByRole("button", { name: "Compare" }));
+	expect(screen.queryByRole("dialog")).toBeNull();
+	expect(screen.getByRole("button", { name: "Remove Faker" })).toBeTruthy();
+});
+
+it("U5–U6: marks all tied values, skips neutral rows and explains a missing series", async () => {
+	const [line] = previousStats(real.previousSeason, ["Faker"]).lines;
+	if (!line) throw new Error("Missing Faker stats");
+	const user = await open("en-US", {}, false, {
+		...databaseCore,
+		query: async (request) => {
+			if (request.kind !== "content.previousStats")
+				return databaseCore.query(request);
+			const lines = [line, { ...line, player: "Chovy" }];
+			return { ok: true, view: { year: 2026, lines } };
+		},
+	});
+	await user.click(tab("Compare"));
+	for (const name of ["Faker", "Chovy", "Caps"]) {
+		await user.click(screen.getByRole("combobox", { name: "Add player" }));
+		await user.type(
+			screen.getByRole("combobox", { name: "Search player" }),
+			name,
+		);
+		await user.click(
+			await screen.findByRole("option", { name: new RegExp(`^${name}\\b`) }),
+		);
+	}
+	const tied = within(screen.getByRole("row", { name: /^GD@15/ }));
+	expect(tied.getAllByText("Best")).toHaveLength(2);
+	const neutral = within(screen.getByRole("row", { name: /^DTK%/ }));
+	expect(neutral.queryByText("Best")).toBeNull();
+	expect(screen.getByRole("list").textContent).toContain(
+		"No data for the real season",
+	);
+	expect(
+		document.querySelectorAll('[data-wedge="gd15"] path[fill]'),
+	).toHaveLength(2);
+});
+
+it("offers portraits by role and reads scouting intervals in the wheel", async () => {
+	const database = realDatabase();
+	for (const player of database.players)
+		player.ranges = Object.fromEntries(
+			Object.keys(player.attributes).map((key) => [key, { min: 68, max: 76 }]),
+		) as typeof player.ranges;
+	const user = await open("en-US", {}, false, {
+		...databaseCore,
+		query: async (request) =>
+			request.kind === "content.database"
+				? { ok: true, view: database }
+				: databaseCore.query(request),
+	});
+	await user.click(tab("Compare"));
+	const mids = within(screen.getByRole("group", { name: "Mid" }));
+	await user.click(mids.getAllByRole("button")[0] as HTMLElement);
+	await user.click(screen.getByRole("radio", { name: "Attributes" }));
+	expect(screen.getByRole("list").textContent).toContain("Between 68 and 76");
+	expect(screen.getAllByText("68–76")).toHaveLength(25);
+});

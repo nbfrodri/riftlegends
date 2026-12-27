@@ -4,6 +4,7 @@ import {
 	seasonDispatcher,
 	seasonStateWith,
 } from "../competition/handlers";
+import { scoutDatabase } from "../scouting/database";
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { applyAiVerdicts } from "./ai-boards";
@@ -278,6 +279,11 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 				);
 				if ("staff" in view && view.staff && state.career)
 					Object.assign(view.staff.positions, state.career.staffPositions);
+				if (params.scouting && state.career && "players" in view)
+					return {
+						...view,
+						players: scoutDatabase(view.players, state.career),
+					};
 				return view;
 			},
 			"career.overview": careerOverview,
