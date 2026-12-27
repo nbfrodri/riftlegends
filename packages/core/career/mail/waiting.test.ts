@@ -12,12 +12,12 @@ import {
 	careerOf,
 	change,
 	contractIn,
+	enrich,
 	type MarketGame,
 	marketCareer,
 	negotiationOf,
 	offerBy,
 	onDay,
-	sign,
 } from "../market.fixtures";
 import { negotiationsOf } from "../market-views.fixtures";
 import {
@@ -54,6 +54,21 @@ function seed(
 		requests: requests.map(madeRequest),
 	} as unknown as Market;
 	change(game, { market, offers: benches as Career["offers"] });
+}
+
+/** The league starts a month later, so the window has market days left. */
+function startLater(game: MarketGame) {
+	const { season: session } = careerOf(game);
+	const { season } = session;
+	if (!season) throw new Error("no season");
+	const formats = season.formats.map((format) => ({
+		...format,
+		stages: format.stages.map((stage) => ({
+			...stage,
+			window: { ...stage.window, startWeek: stage.window.startWeek + 4 },
+		})),
+	}));
+	change(game, { season: { ...session, season: { ...season, formats } } });
 }
 
 /** Each thing to answer in the mail, whatever message it goes in. */
@@ -255,7 +270,7 @@ describe("one matter, one message (E2)", () => {
 	});
 
 	it("keeps the message of an offer from one round to the next", () => {
-		sign(game, "forge-sub", { salary: 20_000, untilSeason: 2027 });
+		enrich(game, "shoal");
 		offerBy(game, {
 			from: "shoal",
 			player: "forge-sub",
@@ -319,8 +334,7 @@ describe("one matter, one message (E2)", () => {
 	});
 
 	it("tells the clause paid with another offer open, by the nearest day", () => {
-		// Past the first round of the week, the clause is due before the closing.
-		onDay(game, -20);
+		startLater(game);
 		seed(game, {
 			offers: [forSub("shoal", 5_000), forSub("breakwater", 9_000, "buyout")],
 		});

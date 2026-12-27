@@ -64,7 +64,7 @@ export function reputationView({ value, seasons, parts }: Reputation) {
 }
 
 /** What the user's players ask for and nobody has answered. */
-function openRequests({ season: { season }, market }: Career) {
+export function openRequests({ season: { season }, market }: Career) {
 	if (!season) return [];
 	const handles = new Map<string, string>(
 		everyone(season).map(({ id, handle }) => [id, handle]),

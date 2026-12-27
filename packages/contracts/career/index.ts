@@ -15,6 +15,7 @@ export * from "./club-decision";
 export * from "./club-fans";
 export * from "./facts";
 export * from "./finances";
+export * from "./mail";
 export * from "./managers";
 export * from "./market";
 export * from "./market-log-views";
@@ -130,6 +131,8 @@ export const careerQueries = defineQueries({
 	"career.overview": z.strictObject({}),
 	/** The offers of other clubs still open (plan 14 §6, O9). */
 	"career.offers": z.strictObject({}),
+	/** What waits for the user's answer, by deadline (plan 56). */
+	"career.waitingMail": z.strictObject({}),
 	/** The board's two limits of the season and the request for more (plan 30). */
 	"career.finances": z.strictObject({}),
 	/** The fans of `team` in its league and why they moved (plan 30, U1). */

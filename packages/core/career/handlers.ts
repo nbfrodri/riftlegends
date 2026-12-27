@@ -15,6 +15,7 @@ import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
 import { askMore } from "./finances";
 import { financesView } from "./finances-view";
+import { waitingMail } from "./mail/waiting";
 import {
 	afterMarket,
 	answerOffer,
@@ -282,6 +283,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			},
 			"career.overview": careerOverview,
 			"career.offers": careerOffers,
+			"career.waitingMail": waitingMail,
 			"career.finances": financesView,
 			"career.clubFans": clubFansView,
 			"market.overview": marketOverview,
