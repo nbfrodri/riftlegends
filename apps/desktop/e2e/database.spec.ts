@@ -645,6 +645,19 @@ test.describe("with the real content", () => {
 					);
 				}),
 			).toBeLessThanOrEqual(1000);
+		});
+
+		test(`the comparer and the team leaders fit at ${width}x${height}`, async ({
+			appWindow,
+		}) => {
+			await appWindow.setViewportSize({ width, height });
+			await appWindow
+				.getByRole("button", { name: "Continue", exact: true })
+				.click({ timeout: 15_000 });
+			await appWindow
+				.getByRole("navigation", { name: "Main menu" })
+				.getByRole("button", { name: "Database" })
+				.click();
 			for (const visit of [compareFour, teamLeaders]) {
 				const result = await visit(appWindow);
 				expect(

@@ -1,8 +1,15 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
 
+/** The radio itself is hidden: its label is what a player presses. */
+const section = (within: Page | Locator, name: string, option: string) =>
+	within
+		.getByRole("radiogroup", { name })
+		.getByText(option, { exact: true })
+		.click();
+
 export async function compareFour(page: Page) {
-	await page.getByRole("radio", { name: "Compare", exact: true }).click();
+	await section(page, "Section", "Compare");
 	for (const handle of ["Faker", "Chovy", "Caps", "ShowMaker"]) {
 		await page.getByRole("combobox", { name: "Add player" }).click();
 		await page.getByRole("combobox", { name: "Search player" }).fill(handle);
@@ -20,9 +27,9 @@ export async function compareFour(page: Page) {
 }
 
 export async function teamLeaders(page: Page) {
-	await page.getByRole("radio", { name: "Leaders" }).click();
+	await section(page, "Section", "Leaders");
 	const leaders = page.getByRole("region", { name: "Leaders", exact: true });
-	await leaders.getByRole("radio", { name: "Teams" }).click();
+	await section(leaders, "Stat leaders", "Teams");
 	const table = page.getByRole("table", { name: "Team leaders" });
 	await expect(table.locator("tbody tr[data-row-id]").first()).toBeVisible();
 	return table;
