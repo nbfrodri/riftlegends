@@ -31,7 +31,7 @@ test.each(["en", "da"])(
 						const state = {
 							season: {
 								content: {
-									match: { teams: [{ id: team }] },
+									match: { teams: [{ id: team, chemistry: [] }] },
 									content: { players: [] },
 								},
 								records: new Map([
@@ -59,3 +59,36 @@ test.each(["en", "da"])(
 		}
 	},
 );
+
+test("shows only the chemistry pairs in which both play (#2143)", () => {
+	const player = (id: string, role: string, sub = false) => ({
+		id,
+		team: "forge",
+		role,
+		sub,
+	});
+	const counted = { a: "mid", b: "jungle", value: 70 };
+	const chemistry = [
+		{ a: "benched", b: "jungle", value: 40 },
+		{ a: "jungle", b: "benched", value: 40 },
+		counted,
+	];
+	const state = {
+		season: {
+			content: {
+				match: { teams: [{ id: "forge", chemistry }] },
+				content: {
+					players: [
+						player("mid", "mid"),
+						player("jungle", "jungle"),
+						player("benched", "mid", true),
+					],
+				},
+			},
+			records: new Map(),
+		},
+	} as unknown as SeasonSession;
+	expect(teamProfile(state, { team: "forge" })).toMatchObject({
+		chemistry: [counted],
+	});
+});
