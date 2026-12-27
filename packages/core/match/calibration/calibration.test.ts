@@ -21,7 +21,11 @@ import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
 import { favouriteRow } from "./favourite";
 import { killerFit } from "./killer-fit";
 import { matchupProbes } from "./knowledge";
-import { lanePressureOf, lanePressureParts } from "./lane-pressure";
+import {
+	lanePressureOf,
+	lanePressureParts,
+	lanePressureRow,
+} from "./lane-pressure";
 import { leadSample } from "./leads";
 import { levelRows } from "./levels";
 import { paceAggregate } from "./pace";
@@ -259,10 +263,11 @@ describe("K32 · matchup knowledge (#906)", () => {
 // Estimated band of plan 34 (#907): equal control teams, team a's mid with
 // lane pressure 40 against the same mid at 80, pairs of the same seed, half
 // per side. The gold is read on 600 pairs; the wins, a smaller effect, and the
-// first contest on 4,000, played in parts so that no test plays them all.
+// first contest on 12,000, whose standard error is 0.23 pp (#2073), played in
+// parts so that no test plays them all.
 describe("K31 · lane pressure (#907)", () => {
 	const SIZE = 150;
-	const parts = lanePressureParts(4000, SIZE);
+	const parts = lanePressureParts(12_000, SIZE);
 	const probes = lazy(() =>
 		lanePressureOf(parts.slice(0, 600 / SIZE).flatMap((p) => p.pairs())),
 	);
@@ -282,16 +287,11 @@ describe("K31 · lane pressure (#907)", () => {
 		expect(gold, `measured ${gold}`).toBeLessThanOrEqual(500);
 	}, 60_000);
 
-	// 4.15 pp on these 4,000 pairs and 4.5 on 12,000 since the gold weighs by
-	// contest (#1926); 0.48 and 0.77 before it (#1916).
-	it("K31 · his team wins at least 1 pp more (estimated, 4,000 pairs)", () => {
-		const { gain } = wins();
-		expect(gain, `measured ${gain}`).toBeGreaterThanOrEqual(1);
-	}, 60_000);
-
-	it("K31 · his team wins at most 5 pp more (estimated, 4,000 pairs)", () => {
-		const { gain } = wins();
-		expect(gain, `measured ${gain}`).toBeLessThanOrEqual(5);
+	it("K31 · his team wins 1 to 6 pp more (estimated, 12,000 pairs)", () => {
+		const { holds, measured, limit } = lanePressureRow(
+			parts.flatMap((p) => p.pairs()),
+		);
+		expect(holds, `${measured} pp, limit ${limit}`).toBe(true);
 	}, 60_000);
 
 	// Since E6 a roam into top or bot can come before it, and the mid's lane
@@ -300,7 +300,7 @@ describe("K31 · lane pressure (#907)", () => {
 	// #1916). Nearly all pairs remain.
 	it("K31 · the first mid lane contest is the same when no roam came before it", () => {
 		const { sameFirst, compared } = wins();
-		expect(compared).toBeGreaterThanOrEqual(3800);
+		expect(compared).toBeGreaterThanOrEqual(11_400);
 		expect(sameFirst).toBe(compared);
 	}, 60_000);
 });
