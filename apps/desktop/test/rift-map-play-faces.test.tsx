@@ -40,7 +40,7 @@ const intact = {
 } satisfies MapSnapshot["blue"];
 
 const players = new Map([
-	["keria", { champion: "Rakan", championName: "Rakan" }],
+	["keria", { handle: "Keria", champion: "Rakan", championName: "Rakan" }],
 ]);
 const kill: PlayMark = {
 	kind: "kill",

@@ -1,11 +1,14 @@
-import type { Side } from "@rift-legends/contracts";
+import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { createContext, type ReactNode, use, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAssetSrc } from "../assets";
 import { MapIcon } from "../assets/map-icon";
+import { eventSecond } from "./fight-phases";
+import type { Falls } from "./map-falls";
 import { clockTime } from "./playback";
 import { type Lane, mapPoint, STRUCTURES, type World } from "./rift-layout";
+import type { TeamNames } from "./scoreboard";
 import type { TeamMap } from "./team-map";
 
 type Structure = "tower" | "inhibitor" | "nexus";
@@ -84,6 +87,7 @@ function StructureMark({
 	standing,
 	label,
 	heading,
+	fell,
 	small = false,
 }: {
 	side: Side;
@@ -91,12 +95,15 @@ function StructureMark({
 	standing: boolean;
 	label: string;
 	heading: string;
+	/** Who took it and when, once it is down. */
+	fell?: string | undefined;
 	small?: boolean;
 }) {
 	const src = useAssetSrc("cdragon", `objectives/${kind}.png`);
 	const [failed, setFailed] = useState<string>();
 	const tint = use(TintContext);
 	const size = small ? sizes.inhibitor : sizes[kind];
+	const said = fell && !standing ? `${label} ${fell}` : label;
 	const icon =
 		src && src !== failed ? (
 			<svg viewBox="0 0 64 64" aria-hidden="true" className={`block ${size}`}>
@@ -114,10 +121,10 @@ function StructureMark({
 			</span>
 		);
 	return (
-		<Tooltip heading={heading} content={label}>
+		<Tooltip heading={heading} content={said}>
 			<span
 				role="img"
-				aria-label={label}
+				aria-label={said}
 				data-down={!standing}
 				// A dark halo that follows the icon keeps it readable on the map.
 				className={`relative inline-flex [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.95))_drop-shadow(0_0_2px_rgb(0_0_0/0.7))] ${standing ? "" : "after:absolute after:-inset-x-[2px] after:top-1/2 after:h-[2px] after:-rotate-45 after:rounded-full after:bg-muted"}`}
@@ -156,23 +163,33 @@ const nexusTowerTime = [left, right];
 /** One team's towers, inhibitors and nexus where they stand, lane by lane. */
 export function TeamStructures({
 	side,
-	name,
+	names,
 	view,
+	falls,
 }: {
 	side: Side;
-	name: string;
+	names: TeamNames;
 	view: TeamMap;
+	/** Who took each of its structures (#2142). */
+	falls: Falls;
 }) {
 	const { t } = useTranslation();
 	const spots = STRUCTURES[side];
 	const state = (kind: Structure, standing: boolean) =>
 		t(`draft.match.${kind}${standing ? "" : "Down"}`);
 	const nexusName = t("draft.match.kind.nexus");
+	const takenBy = (event: MatchEvent | undefined) =>
+		event &&
+		t("draft.match.takenBy", {
+			team: names[event.side],
+			time: clockTime(eventSecond(event)),
+		});
+	const nexusTowersDown = view.nexus.towers.filter((t) => !t.standing).length;
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not map marks.
 		<div
 			role="group"
-			aria-label={t("draft.match.teamStructures", { team: name })}
+			aria-label={t("draft.match.teamStructures", { team: names[side] })}
 			data-side={side}
 			className="contents"
 		>
@@ -194,6 +211,7 @@ export function TeamStructures({
 									standing={standing}
 									heading={`${laneName}, ${t(`draft.match.column.${tier}`).toLowerCase()}`}
 									label={state("tower", standing)}
+									fell={takenBy(falls.tower(lane, index + 1))}
 									small={tier === "base"}
 								/>
 							</At>
@@ -206,6 +224,7 @@ export function TeamStructures({
 									standing={inhibitor.standing}
 									heading={laneName}
 									label={state("inhibitor", inhibitor.standing)}
+									fell={takenBy(falls.inhibitor(lane))}
 								/>
 								{inhibitor.respawnIn !== null && (
 									<RespawnTime
@@ -233,6 +252,7 @@ export function TeamStructures({
 								standing={standing}
 								heading={nexusName}
 								label={state("tower", standing)}
+								fell={takenBy(falls.nexusTower(index, nexusTowersDown))}
 								small
 							/>
 							{respawnIn !== null && (
@@ -251,6 +271,7 @@ export function TeamStructures({
 						standing={view.nexus.standing}
 						heading={nexusName}
 						label={state("nexus", view.nexus.standing)}
+						fell={takenBy(falls.nexus())}
 					/>
 				</At>
 			</div>

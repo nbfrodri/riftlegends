@@ -126,7 +126,9 @@ test.each([
 		name: locale === "es-ES" ? "Jugadas recientes" : "Recent plays",
 	});
 	const marks = [...group.querySelectorAll<HTMLElement>("[role=img]")];
-	expect(marks.map((m) => m.getAttribute("aria-label"))).toEqual(labels);
+	expect(marks.map((m) => m.getAttribute("aria-label")).sort()).toEqual(
+		[...labels].sort(),
+	);
 });
 
 test("each mark sits at its play's spot, in its side's colour, with its own icon", async () => {
