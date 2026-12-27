@@ -1,4 +1,4 @@
-import { ROLES } from "@rift-legends/contracts";
+import { ROLES, type Side } from "@rift-legends/contracts";
 import pros from "../../content/real/pro-leads.json";
 import { max, min } from "../../math";
 import { weighted } from "../../rng/helpers";
@@ -32,10 +32,19 @@ function deathsOf(state: MatchState, there: number, now: number) {
 	return weighted(createRng(deriveSeed(seed, SCOPES.match, ...key)), deaths);
 }
 
+/** The players of `side` there as its first nexus tower falls at second `at`: up, or dead since the fight that ended at `fought`. */
+const thereAt = (state: MatchState, side: Side, fought: number, at: number) => {
+	const { players } = state[side];
+	return ROLES.filter(
+		(role) => players[role].respawnAt <= at || players[role].diedAt > fought,
+	);
+};
+
 /**
  * The kills of the side of `window` as it reaches the nexus at second `now` of
  * the game, once, with the `result` of its siege: those the pros get of the
- * defenders there, less the ones it has already killed since the fight.
+ * defenders there, less the ones it has already killed since the fight. A push
+ * of the minute may have taken the first tower before.
  */
 export function defendersFall(
 	state: MatchState,
@@ -47,15 +56,18 @@ export function defendersFall(
 	const rival = other(side);
 	const up = upAt(state, now);
 	const fought = until - CONVERSION_TIME;
-	const { players } = state[rival];
-	const fell = ROLES.filter(
-		(role) => players[role].diedAt > fought && !up[rival].includes(role),
+	const { players, nexusTowerFalls } = state[rival];
+	const fall = nexusTowerFalls
+		.map((tower) => tower.second)
+		.filter((second) => second > fought)
+		.reduce(min, now);
+	const there = thereAt(state, rival, fought, fall);
+	const left = there.filter((role) => up[rival].includes(role));
+	const fell = there.filter(
+		(role) => players[role].diedAt > fought && !left.includes(role),
 	).length;
-	const there = up[rival].length + fell;
-	const count = min(
-		max(0, deathsOf(state, there, now) - fell),
-		up[rival].length,
-	);
+	const deaths = deathsOf(state, left.length + fell, now);
+	const count = min(max(0, deaths - fell), left.length);
 	if (count === 0) return [];
 	const second = now - gameSecond(state.minute, 0);
 	const { kills, marks } = killsOver(
@@ -63,7 +75,7 @@ export function defendersFall(
 		side,
 		count,
 		second,
-		up,
+		{ ...up, [rival]: left },
 		CONTEST_IDS.nexusDefence,
 	);
 	const { kill, assist } = state.context.rules.economy;

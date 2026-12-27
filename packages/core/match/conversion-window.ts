@@ -1,6 +1,13 @@
 import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import { max } from "../math";
+import type { MatchCause } from "./cause-keys";
 import { gameSecond, killSecond, type SidePlayers } from "./player-state";
+
+/** Whether a side goes for the baron and the marks that say why, as it was when it chose. */
+export interface BaronChoice {
+	readonly goes: boolean;
+	readonly why: readonly MatchCause[];
+}
 
 /**
  * The time a side has to press its numbers after a fight (plan 08, #530): the
@@ -25,8 +32,10 @@ export interface ConversionWindow {
 	readonly defended?: boolean;
 	/** The winner is at the baron, which falls at `at` if nobody stops him (#2005). */
 	readonly pit?: boolean;
-	/** It is there from picking off a rival at this second of the game, with no fight won (#2073). */
-	readonly picked?: number;
+	/** It is there from picking off a rival, with no fight won (#2073). */
+	readonly picked?: boolean;
+	/** Whether its side goes for the baron: it chooses once, by what it sees then (#2073). */
+	readonly baron?: BaronChoice;
 }
 
 /** Deaths separated by at most this many seconds form one fight, as in the pro data (K20). */

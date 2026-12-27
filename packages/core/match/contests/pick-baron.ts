@@ -20,8 +20,8 @@ import {
 	playersOf,
 	spanOf,
 } from "./baron-choice";
-import { baronOrder, byPickersGold } from "./baron-gold";
-import { pickMarks } from "./baron-marks";
+import { baronOrder, byPickersGold, goldInvites } from "./baron-gold";
+import { chosenMarks, INVITED, PICKED, UNGUARDED } from "./baron-marks";
 import { type ContestEvent, roll } from "./contest";
 import { contestPit, objectiveUp } from "./objectives";
 import { shareScaled } from "./odds";
@@ -85,7 +85,14 @@ export function pickBaron(
 	if (!roll(rng, pickChance(state, side, last))) return null;
 	const part = weighted(rng, pros.baronAfterPick.seconds);
 	const at = last + part * PART + int(rng, 1, PART);
-	return { side, at, until: at, lead, started: true, pit: true, picked: last };
+	const why = [
+		PICKED,
+		...(goldInvites(state, side) ? [INVITED] : []),
+		...(junglerDown(state, side, last) ? [UNGUARDED] : []),
+	];
+	const baron = { goes: true, why };
+	const there = { started: true, pit: true, picked: true, baron };
+	return { side, at, until: at, lead, ...there };
 }
 
 /** The baron the side of `window` picked off a rival for, at second `at` of the game: either side may take it, or nobody if it is already gone. */
@@ -98,5 +105,5 @@ export function pickedPit(
 	if (!objectiveUp(state, "baron", at)) return [];
 	const second = at - gameSecond(state.minute, 0);
 	const taken = contestPit(state, "baron", rng, second);
-	return [withMarks(taken, pickMarks(state, window, taken))];
+	return [withMarks(taken, chosenMarks(window, taken))];
 }

@@ -5,10 +5,16 @@ import { max, min, SCALE } from "../../math";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
-import { leadAt, pressesNumbers, wonFight } from "../conversion-window";
+import {
+	type BaronChoice,
+	leadAt,
+	pressesNumbers,
+	wonFight,
+} from "../conversion-window";
 import { minuteOfSecond } from "../player-state";
 import { inhibitorDown, type MatchState, other } from "../state";
-import { baronOrder, byWinnersGold } from "./baron-gold";
+import { baronOrder, byWinnersGold, goldInvitesWinner } from "./baron-gold";
+import { RICHER } from "./baron-marks";
 import { roll } from "./contest";
 import { drawFor, minuteDrawFor } from "./siege-chances";
 import { triesFor } from "./steal";
@@ -74,7 +80,7 @@ export const junglerDown = (state: MatchState, side: Side, at: number) => {
 /** The winner of a team fight while he has more players up at `at`. */
 export function fightWinner(state: MatchState, at: number): Side | undefined {
 	const press = pressesNumbers(playersOf(state), at);
-	const window = state.window && state.window.picked === undefined;
+	const window = state.window && !state.window.picked;
 	return press && (window || state.fought >= press.since)
 		? press.side
 		: undefined;
@@ -163,6 +169,23 @@ export function aimsBaron(state: MatchState, side: Side, at: number) {
 		choiceStream(state, open ? at : state.fought),
 		triesFor(share, state, side, at),
 	);
+}
+
+/**
+ * What the winner of a fight, `side`, chooses at `at` about the baron that is
+ * up: what he already chose stands while the rival's base is shut, whatever
+ * the gold does meanwhile (#2073). With it open each attempt draws.
+ */
+export function choosesBaron(
+	state: MatchState,
+	side: Side,
+	at: number,
+	chosen?: BaronChoice,
+): BaronChoice {
+	const open = inhibitorDown(state[other(side)], at);
+	if (chosen && !open) return chosen;
+	const richer = !open && firstUp(state) && goldInvitesWinner(state, side);
+	return { goes: aimsBaron(state, side, at), why: richer ? [RICHER] : [] };
 }
 
 /** As `aimsBaron`, whether it goes for the elder that is up: nearly always, and seldom with the rival's base open (#1951). */

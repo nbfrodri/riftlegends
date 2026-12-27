@@ -89,28 +89,22 @@ function orderOf(
  * before by the pros' seconds. Their own streams: placing the deaths never
  * moves the resolution or attribution draws. A rampage keeps its kills
  * together, after the winner's deaths and at most 10 s apart. After an ace
- * (`ace`), nobody of the loser is left to kill.
+ * (`ace`), nobody of the loser is left to kill. `id` is the contest's: two at
+ * the same second have seconds of their own (#2073).
  */
 export function fightPace(
 	state: MatchState,
 	won: number,
 	lost: number,
 	second: number,
-	{ streak, ace }: { streak: boolean; ace: boolean },
+	{ streak, ace, id }: { streak: boolean; ace: boolean; id: number },
 ): FightPace {
 	const winnerDies = streak
 		? winnerFirst(won, lost)
 		: orderOf(state, won, lost, second, ace);
 	const { seed, game } = state.context;
 	const rng = createRng(
-		deriveSeed(
-			seed,
-			SCOPES.matchFightTiming,
-			game,
-			state.minute,
-			CONTEST_IDS.fight,
-			second,
-		),
+		deriveSeed(seed, SCOPES.matchFightTiming, game, state.minute, id, second),
 	);
 	const gaps = streak
 		? plays.deathGaps.slice(0, STREAK_GAP + 1)

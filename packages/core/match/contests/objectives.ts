@@ -1,5 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
-import { SCALE } from "../../math";
+import { min, SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import type { Rng } from "../../rng/streams";
@@ -96,7 +96,7 @@ export const priorityOf = (kind: Pit) =>
  */
 export function pitChance(state: MatchState, at: number, base = UNFORCED_PIT) {
 	const boost = windowBoost(state, at);
-	return idiv(base * (100 + boost.blue + boost.red), 100);
+	return min(SCALE, idiv(base * (100 + boost.blue + boost.red), 100));
 }
 
 /**

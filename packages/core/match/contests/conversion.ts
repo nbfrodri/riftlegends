@@ -6,7 +6,7 @@ import { withMarks } from "../attribution/champion-weights";
 import type { ConversionWindow } from "../conversion-window";
 import { fellStructure, nexusTowersAt, rebuiltNexusTower } from "../map-state";
 import { gameSecond, minuteOfSecond } from "../player-state";
-import { upAt } from "../presence";
+import { freeAt, upAt } from "../presence";
 import {
 	inhibitorDown,
 	LANES,
@@ -15,7 +15,7 @@ import {
 	other,
 } from "../state";
 import { effectiveHealth, siegeSeconds, structureSeconds } from "../turrets";
-import { aimsBaron, aimsElder } from "./baron-choice";
+import { aimsElder, choosesBaron } from "./baron-choice";
 import { type ContestEvent, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { stepThrough } from "./nexus-siege";
@@ -150,7 +150,7 @@ function finish(
  */
 function goal(
 	state: MatchState,
-	{ side, until, pit }: ConversionWindow,
+	{ side, until, pit, baron }: ConversionWindow,
 	at: number,
 ): Goal | null {
 	if (pit) return objectiveUp(state, "baron", at) ? BARON : null;
@@ -161,7 +161,7 @@ function goal(
 		return { kind: "structure", ...found };
 	const aims = (kind: Objective) => {
 		if (kind === "elder") return aimsElder(state, side, at);
-		return kind !== "baron" || aimsBaron(state, side, at);
+		return kind !== "baron" || baron?.goes;
 	};
 	const objective = OBJECTIVES.find(
 		(kind) => objectiveUp(state, kind, at) && aims(kind),
@@ -208,7 +208,7 @@ export function stepWindow(
 	/** Second of the minute before which an attempt cannot start: the facts already told. */
 	earliest = 0,
 ): { events: ContestEvent[]; window: ConversionWindow | null } {
-	const open = state.window;
+	let open = state.window;
 	const rules = state.context.rules.conversion;
 	if (!open) return { events: [], window: null };
 	const start = gameSecond(state.minute, 0);
@@ -219,9 +219,13 @@ export function stepWindow(
 	if (now >= start + 60) return { events: [], window: open };
 	const side = open.side;
 	// `edge` gives a side with nobody up no chance, but even with both down.
-	if (upAt(state, now)[side].length === 0) return { events: [], window: null };
+	// Still in another kill, they go on as the first of them is out of it (#2073).
+	if (upAt(state, now)[side].length === 0) {
+		const at = freeAt(state, side, now);
+		return { events: [], window: at === undefined ? null : { ...open, at } };
+	}
 	if (open.through) return stepThrough(state, open, now);
-	if (open.picked !== undefined)
+	if (open.picked)
 		return { events: pickedPit(state, open, rng, now), window: null };
 	// With an inhibitor down the winner always goes on: the base is open (#1133).
 	const opened = inhibitorDown(state[other(side)], now);
@@ -232,6 +236,8 @@ export function stepWindow(
 	) {
 		return { events: [], window: null };
 	}
+	if (!open.pit && objectiveUp(state, "baron", now))
+		open = { ...open, baron: choosesBaron(state, side, now, open.baron) };
 	const aim = goal(state, open, now);
 	if (!aim) return { events: [], window: null };
 	// A siege that does not end before the rival is level again is not started:
@@ -262,7 +268,7 @@ export function stepWindow(
 	const second = now - start;
 	const event: ContestEvent =
 		aim.kind === "objective"
-			? fightPit(state, aim.objective, now, result, side)
+			? fightPit(state, aim.objective, now, result, open)
 			: structureEvent(
 					aim.next,
 					aim.lane,

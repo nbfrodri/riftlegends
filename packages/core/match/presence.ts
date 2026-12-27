@@ -47,6 +47,21 @@ export const upAt = (state: MatchState, second: number) =>
 		red: aliveRoles(state, "red", second),
 	}) satisfies Record<Side, readonly Role[]>;
 
+/**
+ * The first second after `second` at which one of `side`, who are all in a kill
+ * or dead, is out of it alive (#2073); or none if they are all dead.
+ */
+export const freeAt = (state: MatchState, side: Side, second: number) =>
+	ROLES.map((role) => state[side].players[role].busyUntil)
+		.filter((out, index) => {
+			const role = ROLES[index] as Role;
+			return out > second && aliveRoles(state, side, out).includes(role);
+		})
+		.reduce<number | undefined>(
+			(first, out) => min(first ?? out, out),
+			undefined,
+		);
+
 /** The roles of a side that were down, in role order. */
 export const downOf = (up: readonly Role[]) =>
 	ROLES.filter((role) => !up.includes(role));

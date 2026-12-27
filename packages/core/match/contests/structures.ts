@@ -58,8 +58,8 @@ const VOIDMITES_TAKE = 150;
 
 /**
  * Chance, per 10,000, that a push won by `winner` takes a structure at second
- * `at` of the game. The baron's buff counts once its side is back from its
- * base (`baronPressure`, #1951).
+ * `at` of the game. The baron's buff counts from its side being back from
+ * its base to its last second (`baronPressure`, #1951, #2073).
  */
 export function takeChance(state: MatchState, winner: Side, at: number) {
 	const { buffs, grubs } = state[winner];
@@ -67,8 +67,9 @@ export function takeChance(state: MatchState, winner: Side, at: number) {
 	if (grubs >= GRUBS) chance += VOIDMITES_TAKE;
 	for (const buff of ["herald", "baron", "elder"] as const) {
 		const helps =
-			buffs[buff] > state.minute &&
-			(buff !== "baron" || baronPressure(state, winner, at));
+			buff === "baron"
+				? baronPressure(state, winner, at)
+				: buffs[buff] > state.minute;
 		if (helps) chance += BUFF_TAKE[buff];
 	}
 	return chance;

@@ -124,17 +124,16 @@ const BARON_SPANS = [20 * 60, 25 * 60, 30 * 60];
  * (`drawFor`): with none, one and two lanes open, in each span. It is
  * measured: it falls as the game goes and rises with the lanes open.
  *
- * Counted in 16,000 games of the real pool (seeds 28,000 to 43,999) as the
- * pros' are (`tools/data-pipeline/timeline-baron-towers.ts`) with the pace of a
- * first count by lanes. Taken with these, 0.225, 0.418 and 0.468 a minute (some
- * 6100, 7600 and 4600 towers; the pros', 0.229, 0.420 and 0.477), and 0.304,
- * 0.338 and 0.368 by span (0.286, 0.350 and 0.356). Seeds 16,000 to 19,999,
- * which set none of them, check the result.
+ * Counted in 16,000 games of the real pool (seeds 404,000 to 419,999) as the
+ * pros' are (`tools/data-pipeline/timeline-baron-towers.ts`), again since the
+ * buff helps the pushes to its last second (#2073). In the next 16,000, 0.236,
+ * 0.420 and 0.465 a minute (some 6500, 8100 and 4700 towers; the pros', 0.229,
+ * 0.420 and 0.477), and 0.301, 0.348 and 0.382 by span (0.286, 0.350 and 0.356).
  */
 export const BARON_INNER_GOT = [
-	[4720, 3830, 2920],
-	[5060, 4480, 3570],
-	[8560, 6730, 5690],
+	[5110, 4515, 3375],
+	[6055, 5255, 4565],
+	[9050, 8090, 7130],
 ] as const;
 
 /** Lanes open as `baronTowers` counts them: none, one and two. */
@@ -160,11 +159,11 @@ export function baronInnerPace(open: number, at: number): number {
  * each one whose winner goes for it, per 10,000, with none, one and two lanes
  * open (`drawFor`): the window may close before, or the pushes be lost.
  *
- * Counted as `BARON_INNER_GOT`. With these, one follows 78.1 %, 50.1 % and
- * 15.9 % of some 1660, 2140 and 2960 fights; the pros', 78.7 %, 51.6 % and
- * 18.4 %.
+ * Counted in those next 16,000 games. In the first ones, with these, one follows
+ * 78.7 %, 51.7 % and 17.7 % of some 2030, 2470 and 3440 fights; the pros',
+ * 78.7 %, 51.6 % and 18.4 %.
  */
-export const AFTER_FIGHT_GOT = [8245, 8700, 10_270] as const;
+export const AFTER_FIGHT_GOT = [8485, 8075, 9040] as const;
 
 /** Chance, per 10,000, that the winner of a fight with the baron's buff goes for an inner tower after it, with `open` lanes open when it ended (#2027). */
 export function innerAfterFightChance(open: number): number {

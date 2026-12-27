@@ -267,10 +267,13 @@ export function stepThrough(
 	const lane = shut ? laneToClose(rival, now) : undefined;
 	const taken = takeNexus(state, side, result, now, THROUGH, lane);
 	if (!taken) return { events: [], window: null };
-	const { event, loss, next } = taken;
+	const { loss, next } = taken;
 	// The defenders fall as he reaches the nexus (#2073).
 	const fallen = shut ? [] : defendersFall(state, window, now, result);
 	const left = shut ? window : { ...window, defended: true };
+	// They spend once what both tell: the kills do.
+	const { spent, ...unspent } = taken.event;
+	const event = fallen.length > 0 ? unspent : taken.event;
 	if (event.kind !== "nexus") {
 		const towers = nexusTowersDown(loss, now) < 2 ? TOWER_GAP : NEXUS_GAP;
 		const at = now + (shut ? afterTaking(next) : towers);

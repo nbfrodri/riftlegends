@@ -116,6 +116,7 @@ export function killsOver(
 	const { times } = fightPace(state, count, 0, second, {
 		streak: false,
 		ace: false,
+		id: contest,
 	});
 	// Each kill of the side counts for who takes its next one (#1927).
 	let counted = state;
