@@ -19,8 +19,14 @@ import { applyEvents, createMatch, type MatchState, other } from "./state";
 
 const sample = sampleGames(200);
 const { games } = sample;
+// Who falls defending the nexus is a kill too, but no hunt (`nexus-defence`, #2073).
 const hunts = lazy(() =>
-	games().flatMap(({ events }) => events.filter((e) => e.kind === "kill")),
+	games().flatMap(({ events }) =>
+		events.filter(
+			(e) =>
+				e.kind === "kill" && e.causes.every((c) => c.key !== "nexusDefence"),
+		),
+	),
 );
 
 it.each(sample.parts)(
