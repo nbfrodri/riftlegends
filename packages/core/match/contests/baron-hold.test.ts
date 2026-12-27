@@ -1,5 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SCALE } from "../../math";
 import { gap } from "../calibration/band-math";
@@ -80,7 +80,7 @@ describe("a fight with a baron on (#2069)", () => {
 		expect(HELD.gold).toBeLessThan(SCALE);
 	});
 
-	it("never lowers its holder's odds, however far ahead or behind, and helps when level (#2073)", () => {
+	it("never lowers its holder's odds, however far ahead or behind, and helps when level (#2073)", async () => {
 		const shares = (percent: number, side: Side) => {
 			const share = (holder: Side | null) => {
 				const { blue } = fight(held(at, percent, holder), at);
@@ -88,7 +88,7 @@ describe("a fight with a baron on (#2069)", () => {
 			};
 			return { on: share(side), off: share(null) };
 		};
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: -60, max: 60 }),
 				fc.constantFrom<Side>("blue", "red"),

@@ -3083,7 +3083,7 @@ La fila de K9 y la de K5 del empaquetado en el bloque 82.000 quedan aceptadas po
 
 - **Causa:** `takeChance` suma la ayuda del barón solo mientras `buffs.baron > minute`, y su presión (`baronPressure`) llega hasta el segundo 180. En el último trozo se asedia sin esa ayuda, y `BARON_INNER_GOT` lo compensa en la media. Ya pasaba antes de este paso (0,059 en `SIM_VERSION` 81).
 - **Calles abiertas:** el ritmo de las interiores cuenta las del principio del minuto, no la que un empuje acaba de abrir en él. Afecta a 330 de 4.000 partidas (de 0,327 a 0,333 si se corrige).
-- **Va en #2073:** corregir solo la ayuda sube el total a 0,363. Hace falta volver a medir los rendimientos y otra confirmación.
+- **Corregido en [#2073](#cerrar-la-partida-y-el-primer-barón-2073):** la ayuda llega al último segundo y los rendimientos se midieron otra vez.
 
 **Descartado:**
 
@@ -3270,7 +3270,7 @@ El cambio no la mueve. La fila está a medio punto de su mínimo y un bloque de 
 3. **Acabar tras una pelea** (`closing.ts`): desde el 25:00, quien la gana con dos vivos más y la base cerrada decide una vez si va a por el nexo. Cuentan las calles abiertas, los vivos, el minuto y el tiempo que le queda al tercer caído: cada segundo por encima de 40 multiplica las opciones por 1,065. Si va, toma lo que quede de una calle y el nexo, a los tiempos medianos de los pros.
 4. **Defensores que caen en ese camino** (`nexus-defence.ts`): al caer la primera torre del nexo mueren tantos como en el pro, según cuántos había para defender. Con uno, cae el 57 %; con dos, 1,4 de media, y con tres, 2,1. Son bajas como las de una persecución: mismas víctimas, asesinos, asistencias, oro y rachas.
 5. **Primer barón tras una pelea** (`byWinnersGold`): cada 1 % de oro de ventaja multiplica por 1,07 las opciones de ir.
-6. **Barón tras cazar al jungla** (`byJungler`): 1,73 veces más que tras otra baja suelta; los pros, 1,73 ± 0,17.
+6. **Barón tras una baja suelta** (`pick-baron.ts`): el lado que la hace y queda con más vivos decide una vez, como tras una pelea. Cuentan el tramo, su oro (cada 1 % multiplica las opciones por 1,20 en el primer barón y por 1,14 en los siguientes) y si el muerto es el jungla rival (por 3,37). Llega a él cuando llegan los pros, aunque el rival ya esté igualado. Antes era un ritmo por minuto mientras durase la ventaja, y se quedaba corto.
 7. **Los dos defectos de [#2069](#el-oro-en-los-barones-2069):** el barón ya nunca resta en una pelea a quien va muy por delante (`HELD.points` o lo que su oro deja de sumar, lo mayor), y el anciano pasa de 200.000 puntos a los que dan su efecto en el pro (0,776 en logit; tres de cada cuatro barones).
 
 **Por qué el tiempo y los defensores.** Con las otras cinco piezas, la banda K21 «el perdedor acaba con tres caídos o más» se salía: real, 77,9 / 77,3 / 76,4 → 68,7 / 68,0 / 66,5 % en los tres bloques del CI; los otros pools, de unos 75,5 a entre 65 y 67 (mínimo 69,1; pros, 79,1). No se ajustó nada a esa banda. Al buscar la causa aparecieron dos cosas que los pros hacen y la simulación no:
@@ -3297,7 +3297,7 @@ Dos cifras por celda: semillas 404.000 a 411.999 y 412.000 a 419.999, del pool r
 
 Las cifras de los tres párrafos anteriores son de antes de traer los últimos cambios de #2028 (oro de las torres antes del 15:00 y química de los cinco que juegan).
 
-**Confirmación, una sola vez.** Semillas 612.000 a 643.999, 32.000 partidas del pool real por versión, contra la 86 final:
+**Confirmación de la primera versión.** Es de antes de la decisión por baja suelta y de los arreglos de la revisión; se repite con semillas nuevas. Semillas 612.000 a 643.999, 32.000 partidas del pool real por versión, contra la 86 final:
 
 | Medida | Pros | 86 | 87 |
 | --- | ---: | ---: | ---: |
@@ -3324,10 +3324,29 @@ Las cifras de los tres párrafos anteriores son de antes de traer los últimos c
 
 **Calibración del CI** (bloques 0, 4.000 y 8.000): ninguna fila sale de su banda. K27 del control, que en la 86 salía en dos bloques, está dentro en los tres (74,7 / 72,5 / 73,8). Sigue fuera, como en la 86, el cruce K9 de tempo contra scaling al principio, en un bloque. K4 del control llega a 14,9 en uno (máximo 15).
 
-**Dos filas del grupo lento quedan fuera, por decidir** (no están en el informe del CI; 16.000 partidas o parejas, contra la 86):
+**Barón tras una baja suelta (K35).** La primera versión de este paso lo dejaba en 16,4 de cada 100 bajas sueltas (pros, 20,5; mínimo, unos 16,7). El ritmo por minuto no daba los barones que los pros toman tras otra muerte o ya igualados: 6,5 de cada 100; aquí, 2,2. Con una decisión por baja (16.000 partidas del pool real, ya con los arreglos de la revisión; semillas ya gastadas):
 
-- **K35, barón en 60 s tras una baja suelta:** 19,9 → 16,4 % (pros, 20,5; mínimo, unos 16,7). Lo baja este paso. El ritmo por segundo tras una cazada iba un 21 % por encima del pro y ahora coincide, pero los pros también toman barones que aquí casi no hay: tras otra muerte o cuando los vivos ya se han igualado (6,5 de cada 100 bajas sueltas; aquí, 2,2). El ritmo de más los tapaba. Con el jungla cazado, la parte también se queda corta: 23 %; pros, 40.
-- **K31, presión de línea del mid:** su equipo gana 5,01 → 5,31 puntos más (± 0,20 cada una; máximo 5, estimado). La diferencia, +0,29 ± 0,20, no se distingue del azar; la 86 ya estaba en el límite y salía en dos de cuatro bloques.
+| Medida | Pros | Ritmo por minuto | Una decisión |
+| --- | ---: | ---: | ---: |
+| Barones por cada 100 bajas sueltas | 20,3 ± 0,8 | 16,4 | 20,8 |
+| Con el jungla rival muerto, fuera del minuto de una pelea | 36,1 ± 2,2 | 19,1 | 32,0 |
+| Segundos hasta el barón, de media | 31,0 | 23,5 | 29,7 |
+| Partidas con dos barones o más (%) | 36,1 | 34,7 | 34,4 |
+
+**Lo que encontró la revisión.** Nueve puntos; cada uno, con un test que fallaba antes de arreglarlo. Partidas de cada 1.000 en las que pasaba:
+
+| Defecto | Partidas |
+| --- | ---: |
+| La decisión del barón se releía con el oro nuevo y un «no» pasaba a «sí» | 10 |
+| Los motivos del barón se miraban al caer y no al decidir | 13 |
+| Atacantes ocupados en otra baja contaban como muertos y su ventana se cerraba | 33 |
+| Los defensores del nexo se contaban al caer la segunda torre si un empuje tiró la primera | 4 |
+| La opción de disputar un foso pasaba del 100 % (sin efecto: ya era segura) | 53 |
+| La ayuda del barón en los empujes acababa hasta un minuto antes que su presión | 351 |
+| Dos jugadas con varias bajas en el mismo segundo usaban los mismos tiempos | 1 |
+| La baja en el nexo y la torre contaban dos veces lo gastado | 123 |
+
+El noveno era un caso de test que no entraba en su rama. La ayuda del barón pedía volver a medir lo que rinde un empuje a una interior (`BARON_INNER_GOT` y `AFTER_FIGHT_GOT`), en 16.000 partidas, y se comprobó en otras 16.000: 0,34 interiores por minuto expuesta (pros, 0,33) y, tras una pelea, 79, 52 y 18 % según las calles abiertas (pros, 79, 52 y 18). Por minuto tras el barón: 0,34 / 0,34 / 0,36 / 0,30; pros, 0,12 / 0,36 / 0,37 / 0,28. En el del propio barón siguen cayendo de más.
 
 **Queda lejos del pro:** las partidas sin barón (7,2 %; pros, 4,1) y las muertes del que cierra (0,01 por cierre; pros, 0,17). El peso del alma en las peleas va en [#2155](https://github.com/nbfrodri/riftlegends/issues/2155).
 
