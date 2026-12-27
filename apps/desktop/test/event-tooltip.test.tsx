@@ -125,6 +125,27 @@ test.each(MATCH_EVENTS.map((kind) => [kind, HEAVY_GOLD.has(kind)] as const))(
 	},
 );
 
+test.each([
+	[14, undefined],
+	[15, "Gold weighs far more"],
+] as const)(
+	"#2028: a tower of minute %i, taken in its lane before 14:00, says that gold weighs more: %s",
+	async (minute, says) => {
+		const tip = await openTooltip("en-US", {
+			...nexus,
+			minute,
+			kind: "tower",
+			zone: "lane-top",
+			tier: 1,
+			causes: [{ key: "gold", points: 40 }],
+			down: undefined,
+			onCooldown: undefined,
+		});
+		const [text] = sections(tip).Contest ?? [];
+		expect(text?.slice(0, 20)).toBe(says);
+	},
+);
+
 test("#1926: a fight decided by something else says nothing of gold", async () => {
 	const tip = await openTooltip("en-US", {
 		...nexus,

@@ -286,6 +286,18 @@ describe("a siege gives its lane priority over the pit next to it", () => {
 		);
 	});
 
+	it("the plates of the laning phase, before 14:00, give none (#2028)", () => {
+		const held = (minute: number) =>
+			pitPriority(
+				applyEvents(late(), [siegeIn("lane-bot", minute)]).sieges,
+				"dragon",
+				"blue",
+				gameSecond(minute, 40),
+			);
+		expect([7, 14].map(held)).toEqual([false, false]);
+		expect([15, 16].map(held)).toEqual([true, true]);
+	});
+
 	it("adds the siege's lane pressure to its side in the pit's objective", () => {
 		const before = { ...late(), minute: 21 };
 		const after = {
