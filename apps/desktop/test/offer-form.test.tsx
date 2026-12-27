@@ -317,6 +317,39 @@ describe("the figures as they are read", () => {
 		expect(await wholeOf(card, FEE)).toBe(near);
 	});
 
+	test("«465,000» is not 465 million, which would pay the clause", async () => {
+		const card = await openForm(OTHER);
+		await write(card, FEE, "465,000");
+		expect(await wholeOf(card, FEE)).toBe(465_000);
+		await write(card, SALARY, "120,000");
+		expect(figureOf(card, SALARY)).toBe("120.000 $");
+	});
+
+	test("the clause and what he earns are marked when they are estimated", async () => {
+		const seeded = (estimated: string[]) => (state: SavedState) => {
+			for (const contract of state.contracts)
+				if ("player" in contract && contract.player === "breakwater-sub")
+					contract.estimated = estimated as typeof contract.estimated;
+			return {};
+		};
+		const guessed = await openForm(
+			OTHER,
+			"Ofrecer",
+			seeded(["buyout", "salary"]),
+		);
+		expect(guessed.text()).toMatch(/Cláusula \d,\d\d M\$\* \(estimado\)/);
+		expect(guessed.text()).toMatch(/Ahora \d,\d\d M\$\* \(estimado\)/);
+		expect(
+			guessed.view.getByRole("img", {
+				name: /^Lo normal por él.*Cláusula: .*\(estimado\)/,
+			}),
+		).toBeTruthy();
+		cleanup();
+		const known = await openForm(OTHER, "Ofrecer", seeded([]));
+		expect(known.text()).toMatch(/Cláusula \d,\d\d M\$/);
+		expect(known.text()).not.toMatch(/(Cláusula|Ahora) \d,\d\d M\$\*/);
+	});
+
 	test("nor does the user's limit take the place of one near it", async () => {
 		const card = await openForm(OTHER);
 		const limit = 452_345;
@@ -689,13 +722,18 @@ describe("what else can be done with him", () => {
 	);
 
 	test("is only released once its cost is accepted", async () => {
-		const card = await openCard(OWN);
+		const card = await openCard(OWN, (state) => {
+			for (const contract of state.contracts)
+				if ("player" in contract && contract.player === PLAYER)
+					contract.salary = 432_100;
+			return {};
+		});
 		await card.press("Rescindir");
 		const sure = await card.view.findByRole("button", {
 			name: /^Rescindir por \d,\d\d\sM\$$/,
 		});
-		expect(card.noteOf(/^Rescindir por/)).toMatch(
-			/^Se queda libre hoy\. Liberas \d,\d\d M\$ para sueldos$/,
+		expect(card.noteOf(/^Rescindir por/)).toBe(
+			"Se queda libre hoy. Liberas 0,43 M$ para sueldos",
 		);
 		await card.press("Volver");
 		expect(sure.isConnected).toBe(false);

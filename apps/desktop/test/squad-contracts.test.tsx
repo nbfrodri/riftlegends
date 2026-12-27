@@ -197,9 +197,81 @@ describe("the table (N1, N3)", () => {
 		expect(ending).toHaveLength(count);
 	});
 
-	test("one without a contract says so", async () => {
-		await openContracts({ players: { "forge-mid": { contract: null } } });
-		expect(await says("Kilnara")).toContain("Sin contrato en vigor");
+	test.each([
+		["without a contract", { contract: null }],
+		["whose contract is over", contract(123_000, 2025, { buyout: 700_000 })],
+	])("one %s says so, last and with no figures of it", async (_, terms) => {
+		await openContracts({ players: { "forge-mid": terms } });
+		const said = await says("Kilnara");
+		expect(said).toContain("Sin contrato en vigor");
+		expect(said).not.toContain("123.000 $");
+		const rows = await rowsOf();
+		expect(rows.at(-1)?.textContent).toContain("Kilnara");
+		expect(
+			within(rows.at(-1) as HTMLElement)
+				.getByRole("img", { name: /^Lo que vale/ })
+				.getAttribute("aria-label"),
+		).not.toContain("Cláusula");
+	});
+
+	describe("the drawing of the value", () => {
+		const drawing = async (
+			value: { min: number; max: number },
+			buyout: number | null,
+		) => {
+			await openContracts({
+				players: {
+					"forge-mid": { ...contract(100_000, 2027, { buyout }), value },
+				},
+			});
+			const [before, left, bar, right, after] = [
+				...within(await rowOf("Kilnara")).getByRole("img", {
+					name: /^Lo que vale/,
+				}).children,
+			] as HTMLElement[];
+			const [stretch, line] = [...(bar?.children ?? [])] as HTMLElement[];
+			return {
+				shares: [before, bar, after].map((part) =>
+					Number(part?.style.flexGrow),
+				),
+				left: plain(left?.textContent),
+				right: plain(right?.textContent),
+				stretch: stretch?.style,
+				line: line?.style.left,
+			};
+		};
+
+		test("one figure alone takes its place and no more", async () => {
+			const { shares, stretch } = await drawing(
+				{ min: 400_000, max: 400_000 },
+				null,
+			);
+			expect(shares[1]).toBe(0);
+			expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+			expect(stretch?.width).toBe("0%");
+		});
+
+		test("a clause below it goes before, at the start", async () => {
+			const { left, right, line, stretch } = await drawing(
+				{ min: 400_000, max: 600_000 },
+				200_000,
+			);
+			expect(left).toBe("0,20 M$");
+			expect(right).toBe("0,4–0,6 M$");
+			expect(line).toBe("0%");
+			expect(Number.parseFloat(stretch?.left ?? "")).toBeCloseTo(50);
+		});
+
+		test("one inside it goes after, in its place", async () => {
+			const { left, right, line, stretch } = await drawing(
+				{ min: 400_000, max: 600_000 },
+				450_000,
+			);
+			expect(left).toBe("0,4–0,6 M$");
+			expect(right).toBe("0,45 M$");
+			expect(Number.parseFloat(line ?? "")).toBeCloseTo(25);
+			expect(stretch?.width).toBe("100%");
+		});
 	});
 
 	test("who is for sale and who asks for something", async () => {
@@ -232,6 +304,18 @@ describe("the table (N1, N3)", () => {
 });
 
 describe("the summary (N2)", () => {
+	test("is valid HTML, which React would complain of", async () => {
+		const complaints = vi.spyOn(console, "error");
+		await openContracts();
+		await summary();
+		expect(
+			complaints.mock.calls.filter(([message]) =>
+				/cannot (be a descendant|contain)/.test(String(message)),
+			),
+		).toEqual([]);
+		complaints.mockRestore();
+	});
+
 	test("what is left, the parts and the cap", async () => {
 		await openContracts({
 			finances: (view) => ({
@@ -301,6 +385,44 @@ describe("his card (N4, N5, A2)", () => {
 		await waitFor(() => expect(document.activeElement).toBe(button));
 	});
 
+	test("after putting him up for sale, the focus goes to his row", async () => {
+		const { user } = await openContracts();
+		await user.click(
+			within(await rowOf("Kilnara")).getByRole("button", { name: /^Renovar/ }),
+		);
+		const card = await dialog();
+		await user.click(
+			await card.findByRole("button", { name: "Poner en venta" }),
+		);
+		await card.findByRole("button", { name: "Quitar de la venta" });
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		const row = await rowOf("Kilnara");
+		expect(row.contains(document.activeElement)).toBe(true);
+	});
+
+	test("and after renewing him", async () => {
+		const { user } = await openContracts();
+		await user.click(
+			within(await rowOf("forge sub")).getByRole("button", {
+				name: /^Renovar/,
+			}),
+		);
+		const card = await dialog();
+		const before = await says("forge sub");
+		await user.click(await card.findByRole("button", { name: "Renovar" }));
+		const send = await card.findByRole("button", { name: /^Renovar por/ });
+		await waitFor(() =>
+			expect(send.getAttribute("aria-disabled")).not.toBe("true"),
+		);
+		await user.click(send);
+		await waitFor(async () => expect(await says("forge sub")).not.toBe(before));
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		const row = await rowOf("forge sub");
+		expect(row.contains(document.activeElement)).toBe(true);
+	});
+
 	test("so does the row, from the keyboard", async () => {
 		const { user } = await openContracts();
 		const row = await rowOf("Kilnara");
@@ -330,7 +452,9 @@ describe("his card (N4, N5, A2)", () => {
 	});
 
 	test("releasing him asks first, with what it costs and what it frees", async () => {
-		const { user } = await openContracts();
+		const { user } = await openContracts({
+			players: { [PLAYER]: contract(432_100, 2027) },
+		});
 		await user.click(await rowOf("forge sub"));
 		const card = await dialog();
 		await user.click(await card.findByRole("button", { name: "Rescindir" }));
@@ -340,8 +464,8 @@ describe("his card (N4, N5, A2)", () => {
 		const note = document.getElementById(
 			confirm.getAttribute("aria-describedby") ?? "",
 		);
-		expect(plain(note?.textContent)).toMatch(
-			/^Se queda libre hoy\. Liberas \d,\d\d M\$ para sueldos$/,
+		expect(plain(note?.textContent)).toBe(
+			"Se queda libre hoy. Liberas 0,43 M$ para sueldos",
 		);
 		expect(await rowsOf()).toHaveLength(6);
 	});

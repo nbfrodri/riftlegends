@@ -1,10 +1,11 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
 	convertParts,
 	currencyFormat,
 	DOLLARS_PER_UNIT,
 	exactMoney,
+	meantMoney,
 	parseMoney,
 	shortMoney,
 } from "../src/renderer/money";
@@ -144,6 +145,64 @@ describe("a figure written by hand (#1886)", () => {
 			}
 		},
 	);
+
+	// «465,000» in Spanish has decimals, and in English «465.000» has them too.
+	test.each([
+		["465,000", "es", 465_000, false],
+		["465.000", "en", 465_000, false],
+		["12,500", "es", 12_500, false],
+		// It fits as it reads, or it can only be read in millions.
+		["1,250", "es", 1_250_000, true],
+		["0,465", "es", 465_000, true],
+		["465,00", "es", 465_000_000, true],
+		["465,000 M", "es", 465_000_000, true],
+		// Whole, it is what it says, however much.
+		["465.000.000", "es", 465_000_000, false],
+	] as const)(
+		"«%s» in %s, where 2 million is the most, is %i",
+		(text, language, dollars, isMillions) => {
+			const written = parseMoney(text, language, "usd");
+			expect(
+				written && meantMoney(written, { least: 0, most: 2_000_000 }),
+			).toEqual({ dollars, isMillions });
+		},
+	);
+
+	test("thousands below the least there can be are not meant", () => {
+		const written = parseMoney("1,250", "es", "usd");
+		expect(
+			written && meantMoney(written, { least: 20_000, most: 900_000 }).dollars,
+		).toBe(1_250_000);
+	});
+
+	test("in euros, the thousands are of euros", () => {
+		const written = parseMoney("300,000", "es", "eur");
+		expect(
+			written && meantMoney(written, { least: 0, most: 2_000_000 }).dollars,
+		).toBe(339_000);
+	});
+
+	test("a figure read on screen is never taken for another", () => {
+		fc.assert(
+			fc.property(
+				fc.integer({ min: 0, max: 30_000_000 }),
+				fc.constantFrom("es", "en"),
+				fc.constantFrom("usd", "eur"),
+				fc.boolean(),
+				(dollars, language, shown, isShort) => {
+					const text = isShort
+						? shortMoney(dollars, language, shown)
+						: currencyFormat(language, shown).format(
+								Math.round(dollars / DOLLARS_PER_UNIT[shown]),
+							);
+					const written = parseMoney(text, language, shown);
+					expect(
+						written && meantMoney(written, { least: 0, most: dollars }).dollars,
+					).toBe(written?.dollars);
+				},
+			),
+		);
+	});
 
 	test("in euros it is worth more dollars", () => {
 		expect(parseMoney("300.000 €", "es", "eur")?.dollars).toBe(339_000);
