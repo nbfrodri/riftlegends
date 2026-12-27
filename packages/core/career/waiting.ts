@@ -1,6 +1,7 @@
 import { careerFacts } from "@rift-legends/contracts";
 import { daysInYear } from "../competition/calendar-windows";
 import type { SeasonSession } from "../competition/handlers";
+import { nextSlot } from "../competition/season-views";
 import type { CommandHandler, Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
@@ -50,16 +51,22 @@ export function waitedDays(
 	return before + day - waitingSince;
 }
 
-/** The season the user had until to find a club is about to start (W3). */
-const waitIsOver = ({ sacked, season }: Career) =>
-	sacked !== null && (season.season?.year ?? 0) > sacked.season;
+/**
+ * The season the user had until to find a club starts on `day`, that of its
+ * first series: the market's days before it are still theirs (W3).
+ */
+const waitIsOver = ({ sacked, season: { season } }: Career, day: number) =>
+	sacked !== null &&
+	season !== undefined &&
+	season.year > sacked.season &&
+	nextSlot(season)?.day === day;
 
 /**
  * `season.playDay` while the user waits for a club: every open offer is
  * answered first (W2), and the season they had until does not start (W3).
  */
 export const orWait =
-	<P>(
+	<P extends { readonly day: number }>(
 		playDay: CommandHandler<CareerState, P>,
 	): CommandHandler<CareerState, P> =>
 	(state, payload) => {
@@ -69,7 +76,7 @@ export const orWait =
 			return reject("wrong-action", { expected: "career.acceptOffer" });
 		// The day must be the next one, as in any season, to end the career.
 		const played = playDay(state, payload);
-		if (!played.ok || !waitIsOver(career)) return played;
+		if (!played.ok || !waitIsOver(career, payload.day)) return played;
 		const ended = "unemployed";
 		return {
 			ok: true,

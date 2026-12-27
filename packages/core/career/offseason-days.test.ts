@@ -160,7 +160,9 @@ describe("the market's days without series (W6)", () => {
 	it("gives the same facts whatever the size of the batches", () => {
 		const play = (size: () => number) => {
 			const { game } = offseason();
-			return playToTheEnd(game, "forge", size).map(encodeFact);
+			// The offseason and two weeks of series after it.
+			const over = () => (overview(game).day as number) > 21;
+			return playToTheEnd(game, "forge", size, over).map(encodeFact);
 		};
 		const whole = play(() => 100);
 		return fc.assert(

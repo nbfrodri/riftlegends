@@ -11,6 +11,7 @@ import {
 	reread,
 	sackable,
 } from "./career.fixtures";
+import { toNextSeries } from "./continue.fixtures";
 import { seasonInput, updateOffers } from "./offer-flow";
 import { projectFacts } from "./projections";
 import { reputationOf } from "./reputation";
@@ -48,9 +49,12 @@ const vacancy = {
 } as const;
 
 /** Plays the next day, or until the user's series if it comes first. */
+/** Plays the next day with series, and the market's before it. */
 const playDay = (game: Game) => {
+	const facts = toNextSeries(game);
 	const { day } = game.query("season.overview", {}) as { day: number };
-	return game.send("season.playDay", { day });
+	facts.push(...game.send("season.playDay", { day }));
+	return facts;
 };
 
 /**
@@ -338,6 +342,12 @@ describe("W3 the career ends with no club when the season starts", () => {
 
 	it("ends after a preseason without offers, and then takes no command", () => {
 		const { game } = preseasonWith((offers) => offers === 0);
+		// The market's days of November to January are still theirs (#1741).
+		const rested = toNextSeries(game);
+		expect(
+			rested.filter(({ type }) => type === "career.dayReached"),
+		).not.toEqual([]);
+		expect(careerOf(game).ended).toBeNull();
 		const { day } = game.query("season.overview", {}) as { day: number };
 		const facts = game.send("season.playDay", { day });
 		expect(facts).toMatchObject([

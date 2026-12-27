@@ -316,7 +316,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Último día (P9):** si tras él queda una posición sin nadie, `season.playDay` se rechaza con `roster-minimum`. Rescindir y vender ya lo impiden antes.
 - **Ofertas de la IA al usuario:** la regla no cambia (solo las que tendrá un día para contestar), pero ahora mira el siguiente día en el que para la carrera, no la siguiente serie.
 - **Peticiones:** se piden el mismo día en que abre la ventana, así que sus 28 días cuentan desde ahí, no desde la siguiente serie.
-- **Sin club:** el mercado no para a nadie; siguen parando las ofertas de banquillo, que se sortean el día 0 como antes.
+- **Sin club:** el mercado no para a nadie; siguen parando las ofertas de banquillo, que se sortean el día 0 como antes. Si llega sin club a la primera serie, la carrera acaba ahí, no al abrir la offseason.
 - **Semanas:** los días de noviembre y diciembre van en la semana 0 de la temporada nueva, para las noticias y el ranking.
 - **Medido** (contenido real, cuatro semillas): entre 30 y 52 fichajes el segundo año y entre 11 y 38 los dos siguientes, con dos titulares importados como mucho por club. Hay más que antes porque hay siete rondas más; las bandas las fija #1624. El mercado de la offseason cuesta entre 1,3 y 3 s de CPU, con la máquina cargada. Son 9 hechos `career.dayReached` hasta la primera serie.
 - **Esquema v28** (carrera congelada `schema-v27.sql`): el fichero no cambia, pero una versión anterior ignoraría el día guardado y devolvería la carrera atrás en el tiempo, así que la rechaza.
