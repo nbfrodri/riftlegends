@@ -31,6 +31,13 @@ const PARTICIPATION: RoleShares = {
 export const COMEBACKS = { min: 7, max: 15 } as const;
 
 /**
+ * K1: how often a side with 10 more points in every attribute wins, in %. A
+ * design range of plan 08, not a count of the pros. 75 in the real pool and,
+ * since #2028, 78 in the pools whose players are all alike (user, 27-12).
+ */
+export const FAVOURITE = { min: 60, max: 78, realMax: 75 } as const;
+
+/**
  * K10 (#1898; user, 23-12): the fights of a game from 14:00 with both teams
  * full, of either one (`fullTeamsOf`), in the 1,721 timelines of
  * `timelines.json`. From the mean of the league with the fewest (LCS, 3.38) to
