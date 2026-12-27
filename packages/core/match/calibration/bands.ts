@@ -7,7 +7,6 @@ import { levelRows } from "./levels";
 import {
 	COMEBACKS,
 	CS_PER_MINUTE,
-	FAVOURITE,
 	K20_MARGIN2_SPANS,
 	PRO_GOLD,
 	proShares,
@@ -45,22 +44,6 @@ export function k20Margins(games: readonly Game[]) {
 			pro: band.bp / 100,
 		};
 	});
-}
-
-/** K1 on games of a favourite: blue, with 10 more points in every attribute. */
-export function favouriteRow(
-	pool: string,
-	games: readonly Pick<Game, "winner">[],
-): BandRow {
-	const won = rate(games, (g) => g.winner === "blue") * 100;
-	const { min } = FAVOURITE;
-	const max = pool === "real" ? FAVOURITE.realMax : FAVOURITE.max;
-	return row(
-		`K1 the side with +10 in ${pool}, % of games won`,
-		won,
-		`${min} to ${max}`,
-		won >= min && won <= max,
-	);
 }
 
 /**
