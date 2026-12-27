@@ -1,6 +1,16 @@
-import { type WaitingMail, waitingMail } from "@rift-legends/contracts";
+import {
+	type KeptMail,
+	keptMail as keptMailView,
+	type MailCursor,
+	type WaitingMail,
+	waitingMail,
+} from "@rift-legends/contracts";
+import type { Fact } from "../career.fixtures";
 import { type MarketGame, marketOf } from "../market.fixtures";
 import { offerIdOf } from "../market-people";
+import { projectFacts } from "../projections";
+import { keptMail, type MailFile } from "./kept";
+import { byNewestMail } from "./threads";
 
 // Offers and requests put in a career, as its state keeps them (#2121).
 
@@ -53,3 +63,39 @@ export const benchOffer = (team: string, expires: number) => ({
 	expires,
 	kind: "vacancy",
 });
+
+/** What the store keeps of a career that has told `facts` (#2122). */
+export function mailFileOf(facts: readonly Fact[]) {
+	const { context, rows } = projectFacts(null, facts as never);
+	const read: number[] = [];
+	const file: MailFile = {
+		mailRows: (before, count) =>
+			[...rows.mail]
+				.reverse()
+				.filter((row) => !before || byNewestMail(before, row) < 0)
+				.slice(0, count),
+		mailThreads: () => context?.mail?.threads ?? [],
+		factsAt: (positions) => {
+			read.push(...positions);
+			const wanted = new Set(positions);
+			return facts.filter(({ position }) =>
+				wanted.has(position as number),
+			) as never;
+		},
+		weekStart: (year, week) =>
+			rows.weeks.find((row) => row.year === year && row.week >= week)?.position,
+	};
+	return { file, read };
+}
+
+/** A page of the mail to read, checked against its contract. */
+export function keptOf(
+	game: Pick<MarketGame, "session">,
+	facts: readonly Fact[],
+	before?: MailCursor,
+): KeptMail {
+	const { state, position } = game.session();
+	return keptMailView.parse(
+		keptMail(state, mailFileOf(facts).file, position, before),
+	);
+}
