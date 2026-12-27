@@ -4,10 +4,13 @@ import { baseOpen } from "./timeline-closing.ts";
 import { conversionWindow, playersUp } from "./timeline-stats.ts";
 import type { GameDigest } from "./timelines.ts";
 
-// How the pros take a baron (#2005). The 60 s after a team fight, or after a
-// lone kill (#2073), are its winner's: he goes for the baron or leaves it once,
-// whether the rival is back or not. Away from them it falls at a rate a second.
-// The simulation tells the same seconds apart (`baronAlone`).
+// How the pros take a baron (#2005), one channel for each (#2073). A team fight
+// or a lone kill that, with it up, leaves its side with more players up is a
+// choice: its side goes for the baron or leaves it once, in the 60 s after it, whether the
+// rival is back or not; a lone kill in the minute of such a fight is part of
+// it. The last choice before a baron is the one it belongs to. Away from them
+// it falls at a rate a second. The simulation tells them apart alike
+// (`packages/core/match/choices.ts`).
 
 type Rates = RealProBarons["quiet"];
 type Fights = RealProBarons["fights"];
@@ -38,15 +41,30 @@ function fightsWon(game: GameDigest) {
 }
 type Fight = ReturnType<typeof fightsWon>[number];
 
-/** The won fight whose 60 s hold `second`: the last before it. */
-function fightAt(fights: readonly Fight[], second: number) {
-	const fight = fights.filter(({ last }) => last < second).at(-1);
-	return fight && second <= fight.last + conversionWindow ? fight : undefined;
+/** Whether `second` is in the 60 s after `fight`. */
+const holds = ({ last }: Fight, second: number) =>
+	last < second && second <= last + conversionWindow;
+
+/** The fights and lone kills that are a choice of `baron`, among the `won` ones of its game: see the module. */
+function choicesOf(won: readonly Fight[], baron: Baron) {
+	const left = won.filter(
+		({ lead, last }) => lead > 0 && baron.from <= last && last < baron.to,
+	);
+	const teams = left.filter(({ lone }) => !lone);
+	return left.filter(
+		({ lone, last }) => !lone || !teams.some((team) => holds(team, last)),
+	);
 }
 
-/** Whether `fight` leaves its winner with more players up: he chooses then. */
-const leavesMore = (fight: Fight) => fight.lead > 0;
-const isTeamChoice = (fight: Fight) => !fight.lone && leavesMore(fight);
+/** The choice `second` belongs to, the last one before it, or none. */
+const choiceAt = (chosen: readonly Fight[], second: number) =>
+	chosen.filter((fight) => holds(fight, second)).at(-1);
+
+/** The choice whose side takes `baron`, or none. */
+function takenBy(game: GameDigest, chosen: readonly Fight[], baron: Baron) {
+	const choice = baron.fell ? choiceAt(chosen, baron.to) : undefined;
+	return choice?.winner === takerOf(game, baron) ? choice : undefined;
+}
 
 /** How the pros take the baron in `games`: see the module. */
 export function baronTakes(
@@ -57,8 +75,9 @@ export function baronTakes(
 	for (const game of games) {
 		const won = fightsWon(game);
 		for (const baron of baronsUp(game)) {
-			exposeAway(quiet, won, baron);
-			countChoices(fights, game, won, baron);
+			const chosen = choicesOf(won, baron);
+			exposeAway(quiet, chosen, baron);
+			countChoices(fights, game, chosen, baron);
 		}
 	}
 	return {
@@ -81,13 +100,13 @@ export function sameTeamBarons(
 	return taken;
 }
 
-/** Adds the seconds `baron` was up away from the 60 s after a won fight. */
+/** Adds the seconds `baron` was up away from the 60 s after a choice. */
 function exposeAway(
 	quiet: ReturnType<typeof noRates>,
-	won: readonly Fight[],
+	chosen: readonly Fight[],
 	baron: Baron,
 ) {
-	for (const { order, span: index, fell } of away(won, baron)) {
+	for (const { order, span: index, fell } of away(chosen, baron)) {
 		const span = quiet[order][index];
 		if (!span) continue;
 		span.upSeconds++;
@@ -95,12 +114,11 @@ function exposeAway(
 	}
 }
 
-/** The seconds `baron` was up away from the 60 s after a won fight or a lone kill that left its side with more players up. */
-function* away(won: readonly Fight[], baron: Baron) {
+/** The seconds `baron` was up away from the 60 s after a choice. */
+function* away(chosen: readonly Fight[], baron: Baron) {
 	const { order, starts } = orderOf(baron);
 	for (let second = baron.from + 1; second <= baron.to; second++) {
-		const fight = fightAt(won, second);
-		if (fight && leavesMore(fight)) continue;
+		if (choiceAt(chosen, second)) continue;
 		yield {
 			order,
 			span: spanOf(starts, second),
@@ -113,7 +131,9 @@ function* away(won: readonly Fight[], baron: Baron) {
 /** As `away`, every baron of `game`. */
 export function baronSeconds(game: GameDigest) {
 	const won = fightsWon(game);
-	return baronsUp(game).flatMap((baron) => [...away(won, baron)]);
+	return baronsUp(game).flatMap((baron) => [
+		...away(choicesOf(won, baron), baron),
+	]);
 }
 
 const takerOf = (game: GameDigest, baron: Baron) =>
@@ -121,13 +141,12 @@ const takerOf = (game: GameDigest, baron: Baron) =>
 		([at, kind]) => kind === "baron" && at === baron.to,
 	)?.[2];
 
-/** The fights whose winner could go for `baron`, and whether he took it. */
-function* choices(game: GameDigest, won: readonly Fight[], baron: Baron) {
-	const taker = takerOf(game, baron);
-	const last = baron.fell ? fightAt(won, baron.to) : undefined;
-	for (const fight of won) {
-		if (!couldGo(game, fight, baron)) continue;
-		const taken = fight === last && taker === fight.winner;
+/** The team fights whose winner could go for `baron`, and whether he took it. */
+function* choices(game: GameDigest, chosen: readonly Fight[], baron: Baron) {
+	const its = takenBy(game, chosen, baron);
+	for (const fight of chosen) {
+		if (!couldGo(game, fight)) continue;
+		const taken = fight === its;
 		if (!taken && endsGame(game, fight)) continue;
 		yield {
 			first: baron.index === 0,
@@ -142,50 +161,30 @@ function* choices(game: GameDigest, won: readonly Fight[], baron: Baron) {
 /** As `choices`, for every baron of `game`. */
 export function baronChoices(game: GameDigest) {
 	const won = fightsWon(game);
-	return baronsUp(game).flatMap((baron) => [...choices(game, won, baron)]);
+	return baronsUp(game).flatMap((baron) => [
+		...choices(game, choicesOf(won, baron), baron),
+	]);
 }
 
 /**
- * The lone kills of `game` with a baron up that leave their side with more
- * players up, and the seconds after which it takes it, if it does within 60 s
- * and before it wins another fight: whether the rival kills one back or is
- * level again changes nothing (#2073). Out are those in the minute of a team
- * fight, whose winner has chosen.
+ * The lone kills of `game` that are a choice of the baron, with it up, and the
+ * seconds after which their side takes it, if it does (#2073).
  */
 export function pickChoices(game: GameDigest) {
 	const won = fightsWon(game);
-	const chosen = (kill: Fight) =>
-		won.some(
-			(fight) =>
-				isTeamChoice(fight) &&
-				fight.last < kill.last &&
-				kill.last <= fight.last + conversionWindow,
-		);
-	const picks = won.filter(
-		(fight) => fight.lone && leavesMore(fight) && !chosen(fight),
-	);
 	return baronsUp(game).flatMap((baron) => {
-		const taker = takerOf(game, baron);
+		const chosen = choicesOf(won, baron);
+		const its = takenBy(game, chosen, baron);
 		const { order, starts } = orderOf(baron);
-		return picks
-			.filter(({ last }) => baron.from <= last && last < baron.to)
-			.map(({ winner, last }) => {
-				const again = won.some(
-					(fight) =>
-						fight.winner === winner &&
-						fight.last > last &&
-						fight.last <= baron.to,
-				);
-				const after = baron.to - last;
-				const taken = taker === winner && !again && after <= conversionWindow;
-				return {
-					order,
-					span: spanOf(starts, last),
-					winner,
-					last,
-					after: taken ? after : undefined,
-				};
-			});
+		return chosen
+			.filter(({ lone }) => lone)
+			.map((kill) => ({
+				order,
+				span: spanOf(starts, kill.last),
+				winner: kill.winner,
+				last: kill.last,
+				after: kill === its ? baron.to - kill.last : undefined,
+			}));
 	});
 }
 
@@ -193,10 +192,10 @@ export function pickChoices(game: GameDigest) {
 function countChoices(
 	fights: ReturnType<typeof noFights>,
 	game: GameDigest,
-	won: readonly Fight[],
+	chosen: readonly Fight[],
 	baron: Baron,
 ) {
-	for (const { first, span, lead, taken } of choices(game, won, baron)) {
+	for (const { first, span, lead, taken } of choices(game, chosen, baron)) {
 		const cell = (first ? fights.first[span] : fights.later)?.[lead - 1];
 		if (!cell) continue;
 		cell[1]++;
@@ -204,12 +203,9 @@ function countChoices(
 	}
 }
 
-/** Whether `fight` leaves its winner the choice of `baron`: with more players up, it up and the rival's base shut. */
-const couldGo = (game: GameDigest, fight: Fight, baron: Baron) =>
-	isTeamChoice(fight) &&
-	baron.from <= fight.last &&
-	fight.last < baron.to &&
-	!baseOpen(game, fight.winner, fight.last);
+/** Whether the winner of `fight` could go for `baron`: a team fight, with the rival's base shut. */
+const couldGo = (game: GameDigest, fight: Fight) =>
+	!fight.lone && !baseOpen(game, fight.winner, fight.last);
 
 /** Whether the winner of `fight` ends the game in its 60 s. */
 const endsGame = (game: GameDigest, { winner, last }: Fight) =>

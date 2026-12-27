@@ -47,25 +47,25 @@
 			[181, 67161]
 		]
 	},
-	"baronAfterFight": { "levelBp": 8528, "perPercentBp": 10676 },
+	"baronAfterFight": { "levelBp": 8531, "perPercentBp": 10685 },
 	"baronAfterPick": {
 		"first": [
-			[37, 347],
-			[80, 719],
+			[41, 367],
+			[82, 719],
 			[29, 151],
 			[106, 388],
 			[18, 54]
 		],
 		"later": [
-			[27, 70],
-			[82, 168]
+			[29, 77],
+			[87, 189]
 		],
-		"seconds": [19, 42, 106, 140, 55, 17],
+		"seconds": [21, 43, 108, 144, 57, 19],
 		"gold": {
-			"first": { "levelBp": 4700, "perPercentBp": 11996 },
-			"later": { "levelBp": 5935, "perPercentBp": 11364 }
+			"first": { "levelBp": 5055, "perPercentBp": 12009 },
+			"later": { "levelBp": 6137, "perPercentBp": 10907 }
 		},
-		"junglerBp": 33736
+		"junglerBp": 27118
 	},
 	"elder": 7765
 }

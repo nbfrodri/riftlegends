@@ -9,54 +9,54 @@
 	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
 	"quiet": {
 		"first": [
-			{ "taken": 20, "upSeconds": 65630, "perMinuteBp": 181 },
-			{ "taken": 86, "upSeconds": 161711, "perMinuteBp": 314 },
-			{ "taken": 36, "upSeconds": 38190, "perMinuteBp": 550 },
-			{ "taken": 121, "upSeconds": 95875, "perMinuteBp": 729 },
-			{ "taken": 50, "upSeconds": 20168, "perMinuteBp": 1382 }
+			{ "taken": 49, "upSeconds": 80993, "perMinuteBp": 356 },
+			{ "taken": 87, "upSeconds": 161294, "perMinuteBp": 318 },
+			{ "taken": 35, "upSeconds": 38187, "perMinuteBp": 535 },
+			{ "taken": 119, "upSeconds": 95786, "perMinuteBp": 718 },
+			{ "taken": 53, "upSeconds": 20256, "perMinuteBp": 1453 }
 		],
 		"later": [
-			{ "taken": 64, "upSeconds": 17739, "perMinuteBp": 1946 },
-			{ "taken": 296, "upSeconds": 44351, "perMinuteBp": 3300 }
+			{ "taken": 93, "upSeconds": 20362, "perMinuteBp": 2397 },
+			{ "taken": 340, "upSeconds": 48595, "perMinuteBp": 3428 }
 		]
 	},
 	"fights": {
 		"first": [
 			[
-				[6, 53],
-				[30, 121],
-				[53, 93]
+				[7, 53],
+				[35, 121],
+				[55, 93]
 			],
 			[
 				[16, 152],
-				[127, 328],
-				[205, 327]
+				[136, 328],
+				[212, 327]
 			],
 			[
 				[5, 42],
-				[36, 75],
-				[68, 96]
+				[41, 75],
+				[72, 96]
 			],
 			[
-				[13, 106],
-				[100, 210],
-				[194, 241]
+				[16, 106],
+				[115, 210],
+				[202, 241]
 			],
 			[
-				[4, 18],
-				[26, 44],
-				[32, 48]
+				[5, 18],
+				[34, 44],
+				[36, 48]
 			]
 		],
 		"later": [
-			[18, 60],
-			[65, 109],
-			[82, 116]
+			[20, 60],
+			[70, 109],
+			[84, 116]
 		]
 	},
 	"sameTeam": [454, 621],
 	"gold": {
-		"quiet": { "first": 2480, "later": 3838 }
+		"quiet": { "first": 2611, "later": 3654 }
 	},
 	"holder": { "edge": 9567, "perPercent": 1303 }
 }
