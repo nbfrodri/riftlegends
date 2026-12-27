@@ -92,15 +92,16 @@ export function parseMoney(
 }
 
 /**
- * The first of `told` that reads as `dollars` do: a figure copied from the
- * screen, or a handle over it, is that one and not what rounding left of it.
+ * The first of `told` that, read on screen and written back, gives `dollars`:
+ * a figure copied from the screen, or a handle over it, is that one and not
+ * what rounding left of it. One with more decimals is not (#1890).
  */
 export const exactMoney = (
 	dollars: number,
 	told: readonly (number | null)[],
-	read: (dollars: number) => string,
+	readBack: (dollars: number) => number | undefined,
 ) =>
-	told.find((exact) => exact !== null && read(exact) === read(dollars)) ??
+	told.find((exact) => exact !== null && readBack(exact) === dollars) ??
 	dollars;
 
 /**

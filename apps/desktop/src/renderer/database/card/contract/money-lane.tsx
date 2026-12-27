@@ -50,7 +50,7 @@ export function MoneyLane(props: MoneyLaneProps) {
 	const { label, title, value, format, bounds, normal, mark, limit, asked } =
 		props;
 	const { t } = useTranslation();
-	const { money, short, unit } = useMoney();
+	const { money, short, parse, unit } = useMoney();
 	const step = props.step * unit;
 	/** Only writing past it moves its end: the handle never does. */
 	const [written, setWritten] = useState(value);
@@ -60,7 +60,11 @@ export function MoneyLane(props: MoneyLaneProps) {
 	const isOver = limit !== null && value > limit;
 	const told = [asked, mark?.dollars ?? null, limit && Math.max(0, limit)];
 	const take = (dollars: number, read = format) => {
-		const exact = exactMoney(Math.round(dollars), told, read);
+		const exact = exactMoney(
+			Math.round(dollars),
+			told,
+			(one) => parse(read(one))?.dollars,
+		);
 		const taken = Math.min(bounds.max, Math.max(bounds.min, exact));
 		props.onChange(taken);
 		return taken;
