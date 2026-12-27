@@ -60,7 +60,7 @@ Guía: [cómo se decide una partida](../guia/partida.md) y [composiciones](../gu
 
 | # | Banda |
 | --- | --- |
-| K1 | Con una ventaja clara pero no aplastante, el favorito gana entre el 60 y el 75 % |
+| K1 | Con una ventaja clara pero no aplastante, el favorito gana entre el 60 y el 75 % (hasta el 78 % en los tres pools de jugadores iguales, [desde #2028](#k1-el-favorito-sin-el-freno-de-las-placas-2028)) |
 | K2 | Duración: mediana de 28 a 34 min, con el 90 % entre 22 y 45 |
 | K3 | Kills por partida: mediana entre 15 y 30 |
 | K4 | Remontadas: con 3.000 de oro total en contra en el minuto 20, se gana entre el 7 y el 15 % (pro 10,1 %; antes de E25, entre el 15 y el 30 % con el oro de los eventos) |
@@ -3229,6 +3229,24 @@ Fuera ya en 83 y sin cambios: K73 bajo la torre propia (real, 372.000) y otra ve
 La química es la media de las parejas menos 50. Otras 12 posiciones con un solo jugador, marcado suplente, pasan a titular: juega el mismo, pero Inicio, la Base de datos y el nivel del staff ya lo cuentan.
 
 **Carreras guardadas:** llevan su copia del contenido y conservan su alineación. Una pareja con alguien del banquillo deja de contar desde el primer día, no desde el primer fichaje. La ficha del equipo tampoco la enseña. En DRX, EDG y LOUD sigue sin jugar el líder hasta que cambie su plantilla. Migrarlas cambiaría a los titulares de una carrera en marcha.
+
+### K1, el favorito sin el freno de las placas (#2028)
+
+K1 mide cuánto gana un equipo con 10 puntos más en todos sus atributos. El máximo sube **de 75 a 78 %** en los pools de control, empaquetado y campeones reales; en el real sigue en 75 (decisión del usuario, 27-12). La partida no cambia por esto. 75 era un límite de diseño, no una cuenta de los pros.
+
+**Causa.** Hasta #2028, ganar la línea contaba una placa por cada 120 de su oro. Ese oro ya era de la línea, y cada placa le quitaba después 120 al precio de la torre y una placa a los asedios. En los tres pools de jugadores iguales, todos tienen 60 en todo: con 60 la línea paga 102 (ninguna placa) y con 70, 142 (una). Así que solo se le cobraba al favorito. Con jugadores reales, casi siempre a los dos.
+
+| 8.000 partidas, mismas semillas | Antes | Antes, sin esa regla | Con #2028 |
+| --- | ---: | ---: | ---: |
+| K1, control (%) | 70,5 | 74,9 | 75,4 |
+| K1, empaquetado (%) | 70,0 | 75,0 | 74,7 |
+| K1, real (%) | 70,7 | 71,7 | 71,9 |
+
+Campeones reales, con 12.000: de 70,6 a 74,9. En el control, antes (1.000 partidas), el favorito tomaba 6,8 placas por partida ganando líneas y el rival ninguna, y cada torre exterior les pagaba 484 y 734; ahora, 520 y 572. Las placas tempranas por sí solas no mueven K1 de forma medible (+0,35 ± 0,30).
+
+**Con los pros.** Quien va por delante en el 15:00 ha tomado el 61,1 ± 0,3 % de las placas; aquí, el 61,2 % en el real y el 60,0 % en el control.
+
+La prueba lee 4.000 partidas por pool (antes 600, con 1,8 puntos de error; ahora 0,7), y K1 sale en el informe de calibración, que hasta ahora no lo mostraba.
 
 ### K27 en el control (#2028)
 
