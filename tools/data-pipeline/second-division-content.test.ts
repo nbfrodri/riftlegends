@@ -224,7 +224,7 @@ function onlySubstitutes() {
 	return source;
 }
 
-test("a roster of substitutes fields the last of each role, with one leader and its chemistry", () => {
+test("a roster of substitutes fields one per role, with one leader and its chemistry", () => {
 	const { players, teams } = buildSecondDivisionContent(
 		[onlySubstitutes()],
 		top,
