@@ -111,7 +111,23 @@ describe("the first offer", () => {
 		expect(text()).toContain("Ronda 1 de 3");
 		expect(figureOf(card, FEE)).toMatch(/^0,\d\d M\$$/);
 		expect(figureOf(card, SALARY)).toMatch(/^\d{3}\.\d{3} \$$/);
-		expect(text()).toMatch(/Normal \d,\d\d M\$ a \d,\d\d M\$/);
+		expect(text()).toMatch(/Normal \d,\d\d–\d,\d\d M\$/);
+		// What the range is, from the keyboard too (#1890).
+		for (const [name, note] of [
+			["Lo normal por él", /^Es lo que suele pagarse por alguien con su/],
+			["Lo normal al año", /^Es lo que suele cobrar un jugador así/],
+		] as const) {
+			const usual = card.view.getByRole("img", {
+				name: new RegExp(`^${name}: entre `),
+			});
+			usual.focus();
+			const tooltip = await screen.findByRole("tooltip");
+			await waitFor(() => expect(tooltip.textContent).toContain(name));
+			expect(tooltip.querySelector(".text-muted")).toBeTruthy();
+			expect(
+				plain(usual.getAttribute("aria-label")).split(". ").at(-1),
+			).toMatch(note);
+		}
 		expect(text()).toMatch(/Cláusula \d,\d\d M\$/);
 		expect(text()).toMatch(/Ahora \d,\d\d M\$/);
 		expect(year("Hasta 2027").checked).toBe(true);
@@ -677,7 +693,9 @@ describe("what else can be done with him", () => {
 		const sure = await card.view.findByRole("button", {
 			name: /^Rescindir por \d,\d\d\sM\$$/,
 		});
-		expect(card.noteOf(/^Rescindir por/)).toBe("Se queda libre hoy");
+		expect(card.noteOf(/^Rescindir por/)).toMatch(
+			/^Se queda libre hoy\. Liberas \d,\d\d M\$ para sueldos$/,
+		);
 		await card.press("Volver");
 		expect(sure.isConnected).toBe(false);
 		await card.press("Rescindir");
