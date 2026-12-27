@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { takenOf } from "./real-pro-barons.ts";
 import { timelineGames, timelineProvenance } from "./real-timelines.ts";
 
 const count = z.number().int().min(0);
@@ -20,6 +21,12 @@ const share = count.min(1).max(10_000);
 const byLanes = z.tuple([share, share, share, share]);
 /** By the players the winner has up over the loser: two, three and four or more. */
 const byLead = z.tuple([byLanes, byLanes, byLanes]);
+
+/** What the gold does to the odds of a share: with level gold, and what each 1 % ahead multiplies them by. */
+const oddsByGold = z.strictObject({
+	levelBp: factor,
+	perPercentBp: factor.min(10_000),
+});
 
 /** How often each number of deaths, from none, comes to so many defenders. */
 const deaths = <T extends [typeof count, ...(typeof count)[]]>(...of: T) =>
@@ -73,16 +80,22 @@ export const realProLeadsSchema = z.strictObject({
 	 * the share of his fights (`realProBaronsSchema`): with level gold, and what
 	 * each 1 % of gold ahead multiplies them by.
 	 */
-	baronAfterFight: z.strictObject({
-		levelBp: factor,
-		perPercentBp: factor.min(10_000),
-	}),
+	baronAfterFight: oddsByGold,
 	/**
-	 * The rate of a baron after a lone kill with the rival's jungler up, over
-	 * that of any lone kill, and what it multiplies by with him down.
+	 * The lone kills with the baron up that leave their side with more players
+	 * up, out of the minute of a team fight, and those after which it takes it
+	 * within 60 s, level again or not: with the first one, by the spans of
+	 * `quiet`, and with a later one. `seconds` is when it falls, in tens of
+	 * seconds. `gold` and `junglerBp`, the rival's jungler dead, are what they
+	 * do to the odds of those shares.
 	 */
 	baronAfterPick: z.strictObject({
-		restBp: factor,
+		first: z.tuple([takenOf, takenOf, takenOf, takenOf, takenOf]),
+		later: z.tuple([takenOf, takenOf]),
+		seconds: z
+			.tuple([count, count, count, count, count, count])
+			.refine((all) => all.some((n) => n > 0), "The core draws from them"),
+		gold: z.strictObject({ first: oddsByGold, later: oddsByGold }),
 		junglerBp: factor.min(10_000),
 	}),
 	/** What the elder's buff adds to the log odds of winning a fight, per 10,000, with the soul that comes with it apart. */

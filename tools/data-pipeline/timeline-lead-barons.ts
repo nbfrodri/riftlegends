@@ -1,10 +1,11 @@
 import type { RealProLeads } from "@rift-legends/contracts/real-pro-leads";
 import { type Case, logit } from "./logit.ts";
-import { leadOf, rateByLead } from "./timeline-baron-gold.ts";
-import { baronChoices, baronSeconds } from "./timeline-baron-takes.ts";
+import { leadOf } from "./timeline-baron-gold.ts";
+import { baronChoices, pickChoices } from "./timeline-baron-takes.ts";
 import {
 	absences,
 	baronBuff,
+	conversionWindow,
 	fightGap,
 	fightsOf,
 	fightWinner,
@@ -24,8 +25,25 @@ const elderGap = 5;
 const fightsFrom = 20 * 60;
 /** A side's dragons that give its soul: the next one is an elder. */
 const soulDragons = 4;
-/** Spans of the first baron: those of a later one come after them. */
-const firstSpans = 5;
+type Picks = RealProLeads["baronAfterPick"];
+/** Seconds of each part of the minute after a lone kill in `baronAfterPick`. */
+const pickPart = 10;
+
+/** `rows` as cases that start from the share of their own cell, without the cells that always end alike. */
+function overShare(
+	rows: readonly { cell: string; known: readonly number[]; won: boolean }[],
+) {
+	return [...new Set(rows.map(({ cell }) => cell))].flatMap((cell): Case[] => {
+		const own = rows.filter((row) => row.cell === cell);
+		const won = own.filter((row) => row.won).length;
+		if (won === 0 || won === own.length) return [];
+		const from = Math.log(won / (own.length - won));
+		return own.map((row) => ({ known: row.known, from, won: row.won }));
+	});
+}
+
+/** What `logOdds` multiply the odds by, per 10,000. */
+const oddsBp = (logOdds = 0) => Math.round(10_000 * Math.exp(logOdds));
 
 /**
  * How the odds of the first baron after a won fight grow with the winner's
@@ -40,51 +58,69 @@ export function baronAfterFight(
 			.filter(({ first }) => first)
 			.map(({ span, lead, fight, taken }) => ({
 				cell: lead === 1 ? "one" : `${lead} ${span}`,
-				gold: leadOf(game, fight.winner, fight.last),
-				taken,
+				known: [1, leadOf(game, fight.winner, fight.last)],
+				won: taken,
 			})),
 	);
-	const cases = [...new Set(chosen.map(({ cell }) => cell))].flatMap(
-		(cell): Case[] => {
-			const own = chosen.filter((each) => each.cell === cell);
-			const taken = own.filter((each) => each.taken).length;
-			if (taken === 0 || taken === own.length) return [];
-			const from = Math.log(taken / (own.length - taken));
-			return own.map((each) => ({
-				known: [1, each.gold],
-				from,
-				won: each.taken,
-			}));
-		},
-	);
-	const [level = 0, slope = 0] = logit(cases, 2);
-	return {
-		levelBp: Math.round(10_000 * Math.exp(level)),
-		perPercentBp: Math.round(10_000 * Math.exp(slope)),
-	};
+	const [level, slope] = logit(overShare(chosen), 2);
+	return { levelBp: oddsBp(level), perPercentBp: oddsBp(slope) };
 }
 
-/** How much more often a baron falls after a lone kill while the rival's jungler is down, every span at its own rate. */
-export function baronAfterPick(
-	games: readonly GameDigest[],
-): RealProLeads["baronAfterPick"] {
-	const seconds = games.flatMap((game) => {
+/**
+ * How often a lone kill gives its side the baron within 60 s, and when: one
+ * choice per kill, by span, the first apart from the later ones; and what the
+ * side's gold and the rival's jungler dead do to the odds of that share.
+ */
+export function baronAfterPick(games: readonly GameDigest[]): Picks {
+	const picks = games.flatMap((game) => {
 		const junglers = absences(game).filter(
 			({ pid }) => roleOf(pid) === "jungle",
 		);
-		return baronSeconds(game)
-			.filter(({ picker }) => picker)
-			.map(({ order, span, second, picker, fell }) => {
-				const down = junglers.some(
-					({ pid, from, to }) =>
-						teamOf(pid) !== picker && from < second && second <= to,
-				);
-				const later = order === "later" ? firstSpans : 0;
-				return { span: span + later, fell, lead: Number(down) };
-			});
+		return pickChoices(game).map((pick) => ({
+			...pick,
+			gold: leadOf(game, pick.winner, pick.last),
+			unguarded: junglers.some(
+				({ pid, from, to }) =>
+					teamOf(pid) !== pick.winner && from <= pick.last && pick.last < to,
+			),
+		}));
 	});
-	const { levelBp, perPointBp } = rateByLead(seconds);
-	return { restBp: levelBp, junglerBp: perPointBp };
+	const taken = picks.flatMap(({ after }) => (after ? [after] : []));
+	const seconds = Array.from(
+		{ length: conversionWindow / pickPart },
+		(_, part) =>
+			taken.filter((after) => Math.ceil(after / pickPart) === part + 1).length,
+	);
+	const shares = (order: "first" | "later", spans: number) =>
+		Array.from({ length: spans }, (_, span) => {
+			const own = picks.filter(
+				(pick) => pick.order === order && pick.span === span,
+			);
+			return [own.filter(({ after }) => after).length, own.length];
+		});
+	const [first, firstGold, later, laterGold, jungler] = logit(
+		overShare(
+			picks.map(({ order, span, gold, unguarded, after }) => ({
+				cell: `${order} ${span}`,
+				known: [
+					...(order === "first" ? [1, gold, 0, 0] : [0, 0, 1, gold]),
+					Number(unguarded),
+				],
+				won: after !== undefined,
+			})),
+		),
+		5,
+	);
+	return {
+		first: shares("first", 5) as Picks["first"],
+		later: shares("later", 2) as Picks["later"],
+		seconds: seconds as Picks["seconds"],
+		gold: {
+			first: { levelBp: oddsBp(first), perPercentBp: oddsBp(firstGold) },
+			later: { levelBp: oddsBp(later), perPercentBp: oddsBp(laterGold) },
+		},
+		junglerBp: oddsBp(jungler),
+	};
 }
 
 /** The side whose soul a game has and since when, and the elders after it. */

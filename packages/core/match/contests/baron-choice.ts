@@ -1,122 +1,83 @@
 import type { Side } from "@rift-legends/contracts";
 import pros from "../../content/real/pro-barons.json";
 import siege from "../../content/real/pro-base.json";
-import leads from "../../content/real/pro-leads.json";
 import { max, min, SCALE } from "../../math";
-import { idiv } from "../../math/int";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { leadAt, pressesNumbers, wonFight } from "../conversion-window";
-import { isAlive, minuteOfSecond } from "../player-state";
+import { minuteOfSecond } from "../player-state";
 import { inhibitorDown, type MatchState, other } from "../state";
-import { baronOrder, byPickersGold, byWinnersGold } from "./baron-gold";
+import { baronOrder, byWinnersGold } from "./baron-gold";
 import { roll } from "./contest";
 import { drawFor, minuteDrawFor } from "./siege-chances";
 import { triesFor } from "./steal";
 
 // How often the pros take the baron (plan 35, #1254, #2005), from
 // `pro-barons.json`: the winner of a team fight chooses once whether he goes for
-// it, and away from the minute after one it falls at a rate.
+// it, as the side that picks off a rival does (`pick-baron.ts`), and away from
+// the minute after one or the other it falls at a rate.
 
 /** Where the spans of the first baron start after 20:00, and the one of the later. */
-const FIRST_SPANS = [21 * 60, 24 * 60, 25 * 60, 30 * 60];
-const LATER_SPANS = [30 * 60];
+export const FIRST_SPANS = [21 * 60, 24 * 60, 25 * 60, 30 * 60];
+export const LATER_SPANS = [30 * 60];
 
-const spanOf = (starts: readonly number[], at: number) =>
+export const spanOf = (starts: readonly number[], at: number) =>
 	starts.filter((from) => at >= from).length;
 
 const firstUp = (state: MatchState) => baronOrder(state) === "first";
 
-const playersOf = (state: MatchState) => ({
+export const playersOf = (state: MatchState) => ({
 	blue: state.blue.players,
 	red: state.red.players,
 });
 
 /**
- * The side that presses its numbers at `at` (`pressesNumbers`), and whether it
- * has them from picking off a rival (#1982): a team fight leaves a window of
- * its own, so neither its minute nor one with a window open is a pick's.
- */
-function pressing(state: MatchState, at: number) {
-	const press = pressesNumbers(playersOf(state), at);
-	if (!press) return undefined;
-	return {
-		side: press.side,
-		picked: !state.window && state.fought < press.since,
-	};
-}
-
-/** The side that has more players up at `at` from picking off a rival. */
-export function pickedOff(state: MatchState, at: number): Side | undefined {
-	const press = pressing(state, at);
-	return press?.picked ? press.side : undefined;
-}
-
-/**
- * Barons taken away from a team fight for each draw with that chance, per
- * 10,000 (`drawFor`): over one, for the ultimates ready raise it (`pitChance`).
+ * Barons taken away from a won fight or a lone kill for each draw with that
+ * chance, per 10,000 (`drawFor`): over one, for the ultimates ready raise it
+ * (`pitChance`).
  *
  * Counted as the pros' (`tools/data-pipeline/timeline-baron-takes.ts`) in 8,000
- * games of the real pool (seeds 404,000 to 411,999), after a pick by the gold and
- * the jungler (#2073). Taken: 1472 and 1661 quiet ones and 1585 and 848 after a
- * pick, 1.03, 1.23, 1.21 and 1.30 times what the pros would with the constants
- * of #2069. In the next 8,000 games, 1.07, 0.95, 1.00 and 0.95; the first took
- * both counts, once.
+ * games of the real pool (seeds 404,000 to 411,999): 1239 and 1480, 0.97 and
+ * 0.82 times what the pros would with 11,640 and 12,684. In the next 8,000
+ * games, 0.98 and 1.00.
  */
-export const RATE_GOT = {
-	quiet: { first: 11_640, later: 12_684 },
-	picked: { first: 18_600, later: 14_830 },
-} as const;
+export const RATE_GOT = { first: 11_340, later: 10_350 } as const;
 
-/** Whether the last team fight ended in the minute before `at` with more of its winner's players up: he chose then. */
+/** Whether the last won fight or lone kill, in the minute before `at`, left its side with more players up: it chose then. */
 function chosen(state: MatchState, at: number) {
 	const players = playersOf(state);
 	const won = wonFight(players, at);
-	return (
-		won !== null &&
-		state.fought >= won.since &&
-		leadAt(players, won.side, won.last) > 0
-	);
-}
-
-/** Whether the jungler of `side`'s rival is dead at `at`: nobody smites the baron away (#2073). */
-export const junglerDown = (state: MatchState, side: Side, at: number) =>
-	!isAlive(state, other(side), "jungle", at);
-
-/** `chance`, per 10,000, of the baron after `side` picks off a rival, by whether it was the jungler: the pros' rate, 1.73 times as much with him dead (#2073). */
-function byJungler(state: MatchState, side: Side, at: number, chance: number) {
-	const { restBp, junglerBp } = leads.baronAfterPick;
-	const rest = idiv(chance * restBp, SCALE);
-	return junglerDown(state, side, at) ? idiv(rest * junglerBp, SCALE) : rest;
+	return won !== null && leadAt(players, won.side, won.last) > 0;
 }
 
 /**
- * Chance, per 10,000, that the baron is contested at `at` in a whole minute out
- * of the window of a team fight: the pros' with nobody pressing his numbers, or
- * after picking off a rival, there more or less often by its gold (#2069) and
- * by whether he was the jungler (#2073). In
- * the minute after a team fight only the window of its winner takes it, open or
- * not and level again or not: the pros' share of the baron after a fight counts
- * every take in it (#2005).
+ * Chance, per 10,000, that the baron is contested at `at` in a whole minute
+ * away from a won fight or a lone kill: the pros' rate. In the minute after one
+ * only its winner's choice takes it, whether he goes or not and level again or
+ * not: the pros' shares count every take in it (#2005, #2073).
  */
 export function baronAlone(state: MatchState, at: number): number {
-	const press = pressing(state, at);
-	if (chosen(state, at) || press?.picked === false) return 0;
-	const kind = press ? "picked" : "quiet";
+	if (chosen(state, at)) return 0;
 	const order = baronOrder(state);
 	const span = spanOf(order === "first" ? FIRST_SPANS : LATER_SPANS, at);
-	const chance = pros[kind][order][span]?.perMinuteBp ?? 0;
-	const draw = drawFor([chance, SCALE], RATE_GOT[kind][order]);
-	if (!press) return draw;
-	const picked = byPickersGold(state, press.side, draw);
-	return min(SCALE, byJungler(state, press.side, at, picked));
+	const chance = pros.quiet[order][span]?.perMinuteBp ?? 0;
+	return drawFor([chance, SCALE], RATE_GOT[order]);
 }
+
+/** Whether the jungler of `side`'s rival is dead at `at`: nobody smites the baron away (#2073). */
+export const junglerDown = (state: MatchState, side: Side, at: number) => {
+	const { diedAt, respawnAt } = state[other(side)].players.jungle;
+	return diedAt <= at && at < respawnAt;
+};
 
 /** The winner of a team fight while he has more players up at `at`. */
 export function fightWinner(state: MatchState, at: number): Side | undefined {
-	const press = pressing(state, at);
-	return press && !press.picked ? press.side : undefined;
+	const press = pressesNumbers(playersOf(state), at);
+	const window = state.window && state.window.picked === undefined;
+	return press && (window || state.fought >= press.since)
+		? press.side
+		: undefined;
 }
 
 /** Whether the winner of a team fight has more players up at `at`: only its window takes a pit then. */
@@ -174,13 +135,17 @@ function afterFight(state: MatchState, side: Side) {
 	return drawFor([share, SCALE], got);
 }
 
-/** The stream of a pit's choice at second `at` of the game; the elder's is apart. */
-function choiceStream(state: MatchState, at: number, elder: readonly 1[] = []) {
+/** The stream of a pit's choice at second `at` of the game: the elder's and the one after a lone kill are apart. */
+export function choiceStream(
+	state: MatchState,
+	at: number,
+	apart: readonly number[] = [],
+) {
 	const { seed, game } = state.context;
 	const minute = minuteOfSecond(at);
 	const id = CONTEST_IDS.baronChoice;
 	return createRng(
-		deriveSeed(seed, SCOPES.match, game, minute, id, at, ...elder),
+		deriveSeed(seed, SCOPES.match, game, minute, id, at, ...apart),
 	);
 }
 

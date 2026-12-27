@@ -20,6 +20,7 @@ import { INVADE_CONTEST } from "./contests/invade";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
 import { followSiege, withNexusSiege } from "./contests/nexus-siege";
 import { objectiveContests } from "./contests/objectives";
+import { pickBaron } from "./contests/pick-baron";
 import { withRoams } from "./contests/roam";
 import { SIEGE_CONTESTS } from "./contests/siege";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
@@ -167,9 +168,12 @@ export function playMinute(
 		}
 		if (!step.contest) current = { ...current, window: left };
 		// What a siege of the nexus ends in (#1951), and the winner of a fight
-		// who ends the game (#2073).
+		// who ends the game or, after a lone kill, who goes for the baron (#2073).
 		const siege = followSiege(current, told.events);
-		const window = closeGame(current, told.events) ?? siege.window;
+		const window =
+			closeGame(current, told.events) ??
+			siege.window ??
+			pickBaron(current, told.events);
 		current = { ...current, window };
 		if (siege.fight) {
 			const { contest, second } = siege.fight;

@@ -1,36 +1,27 @@
 import type { Side } from "@rift-legends/contracts";
 import pros from "../../content/real/pro-barons.json";
 import leads from "../../content/real/pro-leads.json";
-import { type Fixed, min, mul, SCALE } from "../../math";
+import { SCALE } from "../../math";
 import { clamp, idiv, roundHalfEven } from "../../math/int";
 import { type MatchState, other } from "../state";
 import { relativeLead } from "./gold";
-import { scaled, shareScaled } from "./odds";
+import { shareScaled } from "./odds";
 
 // What the gold does to a baron: how often a side goes for it after picking off
-// a rival, how much it tells who takes a later one (#2069, `pro-barons.json`)
-// and how often the winner of a fight goes for the first one (#2073,
-// `pro-leads.json`).
+// a rival, how much it tells who takes a later one (#2069) and how often the
+// winner of a fight goes for the first one (#2073): `pro-leads.json`, but the
+// second, of `pro-barons.json`.
 
 /** Whether the baron that is up is the first of the game or a later one: the pros treat them apart. */
 export const baronOrder = (state: MatchState) =>
 	state.blue.barons + state.red.barons === 0 ? "first" : "later";
 
-/**
- * What the simulation gets of each slope that is put in, per 10,000: the lead
- * is measured at the last five-minute mark, as the pros', and not when they go.
- *
- * Counted in 16,000 games of the real pool (seeds 300,000 to 315,999), as
- * `pros.gold.picked`: 0.111 ± 0.004 and 0.049 ± 0.004 of the 0.130 and 0.043 of
- * log rate that the pros' factors are for each 1 %.
- */
-export const PICK_SLOPE_GOT = { first: 8575, later: 11_439 } as const;
-
 /** Points of 1 % past which more gold changes nothing: the pros' picks are within 25. */
 const FAR = 40;
 
 /**
- * As `PICK_SLOPE_GOT`, of the slope put in the choice of who won a fight.
+ * What the simulation gets of the slope put in the choice of who won a fight,
+ * per 10,000.
  *
  * The line through none and 0.74 of the pros' in the 8,000 games of `RATE_GOT`:
  * 0.024 and 0.055 ± 0.005 of log odds for each 1 %, for the richer side also
@@ -40,7 +31,7 @@ const FAR = 40;
 const FIGHT_SLOPE_GOT = 10_170;
 
 /** The lead of `side` in points of 1 % of the gold of both, as many as it takes to get the pros' slope. */
-function leadPoints(state: MatchState, side: Side, got: number) {
+function leadPoints(state: MatchState, side: Side, got = SCALE) {
 	const lead = relativeLead(
 		state[side].paid,
 		state[other(side)].paid,
@@ -51,19 +42,19 @@ function leadPoints(state: MatchState, side: Side, got: number) {
 
 /** Whether its gold makes `side`, which picked off a rival, go for the baron more often. */
 export const goldInvites = (state: MatchState, side: Side) =>
-	leadPoints(state, side, PICK_SLOPE_GOT[baronOrder(state)]) > 0;
+	leadPoints(state, side) > 0;
 
 /**
- * `chance`, per 10,000, of the baron after `side` picks off a rival, by the gold
- * it is ahead: the pros' rate with level gold, 1.14 times as much for each 1 %
- * ahead with the first one and 1.04 with a later one, and as much less behind.
+ * The `share`, per 10,000, of the lone kills of `side` after which the pros
+ * take the baron, by the gold it is ahead (#2069, #2073): their odds with level
+ * gold, 1.20 times as much for each 1 % ahead with the first one and 1.14 with a
+ * later one, and as much less behind.
  */
-export function byPickersGold(state: MatchState, side: Side, chance: number) {
+export function byPickersGold(state: MatchState, side: Side, share: number) {
 	const order = baronOrder(state);
-	const { levelBp, perPercentBp } = pros.gold.picked[order];
-	const points = leadPoints(state, side, PICK_SLOPE_GOT[order]);
-	const level = mul(chance as Fixed, levelBp as Fixed);
-	return min(SCALE, scaled(level, points, perPercentBp));
+	const { levelBp, perPercentBp } = leads.baronAfterPick.gold[order];
+	const points = leadPoints(state, side);
+	return shareScaled(share, points, perPercentBp, levelBp);
 }
 
 /** Whether its gold makes `side`, which won a fight, go for the first baron more often (#2073). */
@@ -86,8 +77,8 @@ export function byWinnersGold(state: MatchState, side: Side, share: number) {
  * `rest` whatever the gold weighs there, for the richer side is also the better
  * one, and `gold` more for each time the weight of any other objective.
  *
- * The line through what twice and three times that weight give in the games of
- * `PICK_SLOPE_GOT`: 0.289 ± 0.010 and 0.329 ± 0.011 for each 1 %. It holds past
+ * The line through what twice and three times that weight give in 16,000
+ * games of the real pool (seeds 300,000 to 315,999): 0.289 ± 0.010 and 0.329 ± 0.011 for each 1 %. It holds past
  * them: with the weight below it measures 0.363 ± 0.012, and the pros' is 0.387
  * ± 0.040.
  */

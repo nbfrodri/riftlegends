@@ -1,7 +1,8 @@
 import type { Side } from "@rift-legends/contracts";
 import type { MatchCause } from "../cause-keys";
+import type { ConversionWindow } from "../conversion-window";
 import { inhibitorDown, type MatchState, other } from "../state";
-import { junglerDown, pickedOff } from "./baron-choice";
+import { junglerDown } from "./baron-choice";
 import { baronOrder, goldInvites, goldInvitesWinner } from "./baron-gold";
 import type { Objective } from "./objectives";
 
@@ -21,18 +22,17 @@ interface Taken {
 	readonly steal?: unknown;
 }
 
-/** The marks, if the side that picked off a rival took the baron it went for. */
+/** The marks, if the side that picked off a rival, `window`'s, took the baron it went for. */
 export function pickMarks(
 	state: MatchState,
-	kind: Objective,
+	{ side: picker, picked = 0 }: ConversionWindow,
 	{ side, steal }: Taken,
-	at: number,
 ) {
-	if (kind !== "baron" || steal || pickedOff(state, at) !== side) return [];
+	if (steal || side !== picker) return [];
 	return [
 		PICKED,
 		...(goldInvites(state, side) ? [INVITED] : []),
-		...(junglerDown(state, side, at) ? [UNGUARDED] : []),
+		...(junglerDown(state, side, picked) ? [UNGUARDED] : []),
 	];
 }
 

@@ -25,6 +25,8 @@ export interface ConversionWindow {
 	readonly defended?: boolean;
 	/** The winner is at the baron, which falls at `at` if nobody stops him (#2005). */
 	readonly pit?: boolean;
+	/** It is there from picking off a rival at this second of the game, with no fight won (#2073). */
+	readonly picked?: number;
 }
 
 /** Deaths separated by at most this many seconds form one fight, as in the pro data (K20). */

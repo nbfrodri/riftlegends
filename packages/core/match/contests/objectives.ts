@@ -2,7 +2,7 @@ import type { Side } from "@rift-legends/contracts";
 import { SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
-import { withMarks } from "../attribution/champion-weights";
+import type { Rng } from "../../rng/streams";
 import type { MatchCause } from "../cause-keys";
 import { planCause } from "../initiative";
 import { chanceWithin } from "../minute-chance";
@@ -14,7 +14,6 @@ import { GRUBS, type MatchState, soulTaken } from "../state";
 import { windowBoost } from "../ultimates";
 import { baronAlone, fightPresses } from "./baron-choice";
 import { baronOrder, LATER_GOLD } from "./baron-gold";
-import { pickMarks } from "./baron-marks";
 import { type Contest, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
 import { pitCauses } from "./pit-side";
@@ -165,9 +164,27 @@ export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 	};
 }
 
-/** The opening contest decides who controls the pit and starts the objective. */
-const objective = (kind: Objective, id: number): Contest => ({
-	id,
+/** The contest of a pit at `second` of the minute, once somebody goes for it: it decides who controls it and starts the objective, which the rival jungler may steal. */
+export function contestPit(
+	state: MatchState,
+	kind: Objective,
+	rng: Rng,
+	second: number,
+) {
+	const at = gameSecond(state.minute, second);
+	const bonuses = objectiveBonuses(state, kind, at);
+	const result = edge(state, "objective", bonuses, undefined, at);
+	const controlling: Side = roll(rng, result.blue) ? "blue" : "red";
+	const stolen =
+		kind === "elder"
+			? undefined
+			: trySteal(state, controlling, CONTEST_IDS[kind], at);
+	return pitTake(state, kind, second, result, controlling, stolen);
+}
+
+/** An objective nobody won a fight for. */
+const objective = (kind: Objective): Contest => ({
+	id: CONTEST_IDS[kind],
 	...inPit(kind),
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
@@ -176,18 +193,7 @@ const objective = (kind: Objective, id: number): Contest => ({
 		// is not always contested as it spawns (#1197).
 		if (kind !== "herald" && !roll(rng, contestChance(state, kind, at)))
 			return [];
-		const result = edge(
-			state,
-			"objective",
-			objectiveBonuses(state, kind, at),
-			undefined,
-			at,
-		);
-		const controlling: Side = roll(rng, result.blue) ? "blue" : "red";
-		const stolen =
-			kind === "elder" ? undefined : trySteal(state, controlling, id, at);
-		const taken = pitTake(state, kind, second, result, controlling, stolen);
-		return [withMarks(taken, pickMarks(state, kind, taken, at))];
+		return [contestPit(state, kind, rng, second)];
 	},
 });
 
@@ -233,10 +239,10 @@ const grub = (calendar: Calendar): Contest => ({
 /** The contests of the pits, with the grubs on `calendar`. */
 export const objectiveContests = (calendar: Calendar): readonly Contest[] => [
 	grub(calendar),
-	objective("dragon", CONTEST_IDS.dragon),
-	objective("herald", CONTEST_IDS.herald),
-	objective("baron", CONTEST_IDS.baron),
-	objective("elder", CONTEST_IDS.elder),
+	objective("dragon"),
+	objective("herald"),
+	objective("baron"),
+	objective("elder"),
 ];
 
 export const OBJECTIVE_CONTESTS: readonly Contest[] =

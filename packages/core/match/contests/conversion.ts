@@ -20,6 +20,7 @@ import { type ContestEvent, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { stepThrough } from "./nexus-siege";
 import { type Objective, objectiveUp } from "./objectives";
+import { pickedPit } from "./pick-baron";
 import { pitCauses } from "./pit-side";
 import { fightPit } from "./pit-take";
 import { type Reach, windowReach } from "./reach";
@@ -220,6 +221,8 @@ export function stepWindow(
 	// `edge` gives a side with nobody up no chance, but even with both down.
 	if (upAt(state, now)[side].length === 0) return { events: [], window: null };
 	if (open.through) return stepThrough(state, open, now);
+	if (open.picked !== undefined)
+		return { events: pickedPit(state, open, rng, now), window: null };
 	// With an inhibitor down the winner always goes on: the base is open (#1133).
 	const opened = inhibitorDown(state[other(side)], now);
 	if (
