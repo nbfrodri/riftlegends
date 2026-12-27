@@ -3259,6 +3259,17 @@ Con las [placas de antes del 15:00](45-variedad-de-eventos.md#placas-antes-del-1
 
 El cambio no la mueve. La fila está a medio punto de su mínimo y un bloque de 4.000 tiene un error de 0,7, así que uno de cada cuatro bloques, más o menos, sale por azar con cualquiera de las dos versiones. En los otros tres pools está dentro.
 
+### K31, la presión de línea del mid (#2073)
+
+K31 mide cuántas victorias más da a su equipo un mid con Presión de línea 80 en vez de 40, con todo lo demás igual. El máximo sube **de 5 a 6 puntos** (decisión del usuario, 27-12). La partida no cambia por esto. El 5 era un límite de diseño, no una cuenta de los pros.
+
+| Mismas semillas, 16.000 parejas | Victorias de más (puntos) |
+| --- | ---: |
+| Antes de #2073 (86) | 5,01 ± 0,20 |
+| Con #2073 (87) | 5,46 ± 0,20 |
+
+La prueba lee 12.000 parejas (antes 4.000, con 0,4 puntos de error; ahora 0,23) y da 5,42. Suma unos 145 s de CPU al grupo lento. La fila sale en el informe de calibración, que hasta ahora no la mostraba.
+
 ### Cerrar la partida y el primer barón (#2073)
 
 `SIM_VERSION` 87. Sin migración. El equipo del primer barón ganaba menos que en el pro (80 %; los pros, 85,5) y llegaba a él con menos oro. La causa estaba en lo que se hacía con la ventaja: las torres interiores sin barón caían de más con los defensores vivos y de menos con ventaja, y quien ganaba una pelea tarde casi nunca iba a acabar la partida.
