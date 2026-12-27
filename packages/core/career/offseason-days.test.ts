@@ -1,0 +1,262 @@
+import { careerFacts, encodeFact } from "@rift-legends/contracts";
+import * as fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+	careerCore,
+	type Fact,
+	forgeAt,
+	playToTheEnd,
+	reread,
+} from "./career.fixtures";
+import { clubFansView } from "./club-fans-view";
+import { pressContinue } from "./continue.fixtures";
+import { dayReached } from "./day-reached";
+import { askableBase } from "./finances";
+import {
+	careerOf,
+	change,
+	type MarketGame,
+	marketCareer,
+	marketOf,
+	onDay,
+} from "./market.fixtures";
+import { seasonWindows } from "./market-calendar";
+import { projectFacts } from "./projections";
+import { isPreseason, lastDayOf, nextDay } from "./season-days";
+import { dayOf } from "./waiting";
+import { mondayOf, weekOf } from "./weeks";
+
+// The days of a season without series (plan 17, W6 and W7; #1741): the next one
+// opens in November, on negative days, and «Continuar» goes to each day of the
+// market.
+
+const OPENS = -44;
+
+const overview = (game: Pick<MarketGame, "query">) =>
+	game.query("season.overview", {}) as {
+		year: number;
+		day: number | null;
+		today?: number;
+	};
+const sessionOf = (game: MarketGame) => careerOf(game).season;
+
+let closed: { session: ReturnType<MarketGame["session"]>; facts: Fact[] };
+/** Forge's first season played to the end, and the next one just opened. */
+function offseason() {
+	const game = marketCareer();
+	if (closed) game.restore(closed.session);
+	else {
+		const facts = playToTheEnd(game, "forge", () => 100);
+		closed = { session: game.session(), facts };
+	}
+	const facts = game.send("career.nextSeason", {});
+	return { game, facts };
+}
+
+const reached = (facts: readonly Fact[]) =>
+	facts.flatMap(({ type, day }) => (type === "season.dayReached" ? [day] : []));
+
+describe("the offseason before 1 January (W7)", () => {
+	it("opens on the day of its window, and says so", () => {
+		const { game, facts } = offseason();
+		expect(seasonWindows(marketOf(game).season)[0]?.openDay).toBe(OPENS);
+		expect(reached(facts)).toEqual([OPENS]);
+		for (const fact of facts)
+			if (fact.type === "season.dayReached") careerFacts.schema.parse(fact);
+		expect(dayOf(sessionOf(game))).toBe(OPENS);
+		expect(dayReached(game.session().state)).toBe(OPENS);
+		expect(overview(game)).toMatchObject({ day: OPENS + 7, today: OPENS });
+		expect(game.query("career.overview", {}).day).toBe(OPENS);
+	});
+
+	it("the market is open from the first day", () => {
+		const { game } = offseason();
+		expect(game.query("market.overview", {}).window).toEqual({
+			status: "open",
+			closes: 4,
+		});
+	});
+
+	it("starts the first season on the eve of 1 January, with nothing reached", () => {
+		const game = marketCareer();
+		expect(lastDayOf(sessionOf(game))).toBeUndefined();
+		expect(dayOf(sessionOf(game))).toBe(-1);
+		expect(overview(game)).toMatchObject({ day: 4 });
+		expect(overview(game)).not.toHaveProperty("today");
+	});
+});
+
+describe("the market's days without series (W6)", () => {
+	it("rests on each of them, in order, until the first series", () => {
+		const { game } = offseason();
+		const days: number[] = [];
+		while (overview(game).day !== 7) {
+			const { day } = overview(game);
+			const facts = game.send("season.playDay", { day: day as number });
+			expect(reached(facts)).toEqual([day]);
+			expect(overview(game).today).toBe(day);
+			days.push(day as number);
+		}
+		expect(days).toEqual([-37, -30, -23, -16, -9, -2, 4]);
+		const facts = game.send("season.playDay", { day: 7 });
+		expect(reached(facts)).toEqual([]);
+		expect(overview(game)).not.toHaveProperty("today");
+	});
+
+	it("takes no other day", () => {
+		const { game } = offseason();
+		for (const day of [OPENS, -36, 7])
+			expect(game.attempt("season.playDay", { day })).toMatchObject({
+				ok: false,
+				error: { code: "wrong-action", params: { expected: OPENS + 7 } },
+			});
+	});
+
+	it("goes on with a day half played, and with the user's series", () => {
+		const { game } = offseason();
+		while (overview(game).day !== 7)
+			game.send("season.playDay", { day: overview(game).day as number });
+		game.send("season.playDay", { day: 7, maxSeries: 1 });
+		const { season, dayLog } = sessionOf(game);
+		expect(season?.pending !== undefined || dayLog !== undefined).toBe(true);
+		expect(overview(game).day).toBe(7);
+		expect(overview(game)).not.toHaveProperty("today");
+	});
+
+	it("gives the same facts whatever the size of the batches", () => {
+		const play = (size: () => number) => {
+			const { game } = offseason();
+			return playToTheEnd(game, "forge", size).map(encodeFact);
+		};
+		const whole = play(() => 100);
+		fc.assert(
+			fc.property(fc.array(fc.integer({ min: 1, max: 4 })), (sizes) => {
+				let i = 0;
+				expect(play(() => sizes[i++ % sizes.length] ?? 1)).toEqual(whole);
+			}),
+			{ numRuns: 5 },
+		);
+	});
+
+	it("goes on the same after closing the career on any of them", () => {
+		const { game } = offseason();
+		const again = offseason().game;
+		const facts = [...closed.facts];
+		for (let days = 0; days < 9; days++) {
+			const { setup } = again.session().state;
+			const state = { ...reread(again.session().state, facts), setup };
+			again.restore({ ...again.session(), state });
+			expect(overview(again)).toEqual(overview(game));
+			const day = overview(game).day as number;
+			const told = game.send("season.playDay", { day });
+			expect(again.send("season.playDay", { day })).toEqual(told);
+			const pending = sessionOf(game).season?.pending;
+			if (pending)
+				expect(
+					again.send("season.simulateSeries", { series: pending }),
+				).toEqual(game.send("season.simulateSeries", { series: pending }));
+		}
+	});
+});
+
+describe("a season with nothing played yet", () => {
+	/** A season on `day`, with a series played on it or none at all. */
+	const on = (day: number, played: boolean) => {
+		const { game } = offseason();
+		const { season } = sessionOf(game);
+		if (!season) throw new Error("no season");
+		if (played) onDay(game, day);
+		else
+			change(game, {
+				season: { ...sessionOf(game), season: { ...season, reached: day } },
+			});
+		return game;
+	};
+
+	it.each([-44, -1, 0, 4])(
+		"is still its preseason resting on day %i",
+		(day) => {
+			const game = on(day, false);
+			expect(lastDayOf(sessionOf(game))).toBe(day);
+			expect(isPreseason(sessionOf(game))).toBe(true);
+			expect(askableBase(careerOf(game))).not.toBeNull();
+			expect(clubFansView(game.session().state)?.preseason).toBe(true);
+		},
+	);
+
+	it.each([-1, 0, 7])("is not once a series is played on day %i", (day) => {
+		const game = on(day, true);
+		expect(lastDayOf(sessionOf(game))).toBe(day);
+		expect(isPreseason(sessionOf(game))).toBe(false);
+		expect(askableBase(careerOf(game))).toBeNull();
+		expect(clubFansView(game.session().state)?.preseason).toBe(false);
+	});
+
+	it("knows no day before a career's first command", () => {
+		expect(
+			isPreseason({ ...sessionOf(marketCareer()), season: undefined }),
+		).toBe(false);
+	});
+});
+
+describe("weeks, ranking and projections before 1 January", () => {
+	it("keeps every day of the offseason in the opening week", () => {
+		for (const year of [2026, 2027, 2028, 2029])
+			for (let day = -60; day < 0; day++) expect(weekOf(year, day)).toBe(0);
+		expect(mondayOf(2027, 0)).toBeLessThanOrEqual(0);
+	});
+
+	it("dates what happens on them, and closes no week", () => {
+		const { game, facts } = offseason();
+		const all = [...closed.facts, ...facts];
+		while ((overview(game).day as number) < 0)
+			all.push(
+				...game.send("season.playDay", { day: overview(game).day as number }),
+			);
+		const { weeks, context } = {
+			weeks: projectFacts(null, all as never).rows.weeks,
+			context: projectFacts(null, all as never).context,
+		};
+		expect(context?.day).toBe(overview(game).today);
+		expect(weeks.filter(({ year }) => year === 2027)).toEqual([
+			expect.objectContaining({ week: 0 }),
+		]);
+		const day = dayReached(game.session().state);
+		const { rankingWeeks } = projectFacts(null, all as never, [], day).rows;
+		expect(rankingWeeks.filter(({ year }) => year === 2027)).toEqual([]);
+	});
+});
+
+describe("a manager without a club", () => {
+	it("goes through the market's days with no stops", () => {
+		const { game } = offseason();
+		change(game, {
+			sacked: { season: 2027, reason: "grave" },
+			waitingSince: 0,
+		});
+		expect(overview(game)).not.toHaveProperty("stops");
+		const { facts, stops } = pressContinue(game);
+		expect(reached(facts).length).toBeGreaterThan(5);
+		expect(stops).toEqual([]);
+	});
+});
+
+describe("the first season of a content with no window", () => {
+	it("plays from series to series", () => {
+		const game = careerCore({ fictional: forgeAt() });
+		game.send("career.create", {
+			team: "forge",
+			content: "fictional",
+			seed: 7,
+		});
+		const { season } = sessionOf(game);
+		if (!season) throw new Error("no season");
+		const formats = season.formats.map((format) => ({
+			...format,
+			kind: "international" as const,
+		}));
+		expect(
+			nextDay({ ...sessionOf(game), season: { ...season, formats } }),
+		).toBe(7);
+	});
+});
