@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import siege from "../content/real/pro-base.json";
+import leads from "../content/real/pro-leads.json";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
 import { reach } from "./contests/reach";
-import { firstInhibitorChance } from "./contests/siege-chances";
 import { STRUCTURE_CONTESTS, takeChance } from "./contests/structures";
 import { withBaron } from "./fixtures/baron";
 import { defended } from "./fixtures/defended";
@@ -95,7 +95,11 @@ describe("#1951 · the siege with the baron's buff", () => {
 		shares.forEach((share, i) => {
 			expect(share).toBeGreaterThan(pro[i] as number);
 		});
-		expect(one).toBeLessThan(firstInhibitorChance(1) / 10_000);
+		// The buff alone gives less than the numbers without it.
+		const alone = leads.firstInhibitors.map(
+			([taken = 0, seconds = 1]) => (taken * 60) / seconds,
+		);
+		expect(pro[0]).toBeLessThan(alone[0] as number);
 	});
 
 	it("with the numbers, goes for it more often than without the buff, and always with two lanes open", () => {

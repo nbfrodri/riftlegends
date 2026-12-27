@@ -39,6 +39,10 @@ const GOT = {
 	edge: { rest: 3006, perMillion: 2963 },
 } as const;
 
+/** The points that give the holder of a buff those log odds in a fight, on the line of the baron. */
+const pointsFor = (odds: number) =>
+	idiv((odds - GOT.edge.rest) * 1_000_000, GOT.edge.perMillion);
+
 /**
  * In a fight with a baron on (#2069), what the gold weighs, per 10,000 of any
  * other fight, and the points of who has it: with it on, the pros' gold tells
@@ -49,17 +53,15 @@ export const HELD = {
 		(pros.holder.perPercent - GOT.gold.rest) * SCALE,
 		GOT.gold.perWeight,
 	),
-	points: idiv(
-		(pros.holder.edge - GOT.edge.rest) * 1_000_000,
-		GOT.edge.perMillion,
-	),
+	points: pointsFor(pros.holder.edge),
 } as const;
 
 /**
- * Points of the elder in a fight (#2073): the pros' log odds of having it, over
- * what the simulation gets of each million (provisional until measured).
+ * Points of the elder in a fight, on the baron's line (#2073): the pros' log
+ * odds of having it, 0.78 ± 0.31 against the baron's 0.93. A line of its own
+ * cannot be told: some 340 fights with it on in 8,000 games.
  */
-export const ELDER_POINTS = idiv(leads.elder * 1_000_000, 4850);
+export const ELDER_POINTS = pointsFor(leads.elder);
 
 const pointsOf = (causes: readonly MatchCause[]) =>
 	causes.reduce((sum, { points }) => sum + points, 0);

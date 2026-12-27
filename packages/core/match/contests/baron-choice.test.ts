@@ -2,6 +2,7 @@ import type { Role, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import pros from "../../content/real/pro-barons.json";
 import siege from "../../content/real/pro-base.json";
+import leads from "../../content/real/pro-leads.json";
 import { SCALE } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { createRng } from "../../rng/streams";
@@ -74,7 +75,9 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 				["first", 0],
 				["later", 1],
 			] as const) {
-				const even = (gold?.[order].levelBp ?? SCALE) / SCALE;
+				// It was the top who fell, not the jungler (#2073).
+				const top = kind === "picked" ? leads.baronAfterPick.restBp : SCALE;
+				const even = ((gold?.[order].levelBp ?? SCALE) * top) / (SCALE * SCALE);
 				const rates = pros[kind][order].map((span) => span.perMinuteBp * even);
 				const measured = spans[order].map((at) => own(at, taken));
 				expect(rates).toHaveLength(measured.length);
@@ -82,18 +85,19 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 					expect(
 						gap(measured[i] as number, (rate * SCALE) / RATE_GOT[kind][order]),
 						`${order} ${i}`,
-					).toBeLessThanOrEqual(1);
+						// One for each rounding: the gold's, the jungler's and the draw's.
+					).toBeLessThanOrEqual(2);
 				expect(measured).toEqual([...measured].sort((a, b) => a - b));
 			}
 		},
 	);
 
-	it("after picking off a rival with level gold it is contested in 4 to 26 % of the minutes with the first one, by span, and in some 40 % with a later one (#2069)", () => {
+	it("after picking off a rival but the jungler with level gold it is contested in 3 to 18 % of the minutes with the first one, by span, and in some 26 % with a later one (#2069, #2073)", () => {
 		const percent = (at: number, taken = 0) => afterPick(at, taken) / 100;
 		const first = [21, 22, 25, 26, 31].map((at) => percent(at));
-		for (const [i, expected] of [3.9, 7.8, 13.4, 18.2, 26.1].entries())
+		for (const [i, expected] of [2.7, 5.4, 9.2, 12.5, 18.0].entries())
 			expect(gap((100 * (first[i] ?? 0)) / expected, 100)).toBeLessThan(5);
-		for (const at of [28, 31]) expect(gap(percent(at, 1), 41)).toBeLessThan(2);
+		for (const at of [28, 31]) expect(gap(percent(at, 1), 26)).toBeLessThan(2);
 	});
 
 	it("each span holds until the next one starts", () => {
@@ -181,7 +185,7 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 
 		it("says why they went, with a mark of no points, only for the side that picked him off (#1982)", () => {
 			const barons = (second: number) =>
-				Array.from({ length: 600 }, (_, seed) => {
+				Array.from({ length: 1200 }, (_, seed) => {
 					const state = fallen([one]);
 					return objectiveContests(VARIABLE)
 						.filter(({ id }) => id === CONTEST_IDS.baron)

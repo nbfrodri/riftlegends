@@ -1,4 +1,4 @@
-import type { MatchEvent, Side } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
 import pros from "../../content/real/pro-leads.json";
 import { max, min, SCALE } from "../../math";
 import { idiv } from "../../math/int";
@@ -8,7 +8,9 @@ import { createRng } from "../../rng/streams";
 import {
 	CONVERSION_TIME,
 	type ConversionWindow,
+	fightEnd,
 	leadAt,
+	wonFight,
 } from "../conversion-window";
 import { inhibitorDown, LANES, type Lane, towersDownAt } from "../map-state";
 import { minuteOfSecond } from "../player-state";
@@ -22,7 +24,9 @@ import type { Target } from "./structure-fall";
 // nexus. A siege for each structure on the way stopped three in four of them.
 
 /** Where the spans of `pros.closings` start: before the first, the window goes as far as it can. */
-const SPANS = [25 * 60, 30 * 60];
+const FROM = 25 * 60;
+const SPANS = [FROM, 30 * 60];
+const SIDES = ["blue", "red"] as const;
 /** Players up that `pros.closings` starts at. */
 const LEAD = 2;
 /** Towers down in a lane once its outer, its inner and its base one have fallen. */
@@ -34,12 +38,16 @@ const BASE_DOWN = 3;
  * Of the fights whose winner goes for the nexus, those that end the game within
  * 60 s, and of the rest, per 10,000: a defence may still come, and a siege of
  * the nexus may follow the inhibitor.
+ *
+ * Counted in 8,000 games of the real pool (seeds 404,000 to 411,999): 3079 of
+ * 3191 and 248 of 6534. In the next 8,000, 32.7 % of the fights that could end
+ * the game do, against the 33.3 % of the pros in the same cells.
  */
-export const CLOSED = { goes: 9500, rest: 300 } as const;
+export const CLOSED = { goes: 9650, rest: 380 } as const;
 
-/** Chance, per 10,000, that a fight won at second `fought` with `lead` players up and `open` lanes open is one its winner ends the game after: the pros' share, over what the simulation gets of it. */
-export function closingChance(open: number, lead: number, fought: number) {
-	const span = SPANS.filter((from) => fought >= from).length - 1;
+/** Chance, per 10,000, that a fight won at second `last` with `lead` players up at its end and `open` lanes open is one its winner ends the game after: the pros' share, over what the simulation gets of it. */
+export function closingChance(open: number, lead: number, last: number) {
+	const span = SPANS.filter((from) => last >= from).length - 1;
 	const share = pros.closings[span]?.[min(lead, 4) - LEAD]?.[min(open, 3)] ?? 0;
 	return min(
 		SCALE,
@@ -49,8 +57,7 @@ export function closingChance(open: number, lead: number, fought: number) {
 
 /** Whether the winner of the last fight had, as it ended, the choice to end the game: late, with the rival's base shut. */
 export const choseToClose = (state: MatchState, side: Side) =>
-	state.fought >= (SPANS[0] ?? 0) &&
-	!inhibitorDown(state[other(side)], state.fought);
+	state.fought >= FROM && !inhibitorDown(state[other(side)], state.fought);
 
 /** Seconds from the last death to the first structure and from each to the next, up to the nexus towers: the pros' medians. */
 const START = { inner: 10, base: 15, inhibitor: 18 } as const;
@@ -86,36 +93,51 @@ export const afterTaking = (taken: Target) =>
 			? NEXT.inner
 			: NEXT.base;
 
+/** The fight that ends with the last death of `events`, any run of deaths as in the pro data, or none if it has no winner or only one death. */
+function endedFight(state: MatchState, events: readonly MatchEvent[]) {
+	const deadly = events.filter(({ kills }) => kills.length > 0);
+	if (deadly.length === 0) return undefined;
+	const last = deadly.map(fightEnd).reduce((a, b) => max(a, b));
+	if (last < FROM) return undefined;
+	const players = { blue: state.blue.players, red: state.red.players };
+	const won = wonFight(players, last + 1);
+	if (won?.last !== last) return undefined;
+	const deaths = SIDES.flatMap((side) =>
+		ROLES.filter((role) => players[side][role].diedAt >= won.since),
+	);
+	const lead = leadAt(players, won.side, last);
+	return deaths.length > 1 ? { ...won, lead } : undefined;
+}
+
 /**
- * The window of the winner of the fight in the `events` just applied to
- * `state`, if he goes to end the game: it takes all that is left of a lane and
- * the nexus, with no contest for each (`stepThrough`), in the 60 s after the
- * last death at most.
+ * The window of the winner of the fight that ends in the `events` just applied
+ * to `state`, if he goes to end the game: it takes all that is left of a lane
+ * and the nexus, with no contest for each (`stepThrough`), in the 60 s after
+ * the last death at most. One draw for each fight: a chase that kills again
+ * leaves more players up and may turn it into a yes, on the same draw.
  */
 export function closeGame(
 	state: MatchState,
 	events: readonly MatchEvent[],
 ): ConversionWindow | undefined {
-	const { fought, context } = state;
-	const side = events.find(({ kind }) => kind === "fight")?.side;
-	if (!side || !choseToClose(state, side)) return undefined;
-	const players = { blue: state.blue.players, red: state.red.players };
-	const lead = leadAt(players, side, fought);
+	if (state.window?.closing) return undefined;
+	const fight = endedFight(state, events);
+	if (!fight || fight.lead < LEAD) return undefined;
+	const { side, since, last, lead } = fight;
 	const loser = state[other(side)];
-	const first = nextIn(furthest(loser, fought).down);
-	if (lead < LEAD || !first) return undefined;
+	const first = nextIn(furthest(loser, last).down);
+	if (!first || inhibitorDown(loser, last)) return undefined;
 	const open = LANES.filter(
-		(lane) => towersDownAt(loser, lane, fought) >= INNER_DOWN,
+		(lane) => towersDownAt(loser, lane, last) >= INNER_DOWN,
 	).length;
-	const { seed, game } = context;
-	const minute = minuteOfSecond(fought);
-	const key = [game, minute, CONTEST_IDS.closing, fought];
+	const { seed, game } = state.context;
+	const key = [game, minuteOfSecond(since), CONTEST_IDS.closing, since];
 	const rng = createRng(deriveSeed(seed, SCOPES.match, ...key));
-	if (!roll(rng, closingChance(open, lead, fought))) return undefined;
+	if (!roll(rng, closingChance(open, lead, last))) return undefined;
 	return {
 		side,
-		at: fought + START[first],
-		until: fought + CONVERSION_TIME,
+		at: last + START[first],
+		until: last + CONVERSION_TIME,
 		lead,
 		started: true,
 		through: true,

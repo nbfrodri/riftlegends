@@ -29,11 +29,14 @@ export const PICK_SLOPE_GOT = { first: 8575, later: 11_439 } as const;
 const FAR = 40;
 
 /**
- * As `PICK_SLOPE_GOT`, of the slope put in the choice of who won a fight: his
- * gold already goes with 0.024 of the pros' 0.065 of log odds without it
- * (provisional until measured).
+ * As `PICK_SLOPE_GOT`, of the slope put in the choice of who won a fight.
+ *
+ * The line through none and 0.74 of the pros' in the 8,000 games of `RATE_GOT`:
+ * 0.024 and 0.055 ± 0.005 of log odds for each 1 %, for the richer side also
+ * leaves more players up. The pros' is 0.065 ± 0.012, and with this one the next
+ * 8,000 games measure 0.071.
  */
-export const FIGHT_SLOPE_GOT = 13_500;
+export const FIGHT_SLOPE_GOT = 10_170;
 
 /** The lead of `side` in points of 1 % of the gold of both, as many as it takes to get the pros' slope. */
 function leadPoints(state: MatchState, side: Side, got: number) {

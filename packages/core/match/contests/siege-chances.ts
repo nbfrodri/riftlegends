@@ -39,8 +39,12 @@ export const minuteDrawFor = ([taken = 0, seconds = 1]: Counts, got = SCALE) =>
  * First inhibitors with the numbers and without the baron's buff for each
  * minute a side goes for one, per 10,000, with one, two and three lanes open
  * (`drawFor`).
+ *
+ * Counted in 8,000 games of the real pool (seeds 404,000 to 411,999). Taken:
+ * 213, 238 and 252, and 258, 335 and 279 in the next 8,000: 1.07, 1.11 and 0.99
+ * times the pros'.
  */
-export const NUMBERS_GOT = [5000, 9000, 11_000] as const;
+export const NUMBERS_GOT = [4075, 5850, 7315] as const;
 
 /**
  * Chance, per 10,000, that a side with the numbers goes for its first inhibitor
@@ -181,10 +185,14 @@ const INNER_SPANS = [15 * 60, 20 * 60, 25 * 60, 30 * 60];
  * Inner towers taken without the baron's buff for each minute one stands
  * exposed to a side that goes for them, per 10,000, in each span (`drawFor`):
  * a push has a pace of its own, slower without the numbers.
+ *
+ * Counted as `NUMBERS_GOT`, some 1360 to 3230 for each span without them and 360
+ * to 1220 with them; in the next 8,000 games, 0.98 to 1.04 times the pros'
+ * without them and 0.92 with them, which took that count, once.
  */
 export const INNER_GOT = {
-	even: [900, 500, 480, 420],
-	numbers: [2300, 1800, 2700, 3100],
+	even: [880, 745, 615, 480],
+	numbers: [2390, 1895, 3035, 3335],
 } as const;
 
 /**

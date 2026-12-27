@@ -8,7 +8,7 @@ import { gap } from "../calibration/band-math";
 import type { ConversionWindow } from "../conversion-window";
 import { matchSetup } from "../fixtures/setup";
 import { fellInhibitor, type Lane } from "../map-state";
-import { gameSecond } from "../player-state";
+import { gameSecond, minuteOfSecond } from "../player-state";
 import { applyEvents, createMatch, type MatchState } from "../state";
 import { CLOSED, closeGame, closingChance } from "./closing";
 import { stepWindow } from "./conversion";
@@ -57,14 +57,19 @@ const won = (
 };
 const OUTERS = { top: 1, mid: 1, bot: 1 };
 const THREE = { top: 2, mid: 2, bot: 2 };
-/** The fight, with two deaths of red. */
-const fightOf = (state: MatchState): MatchEvent => {
+/** What ended at `last` with two deaths of red. */
+const fightOf = (
+	state: MatchState,
+	last = state.fought,
+	kind: "fight" | "kill" = "fight",
+): MatchEvent => {
 	const { red, blue } = state.context;
+	const minute = minuteOfSecond(last);
 	return {
 		game: 1,
-		minute: 31,
-		second: 0,
-		kind: "fight",
+		minute,
+		second: last - gameSecond(minute, 0),
+		kind,
 		side: "blue",
 		zone: "mid",
 		chance: 5000,
@@ -120,6 +125,31 @@ describe("whether the winner of a fight ends the game with the base shut (#2073)
 		expect(chosen({ minute: 32 })).toEqual(chosen({}));
 		expect(chosen({ fought: ENDED + 1 })).not.toEqual(chosen({}));
 		expect(gap(goes(3), closingChance(3, 3, ENDED) / SCALE)).toBeLessThan(0.05);
+	});
+
+	it("is any run of deaths, a pick of two too, and a chase that leaves more up may turn it into a yes, never into a no", () => {
+		const some = seeds.slice(0, 600);
+		const yes = (seed: number, kind: "fight" | "kill") => {
+			const state = { ...won(3, THREE, { seed }), fought: 0 };
+			return !!closeGame(state, [fightOf(state, ENDED, kind)]);
+		};
+		expect(some.map((seed) => yes(seed, "kill"))).toEqual(
+			some.map((seed) => yes(seed, "fight")),
+		);
+		// A fourth falls 8 s later: the same draw against a higher chance.
+		const chased = (seed: number) => {
+			const state = won(3, THREE, { seed });
+			const mine = { ...state.red.players.bot, diedAt: ENDED + 8 };
+			const bot = { ...mine, respawnAt: ENDED + 60 };
+			const red = { ...state.red, players: { ...state.red.players, bot } };
+			const after = { ...state, red };
+			return closeGame(after, [fightOf(after, ENDED + 8, "kill")]);
+		};
+		const before = some.filter((seed) => yes(seed, "fight"));
+		const after = some.filter((seed) => chased(seed));
+		expect(after).toEqual(expect.arrayContaining(before));
+		expect(after.length).toBeGreaterThan(before.length);
+		expect(chased(after[0] ?? 0)?.at).toBe(ENDED + 8 + 15);
 	});
 
 	it("never one player up, before 25:00, with an inhibitor down, with every outer tower up or without a fight", () => {

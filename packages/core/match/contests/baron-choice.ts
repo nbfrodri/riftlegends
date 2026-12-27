@@ -57,15 +57,16 @@ export function pickedOff(state: MatchState, at: number): Side | undefined {
  * Barons taken away from a team fight for each draw with that chance, per
  * 10,000 (`drawFor`): over one, for the ultimates ready raise it (`pitChance`).
  *
- * Counted in 4,000 games of the real pool (seeds 12,000 to 15,999) as the pros'
- * (`tools/data-pipeline/timeline-baron-takes.ts`). Taken: 736 and 861 quiet
- * ones, which measure 11,119 ± 410 and 10,346 ± 353. After a pick, with the
- * gold in (#2069), in 16,000 games (seeds 300,000 to 315,999) and corrected once:
- * 3451 and 1746, 15,423 ± 263 and 11,442 ± 274.
+ * Counted as the pros' (`tools/data-pipeline/timeline-baron-takes.ts`) in 8,000
+ * games of the real pool (seeds 404,000 to 411,999), after a pick by the gold and
+ * the jungler (#2073). Taken: 1472 and 1661 quiet ones and 1585 and 848 after a
+ * pick, 1.03, 1.23, 1.21 and 1.30 times what the pros would with the constants
+ * of #2069. In the next 8,000 games, 1.07, 0.95, 1.00 and 0.95; the first took
+ * both counts, once.
  */
 export const RATE_GOT = {
-	quiet: { first: 11_119, later: 10_346 },
-	picked: { first: 15_423, later: 11_442 },
+	quiet: { first: 11_640, later: 12_684 },
+	picked: { first: 18_600, later: 14_830 },
 } as const;
 
 /** Whether the last team fight ended in the minute before `at` with more of its winner's players up: he chose then. */
@@ -144,7 +145,8 @@ const ELDER_SHUT = pitTry("elderShut");
  * two and three or more players up (`drawFor`): he may press nothing, end the
  * game first or lose the pit.
  *
- * Counted as `RATE_GOT`. Taken: 131, 742 and 1541, which measure 4199 ± 367,
+ * Counted in 4,000 games of the real pool (seeds 12,000 to 15,999). Taken: 131,
+ * 742 and 1541, which measure 4199 ± 367,
  * 5824 ± 214 and 7053 ± 180.
  */
 const FIGHT_GOT = [4199, 5824, 7053] as const;

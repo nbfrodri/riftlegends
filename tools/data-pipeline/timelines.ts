@@ -50,7 +50,6 @@ import { invades } from "./timeline-invades.ts";
 import { laneKills, specialKills } from "./timeline-kills.ts";
 import {
 	baseTurretChain,
-	bigFightInhibitors,
 	laneTowers,
 	outerWithoutReach,
 } from "./timeline-lane-towers.ts";
@@ -1382,7 +1381,6 @@ export async function writeTimelines(
 			provenance,
 			games: counts,
 			laneTowers: laneTowers(digests),
-			bigFights: bigFightInhibitors(digests),
 			baseTurretChain: baseTurretChain(digests),
 			inhibitorFights: inhibitorFights(digests),
 			openBaseDelays: openBaseDelays(digests),

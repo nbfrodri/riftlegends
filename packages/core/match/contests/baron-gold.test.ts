@@ -97,7 +97,8 @@ describe("going for the baron after picking off a rival, by the gold (#2069)", (
 	});
 
 	it("is still a chance with all the gold on one side", () => {
-		expect(goes(100)).toBe(SCALE);
+		// The most there is, but that it was not the jungler who fell (#2073).
+		expect(goes(100)).toBe(pro.baronAfterPick.restBp);
 		expect(goes(-100)).toBeGreaterThanOrEqual(0);
 		expect(goes(-100)).toBeLessThan(goes(-5));
 	});
@@ -164,13 +165,13 @@ describe("going for the baron after a won fight, by the gold (#2073)", () => {
 		).filter(Boolean).length / 4000;
 
 	it("the richer its winner, the more often he goes for the first one", () => {
-		const shares = [-10, 0, 10].map((percent) => goes(won(percent)));
+		const shares = [-6, 0, 6].map((percent) => goes(won(percent)));
 		const [behind = 0, level = 0, ahead = 0] = shares;
 		expect(level).toBeGreaterThan(behind + 0.05);
 		expect(ahead).toBeGreaterThan(level + 0.05);
 		expect(ahead).toBeLessThan(1);
 		// It is the winner's gold, not blue's.
-		expect(goes(won(10, 0, "red"), "red")).toBeCloseTo(ahead, 1);
+		expect(goes(won(6, 0, "red"), "red")).toBeCloseTo(ahead, 1);
 	});
 
 	it("says that their gold invited them, with a mark of no points, only with the first one and when they were ahead", () => {
