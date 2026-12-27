@@ -8,7 +8,7 @@ import { type CommandHandler, createDispatcher } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { applyAiVerdicts } from "./ai-boards";
 import { newlyInDanger } from "./board-view";
-import { type Career, type CareerState, createCareer } from "./career";
+import { type CareerState, createCareer } from "./career";
 import { acceptOffer, declineOffer } from "./club-change";
 import { clubFansView } from "./club-fans-view";
 import { clubManager } from "./club-manager";
@@ -35,16 +35,15 @@ import { marketOverview } from "./market-overview";
 import { marketQuote } from "./market-quote";
 import { marketAppraisal } from "./market-reasons";
 import { nextSeason } from "./next-season";
-import { resolveObjectives } from "./objectives";
-import { updateOffers, withClosedSeason } from "./offer-flow";
+import { updateOffers } from "./offer-flow";
 import { offersToAnswer } from "./offers";
 import { careerOffers, careerOverview } from "./overview";
 import { answerRequest, withRequests } from "./requests";
-import { sackingReason } from "./sacking";
-import { currentSeason, enableSacking, isProtectedYear } from "./sacking-state";
-import { assignStaff, leaveStaff } from "./staff";
+import { enableSacking } from "./sacking-state";
+import { assignStaff } from "./staff";
 import { handOver } from "./succession";
-import { dayOf, waitIsOver, withoutUser } from "./waiting";
+import { userBoard } from "./user-board";
+import { waitIsOver } from "./waiting";
 
 // The career's catalog (plan 13, P1): `career.create` and the season's own
 // handlers, run on the season the career holds (C3).
@@ -141,63 +140,6 @@ const orWait =
 			facts: [{ type: "career.ended", reason: ended }],
 		};
 	};
-
-/**
- * What the user's board says of `season` after a command: its new verdicts
- * and, if they end the stint, the sacking, which leaves the season to the AI
- * and starts the wait for offers (D7, W1).
- */
-function userBoard(career: Career, season: SeasonSession) {
-	const verdicts =
-		season.season && !career.sacked
-			? resolveObjectives(
-					season.season,
-					career.team,
-					career.objectives,
-					career.verdicts.map(({ objective }) => objective),
-				)
-			: [];
-	if (!season.season || !verdicts.length)
-		return { changes: { season }, facts: [] };
-	const judged = { season, verdicts: [...career.verdicts, ...verdicts] };
-	const resolved = verdicts.map((verdict) => ({
-		type: "career.objectiveResolved",
-		...verdict,
-	}));
-	const sacked = sackedBy({ ...career, ...judged });
-	if (!sacked) return { changes: judged, facts: resolved };
-	const day = dayOf(season);
-	const left = leaveStaff({ ...career, season }, day);
-	const { staffPositions, tenures } = left.career;
-	return {
-		changes: {
-			...judged,
-			staffPositions,
-			tenures,
-			season: withoutUser(season),
-			// What the club wins from here on is not the user's.
-			records: withClosedSeason(career, season.season),
-			sacked,
-			waitingSince: day,
-		},
-		facts: [
-			...resolved,
-			{ type: "career.sacked", ...sacked },
-			{ type: "career.vacancyOpened", team: career.team },
-			{ type: "career.waitingStarted", day, until: sacked.season + 1 },
-			...left.facts,
-		],
-	};
-}
-
-/** Each new verdict can end the stint, except in its first season (D10). */
-function sackedBy(career: Career): Career["sacked"] {
-	const { history, sacking } = career;
-	if (!sacking || isProtectedYear(career)) return null;
-	const season = currentSeason(career);
-	const reason = season && sackingReason([...history, season]);
-	return season && reason ? { season: season.season, reason } : null;
-}
 
 /** A command of the season in play that only the user's own club takes. */
 const inClub = <P>(handler: CommandHandler<SeasonSession, P>) =>
