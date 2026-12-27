@@ -94,7 +94,11 @@ function useCounterText(context: MailContext) {
 			return {
 				text,
 				picture: <TeamCrest id={club} name={words.club} className={crest} />,
-				open: () => void navigate({ to: "/carrera/mercado" }),
+				open: () =>
+					void navigate({
+						to: "/carrera/mercado",
+						search: { view: "talks" },
+					}),
 			};
 		const { player } = message;
 		return {

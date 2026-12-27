@@ -215,6 +215,10 @@ export const receivedFact = ({
 	kind,
 });
 
+/** The last day to answer an offer: it lapses as the day it expires comes. */
+export const lastDayOf = ({ expires }: Pick<OpenOffer, "expires">) =>
+	expires - 1;
+
 /** `career.offerExpired` for every open offer whose day is `day` or before (O11). */
 export const expiredFacts = (
 	open: readonly OpenOffer[],

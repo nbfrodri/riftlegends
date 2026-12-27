@@ -94,7 +94,11 @@ export function useHomeData(session: number) {
 		home,
 		/** What leaves the home without anything to show. */
 		error:
-			career.error ?? overview.error ?? reads.offers.error ?? trajectory.error,
+			career.error ??
+			overview.error ??
+			reads.offers.error ??
+			reads.mail.error ??
+			trajectory.error,
 		/** Everything the home paints has arrived. */
 		ready:
 			!!season &&

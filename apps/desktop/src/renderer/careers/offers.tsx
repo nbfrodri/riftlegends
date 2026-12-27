@@ -268,7 +268,7 @@ function OfferTable({
 						{t("career.offers.language")}
 					</th>
 					<th scope="col" className="px-3 pb-1.5 font-semibold">
-						{t("career.offers.expires")}
+						{t("career.offers.lastDay")}
 					</th>
 					<th scope="col">
 						<span className="sr-only">{t("career.offers.answer")}</span>
@@ -330,7 +330,7 @@ function OfferTable({
 									: t("career.offers.sameLanguage")}
 							</td>
 							<td className="whitespace-nowrap px-3 py-2 tabular-nums">
-								{dayDate(career.year, offer.expires, i18n.language)}
+								{dayDate(career.year, offer.until, i18n.language)}
 							</td>
 							<td className="px-3 py-2">
 								<span className="flex justify-end gap-2">

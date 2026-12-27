@@ -7,6 +7,7 @@ import type {
 import { min } from "../../math/int";
 import type { Career, CareerState } from "../career";
 import { marketNegotiations } from "../market-negotiations";
+import { lastDayOf } from "../offers";
 import { openRequests } from "../overview";
 
 // What waits for the manager's answer (plan 56, step 1; #2121): the career's
@@ -100,12 +101,12 @@ function benchMessages({ offers, season }: Career): MailMessage[] {
 	const teams = season.season?.graph.teams;
 	return offers
 		.filter(({ team }) => teams?.has(team))
-		.map(({ offerId, team: club, expires: day }) => ({
+		.map((offer) => ({
 			kind: "bench",
-			id: offerId,
-			day,
-			offerId,
-			club,
+			id: offer.offerId,
+			day: lastDayOf(offer),
+			offerId: offer.offerId,
+			club: offer.team,
 		}));
 }
 
