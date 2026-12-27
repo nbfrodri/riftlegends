@@ -2,6 +2,7 @@ import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import { attributeProfiles, playerLevel, type Role } from "./attributes.ts";
 import { careerStrength, type Season } from "./career.ts";
 import { byGames, pool, rolePools } from "./champion-pool.ts";
+import { fieldingOrder } from "./club-starters.ts";
 import { coachStyles } from "./coach-style.ts";
 import type { LanePressureRow } from "./lane-pressure.ts";
 import {
@@ -185,7 +186,7 @@ function build(
 		id: string,
 		team: string,
 		role: Role,
-		extra: { handle: string; sub?: boolean },
+		extra: { handle: string; sub: boolean },
 	) => {
 		const lines = (gamesBy.get(id) ?? []).filter((line) => line.role === role);
 		const champions = [
@@ -200,13 +201,12 @@ function build(
 		const { attributes, estimated } = profileOf(id, role, career);
 		const level = playerLevel(attributes, role, career);
 		return {
-			games: lines.length,
 			row: {
 				id,
 				team,
 				role,
 				handle: nick(extra.handle),
-				...(extra.sub !== undefined ? { sub: extra.sub } : {}),
+				sub: extra.sub,
 				...(estimated.length ? { estimated } : {}),
 				level,
 				...pool(champions, pools(role)),
@@ -254,17 +254,17 @@ function build(
 			const played = games(team.id);
 			const roster = members.filter((member) => member.team === team.id);
 			if (fullRosters) requireEveryRole(team, roster);
+			const inOrder = fieldingOrder(played, team.id);
 			roster.sort(
 				(a, b) =>
 					roles.indexOf(a.row.role) - roles.indexOf(b.row.role) ||
-					Number(b.row.sub ?? false) - Number(a.row.sub ?? false) ||
-					a.games - b.games ||
-					compare(a.row.id, b.row.id),
+					inOrder(a.row, b.row),
 			);
-			// The last player of a role is the one the core uses (see content-index).
+			// The first of a role is its only starter, whom the core fields.
 			const starters = roles.flatMap(
-				(role) => roster.filter((m) => m.row.role === role).at(-1) ?? [],
+				(role) => roster.find((member) => member.row.role === role) ?? [],
 			);
+			for (const member of roster) member.row.sub = !starters.includes(member);
 			markLeader(starters);
 			const link = linker(starters, gamesTogether);
 			const coach = coachOf(snapshot, team.id);

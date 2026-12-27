@@ -3075,6 +3075,146 @@ La fila de K9 y la de K5 del empaquetado en el bloque 82.000 quedan aceptadas po
 - **Corregir también las interiores sin barón.** Se abren menos calles, las partidas se alargan y K35 sale (42,0 y 41,5 % en dos bloques; máximo 41,1). Los pros lo compensan porque quien toma el primer barón gana más (85,5 %; aquí, 80 %). Va en #2073, después de #2069.
 - **Rendimiento solo por calles abiertas.** Los empujes rinden menos según avanza la partida: del 20:00 al 25:00 caían 0,365 por minuto, fuera (máximo 0,334).
 
+### El oro en los barones (#2069)
+
+`SIM_VERSION` 84. Sin migración ni reglas nuevas: las constantes van en el código (`baron-gold.ts` y `baron-hold.ts`). El equipo del primer barón se llevaba el segundo menos veces que en el pro: 64,8 %, y los pros, 73,1 ± 1,8 % (454 de 621).
+
+**Causas** (1.721 timelines pro; 16.000 partidas del pool real, semillas 300.000 a 315.999). Tres reglas:
+
+1. **Tras una cazada, ir al barón no dependía del oro.** En los pros, quien caza a uno se va más a por él cuanto más oro lleva. En la simulación daba igual.
+2. **En los barones siguientes el oro pesaba como en cualquier objetivo.** En los pros decide más quién se lleva uno sin pelea del segundo en adelante que el primero.
+3. **El barón ayudaba poco en las peleas a quien lo tiene.** En los pros tenerlo suma 0,957 ± 0,081 (logit) y cada 1 % de oro, 0,130 ± 0,016. En la simulación, 0,58 y 0,22: con el barón puesto seguía mandando el oro.
+
+**Qué cambia:**
+
+- **Tras una cazada** (`byPickersGold`), el ritmo pro del tramo se multiplica según la ventaja de oro de quien cazó. Con el primer barón, por 0,77 con el oro igualado y por 1,14 más con cada 1 % de ventaja; con los siguientes, por 0,92 y por 1,04.
+- **Del segundo barón en adelante** (`LATER_GOLD`), el oro pesa en la disputa 4,5 veces lo que en los demás objetivos. El primero no cambia, porque ya sale como en el pro.
+- **En una pelea con un barón puesto** (`HELD`), del segundo en que cae a los 180 s, quien lo tiene suma 2,2 millones de puntos (antes, 80.000) y el oro pesa el 11 % de lo que en otra pelea. En asedios y objetivos no cambia nada.
+- **Lo que no se toca:** cuántos barones hay sin pelea y los de después de una pelea ganada.
+
+**De dónde sale cada constante.** Las pendientes pro están en `pro-barons.json` (`gold`). Lo que pone la regla es esa pendiente entre lo que la simulación saca de ella, medido en las semillas 300.000 a 315.999, nunca contra una banda. El peso de 4,5 sale de la recta entre poner 2 y 3 veces el de ahora (0,289 y 0,329) y queda fuera de lo medido; por eso se jugó otra vez con todo puesto. Dio 0,363 ± 0,012 (pro 0,387 ± 0,040) y solo hubo que corregir, una vez, cuántos primeros barones siguen a una cazada (sobraba un 8 %).
+
+**¿Es de verdad distinto el primero de los siguientes?** Se vio en los mismos datos pro de los que salen las constantes, así que se comprobó con datos que no la fijan: media muestra ajusta y la otra mitad juzga, en los dos sentidos. Las mitades (LCK y LEC, 885 partidas; CBLOL, LCP y LCS, 836) y el criterio se escribieron antes de mirar. Pendientes en logit por cada 1 % de oro, y ganancia de verosimilitud (log) en la mitad no vista frente a una sola pendiente:
+
+| | Primero, por mitad | Siguientes, por mitad | Ganancia |
+| --- | --- | --- | --- |
+| Quién se lleva uno sin pelea | 0,240 y 0,226 | 0,370 y 0,391 | +2,6 y +1,6 |
+| Ir al barón tras una cazada | 0,118 y 0,143 | 0,001 y 0,080 | −0,2 y +5,5 |
+
+La primera se sostiene en los dos sentidos. La segunda, en la suma: ajustada en LCK y LEC no predice mejor la otra mitad. Cuánto depende del oro ir a los siguientes barones tras una cazada queda, por tanto, poco claro (0,043 ± 0,018).
+
+**La tercera regla salió de mirar K74.** Con solo las dos primeras, la confirmación (semillas 340.000 a 371.999) cumplía la lista, pero K74 (gana quien va de 3.000 a 5.000 por delante en el 20) subía de 86,8 a 87,7 % y se salía en un bloque de ocho (89,0; máximo 88,9) y en el 4.000 del CI (89,6). Al buscar la causa:
+
+| Primer barón | Con qué frecuencia (%): pros / 83 / dos reglas | Gana el que iba por delante (%): pros / 83 / dos reglas |
+| --- | --- | --- |
+| Del que va por delante | 77,8 ± 2,0 / 70,7 / 73,3 | 92,6 ± 1,5 / 94,4 / 95,0 |
+| Del que va por detrás | 17,7 ± 1,9 / 22,2 / 20,0 | **39,2 ± 5,7 / 61,5 / 60,1** |
+| De nadie | 4,5 ± 1,0 / 7,0 / 6,7 | 100 (19 partidas) / 91,0 / 89,4 |
+
+El que va por detrás toma el barón y aun así pierde demasiadas peleas. Por eso se añadió la regla, y todo lo medido con esas semillas queda gastado.
+
+- **Sus dos constantes salen de los pros, no de K74** (`holder` en `pro-barons.json`: 1.628 peleas con ganador y dos muertes o más, de 16 a 180 s después del barón, con los vivos descontados). Por mitades de ligas, 0,912 y 1,009, y 0,112 y 0,150: valen igual en las dos.
+- **Lo que hay que poner** sale de dos rectas medidas en las semillas 300.000 a 315.999: el peso del oro a 0,5 y 0,2 (0,171 y 0,139 por 1 %), y 1,5 y 2,5 millones de puntos (0,745 y 1,042). Con las dos puestas da 0,930 y 0,128, a menos de un error estándar de los pros. No hubo que corregir nada.
+
+**Confirmación con las tres reglas** (una sola vez, semillas 372.000 a 403.999, que nadie había usado; lista de aceptación escrita antes). «Antes» es `SIM_VERSION` 83 en las mismas 32.000 partidas del pool real. Los límites son la cifra pro y cuatro errores estándar suyos; los del ritmo tras una cazada, dos, y las bandas K llevan los de siempre:
+
+| Medida | Límite (pro) | Antes | Ahora |
+| --- | --- | --- | --- |
+| El segundo barón es del equipo del primero (%) | 65,8 a 80,4 (73,1) | 65,3, fuera | 73,0 ± 0,4 |
+| Quién se lleva uno sin pelea, del segundo en adelante (logit por 1 % de oro) | 0,227 a 0,547 (0,387) | 0,185, fuera | 0,354 ± 0,008 |
+| Lo mismo, el primero | 0,141 a 0,373 (0,257) | 0,221 | 0,225 ± 0,007 |
+| Ir al primero tras una cazada (logit por 1 % de oro) | 0,078 a 0,182 (0,130) | 0,017, fuera | 0,124 ± 0,003 |
+| Ir a los siguientes tras una cazada | −0,029 a 0,115 (0,043) | −0,003 | 0,038 ± 0,003 |
+| Primeros barones tras una cazada, frente al ritmo pro | 0,89 a 1,11 (1) | 1,00 | 1,03 ± 0,01 |
+| Los siguientes, frente al ritmo pro | 0,84 a 1,16 (1) | 0,98 | 0,94 ± 0,02 |
+| Tener el barón en una pelea (logit) | 0,633 a 1,281 (0,957) | 0,578, fuera | 0,910 ± 0,017 |
+| Cada 1 % de oro en esa pelea (logit) | 0,066 a 0,194 (0,130) | 0,224, fuera | 0,126 ± 0,003 |
+| K35 partidas con 2 o más barones (%) | 31,1 a 41,1 (36,1) | 38,2 | 38,1 |
+| K4 remontadas desde 3.000 abajo en el 20 (%) | 7 a 15 (10,1 ± 1,1) | 11,1 | 11,4 |
+| K74 gana quien va 3.000 a 5.000 por delante en el 20 (%) | 78,0 a 88,9 (83,5) | 86,3 ± 0,4 | 85,9 ± 0,4, los ocho bloques dentro (84,0 a 87,3) |
+| K9, las nueve filas con banda (4.000 parejas front-to-back contra engage por lado; 1.000 en el resto) | cada una en la suya | todas dentro | todas dentro (front-to-back contra engage, 1,31; máximo 1,7) |
+| K10 torres laterales, split y front-to-back | 1 a 3 más | 4 y 3 | 4 y 3 |
+| K15 temprana–media, media–tardía y temprana–tardía (%), 8.000 partidas | 45 a 55 | 49,1, 49,4 y 50,3 | 48,8, 50,4 y 51,3 |
+
+El equipo del primer barón gana la partida el 81,8 % de las veces (antes 79,4; pros 85,5 ± 0,9). El segundo barón del mismo equipo, según la ventaja de oro del equipo del primero:
+
+| Ventaja de oro | Pros | Antes | Ahora |
+| --- | ---: | ---: | ---: |
+| Más de 3.000 por detrás | 17,8 ± 5,7 | 30,3 | 14,4 |
+| Hasta 3.000 por detrás | 54,4 ± 5,6 | 43,1 | 33,6 |
+| Hasta 3.000 por delante | 62,4 ± 4,2 | 56,8 | 64,4 |
+| De 3.000 a 6.000 | 84,3 ± 2,9 | 68,0 | 81,2 |
+| De 6.000 a 10.000 | 89,3 ± 2,4 | 79,3 | 88,9 |
+| Más de 10.000 | 97,2 ± 2,7 | 86,9 | 92,7 |
+
+Con el oro casi igualado y en contra se aleja de los pros (33,6 frente a 54,4 ± 5,6, 79 casos): ahí el equipo del primer barón tiene algo que el oro no cuenta.
+
+**Bandas del informe** en ocho bloques de 4.000 de los pools real, empaquetado y control. Ninguna fila que cumplía de media deja de cumplir. En un solo bloque salen dos, y no se ha ajustado nada por ellas:
+
+- **K73**, muertes en pelea del support melee frente al ranged, real, bloque 396.000: 1,32 las dos veces, justo por debajo de su mínimo al redondear. La media no se mueve (1,35).
+- **K4** del control, bloque 388.000: 14,5 → 15,1 (máximo 15). La media del control sube de 12,5 a 13,2 y la del empaquetado, de 12,4 a 13,0: las remontadas de esos dos pools quedan más cerca de su máximo.
+
+Fuera ya en 83 y sin cambios: K73 bajo la torre propia (real, 372.000) y otra vez K73 del support melee (380.000); K5 (control, 372.000 y 376.000) y K27 (control, 372.000 y 388.000).
+
+**K5 del control es ruido.** Un bloque pasó de 53,7 a 54,1 (máximo 54) al añadir la tercera regla. En otras 32.000 partidas (340.000 a 371.999), jugadas con la tercera regla y sin ella, el azul se mueve −0,01 ± 0,09 puntos. El cambio entero, de 83 a 84, lo mueve 0,03 ± 0,12 (372.000 a 403.999).
+
+**Bloques del CI (0, 4.000 y 8.000)** ([83](https://github.com/nbfrodri/riftlegends/actions/runs/51939238959), [84](https://github.com/nbfrodri/riftlegends/actions/runs/52018389676)): K74 da 84,1, 88,2 y 87,3. Sale una fila, K5 del control en el 4.000: 53,7 → 54,05 (máximo 54), dos partidas de más. Es la misma fila y el mismo bloque que ya salía por poco antes de `SIM_VERSION` 83. En ese bloque 96 partidas pasan al azul y 81 al rojo, y en las 32.000 del control de la confirmación el azul se mueve 0,03 ± 0,12 puntos.
+
+**K4 también sube en el pool de campeones reales** (CI, bloques 0, 4.000 y 8.000): 13,0 → 13,7, 13,0 → 13,7 y 13,9 → 14,8 (máximo 15). En el empaquetado, el bloque 4.000 llega a 14,7 (antes 13,9).
+
+**Dos defectos que encontró la revisión.** Quedan en este paso y se arreglan en el siguiente, [#2073](https://github.com/nbfrodri/riftlegends/issues/2073):
+
+- **A quien va muy por delante, el barón le resta.** Quien lo tiene gana 2,2 millones de puntos, pero pierde el 89 % de los que le daba su oro. Con más de un 4,4 % de ventaja sale perdiendo: con un 5 %, gana la pelea el 68,0 % de las veces con el barón y el 70,3 % sin él. En el ajuste de los pros el cruce está hacia el 8 %.
+- **El dragón anciano vale mucho menos que un barón en una pelea.** Sigue en 200.000 puntos. Con el oro igualado y uno cada equipo, gana el del barón el 63,8 %. En los pros valen casi lo mismo (0,94 y 0,92 en logit), aunque solo hay unas 110 peleas con un anciano.
+
+| Peleas que gana quien tiene el barón, según su ventaja de oro (%) | Pros | 83 | 84 |
+| --- | ---: | ---: | ---: |
+| Del 4,4 al 7 % | 85,9 ± 1,8 | 85,7 | 82,4 |
+| Del 7 al 10 % | 88,6 ± 2,0 | 90,8 | 86,0 |
+
+**Decisión del usuario (26-12-2026): se mete así y se anota.** Vio las cifras de K5 (53,7 → 54,05; máximo 54; −0,01 ± 0,09, que es solo la tercera regla) y de K4 (11,1 → 11,4 en el pool real), y las otras dos opciones: quitar la tercera regla o esperar a mirar el lado azul del control. Ninguna banda, tope ni constante cambia. Quedan con poco margen K5 del control (media 53,1 de 54) y K4 del control (13,2 de 15), del empaquetado (13,0) y de campeones reales (hasta 14,8 en un bloque del CI).
+
+**Decisión del usuario (27-12-2026):** con la cifra del cambio entero (0,03 ± 0,12) y los dos defectos delante, meterlo ya y arreglar los dos en el siguiente paso.
+
+**K9 se jugó dos veces.** Por un error del guion, la primera salió de las semillas 340.000, ya gastadas, y no de las 372.000 de la lista. Se repitió desde 372.000 sin cambiar nada más, y es la que vale. Las nueve filas cumplen en las dos. Puntos de ventaja con `SIM_VERSION` 84:
+
+| Fila de K9 | Límite | Desde 340.000 | Desde 372.000 |
+| --- | --- | ---: | ---: |
+| Engage contra poke | 0,5 a 10 | 4,60 | 3,55 |
+| Poke contra front-to-back | 0,5 a 10 | 3,30 | 2,80 |
+| Front-to-back contra dive, un protector | 0 a 10 | 1,20 | 1,30 |
+| Front-to-back contra dive, dos protectores | 0,5 a 6,4 | 2,55 | 2,50 |
+| Front-to-back contra engage | 0 a 1,7 | 1,13 | 1,31 |
+| Dive contra poke | 0,5 a 10 | 2,30 | 1,70 |
+| Split contra engage | 0,5 a 10 | 2,55 | 2,25 |
+| Pick contra split | 0,5 a 10 | 2,85 | 1,95 |
+| Escalado contra tempo, partida tardía | 0 a 10 | 0,55 | 1,50 |
+
+**Dónde lo ve el jugador.** En una pelea con un barón puesto, el desglose lleva la línea «Barón» con su peso nuevo y la de «Oro» con el suyo, ya reducido, así que cuadra. Un barón tras una cazada de quien iba por delante en oro lleva la marca «Oro en la caza»: «Iban por delante en oro: así se va más a menudo al barón tras una cazada». Como la de la cazada, no suma puntos, porque explica por qué fueron y no quién ganó. El peso del segundo barón entra en la línea «Oro» de siempre, que ya es la cifra multiplicada, así que el desglose sigue cuadrando. El tooltip del peso del oro lo dice.
+
+**Queda en [#2073](https://github.com/nbfrodri/riftlegends/issues/2073):** los pros van mucho más al barón si el cazado es el jungla, y el equipo del primer barón les lleva más oro que aquí (2.670 ± 90 los pros, 1.710 ± 20 la simulación).
+
+### La química y el líder, de los cinco que juegan (#2143)
+
+`SIM_VERSION` 85. Sin migración ni constantes nuevas.
+
+- **Causa:** el snapshot marca titular a quien jugó más de la mitad de la temporada. En 8 posiciones de 6 clubes nadie llegaba, porque hubo relevos. El núcleo alineaba al primero de la lista, el que menos había jugado, y el pipeline calculaba la química y el líder con el último.
+- **Datos:** el contenido marca un titular por posición, con la [regla del pipeline](../../tools/data-pipeline/README.md#quién-es-titular-2143). En las 8, el elegido es también quien jugó las tres últimas partidas del club.
+- **Partida:** `teamFactors` solo promedia las parejas de química en las que juegan los dos.
+
+| Club | Jugaba | Juega | Química antes → ahora | Líder | Nivel medio |
+| --- | --- | --- | --- | --- | --- |
+| Weibo | TheHank | Moham | 2,0 → 4,0 | Xiaohu | 79,6 → 81,2 |
+| DRX | LazyFeel | Aiming | 12,3 → 12,3 | Nadie → Aiming | 76,0 → 79,4 |
+| EDG | sinian | BuLLDoG | 13,3 → 13,3 | Nadie → BuLLDoG | 74,6 → 77,4 |
+| LOUD | Mago | Kaze | 13,0 → 13,0 | Nadie → Kaze | 67,4 → 68,8 |
+| Keyd | Wizer | zekas | 6,7 → 14,0 | Mireu | 67,2 → 65,0 |
+| PaiN | tinowns y Marvin | Namiru y Hena | 12,7 → 11,0 | CarioK | 68,4 → 69,2 |
+
+La química es la media de las parejas menos 50. Otras 12 posiciones con un solo jugador, marcado suplente, pasan a titular: juega el mismo, pero Inicio, la Base de datos y el nivel del staff ya lo cuentan.
+
+**Carreras guardadas:** llevan su copia del contenido y conservan su alineación. Una pareja con alguien del banquillo deja de contar desde el primer día, no desde el primer fichaje. La ficha del equipo tampoco la enseña. En DRX, EDG y LOUD sigue sin jugar el líder hasta que cambie su plantilla. Migrarlas cambiaría a los titulares de una carrera en marcha.
+
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
 En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.

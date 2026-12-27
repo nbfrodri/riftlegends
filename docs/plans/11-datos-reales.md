@@ -274,7 +274,7 @@ Las pruebas reales de K9 y K15 quedan como `todo` hasta #320, y K12 y K13 hasta 
 | Prueba | Resultado esperado |
 | --- | --- |
 | Hueco que Leaguepedia no cubre | Lo cubre el jugador que lolesports lista en esa posición, emparejado por handle con su página de Leaguepedia; nunca uno ya fichado por otro equipo |
-| Varios candidatos | Gana el único que sigue en la lista de lolesports de esa posición; con varios listados o ninguno no cambia nada |
+| Varios candidatos | Gana el único que sigue en la lista de lolesports de esa posición; con varios listados o ninguno, el marcado o quien más jugó en el último torneo del club (#2143) |
 | Sin lolesports ni Leaguepedia | Lo cubre el agente libre que ocupaba el hueco en el snapshot publicado; si no, esa liga conserva su fichero y el workflow avisa con equipo y rol (#785) |
 
 ## Logos de ligas y torneos internacionales (#387)

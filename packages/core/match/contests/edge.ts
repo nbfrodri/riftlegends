@@ -34,8 +34,8 @@ import { spikesIn } from "../spikes";
 import { spreeBounty } from "../spree";
 import type { Lane, MatchState } from "../state";
 import { ultimatesIn } from "../ultimates";
+import { goldAndBaron } from "./baron-hold";
 import { chance } from "./chance";
-import { goldLead } from "./gold";
 import { type Resources, used } from "./resources";
 
 type Contest = (typeof CONTESTS)[number];
@@ -53,13 +53,13 @@ const STRUCTURE_POINTS = 9_000_000;
 const REBUILT_PERCENT = 80;
 /** Share of those points a fight counts for the side that opened the base (#530). */
 const FIGHT_STRUCTURE_PERCENT = 160;
-/** Points of each buff in the contests it helps. Balance constants. */
+/** Points of each buff in the contests it helps, but the baron's in fights (`HELD`). Balance constants. */
 const BUFF_POINTS: Record<
 	"herald" | "baron" | "elder",
 	Partial<Record<Contest, number>>
 > = {
 	herald: { siege: 80_000 },
-	baron: { siege: 150_000, fight: 80_000, objective: 50_000 },
+	baron: { siege: 150_000, objective: 50_000 },
 	elder: { fight: 200_000, siege: 200_000, objective: 100_000 },
 };
 /** Calibrates the probability curve to game outcomes (K4). */
@@ -170,8 +170,10 @@ export interface Edge {
 export function edge(
 	state: MatchState,
 	contest: Contest,
-	/** Points a contest adds on top, by side. */
-	extra: Partial<Record<Side, readonly MatchCause[]>> = {},
+	/** Points a contest adds on top, by side, and what the gold weighs in it, per 10,000 of the usual (#2069). */
+	extra: Partial<Record<Side, readonly MatchCause[]>> & {
+		readonly goldWeight?: number;
+	} = {},
 	lane?: Lane,
 	at = gameSecond(state.minute > 0 ? state.minute : 1, 0),
 	/** Where a fight is played: the jungle makes it small before 20:00 (#908). */
@@ -246,17 +248,11 @@ export function edge(
 	if (contest !== "lane" && contest !== "jungle") {
 		causes.push(...state.context.composition[contest][phaseOf(state)]);
 	}
-	const gold = goldLead(
-		state.blue.paid,
-		state.red.paid,
-		state.context.rules,
-		contest,
-	);
 	const experience =
 		contest === "lane" && lane ? state.plays.laneExperience[lane] : 0;
 	if (experience !== 0)
 		causes.push({ key: "soloExperience", points: experience * XP_POINTS });
-	if (gold !== 0) causes.push({ key: "gold", points: gold });
+	causes.push(...goldAndBaron(state, contest, at, extra.goldWeight));
 	causes.push(...earlyFade(state));
 	const numbers = numbersPoints(contest, present.blue, present.red);
 	if (numbers !== 0) causes.push({ key: "numbers", points: numbers });

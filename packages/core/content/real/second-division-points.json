@@ -7,8 +7,8 @@
 	{"league":"NACL","points":-6,"rule":"median","bridgePlayers":3,"value":65},
 	{"league":"LRN","points":-5,"rule":"median","bridgePlayers":0,"value":64.5},
 	{"league":"CD","points":-9,"rule":"bridge","bridgePlayers":11,"value":-1},
-	{"league":"LRS","points":-10,"rule":"median","bridgePlayers":1,"value":61},
+	{"league":"LRS","points":-11,"rule":"median","bridgePlayers":1,"value":60},
 	{"league":"VCS","points":-5,"rule":"median","bridgePlayers":6,"value":66},
-	{"league":"LJL","points":-6,"rule":"median","bridgePlayers":0,"value":65},
+	{"league":"LJL","points":-6,"rule":"median","bridgePlayers":0,"value":66},
 	{"league":"PCS","points":-4,"rule":"median","bridgePlayers":1,"value":66}
 ]
