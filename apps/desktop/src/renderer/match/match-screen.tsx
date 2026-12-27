@@ -166,12 +166,14 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 								// Chemtech has no rift of its own: it keeps the base one.
 								rift={riftElements.find((element) => element === drakes.map)}
 								second={player.second}
+								minute={snapshot.minute}
 								stolen={stealAt(match.facts, player.second)}
 								plays={playsAt(match.facts, player.second, {
 									sideOf: (id) => eventPlayers.get(id)?.side,
 									seconds: markSeconds(player.speed),
 								})}
 								players={eventPlayers}
+								facts={match.facts}
 							/>
 						</div>
 						<TeamPanel

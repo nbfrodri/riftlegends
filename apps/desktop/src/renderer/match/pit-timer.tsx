@@ -53,7 +53,7 @@ export function PitTimer({
 				aria-label={name}
 				className="flex min-w-0 items-center gap-2 whitespace-nowrap"
 			>
-				{icon && <MapIcon kind={objective} size="size-5" />}
+				{icon && <MapIcon kind={objective} drake={next} size="size-5" />}
 				<b className="truncate">
 					{next
 						? t(`draft.match.drake.title.${next}`)

@@ -1,8 +1,8 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
+import { DrakeIcon } from "../assets/drake-icon";
 import { feedLine } from "./classes";
 import { completesSoul, type DrakesTaken } from "./drake-causes";
-import { DrakeIcon } from "./drake-icon";
 
 /** «Alma infernal para T1», under the dragon that completes it (O17, #913). */
 export function SoulNote({
