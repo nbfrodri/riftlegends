@@ -1,4 +1,5 @@
 import type { MatchEvent } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { useTranslation } from "react-i18next";
 
 const LANES: Partial<Record<MatchEvent["zone"], string>> = {
@@ -18,20 +19,17 @@ export const namedKind = (
 		? "diveDenied"
 		: event.kind;
 
+type Titled = Pick<
+	MatchEvent,
+	"kind" | "zone" | "tier" | "side" | "initiator" | "drake"
+>;
+
 /**
  * The name of an event (#1274): a tower says its tier and lane («Outer Top
  * tower», «Nexus tower»), an inhibitor its lane and a dragon its type (#911);
  * the rest, their kind.
  */
-export function EventTitle({
-	event,
-}: {
-	event: Pick<
-		MatchEvent,
-		"kind" | "zone" | "tier" | "side" | "initiator" | "drake"
-	>;
-}) {
-	const { t } = useTranslation();
+export function eventTitle(event: Titled, t: Translate): string {
 	const lane = LANES[event.zone];
 	if (event.kind === "tower" && event.tier === 4)
 		return t("draft.match.structure.tower.4");
@@ -45,4 +43,9 @@ export function EventTitle({
 	if (event.kind === "dragon" && event.drake)
 		return t(`draft.match.drake.title.${event.drake}`);
 	return t(`draft.match.kind.${namedKind(event)}`);
+}
+
+export function EventTitle({ event }: { event: Titled }) {
+	const { t } = useTranslation();
+	return eventTitle(event, t);
 }

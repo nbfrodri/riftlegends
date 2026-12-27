@@ -45,6 +45,10 @@ export function pitsAt(
 	};
 }
 
+/** The last event of `events`, newest first, in which `pit` lost what it held. */
+export const lastTaken = (events: readonly MatchEvent[], pit: Pit) =>
+	events.find(({ kind }) => PIT_OF[kind] === pit);
+
 /** What the dragon pit tells of the types to come; nothing in older logs. */
 export interface DrakesAhead {
 	/** The next dragon's. */
