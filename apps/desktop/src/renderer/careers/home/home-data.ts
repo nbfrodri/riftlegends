@@ -6,10 +6,9 @@ import {
 	useTeamNames,
 } from "../../competition/season";
 import { useCoreQuery } from "../../core";
-import { useNegotiations } from "../../market/market-data";
 import { useFinances } from "../finances";
 import { useNews } from "../news/news-data";
-import { useOffers } from "../offers";
+import { useOffers, useWaitingMail } from "../offers";
 import { useTrajectory } from "../trajectory";
 import { useRanking, useTeamRanking } from "../world-ranking";
 import { useHomeStandings } from "./home-standings";
@@ -72,7 +71,7 @@ export function useHomeData(session: number) {
 		offers: useOffers(session),
 		news: useManagerNews(session),
 		weekly: useNews(session),
-		negotiations: useNegotiations(),
+		mail: useWaitingMail(session),
 		finances: useFinances(session),
 		standings: useHomeStandings(session, club, season),
 		mine: useTeamProfile(session, club?.team),
