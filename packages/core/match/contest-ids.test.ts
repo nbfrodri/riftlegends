@@ -79,6 +79,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.nexusSiege,
 			CONTEST_IDS.baseFight,
 			CONTEST_IDS.closing,
+			CONTEST_IDS.nexusDefence,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(
