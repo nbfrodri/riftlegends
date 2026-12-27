@@ -1,4 +1,4 @@
-import { type CareerOverview, ROLES } from "@rift-legends/contracts";
+import type { CareerOverview } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +18,7 @@ import { CoreErrorMessage } from "../../core";
 import { PlayerPortrait } from "../../draft/board/player-card";
 import { TeamCrest } from "../../draft/team-crest";
 import { capitalize } from "../objective-text";
+import { startersOf } from "../starters";
 import type { ProfileRead } from "./home-data";
 import { type HomeStandings, tableOf } from "./home-standings";
 import { PlayedSeries } from "./played-series";
@@ -261,7 +262,7 @@ function Side({
 						away && "flex-row-reverse",
 					)}
 				>
-					{startersOf(profile).map((player) => (
+					{startersOf(profile.data?.players).map((player) => (
 						<li
 							key={player.id}
 							className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-1"
@@ -283,13 +284,6 @@ function Side({
 		</div>
 	);
 }
-
-/** The five that play, from Top to Support. */
-const startersOf = ({ data }: ProfileRead) =>
-	ROLES.flatMap(
-		(role) =>
-			data?.players.find((player) => player.role === role && !player.sub) ?? [],
-	);
 
 /** Where a team stands in its table, once it has played, and in the world. */
 function Places({

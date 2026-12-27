@@ -35,6 +35,7 @@ describe("schema v1", () => {
 			"projections_rosters",
 			"projections_teams",
 			"projections_trajectory",
+			"projections_weeks",
 			"series",
 			"state",
 		]);
