@@ -1,4 +1,4 @@
-import type { MatchEvent } from "@rift-legends/contracts";
+import { isLanePlates, type MatchEvent } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import { useTranslation } from "react-i18next";
 
@@ -7,16 +7,6 @@ const LANES: Partial<Record<MatchEvent["zone"], string>> = {
 	"lane-mid": "Mid",
 	"lane-bot": "Bot",
 };
-
-/** The last minute whose plates come from the lanes: 14:00 to 15:00 (#2028). */
-const LANE_PLATES_UNTIL = 15;
-
-/** Whether a side only took plates in its lane, before the sieges begin (#2028). */
-export const isLanePlates = ({
-	kind,
-	minute,
-}: Pick<MatchEvent, "kind" | "minute">) =>
-	kind === "siege" && minute <= LANE_PLATES_UNTIL;
 
 /**
  * The kind an event is named by: a dive the defender denied has its own

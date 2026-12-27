@@ -1,4 +1,9 @@
-import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
+import {
+	isLanePlates,
+	type MatchEvent,
+	type Role,
+	type Side,
+} from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import type timelines from "../../content/real/timelines.json";
 import { loneGanksLine, loneGanksOf } from "./variety-ganks";
@@ -75,8 +80,7 @@ export function varietyOf(
 				0,
 			),
 	);
-	// The pros' sieges are counted from 14:00; before it, only plates (#2028).
-	const sieges = events.filter((e) => e.kind === "siege" && at(e) >= FOURTEEN);
+	const sieges = events.filter((e) => e.kind === "siege" && !isLanePlates(e));
 	const poked = sieges.map((siege) =>
 		events.find(
 			(e) =>

@@ -78,8 +78,8 @@ test("D4 only players with a secondary position carry `roles`, whatever the inpu
 	expect(
 		players.flatMap(({ id, roles }) => (roles ? [{ id, roles }] : [])),
 	).toEqual([
-		{ id: "Brief", roles: [{ role: "support", mastery: 68 }] },
 		{ id: "Starter", roles: [{ role: "mid", mastery: 53 }] },
+		{ id: "Brief", roles: [{ role: "support", mastery: 68 }] },
 	]);
 	const reversed = { ...source, games: [...source.games].reverse() };
 	expect(buildPlayerTeamContent([reversed], careers).players).toEqual(players);

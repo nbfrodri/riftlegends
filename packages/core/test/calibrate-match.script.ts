@@ -1,4 +1,5 @@
 import { test } from "vitest";
+import { favouriteRow } from "../match/calibration/bands";
 import { crossingGain, K9_ROWS } from "../match/calibration/crossings";
 import {
 	type Pairing,
@@ -36,11 +37,16 @@ test("report the match calibration bands and the pace against the pro", {
 	});
 	// Same as the K15 test: 1,000 games per side, here from the block's seed.
 	const curve = (pairing: Pairing) => pairingCurve(pairing, 1000, FROM);
+	// K1 needs a favourite, so it plays its own games: as many as the block.
+	const favourites = POOLS.map((pool) =>
+		favouriteRow(pool, sample(GAMES, 10, pool, FROM)),
+	);
 	const curves = powerBandRows({
 		"early against mid": curve("early against mid"),
 		"mid against late": curve("mid against late"),
 		"early against late": curve("early against late"),
-	}).map(
+	});
+	const told = [...curves, ...favourites].map(
 		(r) =>
 			`| ${r.band} | ${r.measured} | ${r.limit} | ${r.holds ? "yes" : "NO"} |`,
 	);
@@ -51,7 +57,7 @@ test("report the match calibration bands and the pace against the pro", {
 			"| --- | --- | --- | --- |",
 			...rows,
 			// Same section: the workflow of the calibration reads its rows (#2005).
-			...curves,
+			...told,
 			"",
 		].join("\n"),
 	);

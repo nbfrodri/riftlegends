@@ -191,3 +191,38 @@ test("from 15:00 a siege keeps its own row (#2028)", async () => {
 	);
 	expect(headings()).toEqual(["Siege", "Lanes and plates"]);
 });
+
+test.each([
+	["es-ES", 3, "Tomó 3 placas"],
+	["en-US", 3, "Took 3 plates"],
+	["en-US", 1, undefined],
+])(
+	"in %s a tower that falls early with %i of its plates says: %s (#2028)",
+	async (locale, count, text) => {
+		const plates = { blue: count, red: 0 };
+		await renderInLocale(
+			<EventFeed
+				facts={
+					[
+						// From 15:00 a tower falls to a push, whatever plates it had.
+						lane(16, "lane-top", {
+							kind: "tower",
+							tier: 1,
+							plates: { blue: 5, red: 0 },
+						}),
+						lane(14, "lane-bot", { kind: "tower", tier: 1, plates }),
+					] as never
+				}
+				second={20 * 60}
+				names={{ blue: "T1", red: "Gen.G" }}
+				ids={{ blue: "T1", red: "Gen.G" }}
+				players={new Map()}
+				ended
+			/>,
+			locale,
+		);
+		expect(
+			screen.queryAllByText(/^(Tomó|Took)/).map((p) => p.textContent),
+		).toEqual(text ? [text] : []);
+	},
+);

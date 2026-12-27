@@ -1,9 +1,43 @@
 import { decodeFact, draftFacts, encodeFact } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { CONTEST_IDS } from "../rng/scopes";
+import type { Contest } from "./contests/contest";
 import { matchSetup } from "./fixtures/setup";
 import { playGame, playGameFacts } from "./play";
 
 const facts = (seed = 42) => playGame(matchSetup({ seed })).facts;
+
+describe("what the loser's coach adapts to", () => {
+	/** A game of one play of its `kind`, unlikely, and a nexus. */
+	const edgeOf = (kind: "siege" | "dragon", minute: number) => {
+		const plain = {
+			side: "blue" as const,
+			second: 0,
+			kills: [],
+			causes: [],
+		};
+		const gold = { blue: 0, red: 0 };
+		const play: Contest = {
+			id: CONTEST_IDS.platesTop,
+			due: (state) => state.minute === minute,
+			resolve: () => [{ ...plain, kind, zone: "lane-top", gold, chance: 1000 }],
+		};
+		const nexus: Contest = {
+			id: CONTEST_IDS.platesMid,
+			due: (state) => state.minute === 20,
+			resolve: () => [
+				{ ...plain, kind: "nexus", zone: "base-red", gold, chance: 5000 },
+			],
+		};
+		return playGame(matchSetup(), [play, nexus]).edge;
+	};
+
+	it("is the lane in the plates before 15:00, and the siege from it (#2028)", () => {
+		expect(edgeOf("siege", 15)).toBe("lane");
+		expect(edgeOf("siege", 16)).toBe("siege");
+		expect(edgeOf("dragon", 15)).toBe("objective");
+	});
+});
 
 describe("playGame", () => {
 	it("emits match.started, its events and match.ended, all valid facts", () => {

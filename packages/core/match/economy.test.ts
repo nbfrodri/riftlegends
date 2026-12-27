@@ -109,6 +109,36 @@ describe("G1 · every gold has an owner (#347)", () => {
 				support: 40,
 			});
 		}
+		// The plates that go with its fall before 15:00 are its lane's too, 120
+		// each, and only what is left goes half and half (#2028).
+		const fall = (minute: number) =>
+			by(
+				restOfEvent(
+					{
+						minute,
+						kind: "tower",
+						zone: "lane-bot",
+						tier: 1,
+						plates: { blue: 0, red: 3 },
+						firstTower: 300,
+					},
+					610 + 300,
+				),
+			);
+		expect(fall(15)).toEqual({
+			top: 25 + 60,
+			jungle: 25 + 60,
+			mid: 25 + 60,
+			bot: 288 + 100 + 25 + 60,
+			support: 72 + 25 + 25 + 60,
+		});
+		expect(fall(16)).toEqual({
+			top: 61 + 60,
+			jungle: 61 + 60,
+			mid: 61 + 60,
+			bot: 244 + 61 + 60,
+			support: 61 + 61 + 60,
+		});
 		// A nexus tower has no lane: it pays the five.
 		expect(
 			by(

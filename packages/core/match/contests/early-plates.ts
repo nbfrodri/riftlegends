@@ -1,11 +1,11 @@
-import type { Side } from "@rift-legends/contracts";
+import { LAST_LANE_PLATES, type Side } from "@rift-legends/contracts";
 import pro from "../../content/real/pro-plates.json";
 import { SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { weighted } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { LANES, type Lane, platesLeft } from "../map-state";
-import { LAST_LANE_PLATES, MID_GAME } from "../phase";
+import { MID_GAME } from "../phase";
 import { gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
 import { type MatchState, other } from "../state";
@@ -29,7 +29,9 @@ const PLATE_STARTS = [2, 11, 14].map((minute) => minute * 60);
  * Share, per 10,000, of the groups from 14:00 that fell a tower on their own:
  * of the pros' 2,138 falls in 10,000 games between 14:00 and 15:00, 144 are
  * those the windows of a won fight already take here (`conversion`), measured
- * over 8,000 games. Before 14:00 they take none to speak of (17).
+ * over 8,000 games. Before 14:00 they take none to speak of (17). It is a
+ * count of our own games, not the pros': measure it again when those windows,
+ * the fights before 15:00 or the cost of a tower change.
  */
 const ALONE = SCALE - idiv(144 * SCALE, 2138);
 

@@ -2,14 +2,15 @@ import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import type { GameDigest, Lane, Team } from "./timelines.ts";
 
 // Sieges of plan 45, E3 (#1397): a team's plates of one lane tower, each
-// 30 s or less after the last, from 14:00, that leave the tower up. In 2026
+// 30 s or less after the last, from 15:00, that leave the tower up (those
+// before it, `timeline-early-plates.ts`, #2028). In 2026
 // every lane tower that falls has lost its five plates and the last falls
 // with it, so a group of plates that ends as its tower falls is the tower's.
 
 type Sieges = RealProPlays["sieges"];
 
-/** Where the phases start: 14:00, 20:00, 25:00, 30:00 and 35:00. */
-const phaseStarts = [14, 20, 25, 30, 35].map((minute) => minute * 60);
+/** Where the phases start: 15:00, 20:00, 25:00, 30:00 and 35:00. */
+const phaseStarts = [15, 20, 25, 30, 35].map((minute) => minute * 60);
 /** Most seconds between two plates of one siege. */
 const plateGap = 30;
 /** Seconds after a siege its pit's objective still makes it a poke. */
@@ -35,7 +36,7 @@ interface Siege {
 	readonly plates: number;
 }
 
-/** The phase that holds `second`, from 14:00; -1 before. */
+/** The phase that holds `second`, from 15:00; -1 before. */
 const phaseOf = (second: number) =>
 	phaseStarts.reduce((found, start, i) => (second >= start ? i : found), -1);
 

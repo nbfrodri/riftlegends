@@ -1,5 +1,5 @@
 import type { AiContent, MatchContent, Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../../ai/fixtures/content";
 import { compositionTable } from "../composition/table";
@@ -357,6 +357,28 @@ describe("F5 · chemistry and strategy", () => {
 		for (const key of CONTESTS) {
 			expect(contest(pairs(95), key)).toBeGreaterThan(contest(pairs(20), key));
 		}
+	});
+
+	it("ignores the pairs of whoever does not play (#2143)", async () => {
+		const played = [{ a: "forge-mid", b: "forge-jungle", value: 70 }];
+		const someone = fc.constantFrom("forge-top", "forge-jungle");
+		const absent = fc.constantFrom("forge-bench", "nobody");
+		const value = fc.integer({ min: 0, max: 100 });
+		const pair = fc.oneof(
+			fc.record({ a: absent, b: someone, value }),
+			fc.record({ a: someone, b: absent, value }),
+			fc.record({ a: absent, b: absent, value }),
+		);
+		await fc.assert(
+			fc.property(fc.array(pair, { maxLength: 4 }), (benched) => {
+				expect(ours(withTeam({ chemistry: [...benched, ...played] }))).toEqual(
+					ours(withTeam({ chemistry: played })),
+				);
+				expect(ours(withTeam({ chemistry: benched }))).toEqual(
+					ours(withTeam({ chemistry: [] })),
+				);
+			}),
+		);
 	});
 
 	it("a fast tempo favours the early game and a slow one the late game", () => {

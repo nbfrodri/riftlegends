@@ -206,8 +206,8 @@ export const platesLeft = (
 ) => (towers[lane] >= TOWERS_WITH_PLATES ? 0 : PLATES - plates[lane]);
 
 /**
- * The loser's plates after `e`: a won lane or a siege takes some off its
- * standing tower, and a lane tower that falls takes the rest with it and
+ * The loser's plates after `e`: a siege or, before 15:00, the lanes take some
+ * off its standing tower (a won lane did itself until #2028), and a lane tower that falls takes the rest with it and
  * leaves the next one with all of them (V10).
  */
 export function markPlates(plates: LostPlates, e: MatchEvent): LostPlates {
