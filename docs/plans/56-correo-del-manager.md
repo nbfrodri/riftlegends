@@ -1,7 +1,7 @@
 # Plan 56: correo del mánager
 
 - **Estado:** aprobado por el usuario (26-12-2026), con el diseño A y las [decisiones de §7](#7-decisiones-del-usuario-26-12-2026).
-- **Fase:** 6. Troceado en #2121–#2124 ([§5](#5-troceado)). Hecho el paso 1 ([cómo quedó](#hecho-en-2121)).
+- **Fase:** 6. Troceado en #2121–#2124 ([§5](#5-troceado)). Hechos el paso 1 ([cómo quedó](#hecho-en-2121)) y el 2 ([cómo quedó](#hecho-en-2122)).
 - **Espera a:** #2043 (leer hechos por trozos). #1620 (ofertas recibidas y peticiones) ya está en `main`, así que el paso 1 puede empezar.
 - **Ya decidido por el usuario (26-12):** una sección «Correo» en la barra lateral, con el número de lo que espera; Noticias cuenta el mundo y Correo lo que va dirigido a ti; cada mensaje dice quién, qué y hasta cuándo, tiene su botón y se guarda; Inicio sigue enseñando los cuatro más urgentes. Las decisiones del [plan 55](55-decisiones-en-las-noticias.md) se responden según quién pregunta, con la misma tarjeta con cifras en los dos sitios.
 
@@ -116,6 +116,19 @@ Una tabla caché, `projections_mail`, guarda la posición de los hechos que son 
 - Se pone al abrir la sección. La usan el correo («Nuevo») y Noticias (su aviso semanal, #2044): una sola pieza.
 - Sin marca, nada es nuevo. Si se pierde (restablecer ajustes, otro equipo), solo desaparecen etiquetas «Nuevo».
 - El número de la barra **no** cuenta lo nuevo, sino lo que espera respuesta. Abrir un mensaje no lo baja; responderlo, sí.
+
+### Hecho en #2122
+
+La consulta es `career.keptMail`: una página de lo que queda para leer, de lo más nuevo a lo más viejo, y desde qué hecho es nuevo cada mensaje de `career.waitingMail`.
+
+- **Cuándo queda un mensaje:** cuando ya no espera nada de lo que lleva dentro. Las ofertas por un jugador van juntas mientras alguna espere, y lo mismo las peticiones iguales del mismo día. Cada una enseña cómo acabó.
+- **Tus ofertas:** solo quedan si te pidieron más o si contestan otro día (N1). Si pidieron más y no seguiste, ningún hecho lo cierra: sale como caducada.
+- **Quién acaba contrato:** desde el último split sale del estado, con el equipo de hoy; al irse, de `contract.expired`. Son dos mensajes, uno antes y otro después.
+- **La caché:** `projections_mail` tiene una fila por mensaje cerrado, con el club y las posiciones de sus hechos. Lo que sigue abierto va en el contexto de las proyecciones. Es la versión 10, sin migración.
+- **El límite de 60 hechos** corta la página antes de 30 mensajes si alguno lleva muchos. Un mensaje solo siempre cabe.
+- **Nuevo:** un mensaje es nuevo por lo último que no hiciste tú. Rechazar una oferta no lo marca; que caduque, sí.
+- **La marca:** Noticias y Correo usan la misma pieza (`seen-marks.ts`), cada uno con su valor. Con uno solo, abrir Noticias quitaría los «Nuevo» del correo. Al abrir una carrera restaurada, la del correo se recorta. La pone la pantalla, en el paso 3.
+- **La búsqueda de candidatos** no está: `search.finished` aún no existe y su mensaje lo añade #2117.
 
 ### Qué cuenta cada pantalla
 
