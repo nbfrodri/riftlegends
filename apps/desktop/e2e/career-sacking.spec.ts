@@ -337,10 +337,13 @@ test("in Spanish, every club's offer and five clubs fit, and a failed save is to
 	app = await launch();
 	try {
 		const page = await openCareer(app, ES);
-		await expect(page.getByText("7 clubes quieren ficharte")).toBeVisible();
+		await expect(page.getByText(/ quiere ficharte$/)).toHaveCount(3);
+		await expect(
+			page.getByRole("button", { name: "4 avisos más" }),
+		).toBeVisible();
 		await expectToFit(page, homeOf(page, ES));
 
-		await page.getByRole("button", { name: "Ver ofertas" }).click();
+		await page.getByRole("button", { name: "Ver ofertas" }).first().click();
 		const offers = page.getByRole("dialog", {
 			name: "Ofertas de otros clubes",
 		});

@@ -1,11 +1,10 @@
 import {
 	type CareerManagerNews,
 	type CareerNews,
-	type CareerOffers,
 	type CareerOverview,
 	CONTRACT_VERSION,
 	type ContentDatabase,
-	type MarketNegotiations,
+	type WaitingMail,
 } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
@@ -15,46 +14,20 @@ import { reasonKey } from "../../core/save-failed";
 import { TeamCrest } from "../../draft/team-crest";
 import { NO_FANS, useClubFans, useFansText } from "../../fans/club-fans";
 import { StandCorner } from "../../fans/stand";
-import { useUntil } from "../../market/window-text";
-import { useOpenOffers } from "../offers";
 import type { HomeAlert } from "./alerts";
+import { useMailAlerts } from "./mail-alerts";
 import { useNewsAlerts } from "./news-alert";
 import { usePlacesAlerts } from "./places-alert";
 import {
+	crest,
 	type OpenPlayerCard,
 	type TeamName,
 	useExtensionAlerts,
-	usePlayerAlerts,
 	useResidentAlerts,
 } from "./player-alerts";
 
 // Where the alerts of the career's home come from, in the order they are
-// told: what waits for an answer, what went wrong and the news.
-
-const crest = "h-[clamp(26px,3.9vh,40px)] w-[clamp(28px,4.1vh,41px)]";
-
-/** The clubs that want a user who has one (plan 14 §6, C6), in one alert. */
-function useOfferAlerts(
-	offers: CareerOffers,
-	year: number,
-	teamName: TeamName,
-): HomeAlert[] {
-	const { t } = useTranslation();
-	const until = useUntil(year);
-	const open = useOpenOffers();
-	const [first] = offers;
-	if (!first) return [];
-	const club = teamName(first.team);
-	return [
-		{
-			key: "offers",
-			picture: <TeamCrest id={first.team} name={club} className={crest} />,
-			text: t("career.offers.notice", { count: offers.length, club }),
-			until: until(Math.min(...offers.map(({ expires }) => expires))),
-			action: { label: t("career.offers.open"), run: open ?? undefined },
-		},
-	];
-}
+// told: what went wrong, what waits for an answer and the news.
 
 /** How often the copy is asked about while it is being written. */
 const WHILE_COPYING_MS = 1_000;
@@ -156,25 +129,27 @@ function useFansAlerts(
 	];
 }
 
-/** Everything the home tells, first what waits for an answer. */
+/**
+ * Everything the home tells: a warning of the app first, which has no other
+ * place (plan 56, N3), and then what waits for an answer.
+ */
 export function useHomeAlerts({
 	session,
 	home,
-	offers,
+	mail,
 	news,
 	weekly,
 	content,
-	negotiations,
 	teamName,
-	handleOf,
+	nameOf,
 	openPlayer,
 }: {
 	session: number;
 	home: CareerOverview;
-	negotiations: MarketNegotiations;
-	handleOf: (player: string) => string;
+	/** What waits for the user's answer. */
+	mail: WaitingMail;
+	nameOf: (person: string) => string;
 	openPlayer: OpenPlayerCard;
-	offers: CareerOffers;
 	news: CareerManagerNews;
 	/** The news of the last week. */
 	weekly: CareerNews | null | undefined;
@@ -182,17 +157,16 @@ export function useHomeAlerts({
 	teamName: TeamName;
 }): HomeAlert[] {
 	const navigate = useNavigate();
-	const players = usePlayerAlerts({
-		negotiations,
+	// Without a club, the offers are the home itself (W2).
+	const waiting = home.sacked ? [] : mail;
+	const answers = useMailAlerts(waiting, {
 		home,
 		teamName,
-		handleOf,
+		nameOf,
 		openPlayer,
 	});
-	// Without a club, the offers are the home itself (W2).
-	const clubs = useOfferAlerts(home.sacked ? [] : offers, home.year, teamName);
 	const copy = useCopyFailedAlerts(session);
-	const extended = useExtensionAlerts(home, openPlayer);
+	const extended = useExtensionAlerts(home, waiting, openPlayer);
 	const places = usePlacesAlerts(session, home, teamName);
 	const residents = useResidentAlerts(home.residents, openPlayer);
 	const managers = useManagerAlerts(
@@ -207,10 +181,9 @@ export function useHomeAlerts({
 	);
 	const story = useNewsAlerts({ session, news: weekly, content });
 	return [
-		...players,
-		...fans,
-		...clubs,
 		...copy,
+		...answers,
+		...fans,
 		...extended,
 		...places,
 		...residents,

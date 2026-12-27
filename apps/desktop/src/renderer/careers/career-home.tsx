@@ -1,6 +1,12 @@
 import type { CareerOverview } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, type RefObject, useRef, useState } from "react";
+import {
+	type ReactNode,
+	type RefObject,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { SeasonOverview } from "../competition/season";
 import { CoreErrorMessage } from "../core";
@@ -17,6 +23,7 @@ import { NextSeries } from "./home/next-series";
 import type { PlayerCall } from "./home/player-alerts";
 import { RankingCard } from "./home/ranking-card";
 import { SeasonOver } from "./home/season-over";
+import { castOf } from "./news/news-data";
 import { NoClubHome } from "./no-club-home";
 
 // The career's home (plan 14, I2 and I3): the match leads, then what waits for
@@ -93,20 +100,18 @@ function HomeOf({
 	...props
 }: HomeProps & { heading: RefObject<HTMLHeadingElement | null> }) {
 	const { session, home, season, data } = props;
-	const { offers, news, negotiations, trajectory, teamName, content } = data;
+	const { offers, news, mail, trajectory, teamName, content } = data;
 	const [call, setCall] = useState<PlayerCall | null>(null);
-	const handleOf = (id: string) =>
-		content?.players.find((player) => player.id === id)?.handle ?? id;
+	const { nameOf } = useMemo(() => castOf(content), [content]);
 	const alerts = useHomeAlerts({
 		session,
 		home,
-		offers: offers.data ?? [],
+		mail: mail.data ?? [],
 		news: news.data ?? [],
 		weekly: data.weekly.data,
 		content,
-		negotiations: negotiations.data ?? [],
 		teamName,
-		handleOf,
+		nameOf,
 		openPlayer: setCall,
 	});
 	const list = (

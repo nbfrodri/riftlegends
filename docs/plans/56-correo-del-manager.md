@@ -1,7 +1,7 @@
 # Plan 56: correo del mánager
 
 - **Estado:** aprobado por el usuario (26-12-2026), con el diseño A y las [decisiones de §7](#7-decisiones-del-usuario-26-12-2026).
-- **Fase:** 6. Troceado en #2121–#2124 ([§5](#5-troceado)).
+- **Fase:** 6. Troceado en #2121–#2124 ([§5](#5-troceado)). Hecho el paso 1 ([cómo quedó](#hecho-en-2121)).
 - **Espera a:** nada; #2043 (leer hechos por trozos) y #1620 (ofertas recibidas y peticiones) están hechos.
 - **Ya decidido por el usuario (26-12):** una sección «Correo» en la barra lateral, con el número de lo que espera; Noticias cuenta el mundo y Correo lo que va dirigido a ti; cada mensaje dice quién, qué y hasta cuándo, tiene su botón y se guarda; Inicio sigue enseñando los cuatro más urgentes. Las decisiones del [plan 55](55-decisiones-en-las-noticias.md) se responden según quién pregunta, con la misma tarjeta con cifras en los dos sitios.
 
@@ -87,6 +87,16 @@ En «Correo» te llega lo que necesita algo de ti: otro club quiere a tu jugador
 - **Un mensaje sin hecho propio** (quién acaba contrato) cuenta como nuevo desde el primer hecho de ese split.
 - **Importancia:** no hay niveles. Lo que espera va arriba, por días; lo demás, por fecha.
 - **Una fuente:** las que hoy junta `useHomeAlerts` con las peticiones, las negociaciones y las ofertas para ti pasan a ser esta consulta. Los avisos que no son correo (copia fallida, el semanal de Noticias, plazas de Worlds) siguen en Inicio: la copia fallida, la primera; los demás, detrás de los mensajes y si caben, porque cada uno tiene su pantalla. La ventana «N avisos más» desaparece: el correo hace su papel.
+
+### Hecho en #2121
+
+La consulta es `career.waitingMail` y sale solo del estado. Inicio la lee en lugar de las tres fuentes que juntaba.
+
+- **Inicio:** la copia fallida va primero y los demás avisos, detrás de los mensajes. Hasta el paso 3, «N avisos más» sigue y cada aviso abre lo de siempre; el de varias peticiones iguales abre Plantilla y el de alguien del staff que pide más, las negociaciones del Mercado.
+- **Otros banquillos:** un mensaje por club. Antes iban todos en un aviso. Sin club, Inicio ya es la lista de esas ofertas y no las repite. El plazo es el último día para responder, el mismo que en la ventana de ofertas.
+- **Empates (E4):** el estado no guarda qué día empezó cada asunto. Con el mismo plazo van primero las negociaciones, después las peticiones y después los banquillos; dentro de cada grupo, en el orden en que llegaron.
+- **La decisión abierta** no está: la añade #2087, que llega después.
+- **Una petición de un jugador que siguió un año más por falta de relevo** (#1886) va en el mismo aviso si es la única de ese día; si hay varias, cada cosa en el suyo.
 
 ### Cómo se lee una carrera larga
 
