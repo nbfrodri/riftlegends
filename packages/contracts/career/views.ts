@@ -84,8 +84,8 @@ export const careerViews = {
 		/** The content set the career copied; its screens read that copy (K2). */
 		content: contentSet,
 		year: z.int(),
-		/** The next day the season plays, or `null` once it is over. */
-		day: count.nullable(),
+		/** The day the career is at, or `null` once its season is over. */
+		day: z.int().nullable(),
 		/** The team's next series; `null` when it has none left to play. */
 		next: z
 			.strictObject({

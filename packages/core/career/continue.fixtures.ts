@@ -1,4 +1,5 @@
 import type { SeasonStop } from "@rift-legends/contracts";
+import { nextSlot } from "../competition/season-views";
 import type { careerCore, Fact } from "./career.fixtures";
 
 // «Continuar» as the app drives it (plan 14, A1; plan 17, P8): one command a
@@ -12,7 +13,7 @@ type Game = Pick<
 const stopsOf = (game: Pick<Game, "query">) =>
 	(game.query("season.overview", {}).stops ?? []) as SeasonStop[];
 
-export const stopKey = ({ kind, id }: SeasonStop) => `${kind}/${id}`;
+const stopKey = ({ kind, id }: SeasonStop) => `${kind}/${id}`;
 
 /**
  * Plays until a new stop, a series of the user's or the end of the season.
@@ -44,5 +45,16 @@ export function pressContinue(
 		const stops = stopsOf(game).filter((stop) => !seen.has(stopKey(stop)));
 		const closed = game.query("season.overview", {}).day !== day;
 		if (closed && stops.length) return { facts, stops };
+	}
+}
+
+/** Plays the market's days before the next series (plan 17, W6). */
+export function toNextSeries(game: Pick<Game, "send" | "query" | "season">) {
+	const facts: Fact[] = [];
+	for (;;) {
+		const season = game.season()?.season;
+		const { day } = game.query("season.overview", {});
+		if (!season || day === null || nextSlot(season)?.day === day) return facts;
+		facts.push(...game.send("season.playDay", { day }));
 	}
 }

@@ -132,6 +132,10 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/requests-off.test.ts",
 		// Four years of the real market with three seeds (#1619, #1742).
 		"packages/core/career/market-years.test.ts",
+		// A whole season before each offseason, and real ones (#1741).
+		"packages/core/career/offseason-days.test.ts",
+		"packages/core/career/offseason-real.test.ts",
+		"packages/core/career/market-stops.test.ts",
 		// Twenty-five sequences of purchases in four real markets (#1742).
 		"packages/core/career/market-cover-real.test.ts",
 		// Offers to a sixth of the real players, and a week of their market (#1620).

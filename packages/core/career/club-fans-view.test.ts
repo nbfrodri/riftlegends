@@ -8,6 +8,7 @@ import { leagueFinances } from "../content/league-finances";
 import { roundHalfEven } from "../math/int";
 import type { Career } from "./career";
 import { careerCore } from "./career.fixtures";
+import { toNextSeries } from "./continue.fixtures";
 import type { CareerRows } from "./player-record";
 import { careerOf, change } from "./prestige.fixtures";
 
@@ -143,6 +144,8 @@ describe("the fans of a club in its first season", () => {
 		const preseason = () =>
 			careerClubFans.parse(game.query("career.clubFans", { team: seed3 }))
 				.preseason;
+		expect(preseason()).toBe(true);
+		toNextSeries(game);
 		expect(preseason()).toBe(true);
 		const { day } = game.query("season.overview", {}) as { day: number };
 		const [pending] = game.send("season.playDay", { day });

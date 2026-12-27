@@ -61,6 +61,11 @@ const factCatalog = defineFacts({
 	 * the year `until` starts (plan 14 §6, W1).
 	 */
 	"career.waitingStarted": { day: z.int().min(0), until: z.int() },
+	/**
+	 * The career rests on a day without series: the one its season opens on or
+	 * one of the market, before 1 January below 0 (plan 17, W6 and W7).
+	 */
+	"career.dayReached": { day: z.int() },
 	/** The user had no club when the season started (plan 14 §6, W3). */
 	"career.ended": { reason: careerEnd },
 	/**

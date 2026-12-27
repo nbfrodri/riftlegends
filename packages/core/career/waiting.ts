@@ -1,9 +1,11 @@
 import { careerFacts } from "@rift-legends/contracts";
 import { daysInYear } from "../competition/calendar-windows";
 import type { SeasonSession } from "../competition/handlers";
-import { max } from "../math/int";
-import type { Emitted } from "../server/dispatcher";
-import type { Career } from "./career";
+import type { CommandHandler, Emitted } from "../server/dispatcher";
+import { reject } from "../server/reject";
+import type { Career, CareerState } from "./career";
+import { offersToAnswer } from "./offers";
+import { FIRST_DAY, lastDayOf } from "./season-days";
 
 // The wait after a sacking (plan 14 §6, W1 to W5; #1102). The user has no club
 // until they take an offer: the season goes on without them, and the career
@@ -14,9 +16,12 @@ type Wait = Pick<Career, "waitingSince" | "ended">;
 
 export const NOT_WAITING: Wait = { waitingSince: null, ended: null };
 
-/** The season day a command has reached: a day in play, or the last closed. */
-export const dayOf = ({ season, dayLog }: SeasonSession) =>
-	dayLog?.day ?? [...(season?.playedDays.values() ?? [])].reduce(max, -1);
+/**
+ * The season day a career is on: a day in play, the last closed or the one it
+ * rests on. With none yet, the day the first season starts on.
+ */
+export const dayOf = (session: SeasonSession) =>
+	lastDayOf(session) ?? FIRST_DAY;
 
 /**
  * The season with every series left to the AI (W4). It adds no key, so a career
@@ -46,8 +51,32 @@ export function waitedDays(
 }
 
 /** The season the user had until to find a club is about to start (W3). */
-export const waitIsOver = ({ sacked, season }: Career) =>
+const waitIsOver = ({ sacked, season }: Career) =>
 	sacked !== null && (season.season?.year ?? 0) > sacked.season;
+
+/**
+ * `season.playDay` while the user waits for a club: every open offer is
+ * answered first (W2), and the season they had until does not start (W3).
+ */
+export const orWait =
+	<P>(
+		playDay: CommandHandler<CareerState, P>,
+	): CommandHandler<CareerState, P> =>
+	(state, payload) => {
+		const { career } = state;
+		if (!career?.sacked) return playDay(state, payload);
+		if (offersToAnswer(career.offers, false).length)
+			return reject("wrong-action", { expected: "career.acceptOffer" });
+		// The day must be the next one, as in any season, to end the career.
+		const played = playDay(state, payload);
+		if (!played.ok || !waitIsOver(career)) return played;
+		const ended = "unemployed";
+		return {
+			ok: true,
+			state: { ...state, career: { ...career, ended } },
+			facts: [{ type: "career.ended", reason: ended }],
+		};
+	};
 
 /** The wait the facts tell of, for a career read back. */
 export function restoreWait(

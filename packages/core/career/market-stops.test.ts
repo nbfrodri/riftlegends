@@ -75,9 +75,7 @@ describe("what waits for the user's answer (P8)", () => {
 	it("stops for an offer received, which can still be answered", () => {
 		const game = quiet(nextOffseason());
 		enrich(game, "shoal");
-		restUntil(game, -30);
-		const before = new Set(stopsOf(game).map(({ kind }) => kind));
-		expect(before).toEqual(new Set(["opens"]));
+		expect(kinds(stopsOf(game))).toEqual(["opens"]);
 		offerBy(game, {
 			from: "shoal",
 			player: "forge-top" as never,
@@ -87,10 +85,23 @@ describe("what waits for the user's answer (P8)", () => {
 		});
 		const offer = negotiationOf(game, "forge-top", "shoal");
 		if (offer?.status !== "received") throw new Error("nothing to answer");
-		expect(stopsOf(game)).toContainEqual({
-			kind: "offer",
-			id: `${offer.offerId}/1`,
-		});
+		const id = `${offer.offerId}/1`;
+		expect(stopsOf(game)).toContainEqual({ kind: "offer", id });
+		expect(stopsOf(game)).not.toContainEqual({ kind: "due", id });
+		// It lapses as the window closes, on the round of that day.
+		restUntil(game, 4);
+		expect(stopsOf(game)).toEqual(
+			expect.arrayContaining([
+				{ kind: "due", id },
+				{ kind: "lastDay", id: "4" },
+			]),
+		);
+		expect(
+			game.attempt("market.answer", {
+				offerId: offer.offerId,
+				answer: "reject",
+			}).ok,
+		).toBe(true);
 	});
 
 	it("stops for the answer of a free agent", () => {
@@ -169,7 +180,7 @@ describe("the last day (P9)", () => {
 		});
 		expect(game.attempt("season.playDay", { day: 7 })).toMatchObject({
 			ok: false,
-			error: { code: "roster-minimum", params: { missing: "mid" } },
+			error: { code: "roster-minimum", params: { role: "mid" } },
 		});
 		expect(today(game)).toBe(4);
 	});

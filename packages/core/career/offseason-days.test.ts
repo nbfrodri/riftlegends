@@ -17,6 +17,7 @@ import {
 	change,
 	type MarketGame,
 	marketCareer,
+	marketContent,
 	marketOf,
 	onDay,
 } from "./market.fixtures";
@@ -30,7 +31,7 @@ import { mondayOf, weekOf } from "./weeks";
 // opens in November, on negative days, and «Continuar» goes to each day of the
 // market.
 
-const OPENS = -44;
+const OPENS = -45;
 
 const overview = (game: Pick<MarketGame, "query">) =>
 	game.query("season.overview", {}) as {
@@ -43,10 +44,15 @@ const sessionOf = (game: MarketGame) => careerOf(game).season;
 let closed: { session: ReturnType<MarketGame["session"]>; facts: Fact[] };
 /** Forge's first season played to the end, and the next one just opened. */
 function offseason() {
-	const game = marketCareer();
+	const game = careerCore({ fictional: marketContent() });
 	if (closed) game.restore(closed.session);
 	else {
-		const facts = playToTheEnd(game, "forge", () => 100);
+		const facts = game.send("career.create", {
+			team: "forge",
+			content: "fictional",
+			seed: 7,
+		});
+		facts.push(...playToTheEnd(game, "forge", () => 100));
 		closed = { session: game.session(), facts };
 	}
 	const facts = game.send("career.nextSeason", {});
@@ -54,7 +60,7 @@ function offseason() {
 }
 
 const reached = (facts: readonly Fact[]) =>
-	facts.flatMap(({ type, day }) => (type === "season.dayReached" ? [day] : []));
+	facts.flatMap(({ type, day }) => (type === "career.dayReached" ? [day] : []));
 
 describe("the offseason before 1 January (W7)", () => {
 	it("opens on the day of its window, and says so", () => {
@@ -62,7 +68,7 @@ describe("the offseason before 1 January (W7)", () => {
 		expect(seasonWindows(marketOf(game).season)[0]?.openDay).toBe(OPENS);
 		expect(reached(facts)).toEqual([OPENS]);
 		for (const fact of facts)
-			if (fact.type === "season.dayReached") careerFacts.schema.parse(fact);
+			if (fact.type === "career.dayReached") careerFacts.schema.parse(fact);
 		expect(dayOf(sessionOf(game))).toBe(OPENS);
 		expect(dayReached(game.session().state)).toBe(OPENS);
 		expect(overview(game)).toMatchObject({ day: OPENS + 7, today: OPENS });
@@ -97,7 +103,7 @@ describe("the market's days without series (W6)", () => {
 			expect(overview(game).today).toBe(day);
 			days.push(day as number);
 		}
-		expect(days).toEqual([-37, -30, -23, -16, -9, -2, 4]);
+		expect(days).toEqual([-38, -31, -24, -17, -10, -3, 4]);
 		const facts = game.send("season.playDay", { day: 7 });
 		expect(reached(facts)).toEqual([]);
 		expect(overview(game)).not.toHaveProperty("today");
@@ -105,7 +111,7 @@ describe("the market's days without series (W6)", () => {
 
 	it("takes no other day", () => {
 		const { game } = offseason();
-		for (const day of [OPENS, -36, 7])
+		for (const day of [OPENS, -37, 7])
 			expect(game.attempt("season.playDay", { day })).toMatchObject({
 				ok: false,
 				error: { code: "wrong-action", params: { expected: OPENS + 7 } },
@@ -129,7 +135,7 @@ describe("the market's days without series (W6)", () => {
 			return playToTheEnd(game, "forge", size).map(encodeFact);
 		};
 		const whole = play(() => 100);
-		fc.assert(
+		return fc.assert(
 			fc.property(fc.array(fc.integer({ min: 1, max: 4 })), (sizes) => {
 				let i = 0;
 				expect(play(() => sizes[i++ % sizes.length] ?? 1)).toEqual(whole);
@@ -173,14 +179,16 @@ describe("a season with nothing played yet", () => {
 		return game;
 	};
 
-	it.each([-44, -1, 0, 4])(
+	it.each([-45, -1, 0, 4])(
 		"is still its preseason resting on day %i",
 		(day) => {
 			const game = on(day, false);
 			expect(lastDayOf(sessionOf(game))).toBe(day);
 			expect(isPreseason(sessionOf(game))).toBe(true);
 			expect(askableBase(careerOf(game))).not.toBeNull();
-			expect(clubFansView(game.session().state)?.preseason).toBe(true);
+			expect(
+				clubFansView(game.session().state, { team: "forge" })?.preseason,
+			).toBe(true);
 		},
 	);
 
@@ -189,13 +197,13 @@ describe("a season with nothing played yet", () => {
 		expect(lastDayOf(sessionOf(game))).toBe(day);
 		expect(isPreseason(sessionOf(game))).toBe(false);
 		expect(askableBase(careerOf(game))).toBeNull();
-		expect(clubFansView(game.session().state)?.preseason).toBe(false);
+		expect(
+			clubFansView(game.session().state, { team: "forge" })?.preseason,
+		).toBe(false);
 	});
 
-	it("knows no day before a career's first command", () => {
-		expect(
-			isPreseason({ ...sessionOf(marketCareer()), season: undefined }),
-		).toBe(false);
+	it("is not before the career has a season", () => {
+		expect(isPreseason({})).toBe(false);
 	});
 });
 
@@ -231,6 +239,7 @@ describe("a manager without a club", () => {
 	it("goes through the market's days with no stops", () => {
 		const { game } = offseason();
 		change(game, {
+			offers: [],
 			sacked: { season: 2027, reason: "grave" },
 			waitingSince: 0,
 		});

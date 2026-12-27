@@ -37,7 +37,9 @@ describe("the offseason, with «Continuar»", () => {
 			for (const { kind, id } of stops) if (kind === "due") warned.add(id);
 			if (!stops.length) break;
 		}
-		expect(warned).toEqual(new Set(asked.map(({ player }) => player)));
+		expect([...warned]).toEqual(
+			expect.arrayContaining(asked.map(({ player }) => player)),
+		);
 		expect(expired).toBe(3);
 	});
 

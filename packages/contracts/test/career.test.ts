@@ -170,6 +170,22 @@ describe("the sacking option (plan 14 §6, D1 and D11)", () => {
 	});
 });
 
+describe("season.playDay in a career (plan 17, W6 and W7)", () => {
+	const playDay = (day: number) =>
+		parseCommand(careerCommands, {
+			v: 1,
+			kind: "season.playDay",
+			sessionId: 1,
+			expectedPosition: 0,
+			payload: { day },
+		}).ok;
+
+	it("takes the days of the offseason, before 1 January", () => {
+		expect([-366, -45, -1, 0, 7].map(playDay)).not.toContain(false);
+		expect([-367, 0.5, 1_001].map(playDay)).not.toContain(true);
+	});
+});
+
 describe("career.sacked (plan 14 §6, D7)", () => {
 	it("records the season and why, and round-trips", () => {
 		const fact = {

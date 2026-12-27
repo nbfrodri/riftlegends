@@ -13,6 +13,7 @@ import { max } from "../math/int";
 import { CONTENT_VERSION } from "../version";
 import type { Career } from "./career";
 import { careerCore, type Fact, shortLeague } from "./career.fixtures";
+import { toNextSeries } from "./continue.fixtures";
 import { clubFinances } from "./market-budget";
 import { seasonWindows } from "./market-calendar";
 import { inMarket } from "./market-commands";
@@ -231,10 +232,14 @@ export function actAs<P>(
 export const offerBy = (game: MarketGame, offer: ClubOffer): Fact[] =>
 	actAs(game, sendOffer, offer);
 
-/** Plays the next day, with the user's series if there is one. */
+/**
+ * Plays the next day with series, the market's before it too, and the user's
+ * series if there is one.
+ */
 export function playDay(game: MarketGame): Fact[] {
+	const facts = toNextSeries(game);
 	const { day } = game.query("season.overview", {});
-	const facts = game.send("season.playDay", { day: day as number });
+	facts.push(...game.send("season.playDay", { day: day as number }));
 	const pending = game.season()?.season?.pending;
 	if (pending)
 		facts.push(...game.send("season.simulateSeries", { series: pending }));
