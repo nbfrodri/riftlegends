@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "./fixtures";
@@ -66,4 +67,29 @@ test("the renderer can query cache status and receive sync progress", async ({
 		progress: [{ completed: 0, total: 0 }],
 		result: { state: "missing" },
 	});
+});
+
+test("#2151 loads a verified crest and refreshes the same path after replacement", async ({
+	appWindow,
+}, testInfo) => {
+	const root = testInfo.outputPath("profile", "assets", "logos");
+	const path = "teams/example.png";
+	await mkdir(join(root, "teams"), { recursive: true });
+	async function install(bytes: Buffer) {
+		const sha256 = createHash("sha256").update(bytes).digest("hex");
+		const teams = { Example: { path, sha256, size: bytes.length } };
+		await writeFile(join(root, path), bytes);
+		await writeFile(join(root, "manifest.json"), JSON.stringify({ teams }));
+		return appWindow.evaluate(async () => {
+			const logos = await window.riftlegends.assets.teamLogos();
+			const image = new Image();
+			image.src = logos.Example ?? "";
+			await image.decode();
+			return image.src;
+		});
+	}
+
+	const first = await install(pixel);
+	const next = await install(Buffer.concat([pixel, Buffer.from("v2")]));
+	expect(next).not.toBe(first);
 });
