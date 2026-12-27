@@ -19,7 +19,7 @@ export const Face = ({
 	className,
 }: {
 	person: { id: string; name: string };
-	club: Club;
+	club: Pick<Club, "id" | "name">;
 	kind?: "player" | "staff";
 	className: string;
 }) => (

@@ -4,21 +4,23 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 
 // #2066: only `FramedPhoto` decides what shows of a person's photo, from where
-// the head is. A screen gives it a slot; it never crops, moves or enlarges it.
+// the head is, and `TeamPhoto` of several together (#1723). A screen gives them
+// a slot; it never crops, moves or enlarges a photo.
 const root = fileURLToPath(
 	new URL("../../../apps/desktop/src/renderer/", import.meta.url),
 );
-const FRAME = "assets/framed-photo.tsx";
+const FRAMES = ["assets/framed-photo.tsx", "assets/team-photo.tsx"];
 /** Who may ask for the address of a photo: to frame it, or to know if any. */
 const READERS = [
 	"assets/index.tsx",
+	"careers/history/champions-photo.tsx",
 	"database/card/person-photo.tsx",
 	"draft/board/player-card.tsx",
 	"market/value-in-card.tsx",
 ];
 
 const photoTag =
-	/<(?:FramedPhoto|PersonPhoto|PersonFace|Face|PlayerPortrait)\b(?:=>|[^>])*?\/>/gs;
+	/<(?:FramedPhoto|PersonPhoto|PersonFace|Face|PlayerPortrait|TeamPhoto)\b(?:=>|[^>])*?\/>/gs;
 // Bigger than its place, moved out of it, or with a fit or a gap of its own.
 const crop =
 	/object-[a-z]|scale-|translate-|(?<![\w-])-(?:top|left|right|bottom|inset|m[trblxy]?)-|(?<![\w-])(?:top|left|right|bottom|inset(?:-[xy])?|m[trblxy]?)-\[-|(?<![\w-])p[trblxy]?-|(?<![\w-])(?:[hw]|size)-\[(?:1\d\d|[2-9]\d\d)(?:\.\d+)?%\]/;
@@ -64,8 +66,8 @@ test("no screen crops the photo of a person by itself", () => {
 
 test("a photo's address only goes to its frame", () => {
 	const readers = files.filter((path) =>
-		/\busePlayerPhotoSrc\b|\busePersonPhoto\b|\bheadIn\b/.test(read(path)),
+		/\busePlayerPhotos\b|\busePersonPhotos?\b|\bheadIn\b/.test(read(path)),
 	);
-	expect(readers.sort()).toEqual([...READERS, FRAME].sort());
+	expect(readers.sort()).toEqual([...READERS, ...FRAMES].sort());
 	for (const path of READERS) expect(read(path), path).not.toMatch(/<img\b/);
 });

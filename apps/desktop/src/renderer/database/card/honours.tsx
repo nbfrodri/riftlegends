@@ -1,6 +1,5 @@
 import {
 	CONTRACT_VERSION,
-	HONOUR_EVENTS,
 	type PastHonours,
 	type PlayerPast,
 } from "@rift-legends/contracts";
@@ -9,6 +8,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
+import { countsOf } from "../../competition/honour-counts";
 import { competitionLogoId, competitionName } from "../../competition/names";
 import { useCoreQuery } from "../../core";
 import { StatsError } from "../stats-error";
@@ -157,17 +157,6 @@ function Won({
 }
 
 type Titles = PastHonours["titles"];
-
-/** The internationals first, then the leagues won most. */
-function countsOf(titles: Titles): [tournament: string, count: number][] {
-	return HONOUR_EVENTS.flatMap((event) => {
-		const counts = new Map<string, number>();
-		for (const title of titles)
-			if (title.event === event)
-				counts.set(title.tournament, (counts.get(title.tournament) ?? 0) + 1);
-		return [...counts].sort(([, a], [, b]) => b - a);
-	});
-}
 
 /** «6 Worlds, 2 MSI and 10 LCK», the logos in words. */
 function useTitleWords() {

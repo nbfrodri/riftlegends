@@ -11,6 +11,8 @@ import { CareerEntryProvider } from "./careers/career-entry";
 import { CareerHome, parseCareerSearch } from "./careers/career-home";
 import { CareerLayout } from "./careers/career-layout";
 import { FinancesScreen, parseFinancesSearch } from "./careers/finances-screen";
+import { HistoryScreen } from "./careers/history/history-screen";
+import { parseHistorySearch } from "./careers/history/history-search";
 import { LoadScreen } from "./careers/load-screen";
 import { ManagerScreen } from "./careers/manager-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
@@ -24,7 +26,7 @@ import { CalendarScreen } from "./competition/calendar-screen";
 import { CompetitionHub, parseHubSearch } from "./competition/competition-hub";
 import { CompetitionScreen } from "./competition/competition-screen";
 import { parseCalendarSearch } from "./competition/schedule-view";
-import { SeriesScreen } from "./competition/series-screen";
+import { parseSeriesSearch, SeriesScreen } from "./competition/series-screen";
 import { TeamScreen } from "./competition/team/team-screen";
 import { DatabaseScreen } from "./database/database-screen";
 import { MainMenu } from "./main-menu";
@@ -164,9 +166,33 @@ const careerHubRoute = createRoute({
 const careerSeriesRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "serie/$series",
+	validateSearch: parseSeriesSearch,
 	component: function Series() {
 		const { series } = careerSeriesRoute.useParams();
-		return <SeriesScreen key={series} series={series} />;
+		const { season } = careerSeriesRoute.useSearch();
+		return (
+			<SeriesScreen
+				key={`${season} ${series}`}
+				series={series}
+				season={season}
+			/>
+		);
+	},
+});
+
+const careerHistoryRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "historial",
+	validateSearch: parseHistorySearch,
+	component: function History() {
+		const search = careerHistoryRoute.useSearch();
+		const navigate = careerHistoryRoute.useNavigate();
+		return (
+			<HistoryScreen
+				search={search}
+				onSearch={(next) => void navigate({ search: next, replace: true })}
+			/>
+		);
 	},
 });
 
@@ -397,6 +423,7 @@ const routeTree = rootRoute.addChildren([
 		careerSquadRoute,
 		careerStaffRoute,
 		careerFinancesRoute,
+		careerHistoryRoute,
 		careerTrajectoryRoute,
 		careerManagerRoute,
 		careerMarketRoute,

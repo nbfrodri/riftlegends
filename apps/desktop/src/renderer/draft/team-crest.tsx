@@ -1,5 +1,5 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTeamLogoSrc } from "../assets";
 
 // Crests of the packaged fictional teams (from the approved mockups). Any other
@@ -76,24 +76,40 @@ export function NamedCrest({
 	className: string;
 }) {
 	return (
-		<Tooltip content={name}>
-			<span
-				role="img"
-				aria-label={name}
-				className="inline-flex shrink-0 items-center align-middle"
-			>
-				<TeamCrest id={id} name={name} className={className} />
-			</span>
-		</Tooltip>
+		<OnlyNamed name={name}>
+			<TeamCrest id={id} name={name} className={className} />
+		</OnlyNamed>
 	);
 }
 
-/** `Griffin (Korean Team)` and `Team Flash.Vietnam`: not part of the name. */
-const disambiguation = / \(.*\)$|\.[A-Za-z]+$/;
+/** A drawing that `name` is not written next to. */
+export const OnlyNamed = ({
+	name,
+	children,
+}: {
+	name: string;
+	children: ReactNode;
+}) => (
+	<Tooltip content={name}>
+		<span
+			role="img"
+			aria-label={name}
+			className="inline-flex shrink-0 items-center align-middle"
+		>
+			{children}
+		</span>
+	</Tooltip>
+);
+
+/**
+ * The name of a club without what Leaguepedia tells it apart by: «Griffin
+ * (Korean Team)», «Team Flash.Vietnam». One letter is of the name: «Gen.G».
+ */
+export const plainName = (team: string) =>
+	team.replace(/ \(.*\)$|\.[A-Za-z]{2,}$/, "");
 
 const initialsOf = (team: string) =>
-	team
-		.replace(disambiguation, "")
+	plainName(team)
 		.split(/[\s-]+/)
 		.slice(0, 3)
 		.map((word) => word.slice(0, 1).toUpperCase())

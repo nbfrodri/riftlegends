@@ -4,7 +4,7 @@ import {
 	type StaffAttribute,
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, type RefObject, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCareerSession } from "../careers/career-session";
 import { EstimatedText } from "../estimated-mark";
@@ -60,12 +60,15 @@ export function StaffDialog({
 	members,
 	staff,
 	trigger,
+	fallback,
 	onClose,
 }: {
 	member: Member;
 	members: Member[];
 	staff: Staff;
 	trigger: HTMLElement | null;
+	/** Gets the focus back when the trigger is gone. */
+	fallback?: RefObject<HTMLElement | null> | undefined;
 	onClose: () => void;
 }) {
 	const { t, i18n } = useTranslation();
@@ -120,6 +123,7 @@ export function StaffDialog({
 			closeLabel={t("staff.close")}
 			searchLabel={t("staff.search")}
 			trigger={trigger}
+			fallback={fallback}
 			onClose={onClose}
 			options={{
 				groups: [

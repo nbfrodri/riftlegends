@@ -3,6 +3,7 @@ import {
 	CONTRACT_VERSION,
 } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
@@ -138,6 +139,7 @@ function StintRow({
 	teamName: (id: string) => string;
 }) {
 	const { t, i18n } = useTranslation();
+	const navigate = useNavigate();
 	const { year, team, from, to, objectives, trophies, sacked } = stint;
 	const date = (day: number) => dayDate(year, day, i18n.language);
 	const club = teamName(team);
@@ -222,15 +224,26 @@ function StintRow({
 				{trophies.length ? (
 					<ul className="grid gap-1 leading-tight">
 						{trophies.map((id) => (
-							<li key={id} className="flex items-center gap-1.5">
-								<span aria-hidden="true">
-									<LeagueLogo
-										id={competitionLogoId(id)}
-										name={competitionName(t, id)}
-										className="size-5"
-									/>
-								</span>
-								{competitionName(t, id)}
+							<li key={id}>
+								<button
+									type="button"
+									onClick={() =>
+										void navigate({
+											to: "/carrera/historial",
+											search: { year, competition: id },
+										})
+									}
+									className="press flex cursor-pointer items-center gap-1.5 text-left text-action hover:text-text"
+								>
+									<span aria-hidden="true">
+										<LeagueLogo
+											id={competitionLogoId(id)}
+											name={competitionName(t, id)}
+											className="size-5"
+										/>
+									</span>
+									{competitionName(t, id)}
+								</button>
 							</li>
 						))}
 					</ul>

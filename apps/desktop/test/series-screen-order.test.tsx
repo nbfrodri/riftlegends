@@ -119,7 +119,7 @@ vi.mock("../src/renderer/draft/session", async (original) => ({
 vi.mock("../src/renderer/assets", async (original) => ({
 	...(await original<typeof import("../src/renderer/assets")>()),
 	useTeamLogoSrc: () => undefined,
-	usePlayerPhotoSrc: () => undefined,
+	usePlayerPhotos: () => () => undefined,
 	useAssetSrc: () => undefined,
 }));
 

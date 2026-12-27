@@ -32,6 +32,8 @@ export const ERROR_CODES = [
 	// Competition views (plan 31)
 	"unknown-series",
 	"unknown-team",
+	// Career history (plan 27, H1)
+	"unknown-year",
 	// Career persistence (plan 13)
 	"replay-unavailable",
 	"unknown-career",
