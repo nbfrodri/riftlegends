@@ -230,7 +230,8 @@ export function teamFactors(
 		0,
 	);
 	const { frontline, cc } = combat(match, Object.values(us.roles));
-	const pairs = team.chemistry;
+	const five = new Set(roster.map(({ id }) => id));
+	const pairs = team.chemistry.filter(({ a, b }) => five.has(a) && five.has(b));
 	const chemistry =
 		pairs.length === 0
 			? fixed(0)

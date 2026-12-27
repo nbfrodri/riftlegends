@@ -55,6 +55,7 @@ export function chineseScale(stats: readonly CargoRow[], topLevel: number) {
 interface SecondDivisionPlayer {
 	team: string;
 	role: string;
+	sub?: boolean;
 	level: number;
 }
 

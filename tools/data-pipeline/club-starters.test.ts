@@ -92,13 +92,17 @@ test("whoever starts is the only starter, and the chemistry and the leader are t
 			bot: fc.constantFrom(...bots),
 			team: fc.constantFrom("Alpha", "Beta"),
 		}),
-		{ minLength: 1, maxLength: 12 },
+		{ maxLength: 12 },
 	);
 	await fc.assert(
 		fc.property(season, fc.subarray(bots), (rows, starters) => {
-			const games = rows.map(({ tournament, bot, team }, index) =>
-				played(index + 1, tournament, bot, team),
-			);
+			// Without a game in the last tournament the club is not in the league.
+			const games = [
+				played(1, "summer", "Brief"),
+				...rows.map(({ tournament, bot, team }, index) =>
+					played(index + 2, tournament, bot, team),
+				),
+			];
 			const { players, chemistry } = alphaOf(marked(games, starters));
 			const five = players.filter(({ sub }) => !sub);
 			const ids = five.map(({ id }) => id);
