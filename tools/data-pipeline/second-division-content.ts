@@ -30,6 +30,7 @@ export interface TopContent {
 		handle: string;
 		team?: string;
 		role?: string;
+		sub?: boolean;
 		level?: number;
 	}[];
 }
@@ -68,9 +69,9 @@ export function topMedian(content: TopContent, league: string | undefined) {
 	const leagueOf = new Map(content.teams.map((t) => [t.id, t.league]));
 	return median(
 		startersOf(
-			content.players.flatMap(({ team = "", role = "", level }) =>
+			content.players.flatMap(({ team = "", sub = false, level }) =>
 				level !== undefined && leagueOf.get(team) === league
-					? [{ team, role, level }]
+					? [{ sub, level }]
 					: [],
 			),
 		).map(({ level }) => level),
