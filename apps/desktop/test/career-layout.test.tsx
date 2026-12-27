@@ -12,7 +12,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { client } from "../src/core-host/career.fixtures";
+import { client, restUntilSeries } from "../src/core-host/career.fixtures";
 import { AssetsProvider } from "../src/renderer/assets";
 import { createAppRouter } from "../src/renderer/router";
 import { careersCore } from "./careers-core";
@@ -343,6 +343,7 @@ test("K1: an AI series of the career that cannot be replayed says so in text", a
 	// An AI series played before this version of the game (plan 13, D4).
 	const game = client(apis.host);
 	game.send("career.load", { id: id as string });
+	restUntilSeries(game);
 	const { day } = game.query("season.overview", {}) as { day: number };
 	// Forge's series opens the day (#1035): the coach plays it, then the rest.
 	const pending = game

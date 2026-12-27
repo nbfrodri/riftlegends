@@ -7,7 +7,15 @@ export const seenDrawsKey = (sessionId: number) => [
 	sessionId,
 ];
 
+/** What of the market the last run stopped at or left behind (plan 17, P8). */
+export const seenStopsKey = (sessionId: number) => [
+	"competition",
+	"seenStops",
+	sessionId,
+];
+
 export function dropSeasonQueries(client: QueryClient, sessionId: number) {
 	client.removeQueries({ queryKey: ["core", sessionId] });
 	client.removeQueries({ queryKey: seenDrawsKey(sessionId) });
+	client.removeQueries({ queryKey: seenStopsKey(sessionId) });
 }

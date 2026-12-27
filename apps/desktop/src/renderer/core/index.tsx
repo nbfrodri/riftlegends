@@ -165,6 +165,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	// It says which places are of the league of the user's club.
 	"season.overview": (fact) =>
 		seasonFact(fact) ||
+		fact.type === "career.dayReached" ||
 		fact.type === "career.offerAccepted" ||
 		fact.type === "career.sacked",
 	"career.overview": (fact) =>

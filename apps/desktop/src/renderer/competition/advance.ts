@@ -9,7 +9,7 @@ import { CoreRequestError, useCore } from "../core";
 import { mySeries } from "../settings/my-series";
 import { wonPlaces } from "./extra-places";
 import type { SeasonHandle, SeasonOverview } from "./season";
-import { seenDrawsKey } from "./season-cache";
+import { seenDrawsKey, seenStopsKey } from "./season-cache";
 
 type ScheduleSlot = ReturnType<typeof competitionViews.schedule.parse>[number];
 
@@ -30,8 +30,9 @@ export type AdvanceMode = "day" | "stage" | "season" | "stop" | "step";
 /**
  * Where a run stopped, in the order the screen shows them: a draw's ceremony,
  * a board verdict, a place at Worlds for the user's league (plan 12, D1), what
- * the players ask for (plan 17, R1 to R3), the user's series and the end of
- * the season (plan 14, A1).
+ * the players ask for (plan 17, R1 to R3), what of the market waits for the
+ * user (plan 17, P8 and P9), the user's series and the end of the season
+ * (plan 14, A1).
  * Without a club, the offers to answer and the end of the career (W2 and W3).
  */
 export type AdvanceStop =
@@ -39,6 +40,7 @@ export type AdvanceStop =
 	| "meeting"
 	| "places"
 	| "requests"
+	| "market"
 	| "series"
 	| "offers"
 	| "ended"
@@ -167,6 +169,14 @@ const isRequest = ({ type }: { type: string }) => type === "player.requested";
 const hasPlace = (overview: SeasonOverview) =>
 	wonPlaces(overview)?.mine ?? false;
 
+/** What of the market stops a career today, by kind and id. */
+const marketStops = ({ stops = [] }: SeasonOverview) =>
+	stops.map(({ kind, id }) => `${kind}/${id}`);
+
+/** What lapses today and the last run did not stop at. */
+const isUnseenDue = (stop: string, seen: ReadonlySet<string>) =>
+	/^(due|lastDay)\//.test(stop) && !seen.has(stop);
+
 /** The career is over: its season plays no more (plan 14 §6, W3). */
 const isCareerEnd = ({ type }: { type: string }) => type === "career.ended";
 
@@ -192,6 +202,11 @@ export function useSeasonAdvance(
 	// Observed so the cache keeps it for as long as the app runs.
 	useQuery<ReadonlySet<string>>({
 		queryKey: seenDrawsKey(season.sessionId),
+		queryFn: skipToken,
+		gcTime: Number.POSITIVE_INFINITY,
+	});
+	useQuery<ReadonlySet<string>>({
+		queryKey: seenStopsKey(season.sessionId),
 		queryFn: skipToken,
 		gcTime: Number.POSITIVE_INFINITY,
 	});
@@ -262,6 +277,19 @@ export function useSeasonAdvance(
 				let current = await overview();
 				const fromDay = current.day;
 				if (fromDay === null) return ["end"];
+				// Nothing lapses before a run has stopped at it: the user's own
+				// series can close the day that brings it to its last (P8).
+				const stopsKey = seenStopsKey(season.sessionId);
+				const told =
+					client.getQueryData<ReadonlySet<string>>(stopsKey) ?? new Set();
+				const before = new Set(marketStops(current));
+				client.setQueryData(stopsKey, before);
+				if (
+					(mode === "stop" || mode === "step") &&
+					[...before].some((stop) => isUnseenDue(stop, told))
+				)
+					return ["market"];
+				let market = false;
 				// After a ceremony the run keeps its mode, goal and last day (D4).
 				const target = resumed
 					? resumed.target
@@ -355,6 +383,9 @@ export function useSeasonAdvance(
 					const playing = current.day;
 					current = await overview();
 					places = !hadPlace && hasPlace(current);
+					const stops = marketStops(current);
+					market ||= stops.some((stop) => !before.has(stop));
+					client.setQueryData(stopsKey, new Set(stops));
 					if (!mounted.current) return [];
 					const day = current.day ?? toDay;
 					setRun((shown) => shown && { ...shown, day });
@@ -382,7 +413,7 @@ export function useSeasonAdvance(
 						break;
 					}
 					// So do the career's own news (A1).
-					const news = meeting || places || requests;
+					const news = meeting || places || requests || market;
 					if (closed && news && mode === "stop") break;
 				}
 				if (known.size) {
@@ -407,6 +438,7 @@ export function useSeasonAdvance(
 				if (meeting) stops.push("meeting");
 				if (places) stops.push("places");
 				if (requests) stops.push("requests");
+				if (market) stops.push("market");
 				if (series) stops.push("series");
 				if (offers) stops.push("offers");
 				if (ended) stops.push("ended");

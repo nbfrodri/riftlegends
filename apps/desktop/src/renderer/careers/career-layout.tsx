@@ -24,6 +24,7 @@ import { StageDrawCeremony } from "../competition/draw/stage-draw-ceremony";
 import {
 	type SeasonHandle,
 	type SeasonOverview,
+	todayOf,
 	useSeasonOverview,
 } from "../competition/season";
 import {
@@ -82,15 +83,17 @@ function usePendingStore(sessionId: number): PendingStore {
 }
 
 /**
- * The career's date: the next day it plays or, once the season is over, its
- * last day. Day 0 is the 1st of January of the season year (plan 12).
+ * The career's date: the day it rests on, the next one it plays or, once the
+ * season is over, its last day. Day 0 is the 1st of January of the season year
+ * (plan 12), and its offseason starts before.
  */
-function careerDate({ year, day, competitions }: SeasonOverview) {
+function careerDate(overview: SeasonOverview) {
+	const { year, competitions } = overview;
 	const last = Math.max(
 		0,
 		...competitions.flatMap(({ stages }) => stages.map((s) => s.endDay)),
 	);
-	return new Date(Date.UTC(year, 0, 1 + (day ?? last)))
+	return new Date(Date.UTC(year, 0, 1 + (todayOf(overview) ?? last)))
 		.toISOString()
 		.slice(0, 10);
 }
