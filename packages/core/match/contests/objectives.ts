@@ -12,8 +12,9 @@ import { type Calendar, VARIABLE } from "../schedule";
 import { pitPriority } from "../siege-priority";
 import { GRUBS, type MatchState, soulTaken } from "../state";
 import { windowBoost } from "../ultimates";
-import { baronAlone, fightPresses, pickedOff } from "./baron-choice";
-import { baronOrder, goldInvites, LATER_GOLD } from "./baron-gold";
+import { baronAlone, fightPresses } from "./baron-choice";
+import { baronOrder, LATER_GOLD } from "./baron-gold";
+import { pickMarks } from "./baron-marks";
 import { type Contest, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
 import { pitCauses } from "./pit-side";
@@ -162,22 +163,6 @@ export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 		red: of("red"),
 		goldWeight: later ? LATER_GOLD : SCALE,
 	};
-}
-
-/** The mark of a baron taken after picking off a rival: it says why they went. */
-const PICKED: MatchCause = { key: "afterPick", points: 0 };
-/** As `PICKED`, that they were ahead in gold, which makes a side go more often (#2069). */
-const INVITED: MatchCause = { key: "pickGold", points: 0 };
-
-/** The marks, if the side that picked off a rival took the baron it went for. */
-function pickMarks(
-	state: MatchState,
-	kind: Objective,
-	{ side, steal }: { readonly side: Side; readonly steal?: unknown },
-	at: number,
-) {
-	if (kind !== "baron" || steal || pickedOff(state, at) !== side) return [];
-	return goldInvites(state, side) ? [PICKED, INVITED] : [PICKED];
 }
 
 /** The opening contest decides who controls the pit and starts the objective. */

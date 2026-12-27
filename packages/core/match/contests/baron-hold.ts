@@ -1,6 +1,7 @@
 import type { Side } from "@rift-legends/contracts";
 import pros from "../../content/real/pro-barons.json";
-import { SCALE } from "../../math";
+import leads from "../../content/real/pro-leads.json";
+import { max, SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import type { MatchCause } from "../cause-keys";
 import { BUFF_MINUTES } from "../objective-state";
@@ -54,7 +55,20 @@ export const HELD = {
 	),
 } as const;
 
-/** The gold and the baron of both teams in a contest at second `at`, seen from blue; `weight` as in `goldCauses`. */
+/**
+ * Points of the elder in a fight (#2073): the pros' log odds of having it, over
+ * what the simulation gets of each million (provisional until measured).
+ */
+export const ELDER_POINTS = idiv(leads.elder * 1_000_000, 4850);
+
+const pointsOf = (causes: readonly MatchCause[]) =>
+	causes.reduce((sum, { points }) => sum + points, 0);
+
+/**
+ * The gold and the baron of both teams in a contest at second `at`, seen from blue;
+ * `weight` as in `goldCauses`. The baron adds no less than the gold it silences:
+ * far enough ahead, its holder would do better without it (#2073).
+ */
 export function goldAndBaron(
 	state: MatchState,
 	contest: Parameters<typeof goldCauses>[1],
@@ -65,6 +79,10 @@ export function goldAndBaron(
 		(side) => contest === "fight" && baronAge(state, side, at) !== undefined,
 	);
 	if (!holder) return goldCauses(state, contest, weight);
-	const points = holder === "blue" ? HELD.points : -HELD.points;
-	return [...goldCauses(state, contest, HELD.gold), { key: "baron", points }];
+	const sign = holder === "blue" ? 1 : -1;
+	const gold = goldCauses(state, contest, HELD.gold);
+	const silenced =
+		sign * (pointsOf(goldCauses(state, contest)) - pointsOf(gold));
+	const points = sign * max(HELD.points, silenced);
+	return [...gold, { key: "baron", points }];
 }

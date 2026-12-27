@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
 import leads from "../content/real/pro-leads.json";
+import towers from "../content/real/pro-towers.json";
 import { int } from "../rng/helpers";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";

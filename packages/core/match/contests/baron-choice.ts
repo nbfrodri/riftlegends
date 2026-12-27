@@ -1,14 +1,16 @@
 import type { Side } from "@rift-legends/contracts";
 import pros from "../../content/real/pro-barons.json";
 import siege from "../../content/real/pro-base.json";
+import leads from "../../content/real/pro-leads.json";
 import { max, min, SCALE } from "../../math";
+import { idiv } from "../../math/int";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { leadAt, pressesNumbers, wonFight } from "../conversion-window";
-import { minuteOfSecond } from "../player-state";
+import { isAlive, minuteOfSecond } from "../player-state";
 import { inhibitorDown, type MatchState, other } from "../state";
-import { baronOrder, byPickersGold } from "./baron-gold";
+import { baronOrder, byPickersGold, byWinnersGold } from "./baron-gold";
 import { roll } from "./contest";
 import { drawFor, minuteDrawFor } from "./siege-chances";
 import { triesFor } from "./steal";
@@ -77,10 +79,22 @@ function chosen(state: MatchState, at: number) {
 	);
 }
 
+/** Whether the jungler of `side`'s rival is dead at `at`: nobody smites the baron away (#2073). */
+export const junglerDown = (state: MatchState, side: Side, at: number) =>
+	!isAlive(state, other(side), "jungle", at);
+
+/** `chance`, per 10,000, of the baron after `side` picks off a rival, by whether it was the jungler: the pros' rate, 1.73 times as much with him dead (#2073). */
+function byJungler(state: MatchState, side: Side, at: number, chance: number) {
+	const { restBp, junglerBp } = leads.baronAfterPick;
+	const rest = idiv(chance * restBp, SCALE);
+	return junglerDown(state, side, at) ? idiv(rest * junglerBp, SCALE) : rest;
+}
+
 /**
  * Chance, per 10,000, that the baron is contested at `at` in a whole minute out
  * of the window of a team fight: the pros' with nobody pressing his numbers, or
- * after picking off a rival, there more or less often by its gold (#2069). In
+ * after picking off a rival, there more or less often by its gold (#2069) and
+ * by whether he was the jungler (#2073). In
  * the minute after a team fight only the window of its winner takes it, open or
  * not and level again or not: the pros' share of the baron after a fight counts
  * every take in it (#2005).
@@ -93,7 +107,9 @@ export function baronAlone(state: MatchState, at: number): number {
 	const span = spanOf(order === "first" ? FIRST_SPANS : LATER_SPANS, at);
 	const chance = pros[kind][order][span]?.perMinuteBp ?? 0;
 	const draw = drawFor([chance, SCALE], RATE_GOT[kind][order]);
-	return press ? byPickersGold(state, press.side, draw) : draw;
+	if (!press) return draw;
+	const picked = byPickersGold(state, press.side, draw);
+	return min(SCALE, byJungler(state, press.side, at, picked));
 }
 
 /** The winner of a team fight while he has more players up at `at`. */
@@ -145,14 +161,15 @@ const FIRST_FIGHTS = pros.fights.first.map(([, two, three]) => [
 	three,
 ]);
 
-/** Chance, per 10,000, that `side` goes for the baron after the team fight it has just won, the rival's base shut: the pros' share, by the players it left up. */
+/** Chance, per 10,000, that `side` goes for the baron after the team fight it has just won, the rival's base shut: the pros' share, by the players it left up and, with the first one, by its gold (#2073). */
 function afterFight(state: MatchState, side: Side) {
-	const cells = firstUp(state)
-		? FIRST_FIGHTS[spanOf(FIRST_SPANS, state.fought)]
-		: pros.fights.later;
 	const lead = leadAt(playersOf(state), side, state.fought);
 	const index = max(1, min(lead, 3)) - 1;
-	return drawFor(cells?.[index] ?? [], FIGHT_GOT[index]);
+	const got = FIGHT_GOT[index];
+	if (!firstUp(state)) return drawFor(pros.fights.later[index] ?? [], got);
+	const cells = FIRST_FIGHTS[spanOf(FIRST_SPANS, state.fought)];
+	const share = byWinnersGold(state, side, drawFor(cells?.[index] ?? []));
+	return drawFor([share, SCALE], got);
 }
 
 /** The stream of a pit's choice at second `at` of the game; the elder's is apart. */

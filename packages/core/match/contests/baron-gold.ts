@@ -1,13 +1,15 @@
 import type { Side } from "@rift-legends/contracts";
 import pros from "../../content/real/pro-barons.json";
+import leads from "../../content/real/pro-leads.json";
 import { div, type Fixed, min, mul, SCALE } from "../../math";
 import { clamp, idiv, roundHalfEven } from "../../math/int";
 import { type MatchState, other } from "../state";
 import { relativeLead } from "./gold";
 
-// What the gold does to a baron away from a won fight (#2069), from
-// `pro-barons.json`: how often a side goes for it after picking off a rival,
-// and how much it tells who takes a later one.
+// What the gold does to a baron: how often a side goes for it after picking off
+// a rival, how much it tells who takes a later one (#2069, `pro-barons.json`)
+// and how often the winner of a fight goes for the first one (#2073,
+// `pro-leads.json`).
 
 /** Whether the baron that is up is the first of the game or a later one: the pros treat them apart. */
 export const baronOrder = (state: MatchState) =>
@@ -26,20 +28,35 @@ export const PICK_SLOPE_GOT = { first: 8575, later: 11_439 } as const;
 /** Points of 1 % past which more gold changes nothing: the pros' picks are within 25. */
 const FAR = 40;
 
+/**
+ * As `PICK_SLOPE_GOT`, of the slope put in the choice of who won a fight: his
+ * gold already goes with 0.024 of the pros' 0.065 of log odds without it
+ * (provisional until measured).
+ */
+export const FIGHT_SLOPE_GOT = 13_500;
+
 /** The lead of `side` in points of 1 % of the gold of both, as many as it takes to get the pros' slope. */
-function leadPoints(state: MatchState, side: Side) {
+function leadPoints(state: MatchState, side: Side, got: number) {
 	const lead = relativeLead(
 		state[side].paid,
 		state[other(side)].paid,
 		state.context.rules,
 	);
-	const got = PICK_SLOPE_GOT[baronOrder(state)];
 	return clamp(roundHalfEven(lead * SCALE, 100 * got), -FAR, FAR);
 }
 
 /** Whether its gold makes `side`, which picked off a rival, go for the baron more often. */
 export const goldInvites = (state: MatchState, side: Side) =>
-	leadPoints(state, side) > 0;
+	leadPoints(state, side, PICK_SLOPE_GOT[baronOrder(state)]) > 0;
+
+/** `level` with as many times `perPercentBp` as `points`, or that many less if they are negative. */
+function scaled(level: Fixed, points: number, perPercentBp: number) {
+	const step = points < 0 ? div : mul;
+	let odds = level;
+	for (let i = points < 0 ? -points : points; i > 0; i--)
+		odds = step(odds, perPercentBp as Fixed);
+	return odds;
+}
 
 /**
  * `chance`, per 10,000, of the baron after `side` picks off a rival, by the gold
@@ -47,13 +64,30 @@ export const goldInvites = (state: MatchState, side: Side) =>
  * ahead with the first one and 1.04 with a later one, and as much less behind.
  */
 export function byPickersGold(state: MatchState, side: Side, chance: number) {
-	const { levelBp, perPercentBp } = pros.gold.picked[baronOrder(state)];
-	const points = leadPoints(state, side);
-	const step = points < 0 ? div : mul;
-	let odds = mul(chance as Fixed, levelBp as Fixed);
-	for (let i = points < 0 ? -points : points; i > 0; i--)
-		odds = step(odds, perPercentBp as Fixed);
-	return min(SCALE, odds);
+	const order = baronOrder(state);
+	const { levelBp, perPercentBp } = pros.gold.picked[order];
+	const points = leadPoints(state, side, PICK_SLOPE_GOT[order]);
+	const level = mul(chance as Fixed, levelBp as Fixed);
+	return min(SCALE, scaled(level, points, perPercentBp));
+}
+
+/** Whether its gold makes `side`, which won a fight, go for the first baron more often (#2073). */
+export const goldInvitesWinner = (state: MatchState, side: Side) =>
+	leadPoints(state, side, FIGHT_SLOPE_GOT) > 0;
+
+/**
+ * The `share`, per 10,000, of the fights won by `side` after which the pros
+ * take the first baron, by the gold it is ahead (#2073): their odds with level
+ * gold, 1.07 times as much for each 1 % ahead and as much less behind.
+ */
+export function byWinnersGold(state: MatchState, side: Side, share: number) {
+	if (share >= SCALE) return share;
+	const { levelBp, perPercentBp } = leads.baronAfterFight;
+	const odds = div(share as Fixed, (SCALE - share) as Fixed);
+	const level = mul(odds, levelBp as Fixed);
+	const points = leadPoints(state, side, FIGHT_SLOPE_GOT);
+	const mine = scaled(level, points, perPercentBp);
+	return idiv(mine * SCALE, SCALE + mine);
 }
 
 /**

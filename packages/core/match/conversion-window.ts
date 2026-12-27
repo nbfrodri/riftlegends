@@ -19,6 +19,8 @@ export interface ConversionWindow {
 	readonly started: boolean;
 	/** A siege of the nexus the rival no longer stops: it only takes what is left up to it (#1951). */
 	readonly through?: boolean;
+	/** A siege that goes through from a base still shut: it takes a lane on the way (#2073). */
+	readonly closing?: boolean;
 	/** The winner is at the baron, which falls at `at` if nobody stops him (#2005). */
 	readonly pit?: boolean;
 }

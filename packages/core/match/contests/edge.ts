@@ -34,7 +34,7 @@ import { spikesIn } from "../spikes";
 import { spreeBounty } from "../spree";
 import type { Lane, MatchState } from "../state";
 import { ultimatesIn } from "../ultimates";
-import { goldAndBaron } from "./baron-hold";
+import { ELDER_POINTS, goldAndBaron } from "./baron-hold";
 import { chance } from "./chance";
 import { type Resources, used } from "./resources";
 
@@ -53,14 +53,14 @@ const STRUCTURE_POINTS = 9_000_000;
 const REBUILT_PERCENT = 80;
 /** Share of those points a fight counts for the side that opened the base (#530). */
 const FIGHT_STRUCTURE_PERCENT = 160;
-/** Points of each buff in the contests it helps, but the baron's in fights (`HELD`). Balance constants. */
+/** Points of each buff in the contests it helps, but the baron's in fights (`HELD`). Balance constants, but the elder's in fights. */
 const BUFF_POINTS: Record<
 	"herald" | "baron" | "elder",
 	Partial<Record<Contest, number>>
 > = {
 	herald: { siege: 80_000 },
 	baron: { siege: 150_000, objective: 50_000 },
-	elder: { fight: 200_000, siege: 200_000, objective: 100_000 },
+	elder: { fight: ELDER_POINTS, siege: 200_000, objective: 100_000 },
 };
 /** Calibrates the probability curve to game outcomes (K4). */
 const EDGE_SCALE = 1550 as Fixed;

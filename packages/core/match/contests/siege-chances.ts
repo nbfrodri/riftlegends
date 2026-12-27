@@ -1,9 +1,9 @@
 import siege from "../../content/real/pro-base.json";
+import leads from "../../content/real/pro-leads.json";
 import plays from "../../content/real/pro-plays.json";
 import towers from "../../content/real/pro-towers.json";
 import { max, min } from "../../math";
 import { idiv } from "../../math/int";
-import { gameSecond } from "../player-state";
 import { LANES } from "../state";
 
 // How often a side goes for each structure of a siege in a minute, from the
@@ -36,23 +36,23 @@ export const minuteDrawFor = ([taken = 0, seconds = 1]: Counts, got = SCALE) =>
 	drawFor([taken * 60, seconds], got);
 
 /**
- * Chance, per 10,000, that a side goes for its first inhibitor with `open`
- * of the rival's lanes opened, their inner tower down (#1848): the share of
- * the pros' big fights (three or more rivals dead) from 20:00 that ended in
- * their first inhibitor within 60 s with that many lanes open, over the share
- * with three (`pro-towers.json`, `bigFights`). With one lane open they went
- * in after 30 % of them, with three after 79 %. With none open no base
+ * First inhibitors with the numbers and without the baron's buff for each
+ * minute a side goes for one, per 10,000, with one, two and three lanes open
+ * (`drawFor`).
+ */
+export const NUMBERS_GOT = [5000, 9000, 11_000] as const;
+
+/**
+ * Chance, per 10,000, that a side with the numbers goes for its first inhibitor
+ * with `open` of the rival's lanes opened, their inner tower down (#1848,
+ * #2073): the pros' first inhibitors per minute with them, 0.10, 0.27 and 0.48,
+ * out of the fights that end the game (`closing.ts`). With none open no base
  * turret is in reach.
  */
 export function firstInhibitorChance(open: number): number {
 	if (open <= 0) return 0;
-	const { fights, inhibitors } = towers.bigFights;
-	const last = LANES.length - 1;
 	const index = min(open, LANES.length) - 1;
-	return idiv(
-		(inhibitors[index] as number) * (fights[last] as number) * SCALE,
-		(fights[index] as number) * (inhibitors[last] as number),
-	);
+	return minuteDrawFor(leads.firstInhibitors[index] ?? [], NUMBERS_GOT[index]);
 }
 
 /**
@@ -175,29 +175,30 @@ export function innerAfterFightChance(open: number): number {
 export const nextInnerChance = (open: number) =>
 	drawFor(siege.baronTowers.second[open - 1] ?? []);
 
-/** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
-const INNER_FROM = 15 * 60;
-const INNER_SPAN = 5 * 60;
+/** Where the spans of `innerTowers` start: 15:00, 20:00, 25:00 and 30:00; the last one is open. */
+const INNER_SPANS = [15 * 60, 20 * 60, 25 * 60, 30 * 60];
+/**
+ * Inner towers taken without the baron's buff for each minute one stands
+ * exposed to a side that goes for them, per 10,000, in each span (`drawFor`):
+ * a push has a pace of its own, slower without the numbers.
+ */
+export const INNER_GOT = {
+	even: [900, 500, 480, 420],
+	numbers: [2300, 1800, 2700, 3100],
+} as const;
 
 /**
- * Chance, per 10,000, that a side goes for a lane's inner tower in minute
- * `minute` of the game (#1478): the pros' inner towers taken per second they
- * stood exposed over their outer towers' in the same span. A push with the
- * numbers takes both alike (`pushChance`), so the inner ones fall on the pros'
- * timing: about a fifth of the outer ones' pace from 15:00 to 19:59 and nearly
- * the same from 25:00. Before 15:00 the first span holds.
+ * Chance, per 10,000, that a side without the baron's buff goes for the lanes'
+ * inner towers in the minute of second `at` (#1478, #2073): the pros' ones
+ * taken for each minute one stands exposed, with the `numbers` and without
+ * them. Before 15:00 the first span holds.
  */
-export function innerTowerChance(minute: number): number {
-	const { outer, inner } = towers.laneTowers;
-	const span = min(
-		max(0, idiv(gameSecond(minute, 0) - INNER_FROM, INNER_SPAN)),
-		outer.length - 1,
-	);
-	const [outerFalls = 0, outerSeconds = 0] = outer[span] ?? [];
-	const [innerFalls = 0, innerSeconds = 0] = inner[span] ?? [];
-	return min(
-		SCALE,
-		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
+export function innerTowerChance(at: number, numbers: boolean): number {
+	const how = numbers ? "numbers" : "even";
+	const span = max(0, INNER_SPANS.filter((from) => at >= from).length - 1);
+	return minuteDrawFor(
+		leads.innerTowers[how][span] ?? [],
+		INNER_GOT[how][span],
 	);
 }
 

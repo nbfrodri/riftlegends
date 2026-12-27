@@ -21,10 +21,9 @@ import { edge, outcome } from "./edge";
 import { stepThrough } from "./nexus-siege";
 import { type Objective, objectiveUp } from "./objectives";
 import { pitCauses } from "./pit-side";
-import { pitTake } from "./pit-take";
+import { fightPit } from "./pit-take";
 import { type Reach, windowReach } from "./reach";
 import { siegeMarks } from "./siege-marks";
-import { stealAfterFight } from "./steal";
 import {
 	type Loss,
 	structureEvent,
@@ -260,16 +259,7 @@ export function stepWindow(
 	const second = now - start;
 	const event: ContestEvent =
 		aim.kind === "objective"
-			? pitTake(
-					state,
-					aim.objective,
-					second,
-					result,
-					side,
-					aim.objective === "baron"
-						? stealAfterFight(state, side, now)
-						: undefined,
-				)
+			? fightPit(state, aim.objective, now, result, side)
 			: structureEvent(
 					aim.next,
 					aim.lane,

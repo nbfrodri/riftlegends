@@ -18,6 +18,7 @@ import {
 	nexusTowersDown,
 	other,
 } from "../state";
+import { afterTaking, laneToClose } from "./closing";
 import { type Contest, type ContestEvent, roll } from "./contest";
 import { type Edge, edge, outcome } from "./edge";
 import { fightAt } from "./fights";
@@ -29,7 +30,12 @@ import {
 	wonEndChance,
 } from "./nexus-chances";
 import { baronPressure, hasNumbers, NEXUS_LINE, OPEN } from "./reach";
-import { type Loss, structureEvent, target } from "./structure-fall";
+import {
+	type Loss,
+	structureEvent,
+	type Target,
+	target,
+} from "./structure-fall";
 
 // A siege of the nexus (#1951): the rival has an inhibitor down and one of its
 // nexus towers falls. With the numbers it nearly always ends the game; against
@@ -52,25 +58,32 @@ const SIEGE: MatchCause = { key: "nexusSiege", points: 0 };
 const FIGHT: MatchCause = { key: "baseFight", points: 0 };
 const THROUGH: MatchCause = { key: "siegeThrough", points: 0 };
 
-/** The nexus tower or the nexus `side` takes at second `at` of the game, marked with why, and what it leaves of the rival; none with no inhibitor of the rival down. */
+/** What `side` takes of the rival's base in `lane` at second `at` of the game, marked with why, and what it leaves of him: by default the nexus tower or the nexus, none with no inhibitor down. */
 function takeNexus(
 	state: MatchState,
 	side: Side,
 	result: Edge,
 	at: number,
 	why: MatchCause,
-): { readonly event: ContestEvent; readonly loss: Loss } | null {
+	lane = LANES.find((each) => inhibitorDownIn(state[other(side)], each, at)),
+): {
+	readonly event: ContestEvent;
+	readonly loss: Loss;
+	readonly next: Target;
+} | null {
 	const rival = state[other(side)];
-	const lane = LANES.find((each) => inhibitorDownIn(rival, each, at));
 	const next = lane && target(rival, lane, at, OPEN);
 	if (!next) return null;
 	const { economy } = state.context.rules;
-	return structureEvent(next, lane, side, rival, state.minute, economy, {
-		side,
-		second: at - gameSecond(state.minute, 0),
-		kills: [],
-		...withMarks(outcome(result, side), [why]),
-	});
+	return {
+		...structureEvent(next, lane, side, rival, state.minute, economy, {
+			side,
+			second: at - gameSecond(state.minute, 0),
+			kills: [],
+			...withMarks(outcome(result, side), [why]),
+		}),
+		next,
+	};
 }
 
 /** Chance, per 10,000, that `side` starts a siege of the nexus at second `at`, if it wins its pushes as often as not. */
@@ -235,8 +248,9 @@ function afterTower(
 }
 
 /**
- * One step of a siege that goes through, at second `now` of the game: the
- * nexus tower left or the nexus, with no contest for it. The nexus waits
+ * One step of a siege that goes through, at second `now` of the game: what is
+ * left of a lane, if it started with the base shut (`closeGame`), the nexus
+ * tower left or the nexus, with no contest for it. The nexus waits
  * `NEXUS_GAP` from the last tower, whoever took it: a push of the minute takes
  * some. `stepWindow` has ended it if the besieger has nobody up.
  */
@@ -247,12 +261,18 @@ export function stepThrough(
 ): { events: ContestEvent[]; window: ConversionWindow | null } {
 	const { side } = window;
 	const result = edge(state, "siege", {}, undefined, now);
-	const taken = takeNexus(state, side, result, now, THROUGH);
+	const rival = state[other(side)];
+	const shut = window.closing && !inhibitorDown(rival, now);
+	const lane = shut ? laneToClose(rival, now) : undefined;
+	const taken = takeNexus(state, side, result, now, THROUGH, lane);
 	if (!taken) return { events: [], window: null };
-	const { event } = taken;
-	if (event.kind !== "nexus")
-		return { events: [event], window: { ...window, at: now + NEXUS_GAP } };
-	const [first, second] = state[other(side)].nexusTowerFalls;
+	const { event, loss, next } = taken;
+	if (event.kind !== "nexus") {
+		const towers = nexusTowersDown(loss, now) < 2 ? TOWER_GAP : NEXUS_GAP;
+		const gap = shut ? afterTaking(next) : towers;
+		return { events: [event], window: { ...window, at: now + gap } };
+	}
+	const [first, second] = rival.nexusTowerFalls;
 	const ready = max(first.second, second.second) + NEXUS_GAP;
 	return now < ready
 		? { events: [], window: { ...window, at: ready } }

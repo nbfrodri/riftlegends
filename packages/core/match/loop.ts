@@ -4,6 +4,7 @@ import { int } from "../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng, type Rng } from "../rng/streams";
+import { closeGame } from "./contests/closing";
 import {
 	type Contest,
 	type ContestEvent,
@@ -139,14 +140,18 @@ export function playMinute(
 		const step = queue.shift() as Step;
 		if (step.second >= end) continue;
 		let resolved: ContestEvent[];
-		let window = current.window;
+		let left = current.window;
 		if (step.contest) {
 			const rng = streams.get(step.contest) as Rng;
 			if (!step.contest.due(current)) continue;
 			resolved = step.contest.resolve(current, rng, step.second);
 		} else {
 			const rng = stream(CONVERSION_ID, step.second);
-			({ events: resolved, window } = stepWindow(current, rng, step.second));
+			({ events: resolved, window: left } = stepWindow(
+				current,
+				rng,
+				step.second,
+			));
 		}
 		const clipped: MatchEvent[] = resolved
 			.map((event) => ({ game, minute, ...event }))
@@ -160,10 +165,12 @@ export function playMinute(
 		if (current.winner !== null) {
 			end = told.events.find((e) => e.kind === "nexus")?.second ?? end;
 		}
-		if (!step.contest) current = { ...current, window };
-		// What a siege of the nexus ends in (#1951).
+		if (!step.contest) current = { ...current, window: left };
+		// What a siege of the nexus ends in (#1951), and the winner of a fight
+		// who ends the game (#2073).
 		const siege = followSiege(current, told.events);
-		current = { ...current, window: siege.window };
+		const window = closeGame(current, told.events) ?? siege.window;
+		current = { ...current, window };
 		if (siege.fight) {
 			const { contest, second } = siege.fight;
 			streams.set(contest, stream(contest.id, second));
