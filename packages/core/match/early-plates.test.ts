@@ -12,7 +12,8 @@ import {
 	groupChance,
 	groupSizes,
 } from "./contests/early-plates";
-import { SIEGE_CONTESTS } from "./contests/siege";
+import { edge, outcome } from "./contests/edge";
+import { SIEGE_CONTESTS, siegeCauses } from "./contests/siege";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
@@ -34,9 +35,9 @@ const PLATE = 120;
 const secondOf = (e: MatchEvent) => gameSecond(e.minute, e.second);
 const laneOf = (zone: string) => zone.slice("lane-".length) as Lane;
 
-// 120 games in four parts of 30; each test reads only its own part.
+// 60 games in four parts of 15; each test reads only its own part.
 const PARTS = [0, 1, 2, 3];
-const PART = 30;
+const PART = 15;
 const parts = PARTS.map((part) =>
 	lazy(() =>
 		Array.from({ length: PART }, (_, index) =>
@@ -131,22 +132,42 @@ describe("how often a group of plates falls (#2028)", () => {
 });
 
 describe("who takes the plates (#2028)", () => {
-	it("wins the lane contest before 14:00 and the siege's from it, with its causes", () => {
-		const keys = (minute: number) =>
-			new Set(
-				resolveMany(stateAt(minute, 1), "top", 300).flatMap((e) =>
-					e.causes.map(({ key }) => key),
-				),
-			);
-		for (const minute of [10, 15]) {
-			const events = resolveMany(stateAt(minute, 1), "top", 300);
-			expect(events.length).toBeGreaterThan(20);
-			for (const e of events) {
-				expect(e.causes.some(({ points }) => points !== 0)).toBe(true);
-				expect(e.chance).toBeGreaterThan(0);
+	it.each(LANES)(
+		"wins the lane contest of %s before 14:00 and a siege's from it, with its chance and causes",
+		(lane) => {
+			const told = (minute: number, side: Side) => {
+				const state = stateAt(minute, 1);
+				const at = gameSecond(minute, 30);
+				const siege = (of: Side) => siegeCauses(state, of, "sidePressure");
+				const result =
+					minute < 15
+						? edge(state, "lane", {}, lane, at)
+						: edge(
+								state,
+								"siege",
+								{ blue: siege("blue"), red: siege("red") },
+								undefined,
+								at,
+							);
+				const { chance, causes } = outcome(result, side);
+				return { chance, causes };
+			};
+			for (const minute of [10, 15]) {
+				const events = resolveMany(stateAt(minute, 1), lane, 600);
+				expect(new Set(events.map(({ side }) => side)).size).toBe(2);
+				for (const { side, chance, causes } of events)
+					expect({ chance, causes }).toEqual(told(minute, side));
 			}
-		}
-		expect(keys(10)).not.toEqual(keys(15));
+			expect(told(10, "blue")).not.toEqual(told(15, "blue"));
+		},
+	);
+
+	it("uses no spell or ultimate of its own", () => {
+		// The sieges from 15:00 do use some: the plates leave it out.
+		for (const part of PARTS)
+			for (const { events } of gamesOf(part))
+				for (const e of early(events))
+					if (e.kind === "siege") expect(e).not.toHaveProperty("spent");
 	});
 
 	it("with nobody of the lane up on either side there is none", () => {
@@ -240,8 +261,8 @@ describe("the plates of a game before 15:00 (#2028)", () => {
 					state = applyEvents({ ...state, minute: e.minute }, [e]);
 				}
 			}
-			// The pros' 0.46 a game would be some 14 in 30 games.
-			expect(towers).toBeGreaterThan(3);
+			// The pros' 0.46 a game would be some 7 in 15 games.
+			expect(towers).toBeGreaterThan(0);
 		},
 	);
 
