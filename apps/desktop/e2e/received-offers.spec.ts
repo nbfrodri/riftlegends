@@ -101,6 +101,7 @@ const words = {
 		nowOffers: `${BUYER} ofrece ahora`,
 		sell: "Vender",
 		gone: `${WHO.sold} ficha por ${BUYER}`,
+		offer: `${BUYER} ofrece`,
 		deny: "Negarse",
 		put: "Poner en venta",
 		listed: `${WHO.leaves} está en venta`,
@@ -116,6 +117,7 @@ const words = {
 		nowOffers: `${BUYER} now offers`,
 		sell: "Sell",
 		gone: `${WHO.sold} signs for ${BUYER}`,
+		offer: `${BUYER} offers`,
 		deny: "Say no",
 		put: "Put up for sale",
 		listed: `${WHO.leaves} is up for sale`,
@@ -236,7 +238,13 @@ for (const [systemLocale, text] of Object.entries(words)) {
 			await expect(
 				page.getByRole("heading", { level: 1, name: text.home }),
 			).toBeFocused();
-			await expect(alerts.getByRole("button", { name: WHO.sold })).toBeHidden();
+			await expect(
+				alerts.getByRole("button", { name: text.offer }),
+			).toHaveCount(0);
+			// His sale is news of the user's club (plan 22, U1).
+			await expect(alerts.getByRole("button", { name: WHO.sold })).toHaveCount(
+				1,
+			);
 
 			// What he asks for is granted.
 			await open(WHO.leaves);
@@ -244,7 +252,8 @@ for (const [systemLocale, text] of Object.entries(words)) {
 			await button(text.put).click();
 			await expect(told).toHaveText(text.listed);
 			await page.keyboard.press("Escape");
-			await expect(alerts.getByRole("button")).toHaveCount(2);
+			// The paid clause, the player who asks for more and the news.
+			await expect(alerts.getByRole("button")).toHaveCount(3);
 		} finally {
 			await app.close();
 		}
