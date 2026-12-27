@@ -135,7 +135,7 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 				lead: 1,
 				started: true,
 				pit: true,
-				picked: died,
+				picked: true,
 			};
 			const any = elderChance(minute(28), died + 20);
 			expect(elderChance(fallen([one], { window }), died + 20)).toBe(any);

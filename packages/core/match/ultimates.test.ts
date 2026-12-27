@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math";
 import { edge } from "./contests/edge";
+import { pitChance } from "./contests/objectives";
 import { levelIn } from "./experience";
 import { leveled } from "./fixtures/progress";
 import { matchSetup } from "./fixtures/setup";
@@ -346,5 +347,14 @@ describe("C2 · each snapshot tells when every ultimate is back (#339)", () => {
 			}
 		}
 		expect(hastened).toBeGreaterThan(0);
+	});
+});
+
+describe("the chance of a pit with the ultimates of one side ready (#2073)", () => {
+	it("is a chance: never over 10,000, and what the window adds under it", () => {
+		const ahead = cooling(at20, "blue", ROLES);
+		expect(pitChance(at20, AT, 7133)).toBe(7133);
+		expect(pitChance(ahead, AT, 4000)).toBe(5800);
+		expect(pitChance(ahead, AT, 7133)).toBe(10_000);
 	});
 });

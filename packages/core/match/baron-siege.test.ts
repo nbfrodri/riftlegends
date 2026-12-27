@@ -79,6 +79,23 @@ describe("#1951 · the siege with the baron's buff", () => {
 		);
 	});
 
+	it("helps the pushes to the end of the buff, to the second it was taken (#2073)", () => {
+		// Taken at 25:45: it ends at 28:45, in minute 29.
+		const taken = gameSecond(26, 45);
+		const state = withBaron({ ...sieged(1, 3), minute: 29 }, 29);
+		const { respawn } = state.context.rules.objectives.baron;
+		const late = {
+			...state,
+			objectives: { ...state.objectives, baron: taken + respawn },
+		};
+		const plain = { ...sieged(1, 3), minute: 29 };
+		const helps = (at: number) =>
+			takeChance(late, "blue", at) - takeChance(plain, "blue", at);
+		expect(helps(taken + 145)).toBeGreaterThan(0);
+		expect(helps(taken + 179)).toBe(helps(taken + 60));
+		expect(helps(taken + 180)).toBe(0);
+	});
+
 	it("against defenders who are up, goes for the first inhibitor more often with more lanes open, as the pros", () => {
 		const shares = [1, 2, 3].map((open) =>
 			presses((seed) => withBaron(sieged(seed, open), EXPIRES)),

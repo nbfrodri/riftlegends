@@ -156,7 +156,7 @@ describe("the choice of the baron after a lone kill (#2073)", () => {
 			side: "blue",
 			pit: true,
 			started: true,
-			picked: died,
+			picked: true,
 		});
 		const all = picks.seconds.reduce((sum, n) => sum + n, 0);
 		for (const [part, n] of picks.seconds.entries()) {
@@ -211,7 +211,7 @@ describe("the baron they go for after a lone kill (#2073)", () => {
 					lead: 1,
 					started: true,
 					pit: true,
-					picked: died,
+					picked: true,
 				},
 				...from.over,
 			},
@@ -245,10 +245,18 @@ describe("the baron they go for after a lone kill (#2073)", () => {
 		expect(falls(going({ over }), 5)).toEqual([]);
 	});
 
-	it("says why they went, with marks of no points, only for them", () => {
+	it("says why they went, with marks of no points, only for them and as it was when they chose", () => {
 		const jungler: Death = ["red", "jungle", died, died + 5];
 		const told = (from: Given) => {
-			const events = falls(going(from));
+			const state = given(from);
+			const events = seeds(1500).flatMap((seed) => {
+				const window = chooses(state, seed);
+				if (!window) return [];
+				// By then the gold has turned and the dead are back.
+				const later = given({ percent: -(from.percent ?? 0), deaths: [] });
+				return stepWindow(seeded({ ...later, window }, seed), createRng(seed))
+					.events;
+			});
 			const keys = (own: ContestEvent[]) => [
 				...new Set(
 					own.flatMap(({ causes }) =>
@@ -263,12 +271,13 @@ describe("the baron they go for after a lone kill (#2073)", () => {
 			];
 			const theirs = ({ side, steal }: ContestEvent) =>
 				side === "blue" && !steal;
+			const own = events.filter(theirs);
+			expect(own.length).toBeGreaterThan(20);
 			expect(keys(events.filter((e) => !theirs(e)))).toEqual([]);
-			return keys(events.filter(theirs)).sort();
+			return keys(own).sort();
 		};
 		expect(told({ percent: -3 })).toEqual(["afterPick"]);
 		expect(told({ percent: 3 })).toEqual(["afterPick", "pickGold"]);
-		// He was dead when they went, back by then or not.
 		expect(told({ percent: -3, deaths: [jungler] })).toEqual([
 			"afterPick",
 			"junglerDown",

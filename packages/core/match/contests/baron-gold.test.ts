@@ -77,22 +77,33 @@ describe("going for the baron after a won fight, by the gold (#2073)", () => {
 		expect(goes(won(6, 0, "red"), "red")).toBeCloseTo(ahead, 1);
 	});
 
-	it("says that their gold invited them, with a mark of no points, only with the first one and when they were ahead", () => {
-		/** The marks of the barons that blue, already at the pit, takes. */
-		const told = (percent: number, taken = 0) => {
-			const window = {
-				side: "blue" as const,
-				at,
-				until: at + 30,
-				lead: 2,
-				started: true,
-				pit: true,
-			};
-			const state = { ...won(percent, taken), window };
-			const barons = Array.from({ length: 40 }, (_, seed) =>
-				stepWindow(state, createRng(seed)),
-			)
-				.flatMap(({ events }) => events)
+	/** Blue, two up, in the window of the fight it won. */
+	const pressing = (state: MatchState, over = {}): MatchState => ({
+		...state,
+		window: {
+			side: "blue",
+			at,
+			until: at + 40,
+			lead: 2,
+			started: true,
+			...over,
+		},
+	});
+	const step = (state: MatchState, seed: number) =>
+		stepWindow(
+			{ ...state, context: { ...state.context, seed } },
+			createRng(seed),
+		);
+
+	it("says that their gold invited them, with a mark of no points, only with the first one and when they were ahead as they chose", () => {
+		/** The marks of the barons blue goes for `percent` ahead, and `later` so as they fall. */
+		const told = (percent: number, later: number, taken = 0) => {
+			const barons = Array.from({ length: 400 }, (_, seed) => {
+				const { window } = step(pressing(won(percent, taken)), seed);
+				if (!window?.pit) return [];
+				return step({ ...won(later, taken), window }, seed).events;
+			})
+				.flat()
 				.filter(({ kind, side, steal }) => {
 					expect(kind).toBe("baron");
 					return side === "blue" && !steal;
@@ -104,9 +115,21 @@ describe("going for the baron after a won fight, by the gold (#2073)", () => {
 			for (const mark of marks) expect(mark?.points ?? 0).toBe(0);
 			return marks.filter(Boolean).length / marks.length;
 		};
-		expect(told(6)).toBe(1);
-		expect(told(-6)).toBe(0);
-		expect(told(6, 1)).toBe(0);
+		expect(told(6, -6)).toBe(1);
+		expect(told(-6, 6)).toBe(0);
+		expect(told(6, 6, 1)).toBe(0);
+	});
+
+	it("who leaves it at first does not come back for it, whatever gold he makes on the way", () => {
+		let left = 0;
+		for (let seed = 0; seed < 600; seed++) {
+			const { window } = step(pressing(won(-10)), seed);
+			if (!window || window.pit) continue;
+			left++;
+			const next = { ...won(10), window: { ...window, at: at + 2 } };
+			expect(step(next, seed).window?.pit).toBeUndefined();
+		}
+		expect(left).toBeGreaterThan(50);
 	});
 
 	it("a later one is taken by whoever won, rich or not", () => {

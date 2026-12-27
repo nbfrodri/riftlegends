@@ -5,8 +5,9 @@ import { createRng } from "../../rng/streams";
 import { lazy } from "../../test/lazy";
 import { gap } from "../calibration/band-math";
 import { CONVERSION_TIME, type ConversionWindow } from "../conversion-window";
+import { leveled } from "../fixtures/progress";
 import { matchSetup } from "../fixtures/setup";
-import { fellInhibitor } from "../map-state";
+import { fellInhibitor, fellNexusTower } from "../map-state";
 import { gameSecond, killSecond } from "../player-state";
 import { createMatch, type MatchState } from "../state";
 import type { ContestEvent } from "./contest";
@@ -121,6 +122,69 @@ describe("the defenders killed by the winner who ends the game (#2073)", () => {
 			expect([...times].sort((a, b) => a - b)).toEqual(times);
 			expect(window).toMatchObject({ at: TOWER + 4, defended: true });
 		}
+	});
+
+	it("waits for its players to be out of a kill they are still in, not dead", () => {
+		const state = atNexus(3);
+		const busy = (over: object) => {
+			const { players } = state.blue;
+			const all = Object.fromEntries(
+				RED.map((role, i) => [
+					role,
+					{ ...players[role], busyUntil: TOWER + 2 + i, ...over },
+				]),
+			) as typeof players;
+			return { ...state, blue: { ...state.blue, players: all } };
+		};
+		const waiting = step(busy({}));
+		expect(waiting.events).toEqual([]);
+		expect(waiting.window).toEqual({ ...state.window, at: TOWER + 2 });
+		const { window } = waiting;
+		const after = step({ ...busy({}), window });
+		expect(after.events.at(-1)).toMatchObject({ kind: "tower", tier: 4 });
+		// Dead, nobody is left to end it.
+		const dead = { diedAt: TOWER - 5, respawnAt: TOWER + 40 };
+		expect(step(busy(dead))).toEqual({ events: [], window: null });
+	});
+
+	it("are those who were there as the first nexus tower fell, even if a push took it before", () => {
+		/** Red's first tower fell 6 s before, and its top came back in between. */
+		const pushed = (seed: number, back: boolean) => {
+			const state = atNexus(2, { seed });
+			const { players } = state.red;
+			const top = { diedAt: ENDED - 40, respawnAt: TOWER - (back ? 3 : 20) };
+			return {
+				...state,
+				red: {
+					...fellNexusTower(state.red, TOWER - 6, TOWER + 174),
+					players: { ...players, top: { ...players.top, ...top } },
+				},
+			};
+		};
+		const dead = (back: boolean) =>
+			seeds.map((seed) => killsOf(step(pushed(seed, back)).events)[0]?.kills);
+		const count = (all: ReturnType<typeof dead>) =>
+			all.map((kills) => kills?.length ?? 0);
+		// One was there at the tower, so one falls at most: the pros' share of it.
+		const late = count(dead(true));
+		const [none = 0, one = 0] = pros.closingDefenders[0] ?? [];
+		expect(new Set(late)).toEqual(new Set([0, 1]));
+		const share = late.filter((n) => n === 1).length / seeds.length;
+		expect(gap(share, one / (none + one))).toBeLessThan(0.05);
+		expect(new Set(count(dead(false)))).toEqual(new Set([0, 1, 2]));
+	});
+
+	it("tells once what the attackers spend, though the tower falls at the same second", () => {
+		let both = 0;
+		for (const seed of seeds.slice(0, 200)) {
+			const { events } = step(leveled(atNexus(3, { seed }), 16));
+			if (events.length < 2) continue;
+			both++;
+			const told = events.filter(({ spent }) => spent);
+			expect(told).toHaveLength(1);
+			expect(told[0]?.spent?.blue.length).toBeGreaterThan(0);
+		}
+		expect(both).toBeGreaterThan(50);
 	});
 
 	it("only once, only with a defender up and only by who came from a fight with the base shut", () => {
