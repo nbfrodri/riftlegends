@@ -48,6 +48,7 @@ const EventRow = memo(function EventRow({
 	drakes,
 	dead,
 	after,
+	plates,
 	teams,
 	players,
 	animate,
@@ -59,6 +60,8 @@ const EventRow = memo(function EventRow({
 	dead: DeadRoles;
 	/** What the winner of a fight took after it (#1272). */
 	after: readonly MatchEvent[];
+	/** The plates its side took with it (#2028). */
+	plates: number;
 	/** Both teams' names and ids; the event's side is its own. */
 	teams: { names: TeamNames; ids: TeamNames };
 	players: ReadonlyMap<string, EventPlayer>;
@@ -128,7 +131,7 @@ const EventRow = memo(function EventRow({
 					names={teams.names}
 					ids={teams.ids}
 				/>
-				<PlatesNote event={event} />
+				<PlatesNote event={event} count={plates} />
 				<GoldNote event={event} players={players} />
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote {...teams} event={event} players={players} />
@@ -206,6 +209,7 @@ export function EventFeed({
 								<QuietLanesRow
 									key={`quiet-${item.span}`}
 									lanes={item.lanes.map(({ event }) => event)}
+									names={names}
 								/>
 							);
 						const { event, index, drakes, dead } = item.entry;
@@ -215,6 +219,7 @@ export function EventFeed({
 								event={event}
 								drakes={drakes}
 								dead={dead}
+								plates={item.plates}
 								after={
 									event.kind === "fight"
 										? takenAfter(event, all, sideOf, second)

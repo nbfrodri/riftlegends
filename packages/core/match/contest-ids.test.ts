@@ -49,6 +49,9 @@ describe("CONTEST_IDS", () => {
 			chase: 61,
 			nexusSiege: 62,
 			baseFight: 63,
+			platesTop: 64,
+			platesMid: 65,
+			platesBot: 66,
 		});
 	});
 
