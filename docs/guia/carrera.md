@@ -54,18 +54,19 @@ El botón está bajo la fecha, en la barra lateral, y se ve en toda la carrera. 
 | Sorteo | La ceremonia del sorteo |
 | Reunión de la directiva | Los objetivos y el [presupuesto](finanzas.md) (al empezar la temporada o llegar a un club) o el veredicto («Objetivo cumplido: top 4 en la LCK Cup. Acabasteis terceros»), con si sigues en el cargo |
 | Plaza en Worlds para tu liga | Al acabar el MSI, las dos ligas que ganan [una plaza más](competicion.md#plazas-internacionales) |
+| Mercado | Para en Inicio cuando abre tu ventana, te llega una oferta o una respuesta, es el último día para contestar o el [mercado](mercado.md) cierra con algo a medias |
 | Tu serie | La previa, con la forma de los dos equipos y el cara a cara |
 | Ofertas, solo sin equipo | La lista de ofertas; hay que responder a todas para seguir |
 | Fin de la temporada | El resumen: «Objetivos cumplidos: 2 de 4» |
 | Fin de la carrera | El resumen y tus clubes; «Continuar» queda desactivado |
 
-En el fin de la temporada, «Continuar» pasa a la **pretemporada del año siguiente**: la nueva temporada con los mismos formatos y equipos, sin partidos jugados, y la reunión con sus objetivos, que se fijan otra vez por el puesto del equipo en su liga, que puede haber cambiado con sus resultados. Las plantillas siguen igual hasta que lleguen el mercado y la offseason. Lo jugado en la temporada anterior se conserva.
+En el fin de la temporada, «Continuar» pasa a la **pretemporada del año siguiente**: la nueva temporada con los mismos formatos y equipos, sin partidos jugados. Empieza a mediados de noviembre, cuando abre el mercado, y hasta la primera serie «Continuar» pasa por los días de mercado. Se abre la reunión con sus objetivos, que se fijan otra vez por el puesto del equipo en su liga, que puede haber cambiado con sus resultados. Lo jugado en la temporada anterior se conserva.
 
 Tu serie para el día en su sitio: las series de ese día que van detrás de la tuya no se juegan hasta que juegues la tuya o la delegues; el siguiente «Continuar» las juega.
 
 Mientras avanza, el botón dice «Parar». Si no se puede avanzar, dice por qué («Tu serie contra T1 está pendiente»).
 
-Debajo de «Continuar» está «Un día»: juega solo las series del día de la fecha y para, aunque no pase nada. Si ese día toca tu serie, para en ella y abre su previa, como «Continuar». Si toca un sorteo, abre su ceremonia y, al cerrarla, para sin jugar el día. Está desactivado por los mismos motivos y mientras avanza.
+Debajo de «Continuar» está «Un día»: avanza un solo día, con series o de mercado, y para, aunque no pase nada. Si ese día toca tu serie, para en ella y abre su previa, como «Continuar». Si toca un sorteo, abre su ceremonia y, al cerrarla, para sin jugar el día. Está desactivado por los mismos motivos y mientras avanza.
 
 ## Tu serie
 

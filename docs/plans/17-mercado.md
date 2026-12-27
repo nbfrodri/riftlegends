@@ -186,6 +186,8 @@ Los pasos 3 y 4 se repiten cada 7 días y el día del cierre (W4).
 
 ### Paradas (#1743)
 
+Qué para y cuándo sale ya de `season.overview.stops` (#1741). Falta la pantalla de cada una:
+
 | Parada | Qué muestra | Botones |
 | --- | --- | --- |
 | Mercado (al abrir) | Los mejores libres de tu región, tus contratos que acaban y tus dos números | «Ir al Mercado», «Ver contratos», «Cerrar» |
