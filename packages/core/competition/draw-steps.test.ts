@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createRng } from "../rng/streams";
 import { type BracketDrawRules, drawBracket } from "./bracket-draw";
@@ -251,8 +251,8 @@ const metFrom = (n: number, table: readonly boolean[]): Met => {
 };
 
 describe("bracket ceremony", () => {
-	it("SV2 and SV3: the last step leaves the saved pairs; each team once, from its tier, into a free slot", () => {
-		fc.assert(
+	it("SV2 and SV3: the last step leaves the saved pairs; each team once, from its tier, into a free slot", async () => {
+		await fc.assert(
 			fc.property(bracketCase, ({ n, regions, met, paired, avoid, seed }) => {
 				const rules = rulesFor(n, paired, avoid);
 				const ceremony = bracketCeremony(rules, regions, seed, metFrom(n, met));
@@ -318,8 +318,8 @@ describe("bracket ceremony", () => {
 		}
 	});
 
-	it("SV9: each relaxed rule goes on one step, the first one whose placement breaks it", () => {
-		fc.assert(
+	it("SV9: each relaxed rule goes on one step, the first one whose placement breaks it", async () => {
+		await fc.assert(
 			fc.property(bracketCase, ({ n, regions, met, paired, avoid, seed }) => {
 				const matrix = metFrom(n, met);
 				const crowded = regions.map((region, i) => (i % 3 ? "A" : region));
@@ -383,8 +383,8 @@ describe("group ceremony", () => {
 		maxLength: 8,
 	});
 
-	it("SV2 and SV3: the last step leaves the saved groups; each team once, from its pot", () => {
-		fc.assert(
+	it("SV2 and SV3: the last step leaves the saved groups; each team once, from its pot", async () => {
+		await fc.assert(
 			fc.property(leagues, SEED, (field, seed) => {
 				const { steps, groups, pots, destinations } = groupCeremony(
 					field,
@@ -413,7 +413,7 @@ describe("group ceremony", () => {
 		}
 	});
 
-	it("SV9: a league clash goes on the first step that puts two of a league together", () => {
+	it("SV9: a league clash goes on the first step that puts two of a league together", async () => {
 		const clash = (
 			layout: (string | undefined)[][],
 			league: (t: string) => string,
@@ -422,7 +422,7 @@ describe("group ceremony", () => {
 				const placed = group.filter((team) => team !== undefined);
 				return new Set(placed.map(league)).size < placed.length;
 			});
-		fc.assert(
+		await fc.assert(
 			fc.property(leagues, SEED, (field, seed) => {
 				const { steps, destinations, relaxed } = groupCeremony(field, seed);
 				const league = (team: string) =>

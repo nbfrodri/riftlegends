@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
 	initialRanking,
@@ -64,8 +64,8 @@ describe("world ranking per official series (plan 51)", () => {
 					: { ...event, score },
 		);
 
-	it("G1 transfers exactly the same whole points, even at the cap", () => {
-		fc.assert(
+	it("G1 transfers exactly the same whole points, even at the cap", async () => {
+		await fc.assert(
 			fc.property(points, points, series, (a, b, played) => {
 				const before = ratings(a, b);
 				const { points: after, changes } = rankSeries(before, [played]);
@@ -83,8 +83,8 @@ describe("world ranking per official series (plan 51)", () => {
 		expect(gain(worlds, 100_000)).toBe(1);
 	});
 
-	it("G2 never charges winners or rewards losers, including equal ratings", () => {
-		fc.assert(
+	it("G2 never charges winners or rewards losers, including equal ratings", async () => {
+		await fc.assert(
 			fc.property(
 				points,
 				fc.oneof(points, fc.constant(0)),

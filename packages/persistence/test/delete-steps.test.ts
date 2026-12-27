@@ -8,7 +8,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { careerLibrary } from "../index";
 import { tempDir } from "./toy";
@@ -152,7 +152,7 @@ it.each(Object.entries(cases))(
 	"keeps every copy of a career that is still there, with %s",
 	async (_, copies) => {
 		await fc.assert(
-			fc.asyncProperty(
+			fc.property(
 				fc.array(cut, { minLength: 1, maxLength: 3 }),
 				async (cuts) => {
 					const { dir, kept } = setUp(copies);

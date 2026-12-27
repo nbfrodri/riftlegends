@@ -24,16 +24,16 @@ const amountsOf = (parts: readonly (readonly [unknown, number])[]) =>
 	parts.map(([, shown]) => shown);
 
 describe("the parts of a breakdown in another currency", () => {
-	test("in dollars are the same, to the unit", () => {
-		fc.assert(
+	test("in dollars are the same, to the unit", async () => {
+		await fc.assert(
 			fc.property(breakdown, (parts) => {
 				expect(convertParts(parts, "usd")).toEqual(parts);
 			}),
 		);
 	});
 
-	test("in euros add up to the converted total, cuts included", () => {
-		fc.assert(
+	test("in euros add up to the converted total, cuts included", async () => {
+		await fc.assert(
 			fc.property(breakdown, (parts) => {
 				const shown = amountsOf(convertParts(parts, "eur"));
 				expect(sum(shown)).toBe(euros(sum(amountsOf(parts))));
@@ -41,8 +41,8 @@ describe("the parts of a breakdown in another currency", () => {
 		);
 	});
 
-	test("keep their order and stay within one unit of their own conversion", () => {
-		fc.assert(
+	test("keep their order and stay within one unit of their own conversion", async () => {
+		await fc.assert(
 			fc.property(breakdown, fc.nat(), (parts, pick) => {
 				const quoted = pick % parts.length;
 				const shown = convertParts(parts, "eur", quoted);
@@ -57,8 +57,8 @@ describe("the parts of a breakdown in another currency", () => {
 		);
 	});
 
-	test("leave a part quoted in a sentence as the sentence has it", () => {
-		fc.assert(
+	test("leave a part quoted in a sentence as the sentence has it", async () => {
+		await fc.assert(
 			fc.property(breakdown, fc.nat(), (parts, pick) => {
 				const quoted = pick % parts.length;
 				const shown = amountsOf(convertParts(parts, "eur", quoted));
@@ -182,8 +182,8 @@ describe("a figure written by hand (#1886)", () => {
 		).toBe(339_000);
 	});
 
-	test("a figure read on screen is never taken for another", () => {
-		fc.assert(
+	test("a figure read on screen is never taken for another", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 30_000_000 }),
 				fc.constantFrom("es", "en"),

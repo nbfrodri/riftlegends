@@ -1,5 +1,5 @@
 import type { PhotoHead } from "@rift-legends/contracts/real-photos";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { headIn, withHead } from "./photo-head";
 
@@ -10,9 +10,9 @@ const head: PhotoHead = {
 	end: 610,
 };
 
-test("a photo's address carries where the head is", () => {
+test("a photo's address carries where the head is", async () => {
 	const side = fc.integer({ min: 1, max: 5000 });
-	fc.assert(
+	await fc.assert(
 		fc.property(side, side, side, side, (x, y, width, height) => {
 			const any: PhotoHead = {
 				image: [x + width, y + height],

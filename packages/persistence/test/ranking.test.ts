@@ -7,7 +7,7 @@ import {
 	projectFacts,
 	saveCareer,
 } from "@rift-legends/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { careerCore } from "../../core/career/career.fixtures";
 import { careerLibrary, createCareer, openCareer } from "../index";
@@ -161,10 +161,10 @@ it("P2 closes the week once the date reached passes Sunday, before the next seri
 	expect(rest.map((r) => r.week)).toEqual([1, 1, 1, 1, 3, 3, 3, 3]);
 });
 
-it("P3 carries the same ranking across arbitrary cuts, including between Sunday series", () => {
+it("P3 carries the same ranking across arbitrary cuts, including between Sunday series", async () => {
 	const whole = projectFacts(null, log);
 	expect(whole.rows.rankingSeries).toHaveLength(8);
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.uniqueArray(fc.integer({ min: 1, max: log.length - 1 })),
 			(cuts) => {

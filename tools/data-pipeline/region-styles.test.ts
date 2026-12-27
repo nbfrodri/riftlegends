@@ -4,7 +4,7 @@ import {
 	IDENTITY_IDS,
 	regionStylesSchema,
 } from "@rift-legends/contracts/region-styles";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { detectIdentities } from "../../packages/core/pipeline.ts";
 import {
@@ -163,8 +163,8 @@ describe("M12 cap", () => {
 		mid9: fc.nat(30),
 		mid2: fc.integer({ min: 1, max: 30 }),
 	});
-	it("no bias passes the cap, whatever the games", () => {
-		fc.assert(
+	it("no bias passes the cap, whatever the games", async () => {
+		await fc.assert(
 			fc.property(mids, mids, mids, (a, b, c) => {
 				const styles = deriveRegionStyles(
 					[league("AAA", a), league("BBB", b), league("CCC", c)],

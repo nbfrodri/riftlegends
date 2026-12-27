@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { contentVersionOf } from "./version";
 
@@ -11,8 +11,8 @@ function reference(json: string) {
 	return Number(hash);
 }
 
-it("gives every text the version it has always had", () => {
-	fc.assert(
+it("gives every text the version it has always had", async () => {
+	await fc.assert(
 		fc.property(fc.string({ unit: "binary" }), (text) => {
 			expect(contentVersionOf({ text })).toBe(
 				reference(`{"text":${JSON.stringify(text)}}`),

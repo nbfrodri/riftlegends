@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { DILEMMAS } from "./catalogue";
 import { club, beatIt as fact, input, row, split } from "./dilemmas.fixtures";
@@ -49,8 +49,8 @@ describe("what brings a dilemma (S1)", () => {
 	} as const;
 	const names = ["inDanger", "wagesOverCap", "splitLeft"] as const;
 
-	it("comes up only if every condition holds", () => {
-		fc.assert(
+	it("comes up only if every condition holds", async () => {
+		await fc.assert(
 			fc.property(
 				fc.subarray([...names]),
 				fc.subarray([...names]),
@@ -142,11 +142,11 @@ describe("which one wins (S4)", () => {
 		expect(idOf(rows)).toBe("b");
 	});
 
-	it("draws a tie by seed, whatever the order of the lists", () => {
+	it("draws a tie by seed, whatever the order of the lists", async () => {
 		const rows = ["a", "b", "c", "d"].map((id) => row(id));
 		const events = [preseason(), preseason(998)];
 		const drawn = new Set<string | undefined>();
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.nat(),
 				fc.shuffledSubarray(rows, { minLength: 4 }),

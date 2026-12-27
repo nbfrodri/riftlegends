@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SCALE } from "../math";
 import { CHAMPION_KINDS, type ChampionKind } from "./champion-kind";
@@ -66,8 +66,8 @@ describe("R2 · damage by role, champion kind and game length (#326)", () => {
 		expect(sum(Object.values(DAMAGE_SHARE))).toBe(10_000);
 	});
 
-	it("with average lines the split keeps the team total for any kinds and length", () => {
-		fc.assert(
+	it("with average lines the split keeps the team total for any kinds and length", async () => {
+		await fc.assert(
 			fc.property(fc.nat(300_000), kinds, fc.nat(4000), (team, k, seconds) => {
 				const parts = playerDamage(team, damageWeights(k, seconds), even);
 				expect(sum(parts)).toBe(team);
@@ -129,8 +129,8 @@ describe("R2 · damage by role, champion kind and game length (#326)", () => {
 		expect(damageWeights(none, 1600)).not.toEqual(damageWeights(none, 1501));
 	});
 
-	it("the support never out-damages the ADC with the same performance", () => {
-		fc.assert(
+	it("the support never out-damages the ADC with the same performance", async () => {
+		await fc.assert(
 			fc.property(kinds, fc.nat(4000), (team, seconds) => {
 				const parts = by(
 					playerDamage(TEAM, damageWeights(team, seconds), even),
@@ -166,8 +166,8 @@ describe("K47 · team damage from the pro box scores (#1132)", () => {
 		expect(perMinute(32)).toBeLessThan(perMinute(40));
 	});
 
-	it("never goes down as the game, the kills, the deaths, the assists or the team's day grow", () => {
-		fc.assert(
+	it("never goes down as the game, the kills, the deaths, the assists or the team's day grow", async () => {
+		await fc.assert(
 			fc.property(
 				fc.nat(4000),
 				fc.nat(40),
@@ -209,8 +209,8 @@ describe("K47 · each player's line moves his damage (#1132)", () => {
 			expect(performance(role, null, quiet)).toBe(SCALE);
 	});
 
-	it("more of the team's kills, more assists or a better day never deal less", () => {
-		fc.assert(
+	it("more of the team's kills, more assists or a better day never deal less", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...ROLES),
 				kind,
@@ -263,8 +263,8 @@ describe("K47 · each player's line moves his damage (#1132)", () => {
 		expect(of2(6)).toBeGreaterThan(of2(2));
 	});
 
-	it("never drops a line under a tenth of its share (the lowest pro line is 13.5 %)", () => {
-		fc.assert(
+	it("never drops a line under a tenth of its share (the lowest pro line is 13.5 %)", async () => {
+		await fc.assert(
 			fc.property(fc.constantFrom(...ROLES), kind, line, (role, k, l) => {
 				expect(performance(role, k, l)).toBeGreaterThanOrEqual(SCALE / 10);
 			}),
@@ -282,8 +282,8 @@ describe("K47 · each player's line moves his damage (#1132)", () => {
 		expect(sum(good)).toBe(TEAM);
 	});
 
-	it("the split keeps the team total for any lines", () => {
-		fc.assert(
+	it("the split keeps the team total for any lines", async () => {
+		await fc.assert(
 			fc.property(
 				fc.nat(300_000),
 				kinds,

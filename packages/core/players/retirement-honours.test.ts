@@ -1,5 +1,5 @@
 import type { PlayerPersonality } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, test } from "vitest";
 import { type Fixed, fromInt, SCALE } from "../math/fixed";
 import { max, min } from "../math/int";
@@ -20,7 +20,7 @@ function withOneMore(
 	extra: fc.Arbitrary<CareerHonour>,
 	check: (more: number, before: number) => void,
 ) {
-	fc.assert(
+	return fc.assert(
 		fc.property(players, extra, fc.boolean(), (input, added, final) => {
 			const before = { ...input, personality };
 			const more = final
@@ -137,9 +137,9 @@ describe("R12: mercenary", () => {
 			expect(more).toBe(before),
 		));
 
-	it("more popularity never raises it", () => {
+	it("more popularity never raises it", async () => {
 		const points = fc.integer({ min: 0, max: 100 * SCALE });
-		fc.assert(
+		await fc.assert(
 			fc.property(players, points, points, (input, a, b) => {
 				const at = (popularity: number) =>
 					chanceOf({ ...input, personality, popularity: popularity as Fixed })

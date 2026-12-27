@@ -3,7 +3,7 @@ import {
 	STAFF_ATTRIBUTES,
 	staffMember,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { emptyPositions } from "../staff/positions";
 import { appraiserQuality, valueRange } from "./value-range";
@@ -17,8 +17,8 @@ function estimate(value: number, quality: number, context = report) {
 	return valueRange({ ...context, quality }, { value, parts: { base: value } });
 }
 
-test("R1: the range holds the value, in the steps the screens show", () => {
-	fc.assert(
+test("R1: the range holds the value, in the steps the screens show", async () => {
+	await fc.assert(
 		fc.property(seed, dollars, rating, (careerSeed, amount, quality) => {
 			for (const value of [
 				MARKET_VALUE.limits.min,
@@ -38,8 +38,8 @@ test("R1: the range holds the value, in the steps the screens show", () => {
 	);
 });
 
-test("R2: a better appraiser's range lies inside the worse one's", () => {
-	fc.assert(
+test("R2: a better appraiser's range lies inside the worse one's", async () => {
+	await fc.assert(
 		fc.property(seed, dollars, rating, rating, (careerSeed, value, a, b) => {
 			const context = { ...report, careerSeed };
 			const worse = estimate(value, a < b ? a : b, context);
@@ -97,8 +97,8 @@ test("R3: only the best talent spotting in an occupied analyst slot counts", () 
 	expect(appraiserQuality(positions, staff)).toBe(92);
 });
 
-test("R4: the annual draw survives reloads and changes of value", () => {
-	fc.assert(
+test("R4: the annual draw survives reloads and changes of value", async () => {
+	await fc.assert(
 		fc.property(seed, dollars, dollars, rating, (careerSeed, a, b, quality) => {
 			const context = { ...report, careerSeed };
 			const low = estimate(a < b ? a : b, quality, context);

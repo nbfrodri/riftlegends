@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { encodePng } from "../../apps/desktop/src/main/assets/png.ts";
 import { headOf, measureHead, type Silhouette } from "./photo-head.ts";
@@ -70,7 +70,7 @@ describe("the head of a silhouette", () => {
 		expectHead(boxOf(...person(FRONT)), FRONT);
 	});
 
-	test("is found wherever the person stands, whatever their size and lean", () => {
+	test("is found wherever the person stands, whatever their size and lean", async () => {
 		const poses = fc.record({
 			cx: fc.integer({ min: 50, max: 150 }),
 			top: fc.integer({ min: 0, max: 25 }),
@@ -78,7 +78,7 @@ describe("the head of a silhouette", () => {
 			ry: fc.integer({ min: 28, max: 42 }),
 			lean: fc.integer({ min: -20, max: 20 }),
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(poses, (pose) => {
 				// A face is taller than wide, and not twice.
 				fc.pre(pose.ry > pose.rx && pose.ry < 1.6 * pose.rx);
@@ -168,7 +168,7 @@ describe("the head of a silhouette", () => {
 		expect(headOf(draw(...shapes))).toBeUndefined();
 	});
 
-	test("in any image is nothing or a box inside it", () => {
+	test("in any image is nothing or a box inside it", async () => {
 		const images = fc
 			.record({
 				width: fc.integer({ min: 1, max: 24 }),
@@ -183,7 +183,7 @@ describe("the head of a silhouette", () => {
 					})
 					.map((mask) => ({ width, height, mask })),
 			);
-		fc.assert(
+		await fc.assert(
 			fc.property(images, (image) => {
 				const [x, y, width, height] = headOf(image)?.box ?? [0, 0, 1, 1];
 				expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);

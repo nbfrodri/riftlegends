@@ -3,7 +3,7 @@ import {
 	type PlayerContract,
 	staffId,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type Fact, reread } from "./career.fixtures";
 import {
@@ -246,14 +246,14 @@ const step = fc.record({
 
 it("W5: whatever the user signs, lists and releases, every day can be played", {
 	timeout: 60_000,
-}, () => {
+}, async () => {
 	const done = { bought: 0, released: 0, lastResort: 0 };
 	const tell = (facts: readonly Fact[]) => {
 		for (const { decision } of facts)
 			if (JSON.stringify(decision ?? {}).includes("lastResort"))
 				done.lastResort++;
 	};
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			// Three can go and still leave one for each club.
 			fc.subarray(TOPS.slice(2), { maxLength: 3 }),

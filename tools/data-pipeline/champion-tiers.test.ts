@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { SMALL_SAMPLE, type Tier } from "../../packages/core/pipeline.ts";
 import { rankPower, rankTiers } from "./champion-presence.ts";
@@ -24,8 +24,8 @@ const rows = fc
 		ids.map((id, i) => ({ id, score: scores[i] ?? 0, samples: 1000 })),
 	);
 
-it("assigns each role by quota, in score order, ties broken by id", () => {
-	fc.assert(
+it("assigns each role by quota, in score order, ties broken by id", async () => {
+	await fc.assert(
 		fc.property(rows, (input) => {
 			const tiers = rankTiers(input);
 			const sorted = [...input].sort(
@@ -74,8 +74,8 @@ it("breaks ties by id", () => {
 	]);
 });
 
-it("never puts a small sample above B", () => {
-	fc.assert(
+it("never puts a small sample above B", async () => {
+	await fc.assert(
 		fc.property(rows, (input) => {
 			const small = input.map((row, i) => ({
 				...row,
@@ -97,8 +97,8 @@ const byPower = (
 		[...ranked].map(([id, { power }]) => ({ id, score: power, samples: 1000 })),
 	);
 
-it("M1: sorting the published power by quota gives exactly the published tier (#992)", () => {
-	fc.assert(
+it("M1: sorting the published power by quota gives exactly the published tier (#992)", async () => {
+	await fc.assert(
 		fc.property(
 			rows,
 			fc.array(fc.boolean(), { maxLength: 120 }),

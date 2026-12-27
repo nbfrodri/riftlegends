@@ -7,7 +7,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { lazy } from "../test/lazy";
@@ -214,8 +214,8 @@ function playGame(seed: number) {
 }
 
 describe("M4 · gold and kills add up", () => {
-	it("the gold of the five players is the gold of the side", () => {
-		fc.assert(
+	it("the gold of the five players is the gold of the side", async () => {
+		await fc.assert(
 			fc.property(
 				eventsArb,
 				fc.integer({ min: 1, max: 50 }),
@@ -310,10 +310,10 @@ describe("M5 · stats come from the facts", () => {
 		expect(of("r-bot").participation).toBe(10000);
 	});
 
-	it("is zero when the team has no kills, never above 100 %", () => {
+	it("is zero when the team has no kills, never above 100 %", async () => {
 		const none = playerStats([], teams, rules, 600);
 		expect(none.every((p) => p.participation === 0)).toBe(true);
-		fc.assert(
+		await fc.assert(
 			fc.property(eventsArb, (list) => {
 				for (const p of playerStats(list, teams, rules, 900)) {
 					expect(p.participation).toBeLessThanOrEqual(10000);
@@ -484,8 +484,8 @@ describe("V1 · vision score (#499)", () => {
 			);
 	});
 
-	it("is a deterministic non-negative integer", () => {
-		fc.assert(
+	it("is a deterministic non-negative integer", async () => {
+		await fc.assert(
 			fc.property(
 				eventsArb,
 				fc.integer({ min: 1, max: 50 }),

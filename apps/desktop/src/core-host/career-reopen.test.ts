@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { careerFolder, playCareer } from "./career.fixtures";
 
@@ -10,8 +10,8 @@ import { careerFolder, playCareer } from "./career.fixtures";
 const hosts = careerFolder();
 
 describe("a career closed and reopened at random points (P2)", () => {
-	it("plays the season as if it had never closed", () => {
-		fc.assert(
+	it("plays the season as if it had never closed", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 2 ** 32 - 1 }),
 				fc.array(fc.boolean(), { minLength: 1, maxLength: 12 }),

@@ -1,5 +1,5 @@
 import { ROLES } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { goldDiffAt15, soloKillsOf } from "../src/renderer/draft/result-data";
 
@@ -63,8 +63,8 @@ describe("goldDiffAt15", () => {
 		expect(goldDiffAt15(lines, [], 1800).size).toBe(0);
 	});
 
-	it("is the opposite for the two players of a role, and the same with the sides swapped", () => {
-		fc.assert(
+	it("is the opposite for the two players of a role, and the same with the sides swapped", async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(fc.integer({ min: 500, max: 30_000 }), {
 					minLength: 10,
@@ -90,13 +90,13 @@ describe("goldDiffAt15", () => {
 
 // Review of #1321: the lines and the snapshot come in any order, each its own,
 // so a pairing by position cannot pass; only the role pairs two players.
-it("pairs players by role whatever order the lines and the snapshot have", () => {
+it("pairs players by role whatever order the lines and the snapshot have", async () => {
 	const players = [...blue, ...red];
 	const roleOf = (player: string) =>
 		ROLES.find((role) => player.endsWith(`-${role}`)) ?? "top";
 	const rivalOf = (player: string) =>
 		(player.startsWith("b-") ? "r-" : "b-") + roleOf(player);
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.array(fc.integer({ min: 500, max: 30_000 }), {
 				minLength: 10,

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { countedSeasons, REAL_YEARS_CAP } from "./club-years";
 
@@ -6,8 +6,8 @@ import { countedSeasons, REAL_YEARS_CAP } from "./club-years";
 
 const seasons = fc.nat({ max: 30 });
 
-it("a player with real years at his club is more tied to it than a newcomer", () => {
-	fc.assert(
+it("a player with real years at his club is more tied to it than a newcomer", async () => {
+	await fc.assert(
 		fc.property(seasons, seasons, (before, inCareer) => {
 			expect(countedSeasons({ before: before + 1, inCareer })).toBeGreaterThan(
 				countedSeasons({ before: 0, inCareer }),
@@ -16,8 +16,8 @@ it("a player with real years at his club is more tied to it than a newcomer", ()
 	);
 });
 
-it("the real years count up to the cap, and those of the career all do", () => {
-	fc.assert(
+it("the real years count up to the cap, and those of the career all do", async () => {
+	await fc.assert(
 		fc.property(seasons, seasons, (before, inCareer) => {
 			const counted = countedSeasons({ before, inCareer });
 			expect(counted - inCareer).toBeLessThanOrEqual(REAL_YEARS_CAP);

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Fixed, mul, SCALE } from "../math";
 import { int } from "../rng/helpers";
@@ -206,8 +206,8 @@ describe("ranking only the top candidates (#584)", () => {
 		{ requiredKeys: [] },
 	);
 
-	it("gives the first entries of the full ranking, with their breakdown", () => {
-		fc.assert(
+	it("gives the first entries of the full ranking, with their breakdown", async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(candidate, { minLength: 1, maxLength: 60 }),
 				weights,

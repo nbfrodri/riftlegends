@@ -4,7 +4,7 @@ import {
 	PLAYER_PERSONALITY_IDS,
 	playerContract,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { LEAGUE_RULES } from "../content/league-rules";
 import { max, min } from "../math/int";
@@ -88,8 +88,8 @@ const situation = fc.record({
 	window: fc.integer({ min: 0, max: 5 }),
 });
 
-test("P1: raising a legal salary never loses an acceptance", () => {
-	fc.assert(
+test("P1: raising a legal salary never loses an acceptance", async () => {
+	await fc.assert(
 		fc.property(situation, salary, salary, (input, a, b) => {
 			const p = { ...player, ...input };
 			const low = legal(p, { ...offer, salary: min(a, b) });
@@ -100,8 +100,8 @@ test("P1: raising a legal salary never loses an acceptance", () => {
 	);
 });
 
-test("P2: better prospects, starting, home, language and residency help", () => {
-	fc.assert(
+test("P2: better prospects, starting, home, language and residency help", async () => {
+	await fc.assert(
 		fc.property(situation, salary, (input, salary) => {
 			const p = { ...player, ...input };
 			const away = {
@@ -131,8 +131,8 @@ test("P2: better prospects, starting, home, language and residency help", () => 
 	);
 });
 
-test("P2: veterans want longer contracts and young players prefer short ones", () => {
-	fc.assert(
+test("P2: veterans want longer contracts and young players prefer short ones", async () => {
+	await fc.assert(
 		fc.property(
 			situation,
 			salary,
@@ -148,8 +148,8 @@ test("P2: veterans want longer contracts and young players prefer short ones", (
 	);
 });
 
-test("P3: even an eager player never sees an illegal offer", () => {
-	fc.assert(
+test("P3: even an eager player never sees an illegal offer", async () => {
+	await fc.assert(
 		fc.property(situation, salary, (input, salary) => {
 			const p = { ...player, ...input, baseThreshold: -1000 };
 			const valid = {
@@ -180,8 +180,8 @@ test("P3: even an eager player never sees an illegal offer", () => {
 	);
 });
 
-test("P4: replaying or improving the offer keeps the same window threshold", () => {
-	fc.assert(
+test("P4: replaying or improving the offer keeps the same window threshold", async () => {
+	await fc.assert(
 		fc.property(situation, salary, (input, salary) => {
 			const p = { ...player, ...input };
 			const first = legal(p, offer);
@@ -223,8 +223,8 @@ test("P5: a neutral renewal scores zero, and equality is enough", () => {
 	});
 });
 
-test("P5: a counter is the first whole dollar that reaches the threshold", () => {
-	fc.assert(
+test("P5: a counter is the first whole dollar that reaches the threshold", async () => {
+	await fc.assert(
 		fc.property(
 			situation,
 			fc.integer({ min: -8, max: 14 }),
@@ -269,8 +269,8 @@ test("P5: a better current or fair salary makes the same offer less attractive",
 	);
 });
 
-test("P5: raising what he earns or deserves never makes an offer more attractive", () => {
-	fc.assert(
+test("P5: raising what he earns or deserves never makes an offer more attractive", async () => {
+	await fc.assert(
 		fc.property(
 			salary,
 			fc.integer({ min: 0, max: 500_000 }),

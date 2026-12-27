@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
 import {
@@ -323,8 +323,8 @@ describe("properties", () => {
 		return () => flags[i++ % flags.length] as boolean;
 	};
 
-	it("single elim: one champion and every other team loses exactly once", () => {
-		fc.assert(
+	it("single elim: one champion and every other team loses exactly once", async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 2, max: 32 }), results, (size, flags) => {
 				let rounds = 0;
 				for (let p = 1; p < size; p *= 2) rounds += 1;
@@ -342,8 +342,8 @@ describe("properties", () => {
 		);
 	});
 
-	it("double elim: one champion; the others lose twice (the upper-side runner-up once)", () => {
-		fc.assert(
+	it("double elim: one champion; the others lose twice (the upper-side runner-up once)", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...DOUBLE_CASES),
 				fc.boolean(),
@@ -372,8 +372,8 @@ describe("properties", () => {
 		);
 	});
 
-	it("every team plays at most one match at a time (no team in two ready matches)", () => {
-		fc.assert(
+	it("every team plays at most one match at a time (no team in two ready matches)", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...DOUBLE_CASES),
 				results,
@@ -396,11 +396,11 @@ describe("properties", () => {
 		);
 	});
 
-	it("never repeats the pairing of the previous round in the lower bracket", () => {
+	it("never repeats the pairing of the previous round in the lower bracket", async () => {
 		for (const [size, upper, drop, lower] of DOUBLE_CASES) {
 			const bracket = double(size, upper, drop, lower);
 			const teams = teamsOf(size);
-			fc.assert(
+			await fc.assert(
 				fc.property(results, (flags) => {
 					const state = play(bracket, teams, picker(flags));
 					const seen = new Set<string>();
@@ -499,28 +499,35 @@ const REAL_2026: [string, DoubleElim][] = [
 ];
 
 describe("real 2026 brackets", () => {
-	it.each(REAL_2026)("%s builds and always ends with one champion", (_n, f) => {
-		const bracket = buildDoubleElim(f);
-		const teams = teamsOf(f.size);
-		fc.assert(
-			fc.property(
-				fc.array(fc.boolean(), { minLength: 40, maxLength: 40 }),
-				(flags) => {
-					let i = 0;
-					const state = play(bracket, teams, () => flags[i++ % 40] as boolean);
-					expect(state.champion).not.toBeNull();
-					expect(
-						state.matches.every(
-							(m) => m.status === "done" || m.status === "skipped",
-						),
-					).toBe(true);
-					for (const t of teams) {
-						if (t !== state.champion) {
-							expect(state.losses[t] ?? 0).toBeGreaterThanOrEqual(1);
+	it.each(REAL_2026)(
+		"%s builds and always ends with one champion",
+		async (_n, f) => {
+			const bracket = buildDoubleElim(f);
+			const teams = teamsOf(f.size);
+			await fc.assert(
+				fc.property(
+					fc.array(fc.boolean(), { minLength: 40, maxLength: 40 }),
+					(flags) => {
+						let i = 0;
+						const state = play(
+							bracket,
+							teams,
+							() => flags[i++ % 40] as boolean,
+						);
+						expect(state.champion).not.toBeNull();
+						expect(
+							state.matches.every(
+								(m) => m.status === "done" || m.status === "skipped",
+							),
+						).toBe(true);
+						for (const t of teams) {
+							if (t !== state.champion) {
+								expect(state.losses[t] ?? 0).toBeGreaterThanOrEqual(1);
+							}
 						}
-					}
-				},
-			),
-		);
-	});
+					},
+				),
+			);
+		},
+	);
 });

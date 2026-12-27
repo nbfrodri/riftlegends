@@ -4,7 +4,7 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math";
 import { SCOPES } from "../rng/scopes";
@@ -288,8 +288,8 @@ describe("decision 2 · a fight in the jungle before 20:00 is small (#908)", () 
 	const keys = (result: ReturnType<typeof fightAt>) =>
 		result.causes.map((c) => c.key);
 
-	it("counts skirmishing instead of teamfight in a jungle quadrant up to 19:59", () => {
-		fc.assert(
+	it("counts skirmishing instead of teamfight in a jungle quadrant up to 19:59", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 14 * 60, max: JUNGLE_UNTIL - 1 }),
 				fc.constantFrom(...JUNGLE_ZONES),
@@ -305,8 +305,8 @@ describe("decision 2 · a fight in the jungle before 20:00 is small (#908)", () 
 		);
 	});
 
-	it("is a big fight again from 20:00, with everyone up", () => {
-		fc.assert(
+	it("is a big fight again from 20:00, with everyone up", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: JUNGLE_UNTIL, max: 45 * 60 }),
 				fc.constantFrom(...JUNGLE_ZONES),
@@ -390,8 +390,8 @@ describe("N15 · monotonicity and symmetry (D5)", () => {
 		return content(of(skirmishing), of(teamfight));
 	};
 
-	it("more skirmishing for a living player never lowers his side's chance", () => {
-		fc.assert(
+	it("more skirmishing for a living player never lowers his side's chance", async () => {
+		await fc.assert(
 			fc.property(
 				values,
 				values,
@@ -436,8 +436,8 @@ describe("N15 · monotonicity and symmetry (D5)", () => {
 		);
 	});
 
-	it("one more player up never lowers his side's chance, whatever his skirmishing and teamfight", () => {
-		fc.assert(
+	it("one more player up never lowers his side's chance, whatever his skirmishing and teamfight", async () => {
+		await fc.assert(
 			fc.property(
 				values,
 				values,
@@ -477,8 +477,8 @@ describe("N15 · monotonicity and symmetry (D5)", () => {
 		);
 	});
 
-	it("inverting the sides inverts the chance", () => {
-		fc.assert(
+	it("inverting the sides inverts the chance", async () => {
+		await fc.assert(
 			fc.property(
 				values,
 				values,

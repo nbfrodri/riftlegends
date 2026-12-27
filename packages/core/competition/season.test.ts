@@ -1,5 +1,5 @@
 import { validateFormat } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { buildStageGraph, resolveStage, stageKey } from "../index";
 import { buildSingleElim, type SingleElim } from "./bracket";
@@ -101,8 +101,8 @@ describe("stage graph", () => {
 		});
 	});
 
-	it("can list the entries of every accepted fixed group draw", () => {
-		fc.assert(
+	it("can list the entries of every accepted fixed group draw", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 2, max: 4 }),
 				fc.integer({ min: 2, max: 5 }),
@@ -567,8 +567,8 @@ describe("international slots and pots", () => {
 		}
 	});
 
-	it("places each seed once across groups and is deterministic for any seed", () => {
-		fc.assert(
+	it("places each seed once across groups and is deterministic for any seed", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 2, max: 4 }),
 				fc.integer({ min: 2, max: 5 }),

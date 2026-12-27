@@ -2,7 +2,7 @@ import {
 	CLUB_DECISION_FACTORS,
 	MANAGER_PROFILES,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type DecisionOption, decide, LIMITS, rankOptions } from "./decide";
 
@@ -51,8 +51,8 @@ const line = (
 });
 
 describe("one decision function for the user and the AI (F1, F2)", () => {
-	it("with the Steady profile, chooses what the user's breakdown puts first", () => {
-		fc.assert(
+	it("with the Steady profile, chooses what the user's breakdown puts first", async () => {
+		await fc.assert(
 			fc.property(options, (all) => {
 				const chosen = decide(all, "steady");
 				expect(chosen?.id).toBe(usersFirst(all)?.id);
@@ -73,8 +73,8 @@ describe("one decision function for the user and the AI (F1, F2)", () => {
 });
 
 describe("the limits (F3)", () => {
-	it("never chooses an option past a limit", () => {
-		fc.assert(
+	it("never chooses an option past a limit", async () => {
+		await fc.assert(
 			fc.property(options, profiles, (all, profile) => {
 				const chosen = decide(all, profile);
 				if (chosen) expect(chosen.blocked).toEqual([]);
@@ -98,8 +98,8 @@ describe("the limits (F3)", () => {
 });
 
 describe("the breakdown of a decision (F4)", () => {
-	it("is the user's lines and the profile as one more line", () => {
-		fc.assert(
+	it("is the user's lines and the profile as one more line", async () => {
+		await fc.assert(
 			fc.property(options, profiles, (all, profile) => {
 				for (const scored of rankOptions(all, profile)) {
 					const source = all.find(({ id }) => id === scored.id);
@@ -117,8 +117,8 @@ describe("the breakdown of a decision (F4)", () => {
 		);
 	});
 
-	it("has no profile line with the Steady profile", () => {
-		fc.assert(
+	it("has no profile line with the Steady profile", async () => {
+		await fc.assert(
 			fc.property(options, (all) => {
 				for (const scored of rankOptions(all, "steady"))
 					expect(scored.profile).toBeUndefined();
