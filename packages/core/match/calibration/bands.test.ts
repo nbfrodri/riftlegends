@@ -747,18 +747,20 @@ describe("K1: the side with an edge", () => {
 	it("reads the share of games of the favourite, which is blue", () => {
 		expect(favouriteRow("control", won(7, 10))).toEqual({
 			band: "K1 the side with +10 in control, % of games won",
-			measured: "70.00",
-			limit: "60 to 75",
+			measured: "70.0",
+			limit: "60 to 78",
 			holds: true,
 		});
 	});
 
 	it.each([
-		[59, false],
-		[60, true],
-		[75, true],
-		[76, false],
-	])("with %i % of the games holds: %s", (blue, holds) => {
-		expect(favouriteRow("real", won(blue, 100)).holds).toBe(holds);
+		["control", 59, false],
+		["control", 60, true],
+		["packaged", 78, true],
+		["real-champions", 79, false],
+		["real", 75, true],
+		["real", 76, false],
+	])("in %s, with %i % of the games, holds: %s", (pool, blue, holds) => {
+		expect(favouriteRow(pool, won(blue, 100)).holds).toBe(holds);
 	});
 });
