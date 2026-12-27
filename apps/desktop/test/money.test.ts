@@ -182,8 +182,8 @@ describe("a figure written by hand (#1886)", () => {
 		).toBe(339_000);
 	});
 
-	test("a figure read on screen is never taken for another", () => {
-		fc.assert(
+	test("a figure read on screen is never taken for another", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 30_000_000 }),
 				fc.constantFrom("es", "en"),
