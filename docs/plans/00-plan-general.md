@@ -259,7 +259,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 12 | [Formatos de competición y Swiss propio](12-formatos-de-competicion.md) (hecho); [plazas extra de Worlds ganadas en el MSI](12-plazas-extra-de-worlds.md) (hecho, #2009) | 4 y 6 |
 | 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (hecho) | 5 |
-| 15 | [Plantilla](15-plantilla.md) (aprobado; hecho #1889, sigue #1890) | 6 |
+| 15 | [Plantilla](15-plantilla.md) (aprobado; hecho: #1889 y #1890) | 6 |
 | 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; hechos #1430, #1431 y #1435, siguen #1432–#1434); [regens y retiradas de jugadores y staff](16-regens-y-retiradas.md) (aprobado; hechos #1686, #1687 y #1688, siguen #1689–#1696) | 6 |
 | 17 | Mercado, contratos y offseason: [decisiones de los jugadores](17-decisiones-de-jugadores.md) (aprobado, #1062; hechos #1614–#1620, #1740 y #1742, siguen #1624, #1741 y #1743); [pantalla del Mercado y sus acciones](17-mercado.md) (hecho) | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
