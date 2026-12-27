@@ -1,7 +1,13 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../../test/lazy";
-import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
+import {
+	type BandRow,
+	bandRows,
+	favouriteRow,
+	type Game,
+	k20Spans,
+} from "./bands";
 import { gameBandRows } from "./game-bands";
 import { sample } from "./scenarios";
 
@@ -729,5 +735,30 @@ describe("K41: levels", () => {
 		expect(rows[0]?.band).toMatch(/^K41 top level at 5 min \(pro \d+\)$/);
 		expect(rows[0]?.measured).toBe("7");
 		expect(rows[0]?.limit).toBe("pro within 1");
+	});
+});
+
+describe("K1: the side with an edge", () => {
+	const won = (blue: number, games: number) =>
+		Array.from({ length: games }, (_, i) =>
+			game({ winner: i < blue ? "blue" : "red" }),
+		);
+
+	it("reads the share of games of the favourite, which is blue", () => {
+		expect(favouriteRow("control", won(7, 10))).toEqual({
+			band: "K1 the side with +10 in control, % of games won",
+			measured: "70.00",
+			limit: "60 to 75",
+			holds: true,
+		});
+	});
+
+	it.each([
+		[59, false],
+		[60, true],
+		[75, true],
+		[76, false],
+	])("with %i % of the games holds: %s", (blue, holds) => {
+		expect(favouriteRow("real", won(blue, 100)).holds).toBe(holds);
 	});
 });
