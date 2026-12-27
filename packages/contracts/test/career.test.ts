@@ -34,7 +34,10 @@ describe("the career catalog", () => {
 			(kind) => !/^(career|staff|finance|market|contract)\./.test(kind),
 		);
 
-	it.each(shared(careerCommands.kinds))("%s is the season's schema", (kind) => {
+	// `season.playDay` also takes the days of the offseason (#1741), below.
+	it.each(
+		shared(careerCommands.kinds).filter((kind) => kind !== "season.playDay"),
+	)("%s is the season's schema", (kind) => {
 		const career: Record<string, unknown> = careerCommands.kinds;
 		const season: Record<string, unknown> = competitionCommands.kinds;
 		expect(career[kind]).toBe(season[kind]);
