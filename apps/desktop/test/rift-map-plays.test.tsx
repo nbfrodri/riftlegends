@@ -83,6 +83,15 @@ const plays: PlayMark[] = [
 		plates: 0,
 		offset: [1.66, 1.66],
 	},
+	{
+		kind: "nexusDefence",
+		side: "blue",
+		at: 990,
+		until: 1020,
+		world: [12500, 12500],
+		plates: 0,
+		offset: [1.66, 1.66],
+	},
 ];
 
 const renderPlays = (locale: string) =>
@@ -107,6 +116,7 @@ test.each([
 			"Dive frustrado para T1, 10:00",
 			"Invasión para T1, 02:20",
 			"Roam para T1, 07:34",
+			"Cayó defendiendo el nexo, 16:30",
 		],
 	],
 	[
@@ -118,6 +128,7 @@ test.each([
 			"Dive denied for T1, 10:00",
 			"Invade for T1, 02:20",
 			"Roam for T1, 07:34",
+			"Fell defending the nexus, 16:30",
 		],
 	],
 ])("in %s each play is named on the map", async (locale, labels) => {

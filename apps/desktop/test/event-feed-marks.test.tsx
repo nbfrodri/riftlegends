@@ -227,15 +227,27 @@ describe("why they went for the baron (#2073)", () => {
 // #2073: the defenders who fall to the winner who ends the game.
 describe("the defenders killed on the way to the nexus (#2073)", () => {
 	test.each([
-		["es-ES", "Cayeron defendiendo su nexo."],
-		["en-US", "They fell defending their nexus."],
-	] as const)("in %s it says so", async (locale, text) => {
-		await feed(play("kill", []), locale);
-		expect(screen.queryByText(text)).toBeNull();
-		cleanup();
-		await feed(play("kill", ["nexusDefence"]), locale);
-		expect(screen.getByText(text)).toBeTruthy();
-	});
+		["es-ES", 1, "Cayó defendiendo el nexo", "Cazada"],
+		["es-ES", 2, "Cayeron defendiendo el nexo", "Cazada"],
+		["en-US", 1, "Fell defending the nexus", "Pick-off"],
+		["en-US", 2, "Fell defending the nexus", "Pick-off"],
+	] as const)(
+		"in %s, with %i dead, its title says so once, and not that they were hunted",
+		async (locale, dead, title, hunt) => {
+			const kill = { killer: "a", victim: "b", assists: [] };
+			const died = Array.from({ length: dead }, () => kill);
+			const named = async (marks: Parameters<typeof play>[1]) => {
+				await feed({ ...play("kill", marks), kills: died }, locale);
+				const [heading] = screen.getAllByRole("heading", { level: 3 });
+				return heading?.textContent;
+			};
+			expect(await named([])).toBe(hunt);
+			cleanup();
+			expect(await named(["nexusDefence"])).toBe(title);
+			expect(screen.queryByText(hunt)).toBeNull();
+			expect(screen.getAllByText(/(defendiendo|defending)/)).toHaveLength(1);
+		},
+	);
 });
 
 // #1951: why a base falls with its defenders up.

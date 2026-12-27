@@ -76,6 +76,21 @@ test("a hunt, an invade and a roam are marked in their zone", () => {
 	]);
 });
 
+test("who falls defending the nexus is no hunt: the mark is another (#2073)", () => {
+	const kill = {
+		...base,
+		...at(32, 0),
+		kind: "kill",
+		side: "blue",
+		zone: "base-red",
+		kills: [{ killer: "zeus", victim: "keria", assists: [] }],
+		causes: [{ key: "nexusDefence", points: 0 }],
+	};
+	expect(playsAt([kill] as never, 31 * 60)).toMatchObject([
+		{ kind: "nexusDefence", side: "blue", victim: "keria" },
+	]);
+});
+
 test("a siege sits on the defender's tower and counts the plates it took", () => {
 	const siege = {
 		...base,
