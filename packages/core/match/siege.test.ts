@@ -20,7 +20,7 @@ import {
 } from "./state";
 
 // Plan 45, E3 (#1397): sieges (`siege`) take plates of a standing lane tower
-// from 14:00, on side pressure (stream 43) or as a poke before a living
+// from 15:00, on side pressure (stream 43) or as a poke before a living
 // objective (stream 41), and give their lane priority over the pit next to
 // it for the rest of the next minute.
 
@@ -41,16 +41,14 @@ const laneOf = (zone: string) => zone.slice("lane-".length) as Lane;
 
 describe("V13 · sieges", () => {
 	it.each(PARTS)(
-		"come from 14:00 and take one to four plates of a lane tower, paid 120 each, with a cause (part %i)",
+		"take one to four plates of a lane tower, paid 120 each, with a cause; before 15:00, of an outer one (#2028) (part %i)",
 		(part) => {
 			let sieges = 0;
 			for (const { events } of gamesOf(part)) {
 				for (const e of events) {
 					if (e.kind !== "siege") continue;
 					sieges++;
-					expect(gameSecond(e.minute, e.second)).toBeGreaterThanOrEqual(
-						14 * 60,
-					);
+					if (gameSecond(e.minute, e.second) < 15 * 60) expect(e.tier).toBe(1);
 					expect(LANES).toContain(laneOf(e.zone));
 					expect([1, 2, 3]).toContain(e.tier);
 					const taken = e.plates?.[e.side] ?? 0;
@@ -172,9 +170,9 @@ describe("V13 · nothing to siege", () => {
 		expect(resolveAll(SIDE_PRESSURE_CONTEST, state)).toEqual([]);
 	});
 
-	it("before 14:00 there is no siege", () => {
-		expect(SIDE_PRESSURE_CONTEST.due(late({ minute: 14 }))).toBe(false);
-		expect(SIDE_PRESSURE_CONTEST.due(late({ minute: 15 }))).toBe(true);
+	it("before 15:00 the plates fall on their own (`early-plates`, #2028)", () => {
+		expect(SIDE_PRESSURE_CONTEST.due(late({ minute: 15 }))).toBe(false);
+		expect(SIDE_PRESSURE_CONTEST.due(late({ minute: 16 }))).toBe(true);
 	});
 
 	it("a poke comes only next to a pit with its objective up", () => {
