@@ -253,6 +253,31 @@ describe("how each matter ended (G1)", () => {
 		}
 	});
 
+	it("tells two offers together, the sale first and as no news", () => {
+		const game = staffMarket();
+		const offerId = wanted(game);
+		enrich(game, "sunspoke");
+		const second = offerBy(game, {
+			from: "sunspoke",
+			player: id("forge-sub"),
+			fee: feeBelowClause(game) - 1_000,
+			salary: 900_000,
+			years: 2,
+		});
+		game.told.push(...second);
+		const made = second.find(({ type }) => type === "market.offerMade");
+		game.send("market.answer", { offerId, answer: "sell" });
+		expect(kept(game).messages).toMatchObject([
+			{
+				news: made?.position,
+				offers: [
+					{ club: "shoal", outcome: "sold" },
+					{ club: "sunspoke", outcome: "expired" },
+				],
+			},
+		]);
+	});
+
 	it("tells an offer that lapsed as the window closed", () => {
 		const game = staffMarket();
 		const offerId = wanted(game);
