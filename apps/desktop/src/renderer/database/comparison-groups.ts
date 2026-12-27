@@ -70,7 +70,8 @@ export function comparisonColumn(
 
 /** Shares arrive in hundredths of a percent and display one decimal. */
 function rankedValue(line: PlayerStatLine | undefined, key: ShownStat) {
-	if (!line || line.games < MIN_GAMES || key === "soloKills") return null;
+	if (!line || line.stats[key].sample < MIN_GAMES || key === "soloKills")
+		return null;
 	const { value } = line.stats[key];
 	return value !== null && PLAYER_STATS[key].scale === 10_000
 		? Math.round(value / 10)

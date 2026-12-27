@@ -37,7 +37,7 @@ El jugador ve las estadísticas que se usan en pro play y compara jugadores con 
 - **R8.** La temporada anterior queda congelada en la copia del contenido de cada carrera: una actualización de datos no la cambia.
 - **R9.** La ficha tiene la pestaña «Estadísticas», con selector de temporada (la anterior real y las de la carrera), cifra y percentil. Cabe sin scroll a 1280×720.
 - **R10.** El comparador acepta de 2 a 4 jugadores de cualquier equipo:
-  - filas por grupo, con el mejor de cada fila resaltado (sabe qué estadísticas son mejores cuanto más bajas; marca los empates a la precisión visible; excluye SOLO y las líneas con menos de 8 partidas; exige dos valores válidos);
+  - filas por grupo, con el mejor de cada fila resaltado (sabe qué estadísticas son mejores cuanto más bajas; marca los empates a la precisión visible; excluye SOLO y las cifras con menos de 8 partidas de muestra; exige dos valores válidos);
   - rueda de atributos o percentiles con una franja por jugador;
   - lista para el lector de pantalla;
   - cabe a 1280×720.

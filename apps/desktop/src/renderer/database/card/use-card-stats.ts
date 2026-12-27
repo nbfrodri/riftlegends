@@ -3,7 +3,7 @@ import {
 	type PlayerStatLine,
 	type Role,
 } from "@rift-legends/contracts";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { StatSeason } from "../stat-text";
 import {
 	failedQuery,
@@ -32,13 +32,19 @@ export const linesOf = (
 		.filter(({ player }) => player === id)
 		.sort((a, b) => b.games - a.games);
 
-const chosenLine = (
+function chosenLine(
 	lines: readonly PlayerStatLine[],
-	{ line }: StatChoice,
-): PlayerStatLine | undefined =>
-	lines.find(
-		({ league, role }) => league === line?.league && role === line.role,
-	) ?? lines[0];
+	player: string,
+	visible: { player: string; choice: StatChoice },
+) {
+	const { line } = visible.choice;
+	if (visible.player !== player || !line) return lines[0];
+	return (
+		lines.find(
+			({ league, role }) => league === line.league && role === line.role,
+		) ?? lines[0]
+	);
+}
 
 function defaultSeason(
 	year: number | null,
@@ -88,7 +94,10 @@ export function useCardStats(
 	extra?: readonly string[],
 ) {
 	const seasons = useStatSeasons(source);
-	const ids = subjects(player, other, extra);
+	const ids = useMemo(
+		() => subjects(player, other, extra),
+		[player, other, extra],
+	);
 	const previous = useSeasonStats(source, "previous", ids);
 	const current = useSeasonStats(
 		source,
@@ -113,6 +122,8 @@ export function useCardStats(
 	const of = `${source.sessionId} ${extra ? "comparison" : player}`;
 	const answer = {
 		of,
+		player,
+		choice,
 		ids,
 		allLines: selected.data?.lines,
 		other,
@@ -128,7 +139,7 @@ export function useCardStats(
 	return {
 		...visible,
 		lines,
-		line: chosenLine(lines, choice),
+		line: chosenLine(lines, player, visible),
 		failure,
 		/** The season is known, though not yet its stats. */
 		seasonKnown: Boolean(shown) || (settled && previous.data !== undefined),

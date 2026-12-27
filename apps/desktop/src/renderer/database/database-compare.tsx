@@ -39,11 +39,16 @@ export function DatabaseCompare({
 	const { t } = useTranslation();
 	const [ids, setIds] = useState<string[]>(start ? [start.id] : []);
 	const picker = useRef<HTMLDivElement>(null);
+	const fourth = useRef<HTMLButtonElement>(null);
 	const previous = useRef(ids);
 	useLayoutEffect(() => {
-		if (previous.current !== ids)
-			picker.current?.querySelector<HTMLButtonElement>("button")?.focus();
+		if (previous.current === ids) return;
 		previous.current = ids;
+		const target =
+			ids.length === 4
+				? fourth.current
+				: picker.current?.querySelector<HTMLButtonElement>("button");
+		target?.focus();
 	}, [ids]);
 	const selected = ids.flatMap((id) => players.filter((p) => p.id === id));
 	const first = selected[0];
@@ -89,6 +94,7 @@ export function DatabaseCompare({
 		<Comparison
 			source={source}
 			selected={selected}
+			fourth={fourth}
 			first={first}
 			initial={start?.id === first.id ? start.choice : undefined}
 			add={add}
@@ -99,6 +105,7 @@ export function DatabaseCompare({
 
 function Comparison({
 	selected,
+	fourth,
 	source,
 	first,
 	initial,
@@ -106,6 +113,7 @@ function Comparison({
 	remove,
 }: {
 	selected: DatabasePlayer[];
+	fourth: React.RefObject<HTMLButtonElement | null>;
 	source: StatsSource;
 	first: DatabasePlayer;
 	initial: StatChoice | undefined;
@@ -117,12 +125,13 @@ function Comparison({
 	const [season, setSeason] = useState(initial?.season);
 	const [lit, setLit] = useLit();
 	const stats = view === "stats";
+	const extra = useMemo(() => selected.slice(2).map((p) => p.id), [selected]);
 	const data = useCardStats(
 		source,
 		first.id,
 		selected[1]?.id,
 		{ season, line: initial?.season === season ? initial?.line : undefined },
-		selected.slice(2).map((p) => p.id),
+		extra,
 	);
 	const text = useStatText(data.season);
 	const columns = useMemo(
@@ -201,11 +210,12 @@ function Comparison({
 										<PlayerHead
 											key={col.player.id}
 											column={col}
+											button={index === 3 ? fourth : null}
 											league={col.line && text.league(col.line.league)}
 											index={index}
 											remove={(id) => {
 												if (id === first.id && data.seasonKnown)
-													setSeason(data.season);
+													setSeason(season ?? data.season);
 												remove(id);
 											}}
 										/>
