@@ -31,6 +31,7 @@ import {
 	WaitingGames,
 } from "./stat-rows";
 import type { TrajectoryRow } from "./trajectory";
+import { type CareerWeek, foldWeeks } from "./weeks";
 
 export { championRoster, finalPlacings } from "./history";
 
@@ -80,6 +81,7 @@ export interface ProjectionContext {
 	 */
 	readonly pending?: PendingGames | undefined;
 	readonly ranking?: RankingContext | undefined;
+	readonly week?: number | undefined;
 }
 
 export interface Projections {
@@ -94,6 +96,7 @@ export interface Projections {
 	readonly headToHead: readonly HeadToHead[];
 	readonly trajectory: readonly TrajectoryRow[];
 	readonly managers: readonly ManagerRow[];
+	readonly weeks: readonly CareerWeek[];
 }
 
 interface StageFinished {
@@ -274,9 +277,11 @@ export function projectFacts(
 		else if (current) current = step(current, fact);
 	}
 	if (reached !== undefined) ranking.reach(reached);
+	const { weeks, week } = foldWeeks(facts, context);
 	return {
 		context: current && {
 			...current,
+			week,
 			pending: waiting.toPending(),
 			ranking: ranking.context(),
 		},
@@ -289,6 +294,7 @@ export function projectFacts(
 			...totals.rows(),
 			trajectory,
 			managers,
+			weeks,
 		},
 	};
 }

@@ -16,22 +16,22 @@ const MOST = fromInt(40);
 const byGames = <T extends { games: number; id: string }>(rows: T[]) =>
 	rows.sort((a, b) => b.games - a.games || byId(a.id, b.id));
 
+/** The club each player played most for. */
+export const homesOf = (rosters: CareerRows["rosters"]) =>
+	[...groupBy(rosters, ({ player }) => player)].flatMap(([player, own]) => {
+		const clubs = [...groupBy(own, ({ team }) => team)].map(([id, rows]) => ({
+			id,
+			games: rows.reduce((sum, { games }) => sum + games, 0),
+		}));
+		const [home] = byGames(clubs);
+		return home ? [{ id: player, team: home.id, games: home.games }] : [];
+	});
+
 /** The players each club used the most, each only where he played most (A7). */
-function mostUsed(rosters: CareerRows["rosters"]) {
-	const homes = [...groupBy(rosters, ({ player }) => player)].flatMap(
-		([player, own]) => {
-			const clubs = [...groupBy(own, ({ team }) => team)].map(([id, rows]) => ({
-				id,
-				games: rows.reduce((sum, { games }) => sum + games, 0),
-			}));
-			const [home] = byGames(clubs);
-			return home ? [{ id: player, team: home.id, games: home.games }] : [];
-		},
-	);
-	return [...groupBy(homes, ({ team }) => team)].map(
+const mostUsed = (rosters: CareerRows["rosters"]) =>
+	[...groupBy(homesOf(rosters), ({ team }) => team)].map(
 		([team, players]) => [team, byGames(players).slice(0, SQUAD)] as const,
 	);
-}
 
 /**
  * The most used players of each club in the season `year`, or only of `wanted`,

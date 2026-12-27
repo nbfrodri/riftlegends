@@ -9,7 +9,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useCallback } from "react";
-import type { CareersApi } from "../../shared/bridge";
+import type { CareersApi, CoreFact } from "../../shared/bridge";
 import type { SeasonHandle } from "../competition/season";
 import { dropSeasonQueries } from "../competition/season-cache";
 import {
@@ -123,6 +123,7 @@ export function useOpenCareer() {
 							: undefined;
 						return career ? shownOf(career) : {};
 					}),
+				id,
 			),
 		// Opening stamps the career as the last opened one.
 		onSettled: () => client.invalidateQueries({ queryKey: careersKey }),
@@ -135,11 +136,17 @@ export const openListed = (career: CareerEntry, teamName?: string) => ({
 	shown: shownOf(career, teamName),
 });
 
+/** The id the core gave to the career these facts create. */
+const createdIn = (facts: readonly CoreFact[]) => {
+	const id = facts.find(({ type }) => type === "career.created")?.id;
+	return typeof id === "string" ? id : undefined;
+};
+
 /**
  * Sends the command that loads or creates a career in a session of its own,
  * behind the loading screen, and goes to its home. The screen shows what is
  * known at once and, if `shown` reads it, the rest when it arrives; until then
- * a restore leaves what it was showing. A refusal
+ * a restore leaves what it was showing. `opened` is the id of a saved one. A refusal
  * takes the screen away and throws.
  */
 function useEnterCareer() {
@@ -151,15 +158,17 @@ function useEnterCareer() {
 	return async (
 		start: (sessionId: number) => CommandRequest<"career">,
 		shown: CareerShown | (() => Promise<CareerShown>),
+		opened?: string,
 	) => {
 		entry.show(typeof shown === "function" ? undefined : shown);
 		try {
 			if (typeof shown === "function") entry.show(await shown());
 			const sessionId = await openSession();
-			const { position } = await command.mutateAsync(start(sessionId));
+			const { position, facts } = await command.mutateAsync(start(sessionId));
 			client.setQueryData<SeasonHandle>(seasonKey(sessionId), {
 				sessionId,
 				position: { current: position },
+				career: opened ?? createdIn(facts),
 			});
 			await navigate({ to: "/carrera", search: { session: sessionId } });
 		} catch (error) {

@@ -1,0 +1,175 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the text of the news > reads in en (N4) 1`] = `
+"Forge win the LCK
+Forge take the title in the LCK
+  null
+Forge win the LCK
+Forge take the title in the LCK
+  3–1 over Shoal in the final, with Kestrel as Finals MVP
+Kestrel, MVP of the year in the LCK
+Kestrel takes MVP of the year in the LCK
+  All-Pro First Team: Ash, Birch, Cedar, Dogwood, and Elm
+Forge sign Kestrel
+Kestrel joins Forge
+  From Shoal for $500
+Forge sign Kestrel
+Kestrel joins Forge
+  From Shoal with no transfer fee
+Forge sign Kestrel
+Kestrel joins Forge
+  Signed as a free agent
+Kestrel leaves Forge
+Kestrel is a free agent
+  The contract with Forge has ended
+Kestrel leaves Forge
+Kestrel is a free agent
+  Forge terminate the contract
+Forge hire Kestrel
+Kestrel arrives at Forge
+  As their head coach
+Forge hire Kestrel
+Kestrel arrives at Forge
+  Leaves Shoal to be their head coach
+Forge sack Dhuta
+Dhuta is no longer manager of Forge
+  The board is looking for another manager
+Veymor takes over Forge
+Forge name Veymor as manager
+  The club has sacked Dhuta
+Veymor takes over Forge
+Forge name Veymor as manager
+  The job was vacant
+Forge sack their manager
+Forge have no manager
+  The board is looking for another one
+Forge change manager
+Forge have a new manager
+  null
+Forge sack you
+You are no longer manager of Forge
+  The board has decided it
+You take over Forge
+Forge introduce you as manager
+  This is your new club
+Forge take down Shoal
+Forge upset Shoal
+  3–1 in the LCK. The ranking gave them 18% to win
+Forge, world number 1
+Forge are the new world number 1
+  They pass Shoal in the ranking
+The fans of Forge grow
+Forge rise by fans
+  Now number 2 in the LCK
+Forge fall by fans
+Another club passes Forge by fans
+  Now number 2 in the LCK
+Kestrel is now a star
+New star: Kestrel
+  After the season at Forge
+Kestrel is now a legend
+New legend: Kestrel
+  After the season at Forge
+Extra place in the LCK
+One more place in the LCK
+  For the LCK and the LPL
+Dhuta, at risk at Forge
+Dhuta’s job is at risk
+  Another bad season would cost them the job at Forge
+The manager of Forge, at risk
+The manager’s job at Forge is at risk
+  Another bad season would cost them the job
+Dhuta, at risk at Forge
+Dhuta’s job is at risk
+  If they miss the next objective, they are sacked
+The manager of Forge, at risk
+The manager’s job at Forge is at risk
+  If they miss the next objective, they are sacked"
+`;
+
+exports[`the text of the news > reads in es (N4) 1`] = `
+"Forge gana la LCK
+Forge se lleva el título en la LCK
+  null
+Forge gana la LCK
+Forge se lleva el título en la LCK
+  3–1 a Shoal en la final, con Kestrel de MVP
+Kestrel, MVP del año en la LCK
+El MVP del año en la LCK es para Kestrel
+  En el equipo ideal, Ash, Birch, Cedar, Dogwood y Elm
+Forge ficha a Kestrel
+Kestrel firma con Forge
+  Llega de Shoal por $500
+Forge ficha a Kestrel
+Kestrel firma con Forge
+  Llega de Shoal sin pago de traspaso
+Forge ficha a Kestrel
+Kestrel firma con Forge
+  Estaba sin equipo
+Kestrel deja Forge
+Kestrel se queda sin equipo
+  Acaba su contrato con Forge
+Kestrel deja Forge
+Kestrel se queda sin equipo
+  Forge rescinde su contrato
+Forge contrata a Kestrel
+Kestrel llega a Forge
+  Será su head coach
+Forge contrata a Kestrel
+Kestrel llega a Forge
+  Deja Shoal para ser su head coach
+Forge despide a Dhuta
+Dhuta deja de ser manager de Forge
+  La directiva busca otro manager
+Veymor toma el mando de Forge
+Forge pone a Veymor de manager
+  El club ha despedido a Dhuta
+Veymor toma el mando de Forge
+Forge pone a Veymor de manager
+  El puesto estaba libre
+Forge despide a su manager
+Forge se queda sin manager
+  La directiva busca otro
+Forge cambia de manager
+Forge estrena manager
+  null
+Forge te despide
+Ya no eres manager de Forge
+  Lo ha decidido la directiva
+Tomas el mando de Forge
+Forge te presenta como manager
+  Es tu nuevo club
+Forge tumba a Shoal
+Forge sorprende a Shoal
+  3–1 en la LCK. El ranking le daba un 18 % de ganar
+Forge, número 1 del mundo
+Forge es el nuevo número 1 del mundo
+  Adelanta a Shoal en el ranking
+La afición de Forge crece
+Forge sube en afición
+  Ya es la número 2 de la LCK
+Forge baja en afición
+Otro club adelanta a Forge en afición
+  Pasa a ser la número 2 de la LCK
+Kestrel ya es una estrella
+Nueva estrella: Kestrel
+  Tras su temporada en Forge
+Kestrel ya es leyenda
+Nueva leyenda: Kestrel
+  Tras su temporada en Forge
+Plaza extra en la LCK
+Una plaza más en la LCK
+  Para la LCK y la LPL
+Dhuta, en peligro en Forge
+El puesto de Dhuta peligra
+  Otra mala temporada le costaría el puesto en Forge
+El manager de Forge, en peligro
+El puesto de manager de Forge peligra
+  Otra mala temporada le costaría el puesto
+Dhuta, en peligro en Forge
+El puesto de Dhuta peligra
+  Si falla el próximo objetivo, lo despide
+El manager de Forge, en peligro
+El puesto de manager de Forge peligra
+  Si falla el próximo objetivo, lo despide"
+`;
