@@ -52,7 +52,7 @@ import {
 	missing,
 	unavailable,
 } from "./download";
-import { addDrakes, downloadDrakes } from "./drake-cache";
+import { addDrakes, downloadDrakes, stageDrakes } from "./drake-cache";
 import {
 	addItems,
 	itemNamesPath,
@@ -479,7 +479,11 @@ export async function prepareVersion(
 		await cachePath(stageRoot, ultimateNamesPath, true),
 		ultimates,
 	);
-	Object.assign(manifest, await downloadDrakes(stageRoot, transport));
+	const { files: drakeIcons, ...drakes } = await stageDrakes(
+		stageRoot,
+		transport,
+	);
+	Object.assign(manifest, drakeIcons);
 	const items = await stageItems(stageRoot, version, itemIds, transport);
 	Object.assign(manifest, items.files);
 	Object.assign(
@@ -495,7 +499,7 @@ export async function prepareVersion(
 		minimap: minimapGeneration,
 		ults: true,
 		ultimateNames: true,
-		drakes: true,
+		...drakes,
 		items: items.tried,
 		files: manifest,
 	});

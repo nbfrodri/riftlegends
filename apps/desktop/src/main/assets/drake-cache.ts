@@ -7,7 +7,7 @@ import {
 	writeJson,
 } from "./disk";
 import { downloadFile, unavailable } from "./download";
-import type { AssetTransport } from "./transport";
+import { type AssetTransport, NetworkUnavailable } from "./transport";
 
 /**
  * Downloads the icon of each dragon type (#2142) into `root`. One the server
@@ -25,6 +25,20 @@ export async function downloadDrakes(
 		if (digest) files[file.path] = digest;
 	}
 	return files;
+}
+
+/**
+ * The manifest fields of the icons of a version being staged. Only losing the
+ * network stops the install: any other failure leaves them out and unmarked,
+ * so the next sync adds them.
+ */
+export async function stageDrakes(root: string, transport: AssetTransport) {
+	try {
+		return { drakes: true, files: await downloadDrakes(root, transport) };
+	} catch (error) {
+		if (error instanceof NetworkUnavailable) throw error;
+		return { files: {} };
+	}
 }
 
 /**

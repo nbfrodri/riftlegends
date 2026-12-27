@@ -25,11 +25,20 @@ export interface Falls {
 	nexus: () => MatchEvent | undefined;
 }
 
-/** The falls of `side`'s structures among `events`, newest first. */
-export function fallsOf(events: readonly MatchEvent[], side: Side): Falls {
+/**
+ * The falls of `side`'s structures among `events`, newest first. The map shows
+ * how many nexus towers were down at the end of `minute`, so only the ones
+ * fallen by then are matched with them.
+ */
+export function fallsOf(
+	events: readonly MatchEvent[],
+	side: Side,
+	minute: number,
+): Falls {
 	const lost = events.filter((event) => event.side !== side);
 	const nexusTowers = lost.filter(
-		({ kind, tier }) => kind === "tower" && tier === 4,
+		(event) =>
+			event.kind === "tower" && event.tier === 4 && event.minute <= minute,
 	);
 	return {
 		tower: (lane, tier) =>

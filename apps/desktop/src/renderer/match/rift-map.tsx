@@ -240,6 +240,7 @@ export function RiftMap({
 	pits,
 	drakes,
 	second,
+	minute = Number.POSITIVE_INFINITY,
 	stolen,
 	rift,
 	plays = [],
@@ -254,6 +255,8 @@ export function RiftMap({
 	/** The dragon types known by `second` (#913). */
 	drakes?: DrakesAhead | undefined;
 	second: number;
+	/** The minute whose end `views` shows; all of the game by default. */
+	minute?: number | undefined;
 	/** A steal still marked on its pit (#1015). */
 	stolen?: Stolen | undefined;
 	/** The elemental rift of the soul, once the rift has turned (#1310). */
@@ -289,7 +292,7 @@ export function RiftMap({
 							side={side}
 							names={names}
 							view={views[side]}
-							falls={fallsOf(played, side)}
+							falls={fallsOf(played, side, minute)}
 						/>
 					))}
 				</TintContext>

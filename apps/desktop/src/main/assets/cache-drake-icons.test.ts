@@ -111,14 +111,14 @@ describe("#2142: the icon of each dragon type", () => {
 		expect(await create().sync()).toEqual(ready());
 		expect((await readManifest()).drakes).toBeUndefined();
 
-		// The next sync adds them, and nothing else.
+		// The next sync adds them, and downloads no other art.
 		t.override = undefined;
 		t.requests = [];
 		expect(await create().sync()).toEqual(ready());
-		expect(asked().sort()).toEqual(
-			["/api/versions.json", ...DRAKES.map(upstream)].sort(),
+		expect(["/api/versions.json", ...DRAKES.map(upstream)]).toEqual(
+			expect.arrayContaining(asked()),
 		);
-		expect((await served("cloud")).status).toBe(200);
+		for (const drake of DRAKES) expect((await served(drake)).status).toBe(200);
 	});
 
 	it("losing the network on an icon keeps a first install unfinished", async () => {
