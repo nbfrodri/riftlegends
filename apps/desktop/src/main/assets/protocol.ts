@@ -16,13 +16,14 @@ const cdragonTypes = {
 } as const;
 
 const imageRequest =
-	/^rift-asset:\/\/(logos|photos|leagues)\/((?:teams|players|leagues)\/[a-z0-9-]{1,64}\.(png|jpg|webp))$/;
+	/^rift-asset:\/\/(logos|photos|leagues)\/((?:teams|players|leagues)\/[a-z0-9-]{1,64}\.(png|jpg|webp))(?:\?v=([a-f0-9]{64}))?$/;
 
 async function serveRiotImage(
 	userData: string,
 	source: string,
 	path: string,
 	format: ImageFormat,
+	version: string | undefined,
 ) {
 	const root = dirname(
 		await cachePath(userData, `assets/${source}/manifest.json`),
@@ -34,7 +35,7 @@ async function serveRiotImage(
 			: source === "leagues"
 				? readLeagueLogo
 				: readPhoto;
-	const bytes = await readImage(root, path);
+	const bytes = await readImage(root, path, version);
 	return (
 		bytes &&
 		new Response(bytes, {
@@ -65,6 +66,7 @@ export async function serveAsset(
 					image[1],
 					image[2],
 					image[3] as ImageFormat,
+					image[4],
 				)) ?? notFound()
 			);
 		} catch {

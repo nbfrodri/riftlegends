@@ -11,7 +11,8 @@ const png = Buffer.from("89504e470d0a1a0a", "hex");
 const jpeg = Buffer.from("ffd8ffe0", "hex");
 const webp = Buffer.from("RIFF0000WEBP");
 const url = "https://static.lolesports.com/players/portrait.png";
-const local = "rift-asset://photos/players/portrait.png";
+const portrait = "rift-asset://photos/players/portrait.png";
+const local = `${portrait}?v=${source("portrait").sha256}`;
 let root: string;
 
 function source(player: string, body = png, mime = "image/png") {
@@ -86,7 +87,9 @@ test.each([
 		});
 		await cache.syncPlayerPhotos();
 		expect((await cache.getPlayerPhotos()).CON).toMatch(
-			new RegExp(`^rift-asset://photos/players/con-[a-f0-9]{8}\\.${suffix}$`),
+			new RegExp(
+				`^rift-asset://photos/players/con-[a-f0-9]{8}\\.${suffix}\\?v=${source("CON", bytes).sha256}$`,
+			),
 		);
 	},
 );
@@ -155,7 +158,9 @@ test("accepts a 1 MB photo, which is over the team logo limit", async () => {
 		photos: [source("portrait", big)],
 	});
 	await cache.syncPlayerPhotos();
-	await expect(cache.getPlayerPhotos()).resolves.toEqual({ portrait: local });
+	await expect(cache.getPlayerPhotos()).resolves.toEqual({
+		portrait: `${portrait}?v=${source("portrait", big).sha256}`,
+	});
 });
 
 test("sends where the head is with the photo it was measured on", async () => {

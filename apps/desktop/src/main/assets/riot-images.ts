@@ -152,10 +152,11 @@ export function createRiotImageCache(
 	}
 
 	/** Return the same bytes that were verified, so serving requires only one read. */
-	async function readImage(root: string, path: string) {
+	async function readImage(root: string, path: string, version?: string) {
 		if (!imagePath.test(path)) return undefined;
 		for (const entry of (await readManifest(root)).values())
-			if (entry.path === path) return readVerifiedImage(root, entry);
+			if (entry.path === path && (!version || entry.sha256 === version))
+				return readVerifiedImage(root, entry);
 	}
 
 	/** Every verified image on disk, by id. */
