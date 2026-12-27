@@ -36,7 +36,7 @@ const FAR = 40;
  * leaves more players up. The pros' is 0.065 ± 0.012, and with this one the next
  * 8,000 games measure 0.071.
  */
-export const FIGHT_SLOPE_GOT = 10_170;
+const FIGHT_SLOPE_GOT = 10_170;
 
 /** The lead of `side` in points of 1 % of the gold of both, as many as it takes to get the pros' slope. */
 function leadPoints(state: MatchState, side: Side, got: number) {
