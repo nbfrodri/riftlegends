@@ -1,6 +1,6 @@
 # Plan 42: estadísticas de pro play y comparador de jugadores
 
-- **Estado:** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331), E5 (#1333), E6 (#1334), E7 (#1335) y E9 (#1337); siguen E4 (#1332 y #1374), E8 (#1336) y E10 (#1338). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
+- **Estado:** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331), E5 (#1333), E6 (#1334), E7 (#1335), E8 (#1336), E9 (#1337) y E10 (#1338); sigue E4 (#1332 y #1374). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
 - **Ampliación (26-12):** [GD@15 y solo kills](#10-ampliación-26-12-gd15-y-solo-kills-1301) (#1301).
 - **Issue:** #1318. Absorbe la parte de temporada de #1300 y da los datos a #1301.
 - **Fase:** 6. E4 entra en la cadena `sim:` de la Fase 3.5 cuando toque. El resto va en paralelo.
@@ -16,7 +16,7 @@ El jugador ve las estadísticas que se usan en pro play y compara jugadores con 
 | Economía y daño: GPM, CSPM, GOLD %, DPM, DMG % y daño recibido % | Gráficas de evolución por jornada |
 | Peleas y visión: KDA, KP %, DTH %, solo kills, participación en primera sangre, VSPM, guardianes puestos y quitados por minuto, guardianes de control | Estadísticas en el panel del draft (no hay sitio, decisión del 02-12) |
 | Equipo: % de primera torre, dragón, heraldo y Barón, control de dragones y duración media | Bloque de estadísticas en la página del equipo (después, si se pide) |
-| Pestaña «Estadísticas» en la ficha, comparador de 2 a 4 jugadores, radar de 6 ejes, tabla de líderes en Base de datos | Percentiles en internacionales (§8, P4) |
+| Pestaña «Estadísticas» en la ficha, comparador de 2 a 4 jugadores, rueda de la ficha, tabla de líderes en Base de datos | Percentiles en internacionales (§8, P4) |
 | Temporada anterior real desde el pipeline, también fuera de la carrera | Usar estas estadísticas en la partida, el MVP o la forma ([§10](#10-ampliación-26-12-gd15-y-solo-kills-1301)) |
 
 ### Criterios de aceptación
@@ -38,8 +38,8 @@ El jugador ve las estadísticas que se usan en pro play y compara jugadores con 
 - **R8.** La temporada anterior queda congelada en la copia del contenido de cada carrera: una actualización de datos no la cambia.
 - **R9.** La ficha tiene la pestaña «Estadísticas», con selector de temporada (la anterior real y las de la carrera), cifra y percentil. Cabe sin scroll a 1280×720.
 - **R10.** El comparador acepta de 2 a 4 jugadores de cualquier equipo:
-  - filas por grupo, con el mejor de cada fila resaltado (sabe qué estadísticas son mejores cuanto más bajas; marca todos los empatados; no marca nada si hay menos de 2 valores);
-  - radar de 6 ejes por percentil, superpuesto;
+  - filas por grupo, con el mejor de cada fila resaltado (sabe qué estadísticas son mejores cuanto más bajas; marca los empates a la precisión visible; excluye SOLO y las cifras con menos de 8 partidas de muestra; exige dos valores válidos);
+  - rueda de atributos o percentiles con una franja por jugador;
   - lista para el lector de pantalla;
   - cabe a 1280×720.
 - **R11.** Base de datos tiene la pestaña «Líderes»: jugadores por rol, liga y temporada, en grupos de columnas, ordenables, con anchos fijos y virtualizados, sin scroll horizontal a 1280×720. Tiene también una vista de equipos.
@@ -126,9 +126,9 @@ El jugador ve las estadísticas que se usan en pro play y compara jugadores con 
 | U1 | La ficha alterna «Atributos» y «Estadísticas»; el selector ofrece «Temporada anterior (2026)» y cada temporada de la carrera | Fuera de la carrera, solo la anterior | R9, R12 |
 | U2 | Cada cifra lleva tooltip con fórmula y muestra; el percentil, «Mejor que el 72 % de los ADC de la LCK (10 con 8 partidas o más)» | «Pocas partidas: 3 de 8» | R5, R6 |
 | U3 | «Sin datos» si no hay partidas; «—» en LPL con «Sin datos de línea en la LPL» | Regen | R7 |
-| U4 | Comparador: añadir y quitar hasta 4; con 1 pide otro | El quinto no se puede añadir | R10 |
-| U5 | Mejor de cada fila con relleno y negrita, nunca con línea inferior ni borde lateral; el lector oye «mejor» | Empate: todos | R10 |
-| U6 | Radar de 6 ejes con hasta 4 series y leyenda; quien no tiene percentil no se dibuja y la leyenda dice por qué | — | R10 |
+| U4 | Comparador: añadir y quitar hasta 4; con 1 pide otro | El quinto no se puede añadir. Solo se desplaza el panel de la tabla | R10 |
+| U5 | Barra de percentil o atributo en cada celda. Mejor de cada fila con relleno y negrita, nunca con línea inferior ni borde lateral; el lector oye «mejor» | Empate: todos | R10 |
+| U6 | Una cuña por área y hasta cuatro medias. Probar cuñas, anillo y filas | Sin percentiles, motivo en la lista | R10 |
 | U7 | Líderes: grupos de columnas con un control segmentado, orden por cabecera, anchos fijos, filas virtualizadas; un clic abre la ficha | Lista vacía con texto y botón «Ver la temporada anterior» | R11 |
 | U8 | Vista de equipos de Líderes con las estadísticas de equipo | — | R11 |
 | U9 | ES y EN: siglas pro iguales en los dos idiomas y nombre completo en el tooltip | — | R13 |
@@ -267,17 +267,11 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 
 ### 3.7 Pantallas (E7–E10)
 
-- **Ficha** (`database/player-dialog.tsx`):
-  - Rediseñada en #2002: [la ficha desde #2002](#la-ficha-desde-2002) sustituye a lo que sigue.
-  - Control segmentado «Atributos | Estadísticas» en la cabecera.
-  - En «Estadísticas», a la izquierda, el selector de temporada y tres grupos (Línea, Economía y daño, Peleas y visión), cada fila con cifra y barra de percentil con el color de `level-scale.ts`.
-  - A la derecha, el radar de estadísticas con «Comparar con» y el botón «Comparar», que abre el comparador con el jugador cargado.
-  - La temporada anterior lleva «Datos de Leaguepedia» en su tooltip.
-- **Comparador:** pestaña «Comparar» de Base de datos (`?compare=a,b`).
-  - Columna de etiquetas de 180 px, hasta 4 columnas de jugador de ≈ 150 px (cada una con escudo, foto y buscador, que reutiliza `compare-suggestions.ts`) y radar de ≈ 360 px. Suma ≈ 1.140 px a 1280.
+- **[Ficha desde #2002](#la-ficha-desde-2002).** Desde «Estadísticas», «Comparar» abre la pestaña con el jugador, la temporada y la línea elegida. El selector de temporada real acredita a Leaguepedia.
+- **Comparador:** pestaña «Comparar» de Base de datos. El buscador sugiere compañeros de rol como «Comparar con». La foto, el escudo y el nombre identifican cada columna.
   - Las filas que no caben hacen scroll en su panel (`scroll-edge`), nunca la página.
   - La temporada es común. Por defecto es la en curso si el primer jugador ya tiene el mínimo; si no, la anterior.
-- **Radar:** (retirado en #2002; el comparador de E8 usará la rueda) `attribute-radar.tsx` pasa a aceptar de 1 a 4 series (tokens de color por serie). El radar de estadísticas usa 6 ejes de percentil (P5): Línea (GD@15), Farmeo (CSPM), Daño (DPM), Participación (KP %), Supervivencia (DTH %, invertida) y Visión (VSPM). El dibujo se oculta al lector, que oye una lista, como hoy.
+- **Rueda del comparador:** una cuña por área y una barra por jugador con la media de sus percentiles disponibles o de sus atributos. Sin percentiles se omite la barra y el lector explica el motivo. Señalar una fila ilumina su área y muestra las cifras bajo la rueda.
 - **Líderes:** pestaña de Base de datos.
   - Usa `DataTable` (TanStack Virtual, anchos fijos, columnas numéricas centradas).
   - Filtros de rol, liga y temporada.
@@ -290,7 +284,7 @@ Todas se calculan con `idiv` y redondeo mitad hacia par. Las cuotas son proporci
 
 - **Cuatro grupos, no tres:** Línea, Oro y daño, Peleas y Visión, de 6 cifras como mucho. Son los mismos en la ficha y en Líderes, y así la tabla cabe junto a la barra lateral a 1280 px (jugador, rol, equipo, partidas y 6 × 84 px).
 - **XPD también con signo**, como GD y CSD: las tres son diferencias con el rival de línea. Daño recibido es «DTK%».
-- **Ficha:** el radar de estadísticas tiene una columna más ancha que el de atributos y encoge si una etiqueta no cabe («Supervivencia»). «Comparar con» solo ofrece jugadores en «Estadísticas»: las medias del rol no tienen cifras. El botón «Comparar» llega con el comparador (E8).
+- **Ficha:** «Comparar con» solo ofrece jugadores en «Estadísticas»: las medias del rol no tienen cifras.
 - **Líderes:** abre en la temporada en curso y en la liga del equipo del usuario dentro de una carrera; fuera, en la real de la LCK. Las filas empiezan por las de más partidas. Un clic abre la ficha en «Estadísticas» y en la misma temporada.
 - **Tokens nuevos:** `--color-series-3` y `--color-series-4` para la tercera y cuarta serie del comparador (E8). `DataTable` acepta tooltip en la cabecera, orden descendente primero y celdas sin cifra al final.
 - **«Temporada real 2026»**, aprobado por el usuario (16-12): la temporada de los datos reales se llama así, con el año de los datos, en la ficha y en Líderes, en lugar de «Temporada anterior (2026)», porque la primera temporada de la carrera puede tener el mismo año. «Sin datos de la temporada real» y «Ver la temporada real» siguen el mismo nombre.
@@ -329,12 +323,12 @@ Diseño elegido por el usuario el 24-12 ([registro](../decisions/estilo-visual.m
 
 ## 4. Cómo se le explica al jugador
 
-Cada jugador tiene sus estadísticas de pro play: cuánta ventaja saca a su rival de línea a los 10 y 15 minutos, cuánto oro y daño aporta a su equipo, cuánto participa en las bajas y cuánta visión da. Al empezar la carrera ves las reales de la temporada pasada, sacadas de Leaguepedia. Desde la primera partida, la temporada en curso se llena con lo que pasa en tus partidas y en las de la IA. Junto a cada cifra, una barra dice qué parte de los jugadores de su rol y su liga hace menos, en cuanto lleva 8 partidas. Puedes poner hasta cuatro jugadores lado a lado, ver quién es mejor en cada fila y superponer sus radares, y en «Líderes» encontrar a los mejores de cada rol para decidir a quién fichar o cómo frenar a un rival.
+Cada jugador tiene sus estadísticas de pro play: cuánta ventaja saca a su rival de línea a los 10 y 15 minutos, cuánto oro y daño aporta a su equipo, cuánto participa en las bajas y cuánta visión da. Al empezar la carrera ves las reales de la temporada pasada, sacadas de Leaguepedia. Desde la primera partida, la temporada en curso se llena con lo que pasa en tus partidas y en las de la IA. La rueda indica qué parte de los jugadores de su rol y su liga hace menos, en cuanto lleva 8 partidas. Puedes poner hasta cuatro jugadores lado a lado, ver quién es mejor en cada fila y comparar sus percentiles, y en «Líderes» encontrar a los mejores de cada rol para decidir a quién fichar o cómo frenar a un rival.
 
 | Dónde | Qué ve |
 | --- | --- |
-| Ficha, pestaña «Estadísticas» | Selector de temporada; tres grupos con la cifra y la barra de percentil; tooltip con fórmula, muestra y «Mejor que el 72 % de los ADC de la LCK» |
-| Comparador | De 2 a 4 jugadores, el mejor de cada fila resaltado y el radar de 6 ejes superpuesto |
+| Ficha, pestaña «Estadísticas» | Selector de temporada, rueda de cuatro grupos y detalle con fórmula, muestra y «Mejor que el 72 % de los ADC de la LCK» |
+| Comparador | De 2 a 4 jugadores, el mejor de cada fila resaltado y la rueda compartida |
 | Base de datos, «Líderes» | Tabla por rol, liga y temporada, con grupos de columnas; vista de equipos |
 | Resultado del mapa | GD@15 y Solo por jugador (#1300) |
 | Guía | Página nueva `docs/guia/estadisticas.md`: cada sigla, su fórmula, el percentil, la temporada anterior y que GD@15 y solo kills no cuentan para el MVP |
@@ -352,9 +346,9 @@ Milestone «Fase 6 — Jugadores, mercado y temporadas». Cada issue con la plan
 | E5 | `persistence: project pro stat sums per competition and role` | `area:persistence` | J1–J7 | `feat(persistence): project pro stat sums per competition and role` | E2 (los campos son opcionales: no espera a E4) |
 | E6 | `career: serve season stats, leaders and percentiles` | `area:career` | H1–H5 | `feat(career): serve season stats, leaders and percentiles` | E3, E5 |
 | E7 | `ui: player stats tab with seasons and percentiles` | `area:ui` | U1–U3, U9, E2E de la ficha | `feat(ui): player stats tab with seasons and percentiles` | E6 |
-| E8 | `ui: compare up to four players side by side` | `area:ui` | U4–U6, E2E del comparador | `feat(ui): compare up to four players side by side` | E7 (radar de N series) |
+| E8 | `ui: compare up to four players side by side` | `area:ui` | U4–U6, E2E a tres tamaños | `feat(ui): compare up to four players side by side` | E7 (rueda de la ficha) |
 | E9 | `ui: stat leaders in the database` | `area:ui` | U7, E2E de Líderes | `feat(ui): stat leaders in the database` | E6 |
-| E10 | `ui: team stats in the leaders table` | `area:ui` | U8 | `feat(ui): team stats in the leaders table` | E9 |
+| E10 | `ui: team stats in the leaders table` | `area:ui` | U8, E2E a tres tamaños | `feat(ui): team stats in the leaders table` | E9 |
 
 - **Orden:** E1, E2 y E4 en paralelo (E4 cuando le toque en la cadena) → E3 y E5 → E6 → E7 y E9 → E8 y E10.
 - **E4 en la cadena:** no cambia ningún resultado (solo añade campos y una estimación de solo lectura). Se propone en el siguiente hueco libre.

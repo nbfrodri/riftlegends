@@ -1,5 +1,6 @@
 import type { PlayerStatLine } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
+import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -48,6 +49,7 @@ export function StatsChart({
 	rival,
 	choice,
 	onChoose,
+	onCompare,
 	children,
 }: {
 	source: StatsSource;
@@ -55,6 +57,7 @@ export function StatsChart({
 	rival: DatabasePlayer | undefined;
 	choice: StatChoice;
 	onChoose: (choice: StatChoice) => void;
+	onCompare?: ((id: string, choice: StatChoice) => void) | undefined;
 	children: (chart: Chart) => ReactNode;
 }) {
 	const { t, i18n } = useTranslation();
@@ -73,7 +76,18 @@ export function StatsChart({
 			handles: new Intl.ListFormat(i18n.language).format(handles),
 		}),
 		pickers: stats.seasonKnown && (
-			<StatPickers stats={stats} onChoose={onChoose} />
+			<>
+				<StatPickers stats={stats} onChoose={onChoose} />
+				{onCompare && !rival && (
+					<Button
+						variant="secondary"
+						className="py-1 text-[14px]"
+						onClick={() => onCompare(player.id, { season, line })}
+					>
+						{t("database.tab.compare")}
+					</Button>
+				)}
+			</>
 		),
 	} as const;
 	if (stats.failure)
@@ -88,14 +102,8 @@ export function StatsChart({
 				</p>
 			),
 		});
-	const missing = (of: PlayerStatLine | undefined) => {
-		if (!of) return emptyText(season, t);
-		if (isRanked(of)) return undefined;
-		return t("stats.radar.noPercentile", {
-			// The KDA always has a figure.
-			reason: text.reason("kda", of.stats.kda, of) ?? t("stats.reason.no-data"),
-		});
-	};
+	const missing = (of: PlayerStatLine | undefined) =>
+		missingStats(of, season, text, t);
 	const theirs = rival && !stats.awaitsOther && missing(otherLine);
 	const summary = t("stats.summary", {
 		count: line.games,
@@ -122,6 +130,20 @@ export function StatsChart({
 
 const isRanked = ({ stats }: PlayerStatLine) =>
 	Object.values(stats).some(({ percentile }) => percentile !== null);
+
+export function missingStats(
+	line: PlayerStatLine | undefined,
+	season: StatSeason,
+	text: ReturnType<typeof useStatText>,
+	t: Translate,
+) {
+	if (!line) return emptyText(season, t);
+	if (isRanked(line)) return undefined;
+	return t("stats.radar.noPercentile", {
+		reason:
+			text.reason("kda", line.stats.kda, line) ?? t("stats.reason.no-data"),
+	});
+}
 
 function emptyText(season: StatSeason, t: Translate) {
 	return season === "previous"

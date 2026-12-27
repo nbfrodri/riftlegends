@@ -145,7 +145,7 @@ function GroupRing({
 		<g
 			data-group={group.key}
 			{...light(found, found?.group === group)}
-			onPointerEnter={() =>
+			onPointerMove={() =>
 				onLight({ key: group.key, group: true, by: "wheel" })
 			}
 			className={cn("group/ring data-dim:opacity-60", FADE)}
@@ -187,14 +187,29 @@ function Wedge({
 		<g
 			data-wedge={item.key}
 			{...light(found, on)}
-			onPointerEnter={() => onLight({ key: item.key, by: "wheel" })}
+			onPointerMove={() => onLight({ key: item.key, by: "wheel" })}
 			className="group/wedge"
 		>
 			<path
 				d={slicePath(arc, RIM)}
 				className="fill-transparent group-data-lit/wedge:fill-surface"
 			/>
-			{item.value !== null && (
+			{item.series?.map(({ color, value }, index, series) => {
+				if (value === null) return null;
+				const step = (arc.to - arc.from) / series.length;
+				const from = arc.from + index * step;
+				return (
+					<path
+						key={color}
+						d={slicePath({ from, to: from + step, mid }, reach(value, floor), {
+							trim: 0.003,
+						})}
+						fill={color}
+						className={DIMMED}
+					/>
+				);
+			})}
+			{!item.series && item.value !== null && (
 				<path
 					d={slicePath(arc, length, { trim: TRIM })}
 					fill={versus ? "var(--color-action)" : tone(item.value)}
@@ -246,7 +261,7 @@ function Name({
 		<g
 			data-name={item.key}
 			{...light(found, on)}
-			onPointerEnter={() => onLight({ key: item.key, by: "wheel" })}
+			onPointerMove={() => onLight({ key: item.key, by: "wheel" })}
 			className={cn("group/name data-dim:opacity-60", FADE)}
 		>
 			{!versus && (
@@ -293,6 +308,15 @@ function Name({
 
 /** The figure of what is lit, or both when comparing. */
 function Hub({ found, mode, hub }: PartProps) {
+	if (found?.item?.series)
+		return (
+			<span
+				className="font-bold"
+				style={{ fontSize: fit(found.item.name, 16) }}
+			>
+				{found.item.name}
+			</span>
+		);
 	const figures = litFigures(found);
 	if (!found || figures.length === 0) return hub;
 	const shown = mode === "versus" ? figures : figures.slice(0, 1);
