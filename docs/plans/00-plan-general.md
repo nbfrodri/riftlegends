@@ -75,8 +75,8 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
-- **Estado (27-12-2026):** en curso, con sus issues en el [hito](https://github.com/nbfrodri/riftlegends/milestone/13). `main` va por `SIM_VERSION` 83 y el [tope de fallos esperados](../audits/2026-12-09-fallos-esperados.md) ya está en 0.
-  Faltan cuatro cambios de la partida ([#2069](https://github.com/nbfrodri/riftlegends/issues/2069), [#2028](https://github.com/nbfrodri/riftlegends/issues/2028), [#2073](https://github.com/nbfrodri/riftlegends/issues/2073) y [#2143](https://github.com/nbfrodri/riftlegends/issues/2143)) y el cierre, con Stryker y la auditoría ([#1381](https://github.com/nbfrodri/riftlegends/issues/1381)). Lo hecho, paso a paso, en el [orden de trabajo](#orden-de-trabajo).
+- **Estado (27-12-2026):** en curso, con sus issues en el [hito](https://github.com/nbfrodri/riftlegends/milestone/13). `main` va por `SIM_VERSION` 86 y el [tope de fallos esperados](../audits/2026-12-09-fallos-esperados.md) ya está en 0.
+  De la partida falta sobre todo [#2073](https://github.com/nbfrodri/riftlegends/issues/2073), y después el cierre ([#1381](https://github.com/nbfrodri/riftlegends/issues/1381)): Stryker. La [auditoría](../audits/2026-12-27-auditoria-turno-2.md) está hecha. Lo hecho, paso a paso, en el [orden de trabajo](#orden-de-trabajo).
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio, dive, presión lateral, invasión y roam, del [plan 45](45-variedad-de-eventos.md)).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
@@ -116,11 +116,11 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). Hecho. |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. Hecho. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. Pendiente. |
-| 9 | #2069 | Quien tiene el primer barón se lleva el segundo tan a menudo como en el pro. `SIM_VERSION` 84. Pendiente: PR #2146, en la cola. |
-| 9, después de #2069 | #2028 | Las placas caen desde el 2:00 al ritmo de los pros, la quinta tira la torre y cada una paga su oro (decisión del 27-12). Pendiente. |
+| 9 | #2069 | Quien tiene el primer barón se lleva el segundo tan a menudo como en el pro. `SIM_VERSION` 84. Hecho. |
+| 9, después de #2069 | #2028 | Las placas caen desde el 2:00 al ritmo de los pros, la quinta tira la torre y cada una paga su oro (decisión del 27-12). `SIM_VERSION` 86. Hecho. |
 | 9, después de #2028 | #2073 | Torres interiores sin barón y peleas ganadas con la base cerrada, al ritmo de los pros. Pendiente. |
-| 9 | #2143 | El club sin titular claro alinea hoy al que menos ha jugado; debe jugar el mismo que cuentan la química y el líder. Pendiente, con la rama preparada (`SIM_VERSION` 85). |
-| Cierre | #1381 | Ejecutar Stryker y la auditoría rotativa. Pendiente. |
+| 9 | #2143 | El club sin titular claro alinea hoy al que menos ha jugado; debe jugar el mismo que cuentan la química y el líder. `SIM_VERSION` 85. Hecho. |
+| Cierre | #1381 | Ejecutar Stryker (pendiente) y la [auditoría rotativa](../audits/2026-12-27-auditoria-turno-2.md) (hecha). |
 
 Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el paso anterior entra en `main`, el siguiente incorpora `main`, sube `SIM_VERSION` en uno, regenera los goldens, recalibra y abre su PR.
 
