@@ -3213,7 +3213,7 @@ Fuera ya en 83 y sin cambios: K73 bajo la torre propia (real, 372.000) y otra ve
 
 La química es la media de las parejas menos 50. Otras 12 posiciones con un solo jugador, marcado suplente, pasan a titular: juega el mismo, pero Inicio, la Base de datos y el nivel del staff ya lo cuentan.
 
-**Carreras guardadas:** llevan su copia del contenido y conservan su alineación. Una pareja con alguien del banquillo deja de contar desde el primer día, no desde el primer fichaje. En DRX, EDG y LOUD sigue sin jugar el líder hasta que cambie su plantilla. Migrarlas cambiaría a los titulares de una carrera en marcha.
+**Carreras guardadas:** llevan su copia del contenido y conservan su alineación. Una pareja con alguien del banquillo deja de contar desde el primer día, no desde el primer fichaje. La ficha del equipo tampoco la enseña. En DRX, EDG y LOUD sigue sin jugar el líder hasta que cambie su plantilla. Migrarlas cambiaría a los titulares de una carrera en marcha.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 

@@ -4,7 +4,7 @@ import {
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
-import { indexContent } from "../../content/content-index";
+import { indexContent, playedPairs } from "../../content/content-index";
 import { div, type Fixed, fromInt, SCALE } from "../../math";
 import { roundHalfEven } from "../../math/int";
 import { weakLink } from "../weak-link";
@@ -230,8 +230,7 @@ export function teamFactors(
 		0,
 	);
 	const { frontline, cc } = combat(match, Object.values(us.roles));
-	const five = new Set(roster.map(({ id }) => id));
-	const pairs = team.chemistry.filter(({ a, b }) => five.has(a) && five.has(b));
+	const pairs = playedPairs(team.chemistry, roster);
 	const chemistry =
 		pairs.length === 0
 			? fixed(0)
