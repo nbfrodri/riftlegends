@@ -62,6 +62,20 @@ for (const [systemLocale, text] of Object.entries(words))
 					.toEqual(FITS);
 				await expect(rows.last()).toBeInViewport({ ratio: 1 });
 				expect(await windowScroll(page)).toBe(0);
+				// Ranges of thousands are the longest, and stay off their drawing.
+				const clipped = await table
+					.getByRole("img")
+					.locator("span")
+					.evaluateAll((spans) =>
+						spans
+							.filter(
+								(span) =>
+									span.textContent?.includes("–") &&
+									span.scrollWidth > span.clientWidth + 1,
+							)
+							.map((span) => span.textContent),
+					);
+				expect(clipped).toEqual([]);
 			}
 
 			const dialog = page.getByRole("dialog");

@@ -191,8 +191,8 @@ export function UsualUnder({
 	);
 }
 
-/** The width of a figure beside its bar: the same one keeps rows to scale. */
-const BESIDE = "w-[6.2em] shrink-0";
+/** Room beside the bar for the longest range and clause: it keeps rows to scale. */
+const ROOM = { range: "w-[7.8em]", clause: "w-[4.8em]" };
 
 /**
  * In one line of a table: the range and his clause on the scale of the whole
@@ -226,9 +226,13 @@ export function UsualRow({
 		) : (
 			short(clause)
 		));
-	const figures = [shortRange(range), clauseText];
+	const figures = [
+		{ room: ROOM.range, text: shortRange(range) },
+		{ room: ROOM.clause, text: clauseText },
+	];
 	// A clause below what he is worth goes on its side.
 	if (line !== null && line < min) figures.reverse();
+	const [before, after] = figures;
 	return (
 		<Usual
 			of="value"
@@ -237,12 +241,16 @@ export function UsualRow({
 			className="flex items-center gap-1.5 font-semibold text-[14px] tabular-nums leading-none"
 		>
 			<span style={share(from)} />
-			<span className={cn(BESIDE, "text-right")}>{figures[0]}</span>
+			<span className={cn(before?.room, "shrink-0 text-right")}>
+				{before?.text}
+			</span>
 			<span className="relative h-3 min-w-[3px]" style={share(width)}>
 				<Stretch from={within(min)} to={within(max)} />
 				{line !== null && <ClauseLine at={within(line)} />}
 			</span>
-			<span className={cn(BESIDE, "text-left")}>{figures[1]}</span>
+			<span className={cn(after?.room, "shrink-0 text-left")}>
+				{after?.text}
+			</span>
 			<span style={share(1 - to)} />
 		</Usual>
 	);
