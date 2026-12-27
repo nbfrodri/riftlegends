@@ -561,14 +561,10 @@ test("an objective already under way on arrival says it does not lower the trust
 	expect(objectives.getAllByText("Fallarlo no resta")).toHaveLength(1);
 });
 
-test.each<QueryKind>([
-	"career.ranking",
-	"career.finances",
-	"competition.standings",
-	"team.profile",
-])("without %s the rest of the home stands, and it says so", async (kind) => {
-	careers.create({ name: "Forge" });
-	await open(({ core }) => {
+/** The core fails to answer `kind`. */
+const failing =
+	(kind: QueryKind) =>
+	({ core }: Core) => {
 		const query = core.query.getMockImplementation();
 		core.query.mockImplementation(async (request) =>
 			request.kind === kind
@@ -578,7 +574,23 @@ test.each<QueryKind>([
 					} as never)
 				: (query?.(request) as never),
 		);
-	});
+	};
+
+test("without what waits for an answer, the home is the error", async () => {
+	careers.create({ name: "Forge" });
+	await open(failing("career.waitingMail"));
+	expect(await screen.findByRole("alert")).toBeTruthy();
+	expect(screen.queryByRole("region", { name: "Próxima serie" })).toBeNull();
+});
+
+test.each<QueryKind>([
+	"career.ranking",
+	"career.finances",
+	"competition.standings",
+	"team.profile",
+])("without %s the rest of the home stands, and it says so", async (kind) => {
+	careers.create({ name: "Forge" });
+	await open(failing(kind));
 	expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
 	for (const name of ["Próxima serie", "La directiva", "Objetivos"])
 		expect(await region(name)).toBeTruthy();

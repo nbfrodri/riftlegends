@@ -183,7 +183,10 @@ test("who asks for more in the user's offers, without a day", async () => {
 		"Kit pide 490.000 $ al año",
 	]);
 	await userEvent.click(screen.getByRole("button", { name: /^Kit/ }));
-	expect(navigate).toHaveBeenCalledWith({ to: "/carrera/mercado" });
+	expect(navigate).toHaveBeenCalledWith({
+		to: "/carrera/mercado",
+		search: { view: "talks" },
+	});
 });
 
 const benches = (count: number) =>

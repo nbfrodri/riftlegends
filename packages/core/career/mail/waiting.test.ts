@@ -20,6 +20,7 @@ import {
 	onDay,
 } from "../market.fixtures";
 import { negotiationsOf } from "../market-views.fixtures";
+import { closeWindows, staffMarket } from "../staff-market.fixtures";
 import {
 	benchOffer,
 	madeOffer,
@@ -250,7 +251,7 @@ describe("what waits (E1)", () => {
 				id: "offer-2026-0-shoal",
 				offerId: "offer-2026-0-shoal",
 				club: "shoal",
-				day: 9,
+				day: 8,
 			},
 		]);
 	});
@@ -346,6 +347,19 @@ describe("one matter, one message (E2)", () => {
 		]);
 	});
 
+	it("tells the day of a lower offer that closes first", () => {
+		startLater(game);
+		seed(game, {
+			offers: [forSub("shoal", 9_000), forSub("breakwater", 5_000, "buyout")],
+		});
+		const days = negotiationsOf(game).map(({ day }) => day ?? Infinity);
+		const [highest = 0, lower = 0] = days;
+		expect(lower).toBeLessThan(highest);
+		expect(mailOf(game)).toMatchObject([
+			{ club: "shoal", fee: 9_000, clause: false, day: lower },
+		]);
+	});
+
 	it("tells the same request of the same day once, until all are over", () => {
 		const three = MINE.map((player) => ({ player }));
 		seed(game, { requests: three });
@@ -379,9 +393,51 @@ describe("one matter, one message (E2)", () => {
 			benches: [benchOffer("shoal", 9), benchOffer("sunspoke", 5)],
 		});
 		expect(mailOf(game)).toMatchObject([
-			{ kind: "bench", club: "sunspoke", day: 5 },
-			{ kind: "bench", club: "shoal", day: 9 },
+			{ kind: "bench", club: "sunspoke", day: 4 },
+			{ kind: "bench", club: "shoal", day: 8 },
 		]);
+	});
+});
+
+describe("the last day to answer", () => {
+	it("is the same for a club that wants the manager and a request", () => {
+		const { day } = game.query("season.overview", {});
+		const today = Number(day);
+		seed(game, {
+			requests: [{ player: "forge-sub", kind: "minutes", until: today }],
+			benches: [benchOffer("shoal", today + 1)],
+		});
+		expect(daysOf(mailOf(game))).toEqual([today, today]);
+		const [open] = game.query("career.offers", {}) as unknown as CareerOffers;
+		expect(open?.until).toBe(today);
+		const play = (on: number) => {
+			game.send("season.playDay", { day: on });
+			const pending = game.season()?.season?.pending;
+			if (pending) game.send("season.simulateSeries", { series: pending });
+			return mailOf(game).map(({ kind }) => kind);
+		};
+		expect(play(today)).toEqual(["requests", "bench"]);
+		expect(play(today + 1)).toEqual([]);
+	});
+});
+
+describe("staff who ask for more", () => {
+	it.each([
+		["a free psychologist", "kit", { role: "psychologist" }, null, true],
+		[
+			"another club's assistant",
+			"gus",
+			{ role: "analyst", slot: 1 },
+			"shoal",
+			false,
+		],
+	])("%s, while there is a round left", (_, staff, post, club, stays) => {
+		const hiring = staffMarket();
+		hiring.send("staff.offer", { staff, post, salary: 1, years: 2 });
+		const asked = [{ kind: "counter", staff, club }];
+		expect(mailOf(hiring)).toMatchObject(asked);
+		closeWindows(hiring);
+		expect(mailOf(hiring)).toMatchObject(stays ? asked : []);
 	});
 });
 
@@ -406,7 +462,7 @@ describe("the order (E4)", () => {
 			benches: [benchOffer("shoal", 20)],
 		});
 		const mail = mailOf(game);
-		expect(daysOf(mail)).toEqual([12, 20, 27, 27, null]);
+		expect(daysOf(mail)).toEqual([12, 19, 27, 27, null]);
 		expect(mattersIn(mail.slice(2, 3))).toEqual(["renew forge-mid"]);
 		expect(mail.at(-1)).toMatchObject({ kind: "counter", by: "player" });
 	});
