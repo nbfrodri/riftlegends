@@ -83,13 +83,15 @@ export async function synchronizeCatalog({
 		}
 
 		// A cache made before the minimap (#1013), the ultimate icons (#1183),
-		// their names (#1288) or the builds' items (#1527) only downloads those;
+		// their names (#1288), the builds' items (#1527) or the dragon types' icons
+		// (#2142) only downloads those;
 		// the app opens without them.
 		const extrasMissing =
 			!!active &&
 			(!active.minimap ||
 				!active.ults ||
 				!active.ultimateNames ||
+				!active.drakes ||
 				missingItems(active.items, itemIds).length > 0);
 		const candidates = await candidatePatches(transport);
 		// An incomplete cache is completed even if its patch is no longer offered.
