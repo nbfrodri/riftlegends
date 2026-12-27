@@ -57,7 +57,7 @@ El largo de cada cuña dice qué parte de los jugadores de **su rol y su liga** 
 
 Está en la ficha de cada jugador y de cada miembro del staff: una cuña por atributo o por estadística, más larga cuanto mejor.
 
-- **Señala una cuña** y se ilumina: el centro da su cifra y la columna de al lado dice qué es, para qué sirve, cuánto tiene de media su posición en su liga y qué puesto ocupa («7.º de 11 Mid»). Al salir vuelven las listas.
+- **Mueve el ratón sobre una cuña** y se ilumina: el centro da su cifra y la columna de al lado dice qué es, para qué sirve, cuánto tiene de media su posición en su liga y qué puesto ocupa («7.º de 11 Mid»). Al salir vuelven las listas.
 - **«Por encima» y «Por debajo»** son lo que más se aleja de esa media. Señalar una fila ilumina su cuña, y el anillo de un área, las cinco suyas.
 - **Con teclado:** el tabulador entra en la rueda, las flechas pasan de cuña en cuña y Escape sale.
 - El asterisco marca una cifra estimada; al señalarla, dice por qué.

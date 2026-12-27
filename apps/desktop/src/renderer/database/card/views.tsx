@@ -1,7 +1,7 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { Chart } from "./chart";
-import type { Lit } from "./lit";
+import { useLit } from "./lit";
 import { GuessNote, WheelLine } from "./notes";
 import { Side } from "./side";
 import { Wheel } from "./wheel";
@@ -30,7 +30,7 @@ export function ProfileView({
 	facts?: ReactNode;
 	below: ReactNode;
 }) {
-	const [lit, setLit] = useState<Lit | null>(null);
+	const [lit, onLight] = useLit();
 	return (
 		<>
 			<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_376px] gap-6">
@@ -42,7 +42,7 @@ export function ProfileView({
 							names={[name]}
 							hub={hub}
 							lit={lit}
-							onLight={setLit}
+							onLight={onLight}
 						/>
 					</div>
 					{/* The lists have the detail in their place. */}
@@ -55,7 +55,7 @@ export function ProfileView({
 							against={chart.against}
 							name={name}
 							lit={lit}
-							onLight={setLit}
+							onLight={onLight}
 							wide
 						/>
 					)}
@@ -69,7 +69,7 @@ export function ProfileView({
 
 /** The wheel with every name, and what stands out or its detail beside it. */
 export function WheelView({ chart, name, hub }: ViewProps) {
-	const [lit, setLit] = useState<Lit | null>(null);
+	const [lit, onLight] = useLit();
 	const { groups, instead, note } = chart;
 	return (
 		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_200px] gap-2">
@@ -88,7 +88,7 @@ export function WheelView({ chart, name, hub }: ViewProps) {
 								names={[name]}
 								hub={chart.hub ?? hub}
 								lit={lit}
-								onLight={setLit}
+								onLight={onLight}
 							/>
 						</div>
 						{chart.kind === "attributes" && (
@@ -108,7 +108,7 @@ export function WheelView({ chart, name, hub }: ViewProps) {
 						against={chart.against}
 						name={name}
 						lit={lit}
-						onLight={setLit}
+						onLight={onLight}
 						empty={note}
 						// The names of the stats take two lines under their selects.
 						listed={chart.pickers ? 3 : 4}
