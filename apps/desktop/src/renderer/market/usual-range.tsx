@@ -3,6 +3,8 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Figure } from "../careers/figure";
+import type { MoneyLine } from "../careers/money-lines";
+import { EstimatedText } from "../estimated-mark";
 import { useMoney } from "../money";
 import { useMoneyRange } from "./value-text";
 
@@ -20,22 +22,37 @@ interface UsualProps {
 	/** Of what the range is: the value of a player, his price or his salary. */
 	readonly of: "value" | "price" | "salary";
 	readonly range: MoneyRange;
-	/** Exact, unless its text says otherwise. */
-	readonly clause?: number | null;
+	/** The figure to compare it with, as his clause. */
+	readonly mark?: MoneyLine | null;
 	readonly className?: string;
 	readonly children: ReactNode;
+}
+
+/** His clause as the tooltip of a range tells it. */
+export function useClauseMark() {
+	const { t } = useTranslation();
+	const { short } = useMoney();
+	return (clause: number | null, isGuess: boolean): MoneyLine | null =>
+		clause === null
+			? null
+			: {
+					key: "clause",
+					label: t("contract.clause"),
+					amount: isGuess
+						? `${short(clause)} (${t("staff.estimatedText")})`
+						: short(clause),
+				};
 }
 
 /** The drawing of a range, whose tooltip and name say what it is. */
 export function Usual({
 	of,
 	range,
-	clause = null,
+	mark = null,
 	className,
 	children,
 }: UsualProps) {
 	const { t } = useTranslation();
-	const { short } = useMoney();
 	const { short: shortRange, spoken } = useMoneyRange();
 	return (
 		<Figure
@@ -43,16 +60,7 @@ export function Usual({
 				label: t(`market.usual.${of}`),
 				value: shortRange(range),
 				said: spoken(range),
-				lines:
-					clause === null
-						? []
-						: [
-								{
-									key: "clause",
-									label: t("contract.clause"),
-									amount: short(clause),
-								},
-							],
+				lines: mark ? [mark] : [],
 				note: t(`market.usual.${of}Note`),
 			}}
 			className={className}
@@ -108,38 +116,83 @@ export const AtPlace = ({
 	</span>
 );
 
-/** Under a bar that ends at `top`: the stretch of what is usual and its figure. */
+interface Under {
+	/** Where what it tells starts and ends on the bar. */
+	readonly from: number;
+	readonly to: number;
+	readonly text: ReactNode;
+}
+
+/** Two texts in one line under a bar, near their places without a clash. */
+const Beside = ({ first, second }: { first: Under; second: Under }) => (
+	<span className="flex gap-2 whitespace-nowrap leading-none">
+		<span className="-mr-2" style={{ flex: `0 1 ${percent(first.from)}` }} />
+		<span>{first.text}</span>
+		<span className="ml-auto">{second.text}</span>
+		<span className="-ml-2" style={{ flex: `0 1 ${percent(1 - second.to)}` }} />
+	</span>
+);
+
+/**
+ * Under a bar that ends at `top`: the stretch of what is usual with its
+ * figure and, in the same line, the one to compare it with.
+ */
 export function UsualUnder({
 	of,
 	range,
 	top,
 	label,
-	clause,
-}: Pick<UsualProps, "of" | "range" | "clause"> & {
+	mark,
+}: Pick<UsualProps, "of" | "range"> & {
 	top: number;
 	label: string;
+	mark: { readonly label: string; readonly dollars: number } | null;
 }) {
-	const { short } = useMoneyRange();
+	const { short: shortRange } = useMoneyRange();
+	const { short } = useMoney();
 	const place = placeOn(top);
 	const [from, to] = [place(range.min), place(range.max)];
+	const middle = (from + to) / 2;
+	const told = (name: string, figure: string) => (
+		<>
+			{name} <b className="text-text tabular-nums">{figure}</b>
+		</>
+	);
+	const usual = { from, to, text: told(label, shortRange(range)) };
+	const line = mark && {
+		key: "mark",
+		label: mark.label,
+		amount: short(mark.dollars),
+	};
+	const at = mark && place(mark.dollars);
+	const other = line &&
+		at !== null && {
+			from: at,
+			to: at,
+			text: told(line.label, line.amount),
+		};
 	return (
 		<Usual
 			{...{ of, range }}
-			{...(clause !== undefined && { clause })}
-			className="grid gap-1.5"
+			mark={line}
+			className="grid gap-1.5 text-[13px] text-muted"
 		>
 			<span className="relative h-1.5">
 				<Stretch from={from} to={to} />
 			</span>
-			<AtPlace at={(from + to) / 2} className="text-[13px] text-muted">
-				{label} <b className="text-text tabular-nums">{short(range)}</b>
-			</AtPlace>
+			{!other && <AtPlace at={middle}>{usual.text}</AtPlace>}
+			{other &&
+				(other.from < middle ? (
+					<Beside first={other} second={usual} />
+				) : (
+					<Beside first={usual} second={other} />
+				))}
 		</Usual>
 	);
 }
 
 /** The width of a figure beside its bar: the same one keeps rows to scale. */
-const BESIDE = "w-[5.7em] shrink-0";
+const BESIDE = "w-[6.2em] shrink-0";
 
 /**
  * In one line of a table: the range and his clause on the scale of the whole
@@ -148,16 +201,17 @@ const BESIDE = "w-[5.7em] shrink-0";
 export function UsualRow({
 	range,
 	clause,
-	clauseText,
+	isClauseGuess,
 	top,
 }: {
 	range: MoneyRange;
 	clause: number | null;
-	/** The clause as it reads, with its mark when it is estimated. */
-	clauseText: ReactNode;
+	isClauseGuess: boolean;
 	top: number;
 }) {
-	const { short } = useMoneyRange();
+	const { short: shortRange } = useMoneyRange();
+	const { short } = useMoney();
+	const clauseMark = useClauseMark();
 	const place = placeOn(top);
 	const [min, max] = [place(range.min), place(range.max)];
 	const line = clause === null ? null : place(clause);
@@ -165,28 +219,31 @@ export function UsualRow({
 	const to = Math.max(max, line ?? max);
 	const width = to - from || 1;
 	const within = (at: number) => (at - from) / width;
-	const figures = [short(range), clauseText];
+	const clauseText =
+		clause !== null &&
+		(isClauseGuess ? (
+			<EstimatedText hanging>{short(clause)}</EstimatedText>
+		) : (
+			short(clause)
+		));
+	const figures = [shortRange(range), clauseText];
 	// A clause below what he is worth goes on its side.
 	if (line !== null && line < min) figures.reverse();
-	const rail = <span className="h-px bg-line" />;
 	return (
 		<Usual
 			of="value"
-			{...{ range, clause }}
+			range={range}
+			mark={clauseMark(clause, isClauseGuess)}
 			className="flex items-center gap-1.5 font-semibold text-[14px] tabular-nums leading-none"
 		>
-			<span className="grid" style={share(from)}>
-				{rail}
-			</span>
+			<span style={share(from)} />
 			<span className={cn(BESIDE, "text-right")}>{figures[0]}</span>
 			<span className="relative h-3 min-w-[3px]" style={share(width)}>
 				<Stretch from={within(min)} to={within(max)} />
 				{line !== null && <ClauseLine at={within(line)} />}
 			</span>
 			<span className={cn(BESIDE, "text-left")}>{figures[1]}</span>
-			<span className="grid" style={share(1 - to)}>
-				{rail}
-			</span>
+			<span style={share(1 - to)} />
 		</Usual>
 	);
 }

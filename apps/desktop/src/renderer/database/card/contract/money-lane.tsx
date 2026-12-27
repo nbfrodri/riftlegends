@@ -122,6 +122,7 @@ export function MoneyLane(props: MoneyLaneProps) {
 						range={normal}
 						top={last * step}
 						label={t("contract.form.normal")}
+						mark={mark}
 					/>
 				</div>
 			)}
@@ -131,7 +132,7 @@ export function MoneyLane(props: MoneyLaneProps) {
 					<b className="tabular-nums">{format(Math.max(0, limit))}</b>
 				</AtPlace>
 			)}
-			{mark && (
+			{mark && !normal && (
 				<AtPlace at={place(mark.dollars)} className="text-[13px] text-muted">
 					{mark.label}{" "}
 					<b className="text-text tabular-nums">{short(mark.dollars)}</b>

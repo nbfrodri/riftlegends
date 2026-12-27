@@ -5,7 +5,6 @@ import { DatabaseSync } from "node:sqlite";
 
 interface Contract {
 	player?: string;
-	team: string;
 	salary: number;
 	untilSeason: number;
 	estimated?: string[];
@@ -18,8 +17,14 @@ export function seedSquad(file: string, team: string, raise = 1) {
 		const state = JSON.parse(
 			String(db.prepare("SELECT state FROM state").get()?.state),
 		);
+		const { content } = JSON.parse(
+			String(db.prepare("SELECT json FROM content").get()?.json),
+		);
+		const squad = (content.players as { id: string; team: string | null }[])
+			.filter((player) => player.team === team)
+			.map(({ id }) => id);
 		const own = (state.contracts as Contract[]).filter(
-			(contract) => contract.player && contract.team === team,
+			({ player }) => player !== undefined && squad.includes(player),
 		);
 		for (const [index, contract] of own.entries()) {
 			contract.untilSeason = 2026 + (index % 3);

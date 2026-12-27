@@ -9,6 +9,7 @@ import {
 	placeOn,
 	Stretch,
 	Usual,
+	useClauseMark,
 } from "../../../market/usual-range";
 import { ValueText } from "../../../market/value-text";
 import type { MarketTerms } from "../../../market-rows";
@@ -193,6 +194,7 @@ function Cost({
 }) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
+	const clauseMark = useClauseMark();
 	const place = placeOn(Math.max(buyout ?? 0, price.max));
 	const [from, to] = [place(price.min), place(price.max)];
 	const have = own ? undefined : club?.overview.limits.transfers;
@@ -201,7 +203,12 @@ function Cost({
 		club?.overview.window.status === "open" && club.overview.lockedBy === null;
 	return (
 		<div className="grid gap-2.5">
-			<Usual of="price" range={price} clause={buyout} className="grid gap-2.5">
+			<Usual
+				of="price"
+				range={price}
+				mark={clauseMark(buyout, estimated.includes("buyout"))}
+				className="grid gap-2.5"
+			>
 				<AtPlace at={(from + to) / 2}>
 					<Label>{t(own ? "contract.price.own" : "contract.price.asks")}</Label>{" "}
 					<Big size={20}>

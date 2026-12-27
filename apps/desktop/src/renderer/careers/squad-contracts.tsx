@@ -113,12 +113,12 @@ export function SquadContracts({
 				label={t("career.squad.contracts")}
 				data={rows}
 				columns={columns}
-				getRowId={(row) => row.id}
-				filterable={false}
-				emptyText={t("competition.team.empty")}
 				locale={i18n.language}
+				filterable={false}
+				getRowId={(row) => row.id}
 				onRowActivate={(row) => open(row, document.activeElement)}
 				rowActionLabel={() => t("database.openCard")}
+				emptyText={t("competition.team.empty")}
 			/>
 			{card}
 		</>
@@ -184,7 +184,7 @@ function useContractColumns({
 				value: ({ market }) => valueCentre(market.value),
 				cell: ({ market }) => <Worth market={market} top={topValue} />,
 				descFirst: true,
-				width: "18rem",
+				width: "19.5rem",
 			},
 			{
 				id: "renew",
@@ -355,23 +355,17 @@ function Until({ market, season }: { market: MarketTerms; season: number }) {
 	);
 }
 
-function Worth({ market, top }: { market: MarketTerms; top: number }) {
-	const { short } = useMoney();
-	const { value, contract } = market;
-	const clause = contract?.buyout ?? null;
-	return (
-		<UsualRow
-			range={value}
-			clause={clause}
-			clauseText={
-				clause !== null &&
-				(contract?.estimated.includes("buyout") ? (
-					<EstimatedText hanging>{short(clause)}</EstimatedText>
-				) : (
-					short(clause)
-				))
-			}
-			top={top}
-		/>
-	);
-}
+const Worth = ({
+	market: { value, contract },
+	top,
+}: {
+	market: MarketTerms;
+	top: number;
+}) => (
+	<UsualRow
+		range={value}
+		clause={contract?.buyout ?? null}
+		isClauseGuess={contract?.estimated.includes("buyout") ?? false}
+		top={top}
+	/>
+);

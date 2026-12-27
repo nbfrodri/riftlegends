@@ -3,7 +3,6 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import {
-	AtPlace,
 	ClauseLine,
 	percent,
 	placeOn,
@@ -28,7 +27,6 @@ export function FeeLane({
 	clause: number;
 }) {
 	const { t } = useTranslation();
-	const { short } = useMoney();
 	if (!price) return null;
 	// Nothing is above the clause, but it can be below what is normal.
 	const top = Math.max(clause, price.max, fee, 1);
@@ -48,14 +46,10 @@ export function FeeLane({
 			<UsualUnder
 				of="price"
 				range={price}
-				clause={clause}
 				top={top}
 				label={t("contract.answer.normal")}
+				mark={{ label: t("contract.clause"), dollars: clause }}
 			/>
-			<AtPlace at={place(clause)} className="text-[13px] text-muted">
-				{t("contract.clause")}{" "}
-				<b className="text-text tabular-nums">{short(clause)}</b>
-			</AtPlace>
 		</div>
 	);
 }
