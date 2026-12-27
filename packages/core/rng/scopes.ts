@@ -129,4 +129,8 @@ export const CONTEST_IDS = {
 	nexusSiege: 62,
 	/** #1951: the fight at the base that stops a siege of the nexus. */
 	baseFight: 63,
+	/** #2028: the plates of each lane's outer towers before 15:00. */
+	platesTop: 64,
+	platesMid: 65,
+	platesBot: 66,
 } as const;

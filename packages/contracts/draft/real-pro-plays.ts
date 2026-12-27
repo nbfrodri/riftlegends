@@ -141,12 +141,12 @@ export const realProPlaysSchema = z.strictObject({
 	openBase: z.strictObject({ inhibitors: count, seconds: count }),
 	/**
 	 * The sieges of plan 45, E3: a team's plates of one lane tower, each 30 s
-	 * or less after the last, from 14:00, that leave the tower up (the last
+	 * or less after the last, from 15:00, that leave the tower up (the last
 	 * plate falls with the tower).
 	 */
 	sieges: z.strictObject({
 		/**
-		 * The sieges that start in each phase (from 14:00, 20:00, 25:00, 30:00
+		 * The sieges that start in each phase (from 15:00, 20:00, 25:00, 30:00
 		 * and 35:00) and the seconds a team's lane stood with a lane tower in it.
 		 */
 		rate: z.array(z.tuple([count, count])).length(5),

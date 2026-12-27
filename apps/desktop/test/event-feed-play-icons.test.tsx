@@ -18,8 +18,8 @@ const event = {
 	causes: [],
 } as const;
 const facts = [
-	{ ...event, minute: 15, kind: "kill", zone: "lane-top" },
-	{ ...event, minute: 14, kind: "siege", zone: "lane-bot", tier: 1 },
+	{ ...event, minute: 17, kind: "kill", zone: "lane-top" },
+	{ ...event, minute: 16, kind: "siege", zone: "lane-bot", tier: 1 },
 	{ ...event, minute: 13, kind: "dive", zone: "lane-mid", tier: 1 },
 	{
 		...event,

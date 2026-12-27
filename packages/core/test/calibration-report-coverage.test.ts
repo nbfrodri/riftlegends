@@ -8,7 +8,7 @@ import { sample } from "../match/calibration/scenarios";
 // the report of `pnpm calibrate:match`, so the three-block diff of a `sim:` PR
 // shows it (#1373). A band without a row needs its reason here.
 const NOT_REPORTED: Readonly<Record<number, string>> = {
-	1: "its own sample of boosted games, not the block's",
+	1: "its own sample of boosted games: a row a pool with the K9 pairs",
 	12: "a probe of fights on its own fixed sample",
 	13: "a probe of fights on its own fixed sample",
 	28: "a probe of ganks on its own fixed sample",
@@ -106,6 +106,14 @@ test("every tested K has an expected verdict or an explicit exemption", () => {
 				!Object.hasOwn(NOT_REPORTED, id) && !Object.hasOwn(real, `K${id}`),
 		),
 	).toEqual([]);
+});
+
+test("the block of the calibration reports K1 in every pool", () => {
+	const script = readFileSync(
+		join(import.meta.dirname, "calibrate-match.script.ts"),
+		"utf8",
+	);
+	expect(script).toContain("favouriteRow(pool, sample(GAMES, 10, pool, FROM))");
 });
 
 for (const pool of Object.keys(expected) as (keyof typeof expected)[]) {

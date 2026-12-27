@@ -13,7 +13,6 @@ import { gankVictim, laneVictim } from "../attribution/victim";
 import { killFactor } from "../champion-kind";
 import { planCauses } from "../initiative";
 import { laneGold } from "../lane-pressure";
-import { PLATE_GOLD, platesLeft } from "../map-state";
 import { aliveRoles, gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
 import { type Calendar, VARIABLE } from "../schedule";
@@ -42,18 +41,6 @@ const soloKill = (state: MatchState, winner: Side, lane: Lane, base: number) =>
 					killFactor(lane, state.context[winner].kinds[lane]),
 				LANE_KILLS.bot * 1000,
 			);
-
-/**
- * Plates the winner of a lane takes, out of the pressure gold it earned: one
- * for each 120, while the loser's next tower of the lane has plates left. In
- * 26.01 the three lane towers have 5 each (V10).
- */
-function plates(state: MatchState, winner: Side, lane: Lane, gold: number) {
-	const lost = state[other(winner)];
-	const left = platesLeft(lost.towers, lost.plates, lane);
-	const earned = idiv(gold, PLATE_GOLD);
-	return earned < left ? earned : left;
-}
 
 export function kill(
 	state: MatchState,
@@ -91,7 +78,6 @@ function gold(
 const laneContest = (lane: Lane, id: number, calendar: Calendar): Contest => ({
 	id,
 	due: (state) => calendar.lane(state, lane),
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		const result = edge(state, "lane", {}, lane, at);
@@ -132,7 +118,6 @@ const laneContest = (lane: Lane, id: number, calendar: Calendar): Contest => ({
 						return [kill(state, winner, killer, victim, assists)];
 					})();
 		const pressure = laneGold(state, winner, lane, at);
-		const taken = calendar.plates ? plates(state, winner, lane, pressure) : 0;
 		return [
 			{
 				kind: "lane",
@@ -141,7 +126,6 @@ const laneContest = (lane: Lane, id: number, calendar: Calendar): Contest => ({
 				second,
 				kills,
 				gold: gold(state, winner, kills, duo, pressure),
-				...(taken > 0 ? { plates: paid(winner, taken) } : {}),
 				...outcome(result, winner),
 			},
 		];

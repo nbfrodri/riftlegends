@@ -20,7 +20,7 @@ const game = (fields: Partial<GameDigest> = {}): GameDigest => ({
 	...fields,
 });
 
-test("a siege is the plates of one tower 30 s or less apart from 14:00 that leave it up, by phase over the seconds a lane stood with a tower (E3)", () => {
+test("a siege is the plates of one tower 30 s or less apart from 15:00 that leave it up, by phase over the seconds a lane stood with a tower (E3)", () => {
 	const result = sieges([
 		game({
 			end: 2000,
@@ -32,8 +32,9 @@ test("a siege is the plates of one tower 30 s or less apart from 14:00 that leav
 				[1450, 200, "top", 3],
 			],
 			plates: [
-				// Before 14:00: the lanes', not a siege.
+				// Before 15:00: the lanes', not a siege (#2028).
 				["bot", 100, 700],
+				["bot", 100, 880],
 				// Two plates 10 s apart, then one 35 s later: two sieges.
 				["top", 100, 1000],
 				["top", 100, 1010],
@@ -57,9 +58,9 @@ test("a siege is the plates of one tower 30 s or less apart from 14:00 that leav
 		}),
 	]);
 	expect(result).toEqual({
-		// From 14:00, 20:00, 25:00, 30:00 and 35:00.
+		// From 15:00, 20:00, 25:00, 30:00 and 35:00.
 		rate: [
-			[2, 6 * 360],
+			[2, 6 * 300],
 			[0, 5 * 300 + 250],
 			[2, 5 * 300],
 			[0, 5 * 200],
