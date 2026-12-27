@@ -53,7 +53,10 @@ const seasonOverview = z.strictObject({
 	 * In a career it can be a market day without series, before 1 January too.
 	 */
 	day: z.int().nullable(),
-	/** The day without series a career rests on; if absent, it is at `day`. */
+	/**
+	 * The day a career is on if it has no series left to play, such as a market
+	 * day it rests on; if absent, it is at `day`.
+	 */
 	today: z.int().exactOptional(),
 	/** What of the market stops a career today; absent if nothing does. */
 	stops: z.array(seasonStop).exactOptional(),

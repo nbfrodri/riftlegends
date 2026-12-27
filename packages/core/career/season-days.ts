@@ -26,14 +26,6 @@ export function lastDayOf({ season, dayLog }: Days) {
 	return max(played, rested);
 }
 
-/** The day without series the career rests on, if it does. */
-export function restingOn({ season, dayLog }: Days) {
-	const rested = season?.reached;
-	if (!season || rested === undefined || dayLog || season.pending)
-		return undefined;
-	return rested > (lastPlayed(season) ?? rested - 1) ? rested : undefined;
-}
-
 /** Whether no series of the season has been played yet, on whatever day. */
 export const isPreseason = ({ season, dayLog }: Days) =>
 	season !== undefined && !dayLog && season.playedDays.size === 0;
@@ -53,6 +45,22 @@ export function nextDay(session: Days) {
 		series,
 	);
 	return market ?? series;
+}
+
+/**
+ * The day without a series left to play the career is on: the one it rests on
+ * or, with a market day next, the last it played. None while the next series
+ * gives the date.
+ */
+export function idleOn(session: Days) {
+	const { season, dayLog } = session;
+	const next = nextDay(session);
+	if (!season || dayLog || season.pending || next === undefined)
+		return undefined;
+	const last = lastDayOf(session);
+	const rests = season.reached !== undefined && season.reached === last;
+	// Nothing reached yet: it is shown on 1 January, as it is saved.
+	return rests || nextSlot(season)?.day !== next ? (last ?? 0) : undefined;
 }
 
 /** The season resting on `day`, and the fact that keeps it. */

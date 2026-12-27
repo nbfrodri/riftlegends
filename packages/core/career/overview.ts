@@ -14,7 +14,7 @@ import { standingOf } from "./offer-flow";
 import { workingLanguage } from "./offers";
 import { type Reputation, reputationOf } from "./reputation";
 import { newResidents } from "./residency-news";
-import { nextDay, restingOn } from "./season-days";
+import { idleOn, nextDay } from "./season-days";
 
 // The career's own queries (plan 14): its home and the offers it gets.
 
@@ -103,7 +103,7 @@ export function careerSeasonOverview(state: CareerState) {
 	const { season = undefined } = state.career ?? {};
 	const overview = seasonOverview(season?.season);
 	if (!season?.season) return overview;
-	const today = restingOn(season);
+	const today = idleOn(season);
 	const stops = marketStops(state);
 	return {
 		...overview,

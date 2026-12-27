@@ -87,8 +87,7 @@ describe("the offseason before 1 January (W7)", () => {
 		const game = marketCareer();
 		expect(lastDayOf(sessionOf(game))).toBeUndefined();
 		expect(dayOf(sessionOf(game))).toBe(-1);
-		expect(overview(game)).toMatchObject({ day: 4 });
-		expect(overview(game)).not.toHaveProperty("today");
+		expect(overview(game)).toMatchObject({ day: 4, today: 0 });
 	});
 });
 
@@ -107,6 +106,24 @@ describe("the market's days without series (W6)", () => {
 		const facts = game.send("season.playDay", { day: 7 });
 		expect(reached(facts)).toEqual([]);
 		expect(overview(game)).not.toHaveProperty("today");
+	});
+
+	it("moves the date with every command, never ahead of what it has done", () => {
+		const { game } = offseason();
+		const date = () => overview(game).today ?? overview(game).day;
+		for (let last = date(); overview(game).day !== null; ) {
+			const idle = overview(game).today !== undefined;
+			const day = overview(game).day as number;
+			game.send("season.playDay", { day });
+			const { pending } = sessionOf(game).season ?? {};
+			if (pending) game.send("season.simulateSeries", { series: pending });
+			if (overview(game).day === null) return;
+			// From a day without series, the next one shows once it is reached.
+			if (idle) expect(date()).toBeGreaterThanOrEqual(day);
+			else expect(date()).toBeGreaterThanOrEqual(last as number);
+			expect(date()).toBeLessThanOrEqual(overview(game).day as number);
+			last = date();
+		}
 	});
 
 	it("takes no other day", () => {

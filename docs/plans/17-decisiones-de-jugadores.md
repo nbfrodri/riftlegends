@@ -311,7 +311,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 
 **Hecho en #1741.** La offseason en días negativos y las paradas del mercado como datos. En `season-days.ts` y `market-stops.ts` (`packages/core/career/`).
 
-- **El día de la carrera:** `season.playDay` con un día de mercado sin series no juega nada: hace la ronda anterior y deja la carrera en ese día. `season.overview` da en `day` el siguiente día y en `today` el día sin series en el que está. Jugar por lotes o día a día da los mismos hechos.
+- **El día de la carrera:** `season.playDay` con un día de mercado sin series no juega nada: hace la ronda anterior y deja la carrera en ese día. `season.overview` da en `day` el siguiente día y en `today` el día en el que está, si no le queda ninguna serie por jugar en él: el que se ve en la barra lateral. Jugar por lotes o día a día da los mismos hechos.
 - **Paradas:** `season.overview.stops` dice qué espera al usuario hoy, calculado del estado y sin guardar nada: `opens` (abre la ventana), `offer` (oferta recibida), `answer` (respuesta a una tuya), `due` (hoy es el último día para contestar una oferta o una petición) y `lastDay` (último día, con negociaciones o sin alguna posición, que va en `missing`). «Continuar» para en lo que no estaba al pulsarlo, y nunca pasa de un `due` o un `lastDay` sin haber parado antes. Las pantallas de esas paradas llegan con #1743.
 - **Último día (P9):** si tras él queda una posición sin nadie, `season.playDay` se rechaza con `roster-minimum`. Rescindir y vender ya lo impiden antes.
 - **Ofertas de la IA al usuario:** la regla no cambia (solo las que tendrá un día para contestar), pero ahora mira el siguiente día en el que para la carrera, no la siguiente serie.
