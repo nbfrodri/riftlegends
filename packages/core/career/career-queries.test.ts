@@ -106,7 +106,7 @@ describe("career.overview (I1)", () => {
 		const view = overview(game);
 		const season = game.query("season.overview", {}) as {
 			year: number;
-			day: number;
+			today: number;
 		};
 		const [first] = competitionViews.schedule
 			.parse(game.query("competition.schedule", { team: "forge" }))
@@ -116,7 +116,7 @@ describe("career.overview (I1)", () => {
 			// The set the career copied, which its screens name (plan 14, K2).
 			content: "fictional",
 			year: season.year,
-			day: season.day,
+			day: season.today,
 			next: {
 				series: first?.id,
 				competition: "rift-league",

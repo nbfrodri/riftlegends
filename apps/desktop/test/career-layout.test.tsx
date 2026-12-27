@@ -200,12 +200,12 @@ test("M3: Ajustes comes back to the same career screen with Volver", async () =>
 test("M4: the header shows the team's crest and name and the career's date", async () => {
 	careers.create({ name: "Forge 2026" });
 	const { sidebar, core, session } = await openCareer();
-	const { year, day } = await ask(core, session, "season.overview");
+	const { year, today } = await ask(core, session, "season.overview");
 	const { teams } = await ask(core, session, "content.database");
 	const forge = (teams as { id: string; name: string }[]).find(
 		({ id }) => id === "forge",
 	);
-	const iso = new Date(Date.UTC(year, 0, 1 + day)).toISOString().slice(0, 10);
+	const iso = new Date(Date.UTC(year, 0, 1 + today)).toISOString().slice(0, 10);
 	const date = await sidebar.findByText(
 		new Intl.DateTimeFormat("es-ES", {
 			day: "numeric",
