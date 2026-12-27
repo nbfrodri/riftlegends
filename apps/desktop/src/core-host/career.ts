@@ -44,9 +44,11 @@ import {
 	careerManagerNews,
 	careerStats,
 	careerTrajectory,
+	closedNegotiations,
 	headToHead,
 	playerHonours,
 	playerRecords,
+	windowMoves,
 } from "./career-views";
 import { failureOf } from "./careers";
 import type { HostResult, Report } from "./host";
@@ -386,6 +388,10 @@ export function careerModule(options: CareerOptions): HostModule & {
 									failed: null,
 								},
 							};
+						case "market.closed":
+							return { ok: true, view: closedNegotiations(open) };
+						case "market.moves":
+							return { ok: true, view: windowMoves(open) };
 						default:
 							return careerDispatcher.query(open.session, query);
 					}
