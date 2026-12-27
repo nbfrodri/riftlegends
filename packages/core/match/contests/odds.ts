@@ -2,7 +2,7 @@ import { div, type Fixed, mul, SCALE } from "../../math";
 import { idiv } from "../../math/int";
 
 /** `level` with as many times `perPointBp` as `points`, or that many less if they are negative. */
-export function scaled(level: Fixed, points: number, perPointBp: number) {
+function scaled(level: Fixed, points: number, perPointBp: number) {
 	const step = points < 0 ? div : mul;
 	let odds = level;
 	for (let i = points < 0 ? -points : points; i > 0; i--)
