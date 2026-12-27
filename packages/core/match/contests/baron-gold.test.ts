@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import pros from "../../content/real/pro-barons.json";
+import pro from "../../content/real/pro-leads.json";
 import { SCALE } from "../../math";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { createRng } from "../../rng/streams";
@@ -7,8 +8,9 @@ import { matchSetup } from "../fixtures/setup";
 import { gameSecond } from "../player-state";
 import { VARIABLE } from "../schedule";
 import { createMatch, type MatchState } from "../state";
-import { baronAlone } from "./baron-choice";
+import { aimsBaron, baronAlone } from "./baron-choice";
 import { LATER_GOLD, PICK_SLOPE_GOT } from "./baron-gold";
+import { stepWindow } from "./conversion";
 import { edge } from "./edge";
 import { goldLead } from "./gold";
 import {
@@ -132,6 +134,140 @@ describe("going for the baron after picking off a rival, by the gold (#2069)", (
 		expect(ahead.every(({ own, told }) => told === own)).toBe(true);
 		expect(marks(barons(-6, "red")).some(({ told }) => told)).toBe(false);
 		expect(marks(barons(6)).some(({ told }) => told)).toBe(false);
+	});
+});
+
+describe("going for the baron after a won fight, by the gold (#2073)", () => {
+	const fought = gameSecond(28, 0);
+	/** Blue has won a fight at 27:00 that left red's top and jungler down, `percent` ahead. */
+	const won = (percent: number, taken = 0, side: "blue" | "red" = "blue") => {
+		const rival = side === "blue" ? "red" : "blue";
+		const state = up(side === "blue" ? percent : -percent, { taken });
+		const dead = { diedAt: fought, respawnAt: fought + 60 };
+		const { players } = state[rival];
+		return {
+			...state,
+			fought,
+			[rival]: {
+				...state[rival],
+				players: {
+					...players,
+					top: { ...players.top, ...dead },
+					jungle: { ...players.jungle, ...dead },
+				},
+			},
+		};
+	};
+	const goes = (state: MatchState, side: "blue" | "red" = "blue") =>
+		Array.from({ length: 4000 }, (_, seed) =>
+			aimsBaron({ ...state, context: { ...state.context, seed } }, side, at),
+		).filter(Boolean).length / 4000;
+
+	it("the richer its winner, the more often he goes for the first one", () => {
+		const shares = [-10, 0, 10].map((percent) => goes(won(percent)));
+		const [behind = 0, level = 0, ahead = 0] = shares;
+		expect(level).toBeGreaterThan(behind + 0.05);
+		expect(ahead).toBeGreaterThan(level + 0.05);
+		expect(ahead).toBeLessThan(1);
+		// It is the winner's gold, not blue's.
+		expect(goes(won(10, 0, "red"), "red")).toBeCloseTo(ahead, 1);
+	});
+
+	it("says that their gold invited them, with a mark of no points, only with the first one and when they were ahead", () => {
+		/** The marks of the barons that blue, already at the pit, takes. */
+		const told = (percent: number, taken = 0) => {
+			const window = {
+				side: "blue" as const,
+				at,
+				until: at + 30,
+				lead: 2,
+				started: true,
+				pit: true,
+			};
+			const state = { ...won(percent, taken), window };
+			const barons = Array.from({ length: 40 }, (_, seed) =>
+				stepWindow(state, createRng(seed)),
+			)
+				.flatMap(({ events }) => events)
+				.filter(({ kind, side, steal }) => {
+					expect(kind).toBe("baron");
+					return side === "blue" && !steal;
+				});
+			expect(barons.length).toBeGreaterThan(10);
+			const marks = barons.map(({ causes }) =>
+				causes.find(({ key }) => key === "fightGold"),
+			);
+			for (const mark of marks) expect(mark?.points ?? 0).toBe(0);
+			return marks.filter(Boolean).length / marks.length;
+		};
+		expect(told(6)).toBe(1);
+		expect(told(-6)).toBe(0);
+		expect(told(6, 1)).toBe(0);
+	});
+
+	it("a later one is taken by whoever won, rich or not", () => {
+		expect(goes(won(10, 1))).toBe(goes(won(-10, 1)));
+	});
+});
+
+describe("going for the baron after picking off the jungler (#2073)", () => {
+	/** The chance 20 s after blue picks off that player of red with level gold. */
+	const goes = (role: "top" | "jungle", taken = 0) => {
+		const died = gameSecond(28, 0);
+		const state = up(0, { taken });
+		const { players } = state.red;
+		const dead = { ...players[role], diedAt: died, respawnAt: died + 40 };
+		const red = { ...state.red, players: { ...players, [role]: dead } };
+		return baronAlone({ ...state, red }, at);
+	};
+
+	it("is as much more often as with the pros, with the first one and a later one", () => {
+		const { restBp, junglerBp } = pro.baronAfterPick;
+		for (const taken of [0, 1])
+			expect(goes("jungle", taken) / goes("top", taken)).toBeCloseTo(
+				junglerBp / SCALE,
+				1,
+			);
+		// The rate of any pick holds: less often after the others.
+		expect(restBp).toBeLessThan(SCALE);
+	});
+
+	it("says so with a mark of no points, and not after picking off another", () => {
+		const told = (role: "top" | "jungle") => {
+			const died = gameSecond(28, 0);
+			const state = up(0);
+			const { players } = state.red;
+			const dead = { ...players[role], diedAt: died, respawnAt: died + 40 };
+			const red = { ...state.red, players: { ...players, [role]: dead } };
+			const [baron] = objectiveContests(VARIABLE).filter(
+				({ id }) => id === CONTEST_IDS.baron,
+			);
+			const taken = Array.from({ length: 300 }, (_, seed) =>
+				baron?.resolve({ ...state, red }, createRng(seed), 20),
+			)
+				.flatMap((events) => events ?? [])
+				.filter(({ side, steal }) => side === "blue" && !steal);
+			expect(taken.length).toBeGreaterThan(20);
+			const marked = taken.filter(({ causes }) =>
+				causes.some(({ key, points }) => key === "junglerDown" && points === 0),
+			);
+			return marked.length / taken.length;
+		};
+		expect(told("jungle")).toBe(1);
+		expect(told("top")).toBe(0);
+	});
+
+	it("the picker's own jungler down changes nothing", () => {
+		const state = up(0, { down: "red" });
+		const { players } = state.blue;
+		const jungle = { ...players.jungle, diedAt: 900, respawnAt: at + 20 };
+		const blue = { ...state.blue, players: { ...players, jungle } };
+		const back = { ...state, blue };
+		const top = { ...players.top, diedAt: 900, respawnAt: at + 20 };
+		const other = { ...state.blue, players: { ...players, top } };
+		expect(baronAlone(back, at)).toBe(
+			baronAlone({ ...state, blue: other }, at),
+		);
 	});
 });
 

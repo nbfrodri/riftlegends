@@ -2,11 +2,11 @@ import { ROLES } from "@rift-legends/contracts";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { rules as content } from "../content/data";
-import towers from "../content/real/pro-towers.json";
+import leads from "../content/real/pro-leads.json";
 import { int } from "../rng/helpers";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
-import { firstInhibitorChance } from "./contests/siege-chances";
+import { firstInhibitorChance, NUMBERS_GOT } from "./contests/siege-chances";
 import {
 	pushChance,
 	STRUCTURE_CONTESTS,
@@ -457,20 +457,22 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		expect(inhibitors(ROLES.length)).toBe(0);
 	});
 
-	// #1848: the pros go into the base after a big fight as often as they
-	// have opened lanes; the minute no longer holds a side back.
-	it("goes for a first inhibitor as often as the pros after a big fight with as many lanes open: never with none, always with three (#1848)", () => {
-		const chances = [0, 1, 2, 3].map(firstInhibitorChance);
-		const { fights, inhibitors } = towers.bigFights;
-		const converts = (open: number) =>
-			(inhibitors[open - 1] as number) / (fights[open - 1] as number);
-		expect(chances[0]).toBe(0);
-		expect(chances[3]).toBe(10_000);
-		for (const open of [1, 2])
-			expect((chances[open] as number) / 10_000).toBeCloseTo(
-				converts(open) / converts(3),
-				3,
-			);
+	// #1848: the more lanes open, the more often; the minute no longer holds a
+	// side back. By minute with the numbers, and out of the fights that end the
+	// game: those have a choice of their own (#2073).
+	it("goes for a first inhibitor with the numbers as often as the pros, by the lanes open: never with none (#2073)", () => {
+		expect(firstInhibitorChance(0)).toBe(0);
+		const chances = [1, 2, 3].map(firstInhibitorChance);
+		for (const [i, chance] of chances.entries()) {
+			const [taken = 0, seconds = 1] = leads.firstInhibitors[i] ?? [];
+			const got = NUMBERS_GOT[i] ?? 0;
+			if (chance < 10_000)
+				expect((chance * got) / 10_000).toBeCloseTo(
+					(taken * 60 * 10_000) / seconds,
+					-1,
+				);
+		}
+		expect(chances[0]).toBeLessThan(chances[1] as number);
 		expect(chances[1]).toBeLessThan(chances[2] as number);
 	});
 

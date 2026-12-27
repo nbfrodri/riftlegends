@@ -191,6 +191,42 @@ describe("the gold that sent them to the baron after a pick (#2069)", () => {
 	);
 });
 
+// #2073: what else made a side go for the baron.
+describe("why a side goes for the baron (#2073)", () => {
+	test.each([
+		[
+			"es-ES",
+			"fightGold",
+			"Iban por delante en oro: así se va más a menudo al primer barón tras ganar una pelea.",
+		],
+		[
+			"en-US",
+			"fightGold",
+			"They were ahead in gold: a team goes for the first baron after a won fight more often that way.",
+		],
+		[
+			"es-ES",
+			"junglerDown",
+			"El jungla rival estaba muerto: así se va más a menudo al barón.",
+		],
+		[
+			"en-US",
+			"junglerDown",
+			"The rival jungler was dead: a team goes for the baron more often that way.",
+		],
+	] as const)(
+		"in %s a baron marked %s says so on its own line",
+		async (locale, mark, text) => {
+			await feed(play("baron", []), locale);
+			expect(screen.queryByText(text)).toBeNull();
+			cleanup();
+
+			await feed(play("baron", [mark]), locale);
+			expect(screen.getByText(text)).toBeTruthy();
+		},
+	);
+});
+
 // #1951: why a base falls with its defenders up.
 describe("the siege of a base with its defenders up (#1951)", () => {
 	test.each([

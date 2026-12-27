@@ -52,6 +52,7 @@ describe("CONTEST_IDS", () => {
 			platesTop: 64,
 			platesMid: 65,
 			platesBot: 66,
+			closing: 67,
 		});
 	});
 
@@ -76,6 +77,7 @@ describe("CONTEST_IDS", () => {
 			CONTEST_IDS.chase,
 			CONTEST_IDS.nexusSiege,
 			CONTEST_IDS.baseFight,
+			CONTEST_IDS.closing,
 		];
 		expect(new Set(used).size).toBe(used.length);
 		expect([...used].sort((a, b) => a - b)).toEqual(
