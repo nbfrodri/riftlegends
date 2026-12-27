@@ -8,7 +8,7 @@ import { edge } from "../contests/edge";
 import { fictionalMatchContent } from "../fixtures/content";
 import { createMatch } from "../state";
 import type { Game } from "./bands";
-import { baronsPerGame, proBarons } from "./barons";
+import { baronsPerGame, proBarons, proSameTeam, sameTeamShare } from "./barons";
 import { evenBuffedInhibitors } from "./buffed-inhibitors";
 import {
 	championRatios,
@@ -1235,6 +1235,11 @@ describe.each(POOLS)(
 					"K35 · barons per game within 0.15 of the pros (pro 1.40)",
 					() => gap(baronsPerGame(big()).mean, proBarons.mean),
 					{ max: 0.15 },
+				);
+				bandTest(
+					"K35 · the second baron goes to the team of the first within 7.1 pp of the pros (pro 73.1 %)",
+					() => gap(sameTeamShare(big()), proSameTeam.share),
+					{ max: proSameTeam.margin },
 				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(

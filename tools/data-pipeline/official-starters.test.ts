@@ -196,6 +196,27 @@ test("tiebreak: among several candidates the only one lolesports still lists win
 	});
 });
 
+test("the only one lolesports lists starts, also when nobody was marked (#2143)", () => {
+	const source = snapshot([
+		game(0, [line("Starter")]),
+		game(1, [line("Starter")]),
+		game(2, [line("Brief")]),
+	]);
+	const unmarked = {
+		...source,
+		seasonPlayers: source.seasonPlayers.map((row) => ({ ...row, sub: true })),
+	};
+	const [result] = preferOfficialStarters(
+		[unmarked],
+		api([["Starter", "bottom"]]),
+	);
+	expect(botsOf(result as RealSnapshot)).toEqual({
+		Starter: false,
+		Brief: true,
+		Reserve: true,
+	});
+});
+
 test("tiebreak leaves the snapshot alone when the official starter already leads, is unknown or ambiguous", () => {
 	const source = snapshot([game(0, [line("Starter")])]);
 	for (const players of [

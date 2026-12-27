@@ -124,7 +124,9 @@ function GoldPanel({ game }: { game: GameResult }) {
 								{eventClock(event)}
 							</time>
 							<div className="flex items-center gap-1.5 font-semibold">
-								{isObjectiveKind(event.kind) && <MapIcon kind={event.kind} />}
+								{isObjectiveKind(event.kind) && (
+									<MapIcon kind={event.kind} drake={event.drake} />
+								)}
 								<StealLine event={event} game={game} />
 							</div>
 						</li>

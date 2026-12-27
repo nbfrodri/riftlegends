@@ -1,4 +1,10 @@
-import type { PitTimers, Side } from "@rift-legends/contracts";
+import type {
+	MatchEvent,
+	MatchView,
+	PitTimers,
+	Side,
+} from "@rift-legends/contracts";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import {
 	type CSSProperties,
 	useId,
@@ -10,9 +16,13 @@ import { minimapPath, type RiftElement } from "../../shared/rift-elements";
 import { useAssetSrc } from "../assets";
 import { MapIcon } from "../assets/map-icon";
 import { SpellIcon } from "../assets/spell-icon";
+import { eventTitle } from "./event-title";
+import { eventSecond } from "./fight-phases";
+import { eventsBy, fallsOf } from "./map-falls";
 import { PitTimer } from "./pit-timer";
-import type { DrakesAhead } from "./pit-timers";
+import { type DrakesAhead, lastTaken } from "./pit-timers";
 import type { PlayMark } from "./play-marks";
+import { clockTime } from "./playback";
 import { PITS } from "./rift-layout";
 import { type PlayFaces, RiftPlays } from "./rift-plays";
 import {
@@ -30,6 +40,7 @@ type Pit = keyof typeof PITS;
 type Views = Record<Side, TeamMap>;
 const sides = ["blue", "red"] as const;
 const NO_FACES: PlayFaces = new Map();
+const NO_FACTS: MatchView["facts"] = [];
 
 const chip = "whitespace-nowrap rounded-sm bg-canvas/85 px-1.5 py-0.5";
 
@@ -47,6 +58,7 @@ function PitMark({
 	names,
 	ids,
 	stolen,
+	last,
 }: {
 	pit: Pit;
 	timers: PitTimers | undefined;
@@ -56,10 +68,25 @@ function PitMark({
 	ids: TeamNames;
 	/** Who just stole this pit's objective, for a short while (#1015). */
 	stolen: Side | undefined;
+	/** The last event in which something fell here (#2142). */
+	last: MatchEvent | undefined;
 }) {
 	const { t } = useTranslation();
 	const baron = pit === "baron";
 	const objective = timers ? timers[pit].objective : pit;
+	const drake = objective === "dragon" ? drakes?.next : undefined;
+	const name = drake
+		? t(`draft.match.drake.title.${drake}`)
+		: t(`draft.match.pit.name.${objective}`);
+	const taken = last
+		? t("draft.match.pit.last", {
+				play: t("draft.match.playMark", {
+					play: eventTitle(last, t),
+					team: names[last.side],
+					time: clockTime(eventSecond(last)),
+				}),
+			})
+		: t("draft.match.pit.untouched");
 	const timer = timers && (
 		<PitTimer
 			pit={pit}
@@ -88,14 +115,17 @@ function PitMark({
 	return (
 		<At world={PITS[pit]} data-pit={pit}>
 			<span className="relative flex">
-				<span
-					data-pit-icon={objective}
-					aria-hidden="true"
-					data-side={stolen}
-					className={`flex rounded-full [filter:drop-shadow(0_0_2px_rgb(0_0_0/0.9))] ${stolen ? "outline-2 outline-(--side) outline-offset-2" : ""}`}
-				>
-					<MapIcon kind={objective} size="size-[1.7em]" />
-				</span>
+				<Tooltip heading={name} content={taken}>
+					<span
+						data-pit-icon={objective}
+						role="img"
+						aria-label={`${name}. ${taken}`}
+						data-side={stolen}
+						className={`flex rounded-full [filter:drop-shadow(0_0_2px_rgb(0_0_0/0.9))] ${stolen ? "outline-2 outline-(--side) outline-offset-2" : ""}`}
+					>
+						<MapIcon kind={objective} drake={drake} size="size-[1.7em]" />
+					</span>
+				</Tooltip>
 				{steal}
 				{baron ? (
 					<>
@@ -210,10 +240,12 @@ export function RiftMap({
 	pits,
 	drakes,
 	second,
+	minute = Number.POSITIVE_INFINITY,
 	stolen,
 	rift,
 	plays = [],
 	players = NO_FACES,
+	facts = NO_FACTS,
 }: {
 	names: TeamNames;
 	ids: TeamNames;
@@ -223,6 +255,8 @@ export function RiftMap({
 	/** The dragon types known by `second` (#913). */
 	drakes?: DrakesAhead | undefined;
 	second: number;
+	/** The minute whose end `views` shows; all of the game by default. */
+	minute?: number | undefined;
 	/** A steal still marked on its pit (#1015). */
 	stolen?: Stolen | undefined;
 	/** The elemental rift of the soul, once the rift has turned (#1310). */
@@ -231,9 +265,12 @@ export function RiftMap({
 	plays?: readonly PlayMark[];
 	/** Each player's champion, for the portrait in a play's mark. */
 	players?: PlayFaces;
+	/** The game's log, for who took each structure and objective (#2142). */
+	facts?: MatchView["facts"];
 }) {
 	const tint = useId().replaceAll(":", "");
 	const [width, setWidth] = useState<number>();
+	const played = eventsBy(facts, second);
 	const dpr = useDevicePixelRatio();
 	// Never above the minimap's real pixels (#1310): the panel shows around it.
 	const cap = width
@@ -253,8 +290,9 @@ export function RiftMap({
 						<TeamStructures
 							key={side}
 							side={side}
-							name={names[side]}
+							names={names}
 							view={views[side]}
+							falls={fallsOf(played, side, minute)}
 						/>
 					))}
 				</TintContext>
@@ -268,6 +306,7 @@ export function RiftMap({
 						names={names}
 						ids={ids}
 						stolen={stolen?.pit === pit ? stolen.side : undefined}
+						last={lastTaken(played, pit)}
 					/>
 				))}
 				<RiftPlays

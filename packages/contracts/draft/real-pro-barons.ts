@@ -19,15 +19,25 @@ const rates = z.strictObject({
 	later: z.tuple([rate, rate]),
 });
 
-/** Barons the winner took and fights he won. */
+/** Barons a team took and the times it could: the fights it won, or the games with a second one. */
 const taken = z
 	.tuple([count, count])
 	.refine(
-		([barons, fights]) => fights > 0 && barons <= fights,
-		"The core divides by the fights, and each gives one baron at most",
+		([barons, times]) => times > 0 && barons <= times,
+		"The core divides by the times, and each gives one baron at most",
 	);
 /** By the players the winner has up over the rival: 1, 2 and 3 or more. */
 const byLead = z.tuple([taken, taken, taken]);
+
+/** Per 10,000: the rate with level gold over that of any, and what each 1 % of gold ahead multiplies it by. */
+const rateByGold = z.strictObject({
+	levelBp: count.min(1).max(20_000),
+	perPercentBp: count.min(10_000).max(20_000),
+});
+/** What each 1 % of gold ahead adds to the log odds, per 10,000. */
+const slope = count.min(1).max(10_000);
+/** Log odds, per 10,000. */
+const logOdds = count.min(1).max(50_000);
 
 /**
  * How the pros take the baron (#2005), from the same timelines as
@@ -55,6 +65,25 @@ export const realProBaronsSchema = z.strictObject({
 		first: z.tuple([byLead, byLead, byLead, byLead, byLead]),
 		later: byLead,
 	}),
+	/** The second barons that go to the team of the first, and the games with a second (#2069). */
+	sameTeam: taken,
+	/**
+	 * What the gold does away from a won fight (#2069), the first baron apart
+	 * from the later ones. The gold is both teams' total at the last
+	 * five-minute mark.
+	 */
+	gold: z.strictObject({
+		/** To the rate of `picked`, by the lead of the side that got the kill. */
+		picked: z.strictObject({ first: rateByGold, later: rateByGold }),
+		/** To who takes one of `quiet`. */
+		quiet: z.strictObject({ first: slope, later: slope }),
+	}),
+	/**
+	 * The fights of two deaths or more while a baron is on (#2069), seen from
+	 * the side that has it: what it adds to its log odds of winning with level
+	 * gold and as many players up, and what each 1 % of gold ahead does.
+	 */
+	holder: z.strictObject({ edge: logOdds, perPercent: slope }),
 });
 
 export type RealProBarons = z.infer<typeof realProBaronsSchema>;

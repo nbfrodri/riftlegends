@@ -1,4 +1,5 @@
 import { ROLES } from "@rift-legends/contracts";
+import { lineupsOf, playedPairs } from "../content/content-index";
 import { QueryRejection } from "../server/dispatcher";
 import type { SeasonSession } from "./handlers";
 import type { SeriesRecord } from "./season-records";
@@ -11,6 +12,7 @@ export function teamProfile(state: SeasonSession, { team }: { team: string }) {
 	const info = season?.content.match.teams.find(({ id }) => id === team);
 	if (!season || !info)
 		return new QueryRejection({ code: "unknown-team", params: { team } });
+	const five = lineupsOf(season.content.content.players).get(team);
 	const roster = (
 		season.content.roster?.players ?? season.content.content.players
 	)
@@ -72,7 +74,7 @@ export function teamProfile(state: SeasonSession, { team }: { team: string }) {
 			...(info.league && { league: info.league }),
 			seed: info.seed,
 		},
-		chemistry: info.chemistry,
+		chemistry: playedPairs(info.chemistry, five?.values() ?? []),
 		players: roster.map(({ id, handle, role, level, nationality, sub }) => ({
 			id,
 			handle,
