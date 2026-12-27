@@ -59,6 +59,8 @@ export type DataTableColumn<Row extends RowData> = {
 	 * them in proportion, so the spacing between columns stays even.
 	 */
 	width?: string;
+	/** Its cells have a control: the header is only read out and does not sort. */
+	action?: boolean;
 };
 
 /**
@@ -211,6 +213,7 @@ export function DataTable<Row extends RowData>({
 
 	const rows = table.getRowModel().rows;
 	const numeric = new Set(columns.filter((c) => c.numeric).map((c) => c.id));
+	const actions = new Set(columns.filter((c) => c.action).map((c) => c.id));
 	const helpOf = new Map(
 		columns.flatMap((c) => (c.headerHelp ? [[c.id, c.headerHelp]] : [])),
 	);
@@ -358,26 +361,30 @@ export function DataTable<Row extends RowData>({
 										"size-3 shrink-0",
 										numeric.has(column.id) && "-ms-1 -me-3",
 									);
-									const sortButton = !sortable ? (
-										<span>{column.columnDef.header as string}</span>
-									) : (
-										<button
-											type="button"
-											onClick={column.getToggleSortingHandler()}
-											className={cn(
-												"inline-flex w-full cursor-pointer items-center gap-1 font-[inherit]",
-												numeric.has(column.id) && "justify-center",
-											)}
-										>
-											{column.columnDef.header as string}
-											{sorted === "asc" && (
-												<ArrowUp aria-hidden className={arrow} />
-											)}
-											{sorted === "desc" && (
-												<ArrowDown aria-hidden className={arrow} />
-											)}
-										</button>
-									);
+									const isAction = actions.has(column.id);
+									const sortButton =
+										!sortable || isAction ? (
+											<span className={cn(isAction && "sr-only")}>
+												{column.columnDef.header as string}
+											</span>
+										) : (
+											<button
+												type="button"
+												onClick={column.getToggleSortingHandler()}
+												className={cn(
+													"inline-flex w-full cursor-pointer items-center gap-1 font-[inherit]",
+													numeric.has(column.id) && "justify-center",
+												)}
+											>
+												{column.columnDef.header as string}
+												{sorted === "asc" && (
+													<ArrowUp aria-hidden className={arrow} />
+												)}
+												{sorted === "desc" && (
+													<ArrowDown aria-hidden className={arrow} />
+												)}
+											</button>
+										);
 									return (
 										<th
 											key={column.id}
