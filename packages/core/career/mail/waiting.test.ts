@@ -411,13 +411,16 @@ describe("the last day to answer", () => {
 		const [open] = game.query("career.offers", {}) as unknown as CareerOffers;
 		expect(open?.until).toBe(today);
 		const play = (on: number) => {
-			game.send("season.playDay", { day: on });
-			const pending = game.season()?.season?.pending;
-			if (pending) game.send("season.simulateSeries", { series: pending });
+			while (game.query("season.overview", {}).day === on) {
+				const pending = game.season()?.season?.pending;
+				if (pending) game.send("season.simulateSeries", { series: pending });
+				else game.send("season.playDay", { day: on });
+			}
 			return mailOf(game).map(({ kind }) => kind);
 		};
 		expect(play(today)).toEqual(["requests", "bench"]);
-		expect(play(today + 1)).toEqual([]);
+		const next = Number(game.query("season.overview", {}).day);
+		expect(play(next)).toEqual([]);
 	});
 });
 
