@@ -102,6 +102,8 @@ function HomeOf({
 		home,
 		offers: offers.data ?? [],
 		news: news.data ?? [],
+		weekly: data.weekly.data,
+		content,
 		negotiations: negotiations.data ?? [],
 		teamName,
 		handleOf,
