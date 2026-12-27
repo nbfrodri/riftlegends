@@ -1,4 +1,6 @@
 import {
+	isLanePlates,
+	LAST_LANE_PLATES,
 	type MatchContent,
 	type MatchEvent,
 	ROLES,
@@ -8,7 +10,7 @@ import {
 import { idiv, max, min } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import { SOLO_GOLD } from "./events";
-import { isLanePlates } from "./phase";
+import { PLATE_GOLD } from "./map-state";
 import type { MatchState } from "./state";
 
 /**
@@ -59,11 +61,15 @@ const LANE_SHARE: Record<string, readonly number[]> = {
 
 /**
  * The gold of an event that no kill paid, by role: lane gold goes to its
- * laners, as do the plates they take before 15:00 (local gold, #2028), and what
- * the first tower of the game pays more, to the five alike.
+ * laners, as do the plates they take before 15:00 and those that go with their
+ * tower then (local gold, #2028), and what the first tower of the game pays
+ * more, to the five alike.
  */
 export function restOfEvent(
-	event: Pick<MatchEvent, "minute" | "kind" | "zone" | "tier" | "firstTower">,
+	event: Pick<
+		MatchEvent,
+		"minute" | "kind" | "zone" | "tier" | "plates" | "firstTower"
+	>,
 	total: number,
 ): number[] {
 	const bounty = min(event.firstTower ?? 0, total);
@@ -74,7 +80,7 @@ export function restOfEvent(
 }
 
 function restByZone(
-	event: Pick<MatchEvent, "minute" | "kind" | "zone" | "tier">,
+	event: Pick<MatchEvent, "minute" | "kind" | "zone" | "tier" | "plates">,
 	amount: number,
 ): number[] {
 	const lane = LANE_SHARE[event.zone];
@@ -82,9 +88,13 @@ function restByZone(
 		return split(amount, lane);
 	// A tower pays half to the roles of its lane and half to the five.
 	if (event.kind === "tower" && event.tier !== 4 && lane) {
-		const own = amount - idiv(amount, 2);
-		const byLane = split(own, lane);
-		const shared = split(amount - own, EQUAL);
+		const { blue, red } = event.plates ?? { blue: 0, red: 0 };
+		const early = event.minute <= LAST_LANE_PLATES ? blue + red : 0;
+		const local = min(early * PLATE_GOLD, amount);
+		const rest = amount - local;
+		const own = rest - idiv(rest, 2);
+		const byLane = split(local + own, lane);
+		const shared = split(rest - own, EQUAL);
 		return byLane.map((n, i) => n + (shared[i] as number));
 	}
 	return split(amount, EQUAL);
@@ -152,7 +162,7 @@ export function paidByRole(
 
 /**
  * Farm of a won lane contest, the lane gold up to this much: what lane
- * pressure pays above it is plates, not farm (#907, #1174).
+ * pressure pays above it is pressure, not farm (#907, #1174).
  */
 const LANE_FARM = 150;
 

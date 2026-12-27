@@ -162,14 +162,6 @@ describe("who takes the plates (#2028)", () => {
 		},
 	);
 
-	it("uses no spell or ultimate of its own", () => {
-		// The sieges from 15:00 do use some: the plates leave it out.
-		for (const part of PARTS)
-			for (const { events } of gamesOf(part))
-				for (const e of early(events))
-					if (e.kind === "siege") expect(e).not.toHaveProperty("spent");
-	});
-
 	it("with nobody of the lane up on either side there is none", () => {
 		const down = (side: MatchState[Side]) => ({
 			...side,
@@ -245,7 +237,7 @@ describe("the plate that fells the tower (#2028)", () => {
 
 describe("the plates of a game before 15:00 (#2028)", () => {
 	it.each(PARTS)(
-		"come from 2:00, of a standing outer tower, and the lanes themselves take none (part %i)",
+		"come from 2:00, of a standing outer tower, with no spell or ultimate of their own, and the lanes themselves take none (part %i)",
 		(part) => {
 			let towers = 0;
 			for (const { events } of gamesOf(part)) {
@@ -256,6 +248,8 @@ describe("the plates of a game before 15:00 (#2028)", () => {
 						expect(secondOf(e)).toBeGreaterThanOrEqual(2 * 60);
 						expect(state[other(e.side)].towers[laneOf(e.zone)]).toBe(0);
 						expect(e.tier).toBe(1);
+						// The sieges from 15:00 do use some.
+						expect(e).not.toHaveProperty("spent");
 					}
 					if (e.kind === "tower" && secondOf(e) < LATE) towers++;
 					state = applyEvents({ ...state, minute: e.minute }, [e]);

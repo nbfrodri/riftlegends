@@ -725,16 +725,16 @@ Probado y descartado:
 
 La ayuda del jungla en los dives (decisión del 12-12) mantiene su nota (K8). El exceso antes del 14:00 viene sobre todo de las peleas tempranas bajo torre.
 
-**Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
+**Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 15:00 (hasta #2028, desde el 14:00) y sin que la torre caiga. Las de antes son las [placas de las líneas](#placas-antes-del-1500-2028).
 
 | Medida pro | Valor |
 | --- | --- |
 | Torres de calle que caen con sus 5 placas quitadas | 99 %; la última cae con la torre en el 97 % |
 | Placas por partida: en la caída de su torre / en torres que no caen | 48,5 / 6,6 |
-| Asedios por partida | 12,4 (21.280) |
-| Asedios por minuto de una calle con torre en pie: desde 14:00 / 20:00 / 25:00 / 30:00 / 35:00 | 0,167 / 0,101 / 0,084 / 0,077 / 0,069 |
-| Placas por asedio: 1 / 2 / 3 / 4+ | 61,3 / 24,4 / 10,3 / 3,9 % |
-| Pokes (el objetivo de un foso junto a su línea cae en los 90 s siguientes) | 30,0 %; el equipo que asedia lo toma en el 61,1 % |
+| Asedios por partida | 11,1 (19.184) |
+| Asedios por minuto de una calle con torre en pie: desde 15:00 / 20:00 / 25:00 / 30:00 / 35:00 | 0,160 / 0,101 / 0,084 / 0,077 / 0,069 |
+| Placas por asedio: 1 / 2 / 3 / 4+ | 60,3 / 24,5 / 10,9 / 4,3 % |
+| Pokes (el objetivo de un foso junto a su línea cae en los 90 s siguientes) | 28,3 %; el equipo que asedia lo toma en el 61,7 % |
 
 Diseño:
 
@@ -772,7 +772,7 @@ K66 por partida (media a ±5, P10 y P90 a ±6) es banda en el pool real. **Por t
 
 #### Placas antes del 15:00 (#2028)
 
-Aprobado por el usuario (27-12): las placas caen al ritmo de los pros, la quinta tira la torre y cada una paga su oro. `SIM_VERSION` 85, sin migración.
+Aprobado por el usuario (27-12): las placas caen al ritmo de los pros, la quinta tira la torre y cada una paga su oro. `SIM_VERSION` 86, sin migración.
 
 **Causa.** Antes del 15:00 caía una exterior en el 2 % de las partidas (pro 36 %) porque nada podía tirarla: los empujes empiezan en el 15:00, un asedio deja siempre una placa y las de la línea eran solo una etiqueta sobre su oro. En los pros no hay un empuje aparte: 789 de 797 caen con su quinta placa.
 
@@ -781,9 +781,11 @@ Aprobado por el usuario (27-12): las placas caen al ritmo de los pros, la quinta
 - **Cuándo.** Del 2:00 al 15:00, cada minuto y en cada calle puede caer una tanda de placas de la exterior. La probabilidad y el tamaño son las cuentas de los pros (`pro-plates.json`) por minuto, placas ya quitadas y calle, con mid aparte. Desde el 15:00 siguen los empujes y los asedios de E3, que antes empezaban en el 14:00.
 - **Quién.** Quien gana la disputa de esa línea (desde el 14:00, la de asedio), con su desglose. Flujos propios, 64 a 66. Sin nadie vivo de la línea en los dos lados, no caen.
 - **La quinta** tira la torre: es un hecho `tower` con las placas que quedaban. Las demás son un hecho `siege` con sus `plates`. Las de una línea ya no salen de su oro.
-- **Oro.** 120 por placa, nuevo, para los de esa línea, como el oro local de 26.01 ([plan 38](38-estructuras-economia-y-cierre.md)). La torre paga 850 menos lo ya pagado. Repartido entre los cinco, K7 (cuota de oro del top) salía de su banda.
+- **Oro.** 120 por placa, nuevo, para los de esa línea, como el oro local de 26.01 ([plan 38](38-estructuras-economia-y-cierre.md)). La torre paga 850 menos lo ya pagado: las placas que caen con ella, también para los de la línea, y el resto, mitad para la línea y mitad para los cinco, como cualquier torre. Repartido entre los cinco, K7 (cuota de oro del top) salía de su banda.
 - **No son asedios.** Antes del 14:00 no dan prioridad en el foso (desde el 14:00, sí, como hasta ahora). Al elegir la jugada clave del resultado, y lo que aprende el entrenador que pierde, pesan como la línea y no como un asedio.
-- **Lo que ya caía.** De las caídas del 14:00 al 15:00 se resta la parte que ya tiran las ventanas tras una pelea ganada: 144 de 2.138 por 10.000 partidas, medido en 8.000. Antes del 14:00 son 17 y no se resta nada.
+- **Ocupan a los de la línea.** Son una jugada de su línea en ese minuto, así que quien está en ella no hace un roam: 140 roams en 600 partidas, frente a 148 sin esa regla.
+- **Asedios desde el 15:00.** Su tasa pro se cuenta también desde ahí: en el primer tramo, 0,160 por minuto y calle (con el minuto 14:00, más movido, 0,167).
+- **Lo que ya caía.** De las caídas del 14:00 al 15:00 se resta la parte que ya tiran las ventanas tras una pelea ganada: 144 de 2.138 por 10.000 partidas, medido en 8.000. Antes del 14:00 son 17 y no se resta nada. Las 144 son de nuestra simulación, no del pro: hay que volver a medirlas si cambian esas ventanas, las peleas de antes del 15:00 o lo que cuesta una torre. #2073 las mide otra vez.
 
 Nada se ajusta a una banda ni a una semilla. Con 8.000 partidas por pool (semillas 520.000 a 527.999):
 

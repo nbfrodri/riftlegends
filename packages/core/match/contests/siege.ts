@@ -1,4 +1,4 @@
-import type { Side } from "@rift-legends/contracts";
+import { LAST_LANE_PLATES, type Side } from "@rift-legends/contracts";
 import plays from "../../content/real/pro-plays.json";
 import { idiv } from "../../math/int";
 import { pick, weighted } from "../../rng/helpers";
@@ -13,7 +13,6 @@ import {
 	platesLeft,
 	towersDownAt,
 } from "../map-state";
-import { LAST_LANE_PLATES } from "../phase";
 import { gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
 import { lanesNextTo, type PitArea } from "../siege-priority";
@@ -25,13 +24,14 @@ import { objectiveUp } from "./objectives";
 // Sieges of plan 45, E3 (#1397): from 15:00 a side takes plates of a lane
 // tower of the other without felling it, on side pressure (stream 43) or as
 // a poke before a living objective (stream 41; user, decision 8: one kind,
-// two triggers). Before it the plates have a pace of their own (`early-plates`, #2028). The last plate falls with the tower, so a siege leaves at
-// least one. Rates, plates and pokes are the pros' (`pro-plays.json`).
+// two triggers). Before it the plates have a pace of their own
+// (`early-plates`, #2028). The last plate falls with the tower, so a siege
+// leaves at least one. Rates, plates and pokes are the pros' (`pro-plays.json`).
 
 /** The first minute with these sieges: 15:00 to 16:00. */
 const FIRST_MINUTE = LAST_LANE_PLATES + 1;
-/** Where the phases of the pro rate start: 14:00, 20:00, 25:00, 30:00, 35:00. */
-const PHASE_STARTS = [14, 20, 25, 30, 35].map((minute) => minute * 60);
+/** Where the phases of the pro rate start: 15:00, 20:00, 25:00, 30:00, 35:00. */
+const PHASE_STARTS = [15, 20, 25, 30, 35].map((minute) => minute * 60);
 const LANERS = ["top", "mid", "bot"] as const;
 
 const { rate, plates: platesByCount, pokes } = plays.sieges;

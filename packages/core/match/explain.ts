@@ -1,6 +1,9 @@
-import type { MatchEvent, Side } from "@rift-legends/contracts";
+import {
+	isLanePlates,
+	type MatchEvent,
+	type Side,
+} from "@rift-legends/contracts";
 import { SCALE } from "../math";
-import { isLanePlates } from "./phase";
 
 /** An event as stored in the fact log. */
 export type EventFact = MatchEvent & { position: number };

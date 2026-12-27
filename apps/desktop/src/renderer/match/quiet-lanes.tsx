@@ -1,6 +1,10 @@
-import type { MatchEvent, Side } from "@rift-legends/contracts";
+import {
+	isLanePlates,
+	LAST_LANE_PLATES,
+	type MatchEvent,
+	type Side,
+} from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
-import { isLanePlates } from "./event-title";
 import { eventSecond } from "./fight-phases";
 import { clockTime } from "./playback";
 import type { TeamNames } from "./scoreboard";
@@ -150,7 +154,10 @@ export function QuietLanesRow({
 	);
 }
 
-/** «Took 2 plates» on a lane or siege row that took some (plan 45, #1395, #1397). */
+/**
+ * «Took 2 plates» on a lane or siege row that took some (plan 45, #1395,
+ * #1397), and on a tower that fell before 15:00 with more than one (#2028).
+ */
 export function PlatesNote({
 	event,
 	count,
@@ -159,7 +166,8 @@ export function PlatesNote({
 	count: number;
 }) {
 	const { t } = useTranslation();
-	if ((event.kind !== "lane" && event.kind !== "siege") || count === 0)
-		return null;
+	const taken = event.kind === "lane" || event.kind === "siege";
+	const fell = event.kind === "tower" && event.minute <= LAST_LANE_PLATES;
+	if (!(taken && count > 0) && !(fell && count > 1)) return null;
 	return <p className="text-muted">{t("draft.match.plates", { count })}</p>;
 }

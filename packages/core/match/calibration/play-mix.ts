@@ -1,4 +1,9 @@
-import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
+import {
+	isLanePlates,
+	type MatchEvent,
+	ROLES,
+	type Side,
+} from "@rift-legends/contracts";
 import { idiv } from "../../math/int";
 import {
 	type IdentityTemplate,
@@ -19,7 +24,7 @@ const FULL_TEAMS = { blue: ROLES, red: ROLES };
 export const COUNTS = {
 	/** Sieges of a lane it starts, from 15:00: the plates before it are not a play of its plan (#2028). */
 	sieges: (e: MatchEvent, side: Side) =>
-		e.kind === "siege" && e.minute > 15 && (e.initiator ?? e.side) === side,
+		e.kind === "siege" && !isLanePlates(e) && (e.initiator ?? e.side) === side,
 	/** Full teams after laning, excluding small jungle fights. */
 	fiveOnFive: (e: MatchEvent, side: Side) =>
 		e.kind === "fight" &&
