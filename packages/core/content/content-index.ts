@@ -21,6 +21,15 @@ export function lineupsOf<
 	return lineups;
 }
 
+/** The pairs of a club's chemistry that count: those in which both play. */
+export function playedPairs<P extends { a: string; b: string }>(
+	pairs: readonly P[],
+	five: Iterable<{ readonly id: string }>,
+) {
+	const ids = new Set(Array.from(five, ({ id }) => id));
+	return pairs.filter(({ a, b }) => ids.has(a) && ids.has(b));
+}
+
 function buildRosters(
 	content: AiContent,
 	champions: ReadonlyMap<string, Champion>,

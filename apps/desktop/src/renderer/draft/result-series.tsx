@@ -240,7 +240,7 @@ function KeyMoment({ game }: { game: GameResult }) {
 			<time className="mr-1.5 font-bold text-action">{eventClock(event)}</time>
 			{isObjectiveKind(event.kind) && (
 				<span className="mr-1.5 inline-flex align-text-bottom">
-					<MapIcon kind={event.kind} size="size-4" />
+					<MapIcon kind={event.kind} drake={event.drake} size="size-4" />
 				</span>
 			)}
 			{text}

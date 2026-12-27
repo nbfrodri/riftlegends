@@ -1,5 +1,7 @@
+import type { Drake } from "@rift-legends/contracts";
 import { type ReactNode, useState } from "react";
 import { useAssetSrc } from ".";
+import { DrakeIcon } from "./drake-icon";
 
 // Original objective and structure drawings from the approved match mockup.
 const paths = {
@@ -17,6 +19,8 @@ const paths = {
 };
 
 type Kind = keyof typeof paths;
+
+const defaultSize = "size-[17px]";
 
 /** Whether a match event kind is an objective or structure with its own icon. */
 export const isObjectiveKind = (kind: string): kind is Kind =>
@@ -37,17 +41,37 @@ const official: Record<Kind, string> = {
 	elder: "elder",
 };
 
-/** An objective or structure: the official icon when cached; the own drawing, or `fallback`, otherwise. */
-export function MapIcon({
-	kind,
-	size = "size-[17px]",
-	fallback,
-}: {
+interface MapIconProps {
 	kind: Kind;
 	/** A Tailwind size class shared by the image and its fallback. */
 	size?: string;
 	fallback?: ReactNode;
+}
+
+/**
+ * An objective or structure, as `ObjectiveIcon` draws it; a dragon whose type
+ * is known shows that type's icon (#2142).
+ */
+export function MapIcon({
+	drake,
+	...icon
+}: MapIconProps & {
+	/** The type of a dragon, or of its soul; absent in older logs. */
+	drake?: Drake | undefined;
 }) {
+	const generic = <ObjectiveIcon {...icon} />;
+	if (icon.kind !== "dragon" || !drake) return generic;
+	return (
+		<DrakeIcon
+			drake={drake}
+			size={icon.size ?? defaultSize}
+			fallback={generic}
+		/>
+	);
+}
+
+/** The official icon when cached; the own drawing, or `fallback`, otherwise. */
+function ObjectiveIcon({ kind, size = defaultSize, fallback }: MapIconProps) {
 	const box = `inline-block shrink-0 ${size} align-middle`;
 	const src = useAssetSrc("cdragon", `objectives/${official[kind]}.png`);
 	const [failed, setFailed] = useState<string>();

@@ -2,6 +2,7 @@ import {
 	championAssetClassesSchema,
 	championAssetIdSchema,
 	championCatalogSchema,
+	DRAKES,
 	type LocalizedChampionAsset,
 	localizedChampionAssetSchema,
 	localizedChampionCatalogSchema,
@@ -9,7 +10,11 @@ import {
 	maxAssetChampions,
 	sniffImageMime,
 } from "@rift-legends/contracts";
-import { minimapPath, riftElements } from "../../shared/rift-elements";
+import {
+	drakeIconPath,
+	minimapPath,
+	riftElements,
+} from "../../shared/rift-elements";
 
 export const dataDragon = "https://ddragon.leagueoflegends.com";
 export const communityDragon = "https://raw.communitydragon.org";
@@ -70,6 +75,8 @@ const communityIcons = {
 	"feed/gold.png": `${floatingText}/goldicon.png`,
 };
 
+const isPng = (bytes: Buffer) => sniffImageMime(bytes) === "image/png";
+
 /** An SVG document, not an error page served with a 200. */
 const isSvg = (bytes: Buffer) => {
 	const text = bytes.toString("utf8").trim();
@@ -84,9 +91,23 @@ export const communityFiles = Object.entries(communityIcons).map(
 		...(path.endsWith(".svg") && { check: isSvg }),
 		// Spell (#374) and feed (#1270) icons: an error page served as PNG never lands.
 		...((path.startsWith("spells/") || path.startsWith("feed/")) && {
-			check: (bytes: Buffer) => sniffImageMime(bytes) === "image/png",
+			check: isPng,
 		}),
 	}),
+);
+
+// The scoreboard's icon of each dragon type (#2142), from the same set as the
+// objectives above. The soul has no icon of its own upstream: it uses its
+// type's. Apart from `communityFiles`, which are mandatory: a cache made
+// before these only downloads them, and a missing one keeps its fallback.
+export const drakeFiles = DRAKES.map(
+	(drake) =>
+		({
+			path: drakeIconPath(drake),
+			url: new URL(`/latest/${scoreboard}/_${drake}drake.png`, communityDragon),
+			limit: maxImageBytes,
+			check: isPng,
+		}) satisfies AssetFile,
 );
 
 export interface AssetFile {
@@ -306,7 +327,7 @@ export function ultFile(
 			communityDragon,
 		),
 		limit: maxImageBytes,
-		check: (bytes) => sniffImageMime(bytes) === "image/png",
+		check: isPng,
 	};
 }
 

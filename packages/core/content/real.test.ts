@@ -48,6 +48,37 @@ it("fields a player in every role of every team, starters before subs", () => {
 	}
 });
 
+it("plays each club's chemistry and leader with the five it fields (#2143)", () => {
+	const { draft, match } = loadRealContent();
+	const { rosters } = indexContent(draft);
+	const leaders = new Set(
+		match.players.filter(({ leader }) => leader).map(({ id }) => id),
+	);
+	const wrong = match.teams.flatMap(({ id, chemistry }) => {
+		const five = [...(rosters.get(id)?.values() ?? [])];
+		const slotOf = (person: string) =>
+			five.find((player) => player.id === person)?.role;
+		const pairs = chemistry.map(({ a, b }) => `${slotOf(a)}-${slotOf(b)}`);
+		const calling = five.filter((player) => leaders.has(player.id)).length;
+		return pairs.join() === "top-jungle,mid-jungle,bot-support" && calling === 1
+			? []
+			: [`${id}: ${pairs}, ${calling} leaders`];
+	});
+	expect(wrong).toEqual([]);
+});
+
+it("marks one starter in each position of each club, listed first (#2143)", () => {
+	const { players } = loadRealContent().draft;
+	const seen = new Set<string>();
+	const wrong = players.filter(({ team, role, sub }) => {
+		const position = `${team}/${role}`;
+		const first = !seen.has(position);
+		seen.add(position);
+		return first === sub;
+	});
+	expect(wrong.map(({ id }) => id)).toEqual([]);
+});
+
 it("R4: stores no champion names: each name repeats its id", () => {
 	for (const champion of loadRealContent().draft.champions) {
 		expect(champion.name).toBe(champion.id);

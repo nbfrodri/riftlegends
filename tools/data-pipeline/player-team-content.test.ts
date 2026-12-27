@@ -120,8 +120,7 @@ test("J4 uses game results, chooses the head coach, copies logo and keeps real p
 		content.players.find((p) => p.team === "Beta")?.estimated,
 	).toHaveLength(25);
 	expect(
-		content.players.filter((p) => p.team === "Alpha" && p.role === "bot").at(-1)
-			?.id,
+		content.players.find((p) => p.team === "Alpha" && p.role === "bot")?.id,
 	).toBe("Starter");
 });
 
