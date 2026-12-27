@@ -183,6 +183,11 @@ UPDATE meta SET
 	// the baron is taken, which the simulation reads from the pros' counts, and
 	// have the blue side refitted with the power phases, always.
 	{ content: withSideAndNoBaronPlays },
+	// v28 (plan 17, #1741): the last day without series the career rested on in
+	// its state. A career saved before has none, so the file does not change.
+	// Older builds would ignore it and play again from the last series: they
+	// refuse the career as too new.
+	{},
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
