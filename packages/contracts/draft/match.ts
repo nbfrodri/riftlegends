@@ -829,6 +829,19 @@ export const matchContent = z
 export type MatchContent = z.infer<typeof matchContent>;
 export type MatchEvent = z.infer<z.ZodObject<typeof matchEventFact>>;
 
+/**
+ * Last minute, 14:00 to 15:00, in which the outer towers lose their plates in
+ * the lanes: from 15:00 the pushes and the sieges take over (#2028).
+ */
+export const LAST_LANE_PLATES = 15;
+
+/** Whether a side only took plates in its lane, before the sieges begin (#2028). */
+export const isLanePlates = ({
+	kind,
+	minute,
+}: Pick<MatchEvent, "kind" | "minute">) =>
+	kind === "siege" && minute <= LAST_LANE_PLATES;
+
 const lanes = z.strictObject({
 	top: position,
 	mid: position,

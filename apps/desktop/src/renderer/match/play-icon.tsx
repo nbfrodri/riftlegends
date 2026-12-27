@@ -5,12 +5,14 @@ import {
 	type LucideIcon,
 	Route,
 	ShieldCheck,
+	ShieldMinus,
 	Zap,
 } from "lucide-react";
 import type { PlayName } from "./play-marks";
 
 const ICONS: Readonly<Record<PlayName, LucideIcon>> = {
 	kill: Crosshair,
+	plates: ShieldMinus,
 	siege: Hammer,
 	dive: Zap,
 	diveDenied: ShieldCheck,

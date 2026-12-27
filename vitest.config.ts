@@ -59,6 +59,9 @@ const slow: Record<string, string[]> = {
 		// idle, past 5 s with the CPU busy (E3, #1397).
 		"packages/core/match/siege.test.ts",
 		"packages/core/match/plates.test.ts",
+		// 60 whole games and 10,000-draw contests for the plates before 15:00
+		// (#2028).
+		"packages/core/match/early-plates.test.ts",
 		// 140 whole games and 4,000 dive contests (plan 45, E4).
 		"packages/core/match/dive.test.ts",
 		// 120 whole games and thousands of invade contests (plan 45, E5).
