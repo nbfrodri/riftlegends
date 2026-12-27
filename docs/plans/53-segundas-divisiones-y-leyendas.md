@@ -239,9 +239,9 @@ Resultado en 2026 (`second-division-points.json`):
 | Circuito Desafiante | −9 | Puentes | 11 | 60 (69) | −360 |
 | VCS | −5 | Mediana | 6 | 66 (74) | −290 |
 | PCS | −4 | Mediana | 1 | 66 (74) | −320 |
-| LJL | −6 | Mediana | 0 | 65 (74) | −360 |
+| LJL | −6 | Mediana | 0 | 66 (74) | −360 |
 | Liga Regional Norte | −5 | Mediana | 0 | 64,5 (73) | −360 |
-| Liga Regional Sur | −10 | Mediana | 1 | 61 (69) | −360 |
+| Liga Regional Sur | −11 | Mediana | 1 | 60 (69) | −360 |
 
 Los puentes de las divisiones con la regla 2 apuntan más abajo (por ejemplo, los 5 de la LFL valoran entre 2 y 7 niveles más en la segunda, y los 3 de la TCL, 12 o 13), pero son pocos y casi todos suplentes de su liga top. China no tiene.
 
