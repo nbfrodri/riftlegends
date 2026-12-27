@@ -53,6 +53,7 @@ describe("CONTEST_IDS", () => {
 			platesMid: 65,
 			platesBot: 66,
 			closing: 67,
+			nexusDefence: 68,
 		});
 	});
 

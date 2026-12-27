@@ -208,6 +208,7 @@ describe("the way of the winner who ends the game (#2073)", () => {
 		while (state.window) {
 			const { events, window } = stepWindow(state, createRng(1));
 			for (const event of events) {
+				if (event.kind === "kill") continue;
 				const at = gameSecond(state.minute, event.second);
 				taken.push([event.kind, event.tier, at - ENDED]);
 				expect(event.side).toBe("blue");

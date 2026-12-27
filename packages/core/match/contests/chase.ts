@@ -98,26 +98,20 @@ function chaseKills(state: MatchState, { again }: Chase, left: number) {
 }
 
 /**
- * The kills of a chase that goes on and gets two or more of the players `up`,
- * or none if it stops at one. The pros' count deaths this close as a fight, so
- * who dies, who kills and the seconds between them are those of a fight won
- * without a loss.
+ * The kills of `side` over `count` of the rivals `up`, told as those of a fight
+ * won without a loss: who dies, who kills and the seconds between them. Drawn
+ * from the streams of `contest`.
  */
-function chaseCasualties(
+export function killsOver(
 	state: MatchState,
-	chase: Chase,
+	side: Side,
+	count: number,
 	second: number,
 	up: Readonly<Record<Side, readonly Role[]>>,
-): Caught | undefined {
-	const { side } = chase;
+	contest: number,
+) {
 	const rival = other(side);
-	const count = chaseKills(state, chase, up[rival].length);
-	if (count < 2) return undefined;
-	const slot = (index: number) => ({
-		contest: CONTEST_IDS.hunt,
-		event: 0,
-		kill: index,
-	});
+	const slot = (index: number) => ({ contest, event: 0, kill: index });
 	const victims = fightVictims(state, rival, slot(0), up[rival], count);
 	const { times } = fightPace(state, count, 0, second, {
 		streak: false,
@@ -137,10 +131,34 @@ function chaseCasualties(
 		counted = withKills(counted, [done.killer]);
 		return { ...done, fightSecond: times[index] as number };
 	});
+	return { victims, kills, marks: meleeSupport(state, rival, victims) };
+}
+
+/**
+ * The kills of a chase that goes on and gets two or more of the players `up`,
+ * or none if it stops at one. The pros' count deaths this close as a fight.
+ */
+function chaseCasualties(
+	state: MatchState,
+	chase: Chase,
+	second: number,
+	up: Readonly<Record<Side, readonly Role[]>>,
+): Caught | undefined {
+	const { side } = chase;
+	const count = chaseKills(state, chase, up[other(side)].length);
+	if (count < 2) return undefined;
+	const { victims, kills, marks } = killsOver(
+		state,
+		side,
+		count,
+		second,
+		up,
+		CONTEST_IDS.hunt,
+	);
 	return {
 		first: victims[0] as Role,
 		kills,
-		marks: [CHASED, WENT_ON, ...meleeSupport(state, rival, victims)],
+		marks: [CHASED, WENT_ON, ...marks],
 	};
 }
 

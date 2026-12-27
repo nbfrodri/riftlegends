@@ -135,4 +135,6 @@ export const CONTEST_IDS = {
 	platesBot: 66,
 	/** #2073: whether the winner of a fight ends the game with the rival's base shut. */
 	closing: 67,
+	/** #2073: how many defenders fall to the winner who ends the game, and who. */
+	nexusDefence: 68,
 } as const;

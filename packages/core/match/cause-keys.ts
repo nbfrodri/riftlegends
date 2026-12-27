@@ -55,6 +55,7 @@ export const MATCH_CAUSE_KEYS = [
 	"meta",
 	"mobility",
 	"momentum",
+	"nexusDefence",
 	"nexusSiege",
 	"numbers",
 	"objectiveControl",

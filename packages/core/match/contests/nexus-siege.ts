@@ -29,6 +29,7 @@ import {
 	quietEndChance,
 	wonEndChance,
 } from "./nexus-chances";
+import { defendersFall } from "./nexus-defence";
 import { baronPressure, hasNumbers, NEXUS_LINE, OPEN } from "./reach";
 import {
 	type Loss,
@@ -267,14 +268,17 @@ export function stepThrough(
 	const taken = takeNexus(state, side, result, now, THROUGH, lane);
 	if (!taken) return { events: [], window: null };
 	const { event, loss, next } = taken;
+	// The defenders fall as he reaches the nexus (#2073).
+	const fallen = shut ? [] : defendersFall(state, window, now, result);
+	const left = shut ? window : { ...window, defended: true };
 	if (event.kind !== "nexus") {
 		const towers = nexusTowersDown(loss, now) < 2 ? TOWER_GAP : NEXUS_GAP;
-		const gap = shut ? afterTaking(next) : towers;
-		return { events: [event], window: { ...window, at: now + gap } };
+		const at = now + (shut ? afterTaking(next) : towers);
+		return { events: [...fallen, event], window: { ...left, at } };
 	}
 	const [first, second] = rival.nexusTowerFalls;
 	const ready = max(first.second, second.second) + NEXUS_GAP;
 	return now < ready
-		? { events: [], window: { ...window, at: ready } }
-		: { events: [event], window: null };
+		? { events: fallen, window: { ...left, at: ready } }
+		: { events: [...fallen, event], window: null };
 }
