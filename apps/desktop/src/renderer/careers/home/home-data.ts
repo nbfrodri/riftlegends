@@ -8,6 +8,7 @@ import {
 import { useCoreQuery } from "../../core";
 import { useNegotiations } from "../../market/market-data";
 import { useFinances } from "../finances";
+import { useNews } from "../news/news-data";
 import { useOffers } from "../offers";
 import { useTrajectory } from "../trajectory";
 import { useRanking, useTeamRanking } from "../world-ranking";
@@ -70,6 +71,7 @@ export function useHomeData(session: number) {
 		rivalRanking: useTeamRanking(session, club?.next?.opponent),
 		offers: useOffers(session),
 		news: useManagerNews(session),
+		weekly: useNews(session),
 		negotiations: useNegotiations(),
 		finances: useFinances(session),
 		standings: useHomeStandings(session, club, season),

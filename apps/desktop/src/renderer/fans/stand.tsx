@@ -10,6 +10,9 @@ import { PERSON, person, STANDS, standOf, type Tone } from "./stand-geometry";
 // Finances, a strip in the meeting and a corner of it on Inicio. The club's
 // fans are lit; those who came this year, green, and those who left, in red.
 
+/** What the stand draws: the fans of a league, of any year. */
+type StandFans = Pick<CareerClubFans, "clubs" | "team" | "moved">;
+
 const FILL: Record<Tone, string> = {
 	mine: "var(--color-action)",
 	light: "color-mix(in srgb, var(--color-line) 45%, var(--color-muted))",
@@ -26,7 +29,7 @@ const Edge = ({ path, up }: { path: string; up: boolean }) => (
 );
 
 const useStand = (
-	{ clubs, team, moved }: CareerClubFans,
+	{ clubs, team, moved }: StandFans,
 	size: keyof typeof STANDS,
 ) => {
 	const change = moved?.change.fans ?? 0;
@@ -42,7 +45,7 @@ export function Stand({
 	size,
 	className,
 }: {
-	fans: CareerClubFans;
+	fans: StandFans;
 	size: keyof typeof STANDS;
 	className: string;
 }) {
@@ -72,8 +75,8 @@ export function StandCrests({
 	text,
 	className,
 }: {
-	fans: CareerClubFans;
-	text: FansText;
+	fans: StandFans;
+	text: Pick<FansText, "league" | "clubName">;
 	className: string;
 }) {
 	const { t } = useTranslation();
