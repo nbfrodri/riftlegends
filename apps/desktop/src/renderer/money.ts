@@ -62,6 +62,11 @@ export interface WrittenMoney {
 	readonly dollars: number;
 	/** Written in millions, which rounds it, and not whole. */
 	readonly isMillions: boolean;
+	/**
+	 * Its dollars if what separates its decimals were the thousands of another
+	 * language: «465,000» in Spanish.
+	 */
+	readonly asThousands?: number;
 }
 
 /**
@@ -88,7 +93,32 @@ export function parseMoney(
 	if (amount === null) return null;
 	const isMillions = !isWhole || written !== digits;
 	const units = amount * (isMillions ? 1e6 : 1);
-	return { dollars: Math.round(units * DOLLARS_PER_UNIT[shown]), isMillions };
+	const inDollars = (figure: number) =>
+		Math.round(figure * DOLLARS_PER_UNIT[shown]);
+	return {
+		dollars: inDollars(units),
+		isMillions,
+		...(/^[1-9]\d{0,2}[.,]\d{3}$/.test(written) &&
+			!isWhole && {
+				asThousands: inDollars(Number(written.replace(/\D/g, ""))),
+			}),
+	};
+}
+
+/**
+ * What a written figure means where it can be from `least` to `most`: one that
+ * reads as too many millions and fits in thousands is in thousands (#1890).
+ */
+export function meantMoney(
+	{ dollars, isMillions, asThousands }: WrittenMoney,
+	{ least, most }: { readonly least: number; readonly most: number },
+): Pick<WrittenMoney, "dollars" | "isMillions"> {
+	return asThousands !== undefined &&
+		dollars > most &&
+		asThousands >= least &&
+		asThousands <= most
+		? { dollars: asThousands, isMillions: false }
+		: { dollars, isMillions };
 }
 
 /**

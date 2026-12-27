@@ -8,7 +8,7 @@ import {
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type LucideIcon, MessageCircle, Tag } from "lucide-react";
-import { type RefObject, useCallback, useMemo } from "react";
+import { type RefObject, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Position } from "../competition/team/team-roster";
 import { CoreErrorMessage, useCoreQuery } from "../core";
@@ -17,7 +17,7 @@ import { usePlayerCard } from "../database/player-card";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { EstimatedText } from "../estimated-mark";
 import { useMarketOverview, useMarketRows } from "../market/market-data";
-import { percent, placeOn, UsualRow } from "../market/usual-range";
+import { percent, placeOn, UsualRow, useClause } from "../market/usual-range";
 import { useUntil } from "../market/window-text";
 import { type MarketRow, type MarketTerms, valueCentre } from "../market-rows";
 import { useMoney } from "../money";
@@ -28,7 +28,12 @@ import { WageSummary } from "./wage-summary";
 // user's earns, until when, what he is worth and what takes him away. Nothing
 // is signed here: a row opens his card on «Contrato».
 
-type Row = MarketRow & { readonly market: MarketTerms };
+type Signed = NonNullable<MarketTerms["contract"]>;
+type Row = MarketRow & {
+	readonly market: MarketTerms;
+	/** The one in force: over, it says nothing of him. */
+	readonly signed: Signed | null;
+};
 type Requests = NonNullable<CareerOverview["requests"]>;
 
 /** The seasons drawn, as many as a contract can last. */
@@ -36,11 +41,13 @@ const SEASONS = 3;
 /** With more players than this, the rows are at their lowest. */
 const FEW = 7;
 
+/** Where whoever has no contract goes, after the rest. */
+const NEVER = Number.MAX_SAFE_INTEGER;
+
 /** Whoever ends first, and then whoever earns the most (N1). */
 const byEnd = (a: Row, b: Row) =>
-	(a.market.contract?.untilSeason ?? 0) -
-		(b.market.contract?.untilSeason ?? 0) ||
-	(b.market.contract?.salary ?? 0) - (a.market.contract?.salary ?? 0);
+	(a.signed?.untilSeason ?? NEVER) - (b.signed?.untilSeason ?? NEVER) ||
+	(b.signed?.salary ?? 0) - (a.signed?.salary ?? 0);
 
 const highest = (amounts: readonly number[]) => Math.max(1, ...amounts);
 
@@ -56,7 +63,17 @@ export function SquadContracts({
 }) {
 	const { t, i18n } = useTranslation();
 	const content = useContentDatabase();
-	const { setOpen, card } = usePlayerCard(content, fallback);
+	const opener = useRef<HTMLElement | null>(null);
+	const back = useMemo(
+		() => ({
+			// What is done in the card draws the cells again, but not their row.
+			get current() {
+				return opener.current?.isConnected ? opener.current : fallback.current;
+			},
+		}),
+		[fallback],
+	);
+	const { setOpen, card } = usePlayerCard(content, back);
 	const market = useMarketRows(content.players);
 	const finances = useFinances(session);
 	const overview = useMarketOverview();
@@ -69,12 +86,20 @@ export function SquadContracts({
 		},
 		{ affectedBy: () => false },
 	);
+	const season = finances.data?.season ?? 0;
 	const rows = useMemo(
 		() =>
 			market.rows
-				.filter((row): row is Row => row.team === team && !!row.market)
+				.flatMap((row): Row[] => {
+					if (row.team !== team || !row.market) return [];
+					const { contract } = row.market;
+					const isInForce = contract && contract.untilSeason >= season;
+					return [
+						{ ...row, market: row.market, signed: isInForce ? contract : null },
+					];
+				})
 				.sort(byEnd),
-		[market.rows, team],
+		[market.rows, team, season],
 	);
 	const error =
 		content.error ??
@@ -83,17 +108,19 @@ export function SquadContracts({
 		overview.error ??
 		career.error;
 	const open = useCallback(
-		(player: Row, trigger: Element | null) =>
+		(player: Row, trigger: Element | null) => {
+			opener.current = trigger?.closest("tr") ?? null;
 			setOpen({
 				player,
 				trigger: trigger instanceof HTMLElement ? trigger : null,
 				view: "contract",
-			}),
+			});
+		},
 		[setOpen],
 	);
 	const columns = useContractColumns({
 		rows,
-		season: finances.data?.season ?? 0,
+		season,
 		requests: career.data?.requests,
 		onRenew: open,
 	});
@@ -139,13 +166,11 @@ function useContractColumns({
 }): DataTableColumn<Row>[] {
 	const { t } = useTranslation();
 	return useMemo(() => {
-		const topSalary = highest(
-			rows.map(({ market }) => market.contract?.salary ?? 0),
-		);
+		const topSalary = highest(rows.map(({ signed }) => signed?.salary ?? 0));
 		const topValue = highest(
-			rows.flatMap(({ market }) => [
+			rows.flatMap(({ market, signed }) => [
 				market.value.max,
-				market.contract?.buyout ?? 0,
+				signed?.buyout ?? 0,
 			]),
 		);
 		return [
@@ -166,23 +191,29 @@ function useContractColumns({
 			{
 				id: "salary",
 				header: t("contract.salary"),
-				value: ({ market }) => market.contract?.salary ?? null,
-				cell: ({ market }) => <Salary market={market} top={topSalary} />,
+				value: ({ signed }) => signed?.salary ?? null,
+				cell: ({ signed }) =>
+					signed && <Salary contract={signed} top={topSalary} />,
 				descFirst: true,
 				width: "12rem",
 			},
 			{
 				id: "until",
 				header: t("career.squad.until"),
-				value: ({ market }) => market.contract?.untilSeason ?? null,
-				cell: ({ market }) => <Until market={market} season={season} />,
+				value: ({ signed }) => signed?.untilSeason ?? null,
+				cell: ({ signed }) =>
+					signed ? (
+						<Until contract={signed} season={season} />
+					) : (
+						<span className="text-muted">{t("contract.none")}</span>
+					),
 				width: "12rem",
 			},
 			{
 				id: "value",
 				header: t("career.squad.worth"),
 				value: ({ market }) => valueCentre(market.value),
-				cell: ({ market }) => <Worth market={market} top={topValue} />,
+				cell: (row) => <Worth row={row} top={topValue} />,
 				descFirst: true,
 				width: "19.5rem",
 			},
@@ -279,11 +310,14 @@ const Sign = ({
 	</Tooltip>
 );
 
-function Salary({ market, top }: { market: MarketTerms; top: number }) {
+function Salary({
+	contract: { salary, estimated },
+	top,
+}: {
+	contract: Signed;
+	top: number;
+}) {
 	const { money } = useMoney();
-	const { contract } = market;
-	if (!contract) return null;
-	const { salary, estimated } = contract;
 	return (
 		<span className="flex items-center gap-3">
 			<span className="w-[5.6em] shrink-0 text-right font-semibold text-[14px] tabular-nums">
@@ -304,12 +338,14 @@ function Salary({ market, top }: { market: MarketTerms; top: number }) {
 }
 
 /** A block for each season, the last one signed with its year. */
-function Until({ market, season }: { market: MarketTerms; season: number }) {
+function Until({
+	contract: { untilSeason: until, estimated },
+	season,
+}: {
+	contract: Signed;
+	season: number;
+}) {
 	const { t } = useTranslation();
-	const { contract } = market;
-	if (!contract || contract.untilSeason < season)
-		return <span className="text-muted">{t("contract.none")}</span>;
-	const { untilSeason: until, estimated } = contract;
 	const isGuess = estimated.includes("untilSeason");
 	const ends = until === season;
 	const said = ends ? t("contract.ends") : t("contract.until", { year: until });
@@ -355,17 +391,6 @@ function Until({ market, season }: { market: MarketTerms; season: number }) {
 	);
 }
 
-const Worth = ({
-	market: { value, contract },
-	top,
-}: {
-	market: MarketTerms;
-	top: number;
-}) => (
-	<UsualRow
-		range={value}
-		clause={contract?.buyout ?? null}
-		isClauseGuess={contract?.estimated.includes("buyout") ?? false}
-		top={top}
-	/>
+const Worth = ({ row: { market, signed }, top }: { row: Row; top: number }) => (
+	<UsualRow range={market.value} clause={useClause(signed)} top={top} />
 );

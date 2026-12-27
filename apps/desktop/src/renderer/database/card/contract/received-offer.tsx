@@ -12,7 +12,7 @@ import { MoneyAfter } from "./money-after";
 import { Answers, Asking } from "./received-answers";
 import { HubSays, Scene } from "./scene";
 import type { TalkProps } from "./talk-props";
-import { clauseOf, type Received } from "./talks";
+import { clauseOf, isGuess, type Received } from "./talks";
 
 // What another club offers for a player of the user's (plan 17, U1; #1620):
 // the wheel is of that club, and beside it what it pays and what is lost.
@@ -37,6 +37,7 @@ export function ReceivedOffer(props: TalkProps<Received>) {
 							fee={fee}
 							price={file.player.market.price}
 							clause={clauseOf(file)}
+							isClauseGuess={isGuess(file, "buyout")}
 						/>
 					) : (
 						<AskMore

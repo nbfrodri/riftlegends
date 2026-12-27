@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../../../core";
 import { TeamCrest } from "../../../draft/team-crest";
 import { useLiveQuote, useOpening } from "../../../market/market-data";
+import { useClause } from "../../../market/usual-range";
 import { useMoney } from "../../../money";
 import { type Words, whyNotOffered } from "./action-state";
 import { Act, Acts, Rounds } from "./acts";
@@ -22,7 +23,7 @@ import type { Club, ContractFile } from "./contract-data";
 import { MoneyLane } from "./money-lane";
 import { Room } from "./money-room";
 import { HubSays, Scene } from "./scene";
-import { clauseOf, type OwnOffer } from "./talks";
+import { clauseOf, isGuess, type OwnOffer } from "./talks";
 import { YearBlocks } from "./year-blocks";
 
 // The form of the user's offer for a player (plan 17, O1 to O6; #1886): the
@@ -319,6 +320,7 @@ function Lanes({
 	const { money, short } = useMoney();
 	const { contract, price } = file.player.market;
 	const buyout = clauseOf(file);
+	const clause = useClause(contract);
 	const now = contract?.salary;
 	const { usualSalary } = opening;
 	/** Room past everything it is compared with; it does not move with it. */
@@ -338,9 +340,7 @@ function Lanes({
 					// Nothing above the clause is ever paid.
 					bounds={{ min: 0, max: buyout || MAX_CONTRACT_MONEY }}
 					normal={price && { ...price, of: "price" }}
-					mark={
-						buyout > 0 ? { label: t("contract.clause"), dollars: buyout } : null
-					}
+					mark={clause}
 					asked={askedBy("club", asks)}
 					limit={most?.fee ?? null}
 					settles={settles}
@@ -363,7 +363,11 @@ function Lanes({
 				mark={
 					now === undefined
 						? null
-						: { label: t("contract.form.now"), dollars: now }
+						: {
+								label: t("contract.form.now"),
+								dollars: now,
+								isGuess: isGuess(file, "salary"),
+							}
 				}
 				asked={askedBy("player", asks)}
 				limit={most?.salary ?? null}

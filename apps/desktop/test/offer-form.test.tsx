@@ -13,7 +13,7 @@ import { currency } from "../src/renderer/settings/currency";
 import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
 import { plain, rowOf } from "./open-market";
-import { careerWith, offer, PLAYER, request } from "./seed-market";
+import { careerWith, contractIn, offer, PLAYER, request } from "./seed-market";
 
 // Plan 17, O1 to O6 (#1886), with the real core: the form to offer, renew and
 // pay the clause, in the card of a player.
@@ -327,9 +327,7 @@ describe("the figures as they are read", () => {
 
 	test("the clause and what he earns are marked when they are estimated", async () => {
 		const seeded = (estimated: string[]) => (state: SavedState) => {
-			for (const contract of state.contracts)
-				if ("player" in contract && contract.player === "breakwater-sub")
-					contract.estimated = estimated as typeof contract.estimated;
+			contractIn(state, "breakwater-sub").estimated = estimated;
 			return {};
 		};
 		const guessed = await openForm(
@@ -723,9 +721,7 @@ describe("what else can be done with him", () => {
 
 	test("is only released once its cost is accepted", async () => {
 		const card = await openCard(OWN, (state) => {
-			for (const contract of state.contracts)
-				if ("player" in contract && contract.player === PLAYER)
-					contract.salary = 432_100;
+			contractIn(state, PLAYER).salary = 432_100;
 			return {};
 		});
 		await card.press("Rescindir");

@@ -21,10 +21,13 @@ export function FeeLane({
 	fee,
 	price,
 	clause,
+	isClauseGuess,
 }: {
 	fee: number;
 	price: MarketTerms["price"];
 	clause: number;
+	/** Nobody published it. */
+	isClauseGuess: boolean;
 }) {
 	const { t } = useTranslation();
 	if (!price) return null;
@@ -48,7 +51,11 @@ export function FeeLane({
 				range={price}
 				top={top}
 				label={t("contract.answer.normal")}
-				mark={{ label: t("contract.clause"), dollars: clause }}
+				mark={{
+					label: t("contract.clause"),
+					dollars: clause,
+					isGuess: isClauseGuess,
+				}}
 			/>
 		</div>
 	);

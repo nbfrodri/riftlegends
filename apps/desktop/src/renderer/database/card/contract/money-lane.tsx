@@ -3,8 +3,18 @@ import { Slider } from "@rift-legends/ui-kit/components/slider";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AtPlace, placeOn, UsualUnder } from "../../../market/usual-range";
-import { exactMoney, useMoney } from "../../../money";
+import {
+	AtPlace,
+	type ComparedMoney,
+	placeOn,
+	UsualUnder,
+} from "../../../market/usual-range";
+import {
+	exactMoney,
+	meantMoney,
+	useMoney,
+	type WrittenMoney,
+} from "../../../money";
 import { MoneyField } from "./money-field";
 
 // One of the two figures of an offer (plan 17, O1; #1886): written or moved
@@ -36,7 +46,7 @@ export interface MoneyLaneProps {
 	/** What is usual, and of what it is. */
 	readonly normal: (Range & { readonly of: "price" | "salary" }) | null;
 	/** A figure to compare with, under its line on the bar. */
-	readonly mark: { readonly label: string; readonly dollars: number } | null;
+	readonly mark: ComparedMoney | null;
 	/** What was asked for in its place. */
 	readonly asked: number | null;
 	/** The most the user's club can pay. */
@@ -71,6 +81,15 @@ export function MoneyLane(props: MoneyLaneProps) {
 		props.onChange(taken);
 		return taken;
 	};
+	const write = (written: WrittenMoney) => {
+		const { dollars, isMillions } = meantMoney(written, {
+			least: bounds.min,
+			// Past the end of the bar nothing is written by the million in earnest.
+			most: Math.min(bounds.max, props.top),
+		});
+		// Whole, it is the one written, however alike they read in short.
+		setWritten(take(dollars, isMillions ? format : money));
+	};
 	return (
 		<div ref={lane} className="grid gap-2">
 			<div className="flex items-center justify-between gap-2">
@@ -98,10 +117,7 @@ export function MoneyLane(props: MoneyLaneProps) {
 					format={format}
 					invalid={isOver}
 					disabled={props.disabled}
-					onChange={({ dollars, isMillions }) =>
-						// Whole, it is the one written, however alike they read in short.
-						setWritten(take(dollars, isMillions ? format : money))
-					}
+					onChange={write}
 				/>
 			</div>
 			<Slider

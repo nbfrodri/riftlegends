@@ -3,8 +3,8 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Figure } from "../careers/figure";
-import type { MoneyLine } from "../careers/money-lines";
 import { EstimatedText } from "../estimated-mark";
+import type { MarketTerms } from "../market-rows";
 import { useMoney } from "../money";
 import { useMoneyRange } from "./value-text";
 
@@ -18,49 +18,58 @@ export const placeOn = (top: number) => (dollars: number) =>
 
 export const percent = (place: number) => `${100 * place}%`;
 
+/** A figure to compare a range with, as his clause. */
+export interface ComparedMoney {
+	readonly label: string;
+	readonly dollars: number;
+	/** Nobody published it. */
+	readonly isGuess: boolean;
+}
+
 interface UsualProps {
 	/** Of what the range is: the value of a player, his price or his salary. */
 	readonly of: "value" | "price" | "salary";
 	readonly range: MoneyRange;
-	/** The figure to compare it with, as his clause. */
-	readonly mark?: MoneyLine | null;
+	readonly mark: ComparedMoney | null;
 	readonly className?: string;
 	readonly children: ReactNode;
 }
 
-/** His clause as the tooltip of a range tells it. */
-export function useClauseMark() {
+/** The clause of a contract, to compare with a range. */
+export function useClause(
+	contract: MarketTerms["contract"],
+): ComparedMoney | null {
 	const { t } = useTranslation();
-	const { short } = useMoney();
-	return (clause: number | null, isGuess: boolean): MoneyLine | null =>
-		clause === null
-			? null
-			: {
-					key: "clause",
-					label: t("contract.clause"),
-					amount: isGuess
-						? `${short(clause)} (${t("staff.estimatedText")})`
-						: short(clause),
-				};
+	if (!contract || contract.buyout === null) return null;
+	return {
+		label: t("contract.clause"),
+		dollars: contract.buyout,
+		isGuess: contract.estimated.includes("buyout"),
+	};
 }
 
 /** The drawing of a range, whose tooltip and name say what it is. */
-export function Usual({
-	of,
-	range,
-	mark = null,
-	className,
-	children,
-}: UsualProps) {
+export function Usual({ of, range, mark, className, children }: UsualProps) {
 	const { t } = useTranslation();
 	const { short: shortRange, spoken } = useMoneyRange();
+	const { short } = useMoney();
 	return (
 		<Figure
 			detail={{
 				label: t(`market.usual.${of}`),
 				value: shortRange(range),
 				said: spoken(range),
-				lines: mark ? [mark] : [],
+				lines: mark
+					? [
+							{
+								key: "mark",
+								label: mark.label,
+								amount: mark.isGuess
+									? `${short(mark.dollars)} (${t("staff.estimatedText")})`
+									: short(mark.dollars),
+							},
+						]
+					: [],
 				note: t(`market.usual.${of}Note`),
 			}}
 			className={className}
@@ -116,6 +125,16 @@ export const AtPlace = ({
 	</span>
 );
 
+/** The figure itself, with its mark if it is estimated. */
+function Compared({ dollars, isGuess }: ComparedMoney) {
+	const { short } = useMoney();
+	return isGuess ? (
+		<EstimatedText hanging>{short(dollars)}</EstimatedText>
+	) : (
+		short(dollars)
+	);
+}
+
 interface Under {
 	/** Where what it tells starts and ends on the bar. */
 	readonly from: number;
@@ -143,38 +162,31 @@ export function UsualUnder({
 	top,
 	label,
 	mark,
-}: Pick<UsualProps, "of" | "range"> & {
+}: Pick<UsualProps, "of" | "range" | "mark"> & {
 	top: number;
 	label: string;
-	mark: { readonly label: string; readonly dollars: number } | null;
 }) {
 	const { short: shortRange } = useMoneyRange();
-	const { short } = useMoney();
 	const place = placeOn(top);
 	const [from, to] = [place(range.min), place(range.max)];
 	const middle = (from + to) / 2;
-	const told = (name: string, figure: string) => (
+	const told = (name: string, figure: ReactNode) => (
 		<>
 			{name} <b className="text-text tabular-nums">{figure}</b>
 		</>
 	);
 	const usual = { from, to, text: told(label, shortRange(range)) };
-	const line = mark && {
-		key: "mark",
-		label: mark.label,
-		amount: short(mark.dollars),
-	};
 	const at = mark && place(mark.dollars);
-	const other = line &&
+	const other = mark &&
 		at !== null && {
 			from: at,
 			to: at,
-			text: told(line.label, line.amount),
+			text: told(mark.label, <Compared {...mark} />),
 		};
 	return (
 		<Usual
 			{...{ of, range }}
-			mark={line}
+			mark={mark}
 			className="grid gap-1.5 text-[13px] text-muted"
 		>
 			<span className="relative h-1.5">
@@ -201,34 +213,23 @@ const ROOM = { range: "w-[7.8em]", clause: "w-[4.8em]" };
 export function UsualRow({
 	range,
 	clause,
-	isClauseGuess,
 	top,
 }: {
 	range: MoneyRange;
-	clause: number | null;
-	isClauseGuess: boolean;
+	clause: ComparedMoney | null;
 	top: number;
 }) {
 	const { short: shortRange } = useMoneyRange();
-	const { short } = useMoney();
-	const clauseMark = useClauseMark();
 	const place = placeOn(top);
 	const [min, max] = [place(range.min), place(range.max)];
-	const line = clause === null ? null : place(clause);
+	const line = clause === null ? null : place(clause.dollars);
 	const from = Math.min(min, line ?? min);
 	const to = Math.max(max, line ?? max);
-	const width = to - from || 1;
-	const within = (at: number) => (at - from) / width;
-	const clauseText =
-		clause !== null &&
-		(isClauseGuess ? (
-			<EstimatedText hanging>{short(clause)}</EstimatedText>
-		) : (
-			short(clause)
-		));
+	const width = to - from;
+	const within = (at: number) => (at - from) / (width || 1);
 	const figures = [
 		{ room: ROOM.range, text: shortRange(range) },
-		{ room: ROOM.clause, text: clauseText },
+		{ room: ROOM.clause, text: clause && <Compared {...clause} /> },
 	];
 	// A clause below what he is worth goes on its side.
 	if (line !== null && line < min) figures.reverse();
@@ -237,7 +238,7 @@ export function UsualRow({
 		<Usual
 			of="value"
 			range={range}
-			mark={clauseMark(clause, isClauseGuess)}
+			mark={clause}
 			className="flex items-center gap-1.5 font-semibold text-[14px] tabular-nums leading-none"
 		>
 			<span style={share(from)} />

@@ -416,6 +416,8 @@ describe("his card (N4, N5, A2)", () => {
 			expect(send.getAttribute("aria-disabled")).not.toBe("true"),
 		);
 		await user.click(send);
+		// He asks for more, which he gets.
+		await user.click(await card.findByRole("button", { name: /^Darle / }));
 		await waitFor(async () => expect(await says("forge sub")).not.toBe(before));
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

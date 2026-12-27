@@ -39,6 +39,10 @@ export type AnyTalk = Received | OwnOffer | Asked;
 export const clauseOf = ({ player }: ContractFile) =>
 	player.market.contract?.buyout ?? 0;
 
+/** Whether nobody published that part of his contract. */
+export const isGuess = ({ player }: ContractFile, part: "buyout" | "salary") =>
+	player.market.contract?.estimated.includes(part) ?? false;
+
 /** Both views are read again after each answer, and can come one by one. */
 function talksOf(
 	{ received, own, request }: MarketOpinions,

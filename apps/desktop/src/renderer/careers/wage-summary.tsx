@@ -43,7 +43,7 @@ export function WageSummary({
 			aria-label={t("career.finances.wages")}
 			className="flex shrink-0 items-center gap-[clamp(20px,2.5vw,48px)] bg-panel px-5 py-[clamp(12px,1.9vh,22px)] text-[15px] leading-none"
 		>
-			<p className={BOX}>
+			<div className={BOX}>
 				<Figure
 					detail={details.limit("wages")}
 					className={cn(BIG, isOver ? "text-bad" : left > 0 && "text-good")}
@@ -53,7 +53,7 @@ export function WageSummary({
 				<span className={cn(isOver && "text-bad")}>
 					{t(isOver ? "market.limit.wagesOver" : "market.limit.wages")}
 				</span>
-			</p>
+			</div>
 			<div className="grid min-w-0 flex-1 gap-2.5">
 				<div className="flex h-5 gap-[2px]">
 					{parts.map((part) => (
@@ -94,7 +94,7 @@ export function WageSummary({
 					</span>
 				</p>
 			</div>
-			<p className={BOX}>
+			<div className={BOX}>
 				<Figure
 					detail={places}
 					className={cn(BIG, players < min && "text-bad")}
@@ -109,7 +109,7 @@ export function WageSummary({
 						</span>
 					)}
 				</span>
-			</p>
+			</div>
 		</section>
 	);
 }
