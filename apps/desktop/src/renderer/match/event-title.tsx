@@ -7,16 +7,30 @@ const LANES: Partial<Record<MatchEvent["zone"], string>> = {
 	"lane-bot": "Bot",
 };
 
+/** The last minute whose plates come from the lanes: 14:00 to 15:00 (#2028). */
+const LANE_PLATES_UNTIL = 15;
+
+/** Whether a side only took plates in its lane, before the sieges begin (#2028). */
+export const isLanePlates = ({
+	kind,
+	minute,
+}: Pick<MatchEvent, "kind" | "minute">) =>
+	kind === "siege" && minute <= LANE_PLATES_UNTIL;
+
 /**
  * The kind an event is named by: a dive the defender denied has its own
- * (plan 45, E4).
+ * (plan 45, E4), and so have the plates taken before the sieges (#2028).
  */
-export const namedKind = (
-	event: Pick<MatchEvent, "kind" | "side" | "initiator">,
-) =>
-	event.kind === "dive" && event.initiator && event.initiator !== event.side
+export function namedKind(
+	event: Pick<MatchEvent, "kind" | "minute" | "side" | "initiator">,
+) {
+	if (isLanePlates(event)) return "plates";
+	return event.kind === "dive" &&
+		event.initiator &&
+		event.initiator !== event.side
 		? "diveDenied"
 		: event.kind;
+}
 
 /**
  * The name of an event (#1274): a tower says its tier and lane («Outer Top
@@ -28,7 +42,7 @@ export function EventTitle({
 }: {
 	event: Pick<
 		MatchEvent,
-		"kind" | "zone" | "tier" | "side" | "initiator" | "drake"
+		"kind" | "minute" | "zone" | "tier" | "side" | "initiator" | "drake"
 	>;
 }) {
 	const { t } = useTranslation();

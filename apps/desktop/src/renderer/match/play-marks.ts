@@ -33,10 +33,11 @@ export const playOpacity = (until: number, second: number) =>
 
 /** A play with its own mark, by the name it is told by. */
 export type PlayName =
-	"kill" | "siege" | "dive" | "diveDenied" | "invade" | "roam";
+	"kill" | "plates" | "siege" | "dive" | "diveDenied" | "invade" | "roam";
 
 const PLAY_NAMES: ReadonlySet<string> = new Set<PlayName>([
 	"kill",
+	"plates",
 	"siege",
 	"dive",
 	"diveDenied",
