@@ -1979,7 +1979,7 @@ test("the real pro leads file validates, comes from the same games as timelines.
 	expect(file.games).toEqual(timelines.games);
 	expect(text.length).toBeLessThan(2_000);
 	// More lanes open, more players up and a later minute end more games.
-	const [early, late] = file.closings;
+	const [early, late] = file.closings.shares;
 	for (const [span, cells] of [early, late].entries())
 		for (const [i, up] of cells.entries())
 			for (const [open, share] of up.entries()) {

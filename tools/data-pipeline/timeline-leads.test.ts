@@ -1,11 +1,21 @@
 import { expect, test } from "vitest";
 import { emptyDigest } from "./digest.fixtures.ts";
-import { closings, firstInhibitors, innerTowers } from "./timeline-leads.ts";
+import {
+	closingDefenders,
+	closings,
+	firstInhibitors,
+	innerTowers,
+} from "./timeline-leads.ts";
 import type { GameDigest } from "./timelines.ts";
 
 // What the pros do with a won fight or with the numbers (#2073).
 
-const levels = Array.from({ length: 10 }, () => Array(17).fill(60));
+/** Everyone at `level` from the first minute. */
+const levelled = (level: number) =>
+	Array.from({ length: 10 }, () => Array(level - 1).fill(60));
+const levels = levelled(18);
+/** At this level, the third player dead in a fight has 40 s left as it ends. */
+const back40 = levelled(12);
 const LANES = ["top", "mid", "bot"] as const;
 /** Red's outer towers down early and `open` of its inner ones. */
 const lanes = (open: number): GameDigest["turrets"] => [
@@ -32,7 +42,7 @@ const fights = (
 ) =>
 	Array.from({ length: n }, (_, index) =>
 		emptyDigest({
-			levels,
+			levels: back40,
 			turrets: lanes(open),
 			deaths: fight(last, up),
 			winner: index < won ? 100 : 200,
@@ -41,17 +51,20 @@ const fights = (
 		}),
 	);
 
-/** Odds of 1/9 with two up, no lane open and before 30:00; every other thing multiplies them by 3, four up by 9. */
+/** Odds of 1/9 with two up, no lane open and before 30:00; every other thing multiplies them by 3, four up by 9, and each 10 s more or less than 40 for the third dead to be back, by 2. */
 const additive = [
 	...fights(100, 10),
 	...[1, 2, 3].flatMap((open) => fights(100, 25, { open })),
 	...fights(100, 25, { up: 3 }),
 	...fights(100, 50, { up: 4 }),
 	...fights(100, 25, { last: 1900 }),
+	...fights(100, 18, { up: 3, more: { levels: levelled(10) } }),
+	...fights(100, 50, { up: 3, more: { levels } }),
 ];
 
 test("the share of the fights won with the base shut that end the game, by lanes open, players up and minute, fitted with one effect each", () => {
-	const [early, late] = closings(additive);
+	const { shares, perSecondBp } = closings(additive);
+	const [early, late] = shares;
 	const near = (share: number | undefined, percent: number) =>
 		expect((share ?? 0) / 100).toBeCloseTo(percent, 0);
 	near(early[0][0], 10);
@@ -62,6 +75,51 @@ test("the share of the fights won with the base shut that end the game, by lanes
 	// No fight of these: an effect after another.
 	near(early[2][2], 75);
 	near(late[2][3], 90);
+	// With three dead or more, by the seconds until the third is back.
+	expect(perSecondBp / 10_000).toBeCloseTo(2 ** 0.1, 2);
+});
+
+/** Blue ends the game at 1640 after `up` of red fell by 1600: a nexus tower at 1626 and red's deaths at those seconds, of the players left. */
+const ending = (up: number, after: readonly number[], more = {}) =>
+	emptyDigest({
+		levels,
+		turrets: [...lanes(1), [1626, 200, "mid", 4], [1630, 200, "mid", 4]],
+		deaths: [
+			...fight(1600, up),
+			...after.map((second, i): [number, number] => [second, 6 + up + i]),
+		],
+		winner: 100,
+		end: 1640,
+		...more,
+	});
+
+test("how many defenders die in the fights that end the game, by those up as the first nexus tower falls or dead since the fight", () => {
+	const none = [
+		[0, 0],
+		[0, 0, 0],
+		[0, 0, 0, 0],
+		[0, 0, 0, 0, 0],
+	];
+	expect(closingDefenders([])).toEqual(none);
+	const [one, two, three] = closingDefenders([
+		ending(4, []),
+		ending(4, [1628]),
+		ending(3, [1629, 1640]),
+		// Dead before the tower: he was there to defend.
+		ending(3, [1620]),
+		ending(2, []),
+	]);
+	expect(one).toEqual([1, 1]);
+	expect(two).toEqual([0, 1, 1]);
+	expect(three).toEqual([1, 0, 0, 0]);
+	// Nobody up, a fight that does not end the game, and blue's own deaths.
+	expect(closingDefenders([ending(5, [])])).toEqual(none);
+	expect(closingDefenders([ending(4, [1628], { winner: 200 })])).toEqual(none);
+	expect(
+		closingDefenders([
+			ending(4, [], { deaths: [...fight(1600, 4), [1628, 1]] }),
+		])[0],
+	).toEqual([1, 0]);
 });
 
 test("only the fights that can end it count: two deaths or more, two up, from 25:00, with no inhibitor of the loser down and with an outer tower down", () => {

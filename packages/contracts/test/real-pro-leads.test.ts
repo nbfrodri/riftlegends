@@ -9,6 +9,15 @@ const rates = [
 	[280, 33_000],
 ];
 const spans = [...rates, [90, 9000]];
+const defenders = [
+	[114, 148],
+	[25, 59, 89],
+	[6, 11, 23, 27],
+	[0, 0, 1, 2, 3],
+];
+const closed = (shares: unknown, perSecondBp = 10_650) => ({
+	closings: { shares, perSecondBp },
+});
 const file = {
 	provenance: {
 		source: "Leaguepedia",
@@ -18,7 +27,8 @@ const file = {
 		season: 2026,
 	},
 	games: { LCK: 3 },
-	closings: [cells, cells],
+	closings: { shares: [cells, cells], perSecondBp: 10_650 },
+	closingDefenders: defenders,
 	firstInhibitors: rates,
 	innerTowers: { even: spans, numbers: spans },
 	baronAfterFight: { levelBp: 9100, perPercentBp: 10_390 },
@@ -32,9 +42,18 @@ describe("realProLeadsSchema (#2073)", () => {
 	});
 
 	it.each([
-		["one span of closings", { closings: [cells] }],
-		["three lanes of closings", { closings: [cells, [byLanes.slice(1)]] }],
-		["a share over one", { closings: [cells, [[...byLanes, 10_001]]] }],
+		["one span of closings", closed([cells])],
+		["three lanes of closings", closed([cells, [byLanes.slice(1)]])],
+		["a share over one", closed([cells, [[...byLanes, 10_001]]])],
+		["more time, fewer closings", closed([cells, cells], 9999)],
+		[
+			"three deaths of two defenders",
+			{ closingDefenders: defenders.with(1, [1, 2, 3, 4]) },
+		],
+		[
+			"no closing against a defender",
+			{ closingDefenders: defenders.with(0, [0, 0]) },
+		],
 		["an inhibitor rate without seconds", { firstInhibitors: [[1, 0]] }],
 		[
 			"three spans of inner towers",
