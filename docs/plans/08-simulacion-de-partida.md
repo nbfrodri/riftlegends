@@ -3295,7 +3295,36 @@ Dos cifras por celda: semillas 404.000 a 411.999 y 412.000 a 419.999, del pool r
 
 **El favorito no gana más.** K1 (un lado con 10 puntos más en todo) contra #2028, 12.000 partidas por pool con las mismas semillas: control +0,14, empaquetado −0,01, real +0,05 y campeones reales −0,03, todos ± 0,27. Los límites son los de [K1](#k1-el-favorito-sin-el-freno-de-las-placas-2028).
 
-**Pendiente:** la confirmación con semillas nuevas y la calibración del CI, las dos una sola vez y sobre la versión final de #2028. Las cifras de este apartado son de antes de traer sus últimos cambios (oro de las torres antes del 15:00 y química de los cinco que juegan).
+Las cifras de los tres párrafos anteriores son de antes de traer los últimos cambios de #2028 (oro de las torres antes del 15:00 y química de los cinco que juegan).
+
+**Confirmación, una sola vez.** Semillas 612.000 a 643.999, 32.000 partidas del pool real por versión, contra la 86 final:
+
+| Medida | Pros | 86 | 87 |
+| --- | ---: | ---: | ---: |
+| Primer inhibidor sin barón, ritmo frente al pro, con 1, 2 y 3 calles abiertas | 1 | 1,16 / 1,64 / 1,72 | 1,02 / 1,18 / 1,17 |
+| Interiores con los defensores vivos, frente al pro, por tramo | 1 | 0,91 / 1,37 / 1,74 / 1,00 | 1,04 / 1,01 / 1,04 / 1,03 |
+| Interiores con ventaja, frente al pro, por tramo | 1 | 0,68 / 0,80 / 1,47 / 1,50 | 1,05 / 1,00 / 1,00 / 1,03 |
+| Peleas que acaban la partida en 60 s, con la base cerrada (%) | 32,6 | 27,8 | 31,2 |
+| Lo mismo, con tres calles abiertas (%) | 69,5 | 52,3 | 65,6 |
+| Cuánto pesan 10 s más del tercer caído (logit) | 0,63 ± 0,08 | 0,64 | 0,75 ± 0,02 |
+| Defensores muertos por cierre | 0,81 | 0,25 | 0,83 |
+| Barón tras cazar al jungla, frente a otra baja | × 1,73 ± 0,17 | × 1,21 | × 1,83 |
+| Primer barón tras una pelea, por cada 1 % de oro | × 1,07 | × 1,02 | × 1,06 |
+| Gana la partida quien toma el primer barón (%) | 85,5 | 81,9 | 83,2 |
+| Partidas con dos barones o más (%) | 36,1 | 36,6 | 34,6 |
+| Partidas sin barón (%) | 4,1 | 6,6 | 7,2 |
+| El segundo barón es del equipo del primero (%) | 73,1 | 72,9 | 72,1 |
+| Minutos de media | 32,7 | 32,1 | 32,3 |
+| Muertes por partida | 28,3 | 28,1 | 28,5 |
+
+- **Los inhibidores con dos y tres calles** quedan un 17 % por encima. Los pros solo tienen 77 y 74 casos, con un error del 12 %, así que no se distingue del azar.
+- **Bandas, en los cuatro pools** (ocho bloques de 4.000 en cada uno): en seis casos una fila que salía en la 86 vuelve a su rango, y en uno sale otra, K5 de campeones reales, 49,9 % en un bloque (mínimo 50; media de los ocho, 51,7). K27 del control pasa de 72,1 a 73,9 % y solo queda fuera un bloque, en el mínimo (71,6).
+- **K21, «tres caídos o más»:** 76,2 en control, 76,2 en empaquetado, 77,0 en real y 76,0 en campeones reales. Ningún bloque sale.
+- **K1, 12.000 partidas por pool:** control 75,1 → 74,7, empaquetado 75,0 → 74,8, real 71,8 → 71,6 y campeones reales 74,6 → 74,6 (± 0,27).
+
+**Calibración del CI** (bloques 0, 4.000 y 8.000): ninguna fila sale de su banda. K27 del control, que en la 86 salía en dos bloques, está dentro en los tres (74,7 / 72,5 / 73,8). Sigue fuera, como en la 86, el cruce K9 de tempo contra scaling al principio, en un bloque. K4 del control llega a 14,9 en uno (máximo 15).
+
+**Queda lejos del pro:** las partidas sin barón (7,2 %; pros, 4,1) y las muertes del que cierra (0,01 por cierre; pros, 0,17). El peso del alma en las peleas va en [#2155](https://github.com/nbfrodri/riftlegends/issues/2155).
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
