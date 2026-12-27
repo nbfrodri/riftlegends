@@ -78,12 +78,14 @@ const mapAt = (
 	facts: Played[],
 	second: number,
 	red: MapSnapshot["red"] = intact,
+	minute?: number,
 ) => (
 	<RiftMap
 		names={{ blue: "T1", red: "Gen.G" }}
 		ids={{ blue: "t1", red: "geng" }}
 		views={{ blue: teamMap(intact, second), red: teamMap(red, second) }}
 		second={second}
+		minute={minute}
 		plays={marks(facts, second)}
 		players={players}
 		facts={facts}
@@ -272,6 +274,19 @@ describe("the other marks of the map", () => {
 				"Torre destruida por T1, 14:00",
 			].map((text) => [text, text]),
 		);
+	});
+
+	test("a nexus tower keeps its minute when the other falls before the map shows it", async () => {
+		const falls = [
+			event({ kind: "tower", tier: 4, minute: 31, second: 50 }),
+			event({ kind: "tower", tier: 4, minute: 32, second: 5 }),
+		];
+		// The map still shows the end of minute 31, with one tower down.
+		await renderInLocale(
+			mapAt(falls, 1870, { ...intact, nexusTowers: 1, nexusRespawns: [] }, 31),
+			"es-ES",
+		);
+		expect(labels(/destruid/)[0]?.[0]).toBe("Torre destruida por T1, 30:50");
 	});
 
 	test("without its event, only that it fell", async () => {

@@ -102,6 +102,33 @@ describe("#2142: the icon of each dragon type", () => {
 		},
 	);
 
+	it.each([
+		["a server error", () => response("", 500)],
+		["a file that is not a PNG", () => response(jpeg)],
+	])("%s does not stop a first install", async (_, bad) => {
+		t.override = async (url) =>
+			url.pathname === upstream("cloud") ? bad() : undefined;
+		expect(await create().sync()).toEqual(ready());
+		expect((await readManifest()).drakes).toBeUndefined();
+
+		// The next sync adds them, and nothing else.
+		t.override = undefined;
+		t.requests = [];
+		expect(await create().sync()).toEqual(ready());
+		expect(asked().sort()).toEqual(
+			["/api/versions.json", ...DRAKES.map(upstream)].sort(),
+		);
+		expect((await served("cloud")).status).toBe(200);
+	});
+
+	it("losing the network on an icon keeps a first install unfinished", async () => {
+		t.override = async (url) => {
+			if (url.pathname === upstream("cloud")) throw networkError("ECONNRESET");
+			return undefined;
+		};
+		expect(await create().sync()).toEqual({ state: "missing" });
+	});
+
 	it("a damaged icon is downloaded again alone", async () => {
 		await create().sync();
 		await writeFile(source(t.version, "drakes", "ocean.png"), "broken");
