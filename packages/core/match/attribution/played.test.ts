@@ -1,5 +1,5 @@
 import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { sampleGames } from "../fixtures/sample-games";
 import { matchSetup } from "../fixtures/setup";
@@ -31,8 +31,8 @@ const batches = Array.from({ length: 40 / batchSize }, (_, i) => i + 1);
 
 it.each(batches)(
 	"R1: every kill has a killer and its assistants on one side and a victim on the other (batch %i)",
-	() => {
-		fc.assert(
+	async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 0, max: 0xffffffff }), (seed) => {
 				const { state, events } = playMatch(
 					matchSetup({ seed }),
@@ -67,8 +67,8 @@ it.each(batches)(
 
 it.each(batches)(
 	"R1: kills, deaths and assists of the stats add up to the facts of the events (batch %i)",
-	() => {
-		fc.assert(
+	async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 0, max: 0xffffffff }), (seed) => {
 				const setup = matchSetup({ seed });
 				const { state, events } = playMatch(setup, MATCH_CONTESTS);

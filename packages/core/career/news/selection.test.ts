@@ -5,7 +5,7 @@ import {
 	type NewsItem,
 	type NewsTemplate,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { chosenOf } from "./index";
 
@@ -46,8 +46,8 @@ const countBy = (all: readonly NewsItem[], of: NewsClass) =>
 	all.filter((item) => item.class === of && item.closeness !== "own").length;
 
 describe("the news a week keeps (N2)", () => {
-	it("are eight at most, three of a class but for the user's own", () => {
-		fc.assert(
+	it("are eight at most, three of a class but for the user's own", async () => {
+		await fc.assert(
 			fc.property(items, (all) => {
 				const chosen = chosenOf(all);
 				expect(chosen.length).toBeLessThanOrEqual(NEWS_MAX);
@@ -58,8 +58,8 @@ describe("the news a week keeps (N2)", () => {
 		);
 	});
 
-	it("leave out one only when there is no room for it, the user's the last", () => {
-		fc.assert(
+	it("leave out one only when there is no room for it, the user's the last", async () => {
+		await fc.assert(
 			fc.property(items, (all) => {
 				const chosen = chosenOf(all);
 				for (const item of all.filter((one) => !chosen.includes(one))) {
@@ -74,8 +74,8 @@ describe("the news a week keeps (N2)", () => {
 		);
 	});
 
-	it("go from the most to the least important", () => {
-		fc.assert(
+	it("go from the most to the least important", async () => {
+		await fc.assert(
 			fc.property(items, (all) => {
 				const order = chosenOf(all).map(({ importance }) => importance);
 				expect(order).toEqual([...order].sort((a, b) => b - a));
@@ -83,8 +83,8 @@ describe("the news a week keeps (N2)", () => {
 		);
 	});
 
-	it("keep a place for the best new star, whatever the legends", () => {
-		fc.assert(
+	it("keep a place for the best new star, whatever the legends", async () => {
+		await fc.assert(
 			fc.property(items, (all) => {
 				const chosen = chosenOf(all);
 				const star = all.find(

@@ -1,5 +1,5 @@
 import { STAFF_ATTRIBUTES, staffMember } from "@rift-legends/contracts/staff";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { buildStaff, type StaffTeam } from "./staff-content.ts";
 import type { StaffSource } from "./staff-roles.ts";
@@ -77,8 +77,8 @@ describe("known roles (D2)", () => {
 });
 
 describe("attributes (D3)", () => {
-	test("all 25 are whole numbers from 0 to 100, all estimated, and valid content (D4)", () => {
-		fc.assert(
+	test("all 25 are whole numbers from 0 to 100, all estimated, and valid content (D4)", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 100 }),
 				fc.integer({ min: 0, max: 40 }),
@@ -115,8 +115,8 @@ describe("attributes (D3)", () => {
 			);
 	});
 
-	test("more years and titles never lower experience or reputation", () => {
-		fc.assert(
+	test("more years and titles never lower experience or reputation", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 30 }),
 				fc.integer({ min: 0, max: 10 }),

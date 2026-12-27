@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createRng } from "../rng/streams";
 import { buildDoubleElim, buildSingleElim } from "./bracket";
@@ -62,8 +62,8 @@ const msiField = field([
 ]);
 
 describe("drawBracket", () => {
-	it("SO1: the same stream gives the same draw, other seeds can change it", () => {
-		fc.assert(
+	it("SO1: the same stream gives the same draw, other seeds can change it", async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 0, max: 2 ** 32 - 1 }), (seed) => {
 				expect(run(msi, msiField, seed)).toEqual(run(msi, msiField, seed));
 			}),
@@ -245,9 +245,9 @@ describe("drawBracket", () => {
 		expect(opponents).toEqual(new Set(["t2", "t3", "t4"]));
 	});
 
-	it("SO8: any earlier result has a draw, with each team once in single and double elimination", () => {
+	it("SO8: any earlier result has a draw, with each team once in single and double elimination", async () => {
 		const size = fc.constantFrom(4, 8, 16);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				size.chain((n) =>
 					fc.record({

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import type { CargoRow } from "./client.ts";
 import { exProLeague, exProLeagueNames } from "./ex-pro-leagues.ts";
@@ -354,9 +354,9 @@ describe("partial fields", () => {
 	});
 });
 
-test("property: every link of a person leads to the same page, in any case", () => {
+test("property: every link of a person leads to the same page, in any case", async () => {
 	const word = fc.stringMatching(/^[A-Za-z][A-Za-z0-9 ]{0,8}$/);
-	fc.assert(
+	await fc.assert(
 		fc.property(word, fc.uniqueArray(word), (Page, links) => {
 			const pageOf = pageResolver(links.map((Link) => ({ Link, Page })));
 			for (const link of links) {
@@ -398,9 +398,9 @@ describe("R8: a fixed order", () => {
 		expect(ids(tied)).toEqual(["Ada", "Bo"]);
 	});
 
-	test("property: the order of the answers does not change the file", () => {
+	test("property: the order of the answers does not change the file", async () => {
 		const expected = JSON.stringify(build(crowd));
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.shuffledSubarray(crowd, { minLength: crowd.length }),
 				(shuffled) => {

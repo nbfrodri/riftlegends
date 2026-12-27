@@ -1,5 +1,5 @@
 import { ROLES } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { creepScore } from "./creep-score";
 
@@ -42,8 +42,8 @@ describe("CS from farm gold (#1174)", () => {
 		}
 	});
 
-	it("never drops with more farm gold", () => {
-		fc.assert(
+	it("never drops with more farm gold", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...ROLES),
 				fc.integer({ min: 0, max: 40_000 }),

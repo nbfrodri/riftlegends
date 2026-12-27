@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, expect, it } from "vitest";
 import { reject } from "../server/reject";
 import type { Fact } from "./career.fixtures";
@@ -211,8 +211,8 @@ beforeAll(() => {
 // 200 markets in short cases, so that a busy CPU does not reach the time limit.
 const SEEDS = Array.from({ length: 20 }, (_, index) => index + 1);
 
-it.each(SEEDS)("opens again after every command (%i)", (seed) => {
-	fc.assert(
+it.each(SEEDS)("opens again after every command (%i)", async (seed) => {
+	await fc.assert(
 		fc.property(steps, (all) => {
 			game.restore(opened);
 			game.told.length = start;

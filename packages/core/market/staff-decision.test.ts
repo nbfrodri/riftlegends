@@ -6,7 +6,7 @@ import {
 	type StaffRole,
 	staffId,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { max, min } from "../math/int";
 import {
@@ -113,8 +113,8 @@ const situations = fc
 const rank = (role: StaffRole) => max(0, 2 - STAFF_ROLES.indexOf(role));
 
 describe("R1 more wage or a better post", () => {
-	test("raising the wage never loses an acceptance", () => {
-		fc.assert(
+	test("raising the wage never loses an acceptance", async () => {
+		await fc.assert(
 			fc.property(situations, post, salary, salary, (s, post, a, b) => {
 				const low = legal(s, { ...offer, post, salary: min(a, b) });
 				const high = legal(s, { ...offer, post, salary: max(a, b) });
@@ -124,8 +124,8 @@ describe("R1 more wage or a better post", () => {
 		);
 	});
 
-	test("with the same money points, a better post never lowers the chance", () => {
-		fc.assert(
+	test("with the same money points, a better post never lowers the chance", async () => {
+		await fc.assert(
 			fc.property(situations, post, post, salary, (s, a, b, salary) => {
 				const [worse, better] = rank(a) <= rank(b) ? [a, b] : [b, a];
 				const low = legal(s, { ...offer, post: worse, salary });
@@ -235,8 +235,8 @@ describe("the best of their own posts sets the least they ask", () => {
 		expect(ask(promoted)).toBeGreaterThan(ask(demoted));
 	});
 
-	test("no post that is not better wins them more easily than their best", () => {
-		fc.assert(
+	test("no post that is not better wins them more easily than their best", async () => {
+		await fc.assert(
 			fc.property(situations, post, salary, (s, post, salary) => {
 				const { current, member } = s;
 				const own = [member.knownRole.role, ...(current?.postsHeld ?? [])];
@@ -253,8 +253,8 @@ describe("the best of their own posts sets the least they ask", () => {
 });
 
 describe("R3 no other chance than the hidden bar", () => {
-	test("the same state and offer give the same answer", () => {
-		fc.assert(
+	test("the same state and offer give the same answer", async () => {
+		await fc.assert(
 			fc.property(situations, post, salary, (s, post, salary) => {
 				const made = { ...offer, post, salary };
 				const first = legal(s, made);
@@ -286,8 +286,8 @@ describe("R3 no other chance than the hidden bar", () => {
 	});
 });
 
-test("the breakdown adds up, with every factor at the same weight", () => {
-	fc.assert(
+test("the breakdown adds up, with every factor at the same weight", async () => {
+	await fc.assert(
 		fc.property(situations, post, salary, (s, post, salary) => {
 			const result = legal(s, { ...offer, post, salary });
 			const { components, utility, threshold } = result;

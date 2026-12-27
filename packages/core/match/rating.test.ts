@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { abs } from "../math";
 import { ANCHORS, type Metric, per30, rate, share, WEIGHTS } from "./rating";
@@ -98,8 +98,8 @@ describe("R3 · common rating scale", () => {
 		expect(rate("support", values).rating).toBe(92);
 	});
 
-	it("the same performance relative to the role gives the same rating in every role", () => {
-		fc.assert(
+	it("the same performance relative to the role gives the same rating in every role", async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 0, max: 100 }), (score) => {
 				for (const role of ROLES) {
 					const got = rate(role, performance(role, score)).rating;
@@ -123,8 +123,8 @@ describe("R3 · common rating scale", () => {
 		expect(high).toBeGreaterThan(low);
 	});
 
-	it("more deaths never improve the rating, and fewer never worsen it", () => {
-		fc.assert(
+	it("more deaths never improve the rating, and fewer never worsen it", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...ROLES),
 				fc.integer({ min: 0, max: 100 }),
@@ -140,8 +140,8 @@ describe("R3 · common rating scale", () => {
 		);
 	});
 
-	it("the rating is an integer from 0 to 100 for any values", () => {
-		fc.assert(
+	it("the rating is an integer from 0 to 100 for any values", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...ROLES),
 				fc.dictionary(

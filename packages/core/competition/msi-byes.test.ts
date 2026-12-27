@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { stageWindows } from "./calendar-windows";
 import { eventPlaces } from "./region-seats";
@@ -126,7 +126,7 @@ describe("the MSI bye", () => {
 		);
 	});
 
-	it("keeps every seat filled once, whoever wins and qualifies", () => {
+	it("keeps every seat filled once, whoever wins and qualifies", async () => {
 		const graph = seasonGraph();
 		// Two teams of the LCK and the LPL and one of the others, any top four.
 		const knockout = fc.shuffledSubarray(
@@ -137,7 +137,7 @@ describe("the MSI bye", () => {
 			),
 			{ minLength: 4, maxLength: 4 },
 		);
-		fc.assert(
+		await fc.assert(
 			fc.property(knockout, (order) => {
 				const { playin, direct } = msi(graph, order);
 				expect([playin.length, direct.length]).toEqual([4, 7]);

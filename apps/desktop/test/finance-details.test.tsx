@@ -1,6 +1,6 @@
 import type { CareerFinances } from "@rift-legends/contracts";
 import { cleanup } from "@testing-library/react";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, expect, test } from "vitest";
 import type { FigureDetail } from "../src/renderer/careers/figure";
 import {
@@ -121,7 +121,7 @@ function ReadOne({ finances }: { finances: CareerFinances }) {
 
 test("in euros, the lines of every tooltip add up to its figure", async () => {
 	currency.set("eur");
-	const samples = fc.sample(season, { numRuns: 200, seed: 1622 });
+	const samples = await fc.sample(season, { numRuns: 200, seed: 1622 });
 	seen.length = 0;
 	await renderInLocale(<Read samples={samples} />, "es-ES");
 	expect(seen).toHaveLength(samples.length);

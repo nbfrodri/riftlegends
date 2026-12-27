@@ -1,5 +1,5 @@
 import { competitionViews } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { packagedMatchContent } from "../content";
 import { idiv, max } from "../math/int";
@@ -252,9 +252,9 @@ test("#1752: default lookups skip day -1 and include day 0", () => {
 	]).toEqual([0, 0, undefined]);
 });
 
-test("#1752: lookups match the default schedule across random calendars", () => {
+test("#1752: lookups match the default schedule across random calendars", async () => {
 	const withDays = roundRobinCalendar();
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.array(fc.integer({ min: -3, max: 3 }), { maxLength: 6 }),
 			(days) => {

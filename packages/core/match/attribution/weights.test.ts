@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { CHAMPION_KINDS, killFactor } from "../champion-kind";
 import { ASSIST_BASE, KILL_BASE, roleWeights } from "./weights";
@@ -91,10 +91,10 @@ describe("R1: attribution weights", () => {
 		}
 	});
 
-	it("never give the support a kill weight as high as the ADC's (#326)", () => {
+	it("never give the support a kill weight as high as the ADC's (#326)", async () => {
 		const attribute = fc.integer({ min: 0, max: 100 });
 		const kind = fc.option(fc.constantFrom(...CHAMPION_KINDS), { nil: null });
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				kind,
 				kind,
