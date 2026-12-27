@@ -15,9 +15,12 @@ const named = new Set<string>([
 	"rift-league",
 	"custom",
 ]);
-const INTERNATIONAL = new Set(["first-stand", "msi", "worlds"]);
+const INTERNATIONAL = ["first-stand", "msi", "worlds"] as const;
 /** First Stand, MSI and Worlds, as opposed to the leagues. */
-export const isInternational = (id: string) => INTERNATIONAL.has(id);
+export const isInternational = (
+	id: string,
+): id is (typeof INTERNATIONAL)[number] =>
+	INTERNATIONAL.some((international) => international === id);
 
 const isNamed = (id: string): id is NamedId => named.has(id);
 

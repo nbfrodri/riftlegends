@@ -13,6 +13,7 @@ Al abrir el juego, ves los escudos, logos de liga y fotos que ya tienes guardado
 | [Cómo se decide una partida](partida.md) | Disputas, atributos, vivos, objetivos, peleas, mental y el desglose | [08](../plans/08-simulacion-de-partida.md), [34](../plans/34-atributos-nuevos.md), [35](../plans/35-objetivos-del-parche.md), [36](../plans/36-backdoor.md) |
 | [Competición](competicion.md) | Ligas, splits, formatos, desempates, plazas y sorteos | [12](../plans/12-formatos-de-competicion.md), [33](../plans/33-sorteo-en-vivo.md) |
 | [Ranking mundial](ranking.md) | Puntos, cambios semanales, forma, mejor puesto y la gráfica de cada equipo | [51](../plans/51-ranking-mundial.md) |
+| [Historial](historial.md) | Campeones de cada año, palmarés, equipos ideales y la carrera de cada jugador y club | [27](../plans/27-historial.md) |
 | [Noticias](noticias.md) | Lo que pasó cada semana, la línea de la temporada, los dibujos y el aviso de Inicio | [22](../plans/22-noticias-y-rumores.md) |
 | [Carrera y directiva](carrera.md) | Elegir equipo, objetivos, «Continuar» y la previa de cada serie | [14](../plans/14-carrera.md) |
 | [Finanzas](finanzas.md) | El presupuesto de fichajes, el tope de sueldos, pedir más a la directiva y la pantalla Finanzas | [30](../plans/30-finanzas.md) |

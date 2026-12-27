@@ -4,9 +4,13 @@ import type { Bracket } from "./bracket";
 export type Stage = Competition["stages"][number];
 
 /** The stages of each split, in order. A league without splits is one. */
-export function splitsOf(competition: Competition) {
-	const splits = new Map<NonNullable<Stage["name"]>["split"], Stage[]>();
-	for (const stage of competition.stages) {
+export function splitsOf<S extends Pick<Stage, "name">>({
+	stages,
+}: {
+	readonly stages: readonly S[];
+}) {
+	const splits = new Map<NonNullable<Stage["name"]>["split"], S[]>();
+	for (const stage of stages) {
 		const split = stage.name?.split;
 		splits.set(split, [...(splits.get(split) ?? []), stage]);
 	}

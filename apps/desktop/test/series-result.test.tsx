@@ -26,7 +26,7 @@ const photos: Record<string, string> = {
 vi.mock("../src/renderer/assets", async (original) => ({
 	...(await original<typeof import("../src/renderer/assets")>()),
 	useTeamLogoSrc: (id: string) => logos[id],
-	usePlayerPhotoSrc: (id: string) => photos[id],
+	usePlayerPhotos: () => (id: string) => photos[id],
 	useAssetSrc: (_source: string, path: string) =>
 		`rift-asset://cdragon/${path}`,
 }));

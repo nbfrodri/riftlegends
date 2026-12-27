@@ -360,10 +360,12 @@ describe("projections of the career's facts (R1)", () => {
 			day: 0,
 			year: null,
 			finals: {},
+			splits: {},
 			candidates: {},
 		});
 		expect(rows).toEqual({
 			honours: [],
+			titles: [],
 			placings: [],
 			rosters: [],
 			moves: [],
@@ -388,6 +390,7 @@ describe("projections of the career's facts (R1)", () => {
 		expect(context).toBeNull();
 		expect(rows).toEqual({
 			honours: [],
+			titles: [],
 			placings: [],
 			rosters: [],
 			moves: [],

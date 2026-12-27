@@ -248,11 +248,10 @@ export function useTeamLogoSrc(teamId: string): string | undefined {
 	return logos && Object.hasOwn(logos, teamId) ? logos[teamId] : undefined;
 }
 
-export function usePlayerPhotoSrc(playerId: string): string | undefined {
+/** The photo of a person by their id, or undefined when they have none. */
+export function usePlayerPhotos(): (id: string) => string | undefined {
 	const photos = use(AssetsContext)?.playerPhotos;
-	return photos && Object.hasOwn(photos, playerId)
-		? photos[playerId]
-		: undefined;
+	return (id) => (photos && Object.hasOwn(photos, id) ? photos[id] : undefined);
 }
 
 export function useLeagueLogoSrc(id: string): string | undefined {
