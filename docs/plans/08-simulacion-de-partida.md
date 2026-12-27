@@ -3230,6 +3230,17 @@ La química es la media de las parejas menos 50. Otras 12 posiciones con un solo
 
 **Carreras guardadas:** llevan su copia del contenido y conservan su alineación. Una pareja con alguien del banquillo deja de contar desde el primer día, no desde el primer fichaje. La ficha del equipo tampoco la enseña. En DRX, EDG y LOUD sigue sin jugar el líder hasta que cambie su plantilla. Migrarlas cambiaría a los titulares de una carrera en marcha.
 
+### K27 en el control (#2028)
+
+Con las [placas de antes del 15:00](45-variedad-de-eventos.md#placas-antes-del-1500-2028), K27 (partidas con una racha de 5 o más, mínimo 71,6 %) sale en dos de los tres bloques del CI del pool de control: 73,4, **71,4** y **71,6** (antes 72,9, 71,8 y 72,5). **Se mete y se anota** (decisión del usuario, 27-12). No cambian ni la banda ni la partida.
+
+| Control, 32.000 partidas por versión (semillas 560.000 a 591.999) | Antes (85) | Ahora (86) | Diferencia |
+| --- | ---: | ---: | ---: |
+| Racha de 5 o más (%) | 72,18 | 72,08 | −0,10 ± 0,18 |
+| Racha de 7 o más (%) | 31,52 | 31,50 | −0,02 ± 0,19 |
+
+El cambio no la mueve. La fila está a medio punto de su mínimo y un bloque de 4.000 tiene un error de 0,7, así que uno de cada cuatro bloques, más o menos, sale por azar con cualquiera de las dos versiones. En los otros tres pools está dentro.
+
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
 En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.

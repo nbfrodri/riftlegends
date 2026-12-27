@@ -801,7 +801,7 @@ Nada se ajusta a una banda ni a una semilla. Con 8.000 partidas por pool (semill
 
 Quedan dos diferencias: hay alguna torre temprana en más partidas que en el pro (40,7 frente a 35,9 %), con las mismas caídas en total, y la primera cae unos 28 s antes en la mediana (K39 admite 2 minutos).
 
-**Calibración en el CI** (tres bloques, cuatro pools; [84](https://github.com/nbfrodri/riftlegends/actions/runs/52102336376), [85](https://github.com/nbfrodri/riftlegends/actions/runs/52103115033)): ninguna banda nueva fuera, y K5 del control vuelve a la suya en el bloque 4.000 (54,0 → 53,9). La fila de tempo contra escalado de K9, que no tiene banda, da −0,17 en un bloque; con 4.000 parejas da 0,25.
+**Calibración en el CI** (tres bloques, cuatro pools; [85](https://github.com/nbfrodri/riftlegends/actions/runs/52107609283), [86](https://github.com/nbfrodri/riftlegends/actions/runs/52108407833)): K5 del control vuelve a su banda en el bloque 4.000 (54,0 → 53,3) y sale una fila, K27 del control, [por azar](08-simulacion-de-partida.md#k27-en-el-control-2028). La de tempo contra escalado de K9, que no tiene banda, da −0,17 en un bloque y 0,23 con 2.000 parejas.
 
 **K4 del control ya salía** en un bloque fuera del CI (532.000 a 535.999, máximo 15 %): 15,8 % con 84 y 15,2 % ahora.
 
