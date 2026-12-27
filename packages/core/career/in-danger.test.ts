@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { badYear, boardCareer } from "./ai-boards.fixtures";
 import { impatientClubs } from "./board-view";
 
@@ -8,8 +8,17 @@ const positionsOf = (facts: readonly { type: string }[], type: string) =>
 	facts.flatMap((fact, index) => (fact.type === type ? [index] : []));
 
 describe("a manager who comes to be in danger", () => {
+	let bad: ReturnType<typeof boardCareer>;
+	let calm: ReturnType<typeof boardCareer>;
+	beforeAll(() => {
+		bad = boardCareer(badYear);
+	});
+	beforeAll(() => {
+		calm = boardCareer("disabled season");
+	});
+
 	it("is told once, of an AI club whose board says so", () => {
-		const { facts, game } = boardCareer(badYear);
+		const { facts, game } = bad;
 		const told = facts.filter(({ type }) => type === "career.managerInDanger");
 		expect(told).toContainEqual(
 			expect.objectContaining({
@@ -34,7 +43,6 @@ describe("a manager who comes to be in danger", () => {
 	});
 
 	it("is not told in a career without sackings", () => {
-		const { facts } = boardCareer("disabled season");
-		expect(positionsOf(facts, "career.managerInDanger")).toEqual([]);
+		expect(positionsOf(calm.facts, "career.managerInDanger")).toEqual([]);
 	});
 });
