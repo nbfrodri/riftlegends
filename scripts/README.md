@@ -12,6 +12,9 @@ Herramientas del proceso. Se ejecutan desde la copia principal del repositorio, 
 | `merge-locale.mjs` | Fusión a tres bandas de un catálogo i18n para `ship.sh`: conserva las claves de los dos lados y falla si los dos dan textos distintos a la misma clave. |
 | `queue-lib.sh` | Funciones comunes: `gh` con reintentos ante errores de red (`error connecting to api.github.com`, 5 intentos cada 15 s) y `wait_for` (`RIFT_WAIT_MAX_TRIES` baja su número de intentos; solo lo usan los tests). |
 | `resolve-decisions.py` | Respaldo para los conflictos del registro de decisiones (`docs/decisions/*.md`): conserva las filas de `main` y vuelve a poner las que añadió o cambió la rama, en su sitio. |
+| `calibration-diff.sh`, `calibration-cache.sh` y `calibration-report.mjs` | [Calibración de la simulación](#calibración-de-la-simulación): comparan las bandas de dos ramas y reutilizan lo ya calibrado de cada commit. |
+| `duplication.mjs` | `pnpm dup`: compara las líneas duplicadas con el tope de `quality-ratchets.json`. |
+| `mutation-score.mjs` | Suma los trozos de la mutación del núcleo en el workflow `Mutation` ([plan 05](../docs/plans/05-rng-determinismo.md#mutación)). |
 | `toolchain-update.mjs` | Sube Node y pnpm en `mise.toml` y `package.json` a las versiones que recibe, solo dentro de su versión mayor. Lo usa el workflow semanal [`toolchain-update.yml`](../.github/workflows/toolchain-update.yml), que regenera `pnpm-lock.yaml` con el pnpm nuevo (#1513) y abre o actualiza un PR en `chore/toolchain-update`. Su CI se aprueba a mano ([PR automáticos](#ci-de-los-pr-automáticos)). |
 
 ## CI de los PR automáticos

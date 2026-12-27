@@ -14,7 +14,7 @@ La vista Staff de un equipo (plan 29, #1935) se captura a 1280×720 en una carre
 
 ## Por qué solo en el CI
 
-La tipografía se rasteriza distinto en cada distribución, así que las capturas de referencia solo valen en la imagen del CI (`ubuntu-latest` bajo Xvfb). **No se generan ni se commitean desde una máquina local.** Las referencias viven en `__screenshots__/<spec>/` (`screens.spec.ts/` y `startup.spec.ts/`) (sin sufijo de plataforma, porque el test solo existe en Linux).
+La tipografía se rasteriza distinto en cada distribución, así que las capturas de referencia solo valen en la imagen del CI (`ubuntu-latest` bajo Xvfb). **No se generan ni se commitean desde una máquina local.** Las referencias viven en `__screenshots__/<spec>/`, una carpeta por spec (sin sufijo de plataforma, porque el test solo existe en Linux).
 
 ## Umbral
 
@@ -22,15 +22,15 @@ La tipografía se rasteriza distinto en cada distribución, así que las captura
 
 Playwright fija el tamaño del área visible del renderer. Antes de cada captura, `captureScreen` oculta y muestra el `body` para repintar desde cero (Chromium conserva trazas del pintado anterior y los bordes redondeados salían 1 nivel distintos entre ejecuciones, #501), espera a dos fotogramas idénticos byte a byte, quita el puntero a todos los elementos (a veces un botón quedaba en hover; solo el tooltip usa `captureHovered`, que pasa por `hoverTooltip` de [`e2e/hover.ts`](../hover.ts)). El puntero real del sistema nunca llega a la ventana: `launchApp` hace que lo ignore, porque le quitaba el hover a Playwright y cerraba el tooltip (#780, #828, #2053). Después comprueba que las fuentes Caja estén cargadas y espera a que se decodifiquen las imágenes de la pantalla.
 
-## Puesta en marcha (referencias iniciales)
+## Regenerar las referencias
 
-Mientras no exista `__screenshots__/`, el paso visual del CI se omite (no hay nada con qué comparar). Para crearlas:
+La cola de fusión (`scripts/ship.sh`) las regenera sola al fusionar. A mano:
 
 1. Lanza el workflow **Visual baselines** (Actions > Visual baselines > Run workflow) sobre la rama del PR.
-2. Descarga el artefacto `visual-baselines` y revisa las tres imágenes a mano.
-3. Copia su contenido a `apps/desktop/e2e/visual/__screenshots__/` (conservando `screens.spec.ts/`) y commitéalo.
+2. Descarga el artefacto `visual-baselines` y revisa a mano las que cambian.
+3. Copia su contenido a `apps/desktop/e2e/visual/__screenshots__/` (conservando la carpeta de cada spec) y commitéalo.
 
-A partir de ahí el paso `Visual regression` del job `verify` falla si una captura cambia, y sube el informe y los diffs como artefacto `visual-diffs`.
+El paso `Visual regression` del job `visual` falla si una captura cambia, y sube el informe y los diffs como artefacto `visual-diffs`.
 
 ## Cambio visual intencionado
 

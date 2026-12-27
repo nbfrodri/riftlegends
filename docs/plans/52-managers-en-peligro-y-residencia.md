@@ -1,6 +1,6 @@
 # Planes 52 y 17, ampliación: managers en peligro y residencia
 
-- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones del final](#decisiones-del-usuario-24-12-2026); [troceado](#troceado). Issue [#2012](https://github.com/nbfrodri/riftlegends/issues/2012).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones del final](#decisiones-del-usuario-24-12-2026); [troceado](#troceado). Hechos #2045–#2047; sigue #2048. Issue [#2012](https://github.com/nbfrodri/riftlegends/issues/2012).
 - **Fase:** 6. Amplía el [plan 52](52-ia-de-los-clubes.md) (parte A) y el [plan 17](17-mercado.md) (parte B). Son independientes.
 - **Espera a:** la parte A, a nada. La parte B, a #1619 (PR [#2030](https://github.com/nbfrodri/riftlegends/pull/2030)), que toca el mismo código; el límite de titulares lo aplica #1705.
 - **Ya decidido:** la directiva de la IA usa la misma confianza que la tuya (16-12); las plazas de importado cuentan a los cinco titulares y quien empieza la carrera en una liga es residente en ella (21-12, D6).

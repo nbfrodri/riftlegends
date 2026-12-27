@@ -1,6 +1,6 @@
 # Plan 43: tipos con marca para ids, lados y unidades
 
-- **Estado:** aprobado por el usuario (10-12-2026), con todas las recomendaciones de [§7](#7-decisiones-del-usuario-10-12-2026). Sale de [#1291](https://github.com/nbfrodri/riftlegends/issues/1291).
+- **Estado:** aprobado por el usuario (10-12-2026), con todas las recomendaciones de [§7](#7-decisiones-del-usuario-10-12-2026). En curso: siguen #1350–#1358. Sale de [#1291](https://github.com/nbfrodri/riftlegends/issues/1291).
 - **Fase:** mantenimiento, transversal. No cambia comportamiento: ni `SIM_VERSION` ni goldens ni formato guardado.
 - **Por qué:** hoy los ids son `string` y las cantidades `number`, así que un id de jugador entra donde va uno de equipo, o un minuto donde va un segundo, y compila. El marcador de la serie (#1284) es el último fallo de esta familia.
 

@@ -59,7 +59,7 @@ El botón está bajo la fecha, en la barra lateral, y se ve en toda la carrera. 
 | Fin de la temporada | El resumen: «Objetivos cumplidos: 2 de 4» |
 | Fin de la carrera | El resumen y tus clubes; «Continuar» queda desactivado |
 
-En el fin de la temporada, «Continuar» pasa a la **pretemporada del año siguiente**: la nueva temporada con los mismos formatos y equipos, sin partidos jugados, y la reunión con sus objetivos, que se fijan otra vez por el puesto del equipo en su liga, que puede haber cambiado con sus resultados. Las plantillas siguen igual hasta que lleguen el mercado y la offseason. Lo jugado en la temporada anterior se conserva.
+En el fin de la temporada, «Continuar» pasa a la **pretemporada del año siguiente**: la nueva temporada con los mismos formatos y equipos, sin partidos jugados, y la reunión con sus objetivos, que se fijan otra vez por el puesto del equipo en su liga, que puede haber cambiado con sus resultados. Las plantillas cambian: acaban contratos y los clubes fichan (ver [mercado](mercado.md)). Los atributos de los jugadores aún no cambian con la edad. Lo jugado en la temporada anterior se conserva.
 
 Tu serie para el día en su sitio: las series de ese día que van detrás de la tuya no se juegan hasta que juegues la tuya o la delegues; el siguiente «Continuar» las juega.
 
@@ -73,8 +73,8 @@ Antes de cada serie eliges:
 
 | Opción | Qué pasa |
 | --- | --- |
-| Jugar | Haces tú el draft, los roles y el plan de partida, y ves la partida |
-| Delegar | La juega tu coach, con su personalidad y su nivel, como un equipo de la IA |
+| Jugar el draft | Haces tú el draft, los roles y el plan de partida, y ves la partida |
+| Que lo juegue el coach | La juega tu coach, con su personalidad y su nivel, como un equipo de la IA |
 
 La previa dice también tu [probabilidad de ganar la serie](draft.md#probabilidad-de-victoria), según tu analista. No hace falta esperar a que termine de calcularse.
 
@@ -84,7 +84,7 @@ En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defect
 
 | Dónde | Qué |
 | --- | --- |
-| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), [Staff](staff.md#quién-ocupa-cada-puesto), Mercado, Competición, Ranking, Campeones, Base de datos, Tu trayectoria e [Historial](historial.md). Entrenamiento y Noticias, «Próximamente» |
+| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), [Staff](staff.md#quién-ocupa-cada-puesto), [Mercado](mercado.md), [Finanzas](finanzas.md), [Competición](competicion.md), [Ranking](ranking.md), Campeones, Base de datos, Tu trayectoria, [Noticias](noticias.md) e [Historial](historial.md). Entrenamiento, «Próximamente» |
 | Inicio | Arriba, tu próxima serie: los dos equipos, sus titulares, su puesto en la liga y en el mundo y sus últimas 5 series, con la más reciente primero (clic en el rival para verlo, o en una serie para ver su resultado). Debajo, los avisos: peticiones, ofertas, fallos, plazas de Worlds que ganan otras ligas y cambios de manager; si hay más de cuatro, «avisos más» abre la lista entera. Abajo, la directiva (confianza, dinero y objetivos), tu clasificación y el ranking mundial |
 | Inicio, sin equipo | Quién te despidió y por qué, qué falta para seguir, tu reputación y tus clubes |
 | Tu trayectoria | Cada temporada con su club, fechas, puestos, objetivos y trofeos; al lado, tu reputación y los totales |
