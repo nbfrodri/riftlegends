@@ -3,9 +3,6 @@ import {
 	type SeriesSummary,
 	type StaffPost,
 } from "@rift-legends/contracts";
-import { stageOrder } from "../competition/calendar-windows";
-import { type StageGraph, stageKey } from "../competition/stage-model";
-import { max } from "../math/int";
 import type { Fact } from "../server/dispatcher";
 
 type Entry = {
@@ -16,6 +13,20 @@ type Entry = {
 export interface Honour extends Entry {
 	readonly position: number;
 	readonly mvp: SeriesSummary["mvp"];
+}
+/**
+ * Every split won is a title of its own (plan 27, D5; #1722). An honour is
+ * only that of the last split: it is the one the economy counts.
+ */
+export interface Title extends Honour {
+	/** Empty in a competition without splits. */
+	readonly split: string;
+	/** The one that decided it, and the day of its last series. */
+	readonly stage: string;
+	readonly day: number;
+	/** Of its final, the winner's games first; `null` if a table decided. */
+	readonly runnerUp: string | null;
+	readonly score: readonly [number, number] | null;
 }
 export interface Placing extends Entry {
 	/** Of the fact that ended the stage: who managed the team then (#1762). */
@@ -29,6 +40,14 @@ export type Roster = Entry & {
 	games: number;
 	wins: number;
 	best: number;
+};
+/** What a player did in one split; `split` as in `Title`. */
+export type SplitRoster = Roster & {
+	readonly split: string;
+	rating: number;
+	kills: number;
+	deaths: number;
+	assists: number;
 };
 
 export const MOVE_FACTS = [
@@ -199,6 +218,13 @@ function movePlayer(players: Set<string>, team: string, move: Move) {
 	if (move.to === team) players.add(move.person);
 }
 
+/** The head coach of `team`, who was `coach`, after `move`. */
+export function coachAfter(coach: string | null, team: string, move: Move) {
+	if (move.kind !== "staff") return coach;
+	if (move.to === team && move.coach !== undefined) return move.coach;
+	return leaves(move, team, coach) ? null : coach;
+}
+
 /** Replay from the club's initial squad, across seasons up to the final. */
 export function championRoster(
 	honour: Honour,
@@ -209,13 +235,8 @@ export function championRoster(
 	let coach = initial.coach;
 	for (const move of moves) {
 		if (move.position >= honour.position) continue;
-		if (move.kind === "staff") {
-			if (move.to === honour.team && move.coach !== undefined)
-				coach = move.coach;
-			else if (leaves(move, honour.team, coach)) coach = null;
-			continue;
-		}
-		movePlayer(players, honour.team, move);
+		if (move.kind === "staff") coach = coachAfter(coach, honour.team, move);
+		else movePlayer(players, honour.team, move);
 	}
 	const winners = titleWinners(honour, rosters);
 	const substitutes = [...players].filter((p) => !winners.has(p));
@@ -238,59 +259,4 @@ function titleWinners(honour: Honour, rosters: readonly Roster[]) {
 			)
 			.map((r) => r.player),
 	);
-}
-
-/** Use the calendar's order, including consecutive league splits whose
- * entrants do not depend on the previous split. Within a competition all
- * dependencies point to earlier nodes (stage-graph.ts, collectEdges). */
-function depths(graph: StageGraph, competition: string) {
-	const levels = new Map<string, number>();
-	for (const { key, node, after } of stageOrder(graph)) {
-		if (node.ref.competition !== competition) continue;
-		let level = 1;
-		for (const parent of after)
-			level = max(level, 1 + (levels.get(parent) ?? 0));
-		levels.set(key, level);
-	}
-	return levels;
-}
-
-/** Keep each team's furthest finish, then group equal finishes into ranges. */
-export function finalPlacings(
-	graph: StageGraph,
-	rows: readonly Placing[],
-	year: number,
-	competition: string,
-) {
-	const depth = depths(graph, competition);
-	const ordered = rows
-		.filter((r) => r.year === year && r.competition === competition)
-		.map((r) => ({ ...r, depth: depth.get(stageKey(r)) ?? 0 }))
-		.sort(
-			(a, b) =>
-				b.depth - a.depth ||
-				a.rank - b.rank ||
-				(a.team < b.team ? -1 : a.team > b.team ? 1 : 0),
-		);
-	const seen = new Set<string>();
-	const teams = ordered.filter(({ team }) => {
-		if (seen.has(team)) return false;
-		seen.add(team);
-		return true;
-	});
-	const result: { team: string; from: number; to: number }[] = [];
-	for (let i = 0; i < teams.length; ) {
-		const first = teams[i];
-		let end = i + 1;
-		while (
-			end < teams.length &&
-			teams[end]?.depth === first?.depth &&
-			teams[end]?.rank === first?.rank
-		)
-			end++;
-		for (const { team } of teams.slice(i, end))
-			result.push({ team, from: i + 1, to: end });
-		i = end;
-	}
-	return result;
 }

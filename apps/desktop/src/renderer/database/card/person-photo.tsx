@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { usePlayerPhotoSrc } from "../../assets";
+import { usePlayerPhotos } from "../../assets";
 import { FramedPhoto } from "../../assets/framed-photo";
 import { DRAWING } from "../../assets/photo-framing";
 import { useDraftContent } from "../../draft/session";
@@ -17,17 +17,24 @@ export type CardPerson = Pick<
 	"id" | "handle" | "team" | "teamName"
 >;
 
-/** The photo's source, `undefined` without one or once it has failed. */
-export function usePersonPhoto(id: string) {
-	const photo = usePlayerPhotoSrc(id);
-	const content = useDraftContent();
-	const [failed, setFailed] = useState<string>();
-	const shown = content === "real" && photo && photo !== failed;
-	return {
-		src: shown ? photo : undefined,
-		onError: () => setFailed(photo ?? undefined),
+/**
+ * The source of anyone's photo by their id, `undefined` without one or once it
+ * has failed.
+ */
+export function usePersonPhotos() {
+	const photoOf = usePlayerPhotos();
+	const real = useDraftContent() === "real";
+	const [failed, setFailed] = useState<readonly string[]>([]);
+	return (id: string) => {
+		const photo = photoOf(id);
+		return {
+			src: real && photo && !failed.includes(photo) ? photo : undefined,
+			onError: () => photo && setFailed((others) => [...others, photo]),
+		};
 	};
 }
+
+export const usePersonPhoto = (id: string) => usePersonPhotos()(id);
 
 /**
  * The cut-out photo, or a figure drawn like one; `className` is its slot, which

@@ -1,7 +1,7 @@
 import type { StageGraph } from "../competition/stage-model";
 import type { HonourEvent } from "../players/popularity";
 import type { AwardRows } from "./awards";
-import { finalPlacings } from "./history";
+import { finalPlacings } from "./placings";
 
 // Who won and who lost the final of each competition of the career (plan 27).
 

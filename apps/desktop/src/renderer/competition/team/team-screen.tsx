@@ -7,6 +7,7 @@ import type { CoreFact } from "../../../shared/bridge";
 import { LeagueLogo } from "../../assets/league-logo";
 import { useCareerSession } from "../../careers/career-session";
 import { ClubManager } from "../../careers/club-manager";
+import { ClubHistory, ClubTitles } from "../../careers/history/club-history";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { useStaffCard } from "../../database/staff-dialog";
 import { TeamStaff } from "../../database/team-staff";
@@ -32,7 +33,7 @@ import { type TeamProfile, whereText } from "./team-text";
 const page =
 	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] overflow-y-auto px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";
 
-type View = "roster" | "staff" | "ranking";
+type View = "roster" | "staff" | "ranking" | "history";
 
 const seasonFact = (fact: CoreFact) => fact.type.startsWith("competition.");
 
@@ -84,6 +85,18 @@ function LoadedTeam({ sessionId, team }: { sessionId: number; team: string }) {
 					setView={setView}
 				/>
 				<TeamRanking sessionId={sessionId} team={team} where={where} />
+			</>
+		);
+	if (view === "history")
+		return (
+			<>
+				<Header
+					sessionId={sessionId}
+					profile={data}
+					view={view}
+					setView={setView}
+				/>
+				<ClubHistory sessionId={sessionId} team={data.team} />
 			</>
 		);
 	if (view === "staff")
@@ -227,11 +240,17 @@ function Header({
 					{ value: "staff", label: t("database.tab.staff") },
 					// Only a career keeps a world ranking (plan 51).
 					...(inCareer
-						? [{ value: "ranking" as const, label: t("shell.nav.ranking") }]
+						? [
+								{ value: "ranking" as const, label: t("shell.nav.ranking") },
+								{ value: "history" as const, label: t("shell.nav.history") },
+							]
 						: []),
 				]}
 			/>
-			<BackButton className="ms-auto" />
+			<div className="ms-auto flex items-center gap-4 self-center">
+				{view === "history" && <ClubTitles sessionId={sessionId} team={team} />}
+				<BackButton />
+			</div>
 		</header>
 	);
 }

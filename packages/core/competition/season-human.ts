@@ -93,7 +93,7 @@ export function simulateSeries(
 	);
 	if (!played.ok) return played;
 	const log = openDayLog(season);
-	recordSeries(log, slot, series, played);
+	recordSeries(season.content, log, slot, series, played);
 	const closed = closeDay(season, log, slot.day);
 	if (!closed.ok) return closed;
 	return {
@@ -131,7 +131,7 @@ const humanStep =
 			timeline: { matches: step.state.matches, maps: step.state.maps },
 			...seriesResult(human.series.fixture, step.state, facts),
 		};
-		recordSeries(log, human.slot, human.series, played);
+		recordSeries(season.content, log, human.slot, human.series, played);
 		const closed = closeDay(season, log, human.slot.day);
 		if (!closed.ok) return closed;
 		// The series facts were already sent; only the record and the stages are new.
