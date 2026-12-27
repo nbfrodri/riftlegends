@@ -281,7 +281,7 @@ Lo construye #1000 en **Meta** (y el tier, también en el pool y la ficha de cam
 
 ## 7. Troceado en issues
 
-Milestone «Fase 7 — Profundidad de gestión», salvo #993 y #997, que van en la Fase 6 (decisión del 22-12). **SIM** = sube `SIM_VERSION`: esos issues van en serie por la cola de fusión (#998 → #999 → #1002), cada uno con la siguiente libre y sus goldens.
+Milestone «Fase 7 — Profundidad de gestión», salvo #993 y #997 (decisión del 22-12) y #998 (26-12, [plan 59](59-draft-con-el-coach.md#6-decisiones-26-12-2026)), que van en la Fase 6. **SIM** = sube `SIM_VERSION`: esos issues van en serie por la cola de fusión (#998 → #999 → #1002), cada uno con la siguiente libre y sus goldens.
 
 | # | Issue | Área | Test que lo cierra | Depende de | SIM |
 | --- | --- | --- | --- | --- | --- |
