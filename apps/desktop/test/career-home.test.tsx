@@ -409,19 +409,12 @@ test("#1491: each objective shows the logo of its competition", async () => {
 	careers.create({ name: "Forge 2026" });
 	const assets = fakeAssets();
 	const url = "rift-asset://leagues/leagues/logo.png";
-	assets.api.leagueLogos.mockResolvedValue(
-		new Proxy(
-			{},
-			{
-				get: () => url,
-				getOwnPropertyDescriptor: () => ({
-					value: url,
-					enumerable: true,
-					configurable: true,
-				}),
-			},
-		),
-	);
+	assets.api.leagueLogos.mockResolvedValue({
+		"rift-league": url,
+		"First Stand": url,
+		MSI: url,
+		Worlds: url,
+	});
 	const apis = careers.apis();
 	const router = createAppRouter();
 	await renderWithCore(
