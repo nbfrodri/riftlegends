@@ -40,6 +40,7 @@ import {
 import { chases } from "./timeline-chases.ts";
 import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
+import { earlyPlates } from "./timeline-early-plates.ts";
 import { fightScores, fightsBySpan } from "./timeline-fight-scores.ts";
 import { fullTeams } from "./timeline-full-teams.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
@@ -1386,6 +1387,15 @@ export async function writeTimelines(
 			nexusSieges: nexusSieges(digests),
 			pits: pitsAfterFight(digests),
 			stolenBarons: stolenBarons(digests),
+		}),
+	);
+	// The plates of the outer towers before 15:00, apart for the same reason (#2028).
+	await writeFile(
+		join(options.outputDir, "pro-plates.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			...earlyPlates(digests),
 		}),
 	);
 	// How they take the baron, apart for the same reason (#2005).

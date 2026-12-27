@@ -44,7 +44,7 @@ const phaseOf = (second: number) =>
  * 30 s or less after it unless a tower of the lane fell since its last plate. Each
  * group says whether its last plate fell with a tower.
  */
-function groups(game: GameDigest, lane: Lane, team: Team) {
+export function groups(game: GameDigest, lane: Lane, team: Team) {
 	const falls = game.turrets
 		.filter(
 			([, owner, at, tier]) =>
