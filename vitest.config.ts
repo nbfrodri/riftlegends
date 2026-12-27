@@ -59,6 +59,9 @@ const slow: Record<string, string[]> = {
 		// idle, past 5 s with the CPU busy (E3, #1397).
 		"packages/core/match/siege.test.ts",
 		"packages/core/match/plates.test.ts",
+		// 60 whole games and 10,000-draw contests for the plates before 15:00
+		// (#2028).
+		"packages/core/match/early-plates.test.ts",
 		// 140 whole games and 4,000 dive contests (plan 45, E4).
 		"packages/core/match/dive.test.ts",
 		// 120 whole games and thousands of invade contests (plan 45, E5).
@@ -164,6 +167,8 @@ const slow: Record<string, string[]> = {
 		// 240 random markets, each offer quoted and sent (#1881).
 		"packages/core/career/market-quote-invariants.test.ts",
 		"packages/core/career/market-saves.test.ts",
+		// A season played to its end twice, with and without reading the mail (#2121).
+		"packages/core/career/mail/mail-season.test.ts",
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
 		"packages/core/career/contract-end-real.test.ts",

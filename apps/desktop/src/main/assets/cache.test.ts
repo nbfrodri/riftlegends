@@ -1,4 +1,5 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { DRAKES } from "@rift-legends/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { createAssetCache } from "./cache";
 import {
@@ -104,7 +105,8 @@ describe("main asset cache", () => {
 			13 +
 				Object.keys(statIcons).length +
 				Object.keys(spellIcons).length +
-				Object.keys(feedIcons).length,
+				Object.keys(feedIcons).length +
+				DRAKES.length,
 		);
 		expect(
 			t.requests.every(

@@ -242,6 +242,10 @@ Las pruebas reales de K9 y K15 quedan como `todo` hasta #320, y K12 y K13 hasta 
 - El renderer obtiene el catálogo bilingüe verificado con `window.riftlegends.assets.champions()`. Devuelve `null` mientras no haya un catálogo disponible.
 - Los tests de R5 comprueban que se omiten las entradas no jugables y se rechazan los ids inválidos, los duplicados y los catálogos que no coinciden.
 
+## Imágenes al arrancar (#2151)
+
+Con una descarga pendiente, se muestran los escudos, logos de liga y fotos ya verificados en disco. Se excluyen las fotos de jugadores ausentes o repetidos en los datos actuales. Al terminar cada lote se relee el mapa y solo se actualiza la pantalla si cambió. La URL lleva `?v=<sha256>` para renovar la imagen aunque conserve el nombre. El protocolo comprueba la versión y los bytes contra el manifiesto.
+
 ## Logos de equipos en la caché (#252, #284)
 
 - **Origen de las URL:** la API web pública de lolesports.com (`getTeams`), consultada **solo por el pipeline** (`pnpm data:logos`, en desarrollo y CI; la app nunca la llama). Autorizado por el usuario el 22-11-2026. Los logos de Leaguepedia/Fandom devuelven 403 a clientes sin cabeceras de navegador y no se simulan.
@@ -274,7 +278,7 @@ Las pruebas reales de K9 y K15 quedan como `todo` hasta #320, y K12 y K13 hasta 
 | Prueba | Resultado esperado |
 | --- | --- |
 | Hueco que Leaguepedia no cubre | Lo cubre el jugador que lolesports lista en esa posición, emparejado por handle con su página de Leaguepedia; nunca uno ya fichado por otro equipo |
-| Varios candidatos | Gana el único que sigue en la lista de lolesports de esa posición; con varios listados o ninguno no cambia nada |
+| Varios candidatos | Gana el único que sigue en la lista de lolesports de esa posición; con varios listados o ninguno, el marcado o quien más jugó en el último torneo del club (#2143) |
 | Sin lolesports ni Leaguepedia | Lo cubre el agente libre que ocupaba el hueco en el snapshot publicado; si no, esa liga conserva su fichero y el workflow avisa con equipo y rol (#785) |
 
 ## Logos de ligas y torneos internacionales (#387)

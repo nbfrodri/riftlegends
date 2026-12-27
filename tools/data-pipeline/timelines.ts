@@ -5,6 +5,7 @@ import type { RealProBase } from "@rift-legends/contracts/real-pro-base";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealProFights } from "@rift-legends/contracts/real-pro-fights";
 import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
+import type { RealProPlates } from "@rift-legends/contracts/real-pro-plates";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
@@ -24,7 +25,9 @@ import {
 import { proStatRows, roleReference, serializeProStats } from "./pro-stats.ts";
 import { inList } from "./queries.ts";
 import { leagues } from "./scope.ts";
-import { baronTakes } from "./timeline-baron-takes.ts";
+import { baronFights } from "./timeline-baron-fights.ts";
+import { baronGold } from "./timeline-baron-gold.ts";
+import { baronTakes, sameTeamBarons } from "./timeline-baron-takes.ts";
 import { baronTowers } from "./timeline-baron-towers.ts";
 import { baronTimings } from "./timeline-barons.ts";
 import { baseAggregate, cleanNexusLine } from "./timeline-base.ts";
@@ -38,6 +41,7 @@ import {
 import { chases } from "./timeline-chases.ts";
 import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
+import { earlyPlates } from "./timeline-early-plates.ts";
 import { fightScores, fightsBySpan } from "./timeline-fight-scores.ts";
 import { fullTeams } from "./timeline-full-teams.ts";
 import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
@@ -1244,7 +1248,8 @@ export function serializeTimelines(
 		| RealProTowers
 		| RealProFights
 		| RealProBase
-		| RealProBarons,
+		| RealProBarons
+		| RealProPlates,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
@@ -1386,6 +1391,15 @@ export async function writeTimelines(
 			stolenBarons: stolenBarons(digests),
 		}),
 	);
+	// The plates of the outer towers before 15:00, apart for the same reason (#2028).
+	await writeFile(
+		join(options.outputDir, "pro-plates.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			...earlyPlates(digests),
+		}),
+	);
 	// How they take the baron, apart for the same reason (#2005).
 	await writeFile(
 		join(options.outputDir, "pro-barons.json"),
@@ -1393,6 +1407,9 @@ export async function writeTimelines(
 			provenance,
 			games: counts,
 			...baronTakes(digests),
+			sameTeam: sameTeamBarons(digests),
+			gold: baronGold(digests),
+			holder: baronFights(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).

@@ -51,6 +51,7 @@ const game = (over: Partial<Game> = {}): Game => ({
 		firstDragon: null,
 		firstBaron: null,
 		barons: 0,
+		sameTeamBaron: null,
 		soul: false,
 		elder: false,
 	},
@@ -588,6 +589,7 @@ describe("K35: soul and elder", () => {
 					firstDragon: null,
 					firstBaron: null,
 					barons: 0,
+					sameTeamBaron: null,
 					soul,
 					elder,
 				},
@@ -650,6 +652,31 @@ describe("K35: barons per game (#1254)", () => {
 		expect(gameBandRows("control", games(1))).not.toContainEqual(
 			expect.objectContaining({ band: "K35 barons per game (pro 1.40)" }),
 		);
+	});
+});
+
+describe("K35: the second baron (#2069)", () => {
+	const row = (same: number, other: number) =>
+		gameBandRows(
+			"real",
+			[
+				...Array(same).fill(true),
+				...Array(other).fill(false),
+				...Array(50).fill(null),
+			].map((sameTeamBaron) =>
+				game({ objectives: { ...game().objectives, sameTeamBaron } }),
+			),
+		).find(({ band }) => band.startsWith("K35 second baron"));
+
+	it("goes to the team of the first within four standard errors of the pros, of the games with a second", () => {
+		expect(row(70, 30)).toEqual({
+			band: "K35 second baron for the team of the first, % (pro 73.1)",
+			measured: "70.0",
+			limit: "pro within 7.1 pp",
+			holds: true,
+		});
+		expect(row(65, 35)?.holds).toBe(false);
+		expect(row(82, 18)?.holds).toBe(false);
 	});
 });
 

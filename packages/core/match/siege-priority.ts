@@ -1,9 +1,11 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
 import type { Lane } from "./map-state";
+import { MID_GAME } from "./phase";
 import { gameSecond } from "./player-state";
 
 // Plan 45, E3 (#1397): a siege gives its side priority over the pits next to
-// its lane for the rest of its minute and the next one. Reads no draw.
+// its lane for the rest of its minute and the next one, and so do the plates
+// taken from 14:00, but not those of the laning phase (#2028). Reads no draw.
 
 /** The pits a lane is next to: the dragon pit by bot and mid, the baron pit by top and mid. */
 export type PitArea = "dragon" | "baron";
@@ -34,7 +36,8 @@ export function markSiege(
 	priority: SiegePriority,
 	event: Pick<MatchEvent, "kind" | "zone" | "side" | "minute">,
 ): SiegePriority {
-	const lane = event.kind === "siege" ? LANE_OF_ZONE[event.zone] : undefined;
+	const late = event.kind === "siege" && event.minute > MID_GAME;
+	const lane = late ? LANE_OF_ZONE[event.zone] : undefined;
 	if (!lane) return priority;
 	return {
 		...priority,

@@ -3,8 +3,8 @@ import { realPhotoSchema } from "@rift-legends/contracts/real-photos";
 import { withHead } from "../../shared/photo-head";
 import { cachePath } from "./disk";
 import {
-	readLeagueLogos,
-	readTeamLogos,
+	readLeagueEntries,
+	readTeamEntries,
 	syncLeagueLogos,
 	syncTeamLogos,
 	type TeamLogoSource,
@@ -22,11 +22,15 @@ export type OptionalAssetSources = {
 	sounds?: readonly SoundSource[];
 };
 
-const toUrls = (paths: Record<string, string>, scheme: string) =>
+// A replacement at the same path must also change the renderer's img src.
+const toUrls = (
+	entries: ReadonlyMap<string, { path: string; sha256: string }>,
+	scheme: string,
+) =>
 	Object.fromEntries(
-		Object.entries(paths).map(([id, path]) => [
+		[...entries].map(([id, { path, sha256 }]) => [
 			id,
-			`rift-asset://${scheme}/${path}`,
+			`rift-asset://${scheme}/${path}?v=${sha256}`,
 		]),
 	);
 
@@ -68,22 +72,20 @@ export function createOptionalAssets(
 	/** Where the head is, by the bytes it was measured on (#2066). */
 	const heads = new Map(photoRows.map(({ sha256, head }) => [sha256, head]));
 
-	/** An id listed twice is skipped altogether. */
+	/** An id listed twice is skipped altogether, even before the first sync. */
+	const sources = photoRows.map(({ player, head: _, ...source }) => ({
+		id: player,
+		...source,
+	}));
+	const counts = new Map<string, number>();
+	for (const { id } of sources) counts.set(id, (counts.get(id) ?? 0) + 1);
+	const uniquePhotos = sources.filter(({ id }) => counts.get(id) === 1);
+
 	async function syncPhotos(): Promise<void> {
-		const sources = photoRows.map(({ player, head: _, ...source }) => ({
-			id: player,
-			...source,
-		}));
-		const counts = new Map<string, number>();
-		for (const { id } of sources) counts.set(id, (counts.get(id) ?? 0) + 1);
 		const root = await photoRoot();
 		const release = await acquireSyncLock(root);
 		try {
-			await syncPlayerPhotos(
-				root,
-				sources.filter(({ id }) => counts.get(id) === 1),
-				transport,
-			);
+			await syncPlayerPhotos(root, uniquePhotos, transport);
 		} finally {
 			await release();
 			for (const listener of photoListeners) listener();
@@ -103,14 +105,13 @@ export function createOptionalAssets(
 				return await syncTeamLogos(root, sources, transport);
 			} finally {
 				await release();
-				// The renderer read the map when the cache turned ready, before this ran.
+				// The renderer may already be showing the previous manifest.
 				for (const listener of logoListeners) listener();
 			}
 		},
 		/** Team id to `rift-asset://` URL of every verified logo on disk. */
 		async getTeamLogos(): Promise<Record<string, string>> {
-			await syncingLogos;
-			return toUrls(await readTeamLogos(await logoRoot()), "logos");
+			return toUrls(await readTeamEntries(await logoRoot()), "logos");
 		},
 		/** League logos (untrusted snapshot input); failures are per logo. */
 		async syncLeagueLogos(
@@ -127,8 +128,7 @@ export function createOptionalAssets(
 		},
 		/** League or event id to `rift-asset://` URL of every verified logo. */
 		async getLeagueLogos(): Promise<Record<string, string>> {
-			await syncingLeagueLogos;
-			return toUrls(await readLeagueLogos(await leagueLogoRoot()), "leagues");
+			return toUrls(await readLeagueEntries(await leagueLogoRoot()), "leagues");
 		},
 		/** Notifies when team or league logos land. */
 		subscribeTeamLogos(listener: () => void): () => void {
@@ -140,12 +140,16 @@ export function createOptionalAssets(
 		 * where the head is in it.
 		 */
 		async getPlayerPhotos(): Promise<Record<string, string>> {
-			await syncingPhotos;
 			const photos = await readPlayerPhotos(await photoRoot());
+			for (const id of photos.keys())
+				if (counts.get(id) !== 1) photos.delete(id);
 			return Object.fromEntries(
 				[...photos].map(([id, { path, sha256 }]) => [
 					id,
-					withHead(`rift-asset://photos/${path}`, heads.get(sha256)),
+					withHead(
+						`rift-asset://photos/${path}?v=${sha256}`,
+						heads.get(sha256),
+					),
 				]),
 			);
 		},

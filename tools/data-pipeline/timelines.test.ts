@@ -6,6 +6,7 @@ import { realProBaseSchema } from "@rift-legends/contracts/real-pro-base";
 import { realProChampionsSchema } from "@rift-legends/contracts/real-pro-champions";
 import { realProFightsSchema } from "@rift-legends/contracts/real-pro-fights";
 import { realProGanksSchema } from "@rift-legends/contracts/real-pro-ganks";
+import { realProPlatesSchema } from "@rift-legends/contracts/real-pro-plates";
 import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
 import { realProTowersSchema } from "@rift-legends/contracts/real-pro-towers";
 import {
@@ -1942,6 +1943,26 @@ test("the real pro base file validates, comes from the same games as timelines.j
 	}
 });
 
+test("the real pro plates file validates, comes from the same games as timelines.json and stays small (#2028)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-plates.json");
+	const file = realProPlatesSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(file.provenance).toEqual(timelines.provenance);
+	expect(file.games).toEqual(timelines.games);
+	expect(text.length).toBeLessThan(3_000);
+	// Before 15:00 two lanes lose far more than twice what mid does.
+	const fifths = (lanes: typeof file.mid) =>
+		lanes.plates.flat().reduce((sum, taken) => sum + (taken.at(-1) ?? 0), 0);
+	expect(fifths(file.side)).toBeGreaterThan(5 * fifths(file.mid));
+});
+
 test("the real pro barons file validates, comes from the same games as timelines.json and stays small (#2005)", async () => {
 	const read = (name: string) =>
 		readFile(
@@ -1956,6 +1977,9 @@ test("the real pro barons file validates, comes from the same games as timelines
 	expect(file.provenance).toEqual(timelines.provenance);
 	expect(file.games).toEqual(timelines.games);
 	expect(text.length).toBeLessThan(2_000);
+	// The baron helps its holder in a fight, and gold tells less than without it (#2069).
+	expect(file.holder.edge).toBeGreaterThan(5000);
+	expect(file.holder.perPercent).toBeLessThan(file.gold.quiet.first);
 	// The takes of each part are other ones: they cannot add up to more barons.
 	const { quiet, picked, fights } = file;
 	const taken =

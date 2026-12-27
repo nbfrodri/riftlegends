@@ -170,20 +170,41 @@ test("other kinds and old logs without the new fields get no mark or a zone mark
 	// A siege of an older log, with no tower or plates, sits in its lane.
 	const siege = {
 		...base,
-		...at(5, 0),
+		...at(17, 0),
 		kind: "siege",
 		side: "red",
 		zone: "lane-top",
 	};
-	expect(playsAt([siege] as never, 4 * 60 + 5)).toMatchObject([
+	expect(playsAt([siege] as never, 16 * 60 + 5)).toMatchObject([
 		{
 			kind: "siege",
 			side: "red",
-			at: 240,
+			at: 960,
 			world: ZONE_POINTS["lane-top"],
 			plates: 0,
 		},
 	]);
+});
+
+test("plates taken before 15:00 are marked as plates, not as a siege (#2028)", () => {
+	const plates = (minute: number) => ({
+		...base,
+		...at(minute, 0),
+		kind: "siege",
+		side: "blue",
+		zone: "lane-top",
+		tier: 1,
+		plates: { blue: 1, red: 0 },
+	});
+	const kindAt = (minute: number) =>
+		playsAt([plates(minute)] as never, (minute - 1) * 60)[0];
+	expect(kindAt(15)).toMatchObject({
+		kind: "plates",
+		side: "blue",
+		world: STRUCTURES.red.lanes.top.towers[0],
+		plates: 1,
+	});
+	expect(kindAt(16)?.kind).toBe("siege");
 });
 
 test("a kill, a dive (denied or not) and an invade name the one who died; a siege or a roam do not", () => {
@@ -191,7 +212,7 @@ test("a kill, a dive (denied or not) and an invade name the one who died; a sieg
 	const facts = [
 		{
 			...base,
-			...at(15, 0),
+			...at(17, 0),
 			kind: "kill",
 			side: "blue",
 			zone: "lane-top",
@@ -199,7 +220,7 @@ test("a kill, a dive (denied or not) and an invade name the one who died; a sieg
 		},
 		{
 			...base,
-			...at(15, 0),
+			...at(17, 0),
 			kind: "invade",
 			side: "blue",
 			zone: "jungle-red-top",
@@ -207,7 +228,7 @@ test("a kill, a dive (denied or not) and an invade name the one who died; a sieg
 		},
 		{
 			...base,
-			...at(15, 0),
+			...at(17, 0),
 			kind: "dive",
 			side: "blue",
 			zone: "lane-mid",
@@ -216,7 +237,7 @@ test("a kill, a dive (denied or not) and an invade name the one who died; a sieg
 		},
 		{
 			...base,
-			...at(15, 0),
+			...at(17, 0),
 			kind: "dive",
 			side: "red",
 			initiator: "blue",
@@ -226,7 +247,7 @@ test("a kill, a dive (denied or not) and an invade name the one who died; a sieg
 		},
 		{
 			...base,
-			...at(15, 0),
+			...at(17, 0),
 			kind: "roam",
 			side: "blue",
 			zone: "jungle-blue-top",
@@ -234,7 +255,7 @@ test("a kill, a dive (denied or not) and an invade name the one who died; a sieg
 		},
 		{
 			...base,
-			...at(15, 0),
+			...at(17, 0),
 			kind: "siege",
 			side: "blue",
 			zone: "lane-bot",
@@ -243,7 +264,7 @@ test("a kill, a dive (denied or not) and an invade name the one who died; a sieg
 		},
 	];
 	expect(
-		playsAt(facts as never, 14 * 60).map(({ kind, victim }) => [kind, victim]),
+		playsAt(facts as never, 16 * 60).map(({ kind, victim }) => [kind, victim]),
 	).toEqual([
 		["kill", "keria"],
 		["invade", "keria"],

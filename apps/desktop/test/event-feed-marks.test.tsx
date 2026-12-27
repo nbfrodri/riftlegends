@@ -165,6 +165,32 @@ describe("the baron after picking off a rival (#1982)", () => {
 	});
 });
 
+// #2069: a side that is ahead in gold goes for the baron after a pick more often.
+describe("the gold that sent them to the baron after a pick (#2069)", () => {
+	test.each([
+		[
+			"es-ES",
+			"Iban por delante en oro: así se va más a menudo al barón tras una cazada.",
+		],
+		[
+			"en-US",
+			"They were ahead in gold: a team goes for the baron after a pick more often that way.",
+		],
+	] as const)(
+		"in %s it is told on its own line and keeps the percentages",
+		async (locale, text) => {
+			await feed(play("baron", ["afterPick"]), locale);
+			expect(screen.queryByText(text)).toBeNull();
+			const unmarked = shares();
+			cleanup();
+
+			await feed(play("baron", ["afterPick", "pickGold"]), locale);
+			expect(screen.getByText(text)).toBeTruthy();
+			expect(shares()).toEqual(unmarked);
+		},
+	);
+});
+
 // #1951: why a base falls with its defenders up.
 describe("the siege of a base with its defenders up (#1951)", () => {
 	test.each([

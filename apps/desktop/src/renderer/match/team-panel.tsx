@@ -108,6 +108,7 @@ export function TeamPanel({
 								>
 									<MapIcon
 										kind={kind === "soul" ? "dragon" : kind}
+										drake={kind === "soul" ? soulType : undefined}
 										size="size-[1.3em]"
 									/>
 									<span aria-hidden="true">

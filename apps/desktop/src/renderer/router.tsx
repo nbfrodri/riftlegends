@@ -30,7 +30,7 @@ import { parseSeriesSearch, SeriesScreen } from "./competition/series-screen";
 import { TeamScreen } from "./competition/team/team-screen";
 import { DatabaseScreen } from "./database/database-screen";
 import { MainMenu } from "./main-menu";
-import { DraftScreen, MarketScreen } from "./screens";
+import { DraftScreen, MarketScreen, parseMarketSearch } from "./screens";
 import {
 	parseSettingsSearch,
 	SettingsScreen,
@@ -257,7 +257,11 @@ const careerManagerRoute = createRoute({
 const careerMarketRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "mercado",
-	component: MarketScreen,
+	validateSearch: parseMarketSearch,
+	component: function CareerMarket() {
+		const { view } = careerMarketRoute.useSearch();
+		return <MarketScreen view={view} />;
+	},
 });
 
 const careerChampionsRoute = createRoute({
@@ -334,7 +338,7 @@ const databaseRoute = createRoute({
 const marketRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "sandbox/mercado",
-	component: MarketScreen,
+	component: () => <MarketScreen />,
 });
 
 const competitionRoute = createRoute({

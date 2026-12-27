@@ -1,6 +1,12 @@
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
-import { AssetsProvider } from "../src/renderer/assets";
+import { AssetsProvider, useTeamLogoSrc } from "../src/renderer/assets";
 import { PastCrest, TeamCrest } from "../src/renderer/draft/team-crest";
 import { fakeAssets } from "./fake-assets";
 
@@ -18,7 +24,37 @@ function renderCrest(id: string, logos: Record<string, string> = {}) {
 	);
 }
 
+function Crest({ renders }: { renders: (string | undefined)[] }) {
+	renders.push(useTeamLogoSrc("Gen.G"));
+	return null;
+}
+
 describe("A3: team logos in the crest", () => {
+	test("#2151 ignores an older read and skips unchanged notifications", async () => {
+		const assets = fakeAssets({ state: "ready", version: "1.0" });
+		let finish!: (logos: Record<string, string>) => void;
+		assets.api.teamLogos.mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = resolve;
+			}),
+		);
+		const renders: (string | undefined)[] = [];
+		render(
+			<AssetsProvider api={assets.api}>
+				<Crest renders={renders} />
+			</AssetsProvider>,
+		);
+		await waitFor(() => expect(assets.api.teamLogos).toHaveBeenCalled());
+		assets.api.teamLogos.mockResolvedValue({ "Gen.G": logo });
+		await act(async () => assets.logosChanged());
+		expect(renders.at(-1)).toBe(logo);
+		const count = renders.length;
+		await act(async () => finish({}));
+		expect(renders.at(-1)).toBe(logo);
+		await act(async () => assets.logosChanged());
+		expect(renders).toHaveLength(count);
+	});
+
 	test("shows the downloaded logo in the same box as the own crest", async () => {
 		const { container } = renderCrest("Gen.G", { "Gen.G": logo });
 		await waitFor(() => expect(container.querySelector("img")).not.toBeNull());

@@ -6,15 +6,17 @@ import { type MoneyLine, MoneyLines } from "./money-lines";
 export interface FigureDetail {
 	readonly label: string;
 	readonly value: string;
+	/** The value as it is read out, when it is not as it is written. */
+	readonly said?: string;
 	readonly lines?: readonly MoneyLine[];
 	/** A rule that explains it, as a whole sentence. */
 	readonly note?: string | undefined;
 }
 
 /** «Fichajes: 900 $. Ventas: 400 $. The rule.» */
-const spoken = ({ label, value, lines = [], note }: FigureDetail) =>
+const spoken = ({ label, value, said, lines = [], note }: FigureDetail) =>
 	[
-		`${label}: ${value}`,
+		`${label}: ${said ?? value}`,
 		...lines.map((line) => `${line.label}: ${line.amount}`),
 		...(note ? [note] : []),
 	].join(". ");

@@ -1,4 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
+import { SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { withMarks } from "../attribution/champion-weights";
@@ -12,6 +13,7 @@ import { pitPriority } from "../siege-priority";
 import { GRUBS, type MatchState, soulTaken } from "../state";
 import { windowBoost } from "../ultimates";
 import { baronAlone, fightPresses, pickedOff } from "./baron-choice";
+import { baronOrder, goldInvites, LATER_GOLD } from "./baron-gold";
 import { type Contest, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
 import { pitCauses } from "./pit-side";
@@ -137,7 +139,8 @@ function contestChance(
 /**
  * What a pit's contest at second `at` adds on top, by side: the priority of a
  * strategy that puts it first, what the pit itself adds (`pitCauses`), a siege
- * of a lane next to it (plan 45, E3) and the team's game plan (#355).
+ * of a lane next to it (plan 45, E3) and the team's game plan (#355). In a
+ * later baron the gold weighs more too (#2069).
  */
 export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 	const favoured = priorityOf(kind);
@@ -153,20 +156,29 @@ export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 			: []),
 		...planCause(state, team, "pit"),
 	];
-	return { blue: of("blue"), red: of("red") };
+	const later = kind === "baron" && baronOrder(state) === "later";
+	return {
+		blue: of("blue"),
+		red: of("red"),
+		goldWeight: later ? LATER_GOLD : SCALE,
+	};
 }
 
 /** The mark of a baron taken after picking off a rival: it says why they went. */
 const PICKED: MatchCause = { key: "afterPick", points: 0 };
+/** As `PICKED`, that they were ahead in gold, which makes a side go more often (#2069). */
+const INVITED: MatchCause = { key: "pickGold", points: 0 };
 
-/** The mark, if the side that picked off a rival took the baron it went for. */
-const pickMarks = (
+/** The marks, if the side that picked off a rival took the baron it went for. */
+function pickMarks(
 	state: MatchState,
 	kind: Objective,
 	{ side, steal }: { readonly side: Side; readonly steal?: unknown },
 	at: number,
-) =>
-	kind === "baron" && !steal && pickedOff(state, at) === side ? [PICKED] : [];
+) {
+	if (kind !== "baron" || steal || pickedOff(state, at) !== side) return [];
+	return goldInvites(state, side) ? [PICKED, INVITED] : [PICKED];
+}
 
 /** The opening contest decides who controls the pit and starts the objective. */
 const objective = (kind: Objective, id: number): Contest => ({

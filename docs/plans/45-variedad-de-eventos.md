@@ -282,7 +282,7 @@ Hoy salen 11: `lane`, `gank`, `fight`, `tower`, `inhibitor`, `grub`, `dragon`, `
 | Conteo | Hoy | Con el plan | Banda |
 | --- | --- | --- | --- |
 | Ganks | 6, minutos 4 a 14 pares | Cada minuto del 3 al 14, con una probabilidad por minuto | K62, K63 y K65 |
-| Línea | 12, minutos 3, 6, 9 y 12 a la vez | Cada línea, una vez por tramo de 3 minutos, en un minuto propio de ese tramo | K62 y K63; placas, K66 |
+| Línea | 12, minutos 3, 6, 9 y 12 a la vez | Cada línea, una vez por tramo de 3 minutos, en un minuto propio de ese tramo | K62 y K63; placas, K66 (aparte desde [#2028](#placas-antes-del-1500-2028)) |
 | Larvas | 1 evento siempre, repartidas al 15 % | Se pueden quedar sin tomar; todas para un equipo o repartidas, como en el pro | K67 |
 | Heraldo | 1 siempre | Igual | Pro 98,3 %: no merece una banda propia |
 | Barones | 1,89 | Fuera de este plan | Conteo pro (1,40) a [#1254](https://github.com/nbfrodri/riftlegends/issues/1254) |
@@ -302,6 +302,8 @@ La partida ya no sigue un guion fijo: no siempre hay seis ganks ni las tres lín
 La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 
 **Hecho en #1401 (V22).** Cada jugada nueva lleva un icono de Lucide en su fila y una marca en el minimapa: círculo relleno del color del ganador (unos 26 px a 1280×720) con un punto en su sitio, durante 30 s de partida desde su segundo, desvaneciéndose en los 10 últimos (sin fundido con movimiento reducido). A ×16 el reloj avanza 48 s por muestra, así que la marca dura dos muestras (96 s) para verse entera al menos una vez. Cazada, dive e invasión muestran el retrato del primero que murió en el lado que perdió la jugada; en un intercambio, nunca el del ganador (el icono, sin contenido real, sin retrato o si no se sabe el lado). La cazada, la invasión y el roam van al punto de su zona; el asedio y el dive, a la torre atacada (la del lado que no empezó la jugada), si el hecho trae `tier`. La marca va al lado de su punto, hacia el centro del mapa; en las torres exteriores e interiores de las calles laterales, en la jungla azul superior, la roja inferior y los fosos, a lo largo del camino, porque hacia el centro caía sobre un muro. El centro de mid, las dos bases y la torre interior de la calle superior roja también la cambian, para no tapar la marca de una torre cercana. Comprobado sobre el minimapa real: un test fija cada sitio y otro comprueba que ninguna de las 31 marcas tapa a otra. Una marca por sitio: la más reciente. Los logs antiguos sin `tier` caen en el punto de su zona. Solo UI: sin `SIM_VERSION`.
+
+**Hecho en #2142.** La marca bajo el puntero o el foco se queda entera hasta que se van: a ×1 vivía 2,5 s y a ×16 medio segundo, y su tooltip tarda 0,4 s en abrirse. Una jugada más nueva en el mismo sitio espera. El tooltip añade quién murió o las placas; las estructuras caídas y los fosos dicen quién los tomó y cuándo, con los mismos hechos que el registro.
 
 ## 5. Lista de tests
 
@@ -326,7 +328,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | V10 | Placas: nunca más de 5 por torre ni de una torre ya caída | La torre cae con placas por tomar: dejan de contar |
 | V11 | Larvas: se pueden quedar sin tomar hasta que se van; todas para un equipo o repartidas | Nada después de su segundo de salida |
 | V12 | Cazada: solo desde el 14:00, víctima y autor vivos; no abre la ventana de conversión (decisión del usuario del 11-12: con ella, K19 y K20 se pasaban). Desde #1982 (usuario, 23-12), mientras quien caza tiene más vivos, 60 s como mucho, puede ir al barón al ritmo pro de ese minuto, y solo al barón. Si persigue con dos o más vivos de ventaja, puede matar a más de uno (#1983) | Todos los rivales muertos: no hay cazada; barón tras una pelea de equipo: cuenta solo su ventana |
-| V13 | Asedio: solo sobre una torre en pie con placas o antes de un objetivo vivo | Torre sin placas y sin objetivo: no hay asedio |
+| V13 | Asedio, desde el 15:00: solo sobre una torre en pie con placas o antes de un objetivo vivo | Torre sin placas y sin objetivo: no hay asedio |
 | V14 | Dive: solo con una torre del defensor en pie en esa línea; el defensor puede ganarlo y matar | Dive con la torre a punto de caer; atacante que muere por la torre |
 | V15 | Invasión: nivel 1 solo en los minutos 1 y 2; después, hasta el 14:00, solo con la baja | Jungla invasor muerto: no hay invasión |
 | V16 | Roam: solo antes del 14:00, con el mid vivo; su línea farmea menos ese minuto | Mid sin prioridad de línea: roam menos probable, nunca imposible |
@@ -723,21 +725,21 @@ Probado y descartado:
 
 La ayuda del jungla en los dives (decisión del 12-12) mantiene su nota (K8). El exceso antes del 14:00 viene sobre todo de las peleas tempranas bajo torre.
 
-**Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 14:00 y sin que la torre caiga.
+**Asedios (E3, #1397).** Del mismo resumen (`pnpm data:timelines --offline --through 2026-12-06`), `pro-plays.json` (`sieges`) publica los asedios pro: las placas que un equipo quita a una torre de calle, cada una a 30 s o menos de la anterior, desde el 15:00 (hasta #2028, desde el 14:00) y sin que la torre caiga. Las de antes son las [placas de las líneas](#placas-antes-del-1500-2028).
 
 | Medida pro | Valor |
 | --- | --- |
 | Torres de calle que caen con sus 5 placas quitadas | 99 %; la última cae con la torre en el 97 % |
 | Placas por partida: en la caída de su torre / en torres que no caen | 48,5 / 6,6 |
-| Asedios por partida | 12,4 (21.280) |
-| Asedios por minuto de una calle con torre en pie: desde 14:00 / 20:00 / 25:00 / 30:00 / 35:00 | 0,167 / 0,101 / 0,084 / 0,077 / 0,069 |
-| Placas por asedio: 1 / 2 / 3 / 4+ | 61,3 / 24,4 / 10,3 / 3,9 % |
-| Pokes (el objetivo de un foso junto a su línea cae en los 90 s siguientes) | 30,0 %; el equipo que asedia lo toma en el 61,1 % |
+| Asedios por partida | 11,1 (19.184) |
+| Asedios por minuto de una calle con torre en pie: desde 15:00 / 20:00 / 25:00 / 30:00 / 35:00 | 0,160 / 0,101 / 0,084 / 0,077 / 0,069 |
+| Placas por asedio: 1 / 2 / 3 / 4+ | 60,3 / 24,5 / 10,9 / 4,3 % |
+| Pokes (el objetivo de un foso junto a su línea cae en los 90 s siguientes) | 28,3 %; el equipo que asedia lo toma en el 61,7 % |
 
 Diseño:
 
 - **Placas de la torre.** Una torre de calle cae con las placas que le quedan (campo `plates` del hecho `tower`). Cada placa paga una vez: la torre da `economy.tower` (850) menos 120 por placa ya quitada. El oro plano por torre de 26.01 (850 ≈ 250 global + 5 placas de 120) no cambia en total.
-- **Asedio** (`siege`): dos disputas, presión lateral (flujo 43) y poke (flujo 41, solo con un objetivo vivo en un foso junto a la línea). Cada minuto desde el 14:00, la probabilidad es la tasa pro de su tramo por las calles con torre en pie, repartida entre las dos con la cuota pro de pokes. La disputa `siege` (Gestión de oleadas, estructuras, composición y la Presión de línea media de los de línea) decide quién asedia; la línea sale al azar entre las del rival con 2 placas o más (el poke, solo junto al foso vivo). Toma de 1 a 4 placas con el reparto pro, deja siempre la última y paga 120 por placa. Sin nadie vivo en los dos lados no hay asedio.
+- **Asedio** (`siege`): dos disputas, presión lateral (flujo 43) y poke (flujo 41, solo con un objetivo vivo en un foso junto a la línea). Cada minuto desde el 15:00 (hasta #2028, desde el 14:00), la probabilidad es la tasa pro de su tramo por las calles con torre en pie, repartida entre las dos con la cuota pro de pokes. La disputa `siege` (Gestión de oleadas, estructuras, composición y la Presión de línea media de los de línea) decide quién asedia; la línea sale al azar entre las del rival con 2 placas o más (el poke, solo junto al foso vivo). Toma de 1 a 4 placas con el reparto pro, deja siempre la última y paga 120 por placa. Sin nadie vivo en los dos lados no hay asedio.
 - **Prioridad en el foso.** Un asedio da a su equipo la causa `lanePressure` (`SIEGE_PRIORITY_POINTS`, 1.500.000 puntos, aprobado por el usuario el 11-12) en el objetivo del foso junto a su línea (bot y mid: dragón y anciano; top y mid: heraldo y barón) hasta que acaba el minuto siguiente.
 - **Cómo se midió la constante.** Pool real, semillas 0–999 (no una semilla): de los asedios seguidos en 90 s por el objetivo de un foso junto a su línea, el porcentaje que toma el equipo que asedia, como el pro (61,1 %). Con 1.000.000, 57,6 %; con 1.500.000, 60,2 %. La fila «E3 pokes» del informe de `pnpm calibrate:match` lo mide.
 - Las constantes nuevas (`SIEGE_PRIORITY_POINTS` y los 1.500 puntos por punto de Presión de línea del asedio) están en `rules.plays.siege` desde #1347.
@@ -768,9 +770,48 @@ Medida local (pool real, semillas 0–999, `SIM_VERSION` 48 → paso E3):
 
 K66 por partida (media a ±5, P10 y P90 a ±6) es banda en el pool real. **Por tramo queda solo en el informe, sin banda (decisión del usuario, 11-12):** con ±5 por tramo falla el 20–25 (+6,4), porque las torres del sim caen antes que las pro entre el 15 y el 25 y sus placas caen con ellas. Hay menos asedios que en el pro por lo mismo, y porque las placas de la línea dejan muchas torres exteriores con una sola antes del 14:00.
 
+#### Placas antes del 15:00 (#2028)
+
+Aprobado por el usuario (27-12): las placas caen al ritmo de los pros, la quinta tira la torre y cada una paga su oro. `SIM_VERSION` 86, sin migración.
+
+**Causa.** Antes del 15:00 caía una exterior en el 2 % de las partidas (pro 36 %) porque nada podía tirarla: los empujes empiezan en el 15:00, un asedio deja siempre una placa y las de la línea eran solo una etiqueta sobre su oro. En los pros no hay un empuje aparte: 789 de 797 caen con su quinta placa.
+
+**Regla** (`contests/early-plates.ts`):
+
+- **Cuándo.** Del 2:00 al 15:00, cada minuto y en cada calle puede caer una tanda de placas de la exterior. La probabilidad y el tamaño son las cuentas de los pros (`pro-plates.json`) por minuto, placas ya quitadas y calle, con mid aparte. Desde el 15:00 siguen los empujes y los asedios de E3, que antes empezaban en el 14:00.
+- **Quién.** Quien gana la disputa de esa línea (desde el 14:00, la de asedio), con su desglose. Flujos propios, 64 a 66. Sin nadie vivo de la línea en los dos lados, no caen.
+- **La quinta** tira la torre: es un hecho `tower` con las placas que quedaban. Las demás son un hecho `siege` con sus `plates`. Las de una línea ya no salen de su oro.
+- **Oro.** 120 por placa, nuevo, para los de esa línea, como el oro local de 26.01 ([plan 38](38-estructuras-economia-y-cierre.md)). La torre paga 850 menos lo ya pagado: las placas que caen con ella, también para los de la línea, y el resto, mitad para la línea y mitad para los cinco, como cualquier torre. Repartido entre los cinco, K7 (cuota de oro del top) salía de su banda.
+- **No son asedios.** Antes del 14:00 no dan prioridad en el foso (desde el 14:00, sí, como hasta ahora). Al elegir la jugada clave del resultado, y lo que aprende el entrenador que pierde, pesan como la línea y no como un asedio.
+- **Ocupan a los de la línea.** Son una jugada de su línea en ese minuto, así que quien está en ella no hace un roam: 140 roams en 600 partidas, frente a 148 sin esa regla.
+- **Asedios desde el 15:00.** Su tasa pro se cuenta también desde ahí: en el primer tramo, 0,160 por minuto y calle (con el minuto 14:00, más movido, 0,167).
+- **Lo que ya caía.** De las caídas del 14:00 al 15:00 se resta la parte que ya tiran las ventanas tras una pelea ganada: 144 de 2.138 por 10.000 partidas, medido en 8.000. Antes del 14:00 son 17 y no se resta nada. Las 144 son de nuestra simulación, no del pro: hay que volver a medirlas si cambian esas ventanas, las peleas de antes del 15:00 o lo que cuesta una torre. #2073 las mide otra vez.
+
+Nada se ajusta a una banda ni a una semilla. Con 8.000 partidas por pool (semillas 520.000 a 527.999):
+
+| | Pro | Antes (84, otras semillas) | Pool real | Pool de control |
+| --- | ---: | ---: | ---: | ---: |
+| Exteriores antes del 15:00, por partida | 0,463 ± 0,017 | 0,019 | **0,479 ± 0,008** | 0,465 ± 0,008 |
+| Partidas con alguna (%) | 35,9 | 1,9 | **40,7** | 39,8 |
+| De ellas, en mid, por partida | 0,030 | | 0,032 | 0,031 |
+| Primera torre, P10 / P25 / P50 | 12:50 / 14:18 / 15:46 | 15:10 / 15:27 / 15:52 | 12:21 / 14:04 / 15:18 | 12:21 / 14:06 / 15:20 |
+| Placas por tramo: 0 / 5 / 10 / 14 a 15 | 0,81 / 3,79 / 5,62 / 2,09 | 3,33 / 4,16 / 2,50 / 0,97 | 0,87 / 3,79 / 5,59 / 2,09 | 0,87 / 3,80 / 5,61 / 2,11 |
+| Ventaja de oro al 15, P50 / P90 | 1.611 / 4.108 | 1.064 / 2.572 | 1.444 / 3.353 | 1.104 / 2.561 |
+| Ventaja de oro al 20, P50 / P90 | 2.736 / 6.700 | 2.412 / 5.194 | 2.766 / 5.875 | 2.239 / 4.922 |
+
+Quedan dos diferencias: hay alguna torre temprana en más partidas que en el pro (40,7 frente a 35,9 %), con las mismas caídas en total, y la primera cae unos 28 s antes en la mediana (K39 admite 2 minutos).
+
+**Calibración en el CI** (tres bloques, cuatro pools; [85](https://github.com/nbfrodri/riftlegends/actions/runs/52107609283), [86](https://github.com/nbfrodri/riftlegends/actions/runs/52108407833)): K5 del control vuelve a su banda en el bloque 4.000 (54,0 → 53,3) y sale una fila, K27 del control, [por azar](08-simulacion-de-partida.md#k27-en-el-control-2028). La de tempo contra escalado de K9, que no tiene banda, da −0,17 en un bloque y 0,23 con 2.000 parejas.
+
+**K4 del control ya salía** en un bloque fuera del CI (532.000 a 535.999, máximo 15 %): 15,8 % con 84 y 15,2 % ahora.
+
+**Carreras guardadas.** Sus hechos no cambian. En las partidas ya jugadas, un asedio del 14:00 al 15:00 se lee ahora como placas de la línea, también en el reparto del oro.
+
+#### Calendario e identidades
+
 **Ganks variables (E1).** Cada minuto del 3 al 14, el flujo 49 decide si hay gank y en qué línea, con una probabilidad base que da la media pro de E0 y se mueve con Escaramuzas y Presión de línea del jungla y el ritmo del plan. Si hay gank, su disputa tira de su flujo de siempre (4).
 
-**Líneas variables (E1).** Cada línea pelea una vez en cada tramo (minutos 2–4, 5–7, 8–10 y 11–13); el flujo 50 elige el minuto. La probabilidad de baja en solitario baja hasta K63 y K24. Las placas salen del oro de presión que ya paga #907 (120 por placa), sin oro nuevo.
+**Líneas variables (E1).** Cada línea pelea una vez en cada tramo (minutos 2–4, 5–7, 8–10 y 11–13); el flujo 50 elige el minuto. La probabilidad de baja en solitario baja hasta K63 y K24. Las placas salían del oro de presión de #907, sin oro nuevo; desde [#2028](#placas-antes-del-1500-2028) caen aparte.
 
 **Larvas variables (E1).** El flujo 51 decide, cada minuto que están vivas, si se disputan, como el dragón de #1197; la parte de partidas con todas para un equipo o repartidas sale de E0.
 

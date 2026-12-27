@@ -367,6 +367,15 @@ describe("the contract (F1)", () => {
 		expect(text()).toContain("entre 3,2 y 4,5 millones de dólares");
 		expect(text()).toContain("Cláusula");
 		expect(text()).toContain("5,61 M$");
+		expect(
+			plain(
+				view
+					.getByRole("img", { name: /^Lo normal por él/ })
+					.getAttribute("aria-label"),
+			),
+		).toBe(
+			"Lo normal por él: entre 3,2 y 4,5 millones de dólares. Cláusula: 5,61 M$. Es lo que suele pagarse por alguien con su contrato, estimado.",
+		);
 		expect(text()).toContain("Tienes 3,10 M$ para fichar");
 		expect(text()).not.toContain("Acaba este año");
 		expect(text()).toContain("Hasta 2027");

@@ -337,6 +337,8 @@ const snapshots = [
 	["career.news", {}, "market.offerMade"],
 	["career.newsSeason", {}, "season.dayPlayed"],
 	["career.offers", {}, "career.offerDeclined"],
+	["career.waitingMail", {}, "player.requested"],
+	["career.waitingMail", {}, "career.offerDeclined"],
 	["career.finances", {}, "contract.renewed"],
 	["career.finances", {}, "contract.expired"],
 	["career.finances", {}, "contract.released"],

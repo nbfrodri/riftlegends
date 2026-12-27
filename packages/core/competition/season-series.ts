@@ -1,5 +1,5 @@
 import { type AiContent, ROLES } from "@rift-legends/contracts";
-import { indexContent } from "../content/content-index";
+import { indexContent, playedPairs } from "../content/content-index";
 import { draftStateWith } from "../draft";
 import { aiStep, resultStep } from "../draft/ai-step";
 import { fail } from "../draft/outcome";
@@ -20,14 +20,13 @@ export function lineupContent(
 ) {
 	const content = { ...original.content, players };
 	const { rosters } = indexContent(content);
-	const teams = original.match.teams.map((team) => {
-		const lineup = rosters.get(team.id);
-		const ids = new Set(Array.from(lineup?.values() ?? [], (p) => p.id));
-		const chemistry = team.chemistry.filter(
-			({ a, b }) => ids.has(a) && ids.has(b),
-		);
-		return { ...team, chemistry };
-	});
+	const teams = original.match.teams.map((team) => ({
+		...team,
+		chemistry: playedPairs(
+			team.chemistry,
+			rosters.get(team.id)?.values() ?? [],
+		),
+	}));
 	return { content, match: { ...original.match, teams } };
 }
 

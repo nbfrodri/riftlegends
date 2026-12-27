@@ -44,7 +44,7 @@ En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de 
 - **Los años de antes de tu carrera** cuentan hasta 5. Faker lleva 13 temporadas en T1 y cuentan 5; cada una que juegue en tu carrera suma otra. Si cambia de club, empieza de cero.
 - Al abrir la ficha se ve el contrato aunque el puntero quede sobre una cuña. Mueve el ratón sobre ella o usa las flechas para ver el porqué. El asterisco marca lo que es una estimación.
 
-**Al lado:** lo que cobra, hasta qué año, lo que pide su club y su **cláusula**, la cantidad fija que permite llevárselo sin negociar con su club. La barra es lo que tienes para fichar: verde si hoy puedes, gris con el mercado cerrado o la plantilla fija. También dice si ocuparía una plaza de importado o la de otro importado, y sale en amarillo si no te quedan. De los tuyos ves lo que puedes pedir por ellos.
+**Al lado:** lo que cobra, hasta qué año, lo que pide su club y su **cláusula**, la cantidad fija que permite llevárselo sin negociar con su club. En la barra de arriba, la franja blanca es lo que suele pedirse y la línea amarilla, la cláusula. La de debajo es lo que tienes para fichar: verde si hoy puedes, gris con el mercado cerrado o la plantilla fija. También dice si ocuparía una plaza de importado o la de otro importado, y sale en amarillo si no te quedan. De los tuyos ves lo que puedes pedir por ellos.
 
 **Su residencia** decide si ocupa plaza de importado en tu liga:
 
@@ -81,7 +81,7 @@ Los años son una estimación del juego, por eso llevan asterisco: en la realida
 | **Fichar y Sueldos** | Lo que te quedaría si dicen que sí |
 
 - **Las cifras** se escriben o se mueven con la barra, también con el teclado. «300000» y «0,3» son lo mismo.
-- **En cada barra:** el recuadro es lo normal; la marca blanca, su cláusula o lo que cobra ahora; la ámbar, lo que te han pedido. **Lo rayado en rojo es lo que no puedes pagar**, desde «Tu límite».
+- **En cada barra:** la franja blanca de debajo es lo normal, con su cifra; la marca blanca, su cláusula o lo que cobra ahora; la ámbar, lo que te han pedido. **Lo rayado en rojo es lo que no puedes pagar**, desde «Tu límite».
 - **«Pide 0,56 M$»:** si cambias una cifra que te han pedido, este botón la vuelve a poner exacta.
 - **Quién contesta:** su club y él, hoy. Un agente libre elige el próximo día de mercado entre todas sus ofertas; hasta entonces puedes cambiarla o retirarla.
 - **Tres rondas** por jugador y ventana. Tras cada respuesta, «Cambiar la oferta» sigue desde lo que te pidieron.
@@ -94,7 +94,7 @@ Si no renuevas a un jugador, se va al acabar su contrato. La excepción es **el 
 
 ## Ofertas y peticiones
 
-Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden salen en los **avisos de Inicio**, primero lo que caduca antes. Pulsa el aviso y se abre su ficha en «Contrato». Si hay varias cosas con el mismo jugador, eliges cuál arriba.
+Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden salen en los **avisos de Inicio**, primero lo que caduca antes. Si varios clubes quieren al mismo jugador, el aviso dice la oferta más alta y cuántos más hay. Pulsa el aviso y se abre su ficha en «Contrato»; si varios jugadores piden lo mismo el mismo día, se abre Plantilla. Si hay varias cosas con el mismo jugador, eliges cuál arriba.
 
 **Te ofrecen por un jugador tuyo.** La rueda es la del club que lo quiere: verde es lo que le atrae de irse. En el centro, si se iría o por cuánto al año. Al lado, lo que pagan frente a lo normal y a su cláusula, quién te queda en su posición, su popularidad y lo que tendrías para fichar.
 
