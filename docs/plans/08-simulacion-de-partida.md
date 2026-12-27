@@ -847,10 +847,25 @@ Los arquetipos y requisitos de [detección](#detectar-identidades) activan el pl
 | --- | --- | --- | --- |
 | Asedios que inicia poke / engage | 5 / 5 | 5 / 4 | 2–5 y al menos 1 más |
 | Peleas 5v5 que inicia engage / poke | 2 / 2 | 2 / 1 | Al menos 1 más |
-| Torres laterales de split / front-to-back | 4 / 4 | 4 / 3 | 1–3 más |
+| Torres laterales de split / front-to-back | 4 / 4 | 4 / 3 | 1–3 más (desde #2028, [de media](#k10-torres-laterales-de-media-2028)) |
 | Objetivos antes del 14:00 de tempo / escalado | 1 / 1 | 1 / 0 | 1–2 más |
 
 La medición anterior incluía peleas pequeñas en la jungla antes del 20:00. Al excluirlas, engage inicia una pelea más que poke. La banda pedía también que iniciara entre 3 y 7, una estimación sin dato pro detrás. Desde [#1898](#muertes-y-farmeo-como-en-el-pro-1869-1577-1898-1916) se compara con el pro el total de los dos equipos (decisión del usuario del 23-12). Las otras tres bandas pasan.
+
+##### K10, torres laterales de media (#2028)
+
+Split toma más torres laterales que front-to-back, **0,85 más de media como mucho** (decisión del usuario, 27-12). Sustituye a «de 1 a 3 más» entre medianas. La mediana es entera y la de front-to-back cae justo entre 3 y 4: esa prueba era casi un cara o cruz.
+
+| Torres laterales por partida | Antes de #2028 | Con #2028 | Pros |
+| --- | ---: | ---: | ---: |
+| Split, media | 3,74 | 3,78 | 3,35 ± 0,28 |
+| Front-to-back, media | 3,24 | 3,30 | 3,14 ± 0,05 |
+| Diferencia | 0,50 ± 0,02 | 0,48 ± 0,02 | 0,24 ± 0,31 |
+| Muestras de 600 partidas que pasaban la prueba anterior | 84 % | 60 % | |
+
+- **Simulación:** 6.000 partidas por identidad, con las mismas semillas. En muestras de 600, la diferencia va de 0,37 a 0,59 (95 %).
+- **Pros:** 1.703 timelines con su draft, por identidad principal: 31 equipos de split y 1.055 de front-to-back. La diferencia iguala el lado y la fuerza de los equipos.
+- **Límite:** los 0,24 de los pros y dos errores típicos más. La partida no cambia.
 
 **Cómo se impone una jugada.** En cada minuto, recortar candidatos por fase, zona, torres en pie y disponibilidad o reaparición del objetivo. Con un plan activo, el gank se puede proponer en los minutos 4–14, una pelea frontal desde el 14 y una pelea de foso cuando el objetivo esté disponible. Cada propuesta identifica lado iniciador, disputa, zona y, si aplica, objetivo o víctima. La estrategia del coach (`tempo`, prioridad de objetivo y riesgo) ajusta los pesos del plan dentro de sus límites. Si compiten un asedio de poke y una entrada de engage por el mismo foso, la tabla de cruces y la situación deciden cuál tiene más peso para imponerse.
 
@@ -902,7 +917,7 @@ En semillas nuevas (220.000 y 3.000.000), el plan de front-to-back pasa de −5,
 | K4 remontadas, los mismos pools (%) | 7 a 15 (10,1) | 11,0, 12,5 y 12,5 | 11,1, 12,9 y 12,5 |
 | K9 front-to-back contra engage, 8.000 parejas (pp) | 0 a 1,7 | 1,52 | 1,46 |
 | K15 temprana–media, media–tardía y temprana–tardía (%) | 45 a 55 | 49,0, 49,5 y 50,0 | igual |
-| K10 torres laterales, split y front-to-back | 1 a 3 más | 4 y 3 | 4 y 3 |
+| K10 torres laterales, split y front-to-back (medianas) | 1 a 3 más | 4 y 3 | 4 y 3 |
 
 - **Bandas** en cuatro bloques de cada pool: no sale ni entra ninguna fila. Fuera en un solo bloque, el 234.000, y también antes: K5 de los tres pools (54,6, 55,4 y 54,9 %; máximo 54) y K27 de rachas de 5 o más en control (71,3 %; mínimo 71,6). Sus medias de cuatro bloques cumplen.
 - **Bloques del CI (0, 4.000 y 8.000)** ([antes](https://github.com/nbfrodri/riftlegends/actions/runs/51871846224), [ahora](https://github.com/nbfrodri/riftlegends/actions/runs/51872427314)): ninguna fila queda fuera. Entra K9 frente al equipo a ciegas en el 8.000 (−0,17 → 0,50).
@@ -911,7 +926,7 @@ En semillas nuevas (220.000 y 3.000.000), el plan de front-to-back pasa de −5,
 
 **Lo que queda:**
 
-- **Los empujes.** Front-to-back prefiere el centro y evita los laterales, y eso le cuesta unos 2 pp (−1,32, −2,77 y −2,07 en tres muestras). En las timelines pro toma tantas torres laterales como el resto (+0,01 ± 0,10). No se toca aquí porque K10 pide que split tome más, y ya da 4 y 4 con el empuje lateral de front-to-back al 90 % ([#2110](https://github.com/nbfrodri/riftlegends/issues/2110)).
+- **Los empujes.** Front-to-back prefiere el centro y evita los laterales, y eso le cuesta unos 2 pp (−1,32, −2,77 y −2,07 en tres muestras). En las timelines pro toma tantas torres laterales como el resto (+0,01 ± 0,10). No se tocó aquí porque K10 pedía entonces de 1 a 3 torres más para split entre medianas, y ya daba 4 y 4 con el empuje lateral de front-to-back al 90 %. Desde #2028 [compara medias](#k10-torres-laterales-de-media-2028) ([#2110](https://github.com/nbfrodri/riftlegends/issues/2110)).
 - **Cuántas cazadas hay.** Tampoco tiene apoyo en los pros: cada equipo de front-to-back trae unas 0,45 menos por partida en la simulación, y en las timelines +0,09 ± 0,10. Va en el mismo issue.
 - **El escalado tardío no necesita arreglo.** En los drafts pro gana menos que Pick, 7,5 ± 2,7 pp, igual que en la realidad (7,4 ± 6,4, con solo 70 equipos). Antes de este paso la simulación daba 10,0 ± 2,7.
 
@@ -975,7 +990,7 @@ Ampliar `packages/core/match/calibration` sobre las **1.000 semillas** actuales 
 | K7 · Daño y oro | El oro de cada rol sale de su propio libro (suma de fuentes). Medias por rol dentro de 2 pp (daño) y 1,5 pp (oro). Extremos P10/P90 dentro de 4 y 2 pp. Comparar apoyo mago y de utilidad con semillas emparejadas e igual actuación de base. |
 | K8 · Nota (en verde en los cuatro pools desde #348) | En cada pool equilibrado, media por rol de 56 a 64 y distancia entre medias de hasta 5 puntos de nota. Mantener R3 como prueba controlada de mérito individual. |
 | K9 · Cruces de identidades | Desde el [plan 41](41-escala-de-composiciones.md#43-bandas-de-k9): 2.000 pares por fila (1.000 por lado favorecido); en cada par, la fila activa frente a la misma semilla y alineaciones con esa fila a cero en `edge`. Suelo de 0,5 pp en las filas que miden 1,5 pp o más y de 0 en el resto; techo del pro donde lo hay (front-to-back contra engage 1,7; contra dive con dos protectores 6,4) y 10 pp en las demás. Pick contra ciego y tempo contra escalado quedan fuera. K59 compara con los drafts pro |
-| K10 · Mezcla de jugadas | 600 pares por contraste (300 por lado), con semillas, atributos y rival equilibrado iguales. Comparar medianas del equipo evaluado. Atribuir asedios y peleas al iniciador y torres y objetivos a quien los toma. Poke inicia **2–5** asedios en línea y al menos **1 más** que engage. Una partida con un draft de engage tiene de media entre **3,09 y 4,14** peleas 5v5 (dos o más muertes, desde el 14:00 con los diez vivos, en jungla solo desde el 20:00) contando a los dos equipos (pro 3,65, #1898), y engage inicia al menos **1 más** que poke. Split consigue **1–3** torres laterales más que front-to-back (niveles 1–3 en top y bot). Tempo toma **1–2** objetivos tempranos más que escalado (dragones o heraldo antes del 14). Son estimaciones para calibrar. |
+| K10 · Mezcla de jugadas | 600 pares por contraste (300 por lado), con semillas, atributos y rival equilibrado iguales. Comparar medianas del equipo evaluado, salvo las torres laterales, que van de media. Atribuir asedios y peleas al iniciador y torres y objetivos a quien los toma. Poke inicia **2–5** asedios en línea y al menos **1 más** que engage. Una partida con un draft de engage tiene de media entre **3,09 y 4,14** peleas 5v5 (dos o más muertes, desde el 14:00 con los diez vivos, en jungla solo desde el 20:00) contando a los dos equipos (pro 3,65, #1898), y engage inicia al menos **1 más** que poke. Split consigue de media más torres laterales que front-to-back (niveles 1–3 en top y bot), **hasta 0,85** más (pro 0,24, [#2028](#k10-torres-laterales-de-media-2028)). Tempo toma **1–2** objetivos tempranos más que escalado (dragones o heraldo antes del 14). Son estimaciones para calibrar. |
 | K11 · Totales de partida | Mantener K1–K9 en sus muestras, incluida la mediana de bajas de K3 (**15–30**). En las muestras de 1.000 partidas por pool, añadir medianas de **8–15** torres (incluidas las del nexo) y **3–6** dragones (elder aparte). Las bandas nuevas son estimaciones para calibrar. |
 | K12 · Ventaja en disputa (#339) | 600 pares de disputas equilibradas por grupo, con 300 por lado, misma semilla y una definitiva relevante lista frente a la misma en recarga. La tasa de victorias sube **0–4 pp** en el plan equilibrado y **0–6 pp** en engage / wombo. En situaciones sin saturación, la ventaja calculada es positiva y mayor para su iniciación. Bandas estimadas. |
 | K13 · Ventana tras el uso (#339) | 600 pares de situaciones elegibles, con 300 por lado y mismo oro, fase y objetivo disponible. Con una definitiva rival recién gastada, el equipo evaluado inicia peleas o intentos de captura **3–15 pp** más a menudo que si esa definitiva sigue lista. Al recuperarse, el ajuste de ventana es cero. Banda estimada. Mantener K1–K11. |

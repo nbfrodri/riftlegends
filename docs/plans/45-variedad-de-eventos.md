@@ -791,19 +791,19 @@ Nada se ajusta a una banda ni a una semilla. Con 8.000 partidas por pool (semill
 
 | | Pro | Antes (84, otras semillas) | Pool real | Pool de control |
 | --- | ---: | ---: | ---: | ---: |
-| Exteriores antes del 15:00, por partida | 0,463 ± 0,017 | 0,019 | **0,478 ± 0,008** | 0,465 ± 0,008 |
+| Exteriores antes del 15:00, por partida | 0,463 ± 0,017 | 0,019 | **0,479 ± 0,008** | 0,465 ± 0,008 |
 | Partidas con alguna (%) | 35,9 | 1,9 | **40,7** | 39,8 |
 | De ellas, en mid, por partida | 0,030 | | 0,032 | 0,031 |
 | Primera torre, P10 / P25 / P50 | 12:50 / 14:18 / 15:46 | 15:10 / 15:27 / 15:52 | 12:21 / 14:04 / 15:18 | 12:21 / 14:06 / 15:20 |
-| Placas por tramo: 0 / 5 / 10 / 14 a 15 | 0,81 / 3,79 / 5,62 / 2,09 | 3,33 / 4,16 / 2,50 / 0,97 | 0,87 / 3,78 / 5,59 / 2,09 | 0,87 / 3,80 / 5,61 / 2,11 |
-| Ventaja de oro al 15, P50 / P90 | 1.611 / 4.108 | 1.064 / 2.572 | 1.445 / 3.352 | 1.104 / 2.561 |
-| Ventaja de oro al 20, P50 / P90 | 2.736 / 6.700 | 2.412 / 5.194 | 2.781 / 5.875 | 2.265 / 4.940 |
+| Placas por tramo: 0 / 5 / 10 / 14 a 15 | 0,81 / 3,79 / 5,62 / 2,09 | 3,33 / 4,16 / 2,50 / 0,97 | 0,87 / 3,79 / 5,59 / 2,09 | 0,87 / 3,80 / 5,61 / 2,11 |
+| Ventaja de oro al 15, P50 / P90 | 1.611 / 4.108 | 1.064 / 2.572 | 1.444 / 3.353 | 1.104 / 2.561 |
+| Ventaja de oro al 20, P50 / P90 | 2.736 / 6.700 | 2.412 / 5.194 | 2.766 / 5.875 | 2.239 / 4.922 |
 
 Quedan dos diferencias: hay alguna torre temprana en más partidas que en el pro (40,7 frente a 35,9 %), con las mismas caídas en total, y la primera cae unos 28 s antes en la mediana (K39 admite 2 minutos).
 
 **Calibración en el CI** (tres bloques, cuatro pools; [84](https://github.com/nbfrodri/riftlegends/actions/runs/52102336376), [85](https://github.com/nbfrodri/riftlegends/actions/runs/52103115033)): ninguna banda nueva fuera, y K5 del control vuelve a la suya en el bloque 4.000 (54,0 → 53,9). La fila de tempo contra escalado de K9, que no tiene banda, da −0,17 en un bloque; con 4.000 parejas da 0,25.
 
-**K4 del control ya salía** en un bloque fuera del CI (532.000 a 535.999, máximo 15 %): 15,8 % con 84 y 15,4 % con 85.
+**K4 del control ya salía** en un bloque fuera del CI (532.000 a 535.999, máximo 15 %): 15,8 % con 84 y 15,2 % ahora.
 
 **Carreras guardadas.** Sus hechos no cambian. En las partidas ya jugadas, un asedio del 14:00 al 15:00 se lee ahora como placas de la línea, también en el reparto del oro.
 
