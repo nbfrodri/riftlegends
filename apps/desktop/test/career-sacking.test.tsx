@@ -147,8 +147,10 @@ describe("U2: offers with a club", () => {
 			state.offers = [offer("shoal"), offer("breakwater")];
 		});
 		const { user, sidebar } = await openCareer(careers);
-		expect(await screen.findByText("2 clubes quieren ficharte")).toBeTruthy();
-		await user.click(button("Ver ofertas"));
+		// Each club is a message of its own (plan 56).
+		expect(await screen.findAllByText(/ quiere ficharte$/)).toHaveLength(2);
+		const [see] = screen.getAllByRole("button", { name: "Ver ofertas" });
+		await user.click(see as HTMLElement);
 		const offers = within(await dialog("Ofertas de otros clubes"));
 		expect(offers.getAllByRole("row")).toHaveLength(3);
 		const [, first] = offers.getAllByRole("row");

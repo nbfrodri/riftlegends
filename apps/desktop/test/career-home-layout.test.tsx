@@ -40,10 +40,23 @@ const inDays = (days: number) =>
 	}));
 
 const region = (name: string | RegExp) => screen.findByRole("region", { name });
-const request = (player: string, until: number) =>
-	({ player, handle: player, kind: "renew", until }) as NonNullable<
-		CareerOverview["requests"]
-	>[number];
+const asked = (players: string[], day: number) => ({
+	kind: "requests",
+	id: `requests-renew-${day}`,
+	asks: "renew",
+	players,
+	day,
+});
+const bench = (club: string, day: number) => ({
+	kind: "bench",
+	id: `bench-${club}`,
+	offerId: `bench-${club}`,
+	club,
+	day,
+});
+/** What the core says that waits for an answer. */
+const mail = (apis: Core, ...messages: object[]) =>
+	withView(apis, "career.waitingMail", () => messages as never);
 const played = (
 	opponent: string,
 	day: number,
@@ -66,7 +79,7 @@ const news = (team: string) => ({
 
 test("reads and takes the focus in the order it matters: match, alerts, board, table, ranking", async () => {
 	careers.create({ name: "Forge" });
-	await open(overview(() => ({ requests: [request("Emberjaw", 27)] })));
+	await open((apis) => mail(apis, asked(["Emberjaw"], 27)));
 	const home = screen.getByRole("heading", { level: 1 })
 		.parentElement as HTMLElement;
 	await region("Ranking mundial");
@@ -299,6 +312,7 @@ test.each<QueryKind>([
 	"career.ranking",
 	"career.teamRanking",
 	"career.offers",
+	"career.waitingMail",
 	"career.managerNews",
 	"career.news",
 	"career.finances",
@@ -339,31 +353,12 @@ describe("the alerts", () => {
 	});
 
 	const four = (apis: Core) => {
-		overview(() => ({ requests: [request("Emberjaw", 27)] }))(apis);
 		withView(apis, "career.managerNews", () => [news("shoal")] as never);
 		withView(apis, "career.copyStatus", () => ({
 			copying: false,
 			failed: "disk-full",
 		}));
-		withView(
-			apis,
-			"career.offers",
-			() =>
-				[
-					{
-						offerId: "x",
-						team: "breakwater",
-						expires: 30,
-						kind: "vacancy",
-						competition: "rift-league",
-						leagueRank: 2,
-						leagueSize: 8,
-						region: "LCK",
-						language: "ko",
-						languagePenalty: false,
-					},
-				] as never,
-		);
+		mail(apis, asked(["Emberjaw"], 27), bench("breakwater", 30));
 	};
 
 	test("the item of the news goes before the managers", async () => {
@@ -378,7 +373,7 @@ describe("the alerts", () => {
 		const texts = within(list)
 			.getAllByRole("listitem")
 			.map(({ textContent }) => textContent ?? "");
-		expect(texts[2]).toMatch(/^No se pudo hacer la copia/);
+		expect(texts[0]).toMatch(/^No se pudo hacer la copia/);
 		await user.click(screen.getByRole("button", { name: "2 avisos más" }));
 		const all = within(screen.getByRole("dialog", { name: "Avisos" }))
 			.getAllByRole("listitem")
@@ -387,7 +382,7 @@ describe("the alerts", () => {
 		expect(all[4]).toMatch(/^Orbit es el nuevo manager/);
 	});
 
-	test("four fit: first what waits for an answer, then the warning, then the news", async () => {
+	test("four fit: first the warning, then what waits for an answer, then the news", async () => {
 		careers.create({ name: "Forge" });
 		const { user, router } = await open(four);
 		const list = await screen.findByRole("list", { name: "Avisos" });
@@ -397,9 +392,9 @@ describe("the alerts", () => {
 		const texts = within(list)
 			.getAllByRole("listitem")
 			.map(({ textContent }) => textContent ?? "");
-		expect(texts[0]).toMatch(/^Emberjaw quiere renovar.*Hasta el 28 ene/);
-		expect(texts[1]).toMatch(/^\w+ quiere ficharte.*Hasta el 31 ene/);
-		expect(texts[2]).toMatch(/^No se pudo hacer la copia/);
+		expect(texts[0]).toMatch(/^No se pudo hacer la copia/);
+		expect(texts[1]).toMatch(/^Emberjaw quiere renovar.*Hasta el 28 ene/);
+		expect(texts[2]).toMatch(/^\w+ quiere ficharte.*Hasta el 31 ene/);
 		expect(texts[3]).toMatch(/^Orbit es el nuevo manager.*Sustituye a Kestrel/);
 		await user.click(
 			within(list).getByRole("button", { name: /^Orbit es el nuevo manager/ }),
@@ -426,7 +421,7 @@ describe("the alerts", () => {
 			careers.create({ name: "Forge" });
 			const { user } = await open((apis) => {
 				four(apis);
-				withView(apis, "career.offers", () => []);
+				mail(apis, asked(["Emberjaw"], 27));
 				overview(() => ({
 					residents: [{ player: "forge-mid", handle: "Kilnara" }] as never,
 				}))(apis);
@@ -446,33 +441,33 @@ describe("the alerts", () => {
 		},
 	);
 
-	test("several offers are one alert, until the first one expires", async () => {
+	test("the failed copy is seen with four messages waiting (N3)", async () => {
 		careers.create({ name: "Forge" });
 		await open((apis) => {
 			four(apis);
-			withView(apis, "career.offers", ([offer]) =>
-				offer
-					? [
-							{ ...offer, offerId: "late", expires: 40 },
-							{ ...offer, offerId: "soon", team: "shoal", expires: 30 },
-						]
-					: [],
-			);
+			mail(apis, ...["a", "b", "c", "d"].map((club, at) => bench(club, at)));
 		});
 		const list = await screen.findByRole("list", { name: "Avisos" });
-		const offers = await within(list).findByText("2 clubes quieren ficharte");
-		expect(offers.closest("li")?.textContent).toContain("Hasta el 31 ene");
+		await within(list).findByRole("button", { name: "3 avisos más" });
+		const texts = within(list)
+			.getAllByRole("listitem")
+			.map(({ textContent }) => textContent ?? "");
+		expect(texts[0]).toMatch(/^No se pudo hacer la copia/);
+		expect(texts[1]).toMatch(/a quiere ficharte/);
+		expect(texts[2]).toMatch(/b quiere ficharte/);
 	});
 
 	test("with more, the fourth place says how many are left and opens them all", async () => {
 		careers.create({ name: "Forge" });
 		const { user } = await open((apis) => {
 			four(apis);
-			overview(() => ({
-				requests: ["forge-top", "forge-mid", "forge-bot"].map((name) =>
-					request(name, 27),
+			mail(
+				apis,
+				...["forge-top", "forge-mid", "forge-bot"].map((name, at) =>
+					asked([name], 27 + at),
 				),
-			}))(apis);
+				bench("breakwater", 30),
+			);
 		});
 		const list = await screen.findByRole("list", { name: "Avisos" });
 		const more = await within(list).findByRole("button", {
@@ -487,7 +482,7 @@ describe("the alerts", () => {
 		await user.click(more);
 		await user.click(
 			within(screen.getByRole("dialog")).getByRole("button", {
-				name: /forge-mid/,
+				name: /^Ruvo quiere renovar/,
 			}),
 		);
 		const view = await screen.findByRole("radio", { name: "Contrato" });
