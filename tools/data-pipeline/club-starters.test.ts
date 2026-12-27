@@ -75,6 +75,41 @@ test("games for another club do not count", () => {
 	expect(botsOf(marked(games, []))[0]).toEqual(["Brief", false]);
 });
 
+test("a position other than the ADC follows the same rule, with only its own games", () => {
+	const swapped = { bot: "support", support: "bot" } as const;
+	const swap = <Row extends { role?: string | null | undefined }>(row: Row) =>
+		row.role === "bot" || row.role === "support"
+			? { ...row, role: swapped[row.role] }
+			: row;
+	const source = marked(
+		[
+			played(1, "spring", "Brief"),
+			...[2, 3].map((day) => played(day, "summer", "Reserve")),
+		],
+		[],
+	);
+	const support = {
+		...source,
+		seasonPlayers: source.seasonPlayers.map((row) =>
+			row.team === "Alpha" ? swap(row) : row,
+		),
+		games: [
+			...source.games.map((row) => ({ ...row, lines: row.lines.map(swap) })),
+			// As an ADC: they say nothing of who is the support.
+			...[4, 5, 6].map((day) => played(day, "summer", "Starter")),
+		],
+	};
+	expect(
+		alphaOf(support)
+			.players.filter(({ role }) => role === "support")
+			.map(({ id, sub }) => [id, sub]),
+	).toEqual([
+		["Reserve", false],
+		["Brief", true],
+		["Starter", true],
+	]);
+});
+
 test("a marked starter starts even if another ended the season", () => {
 	const games = [played(1, "spring", "Starter"), played(2, "summer", "Brief")];
 	expect(botsOf(marked(games, ["Starter"]))).toEqual([
