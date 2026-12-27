@@ -1,6 +1,6 @@
 import { test } from "vitest";
-import { favouriteRow } from "../match/calibration/bands";
 import { crossingGain, K9_ROWS } from "../match/calibration/crossings";
+import { favouriteRow } from "../match/calibration/favourite";
 import {
 	type Pairing,
 	pairingCurve,

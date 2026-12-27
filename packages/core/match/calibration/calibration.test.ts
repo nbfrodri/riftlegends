@@ -7,7 +7,7 @@ import { CHAMPION_KINDS, PRO_BY_KIND } from "../champion-kind";
 import { edge } from "../contests/edge";
 import { fictionalMatchContent } from "../fixtures/content";
 import { createMatch } from "../state";
-import { favouriteRow, type Game } from "./bands";
+import type { Game } from "./bands";
 import { baronsPerGame, proBarons, proSameTeam, sameTeamShare } from "./barons";
 import { evenBuffedInhibitors } from "./buffed-inhibitors";
 import {
@@ -18,6 +18,7 @@ import {
 } from "./champion-deaths";
 import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
+import { favouriteRow } from "./favourite";
 import { killerFit } from "./killer-fit";
 import { matchupProbes } from "./knowledge";
 import { lanePressureOf, lanePressureParts } from "./lane-pressure";
