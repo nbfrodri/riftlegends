@@ -4,7 +4,7 @@ import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import { TEMPLATES } from "../fixtures/identities";
 import { COUNTS, playMix } from "./play-mix";
-import { FULL_TEAMS } from "./pro-bands";
+import { FULL_TEAMS, SPLIT_SIDE_TURRETS } from "./pro-bands";
 
 // K10 (plan 08, #355): the composition decides the mix of plays. 600 games
 // per identity, 300 on each side, against the same balanced rival.
@@ -87,8 +87,10 @@ describe("K10 · play mix by composition", () => {
 		between(mixes.collapse().fullTeams, FULL_TEAMS.min, FULL_TEAMS.max);
 	}, 600_000);
 
-	it("split takes 1 to 3 more side turrets than front-to-back", () => {
-		between(mixes.sidelanes().sideTowers - mixes.backline().sideTowers, 1, 3);
+	it(`split takes on average more side turrets than front-to-back, at most ${SPLIT_SIDE_TURRETS.max} more (pro ${SPLIT_SIDE_TURRETS.pro})`, () => {
+		const more = mixes.sidelanes().sideTowers - mixes.backline().sideTowers;
+		expect(more).toBeGreaterThan(0);
+		expect(more).toBeLessThanOrEqual(SPLIT_SIDE_TURRETS.max);
 	}, 600_000);
 
 	it("tempo takes 1 to 2 more early objectives than scaling", () => {

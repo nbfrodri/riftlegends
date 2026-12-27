@@ -121,9 +121,9 @@ describe("the text of a play's mark", () => {
 			"Faker elimina a Chovy y 2 bajas más",
 		],
 		[
-			"the plates a siege took",
+			"the plates a lane lost before the sieges (#2028)",
 			event({ kind: "siege", tier: 1, plates: { blue: 2, red: 0 } }),
-			"Asedio para T1, 14:00",
+			"Placas para T1, 14:00",
 			"Tomó 2 placas",
 		],
 		[

@@ -109,7 +109,7 @@ describe("V10 · plates", () => {
 					fallen[loser][lanesOf(e)]++;
 					taken[loser][lanesOf(e)] = 0;
 				}
-				if (e.kind !== "lane" || !e.plates) continue;
+				if (e.kind !== "siege" || !e.plates) continue;
 				expect(e.plates[loser]).toBe(0);
 				expect(e.plates[e.side]).toBeGreaterThan(0);
 				expect(fallen[loser][lanesOf(e)]).toBeLessThan(3);

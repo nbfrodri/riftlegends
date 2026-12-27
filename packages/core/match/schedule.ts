@@ -129,11 +129,9 @@ export interface Calendar {
 	readonly laneKillsFrom: number;
 	/** Chance, per 10,000, that the loser of the grubs still takes one (2-1). */
 	readonly grubSplit: (state: MatchState) => number;
-	/** Whether a won lane takes plates of the loser's outer tower. */
-	readonly plates: boolean;
 	/** Whether the game has hunts from 14:00 (plan 45, E2). */
 	readonly hunts: boolean;
-	/** Whether the game has sieges from 14:00 (plan 45, E3). */
+	/** Whether plates fall before the towers do (plan 45, E3; #2028). */
 	readonly sieges: boolean;
 	/** Whether the game has dives, and kills under a tower (plan 45, E4). */
 	readonly dives: boolean;
@@ -158,7 +156,6 @@ export const TODAY: Calendar = {
 	soloKill: () => 2500,
 	laneKillsFrom: 1,
 	grubSplit: () => 1500,
-	plates: false,
 	hunts: false,
 	sieges: false,
 	dives: false,
@@ -179,7 +176,6 @@ export const VARIABLE: Calendar = {
 	soloKill: (state) => state.context.rules.plays.soloKill,
 	laneKillsFrom: 3,
 	grubSplit: (state) => state.context.rules.plays.grub.split,
-	plates: true,
 	hunts: true,
 	sieges: true,
 	dives: true,
