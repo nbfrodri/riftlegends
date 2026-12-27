@@ -24,7 +24,7 @@ const NAMES = {
 };
 
 /** Leaves the frozen career in the profile, as if it had been played there. */
-function placeCareer(profileDir: string) {
+export function placeCareer(profileDir: string) {
 	const folder = join(profileDir, "careers");
 	const loose = join(folder, "loose");
 	mkdirSync(folder, { recursive: true });
