@@ -1,5 +1,5 @@
 import { MARKET_VALUE, playerContract } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { min } from "../math/int";
 import { transferTerms, withSigningBuyout } from "./transfer";
@@ -37,8 +37,8 @@ describe("T1–T3: transfer terms today", () => {
 		});
 	});
 
-	test("a longer term never lowers the price and the clause caps it", () => {
-		fc.assert(
+	test("a longer term never lowers the price and the clause caps it", async () => {
+		await fc.assert(
 			fc.property(
 				valueArb,
 				yearsArb,

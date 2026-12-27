@@ -7,7 +7,7 @@ import {
 	type Projections,
 	projectFacts,
 } from "@rift-legends/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	careerCore,
@@ -242,7 +242,7 @@ const edit = (path: string, sql: string) => {
 };
 
 describe("projections saved with each command (R1)", () => {
-	it("add up to one fold of every fact, whatever the commands and reopens", () => {
+	it("add up to one fold of every fact, whatever the commands and reopens", async () => {
 		const expected = folded();
 		expect(expected.honours.length).toBeGreaterThan(0);
 		expect(expected.players.length).toBeGreaterThan(0);
@@ -250,7 +250,7 @@ describe("projections saved with each command (R1)", () => {
 		expect(expected.headToHead.length).toBeGreaterThan(0);
 		expect(expected.trajectory.length).toBeGreaterThan(0);
 		expect(expected.weeks.length).toBeGreaterThan(1);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.uniqueArray(fc.integer({ min: 1, max: log.length - 1 }), {
 					maxLength: 40,
@@ -422,7 +422,7 @@ describe("projection tables apart from the facts (R2)", () => {
 
 	// #1837: a rebuild read every fact of the career at once. It folds them a
 	// batch at a time, all in one transaction, and gives the same tables.
-	it("rebuilds them reading a batch of facts at a time, with the same rows", () => {
+	it("rebuilds them reading a batch of facts at a time, with the same rows", async () => {
 		const path = save(file(), []);
 		const tables = () =>
 			peek(path, (db) =>
@@ -453,7 +453,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			return rows;
 		});
 		try {
-			fc.assert(
+			await fc.assert(
 				fc.property(fc.integer({ min: 1, max: total + 1 }), (batch) => {
 					edit(path, "UPDATE projections_meta SET version = 0");
 					read.length = 0;

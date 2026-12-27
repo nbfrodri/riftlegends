@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { abs } from "../math/int";
 import { hasRoom, MAX_POWER, reorder } from "./power-order";
@@ -129,8 +129,8 @@ describe("the order of power of a role", () => {
 			expect(best(after.power).indexOf(id)).toBeLessThan(Number(id.slice(1)));
 	});
 
-	it("moves each champion its way, and keeps the order and ties of the rest", () => {
-		fc.assert(
+	it("moves each champion its way, and keeps the order and ties of the rest", async () => {
+		await fc.assert(
 			fc.property(
 				powers,
 				powers,
@@ -178,8 +178,8 @@ describe("the order of power of a role", () => {
 		);
 	});
 
-	it("moves a champion the steps it says, as far as it was sent", () => {
-		fc.assert(
+	it("moves a champion the steps it says, as far as it was sent", async () => {
+		await fc.assert(
 			fc.property(powers, step, fc.nat(), (power, wanted, n) => {
 				const id = `c${n % power.size}`;
 				const counts = tierCounts(power.size);

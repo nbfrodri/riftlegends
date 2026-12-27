@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
 	boardTrust,
@@ -82,8 +82,8 @@ describe("T1 board trust from the verdicts", () => {
 		expect(result.trust).toBe(result.steps.at(-1)?.trust);
 	});
 
-	it("is the same value for the same verdicts (property)", () => {
-		fc.assert(
+	it("is the same value for the same verdicts (property)", async () => {
+		await fc.assert(
 			fc.property(fc.array(shapes, { maxLength: 4 }), (list) => {
 				const seasons = list.map(({ met, total }, index) =>
 					season(met, total, index + 1),
@@ -99,9 +99,9 @@ describe("T1 board trust from the verdicts", () => {
 });
 
 describe("T2 calibration", () => {
-	it("checks each prefix of the split verdicts, including a lone miss (D4)", () => {
+	it("checks each prefix of the split verdicts, including a lone miss (D4)", async () => {
 		const verdicts = fc.array(fc.boolean(), { minLength: 1, maxLength: 8 });
-		fc.assert(
+		await fc.assert(
 			fc.property(verdicts, verdicts, (past, splits) => {
 				const previous = season(past.filter(Boolean).length, past.length);
 				fc.pre(!grave(previous));
@@ -119,8 +119,8 @@ describe("T2 calibration", () => {
 		);
 	});
 
-	it("is zero only after a grave or a repeated failure, over every pair of seasons", () => {
-		fc.assert(
+	it("is zero only after a grave or a repeated failure, over every pair of seasons", async () => {
+		await fc.assert(
 			fc.property(shapes, shapes, (first, second) => {
 				const a = season(first.met, first.total, 1);
 				const b = season(second.met, second.total, 2);
@@ -136,8 +136,8 @@ describe("T2 calibration", () => {
 		);
 	});
 
-	it("a season the board could not sack never leaves the trust at zero for the next (D10, property)", () => {
-		fc.assert(
+	it("a season the board could not sack never leaves the trust at zero for the next (D10, property)", async () => {
+		await fc.assert(
 			fc.property(shapes, shapes, (first, second) => {
 				const a = protectedSeason(first.met, first.total, 1);
 				const b = season(second.met, second.total, 2);
@@ -210,8 +210,8 @@ describe("T3 a met season between two bad ones", () => {
 describe("M2 a manager in danger (plan 52, part A)", () => {
 	const none = season(0, 0, 9);
 
-	it("is one whom any other bad season would sack (property)", () => {
-		fc.assert(
+	it("is one whom any other bad season would sack (property)", async () => {
+		await fc.assert(
 			fc.property(fc.array(shapes, { maxLength: 3 }), shapes, (list, next) => {
 				const past = list.map(({ met, total }, n) => season(met, total, n + 1));
 				const bad = season(next.met, next.total, 9);
@@ -258,8 +258,8 @@ describe("M2 a manager in danger (plan 52, part A)", () => {
 		expect(nextMissSacks([], season(0, 1), 0)).toBe(false);
 	});
 
-	it("puts in danger everyone whom the next miss sacks (property)", () => {
-		fc.assert(
+	it("puts in danger everyone whom the next miss sacks (property)", async () => {
+		await fc.assert(
 			fc.property(
 				fc.array(shapes, { maxLength: 3 }),
 				fc.option(shapes, { nil: { met: 0, total: 0 } }),

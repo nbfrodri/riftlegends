@@ -1,6 +1,6 @@
 import type { AiContent, Role } from "@rift-legends/contracts";
 import { ROLES } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { loadRealContent } from "../../content/real";
 import {
@@ -383,8 +383,8 @@ describe("detectIdentities (C8)", () => {
 				list.map((c, i) => at(ROLES[i] as Role, champ({ ...c, id: `p${i}` }))),
 			);
 
-		it("is independent of pick order", () => {
-			fc.assert(
+		it("is independent of pick order", async () => {
+			await fc.assert(
 				fc.property(team, fc.nat(), (picks, seed) => {
 					const rotated = picks.map(
 						(_, i) => picks[(i + seed) % picks.length] as IdentityPick,
@@ -394,8 +394,8 @@ describe("detectIdentities (C8)", () => {
 			);
 		});
 
-		it("keeps counts within the team and the pair distinct", () => {
-			fc.assert(
+		it("keeps counts within the team and the pair distinct", async () => {
+			await fc.assert(
 				fc.property(team, (picks) => {
 					const result = detectIdentities(picks);
 					for (const p of result.plans) {
@@ -415,8 +415,8 @@ describe("detectIdentities (C8)", () => {
 			);
 		});
 
-		it("never loses a plan when a pick without the role-bound plans is added", () => {
-			fc.assert(
+		it("never loses a plan when a pick without the role-bound plans is added", async () => {
+			await fc.assert(
 				fc.property(team, (picks) => {
 					if (picks.length === 5) return;
 					const before = detectIdentities(picks);
@@ -448,8 +448,8 @@ describe("detectIdentities (C8)", () => {
 			};
 		};
 
-		it("gives the leading plans that the evidence of any team backs", () => {
-			fc.assert(
+		it("gives the leading plans that the evidence of any team backs", async () => {
+			await fc.assert(
 				fc.property(team, (picks) => {
 					expect(leadingPlans(picks)).toEqual(fromEvidence(picks));
 				}),
@@ -457,7 +457,7 @@ describe("detectIdentities (C8)", () => {
 			);
 		});
 
-		it("gives the leading plans of the evidence for real line-ups, flex picks too", () => {
+		it("gives the leading plans of the evidence for real line-ups, flex picks too", async () => {
 			const real = fc.record({
 				champion: fc.constantFrom(
 					...REAL.map(
@@ -470,7 +470,7 @@ describe("detectIdentities (C8)", () => {
 				flex: fc.boolean(),
 			});
 			let planned = 0;
-			fc.assert(
+			await fc.assert(
 				fc.property(
 					fc.uniqueArray(real, {
 						maxLength: 5,

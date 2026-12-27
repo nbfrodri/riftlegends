@@ -1,5 +1,5 @@
 import { MIN_COHORT, MIN_GAMES } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { DerivedStat } from "./derive";
 import { bestInRow, type Percentile, percentiles } from "./percentile";
@@ -52,8 +52,8 @@ describe("percentiles", () => {
 		expect(results.map((result) => result.cohort)).toEqual([5, 5, 5, 5, 5, 5]);
 	});
 
-	it("stays between 0 and 100 and does not depend on the order (P4)", () => {
-		fc.assert(
+	it("stays between 0 and 100 and does not depend on the order (P4)", async () => {
+		await fc.assert(
 			fc.property(
 				anyCohort.chain((entries) =>
 					fc.tuple(
@@ -82,8 +82,8 @@ describe("percentiles", () => {
 		);
 	});
 
-	it("never lowers a player for a better figure (P5)", () => {
-		fc.assert(
+	it("never lowers a player for a better figure (P5)", async () => {
+		await fc.assert(
 			fc.property(
 				qualified,
 				fc.nat(),
@@ -103,8 +103,8 @@ describe("percentiles", () => {
 		);
 	});
 
-	it("never raises a player for a higher figure when low is better (P5)", () => {
-		fc.assert(
+	it("never raises a player for a higher figure when low is better (P5)", async () => {
+		await fc.assert(
 			fc.property(
 				qualified,
 				fc.nat(),
@@ -124,8 +124,8 @@ describe("percentiles", () => {
 		);
 	});
 
-	it("gives 100 to the best of the cohort and 0 to the worst, either way (#1634)", () => {
-		fc.assert(
+	it("gives 100 to the best of the cohort and 0 to the worst, either way (#1634)", async () => {
+		await fc.assert(
 			fc.property(
 				fc.uniqueArray(fc.integer({ min: -40, max: 40 }), {
 					minLength: MIN_COHORT,
@@ -143,8 +143,8 @@ describe("percentiles", () => {
 		);
 	});
 
-	it("gives the same percentile to a tie (P5)", () => {
-		fc.assert(
+	it("gives the same percentile to a tie (P5)", async () => {
+		await fc.assert(
 			fc.property(qualified, (values) => {
 				const results = percentiles("high", ranked(...values));
 				values.forEach((value, i) => {

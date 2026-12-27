@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { estimatePersonality, type PersonalityInput } from "./personalities.ts";
 
@@ -127,7 +127,7 @@ test("C3: without a signal the id decides, and both personalities come out", () 
 	}
 });
 
-test("C3: the order of the rows and of the clubs of a year never matters", () => {
+test("C3: the order of the rows and of the clubs of a year never matters", async () => {
 	const year = fc.record({
 		year: fc.integer({ min: 2019, max: 2026 }),
 		regions: fc.uniqueArray(fc.constantFrom("LCK", "LPL")),
@@ -138,7 +138,7 @@ test("C3: the order of the rows and of the clubs of a year never matters", () =>
 			.tuple(fc.integer({ min: 2019, max: 2025 }), fc.constantFrom("A", "B"))
 			.map(([when, team]) => final(when, team)),
 	);
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.uniqueArray(year, { selector: (row) => row.year }),
 			honours,

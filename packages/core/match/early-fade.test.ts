@@ -1,5 +1,5 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { edge } from "./contests/edge";
 import { earlyFade, markConversion } from "./early-fade";
@@ -115,11 +115,11 @@ describe("V2 · the fade of an early composition", () => {
 		expect(earlyFade(at(state, earlyFadeTo))).toEqual([]);
 	});
 
-	it("never grows back, never passes its cap and mirrors for the other side", () => {
+	it("never grows back, never passes its cap and mirrors for the other side", async () => {
 		const count = fc.integer({ min: 0, max: 5 });
 		const minute = fc.integer({ min: 1, max: 60 });
 		const converted = fc.record({ blue: fc.boolean(), red: fc.boolean() });
-		fc.assert(
+		await fc.assert(
 			fc.property(count, count, minute, converted, (blue, red, m, done) => {
 				const state = { ...at(game(blue, red), m), converted: done };
 				const mirror = {

@@ -1,5 +1,5 @@
 import { ROLES, type Role, type Side } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
@@ -189,8 +189,8 @@ describe("D5 · monotonicity (#529)", () => {
 		}),
 	);
 
-	it("one more player up on a side never lowers its chance", () => {
-		fc.assert(
+	it("one more player up on a side never lowers its chance", async () => {
+		await fc.assert(
 			fc.property(
 				roles,
 				roles,
@@ -220,8 +220,8 @@ describe("D5 · monotonicity (#529)", () => {
 		);
 	});
 
-	it("inverting the sides inverts the chance", () => {
-		fc.assert(
+	it("inverting the sides inverts the chance", async () => {
+		await fc.assert(
 			fc.property(roles, contest, lane, (down, name, laneName) => {
 				const blue = chanceOf(without(twins(), "blue", down), name, laneName);
 				const red = chanceOf(without(twins(), "red", down), name, laneName);

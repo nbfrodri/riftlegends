@@ -1,5 +1,5 @@
 import type { Competition } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { seasonBody } from "../competition/exhibition";
 import { loadRealContent, packagedMatchContent } from "../content";
@@ -165,8 +165,8 @@ const league = (size: number, playoffs: number, splits: number) => {
 const STRICTNESS = ["final", "top4", "playoffs", "notLast"];
 
 describe("objectives without dice (O2)", () => {
-	it("are the same with any seed of a career", () => {
-		fc.assert(
+	it("are the same with any seed of a career", async () => {
+		await fc.assert(
 			fc.property(
 				fc.nat(),
 				fc.constantFrom("forge", "nightjar"),
@@ -180,8 +180,8 @@ describe("objectives without dice (O2)", () => {
 		);
 	});
 
-	it("give one objective per split, never easier for a better rank", () => {
-		fc.assert(
+	it("give one objective per split, never easier for a better rank", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 2, max: 16 }),
 				fc.integer({ min: 1, max: 3 }),

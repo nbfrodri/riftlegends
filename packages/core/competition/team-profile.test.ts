@@ -1,11 +1,11 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test, vi } from "vitest";
 import type { SeasonSession } from "./handlers";
 import { teamProfile } from "./team-profile";
 
 test.each(["en", "da"])(
 	"the fifth champion follows ID order under %s collation",
-	(locale) => {
+	async (locale) => {
 		const original = String.prototype.localeCompare;
 		const compare = vi
 			.spyOn(String.prototype, "localeCompare")
@@ -14,7 +14,7 @@ test.each(["en", "da"])(
 			});
 		try {
 			const ids = ["A", "B", "C", "D", "Z", "Ä"];
-			fc.assert(
+			await fc.assert(
 				fc.property(
 					fc.shuffledSubarray(ids, { minLength: ids.length }),
 					(champions) => {

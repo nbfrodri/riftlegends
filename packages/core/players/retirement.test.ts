@@ -3,7 +3,7 @@ import {
 	PLAYER_PERSONALITY_IDS,
 	type PlayerPersonality,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, test } from "vitest";
 import { type Fixed, fromInt, mul, SCALE } from "../math/fixed";
 import { max, min } from "../math/int";
@@ -29,7 +29,7 @@ function neverLowers<K extends "age" | "yearsFree">(
 	least: number,
 	most: number,
 ) {
-	fc.assert(
+	return fc.assert(
 		fc.property(
 			players,
 			fc.integer({ min: least, max: most }),
@@ -46,7 +46,7 @@ function neverLowers<K extends "age" | "yearsFree">(
 	);
 }
 function neverRaises(key: "level" | "workEthic") {
-	fc.assert(
+	return fc.assert(
 		fc.property(
 			players,
 			fc.integer({ min: 0, max: 100 }),
@@ -130,7 +130,7 @@ describe("R2: years without a team, level and work ethic", () => {
 });
 
 describe("R3: personality", () => {
-	it("two equal players without honours differ only in its line", () => {
+	it("two equal players without honours differ only in its line", async () => {
 		const multipliers = (
 			input: RetirementInput,
 			personality: PlayerPersonality,
@@ -145,7 +145,7 @@ describe("R3: personality", () => {
 				.lines.filter(({ factor }) => factor !== "personality")
 				.map((line) => ("multiplier" in line ? line.multiplier : line.factor))
 				.filter((line) => line !== "cap");
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				players,
 				fc.constantFrom(...PLAYER_PERSONALITY_IDS),
@@ -158,8 +158,8 @@ describe("R3: personality", () => {
 		);
 	});
 
-	it("reads its own row of the catalog, not the offer weights (plan 49, X2)", () => {
-		fc.assert(
+	it("reads its own row of the catalog, not the offer weights (plan 49, X2)", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 5_000, max: 15_000 }),
 				fc.integer({ min: 1, max: 100 }),
@@ -194,8 +194,8 @@ describe("R3: personality", () => {
 });
 
 describe("R4: who is looked at", () => {
-	it("never a player under contract", () => {
-		fc.assert(
+	it("never a player under contract", async () => {
+		await fc.assert(
 			fc.property(players, fc.integer({ min: 1, max: 5 }), (input, left) => {
 				const signed = { ...input, untilSeason: SEASON + left };
 				expect(retirementChance(signed)).toBeUndefined();
@@ -254,8 +254,8 @@ describe("R5: the draw", () => {
 });
 
 describe("R6: the breakdown", () => {
-	it("multiplies into the chance and adds up to it, within 0 and the cap", () => {
-		fc.assert(
+	it("multiplies into the chance and adds up to it, within 0 and the cap", async () => {
+		await fc.assert(
 			fc.property(players, (input) => {
 				const { chance, lines } = chanceOf(input);
 				expect(Number.isSafeInteger(chance)).toBe(true);
@@ -370,8 +370,8 @@ describe("R8: «Se plantea retirarse»", () => {
 		).toEqual(["age", "level"]);
 	});
 
-	it("warns exactly when the chance reaches the threshold, only of what raises it", () => {
-		fc.assert(
+	it("warns exactly when the chance reaches the threshold, only of what raises it", async () => {
+		await fc.assert(
 			fc.property(players, (input) => {
 				const ending = { ...input, untilSeason: SEASON, yearsFree: 0 };
 				const { chance, lines } = chanceOf(ending);

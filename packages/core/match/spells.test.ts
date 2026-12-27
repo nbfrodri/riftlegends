@@ -4,7 +4,7 @@ import {
 	type Side,
 	type Spell,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { loadRealContent } from "../content/real";
 import summoners from "../content/real/summoners.json";
@@ -173,8 +173,8 @@ describe("H3 · a spell ready never makes its play worse for its side (#374)", (
 		{ maxLength: 10 },
 	);
 
-	it("holds for every contest, lane, pairs and cooldowns, and mirrors with the sides", () => {
-		fc.assert(
+	it("holds for every contest, lane, pairs and cooldowns, and mirrors with the sides", async () => {
+		await fc.assert(
 			fc.property(
 				fc.constantFrom(...CONTESTS),
 				fc.constantFrom<Lane>("top", "mid", "bot"),

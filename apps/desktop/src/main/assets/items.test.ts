@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import published from "../../../../../packages/core/content/real/item-builds.json";
 import { png } from "./cache-test-kit";
@@ -61,9 +61,9 @@ describe("item icon paths (plan 46, #1527)", () => {
 		expect(itemIconFile("16.23", 3031, iconPath)).toBeUndefined();
 	});
 
-	it("any accepted path stays an https file under the icon folder of CommunityDragon", () => {
+	it("any accepted path stays an https file under the icon folder of CommunityDragon", async () => {
 		const segment = fc.stringMatching(/^[A-Za-z0-9_.%/\\?#:-]{0,40}$/);
-		fc.assert(
+		await fc.assert(
 			fc.property(segment, fc.boolean(), (tail, prefixed) => {
 				const iconPath = prefixed ? `${icons}/${tail}` : tail;
 				const asset = itemIconFile("16.23", 3031, iconPath);
