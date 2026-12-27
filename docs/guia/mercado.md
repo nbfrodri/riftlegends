@@ -42,7 +42,7 @@ En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de 
 - **Verde hacia fuera** es a favor de tu club y **rojo hacia dentro**, en contra. Cuanto más larga, más pesa.
 - **La cuña ancha** es lo que le importa el doble, por su personalidad, que está en el centro.
 - **Los años de antes de tu carrera** cuentan hasta 5. Faker lleva 13 temporadas en T1 y cuentan 5; cada una que juegue en tu carrera suma otra. Si cambia de club, empieza de cero.
-- Pasa el ratón o usa las flechas para ver el porqué. El asterisco marca lo que es una estimación.
+- Al abrir la ficha se ve el contrato aunque el puntero quede sobre una cuña. Mueve el ratón sobre ella o usa las flechas para ver el porqué. El asterisco marca lo que es una estimación.
 
 **Al lado:** lo que cobra, hasta qué año, lo que pide su club y su **cláusula**, la cantidad fija que permite llevárselo sin negociar con su club. La barra es lo que tienes para fichar: verde si hoy puedes, gris con el mercado cerrado o la plantilla fija. También dice si ocuparía una plaza de importado o la de otro importado, y sale en amarillo si no te quedan. De los tuyos ves lo que puedes pedir por ellos.
 

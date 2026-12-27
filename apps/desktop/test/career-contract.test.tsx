@@ -1,5 +1,5 @@
 import type { QueryViews, Residency } from "@rift-legends/contracts";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
 import { currency } from "../src/renderer/settings/currency";
@@ -117,6 +117,7 @@ describe("the wheel of what he minds", () => {
 			players: { "shoal-mid": { personality: "ambitious" } },
 		});
 		expect(hub()).toBe("Ambicioso");
+		fireEvent.pointerOver(wedge("ambition"));
 		expect(text()).toContain("Cobra al año");
 		await user.hover(wedge("ambition"));
 		expect(hub()).toBe("En contrabastante");

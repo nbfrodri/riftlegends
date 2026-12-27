@@ -145,7 +145,7 @@ function GroupRing({
 		<g
 			data-group={group.key}
 			{...light(found, found?.group === group)}
-			onPointerEnter={() =>
+			onPointerMove={() =>
 				onLight({ key: group.key, group: true, by: "wheel" })
 			}
 			className={cn("group/ring data-dim:opacity-60", FADE)}
@@ -187,7 +187,7 @@ function Wedge({
 		<g
 			data-wedge={item.key}
 			{...light(found, on)}
-			onPointerEnter={() => onLight({ key: item.key, by: "wheel" })}
+			onPointerMove={() => onLight({ key: item.key, by: "wheel" })}
 			className="group/wedge"
 		>
 			<path
@@ -261,7 +261,7 @@ function Name({
 		<g
 			data-name={item.key}
 			{...light(found, on)}
-			onPointerEnter={() => onLight({ key: item.key, by: "wheel" })}
+			onPointerMove={() => onLight({ key: item.key, by: "wheel" })}
 			className={cn("group/name data-dim:opacity-60", FADE)}
 		>
 			{!versus && (

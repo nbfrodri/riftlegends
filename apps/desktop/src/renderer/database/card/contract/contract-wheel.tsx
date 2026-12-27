@@ -183,7 +183,7 @@ function Slice({
 			data-wedge={factor}
 			data-share={weight}
 			{...(lit && (isLit ? { "data-lit": true } : { "data-dim": true }))}
-			onPointerEnter={() => onLight(factor)}
+			onPointerMove={() => onLight(factor)}
 			className={cn("group/slice data-dim:opacity-35", FADE)}
 		>
 			<RingBand
