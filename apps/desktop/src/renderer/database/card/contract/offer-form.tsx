@@ -337,7 +337,7 @@ function Lanes({
 					top={Math.max(buyout, price?.max ?? 0, opening.terms.fee)}
 					// Nothing above the clause is ever paid.
 					bounds={{ min: 0, max: buyout || MAX_CONTRACT_MONEY }}
-					normal={price}
+					normal={price && { ...price, of: "price" }}
 					mark={
 						buyout > 0 ? { label: t("contract.clause"), dollars: buyout } : null
 					}
@@ -359,7 +359,7 @@ function Lanes({
 					min: club.overview.limits.minimumSalary,
 					max: MAX_CONTRACT_MONEY,
 				}}
-				normal={usualSalary}
+				normal={usualSalary && { ...usualSalary, of: "salary" }}
 				mark={
 					now === undefined
 						? null

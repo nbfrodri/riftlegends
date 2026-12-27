@@ -535,3 +535,22 @@ describe("stat columns (plan 42, U7)", () => {
 		expect(screen.getByText("None")).toBeTruthy();
 	});
 });
+
+test("a column of controls has a name to be read, and does not sort", () => {
+	render(
+		<DataTable
+			label="Players"
+			data={players.slice(0, 2)}
+			columns={[
+				...columns,
+				{ id: "open", header: "Open", value: () => null, action: true },
+			]}
+			getRowId={(row) => row.id}
+			filterable={false}
+			emptyText="None"
+		/>,
+	);
+	const header = screen.getByRole("columnheader", { name: "Open" });
+	expect(within(header).queryByRole("button")).toBeNull();
+	expect(within(header).getByText("Open").className).toContain("sr-only");
+});

@@ -7,9 +7,8 @@ import { useActiveSeason } from "./competition/active-season";
 import { CoreErrorMessage } from "./core";
 import { useContentDatabase } from "./database/content-database";
 import type { DatabasePlayer } from "./database/database-filters";
-import { type OpenPlayer, PlayerDialog } from "./database/player-dialog";
+import { usePlayerCard } from "./database/player-card";
 import { useStaffCard } from "./database/staff-dialog";
-import { useStatsSource } from "./database/stats-queries";
 import { BrowseSessionProvider } from "./draft/session";
 import { useNegotiations } from "./market/market-data";
 import { MarketHeader } from "./market/market-header";
@@ -38,32 +37,11 @@ const SCREEN =
 	"flex h-full min-h-0 flex-col gap-[clamp(10px,1.4vh,18px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]";
 const TITLE = "font-bold font-display uppercase leading-none tracking-heading";
 
-/** The players and their card, which every view opens. */
-function useMarket() {
-	const content = useContentDatabase();
-	const [open, setOpen] = useState<OpenPlayer | null>(null);
-	const stats = useStatsSource();
-	return {
-		content,
-		setOpen,
-		card: open && (
-			<PlayerDialog
-				key={open.player.id}
-				open={open}
-				players={content.players}
-				averages={content.data?.averages ?? []}
-				championNames={content.championNames}
-				stats={stats}
-				onClose={() => setOpen(null)}
-			/>
-		),
-	};
-}
-
 /** Outside a career: only the players. */
 function Market() {
 	const { t } = useTranslation();
-	const { content, setOpen, card } = useMarket();
+	const content = useContentDatabase();
+	const { setOpen, card } = usePlayerCard(content);
 	return (
 		<section className={SCREEN}>
 			<h1 className={cn(TITLE, "text-[clamp(29px,2.5vw,48px)]")}>
@@ -79,7 +57,8 @@ function Market() {
 function CareerMarket({ session }: { session: number }) {
 	const { t } = useTranslation();
 	const { mine } = useActiveSeason();
-	const { content, setOpen, card } = useMarket();
+	const content = useContentDatabase();
+	const { setOpen, card } = usePlayerCard(content);
 	const { data, teams, players } = content;
 	const { members, openStaff, staffCard } = useStaffCard(data);
 	const [view, setView] = useState<View>("players");

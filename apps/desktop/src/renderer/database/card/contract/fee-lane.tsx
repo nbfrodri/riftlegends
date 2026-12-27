@@ -2,6 +2,13 @@ import { Slider } from "@rift-legends/ui-kit/components/slider";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import {
+	AtPlace,
+	ClauseLine,
+	percent,
+	placeOn,
+	UsualUnder,
+} from "../../../market/usual-range";
 import type { MarketTerms } from "../../../market-rows";
 import { DOLLARS_PER_UNIT, useMoney } from "../../../money";
 import { currency } from "../../../settings/currency";
@@ -25,36 +32,30 @@ export function FeeLane({
 	if (!price) return null;
 	// Nothing is above the clause, but it can be below what is normal.
 	const top = Math.max(clause, price.max, fee, 1);
-	const at = (dollars: number) => `${(100 * dollars) / top}%`;
+	const place = placeOn(top);
 	return (
-		<div className="grid gap-2.5">
+		<div className="grid gap-2">
 			<div aria-hidden="true" className="relative h-4 bg-surface">
 				<i
 					className={cn(
 						"absolute inset-y-0 left-0",
 						fee > price.max ? "bg-good" : "bg-action",
 					)}
-					style={{ width: at(fee) }}
+					style={{ width: percent(place(fee)) }}
 				/>
-				<i
-					className="absolute -inset-y-1 border-2 border-text"
-					style={{ left: at(price.min), width: at(price.max - price.min) }}
-				/>
-				<i
-					className="absolute -inset-y-1 w-[3px] -translate-x-full bg-text"
-					style={{ left: at(clause) }}
-				/>
+				<ClauseLine at={place(clause)} />
 			</div>
-			<Ends
-				start={{
-					label: t("contract.answer.normal"),
-					figure: t("contract.answer.range", {
-						min: short(price.min),
-						max: short(price.max),
-					}),
-				}}
-				end={{ label: t("contract.clause"), figure: short(clause) }}
+			<UsualUnder
+				of="price"
+				range={price}
+				clause={clause}
+				top={top}
+				label={t("contract.answer.normal")}
 			/>
+			<AtPlace at={place(clause)} className="text-[13px] text-muted">
+				{t("contract.clause")}{" "}
+				<b className="text-text tabular-nums">{short(clause)}</b>
+			</AtPlace>
 		</div>
 	);
 }
@@ -130,21 +131,11 @@ interface End {
 }
 
 /** Under a bar: what is at its start and at its end. */
-export const Ends = ({
-	start,
-	end,
-}: {
-	start: End | null;
-	end: End | null;
-}) => (
+const Ends = ({ start, end }: { start: End; end: End }) => (
 	<div className="flex justify-between gap-2 whitespace-nowrap text-[13px] text-muted leading-none">
-		{[start, end].map((one, index) => (
-			<span key={index === 0 ? "start" : "end"}>
-				{one && (
-					<>
-						{one.label} <b className="text-text tabular-nums">{one.figure}</b>
-					</>
-				)}
+		{[start, end].map(({ label, figure }) => (
+			<span key={label}>
+				{label} <b className="text-text tabular-nums">{figure}</b>
 			</span>
 		))}
 	</div>

@@ -74,7 +74,10 @@ async function openContracts({
 						...view,
 						actions: {
 							...view.actions,
-							release: { refusal: { code: "window-closed", params: {} } },
+							release: {
+								cost: 0,
+								refusal: { code: "window-closed", params: {} },
+							},
 						},
 					}
 				: view,
@@ -360,14 +363,12 @@ describe("his card (N4, N5, A2)", () => {
 
 describe("the states", () => {
 	test("sacked, there is no team and no views", async () => {
-		careerWith(careers, () => ({}));
-		const { user, sidebar, cache, session } = await openCareer(careers);
+		const id = careerWith(careers, () => ({}));
+		careers.edit(id, (state) => {
+			state.sacked = { season: 2026, reason: "grave" };
+		});
+		const { user, sidebar } = await openCareer(careers);
 		await user.click(sidebar.getByRole("button", { name: "Plantilla" }));
-		await screen.findByRole("radio", { name: "Contratos" });
-		cache.setQueryData(
-			["core", session, "career.overview", {}],
-			(previous: object | undefined) => ({ ...previous, team: null }),
-		);
 		await screen.findByText("No tienes equipo");
 		expect(screen.queryByRole("radio", { name: "Contratos" })).toBeNull();
 	});
