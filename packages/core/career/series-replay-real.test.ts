@@ -15,9 +15,9 @@ import { careerCore } from "./career.fixtures";
 import type { Move } from "./history";
 import { withRosterMoves } from "./rosters";
 
-// #1595 with the packaged real content, seed 7: some of its clubs have a pair
-// of the chemistry with a player who is not their starter. It counts until a
-// player of any club moves; from then on only the pairs of the lineup do.
+// #1595 with the real content, seed 7, as a career saved before #2143 copied
+// it: some of its clubs have a pair of the chemistry with a player who is not
+// their starter. It never counts, whoever has moved since.
 
 const DAYS = 12;
 
@@ -57,6 +57,26 @@ const leaving = (kind: Move["kind"], person: string | undefined): Move => ({
 	post: null,
 });
 
+/** Gives each club with a substitute jungler or ADC a pair with him. */
+function withBenchedPairs(set: Career["content"]): Career["content"] {
+	const teams = set.match.teams.map((team) => {
+		const benched = set.content.players.find(
+			(player) =>
+				player.team === team.id &&
+				player.sub &&
+				(player.role === "jungle" || player.role === "bot"),
+		);
+		const [first, ...rest] = team.chemistry;
+		return benched && first
+			? {
+					...team,
+					chemistry: [{ ...first, a: benched.id, value: 90 }, ...rest],
+				}
+			: team;
+	});
+	return { ...set, match: { ...set.match, teams } };
+}
+
 /** No player had moved, only one of the staff had, and one player had. */
 let still: ReturnType<typeof playOn>;
 let staffMoved: ReturnType<typeof playOn>;
@@ -67,9 +87,18 @@ beforeAll(() => {
 	game.send("career.create", { team: "T1", content: "real", seed: 7 });
 	const { career } = game.session().state;
 	if (!career) throw new Error("no career");
-	const { content, match } = career.content;
-	const season = { ...running(career.season), humanTeam: undefined };
-	still = playOn({ ...career, season: { ...career.season, season } });
+	const saved = withBenchedPairs(career.content);
+	const { content, match } = saved;
+	const season = {
+		...running(career.season),
+		content: saved,
+		humanTeam: undefined,
+	};
+	still = playOn({
+		...career,
+		content: saved,
+		season: { ...career.season, season },
+	});
 	const coach = match.staff?.find(({ team }) => team === "Fnatic")?.id;
 	staffMoved = playOn(withRosterMoves(still.career, [leaving("staff", coach)]));
 	const player = content.players.find(({ team }) => team === "Fnatic")?.id;
