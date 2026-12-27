@@ -8,7 +8,7 @@ import {
 import { idiv, max, min } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import { SOLO_GOLD } from "./events";
-import { LAST_LANE_PLATES } from "./phase";
+import { isLanePlates } from "./phase";
 import type { MatchState } from "./state";
 
 /**
@@ -78,8 +78,8 @@ function restByZone(
 	amount: number,
 ): number[] {
 	const lane = LANE_SHARE[event.zone];
-	const lanePlates = event.kind === "siege" && event.minute <= LAST_LANE_PLATES;
-	if ((event.kind === "lane" || lanePlates) && lane) return split(amount, lane);
+	if ((event.kind === "lane" || isLanePlates(event)) && lane)
+		return split(amount, lane);
 	// A tower pays half to the roles of its lane and half to the five.
 	if (event.kind === "tower" && event.tier !== 4 && lane) {
 		const own = amount - idiv(amount, 2);

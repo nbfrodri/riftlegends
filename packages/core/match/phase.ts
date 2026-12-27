@@ -1,3 +1,4 @@
+import type { MatchEvent } from "@rift-legends/contracts";
 import type { MatchState } from "./state";
 
 /** Minutes of the game clock the mid and late games start at. */
@@ -19,3 +20,10 @@ export const phaseOf = ({ minute }: Pick<MatchState, "minute">) => {
 	const elapsed = minute - 1;
 	return elapsed < MID_GAME ? "early" : elapsed < LATE_GAME ? "mid" : "late";
 };
+
+/** Whether a side only took plates in its lane, before the sieges begin (#2028). */
+export const isLanePlates = ({
+	kind,
+	minute,
+}: Pick<MatchEvent, "kind" | "minute">) =>
+	kind === "siege" && minute <= LAST_LANE_PLATES;
