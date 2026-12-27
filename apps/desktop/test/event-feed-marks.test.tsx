@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import { EventFeed } from "../src/renderer/match/event-feed";
 import { renderInLocale } from "./render-in-locale";
@@ -147,84 +147,95 @@ describe("the chase that went on (#1983)", () => {
 	);
 });
 
-// #1982: why a team was at the baron with no team fight before it.
-describe("the baron after picking off a rival (#1982)", () => {
+// #1982, #2069, #2073: why a side went for the baron, in one short line.
+describe("why they went for the baron (#2073)", () => {
+	const ALIVE_ES = "Más vivos: acababan de cazar a un rival.";
+	const GOLD_ES =
+		"Más oro: quien va por delante va más a menudo al barón tras una cazada.";
+	const JUNGLER_ES =
+		"Sin jungla rival: con él muerto se va más a menudo al barón.";
+	const FIGHT_ES =
+		"Más oro: quien va por delante va más a menudo al primer barón tras ganar una pelea.";
 	test.each([
-		["es-ES", "Fueron al barón tras cazar a un rival: iban con más vivos."],
+		["es-ES", ["afterPick"], "Fueron tras una cazada: más vivos.", [ALIVE_ES]],
+		[
+			"es-ES",
+			["afterPick", "pickGold"],
+			"Fueron tras una cazada: más vivos y más oro.",
+			[ALIVE_ES, GOLD_ES],
+		],
+		[
+			"es-ES",
+			["afterPick", "pickGold", "junglerDown"],
+			"Fueron tras una cazada: más vivos, más oro y sin jungla rival.",
+			[ALIVE_ES, GOLD_ES, JUNGLER_ES],
+		],
 		[
 			"en-US",
-			"They went for the baron after picking off a rival: they had more players alive.",
+			["afterPick", "pickGold", "junglerDown"],
+			"They went after a pick: more alive, more gold, and no rival jungler.",
+			[
+				"More alive: they had just picked off a rival.",
+				"More gold: the side ahead goes for the baron after a pick more often.",
+				"No rival jungler: with him dead a side goes for the baron more often.",
+			],
 		],
-	] as const)("in %s it says so", async (locale, text) => {
-		await feed(play("baron", []), locale);
-		expect(screen.queryByText(text)).toBeNull();
-		cleanup();
+		[
+			"es-ES",
+			["fightGold"],
+			"Fueron tras ganar una pelea: más oro.",
+			[FIGHT_ES],
+		],
+		[
+			"en-US",
+			["fightGold"],
+			"They went after winning a fight: more gold.",
+			[
+				"More gold: the side ahead goes for the first baron after a won fight more often.",
+			],
+		],
+	] as const)(
+		"in %s, with %j, only the reasons that apply, each explained in the tooltip",
+		async (locale, marks, line, reasons) => {
+			await feed(play("baron", marks), locale);
+			const told = screen.getByRole("img", { name: line });
+			expect(told.textContent).toBe(line);
+			expect(told.getAttribute("aria-description")).toBe(reasons.join(" "));
+			// The explanations are only in the tooltip, which the keyboard opens.
+			for (const reason of reasons)
+				expect(screen.queryByText(reason)).toBeNull();
+			act(() => told.focus());
+			const tooltip = await screen.findByRole("tooltip");
+			expect(
+				within(tooltip)
+					.getAllByRole("listitem")
+					.map((item) => item.textContent),
+			).toEqual(reasons);
+		},
+	);
 
-		await feed(play("baron", ["afterPick"]), locale);
-		expect(screen.getByText(text)).toBeTruthy();
+	test("a baron they went for without any of them says nothing, and the shares of the causes stay", async () => {
+		await feed(play("baron", []), "es-ES");
+		expect(screen.queryByText(/^Fueron tras/)).toBeNull();
+		const unmarked = shares();
+		cleanup();
+		await feed(play("baron", ["afterPick", "pickGold"]), "es-ES");
+		expect(shares().filter((text) => text.includes("%"))).toEqual(unmarked);
 	});
 });
 
-// #2069: a side that is ahead in gold goes for the baron after a pick more often.
-describe("the gold that sent them to the baron after a pick (#2069)", () => {
+// #2073: the defenders who fall to the winner who ends the game.
+describe("the defenders killed on the way to the nexus (#2073)", () => {
 	test.each([
-		[
-			"es-ES",
-			"Iban por delante en oro: así se va más a menudo al barón tras una cazada.",
-		],
-		[
-			"en-US",
-			"They were ahead in gold: a team goes for the baron after a pick more often that way.",
-		],
-	] as const)(
-		"in %s it is told on its own line and keeps the percentages",
-		async (locale, text) => {
-			await feed(play("baron", ["afterPick"]), locale);
-			expect(screen.queryByText(text)).toBeNull();
-			const unmarked = shares();
-			cleanup();
-
-			await feed(play("baron", ["afterPick", "pickGold"]), locale);
-			expect(screen.getByText(text)).toBeTruthy();
-			expect(shares()).toEqual(unmarked);
-		},
-	);
-});
-
-// #2073: what else made a side go for the baron.
-describe("why a side goes for the baron (#2073)", () => {
-	test.each([
-		[
-			"es-ES",
-			"fightGold",
-			"Iban por delante en oro: así se va más a menudo al primer barón tras ganar una pelea.",
-		],
-		[
-			"en-US",
-			"fightGold",
-			"They were ahead in gold: a team goes for the first baron after a won fight more often that way.",
-		],
-		[
-			"es-ES",
-			"junglerDown",
-			"El jungla rival estaba muerto: así se va más a menudo al barón.",
-		],
-		[
-			"en-US",
-			"junglerDown",
-			"The rival jungler was dead: a team goes for the baron more often that way.",
-		],
-	] as const)(
-		"in %s a baron marked %s says so on its own line",
-		async (locale, mark, text) => {
-			await feed(play("baron", []), locale);
-			expect(screen.queryByText(text)).toBeNull();
-			cleanup();
-
-			await feed(play("baron", [mark]), locale);
-			expect(screen.getByText(text)).toBeTruthy();
-		},
-	);
+		["es-ES", "Cayeron defendiendo su nexo."],
+		["en-US", "They fell defending their nexus."],
+	] as const)("in %s it says so", async (locale, text) => {
+		await feed(play("kill", []), locale);
+		expect(screen.queryByText(text)).toBeNull();
+		cleanup();
+		await feed(play("kill", ["nexusDefence"]), locale);
+		expect(screen.getByText(text)).toBeTruthy();
+	});
 });
 
 // #1951: why a base falls with its defenders up.

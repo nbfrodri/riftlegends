@@ -6,6 +6,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { TeamCrest } from "../draft/team-crest";
+import { BaronWhy } from "./baron-why";
 import { CauseTags } from "./cause-tags";
 import { eventLines, panelTitle } from "./classes";
 import { DeathMarks } from "./death-marks";
@@ -34,15 +35,12 @@ const TOLD = [
 	"ace",
 	"chase",
 	"chaseAgain",
-	"afterPick",
-	"pickGold",
-	"fightGold",
-	"junglerDown",
 	"baronSiege",
 	"openLanes",
 	"nexusSiege",
 	"baseFight",
 	"siegeThrough",
+	"nexusDefence",
 ] as const;
 
 const EventRow = memo(function EventRow({
@@ -138,6 +136,7 @@ const EventRow = memo(function EventRow({
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote {...teams} event={event} players={players} />
 				<DeathMarks causes={event.causes} />
+				<BaronWhy causes={event.causes} />
 				{TOLD.filter((mark) =>
 					event.causes.some(({ key }) => key === mark),
 				).map((mark) => (
