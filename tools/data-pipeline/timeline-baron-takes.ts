@@ -121,13 +121,8 @@ export function baronSeconds(game: GameDigest) {
 	return baronsUp(game).flatMap((baron) => [...away(game, won, baron)]);
 }
 
-/** Adds the fights whose winner could go for `baron`, and whether he took it. */
-function countChoices(
-	fights: ReturnType<typeof noFights>,
-	game: GameDigest,
-	won: readonly Fight[],
-	baron: Baron,
-) {
+/** The fights whose winner could go for `baron`, and whether he took it. */
+function* choices(game: GameDigest, won: readonly Fight[], baron: Baron) {
 	const taker = game.objectives.find(
 		([at, kind]) => kind === "baron" && at === baron.to,
 	)?.[2];
@@ -136,11 +131,31 @@ function countChoices(
 		if (!couldGo(game, fight, baron)) continue;
 		const taken = fight === last && taker === fight.winner;
 		if (!taken && endsGame(game, fight)) continue;
-		const leads =
-			baron.index === 0
-				? fights.first[spanOf(firstSpans, fight.last)]
-				: fights.later;
-		const cell = leads?.[Math.min(fight.lead, 3) - 1];
+		yield {
+			first: baron.index === 0,
+			span: spanOf(firstSpans, fight.last),
+			lead: Math.min(fight.lead, 3),
+			fight,
+			taken,
+		};
+	}
+}
+
+/** As `choices`, for every baron of `game`. */
+export function baronChoices(game: GameDigest) {
+	const won = fightsWon(game);
+	return baronsUp(game).flatMap((baron) => [...choices(game, won, baron)]);
+}
+
+/** Adds the `choices` of `baron` by the players up. */
+function countChoices(
+	fights: ReturnType<typeof noFights>,
+	game: GameDigest,
+	won: readonly Fight[],
+	baron: Baron,
+) {
+	for (const { first, span, lead, taken } of choices(game, won, baron)) {
+		const cell = (first ? fights.first[span] : fights.later)?.[lead - 1];
 		if (!cell) continue;
 		cell[1]++;
 		if (taken) cell[0]++;

@@ -5,6 +5,7 @@ import type { RealProBase } from "@rift-legends/contracts/real-pro-base";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
 import type { RealProFights } from "@rift-legends/contracts/real-pro-fights";
 import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
+import type { RealProLeads } from "@rift-legends/contracts/real-pro-leads";
 import type { RealProPlates } from "@rift-legends/contracts/real-pro-plates";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
 import type { RealProTowers } from "@rift-legends/contracts/real-pro-towers";
@@ -53,6 +54,16 @@ import {
 	laneTowers,
 	outerWithoutReach,
 } from "./timeline-lane-towers.ts";
+import {
+	baronAfterFight,
+	baronAfterPick,
+	elderEdge,
+} from "./timeline-lead-barons.ts";
+import {
+	closings,
+	firstInhibitors as inhibitorsWithNumbers,
+	innerTowers,
+} from "./timeline-leads.ts";
 import {
 	melee,
 	mobility,
@@ -1249,7 +1260,8 @@ export function serializeTimelines(
 		| RealProFights
 		| RealProBase
 		| RealProBarons
-		| RealProPlates,
+		| RealProPlates
+		| RealProLeads,
 ) {
 	return `${JSON.stringify(file, null, "\t")
 		.replace(
@@ -1410,6 +1422,20 @@ export async function writeTimelines(
 			sameTeam: sameTeamBarons(digests),
 			gold: baronGold(digests),
 			holder: baronFights(digests),
+		}),
+	);
+	// What they do with what they have won, apart for the same reason (#2073).
+	await writeFile(
+		join(options.outputDir, "pro-leads.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			closings: closings(digests),
+			firstInhibitors: inhibitorsWithNumbers(digests),
+			innerTowers: innerTowers(digests),
+			baronAfterFight: baronAfterFight(digests),
+			baronAfterPick: baronAfterPick(digests),
+			elder: elderEdge(digests),
 		}),
 	);
 	// The fights' scores by phase, apart for the same reason (#1471).

@@ -1,0 +1,44 @@
+{
+	"provenance": {
+		"source": "Leaguepedia",
+		"domain": "lol.fandom.com",
+		"licence": "CC BY-SA 3.0",
+		"attribution": "Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+		"season": 2026
+	},
+	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
+	"closings": [
+		[
+			[118, 553, 1439, 2638],
+			[320, 1396, 3180, 4985],
+			[1436, 4513, 7026, 8343]
+		],
+		[
+			[318, 1387, 3163, 4965],
+			[835, 3087, 5620, 7323],
+			[3158, 6936, 8667, 9327]
+		]
+	],
+	"firstInhibitors": [
+		[48, 28368],
+		[77, 16966],
+		[74, 9191]
+	],
+	"innerTowers": {
+		"even": [
+			[265, 760038],
+			[502, 1411769],
+			[550, 1167733],
+			[577, 841831]
+		],
+		"numbers": [
+			[45, 34029],
+			[165, 101676],
+			[223, 92525],
+			[181, 67161]
+		]
+	},
+	"baronAfterFight": { "levelBp": 8528, "perPercentBp": 10676 },
+	"baronAfterPick": { "restBp": 8334, "junglerBp": 17254 },
+	"elder": 7765
+}

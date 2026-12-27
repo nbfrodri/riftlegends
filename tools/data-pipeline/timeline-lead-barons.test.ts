@@ -41,13 +41,13 @@ const fights = (
 
 test("how the odds of the first baron after a won fight grow with the winner's gold, over the share of his fights (#2073)", () => {
 	// Odds of 1 with level gold and of 3 at 10 %: 1.116 for each 1 %.
-	const games = [...fights(0, 1000, 500), ...fights(10, 1000, 750)];
+	const games = [...fights(0, 200, 100), ...fights(10, 200, 150)];
 	const { levelBp, perPercentBp } = baronAfterFight(games);
 	expect(perPercentBp / 10_000).toBeCloseTo(3 ** 0.1, 1);
 	// 62.5 % of all: odds of 5/3, and of 1 with level gold.
 	expect(levelBp / 10_000).toBeCloseTo(0.6, 1);
 	// A later baron says nothing of the first.
-	const later = fights(10, 1000, 100, [[1201, "baron", 200]]);
+	const later = fights(10, 200, 20, [[1201, "baron", 200]]);
 	expect(baronAfterFight([...games, ...later])).toEqual({
 		levelBp,
 		perPercentBp,
@@ -68,8 +68,8 @@ const picks = (victim: number, n: number, taken: number) =>
 
 test("how much more often the baron falls after a lone kill of the rival's jungler, over the rate of any (#2073)", () => {
 	const { restBp, junglerBp } = baronAfterPick([
-		...picks(7, 1000, 200),
-		...picks(6, 1000, 100),
+		...picks(7, 200, 40),
+		...picks(6, 200, 20),
 	]);
 	// Twice as many in some 90 % of the seconds of the others.
 	expect(junglerBp / 10_000).toBeGreaterThan(2);
@@ -87,15 +87,15 @@ const soul: Objectives = [900, 1200, 1500, 1800].map((at) => [
 const elder = (side: 100 | 200): Objectives[number] => [1950, "dragon", side];
 const baron: Objectives[number] = [1900, "baron", 100];
 
-/** 1,000 fights at `at` with those objectives before, of which blue wins `won`, two dead against none. */
+/** 200 fights at `at` with those objectives before, of which blue wins `won` in 1,000, two dead against none. */
 const later = (
 	won: number,
 	objectives: Objectives,
 	more: Partial<GameDigest> = {},
 	at = 2000,
 ) =>
-	Array.from({ length: 1000 }, (_, index) => {
-		const lost = index < won ? 6 : 1;
+	Array.from({ length: 200 }, (_, index) => {
+		const lost = 5 * index < won ? 6 : 1;
 		return emptyDigest({
 			levels,
 			end: 2400,
@@ -119,7 +119,8 @@ test("what the elder adds to the log odds of a fight with level gold, whoever ha
 	// The soul's odds, 7 to 3, times e for blue's elder and over e for red's.
 	const own = later(864, [...soul, elder(100)]);
 	const both = [...others, ...own, ...later(462, [...soul, elder(200)])];
-	expect(elderEdge(both)).toBeCloseTo(10_000, -3);
+	const edge = elderEdge(both);
+	expect(edge).toBeCloseTo(10_000, -3);
 	expect(elderEdge([...others, ...own])).toBeCloseTo(10_000, -3);
 	// 150 s after it the buff is gone: the fight is of the soul alone.
 	const gone = later(700, [...soul, elder(100)], {}, 2101);
@@ -128,5 +129,5 @@ test("what the elder adds to the log odds of a fight with level gold, whoever ha
 		...game,
 		deaths: game.deaths.slice(0, 1),
 	}));
-	expect(elderEdge([...both, ...lone])).toBe(elderEdge(both));
+	expect(elderEdge([...both, ...lone])).toBe(edge);
 });

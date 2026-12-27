@@ -23,7 +23,7 @@ const spans = [20 * 60, 25 * 60, 30 * 60];
 const from = spans[0] ?? 0;
 
 /** When the outer and the inner tower of each lane of `team`'s rival fall. */
-const towersOf = (game: GameDigest, team: Team) =>
+export const towersOf = (game: GameDigest, team: Team) =>
 	lanes.map((lane) => {
 		const fall = (tier: number) =>
 			game.turrets.find(
@@ -36,7 +36,7 @@ const towersOf = (game: GameDigest, team: Team) =>
 type Towers = ReturnType<typeof towersOf>;
 
 /** Adds to `rate` the towers that stood at `second`, by when each falls, and those that fell in it. */
-function addSecond(
+export function addSecond(
 	rate: Count | undefined,
 	falls: readonly number[],
 	second: number,
