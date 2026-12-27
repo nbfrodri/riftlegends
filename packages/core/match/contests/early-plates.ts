@@ -5,7 +5,7 @@ import { idiv } from "../../math/int";
 import { weighted } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { LANES, type Lane, platesLeft } from "../map-state";
-import { MID_GAME } from "../phase";
+import { LAST_LANE_PLATES, MID_GAME } from "../phase";
 import { gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
 import { type MatchState, other } from "../state";
@@ -19,9 +19,8 @@ import { structureEvent } from "./structure-fall";
 // takes the last plate fells the tower, as in 789 of 797 of the pros' falls
 // before 15:00. From 15:00 the pushes and the sieges take over.
 
-/** First and last minute of the plates: 2:00 to 3:00 and 14:00 to 15:00. */
+/** First minute of the plates: 2:00 to 3:00. */
 const FIRST_MINUTE = 3;
-const LAST_MINUTE = 15;
 /** Where the spans of `rate` start, and those of `plates`. */
 const RATE_STARTS = [2, 5, 8, 11, 14].map((minute) => minute * 60);
 const PLATE_STARTS = [2, 11, 14].map((minute) => minute * 60);
@@ -85,7 +84,7 @@ function contested(state: MatchState, lane: Lane, at: number) {
 
 const plates = (lane: Lane, id: number): Contest => ({
 	id,
-	due: ({ minute }) => minute >= FIRST_MINUTE && minute <= LAST_MINUTE,
+	due: ({ minute }) => minute >= FIRST_MINUTE && minute <= LAST_LANE_PLATES,
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
 		if (!contested(state, lane, at)) return [];

@@ -8,6 +8,7 @@ import {
 import { idiv, max, min } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import { SOLO_GOLD } from "./events";
+import { LAST_LANE_PLATES } from "./phase";
 import type { MatchState } from "./state";
 
 /**
@@ -58,10 +59,11 @@ const LANE_SHARE: Record<string, readonly number[]> = {
 
 /**
  * The gold of an event that no kill paid, by role: lane gold goes to its
- * laners, and what the first tower of the game pays more, to the five alike.
+ * laners, as do the plates they take before 15:00 (local gold, #2028), and what
+ * the first tower of the game pays more, to the five alike.
  */
 export function restOfEvent(
-	event: Pick<MatchEvent, "kind" | "zone" | "tier" | "firstTower">,
+	event: Pick<MatchEvent, "minute" | "kind" | "zone" | "tier" | "firstTower">,
 	total: number,
 ): number[] {
 	const bounty = min(event.firstTower ?? 0, total);
@@ -72,11 +74,12 @@ export function restOfEvent(
 }
 
 function restByZone(
-	event: Pick<MatchEvent, "kind" | "zone" | "tier">,
+	event: Pick<MatchEvent, "minute" | "kind" | "zone" | "tier">,
 	amount: number,
 ): number[] {
 	const lane = LANE_SHARE[event.zone];
-	if (event.kind === "lane" && lane) return split(amount, lane);
+	const lanePlates = event.kind === "siege" && event.minute <= LAST_LANE_PLATES;
+	if ((event.kind === "lane" || lanePlates) && lane) return split(amount, lane);
 	// A tower pays half to the roles of its lane and half to the five.
 	if (event.kind === "tower" && event.tier !== 4 && lane) {
 		const own = amount - idiv(amount, 2);

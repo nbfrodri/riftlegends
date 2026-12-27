@@ -13,6 +13,7 @@ import {
 	platesLeft,
 	towersDownAt,
 } from "../map-state";
+import { LAST_LANE_PLATES } from "../phase";
 import { gameSecond } from "../player-state";
 import { presenceOf, upAt, weightsOf } from "../presence";
 import { lanesNextTo, type PitArea } from "../siege-priority";
@@ -28,7 +29,7 @@ import { objectiveUp } from "./objectives";
 // least one. Rates, plates and pokes are the pros' (`pro-plays.json`).
 
 /** The first minute with these sieges: 15:00 to 16:00. */
-const FIRST_MINUTE = 16;
+const FIRST_MINUTE = LAST_LANE_PLATES + 1;
 /** Where the phases of the pro rate start: 14:00, 20:00, 25:00, 30:00, 35:00. */
 const PHASE_STARTS = [14, 20, 25, 30, 35].map((minute) => minute * 60);
 const LANERS = ["top", "mid", "bot"] as const;
