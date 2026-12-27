@@ -3194,6 +3194,27 @@ Fuera ya en 83 y sin cambios: K73 bajo la torre propia (real, 372.000) y otra ve
 
 **Queda en [#2073](https://github.com/nbfrodri/riftlegends/issues/2073):** los pros van mucho más al barón si el cazado es el jungla, y el equipo del primer barón les lleva más oro que aquí (2.670 ± 90 los pros, 1.710 ± 20 la simulación).
 
+### La química y el líder, de los cinco que juegan (#2143)
+
+`SIM_VERSION` 85. Sin migración ni constantes nuevas.
+
+- **Causa:** el snapshot marca titular a quien jugó más de la mitad de la temporada. En 8 posiciones de 6 clubes nadie llegaba, porque hubo relevos. El núcleo alineaba al primero de la lista, el que menos había jugado, y el pipeline calculaba la química y el líder con el último.
+- **Datos:** el contenido marca un titular por posición, con la [regla del pipeline](../../tools/data-pipeline/README.md#quién-es-titular-2143). En las 8, el elegido es también quien jugó las tres últimas partidas del club.
+- **Partida:** `teamFactors` solo promedia las parejas de química en las que juegan los dos.
+
+| Club | Jugaba | Juega | Química antes → ahora | Líder | Nivel medio |
+| --- | --- | --- | --- | --- | --- |
+| Weibo | TheHank | Moham | 2,0 → 4,0 | Xiaohu | 79,6 → 81,2 |
+| DRX | LazyFeel | Aiming | 12,3 → 12,3 | Nadie → Aiming | 76,0 → 79,4 |
+| EDG | sinian | BuLLDoG | 13,3 → 13,3 | Nadie → BuLLDoG | 74,6 → 77,4 |
+| LOUD | Mago | Kaze | 13,0 → 13,0 | Nadie → Kaze | 67,4 → 68,8 |
+| Keyd | Wizer | zekas | 6,7 → 14,0 | Mireu | 67,2 → 65,0 |
+| PaiN | tinowns y Marvin | Namiru y Hena | 12,7 → 11,0 | CarioK | 68,4 → 69,2 |
+
+La química es la media de las parejas menos 50. Otras 12 posiciones con un solo jugador, marcado suplente, pasan a titular: juega el mismo, pero Inicio, la Base de datos y el nivel del staff ya lo cuentan.
+
+**Carreras guardadas:** llevan su copia del contenido y conservan su alineación. Una pareja con alguien del banquillo deja de contar desde el primer día, no desde el primer fichaje. La ficha del equipo tampoco la enseña. En DRX, EDG y LOUD sigue sin jugar el líder hasta que cambie su plantilla. Migrarlas cambiaría a los titulares de una carrera en marcha.
+
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
 En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
