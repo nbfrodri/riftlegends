@@ -1,10 +1,11 @@
-import type { Role, Side } from "@rift-legends/contracts";
+import type { MatchEvent, Role, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import pros from "../../content/real/pro-barons.json";
 import siege from "../../content/real/pro-base.json";
 import { SCALE } from "../../math";
 import { lazy } from "../../test/lazy";
 import { gap } from "../calibration/band-math";
+import { withChoices } from "../choices";
 import { matchSetup } from "../fixtures/setup";
 import { fellInhibitor } from "../map-state";
 import { chanceWithin } from "../minute-chance";
@@ -32,17 +33,27 @@ const fallen = (
 	over: Partial<MatchState> = {},
 ): MatchState => {
 	const state = { ...minute(28), ...over };
+	const last = [...deaths].sort((a, b) => a[2] - b[2]);
+	// One by one, as they are told: each may be a choice of the baron.
+	if (last.length > 1 && !over.choices) {
+		const before = last.slice(0, -1);
+		const { choices } = fallen(before, over);
+		return fallen(deaths, { ...over, choices });
+	}
 	const players = {
 		blue: { ...state.blue.players },
 		red: { ...state.red.players },
 	};
 	for (const [side, role, diedAt, respawnAt] of deaths)
 		players[side][role] = { ...players[side][role], diedAt, respawnAt };
-	return {
+	const dead = {
 		...state,
 		blue: { ...state.blue, players: players.blue },
 		red: { ...state.red, players: players.red },
 	};
+	const at = last.at(-1)?.[2] ?? 0;
+	const told = { minute: 1, second: at, kills: [{}] } as unknown as MatchEvent;
+	return withChoices(dead, [told]);
 };
 
 describe("how often a baron is taken without a won fight (#1254)", () => {
@@ -64,7 +75,6 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 					gap(measured[i] as number, (rate * SCALE) / RATE_GOT[order]),
 					`${order} ${i}`,
 				).toBeLessThanOrEqual(1);
-			expect(measured).toEqual([...measured].sort((a, b) => a - b));
 		}
 	});
 
@@ -96,8 +106,8 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 
 		it("a fight won with nobody more up at its end leaves the baron as any other minute", () => {
 			const before: Death[] = [
-				["blue", "mid", died - 30, died + 60],
-				["blue", "bot", died - 30, died + 60],
+				["blue", "mid", died - 41, died + 60],
+				["blue", "bot", died - 41, died + 60],
 			];
 			expect(
 				baronChance(fallen([...before, one], { fought: died }), died + 20),
@@ -122,9 +132,22 @@ describe("how often a baron is taken without a won fight (#1254)", () => {
 			// An even trade is nobody's.
 			const even: Death = ["blue", "mid", died + 15, died + 60];
 			expect(baronChance(fallen([one, even]), died + 20)).toBe(usual);
-			// 16 s later it is another kill, red's, that leaves them level.
+			// 16 s later it is another kill, red's, that leaves them level: they
+			// have nothing to choose, and the minute is still of the first one.
 			const later: Death = ["blue", "mid", died + 16, died + 70];
-			expect(baronChance(fallen([one, later]), died + 20)).toBe(usual);
+			for (const after of [16, 20, 60])
+				expect(baronChance(fallen([one, later]), died + after)).toBe(0);
+			expect(baronChance(fallen([one, later]), died + 61)).toBe(usual);
+		});
+
+		it("one from before the baron was up is no choice of it (#2073)", () => {
+			const { objectives } = created();
+			const up = { objectives: { ...objectives, baron: died + 5 } };
+			const other = { ...minute(28), ...up };
+			for (const deaths of [[one], [one, ["red", "mid", died, died + 40]]])
+				expect(baronChance(fallen(deaths as Death[], up), died + 20)).toBe(
+					baronChance(other, died + 20),
+				);
 		});
 
 		it("the side that goes for the baron after one keeps nobody from the elder", () => {

@@ -5,10 +5,13 @@ import { SCALE } from "../../math";
 import { createRng } from "../../rng/streams";
 import { lazy } from "../../test/lazy";
 import { gap } from "../calibration/band-math";
+import { withChoices } from "../choices";
+import type { ConversionWindow } from "../conversion-window";
 import { matchSetup } from "../fixtures/setup";
 import { playMinute } from "../loop";
 import { gameSecond } from "../player-state";
 import { createMatch, type MatchState } from "../state";
+import { UNGUARDED } from "./baron-marks";
 import type { Contest, ContestEvent } from "./contest";
 import { stepWindow } from "./conversion";
 import { PICK_GOT, pickBaron, pickChance } from "./pick-baron";
@@ -75,7 +78,7 @@ const kill = (state: MatchState, seconds = 0, side: Side = "blue") => {
 	} as unknown as MatchEvent;
 };
 const chooses = (state: MatchState, seed: number, events = [kill(state)]) =>
-	pickBaron(seeded(state, seed), events);
+	pickBaron(withChoices(seeded(state, seed), events), events);
 const seeds = (n: number) => Array.from({ length: n }, (_, seed) => seed);
 
 /** The odds of a share, or of a chance once what the simulation gets of it is out. */
@@ -191,10 +194,65 @@ describe("the choice of the baron after a lone kill (#2073)", () => {
 	});
 
 	it("in the minute after a team fight its winner has already chosen", () => {
-		const after = (seconds: number) =>
-			goes(given({ ...rich, over: { fought: died - seconds } }));
+		const after = (seconds: number, over: Partial<MatchState> = {}) => {
+			const fought = died - seconds;
+			const choices = [{ side: "red" as const, at: fought, team: true }];
+			return goes(given({ ...rich, over: { fought, choices, ...over } }));
+		};
 		expect(after(60)).toBe(false);
 		expect(after(61)).toBe(true);
+		// A fight nobody won, or that left nobody more up, chose nothing.
+		expect(after(55, { choices: [] })).toBe(true);
+	});
+
+	it("the last kill is the one that chooses: the window of the one before it is over, whether they go again or not", () => {
+		const first = { side: "blue" as const, at: died - 54, team: false };
+		const window: ConversionWindow = {
+			side: "blue",
+			at: died + 2,
+			until: died + 2,
+			lead: 1,
+			started: true,
+			pit: true,
+			picked: true,
+			baron: { goes: true, why: [UNGUARDED] },
+		};
+		const over = { choices: [first], window };
+		const answers = seeds(300).map((seed) =>
+			chooses(given({ ...rich, over }), seed),
+		);
+		expect(answers.some((each) => each === null)).toBe(true);
+		const again = answers.flatMap((each) => each ?? []);
+		expect(again.length).toBeGreaterThan(0);
+		for (const { at, baron } of again) {
+			expect(at).toBeGreaterThan(died);
+			expect(baron?.why.map(({ key }) => key)).toEqual([
+				"afterPick",
+				"pickGold",
+			]);
+		}
+		// The rival killing one back, level then, changes nothing.
+		const back: Death = ["blue", "mid", died + 30, died + 60];
+		const state = given({ ...rich, deaths: [top, back], over });
+		const level = seeds(100).map((seed) =>
+			chooses(state, seed, [kill(state, 30, "red")]),
+		);
+		for (const each of level) expect(each).toEqual(window);
+	});
+
+	it("a siege that ends the game goes on, and a fight's window over a minute old leaves the baron if they do not go", () => {
+		const own = { side: "blue" as const, at: died + 4, until: died + 40 };
+		const started = { ...own, lead: 1, started: true };
+		const after = (window: ConversionWindow) =>
+			seeds(100).map((seed) =>
+				chooses(given({ ...rich, over: { window } }), seed),
+			);
+		const through = { ...started, through: true };
+		for (const each of after(through)) expect(each).toEqual(through);
+		const stays = after(started).filter((each) => !each?.picked);
+		expect(stays.length).toBeGreaterThan(0);
+		for (const each of stays)
+			expect(each).toEqual({ ...started, baron: { goes: false, why: [] } });
 	});
 });
 

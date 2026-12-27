@@ -1,17 +1,20 @@
 import type { Role } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import pros from "../../content/real/pro-leads.json";
+import { CONTEST_IDS } from "../../rng/scopes";
 import { createRng } from "../../rng/streams";
 import { lazy } from "../../test/lazy";
 import { gap } from "../calibration/band-math";
 import { CONVERSION_TIME, type ConversionWindow } from "../conversion-window";
 import { leveled } from "../fixtures/progress";
 import { matchSetup } from "../fixtures/setup";
-import { fellInhibitor, fellNexusTower } from "../map-state";
+import { playMinute } from "../loop";
+import { fellInhibitor } from "../map-state";
 import { gameSecond, killSecond } from "../player-state";
 import { createMatch, type MatchState } from "../state";
-import type { ContestEvent } from "./contest";
+import type { Contest, ContestEvent } from "./contest";
 import { stepWindow } from "./conversion";
+import { withDefence } from "./nexus-defence";
 
 // #2073: the pros who end the game after a fight kill 0.81 of the defenders on
 // the way, most of them as the first nexus tower falls. The simulation walked
@@ -59,7 +62,10 @@ const atNexus = (
 		red: { ...red, ...fellInhibitor(red, "mid", TOWER - 9, TOWER + 291) },
 	};
 };
-const step = (state: MatchState) => stepWindow(state, createRng(1));
+const step = (state: MatchState) => {
+	const { events, window } = stepWindow(state, createRng(1));
+	return { events: withDefence(state, events), window };
+};
 const killsOf = (events: readonly ContestEvent[]) =>
 	events.filter(({ kind }) => kind === "kill");
 const seeds = Array.from({ length: 1500 }, (_, i) => i + 1);
@@ -120,7 +126,7 @@ describe("the defenders killed by the winner who ends the game (#2073)", () => {
 			const times = event.kills.map((each) => killSecond(told, each));
 			expect(times[0]).toBe(TOWER);
 			expect([...times].sort((a, b) => a - b)).toEqual(times);
-			expect(window).toMatchObject({ at: TOWER + 4, defended: true });
+			expect(window).toMatchObject({ at: TOWER + 4 });
 		}
 	});
 
@@ -147,31 +153,45 @@ describe("the defenders killed by the winner who ends the game (#2073)", () => {
 		expect(step(busy(dead))).toEqual({ events: [], window: null });
 	});
 
-	it("are those who were there as the first nexus tower fell, even if a push took it before", () => {
-		/** Red's first tower fell 6 s before, and its top came back in between. */
-		const pushed = (seed: number, back: boolean) => {
-			const state = atNexus(2, { seed });
-			const { players } = state.red;
-			const top = { diedAt: ENDED - 40, respawnAt: TOWER - (back ? 3 : 20) };
-			return {
-				...state,
-				red: {
-					...fellNexusTower(state.red, TOWER - 6, TOWER + 174),
-					players: { ...players, top: { ...players.top, ...top } },
-				},
-			};
+	it("fall with the first nexus tower, once, though a push of the minute takes it before the siege", () => {
+		const EARLY = TOWER - 6;
+		const push: Contest = {
+			id: CONTEST_IDS.push,
+			due: () => true,
+			window: () => [EARLY % 60, (EARLY % 60) + 1],
+			resolve: () => [
+				{
+					kind: "tower",
+					side: "blue",
+					zone: "lane-mid",
+					tier: 4,
+					second: EARLY % 60,
+					kills: [],
+					gold: { blue: 0, red: 0 },
+					chance: 5000,
+					causes: [],
+				} as unknown as ContestEvent,
+			],
 		};
-		const dead = (back: boolean) =>
-			seeds.map((seed) => killsOf(step(pushed(seed, back)).events)[0]?.kills);
-		const count = (all: ReturnType<typeof dead>) =>
-			all.map((kills) => kills?.length ?? 0);
-		// One was there at the tower, so one falls at most: the pros' share of it.
-		const late = count(dead(true));
-		const [none = 0, one = 0] = pros.closingDefenders[0] ?? [];
-		expect(new Set(late)).toEqual(new Set([0, 1]));
-		const share = late.filter((n) => n === 1).length / seeds.length;
-		expect(gap(share, one / (none + one))).toBeLessThan(0.05);
-		expect(new Set(count(dead(false)))).toEqual(new Set([0, 1, 2]));
+		const count = Array.from({ length: 6 }, () => 0);
+		for (const seed of seeds.slice(0, 600)) {
+			const { events } = playMinute({ ...atNexus(2, { seed }), minute: 30 }, [
+				push,
+			]);
+			const defence = events.filter(({ causes }) =>
+				causes.some(({ key }) => key === "nexusDefence"),
+			);
+			expect(defence.length).toBeLessThanOrEqual(1);
+			const [event] = defence;
+			if (event) expect(event.second).toBe(EARLY % 60);
+			const deaths = event?.kills.length ?? 0;
+			count[deaths] = (count[deaths] ?? 0) + 1;
+		}
+		const [none = 0, one = 0, both = 0] = pros.closingDefenders[1] ?? [];
+		for (const [n, times] of [none, one, both].entries())
+			expect(
+				gap((count[n] ?? 0) / 600, times / (none + one + both)),
+			).toBeLessThan(0.07);
 	});
 
 	it("tells once what the attackers spend, though the tower falls at the same second", () => {

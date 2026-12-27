@@ -1,8 +1,10 @@
 import type { MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { SCALE } from "../math";
 import { SHORT } from "./contests/reach";
-import { type Loss, target } from "./contests/structure-fall";
+import { type Loss, type Target, target } from "./contests/structure-fall";
 import { pushChance } from "./contests/structures";
+import { withBaron } from "./fixtures/baron";
 import { matchSetup } from "./fixtures/setup";
 import {
 	felledNexusTower,
@@ -18,6 +20,7 @@ import {
 	rebuiltNexusTowers,
 	type SideMap,
 } from "./map-state";
+import { gameSecond } from "./player-state";
 import { createMatch } from "./state";
 
 // The map rules of a side: towers per lane, inhibitors that respawn and nexus
@@ -377,5 +380,14 @@ describe("pushChance and the nexus towers rebuilt", () => {
 			pushChance(state([0, 0], minute), "blue", { kind: "nexus" }, 1800);
 		expect(nexus(29)).toBe(nexus(30));
 		expect(nexus(31)).toBeGreaterThan(nexus(30));
+	});
+
+	it("no chance goes over certain, however long the game and with every buff on (#2073)", () => {
+		const late = withBaron(state([0, 0], 58), 60);
+		const buffs = { ...late.blue.buffs, herald: 60, elder: 60 };
+		const all = { ...late, blue: { ...late.blue, buffs } };
+		const at = gameSecond(58, 30);
+		for (const kind of ["nexus", "inhibitor"] as const)
+			expect(pushChance(all, "blue", { kind } as Target, at)).toBe(SCALE);
 	});
 });
