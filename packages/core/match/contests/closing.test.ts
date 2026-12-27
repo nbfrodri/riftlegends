@@ -22,11 +22,11 @@ const created = lazy(() => createMatch(matchSetup()));
 const RED: readonly Role[] = ["top", "jungle", "mid", "bot", "support"];
 const ENDED = gameSecond(31, 10);
 
-/** Minute 31: blue won a fight that ended at 30:10 and left `lead` of red down for 40 s; red has those towers down. */
+/** Minute 31: blue won a fight that ended at 30:10 and left `lead` of red down for `back` seconds; red has those towers down. */
 const won = (
 	lead: number,
 	towers: Record<Lane, number>,
-	{ seed = 1, fought = ENDED, minute = 31 } = {},
+	{ seed = 1, fought = ENDED, minute = 31, back = 40 } = {},
 ): MatchState => {
 	const state = created();
 	const players = { ...state.red.players };
@@ -34,7 +34,7 @@ const won = (
 		players[role] = {
 			...players[role],
 			diedAt: fought,
-			respawnAt: fought + 40,
+			respawnAt: fought + back,
 		};
 	const seconds = (down: number) =>
 		Array.from({ length: down }, (_, i) => 900 + 10 * i);
@@ -94,7 +94,7 @@ describe("whether the winner of a fight ends the game with the base shut (#2073)
 		for (const [span, at] of [gameSecond(27, 0), gameSecond(33, 0)].entries())
 			for (const [i, lead] of [2, 3, 4].entries())
 				for (const open of [0, 1, 2, 3]) {
-					const share = pros.closings[span]?.[i]?.[open] ?? 0;
+					const share = pros.closings.shares[span]?.[i]?.[open] ?? 0;
 					const chance = closingChance(open, lead, at);
 					const ends =
 						CLOSED.rest + (chance * (CLOSED.goes - CLOSED.rest)) / SCALE;
@@ -116,6 +116,27 @@ describe("whether the winner of a fight ends the game with the base shut (#2073)
 				closingChance(open, 3, ENDED),
 			);
 		}
+	});
+
+	it("more often the longer the third latest of the dead has left, by the pros' odds a second", () => {
+		const odds = (share: number) => share / (SCALE - share);
+		const [, late] = pros.closings.shares;
+		const share = late?.[1]?.[3] ?? 0;
+		for (const over of [-15, -4, 6, 20]) {
+			const chance = closingChance(3, 3, ENDED, over);
+			const ends = CLOSED.rest + (chance * (CLOSED.goes - CLOSED.rest)) / SCALE;
+			const times = (pros.closings.perSecondBp / SCALE) ** over;
+			expect(gap(odds(ends) / odds(share), times)).toBeLessThan(0.02 * times);
+		}
+		const some = seeds.slice(0, 600);
+		const count = (over: object) =>
+			some.filter((seed) => closed(won(3, THREE, { seed, ...over }))).length;
+		expect(count({ back: 25 })).toBeLessThan(count({}));
+		expect(count({ back: 55 })).toBeGreaterThan(count({}));
+		// Two dead say nothing: the pros end as many whatever they have left.
+		const two = (back: number) =>
+			some.map((seed) => !!closed(won(2, THREE, { seed, back })));
+		expect(two(25)).toEqual(two(55));
 	});
 
 	it("chooses once a fight, and another fight is another choice", () => {

@@ -1,10 +1,11 @@
 import type { Side } from "@rift-legends/contracts";
 import pros from "../../content/real/pro-barons.json";
 import leads from "../../content/real/pro-leads.json";
-import { div, type Fixed, min, mul, SCALE } from "../../math";
+import { type Fixed, min, mul, SCALE } from "../../math";
 import { clamp, idiv, roundHalfEven } from "../../math/int";
 import { type MatchState, other } from "../state";
 import { relativeLead } from "./gold";
+import { scaled, shareScaled } from "./odds";
 
 // What the gold does to a baron: how often a side goes for it after picking off
 // a rival, how much it tells who takes a later one (#2069, `pro-barons.json`)
@@ -52,15 +53,6 @@ function leadPoints(state: MatchState, side: Side, got: number) {
 export const goldInvites = (state: MatchState, side: Side) =>
 	leadPoints(state, side, PICK_SLOPE_GOT[baronOrder(state)]) > 0;
 
-/** `level` with as many times `perPercentBp` as `points`, or that many less if they are negative. */
-function scaled(level: Fixed, points: number, perPercentBp: number) {
-	const step = points < 0 ? div : mul;
-	let odds = level;
-	for (let i = points < 0 ? -points : points; i > 0; i--)
-		odds = step(odds, perPercentBp as Fixed);
-	return odds;
-}
-
 /**
  * `chance`, per 10,000, of the baron after `side` picks off a rival, by the gold
  * it is ahead: the pros' rate with level gold, 1.14 times as much for each 1 %
@@ -84,13 +76,9 @@ export const goldInvitesWinner = (state: MatchState, side: Side) =>
  * gold, 1.07 times as much for each 1 % ahead and as much less behind.
  */
 export function byWinnersGold(state: MatchState, side: Side, share: number) {
-	if (share >= SCALE) return share;
 	const { levelBp, perPercentBp } = leads.baronAfterFight;
-	const odds = div(share as Fixed, (SCALE - share) as Fixed);
-	const level = mul(odds, levelBp as Fixed);
 	const points = leadPoints(state, side, FIGHT_SLOPE_GOT);
-	const mine = scaled(level, points, perPercentBp);
-	return idiv(mine * SCALE, SCALE + mine);
+	return shareScaled(share, points, perPercentBp, levelBp);
 }
 
 /**

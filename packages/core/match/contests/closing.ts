@@ -13,15 +13,16 @@ import {
 	wonFight,
 } from "../conversion-window";
 import { inhibitorDown, LANES, type Lane, towersDownAt } from "../map-state";
-import { minuteOfSecond } from "../player-state";
+import { minuteOfSecond, type SidePlayers } from "../player-state";
 import { type MatchState, other } from "../state";
 import { roll } from "./contest";
+import { shareScaled } from "./odds";
 import type { Target } from "./structure-fall";
 
 // The winner of a late fight with two players or more up ends the game or not,
 // the rival's base still shut (#2073): he chooses once, as the fight ends, by
-// the lanes open, the players up and the minute, and then goes through to the
-// nexus. A siege for each structure on the way stopped three in four of them.
+// the lanes open, the players up, the minute and the time the dead have left,
+// and then goes through to the nexus. A siege for each structure on the way stopped three in four of them.
 
 /** Where the spans of `pros.closings` start: before the first, the window goes as far as it can. */
 const FROM = 25 * 60;
@@ -29,6 +30,9 @@ const SPANS = [FROM, 30 * 60];
 const SIDES = ["blue", "red"] as const;
 /** Players up that `pros.closings` starts at. */
 const LEAD = 2;
+/** The dead whose return tells how long the winner has, the third latest, and the seconds he has left in the shares of `pros.closings`. */
+const THIRD = 3;
+const USUAL_LEFT = 40;
 /** Towers down in a lane once its outer, its inner and its base one have fallen. */
 const OUTER_DOWN = 1;
 const INNER_DOWN = 2;
@@ -45,14 +49,35 @@ const BASE_DOWN = 3;
  */
 export const CLOSED = { goes: 9650, rest: 380 } as const;
 
-/** Chance, per 10,000, that a fight won at second `last` with `lead` players up at its end and `open` lanes open is one its winner ends the game after: the pros' share, over what the simulation gets of it. */
-export function closingChance(open: number, lead: number, last: number) {
+/**
+ * Chance, per 10,000, that a fight won at second `last` with `lead` players up
+ * at its end and `open` lanes open is one its winner ends the game after: the
+ * pros' share, over what the simulation gets of it. With `over` seconds more
+ * than the usual until the third of the dead is back, its odds are the pros'.
+ */
+export function closingChance(
+	open: number,
+	lead: number,
+	last: number,
+	over = 0,
+) {
+	const { shares, perSecondBp } = pros.closings;
 	const span = SPANS.filter((from) => last >= from).length - 1;
-	const share = pros.closings[span]?.[min(lead, 4) - LEAD]?.[min(open, 3)] ?? 0;
+	const usual = shares[span]?.[min(lead, 4) - LEAD]?.[min(open, 3)] ?? 0;
+	const share = shareScaled(usual, over, perSecondBp);
 	return min(
 		SCALE,
 		max(0, idiv((share - CLOSED.rest) * SCALE, CLOSED.goes - CLOSED.rest)),
 	);
+}
+
+/** Seconds from `at` until the third latest of the dead of `players` is back, over the usual; none with fewer dead. */
+function secondsOver(players: SidePlayers, at: number) {
+	const back = ROLES.map((role) => players[role])
+		.filter(({ diedAt, respawnAt }) => diedAt <= at && respawnAt > at)
+		.map(({ respawnAt }) => respawnAt - at)
+		.sort((a, b) => b - a)[THIRD - 1];
+	return back === undefined ? 0 : back - USUAL_LEFT;
 }
 
 /** Whether the winner of the last fight had, as it ended, the choice to end the game: late, with the rival's base shut. */
@@ -133,7 +158,8 @@ export function closeGame(
 	const { seed, game } = state.context;
 	const key = [game, minuteOfSecond(since), CONTEST_IDS.closing, since];
 	const rng = createRng(deriveSeed(seed, SCOPES.match, ...key));
-	if (!roll(rng, closingChance(open, lead, last))) return undefined;
+	const over = secondsOver(loser.players, last);
+	if (!roll(rng, closingChance(open, lead, last, over))) return undefined;
 	return {
 		side,
 		at: last + START[first],

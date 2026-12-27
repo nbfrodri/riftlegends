@@ -48,11 +48,11 @@ describe("realProLeadsSchema (#2073)", () => {
 		["more time, fewer closings", closed([cells, cells], 9999)],
 		[
 			"three deaths of two defenders",
-			{ closingDefenders: defenders.with(1, [1, 2, 3, 4]) },
+			{ closingDefenders: [defenders[0], [1, 2, 3, 4], ...defenders.slice(2)] },
 		],
 		[
 			"no closing against a defender",
-			{ closingDefenders: defenders.with(0, [0, 0]) },
+			{ closingDefenders: [[0, 0], ...defenders.slice(1)] },
 		],
 		["an inhibitor rate without seconds", { firstInhibitors: [[1, 0]] }],
 		[
