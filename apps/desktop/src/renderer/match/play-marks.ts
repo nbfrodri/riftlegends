@@ -48,6 +48,9 @@ const PLAY_NAMES: ReadonlySet<string> = new Set<PlayName>([
 export const isPlayName = (kind: string): kind is PlayName =>
 	PLAY_NAMES.has(kind);
 
+type Kill = MatchEvent["kills"][number];
+type SideOf = (player: string) => Side | undefined;
+
 export interface PlayMark {
 	kind: PlayName;
 	/** The side that won the play. */
@@ -63,6 +66,8 @@ export interface PlayMark {
 	plates: number;
 	/** Who died in a kill, a dive or an invade, for their portrait. */
 	victim?: string | undefined;
+	/** The death its tooltip tells and how many more there were (#2142). */
+	deaths?: { told: Kill; more: number } | undefined;
 }
 
 /** Plays whose mark shows the one who died. */
@@ -182,18 +187,21 @@ function zoneOf(event: MatchEvent): Spot {
 	return { world, offset: ZONE_OFFSETS[event.zone] ?? markOffset(world) };
 }
 
-/** The first to die on the side that lost the play, if their side is known. */
-function victimOf(
-	event: MatchEvent,
-	sideOf: (player: string) => Side | undefined,
-): string | undefined {
+/** The first death on the side that lost the play, if their side is known. */
+function lossOf(event: MatchEvent, sideOf: SideOf): Kill | undefined {
 	const loser = other(event.side);
-	return event.kills.find(({ victim }) => sideOf(victim) === loser)?.victim;
+	return event.kills.find(({ victim }) => sideOf(victim) === loser);
+}
+
+/** The loser's first death, or the first of all, and how many more there were. */
+function deathsOf(event: MatchEvent, sideOf: SideOf): PlayMark["deaths"] {
+	const told = lossOf(event, sideOf) ?? event.kills[0];
+	return told && { told, more: event.kills.length - 1 };
 }
 
 interface MarkOptions {
 	/** A player's side, to tell the one who lost the play from a traded winner. */
-	sideOf: (player: string) => Side | undefined;
+	sideOf: SideOf;
 	/** How long a mark lives, in game seconds (`markSeconds`). */
 	seconds: number;
 }
@@ -223,7 +231,8 @@ export function playsAt(
 			world,
 			offset,
 			plates: event.plates?.[event.side] ?? 0,
-			victim: showsVictim(kind) ? victimOf(event, sideOf) : undefined,
+			victim: showsVictim(kind) ? lossOf(event, sideOf)?.victim : undefined,
+			deaths: deathsOf(event, sideOf),
 		});
 	}
 	return [...marks.values()].sort((a, b) => b.at - a.at);
