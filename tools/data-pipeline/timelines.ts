@@ -59,6 +59,7 @@ import {
 	elderEdge,
 } from "./timeline-lead-barons.ts";
 import {
+	closingDefenders,
 	closings,
 	firstInhibitors as inhibitorsWithNumbers,
 	innerTowers,
@@ -1429,6 +1430,7 @@ export async function writeTimelines(
 			provenance,
 			games: counts,
 			closings: closings(digests),
+			closingDefenders: closingDefenders(digests),
 			firstInhibitors: inhibitorsWithNumbers(digests),
 			innerTowers: innerTowers(digests),
 			baronAfterFight: baronAfterFight(digests),

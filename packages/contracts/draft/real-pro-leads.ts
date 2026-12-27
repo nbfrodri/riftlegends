@@ -21,6 +21,12 @@ const byLanes = z.tuple([share, share, share, share]);
 /** By the players the winner has up over the loser: two, three and four or more. */
 const byLead = z.tuple([byLanes, byLanes, byLanes]);
 
+/** How often each number of deaths, from none, comes to so many defenders. */
+const deaths = <T extends [typeof count, ...(typeof count)[]]>(...of: T) =>
+	z
+		.tuple(of)
+		.refine((cases) => cases.some((n) => n > 0), "The core draws from them");
+
 /**
  * What the pros do with what they have won (#2073), from the same timelines as
  * `realTimelinesSchema`. Only counts and effects over many games. The core
@@ -35,9 +41,25 @@ export const realProLeadsSchema = z.strictObject({
 	 * from 30:00 that end the game within 60 s, with two players or more up at
 	 * the last death, no inhibitor of the loser down and one of its outer
 	 * towers down. Fitted with one effect each of the lanes, the
-	 * players and the minute: some cells have few fights.
+	 * players and the minute: some cells have few fights. `perSecondBp` is what
+	 * their odds multiply by, with three dead or more, for each second over 40
+	 * the third latest has left to be back; the shares are at those 40.
 	 */
-	closings: z.tuple([byLead, byLead]),
+	closings: z.strictObject({
+		shares: z.tuple([byLead, byLead]),
+		perSecondBp: factor.min(10_000),
+	}),
+	/**
+	 * In those that end the game, how many of the loser die from the fight on,
+	 * by how many there were to defend as the first nexus tower fell, one to
+	 * four: up, or dead since the fight.
+	 */
+	closingDefenders: z.tuple([
+		deaths(count, count),
+		deaths(count, count, count),
+		deaths(count, count, count, count),
+		deaths(count, count, count, count, count),
+	]),
 	/**
 	 * The first inhibitors taken with the numbers and without the baron's buff,
 	 * by second with them, with one, two and three lanes open. Out are the 60 s

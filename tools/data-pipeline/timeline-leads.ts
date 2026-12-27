@@ -9,11 +9,13 @@ import {
 } from "./timeline-base-sieges.ts";
 import { baseOpen } from "./timeline-closing.ts";
 import {
+	absences,
 	conversionWindow,
 	fightsOf,
 	fightWinner,
 	hasNumbers,
 	type PlayersUp,
+	teamOf,
 } from "./timeline-stats.ts";
 import type { GameDigest, Team } from "./timelines.ts";
 
@@ -30,6 +32,13 @@ const closesFrom = 25 * 60;
 const lateFrom = 30 * 60;
 /** Players up a fight needs to leave its winner to end the game. */
 const leadToClose = 2;
+/** The dead whose return tells how long the winner has: the third latest, with three or more. */
+const backInTime = 3;
+/** Seconds that one has left in the cells of `closings.shares`: as many end as with fewer than three dead. */
+const usualLeft = 40;
+/** Defenders up from one to four, and the turret that is a nexus tower. */
+const mostDefenders = 4;
+const nexusTier = 4;
 /** Where a first inhibitor counts from, and the inner towers. */
 const inhibitorFrom = 20 * 60;
 const innerSpans = [15, 20, 25, 30].map((minute) => minute * 60);
@@ -53,34 +62,89 @@ function shutFights({ game, up, team }: Side) {
 			outer <= last;
 		if (!could) return [];
 		const ends = game.winner === team && game.end <= last + conversionWindow;
-		return [{ last, lead, open: open(last + 1), ends }];
+		const left = secondsLeft(game, rival(team), last);
+		return [{ last, lead, open: open(last + 1), left, ends }];
 	});
 }
 
-/** The share of the fights that could end the game that do, by cell: one effect each of the lanes, the players and the minute. */
+/** Seconds from `at` until the third latest of the dead of `team` is back, over the usual; 0 with fewer dead. */
+function secondsLeft(game: GameDigest, team: Team, at: number) {
+	const back = absences(game)
+		.filter(
+			({ pid, from, to }) => teamOf(pid) === team && from <= at && to > at,
+		)
+		.map(({ to }) => to - at)
+		.sort((a, b) => b - a)[backInTime - 1];
+	return back === undefined ? 0 : back - usualLeft;
+}
+
+/** The share of the fights that could end the game that do, by cell: one effect each of the lanes, the players, the minute and the seconds the third dead has left. */
 export function closings(
 	games: readonly GameDigest[],
 ): RealProLeads["closings"] {
-	const effects = (open: number, lead: number, late: boolean) =>
-		[true, open === 1, open === 2, open >= 3, lead === 3, lead >= 4, late].map(
-			Number,
-		);
+	const effects = (open: number, lead: number, late: boolean, left: number) => [
+		...[
+			true,
+			open === 1,
+			open === 2,
+			open >= 3,
+			lead === 3,
+			lead >= 4,
+			late,
+		].map(Number),
+		left,
+	];
 	const cases: Case[] = sides(games)
 		.flatMap(shutFights)
-		.map(({ last, lead, open, ends }) => ({
-			known: effects(open, lead, last >= lateFrom),
+		.map(({ last, lead, open, left, ends }) => ({
+			known: effects(open, lead, last >= lateFrom, left),
 			won: ends,
 		}));
-	const slopes = logit(cases, 7);
+	const slopes = logit(cases, 8);
 	const share = (known: readonly number[]) => {
 		const odds = known.reduce((sum, v, i) => sum + v * (slopes[i] ?? 0), 0);
 		return Math.round(10_000 / (1 + Math.exp(-odds)));
 	};
-	return [false, true].map((late) =>
-		[2, 3, 4].map((lead) =>
-			[0, 1, 2, 3].map((open) => share(effects(open, lead, late))),
-		),
-	) as RealProLeads["closings"];
+	return {
+		shares: [false, true].map((late) =>
+			[2, 3, 4].map((lead) =>
+				[0, 1, 2, 3].map((open) => share(effects(open, lead, late, 0))),
+			),
+		) as RealProLeads["closings"]["shares"],
+		perSecondBp: Math.round(10_000 * Math.exp(slopes.at(-1) ?? 0)),
+	};
+}
+
+/**
+ * How many of the loser die from the fight on in those that end the game, by
+ * his players who were there to defend as the first nexus tower fell: up, or
+ * dead since the fight. Those back later do not count past them.
+ */
+export function closingDefenders(
+	games: readonly GameDigest[],
+): RealProLeads["closingDefenders"] {
+	const found = Array.from({ length: mostDefenders }, (_, i) =>
+		Array.from({ length: i + 2 }, () => 0),
+	);
+	for (const side of sides(games)) {
+		const { game, up, team } = side;
+		const last = shutFights(side).find(({ ends }) => ends)?.last;
+		if (last === undefined) continue;
+		const tower = game.turrets.find(
+			([at, owner, , tier]) =>
+				at > last && owner !== team && tier === nexusTier,
+		)?.[0];
+		if (tower === undefined) continue;
+		const fell = game.deaths.filter(
+			([at, pid]) => at > last && teamOf(pid) !== team,
+		);
+		const before = fell.filter(([at]) => at < tower).length;
+		const row = found[up(rival(team), tower - 1) + before - 1];
+		if (!row) continue;
+		const deaths = Math.min(fell.length, row.length - 1);
+		row[deaths] = (row[deaths] ?? 0) + 1;
+	}
+	return found as RealProLeads["closingDefenders"];
 }
 
 /** Whether a second is in the 60 s of a fight of `side` that ends the game. */
