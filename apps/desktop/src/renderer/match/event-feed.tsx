@@ -103,7 +103,9 @@ const EventRow = memo(function EventRow({
 					{t(`draft.match.zone.${event.zone}`)}
 				</p>
 				<h3 className="flex items-center gap-1.5 font-bold text-[16px]">
-					{isObjectiveKind(event.kind) && <MapIcon kind={event.kind} />}
+					{isObjectiveKind(event.kind) && (
+						<MapIcon kind={event.kind} drake={event.drake} />
+					)}
 					{isPlayName(play) && <PlayIcon kind={play} />}
 					<EventTitle event={event} />
 				</h3>

@@ -178,9 +178,9 @@ Revisado el 26-12-2026. Cada oleada empieza cuando se libera lo que necesita de 
 
 | Oleada | Partida (`sim:`, en serie) | Carrera y datos | Pantallas |
 | --- | --- | --- | --- |
-| **0, ahora** | Cerrar la [3.5](#orden-de-trabajo) (#1381) | #2043, #2084–#2086, #2050, #1799; #1056, #1690 y #1708, #1230 y #1415; plan de #1276 | #1886 primero; #2044 (tras #2043), #2034, #2047, #2108; #1782, #1336 y #1338 |
+| **0, ahora** | Cerrar la [3.5](#orden-de-trabajo) (#1381) | #2043, #2084–#2086, #2050, #1799; #1056, #1690 y #1708, #1230 y #1415 | #1886 primero; #2044 (tras #2043), #2034, #2047, #2108; #1782, #1336 y #1338 |
 | **1, tras #1886, #2043 y #2084–#2086** | La 3.5, si sigue abierta | #1595 y #1741, y después #1432 y #1433; #1763, #1711, #1621; #2087–#2089; correo (#2121 y #2122); #1722 y #2109; #1911 y #1800; #2116 | #1887 y #1888, #1943, #1890, #1944; #1723 y #1724 |
-| **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #1276, #1625; #2117 (tras #1743) | #1743, #1434, #1712; correo (#2123) y #2090; #1626, #1783, #2080, #2081 |
+| **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2139 y, después, #1625; #2117 (tras #1743) | #1743, #1434, #1712; correo (#2123) y #2090; #1276 y #2140 (tras #2139), #1626, #1783, #2080, #2081 |
 | **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094 | #1706, #1234, #1805, #1695; #2118 y #2119 |
 | **4, cierre** | — | Calibraciones de diez temporadas: #1623, #1624, #1678, #1696, #1766, #2021, #2048 y #2096; #1382 | #2124 (correo) |
 
@@ -191,7 +191,7 @@ Revisado el 26-12-2026. Cada oleada empieza cuando se libera lo que necesita de 
 - **Van juntos en un PR:** #1432 + #1433, #1693 + #1694, #1690 + #1708, #1374 + #1332, #1887 + #1888, #1336 + #1338, #1723 + #1724, #1625 + #1626, #1230 + #1415, #1623 + #1624 + #1678, y lo que queda de #1622 (instrucciones del director) con #1621. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
 
 ### Fase 7 — Profundidad de gestión
-- **Estado (16-12-2026):** planes aprobados por el usuario el 16-12 y troceados: scouting ([plan 19](19-scouting.md); el SoloQ, #1056, va en la Fase 6), entrenamiento, maestría y scrims ([plan 20](20-entrenamiento-y-scrims.md), #1096, #1489), moral y química ([plan 21](21-moral-y-quimica.md), #1055), probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)), táctica ([plan 47](47-tactica.md), #1048, #1307–#1309) y hechizos por enfrentamiento ([plan 48](48-hechizos-por-enfrentamiento.md), #1267); sus issues, en la sección de troceado de cada plan. Aprobados antes: meta ([plan 18](18-meta-y-parches.md), #993–#1002, #1455), backdoor ([plan 36](36-backdoor.md), #917–#919), trabajo en equipo ([plan 34](34-atributos-nuevos.md), #909) y buffs de objetivos ([plan 08](08-simulacion-de-partida.md), #362). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
+- **Estado (16-12-2026):** planes aprobados por el usuario el 16-12 y troceados: scouting ([plan 19](19-scouting.md); el SoloQ, #1056, va en la Fase 6), entrenamiento, maestría y scrims ([plan 20](20-entrenamiento-y-scrims.md), #1096, #1489), moral y química ([plan 21](21-moral-y-quimica.md), #1055), probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)), táctica ([plan 47](47-tactica.md), #1048, #1307–#1309) y hechizos por enfrentamiento ([plan 48](48-hechizos-por-enfrentamiento.md), #1267); sus issues, en la sección de troceado de cada plan. Aprobados antes: meta ([plan 18](18-meta-y-parches.md), #993–#1002 (#998, en la Fase 6), #1455), backdoor ([plan 36](36-backdoor.md), #917–#919), trabajo en equipo ([plan 34](34-atributos-nuevos.md), #909) y buffs de objetivos ([plan 08](08-simulacion-de-partida.md), #362). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
 - Meta y parches entre splits (tiers dinámicos, notas de parche generadas).
 - **Petición del usuario (22-11-2026), parches y maestría:**
   - **Parches:** cada cierto tiempo, un parche sube o baja el tier de algunos campeones y cambia sus counters y sinergias. Las notas del parche explican qué cambió.
@@ -286,7 +286,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 39 | [Cierre y peleas tardías](39-cierre-y-peleas-tardias.md) (aprobado, #1192; [ampliación del 09-12](39-cierre-y-peleas-tardias.md#9-ampliación-09-12-por-qué-la-base-se-queda-abierta) aprobada; **aparcado hasta terminar la cadena (09-12)**, [lo medido](https://github.com/nbfrodri/riftlegends/issues/1192#issuecomment-7537108784)) | 3.5 |
 | 40 | [Naturalezas de jugador](40-naturalezas-de-jugador.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1231 y #1232) | 3.5 y 6 |
 | 41 | [Escala de los cruces de composición](41-escala-de-composiciones.md) (hecho, #1228) | 3.5 |
-| 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1329, #1330 y #1333) | 3.5 y 6 |
+| 42 | [Estadísticas de pro play y comparador](42-estadisticas-pro.md) (aprobado; a la Fase 6 por el triaje del 11-12, salvo #1329, #1330 y #1333); [GD@15 y solo kills](42-estadisticas-pro.md#10-ampliación-26-12-gd15-y-solo-kills-1301) (aprobado, #1301) | 3.5 y 6 |
 | 43 | [Tipos con marca para ids, lados y unidades](43-tipos-con-marca.md) (aprobado, #1291) | Mantenimiento |
 | 44 | [Invariantes de coherencia con fast-check](44-invariantes.md) (hecho, #1292) | Mantenimiento |
 | 45 | [Variedad de eventos de la partida](45-variedad-de-eventos.md) (aprobado; #1394–#1401 hechos, sigue la recalibración) | 3.5 |
@@ -303,6 +303,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 56 | [Correo del mánager](56-correo-del-manager.md) (aprobado; #2121–#2124) | 6 |
 | 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; troceado en #2112–#2115) | 7 |
 | 58 | [Búsqueda de candidatos](58-busqueda-de-candidatos.md) (aprobado; troceado en #2116–#2119 para la Fase 6, #1638 y #2120 para la 7) | 6 y 7 |
+| 59 | [Ayuda del coach y draft en sus manos](59-draft-con-el-coach.md) (aprobado; troceado en #2139, #1276 y #2140, antes que #1625 y #1626) | 6 |
 
 ## Riesgos y dependencias clave
 
