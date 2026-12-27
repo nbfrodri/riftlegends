@@ -4,7 +4,7 @@ import {
 	coreRules as rules,
 } from "../../packages/core/pipeline.ts";
 import { emptyDigest } from "./digest.fixtures.ts";
-import { baronTakes } from "./timeline-baron-takes.ts";
+import { baronTakes, sameTeamBarons } from "./timeline-baron-takes.ts";
 import type { GameDigest } from "./timelines.ts";
 
 /** Everyone at level 18 from the first minute: a death at 20:00 lasts 55 s. */
@@ -238,4 +238,20 @@ test("a later fight won by the rival, a lone kill or more, takes the baron from 
 		[0, 1],
 		[0, 0],
 	]);
+});
+
+test("the second barons that go to the team of the first, of the games that have a second (#2069)", () => {
+	const barons = (...teams: (100 | 200)[]) =>
+		digest({
+			objectives: teams.map((team, i) => [1300 + 400 * i, "baron", team]),
+		});
+	expect(
+		sameTeamBarons([
+			barons(),
+			barons(100),
+			barons(100, 100),
+			barons(200, 200, 100),
+			barons(200, 100, 200),
+		]),
+	).toEqual([2, 3]);
 });
