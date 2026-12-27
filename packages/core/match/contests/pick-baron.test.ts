@@ -240,6 +240,29 @@ describe("the choice of the baron after a lone kill (#2073)", () => {
 		for (const each of level) expect(each).toEqual(window);
 	});
 
+	it("who went for it turns back if the kill ends in a fight nobody wins: nobody chose then", () => {
+		const choices = [{ side: "blue" as const, at: died, team: false }];
+		const window: ConversionWindow = {
+			side: "blue",
+			at: died + 30,
+			until: died + 30,
+			lead: 1,
+			started: true,
+			pit: true,
+			picked: true,
+			baron: { goes: true, why: [] },
+		};
+		const after = (seconds: number) => {
+			const back: Death = ["blue", "mid", died + seconds, died + 60];
+			const over = { choices, window };
+			const state = given({ ...rich, deaths: [top, back], over });
+			return chooses(state, 1, [kill(state, seconds, "red")]);
+		};
+		expect(after(10)).toBeNull();
+		// 16 s later it is another kill, which leaves them level: the choice stands.
+		expect(after(16)).toEqual(window);
+	});
+
 	it("a siege that ends the game goes on, and a fight's window over a minute old leaves the baron if they do not go", () => {
 		const own = { side: "blue" as const, at: died + 4, until: died + 40 };
 		const started = { ...own, lead: 1, started: true };
