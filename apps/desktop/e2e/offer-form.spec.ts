@@ -100,9 +100,11 @@ for (const [systemLocale, text] of Object.entries(words))
 			).toBeFocused();
 			await fits("a first offer");
 			// Far beyond every limit, with the longest figures and reasons.
+			await write(text.fee, "12345678");
 			await write(text.salary, "12345678");
 			await expect(dialog.getByText(text.over)).toBeVisible();
-			await expect(button(text.offer)).toBeDisabled();
+			// Kept at the clause, the offer pays it.
+			await expect(button(text.clause)).toBeDisabled();
 			await fits("an offer over the cap");
 			await close();
 

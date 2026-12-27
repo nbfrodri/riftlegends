@@ -13,7 +13,7 @@ import { currency } from "../src/renderer/settings/currency";
 import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
 import { plain, rowOf } from "./open-market";
-import { careerWith, offer, PLAYER, request } from "./seed-market";
+import { careerWith, contractIn, offer, PLAYER, request } from "./seed-market";
 
 // Plan 17, O1 to O6 (#1886), with the real core: the form to offer, renew and
 // pay the clause, in the card of a player.
@@ -111,7 +111,24 @@ describe("the first offer", () => {
 		expect(text()).toContain("Ronda 1 de 3");
 		expect(figureOf(card, FEE)).toMatch(/^0,\d\d M\$$/);
 		expect(figureOf(card, SALARY)).toMatch(/^\d{3}\.\d{3} \$$/);
-		expect(text()).toMatch(/Normal \d,\d\d M\$ a \d,\d\d M\$/);
+		expect(text()).toMatch(/Normal \d,\d{1,2}–\d,\d{1,2} M\$/);
+		// What the range is (#1890).
+		for (const [name, note] of [
+			["Lo normal por él", /^Es lo que suele pagarse por alguien con su/],
+			["Lo normal al año", /^Es lo que suele cobrar un jugador así/],
+		] as const) {
+			const usual = card.view.getByRole("img", {
+				name: new RegExp(`^${name}: entre `),
+			});
+			expect(usual.tabIndex).toBe(0);
+			await card.user.hover(usual);
+			const tooltip = await screen.findByRole("tooltip");
+			await waitFor(() => expect(tooltip.textContent).toContain(name));
+			expect(tooltip.querySelector(".text-muted")).toBeTruthy();
+			expect(
+				plain(usual.getAttribute("aria-label")).split(". ").at(-1),
+			).toMatch(note);
+		}
 		expect(text()).toMatch(/Cláusula \d,\d\d M\$/);
 		expect(text()).toMatch(/Ahora \d,\d\d M\$/);
 		expect(year("Hasta 2027").checked).toBe(true);
@@ -288,6 +305,48 @@ describe("the figures as they are read", () => {
 			else expect(card.text()).not.toContain("Pagar su cláusula");
 		},
 	);
+
+	test("with more decimals than are read, it stays as written", async () => {
+		const card = await openForm(OTHER, "Cambiar la oferta", asks);
+		const told = await wholeOf(card, FEE);
+		const shown = figureOf(card, FEE);
+		// As «0,465» beside the 470.798 $ asked for: both read «0,47 M$».
+		const near = Math.round(told / 10_000) * 10_000 - 5_000;
+		await write(card, FEE, String(near / 1e6).replace(".", ","));
+		expect(figureOf(card, FEE)).toBe(shown);
+		expect(await wholeOf(card, FEE)).toBe(near);
+	});
+
+	test("«465,000» is not 465 million, which would pay the clause", async () => {
+		const card = await openForm(OTHER);
+		await write(card, FEE, "465,000");
+		expect(await wholeOf(card, FEE)).toBe(465_000);
+		await write(card, SALARY, "120,000");
+		expect(figureOf(card, SALARY)).toBe("120.000 $");
+	});
+
+	test("the clause and what he earns are marked when they are estimated", async () => {
+		const seeded = (estimated: string[]) => (state: SavedState) => {
+			contractIn(state, "breakwater-sub").estimated = estimated;
+			return {};
+		};
+		const guessed = await openForm(
+			OTHER,
+			"Ofrecer",
+			seeded(["buyout", "salary"]),
+		);
+		expect(guessed.text()).toMatch(/Cláusula \d,\d\d M\$\* \(estimado\)/);
+		expect(guessed.text()).toMatch(/Ahora \d,\d\d M\$\* \(estimado\)/);
+		expect(
+			guessed.view.getByRole("img", {
+				name: /^Lo normal por él.*Cláusula: .*\(estimado\)/,
+			}),
+		).toBeTruthy();
+		cleanup();
+		const known = await openForm(OTHER, "Ofrecer", seeded([]));
+		expect(known.text()).toMatch(/Cláusula \d,\d\d M\$/);
+		expect(known.text()).not.toMatch(/(Cláusula|Ahora) \d,\d\d M\$\*/);
+	});
 
 	test("nor does the user's limit take the place of one near it", async () => {
 		const card = await openForm(OTHER);
@@ -661,12 +720,17 @@ describe("what else can be done with him", () => {
 	);
 
 	test("is only released once its cost is accepted", async () => {
-		const card = await openCard(OWN);
+		const card = await openCard(OWN, (state) => {
+			contractIn(state, PLAYER).salary = 432_100;
+			return {};
+		});
 		await card.press("Rescindir");
 		const sure = await card.view.findByRole("button", {
 			name: /^Rescindir por \d,\d\d\sM\$$/,
 		});
-		expect(card.noteOf(/^Rescindir por/)).toBe("Se queda libre hoy");
+		expect(card.noteOf(/^Rescindir por/)).toBe(
+			"Se queda libre hoy. Liberas 0,43 M$ para sueldos",
+		);
 		await card.press("Volver");
 		expect(sure.isConnected).toBe(false);
 		await card.press("Rescindir");
