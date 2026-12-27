@@ -1,6 +1,6 @@
 # Plan 15: Plantilla
 
-- **Estado:** aprobado por el usuario (21-12-2026). Hecho #1889; sigue #1890. Sin decisiones propias: usa D1 y D4–D6 de la [ampliación del Mercado](17-mercado.md#7-decisiones-del-usuario-21-12-2026).
+- **Estado:** aprobado por el usuario (21-12-2026). Hechos #1889 y #1890. Sin decisiones propias: usa D1 y D4–D6 de la [ampliación del Mercado](17-mercado.md#7-decisiones-del-usuario-21-12-2026).
 - **Fase:** 6. Ocupa el número 15, que el índice reservaba a «Pantallas densas y navegación por teclado» sin fichero, y que el plan 21 y #1453 ya citan como el de Plantilla. Las demás pantallas densas de esa fila están hechas en sus planes.
 - **Depende de:** carrera ([plan 14](14-carrera.md)), roles y alineación ([plan 50](50-roles-del-jugador.md)), contratos ([plan 30](30-finanzas.md)) y Mercado ([ampliación del plan 17](17-mercado.md)).
 - **Bloquea:** [#1706](https://github.com/nbfrodri/riftlegends/issues/1706), [#1453](https://github.com/nbfrodri/riftlegends/issues/1453), [#1655](https://github.com/nbfrodri/riftlegends/issues/1655) y [#1780](https://github.com/nbfrodri/riftlegends/issues/1780).
@@ -107,15 +107,14 @@ Aviso antes de guardar, dentro del mismo panel:
 
 ### Contratos
 
-```
-PLANTILLA                                               [ Equipo | Contratos | Academia ]
+Hecho en #1890, con el diseño A elegido por el usuario (26-12) y las capturas aprobadas (27-12):
 
-Sueldos 3,1 de 3,4 M$     Margen 320.000 $     Staff 0,6 M$     Plantilla 7 (de 5 a 20)
-
-Jugador           Pos.   Sueldo anual    Hasta                    Valor         Buyout
-[foto] Teo        Jng    250.000 $       2026  Acaba este año     0,7–0,9 M$    1,1 M$   [ Renovar ]
-[foto] Kane       ADC    380.000 $ est.  2027                     1,0–1,3 M$    1,8 M$   [ Renovar ]
-```
+- **Resumen:** lo que queda para sueldos, la barra de jugadores, staff y libre hasta el tope, y cuántos sois. Por encima del tope, lo dice en rojo y con palabras.
+- **Tabla** (`DataTable`): sueldo con su barra, años de contrato como bloques, valor frente a la cláusula y «Renovar». Primero quien antes acaba; el año en curso, en amarillo (N3).
+- **Marcas junto al nombre:** en venta y petición abierta, con su plazo en el tooltip.
+- **«Renovar» y la fila** abren la ficha en «Contrato». Renovar, vender y rescindir solo están allí.
+- **Rango de lo normal:** el mismo dibujo en la tabla, la ficha y la oferta (`market/usual-range.tsx`): franja sólida con su cifra al lado, línea de la cláusula y tooltip que dice qué es. Sustituye al recuadro blanco, que no se entendía.
+- **Valor y precio no son la misma cifra:** la tabla enseña lo que vale; la ficha, lo que se puede pedir, que baja con los años de contrato.
 
 ### Estados
 
@@ -170,7 +169,7 @@ Con `type:task` y milestone «Fase 6 — Jugadores, mercado y temporadas».
 | # | Issue | Área | Tests que lo cierran | Depende de | ¿Ya? |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [#1889](https://github.com/nbfrodri/riftlegends/issues/1889) `feat(desktop)`: Squad screen with starters and substitutes | `area:roster`, `area:ui` | T1–T5; A1 y A2 en Equipo | — | **Sí**: solo usa consultas que existen. El fichaje de T4 se prueba al llegar el paso 1 del Mercado |
-| 2 | [#1890](https://github.com/nbfrodri/riftlegends/issues/1890) `feat(desktop)`: contracts view in Squad, with renew, sale and release | `area:market`, `area:ui` | N1–N5; A1 y A2 en Contratos | 1; Mercado, pasos 2, 3, 4 y 7 | No |
+| 2 | [#1890](https://github.com/nbfrodri/riftlegends/issues/1890) `feat(desktop)`: contracts view in Squad, with renew, sale and release | `area:market`, `area:ui` | N1–N5; A1 y A2 en Contratos | 1; Mercado, pasos 2, 3, 4 y 7 | **Hecho** |
 
 **Issues que ya existen y se ajustan:**
 

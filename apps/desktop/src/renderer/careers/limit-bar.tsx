@@ -1,3 +1,4 @@
+import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import type { Tone } from "./finance-flow";
 
@@ -16,16 +17,17 @@ export const partStyle = (drawn: number) => ({
 
 /** «■ Gastado 1,20 M$»: what a colour means. */
 export const Key = ({
-	tone,
+	fill,
 	label,
 	children,
 }: {
-	tone: Tone;
+	/** The class of its colour, as in the bar. */
+	fill: string;
 	label: string;
 	children: ReactNode;
 }) => (
 	<span className="flex items-center gap-1.5 text-muted">
-		<i aria-hidden="true" className={`size-2.5 shrink-0 ${TONES[tone]}`} />
+		<i aria-hidden="true" className={cn("size-2.5 shrink-0", fill)} />
 		{label} <b className="font-semibold text-text">{children}</b>
 	</span>
 );

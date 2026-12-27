@@ -3,8 +3,18 @@ import { Slider } from "@rift-legends/ui-kit/components/slider";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { exactMoney, useMoney } from "../../../money";
-import { Ends } from "./fee-lane";
+import {
+	AtPlace,
+	type ComparedMoney,
+	placeOn,
+	UsualUnder,
+} from "../../../market/usual-range";
+import {
+	exactMoney,
+	meantMoney,
+	useMoney,
+	type WrittenMoney,
+} from "../../../money";
 import { MoneyField } from "./money-field";
 
 // One of the two figures of an offer (plan 17, O1; #1886): written or moved
@@ -33,9 +43,10 @@ export interface MoneyLaneProps {
 	/** Where the bar ends unless more is written, and what the figure is kept within. */
 	readonly top: number;
 	readonly bounds: Range;
-	readonly normal: Range | null;
-	/** A figure to compare with, at the end of the line under the bar. */
-	readonly mark: { readonly label: string; readonly dollars: number } | null;
+	/** What is usual, and of what it is. */
+	readonly normal: (Range & { readonly of: "price" | "salary" }) | null;
+	/** A figure to compare with, under its line on the bar. */
+	readonly mark: ComparedMoney | null;
 	/** What was asked for in its place. */
 	readonly asked: number | null;
 	/** The most the user's club can pay. */
@@ -50,20 +61,34 @@ export function MoneyLane(props: MoneyLaneProps) {
 	const { label, title, value, format, bounds, normal, mark, limit, asked } =
 		props;
 	const { t } = useTranslation();
-	const { money, short, unit } = useMoney();
+	const { money, short, parse, unit } = useMoney();
 	const step = props.step * unit;
 	/** Only writing past it moves its end: the handle never does. */
 	const [written, setWritten] = useState(value);
 	const top = Math.max(props.top, written);
 	const last = Math.max(1, Math.ceil(top / step));
+	const place = placeOn(last * step);
 	const lane = useRef<HTMLDivElement>(null);
 	const isOver = limit !== null && value > limit;
 	const told = [asked, mark?.dollars ?? null, limit && Math.max(0, limit)];
 	const take = (dollars: number, read = format) => {
-		const exact = exactMoney(Math.round(dollars), told, read);
+		const exact = exactMoney(
+			Math.round(dollars),
+			told,
+			(one) => parse(read(one))?.dollars,
+		);
 		const taken = Math.min(bounds.max, Math.max(bounds.min, exact));
 		props.onChange(taken);
 		return taken;
+	};
+	const write = (written: WrittenMoney) => {
+		const { dollars, isMillions } = meantMoney(written, {
+			least: bounds.min,
+			// Past the end of the bar nothing is written by the million in earnest.
+			most: Math.min(bounds.max, props.top),
+		});
+		// Whole, it is the one written, however alike they read in short.
+		setWritten(take(dollars, isMillions ? format : money));
 	};
 	return (
 		<div ref={lane} className="grid gap-2">
@@ -92,10 +117,7 @@ export function MoneyLane(props: MoneyLaneProps) {
 					format={format}
 					invalid={isOver}
 					disabled={props.disabled}
-					onChange={({ dollars, isMillions }) =>
-						// Whole, it is the one written, however alike they read in short.
-						setWritten(take(dollars, isMillions ? format : money))
-					}
+					onChange={write}
 				/>
 			</div>
 			<Slider
@@ -109,24 +131,29 @@ export function MoneyLane(props: MoneyLaneProps) {
 				handle={value === props.asked ? "bg-warn" : "bg-text"}
 				lane={<Lane {...props} top={last * step} isOver={isOver} />}
 			/>
+			{normal && (
+				<div className="-mt-2">
+					<UsualUnder
+						of={normal.of}
+						range={normal}
+						top={last * step}
+						label={t("contract.form.normal")}
+						mark={mark}
+					/>
+				</div>
+			)}
 			{limit !== null && limit < top && (
-				<Limit at={Math.max(0, limit) / (last * step)}>
+				<AtPlace at={place(limit)} className="text-[13px] text-bad">
 					{t("contract.form.limit")}{" "}
 					<b className="tabular-nums">{format(Math.max(0, limit))}</b>
-				</Limit>
+				</AtPlace>
 			)}
-			<Ends
-				start={
-					normal && {
-						label: t("contract.form.normal"),
-						figure: t("contract.answer.range", {
-							min: short(normal.min),
-							max: short(normal.max),
-						}),
-					}
-				}
-				end={mark && { label: mark.label, figure: short(mark.dollars) }}
-			/>
+			{mark && !normal && (
+				<AtPlace at={place(mark.dollars)} className="text-[13px] text-muted">
+					{mark.label}{" "}
+					<b className="text-text tabular-nums">{short(mark.dollars)}</b>
+				</AtPlace>
+			)}
 		</div>
 	);
 }
@@ -155,7 +182,6 @@ const Back = ({
 function Lane({
 	value,
 	top,
-	normal,
 	mark,
 	asked,
 	limit,
@@ -187,15 +213,6 @@ function Lane({
 					style={{ left: at(paid), right: `calc(100% - ${at(value)})` }}
 				/>
 			)}
-			{normal && (
-				<i
-					className="absolute -inset-y-1 border-2 border-muted"
-					style={{
-						left: at(normal.min),
-						right: `calc(100% - ${at(normal.max)})`,
-					}}
-				/>
-			)}
 			{limit !== null && limit < top && <Mark at={at(limit)} tone="bg-bad" />}
 			{mark && <Mark at={at(mark.dollars)} tone="bg-text" />}
 			{asked !== null && <Mark at={at(asked)} tone="bg-warn" />}
@@ -208,13 +225,4 @@ const Mark = ({ at, tone }: { at: string; tone: string }) => (
 		className={cn("absolute -inset-y-1.5 w-[3px] -translate-x-1/2", tone)}
 		style={{ left: at }}
 	/>
-);
-
-/** Under where the hatching starts, within the ends of the bar. */
-const Limit = ({ at, children }: { at: number; children: ReactNode }) => (
-	<span className="flex whitespace-nowrap text-[13px] text-bad leading-none">
-		<span style={{ flex: `${at} 1 0` }} />
-		<span>{children}</span>
-		<span style={{ flex: `${1 - at} 1 0` }} />
-	</span>
 );
