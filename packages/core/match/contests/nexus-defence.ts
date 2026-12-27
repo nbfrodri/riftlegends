@@ -1,4 +1,4 @@
-import { ROLES, type Side } from "@rift-legends/contracts";
+import { ROLES } from "@rift-legends/contracts";
 import pros from "../../content/real/pro-leads.json";
 import { max, min } from "../../math";
 import { weighted } from "../../rng/helpers";
@@ -13,7 +13,7 @@ import { upAt } from "../presence";
 import { type MatchState, other } from "../state";
 import { killsOver } from "./chase";
 import type { ContestEvent } from "./contest";
-import { type Edge, outcome } from "./edge";
+import { edge, outcome } from "./edge";
 
 // The defenders who stand in the way of the winner who ends the game after a
 // fight (#2073): the pros kill most of them as the first nexus tower falls.
@@ -32,62 +32,71 @@ function deathsOf(state: MatchState, there: number, now: number) {
 	return weighted(createRng(deriveSeed(seed, SCOPES.match, ...key)), deaths);
 }
 
-/** The players of `side` there as its first nexus tower falls at second `at`: up, or dead since the fight that ended at `fought`. */
-const thereAt = (state: MatchState, side: Side, fought: number, at: number) => {
-	const { players } = state[side];
-	return ROLES.filter(
-		(role) => players[role].respawnAt <= at || players[role].diedAt > fought,
-	);
-};
+/** Whether `event` takes a nexus tower, or the nexus once both are down. */
+const atNexus = ({ kind, tier }: ContestEvent) =>
+	kind === "nexus" || (kind === "tower" && tier === 4);
 
 /**
  * The kills of the side of `window` as it reaches the nexus at second `now` of
- * the game, once, with the `result` of its siege: those the pros get of the
- * defenders there, less the ones it has already killed since the fight. A push
- * of the minute may have taken the first tower before.
+ * the game: those the pros get of the defenders there, up or dead since the
+ * fight, less the ones it has already killed since then.
  */
-export function defendersFall(
+function defendersFall(
 	state: MatchState,
-	{ side, until, closing, defended }: ConversionWindow,
+	{ side, until }: ConversionWindow,
 	now: number,
-	result: Edge,
-): ContestEvent[] {
-	if (!closing || defended) return [];
+): ContestEvent | undefined {
 	const rival = other(side);
 	const up = upAt(state, now);
-	const fought = until - CONVERSION_TIME;
-	const { players, nexusTowerFalls } = state[rival];
-	const fall = nexusTowerFalls
-		.map((tower) => tower.second)
-		.filter((second) => second > fought)
-		.reduce(min, now);
-	const there = thereAt(state, rival, fought, fall);
-	const left = there.filter((role) => up[rival].includes(role));
-	const fell = there.filter(
-		(role) => players[role].diedAt > fought && !left.includes(role),
+	const { players } = state[rival];
+	const fell = ROLES.filter(
+		(role) =>
+			players[role].diedAt > until - CONVERSION_TIME &&
+			!up[rival].includes(role),
 	).length;
-	const deaths = deathsOf(state, left.length + fell, now);
-	const count = min(max(0, deaths - fell), left.length);
-	if (count === 0) return [];
+	const left = up[rival].length;
+	const count = min(max(0, deathsOf(state, left + fell, now) - fell), left);
+	if (count === 0) return undefined;
 	const second = now - gameSecond(state.minute, 0);
-	const { kills, marks } = killsOver(
-		state,
-		side,
-		count,
-		second,
-		{ ...up, [rival]: left },
-		CONTEST_IDS.nexusDefence,
-	);
+	const contest = CONTEST_IDS.nexusDefence;
+	const { kills, marks } = killsOver(state, side, count, second, up, contest);
 	const { kill, assist } = state.context.rules.economy;
+	const result = edge(state, "siege", {}, undefined, now);
+	return {
+		kind: "kill",
+		side,
+		zone: `base-${rival}`,
+		second,
+		kills,
+		gold: { blue: 0, red: 0, [side]: count * (kill + assist) },
+		...withMarks(outcome(result, side), [FELL, ...marks]),
+	};
+}
+
+/**
+ * The `events` a contest or a window takes from `state`, with the defenders who
+ * fall as the side that ends the game takes the first thing at the nexus, with
+ * its siege or with a push of the minute. They spend once what both tell: the
+ * kills do.
+ */
+export function withDefence(
+	state: MatchState,
+	events: ContestEvent[],
+): ContestEvent[] {
+	const { window } = state;
+	const index = events.findIndex(
+		(event) => event.side === window?.side && atNexus(event),
+	);
+	const taken = events[index];
+	if (!taken || !window?.closing || window.defended) return events;
+	const now = gameSecond(state.minute, taken.second);
+	const fallen = defendersFall(state, window, now);
+	if (!fallen) return events;
+	const { spent: _, ...unspent } = taken;
 	return [
-		{
-			kind: "kill",
-			side,
-			zone: `base-${rival}`,
-			second,
-			kills,
-			gold: { blue: 0, red: 0, [side]: count * (kill + assist) },
-			...withMarks(outcome(result, side), [FELL, ...marks]),
-		},
+		...events.slice(0, index),
+		fallen,
+		unspent,
+		...events.slice(index + 1),
 	];
 }

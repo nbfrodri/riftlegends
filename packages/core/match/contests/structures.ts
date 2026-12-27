@@ -1,5 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
-import { SCALE } from "../../math";
+import { min, SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
@@ -92,7 +92,8 @@ export function pushChance(
 	loser: Loss = state[other(winner)],
 ) {
 	const chance = takeChance(state, winner, at);
-	if (next.kind === "inhibitor") return (chance * INHIBITOR_PERCENT) / 100;
+	if (next.kind === "inhibitor")
+		return min(SCALE, (chance * INHIBITOR_PERCENT) / 100);
 	if (next.kind === "tower") {
 		const rebuilt =
 			next.tier === 4 && rebuiltNexusTower(nexusTowersAt(loser, at), at);
@@ -109,7 +110,7 @@ export function pushChance(
 	}
 	const late =
 		state.minute > NEXUS_RAMP_FROM ? state.minute - NEXUS_RAMP_FROM : 0;
-	return (chance * (NEXUS_PERCENT + NEXUS_RAMP * late)) / 100;
+	return min(SCALE, (chance * (NEXUS_PERCENT + NEXUS_RAMP * late)) / 100);
 }
 
 /** Whether `side` sieges with the baron's buff at second `at` and without the numbers. */

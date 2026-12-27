@@ -5,12 +5,8 @@ import { max, min, SCALE } from "../../math";
 import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
-import {
-	type BaronChoice,
-	leadAt,
-	pressesNumbers,
-	wonFight,
-} from "../conversion-window";
+import { isChosen } from "../choices";
+import { type BaronChoice, leadAt, pressesNumbers } from "../conversion-window";
 import { minuteOfSecond } from "../player-state";
 import { inhibitorDown, type MatchState, other } from "../state";
 import { baronOrder, byWinnersGold, goldInvitesWinner } from "./baron-gold";
@@ -50,21 +46,14 @@ export const playersOf = (state: MatchState) => ({
  */
 export const RATE_GOT = { first: 11_340, later: 10_350 } as const;
 
-/** Whether the last won fight or lone kill, in the minute before `at`, left its side with more players up: it chose then. */
-function chosen(state: MatchState, at: number) {
-	const players = playersOf(state);
-	const won = wonFight(players, at);
-	return won !== null && leadAt(players, won.side, won.last) > 0;
-}
-
 /**
  * Chance, per 10,000, that the baron is contested at `at` in a whole minute
- * away from a won fight or a lone kill: the pros' rate. In the minute after one
- * only its winner's choice takes it, whether he goes or not and level again or
- * not: the pros' shares count every take in it (#2005, #2073).
+ * away from the choices of a won fight or a lone kill: the pros' rate. In the
+ * minute after one only that choice takes it, whether its side goes or not and
+ * level again or not (`choices.ts`, #2005, #2073).
  */
 export function baronAlone(state: MatchState, at: number): number {
-	if (chosen(state, at)) return 0;
+	if (isChosen(state, at)) return 0;
 	const order = baronOrder(state);
 	const span = spanOf(order === "first" ? FIRST_SPANS : LATER_SPANS, at);
 	const chance = pros.quiet[order][span]?.perMinuteBp ?? 0;
@@ -171,6 +160,9 @@ export function aimsBaron(state: MatchState, side: Side, at: number) {
 	);
 }
 
+/** It leaves the baron. */
+export const LEAVES: BaronChoice = { goes: false, why: [] };
+
 /**
  * What the winner of a fight, `side`, chooses at `at` about the baron that is
  * up: what he already chose stands while the rival's base is shut, whatever
@@ -184,6 +176,8 @@ export function choosesBaron(
 ): BaronChoice {
 	const open = inhibitorDown(state[other(side)], at);
 	if (chosen && !open) return chosen;
+	// A fight won before the baron was up is no choice of it.
+	if (!open && state.objectives.baron > state.fought) return LEAVES;
 	const richer = !open && firstUp(state) && goldInvitesWinner(state, side);
 	return { goes: aimsBaron(state, side, at), why: richer ? [RICHER] : [] };
 }

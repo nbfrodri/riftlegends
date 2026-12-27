@@ -4,6 +4,7 @@ import { int } from "../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng, type Rng } from "../rng/streams";
+import { withChoices } from "./choices";
 import { closeGame } from "./contests/closing";
 import {
 	type Contest,
@@ -18,6 +19,7 @@ import { withGankTrades } from "./contests/gank-trades";
 import { huntContest } from "./contests/hunt";
 import { INVADE_CONTEST } from "./contests/invade";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
+import { withDefence } from "./contests/nexus-defence";
 import { followSiege, withNexusSiege } from "./contests/nexus-siege";
 import { objectiveContests } from "./contests/objectives";
 import { pickBaron } from "./contests/pick-baron";
@@ -154,7 +156,7 @@ export function playMinute(
 				step.second,
 			));
 		}
-		const clipped: MatchEvent[] = resolved
+		const clipped: MatchEvent[] = withDefence(current, resolved)
 			.map((event) => ({ game, minute, ...event }))
 			.filter((event) => event.second < end);
 		const nexus = clipped.findIndex((e) => e.kind === "nexus");
@@ -169,11 +171,11 @@ export function playMinute(
 		if (!step.contest) current = { ...current, window: left };
 		// What a siege of the nexus ends in (#1951), and the winner of a fight
 		// who ends the game or, after a lone kill, who goes for the baron (#2073).
+		current = withChoices(current, told.events);
 		const siege = followSiege(current, told.events);
+		current = { ...current, window: siege.window };
 		const window =
-			closeGame(current, told.events) ??
-			siege.window ??
-			pickBaron(current, told.events);
+			closeGame(current, told.events) ?? pickBaron(current, told.events);
 		current = { ...current, window };
 		if (siege.fight) {
 			const { contest, second } = siege.fight;

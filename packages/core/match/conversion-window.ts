@@ -55,7 +55,7 @@ export const leadAt = (
 	upAt(players[side], second) -
 	upAt(players[side === "blue" ? "red" : "blue"], second);
 
-/** The fights of the players' last deaths, in order: when each starts and ends and red's deaths over blue's. */
+/** The fights of the players' last deaths, in order: when each starts and ends, its deaths and red's over blue's. */
 function lastFights(players: Record<Side, SidePlayers>) {
 	const deaths = (["blue", "red"] as const)
 		.flatMap((side) =>
@@ -63,17 +63,27 @@ function lastFights(players: Record<Side, SidePlayers>) {
 		)
 		.filter(({ at }) => at > 0)
 		.sort((a, b) => a.at - b.at);
-	const fights: { first: number; last: number; balance: number }[] = [];
+	const fights: {
+		first: number;
+		last: number;
+		deaths: number;
+		balance: number;
+	}[] = [];
 	for (const { side, at } of deaths) {
 		const own = side === "red" ? 1 : -1;
 		const current = fights.at(-1);
 		if (current && at - current.last <= FIGHT_GAP) {
 			current.last = at;
+			current.deaths++;
 			current.balance += own;
-		} else fights.push({ first: at, last: at, balance: own });
+		} else fights.push({ first: at, last: at, deaths: 1, balance: own });
 	}
 	return fights;
 }
+
+/** The last run of deaths of the players, won or not. */
+export const lastRun = (players: Record<Side, SidePlayers>) =>
+	lastFights(players).at(-1);
 
 /**
  * The winner of the last fight and when it started and ended, for the minute

@@ -4,19 +4,16 @@ import { SCALE } from "../../math";
 import { int, weighted } from "../../rng/helpers";
 import type { Rng } from "../../rng/streams";
 import { withMarks } from "../attribution/champion-weights";
-import {
-	CONVERSION_TIME,
-	type ConversionWindow,
-	leadAt,
-	wonFight,
-} from "../conversion-window";
-import { gameSecond, killSecond } from "../player-state";
+import { choiceIn } from "../choices";
+import { type ConversionWindow, leadAt } from "../conversion-window";
+import { gameSecond } from "../player-state";
 import type { MatchState } from "../state";
 import {
 	choiceStream,
 	FIRST_SPANS,
 	junglerDown,
 	LATER_SPANS,
+	LEAVES,
 	playersOf,
 	spanOf,
 } from "./baron-choice";
@@ -59,30 +56,23 @@ export function pickChance(state: MatchState, side: Side, at: number) {
 	return drawFor([share, SCALE], PICK_GOT[order]);
 }
 
-/** The lone kill that is the last death of `events`, if it leaves its side with more players up out of the minute of a team fight, whose winner has chosen. */
-function lonePick(state: MatchState, events: readonly MatchEvent[]) {
-	const last = events
-		.flatMap((event) => event.kills.map((kill) => killSecond(event, kill)))
-		.reduce((a, b) => (a > b ? a : b), 0);
-	const players = playersOf(state);
-	const won = wonFight(players, last + 1);
-	const alone = won?.last === last && won.since === last;
-	if (!alone || (state.fought > 0 && last <= state.fought + CONVERSION_TIME))
-		return undefined;
-	const lead = leadAt(players, won.side, last);
-	return lead > 0 ? { side: won.side, last, lead } : undefined;
-}
-
-/** The window of the side that picks off a rival in the `events` just applied to `state`, if it goes for the baron: it is there when the pros take it. */
+/**
+ * The window `state` goes on with after the `events` just applied to it: the
+ * one of the side that picks off a rival in them, if it goes for the baron,
+ * which is there when the pros take it; the last choice stands, so with that
+ * kill the ones before it are over. A siege that ends the game goes on.
+ */
 export function pickBaron(
 	state: MatchState,
 	events: readonly MatchEvent[],
 ): ConversionWindow | null {
-	const pick = lonePick(state, events);
-	if (!pick || !objectiveUp(state, "baron", pick.last)) return null;
-	const { side, last, lead } = pick;
+	const { window } = state;
+	const pick = choiceIn(state, events);
+	if (!pick || pick.team || window?.through) return window;
+	const { side, at: last } = pick;
 	const rng = choiceStream(state, last, APART);
-	if (!roll(rng, pickChance(state, side, last))) return null;
+	if (!roll(rng, pickChance(state, side, last)))
+		return window && !window.picked ? { ...window, baron: LEAVES } : null;
 	const part = weighted(rng, pros.baronAfterPick.seconds);
 	const at = last + part * PART + int(rng, 1, PART);
 	const why = [
@@ -90,9 +80,9 @@ export function pickBaron(
 		...(goldInvites(state, side) ? [INVITED] : []),
 		...(junglerDown(state, side, last) ? [UNGUARDED] : []),
 	];
-	const baron = { goes: true, why };
-	const there = { started: true, pit: true, picked: true, baron };
-	return { side, at, until: at, lead, ...there };
+	const lead = leadAt(playersOf(state), side, last);
+	const there = { started: true, pit: true, picked: true };
+	return { side, at, until: at, lead, ...there, baron: { goes: true, why } };
 }
 
 /** The baron the side of `window` picked off a rival for, at second `at` of the game: either side may take it, or nobody if it is already gone. */

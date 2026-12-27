@@ -34,7 +34,7 @@ import { spikesIn } from "../spikes";
 import { spreeBounty } from "../spree";
 import type { Lane, MatchState } from "../state";
 import { ultimatesIn } from "../ultimates";
-import { ELDER_POINTS, goldAndBaron } from "./baron-hold";
+import { baronAge, ELDER_POINTS, goldAndBaron } from "./baron-hold";
 import { chance } from "./chance";
 import { type Resources, used } from "./resources";
 
@@ -140,7 +140,9 @@ function strength(
 	add("dragons", drakes.dragons);
 	if (drakes.soul > 0) add("soul", drakes.soul);
 	for (const buff of ["herald", "baron", "elder"] as const) {
-		if (own.buffs[buff] > state.minute)
+		// The baron's lasts to its second, not to the start of that minute (#2073).
+		const last = buff === "baron" && baronAge(state, side, at) !== undefined;
+		if (own.buffs[buff] > state.minute || last)
 			add(buff, BUFF_POINTS[buff][contest] ?? 0);
 	}
 	return byKey;

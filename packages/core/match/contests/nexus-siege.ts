@@ -29,7 +29,6 @@ import {
 	quietEndChance,
 	wonEndChance,
 } from "./nexus-chances";
-import { defendersFall } from "./nexus-defence";
 import { baronPressure, hasNumbers, NEXUS_LINE, OPEN } from "./reach";
 import {
 	type Loss,
@@ -200,7 +199,16 @@ export function followSiege(
 	events: readonly MatchEvent[],
 ): Follow {
 	const { window } = state;
-	if (state.winner !== null || window?.through) return { window };
+	if (state.winner !== null) return { window };
+	// The defenders have fallen with the first tower, whoever took it (#2073).
+	if (window?.through)
+		return {
+			window:
+				window.closing &&
+				events.some((e) => isNexusTower(e) && e.side === window.side)
+					? { ...window, defended: true }
+					: window,
+		};
 	const fight = events.find((event) => wonAtBase(state, event));
 	if (fight) {
 		const last = fightEnd(fight);
@@ -267,21 +275,15 @@ export function stepThrough(
 	const lane = shut ? laneToClose(rival, now) : undefined;
 	const taken = takeNexus(state, side, result, now, THROUGH, lane);
 	if (!taken) return { events: [], window: null };
-	const { loss, next } = taken;
-	// The defenders fall as he reaches the nexus (#2073).
-	const fallen = shut ? [] : defendersFall(state, window, now, result);
-	const left = shut ? window : { ...window, defended: true };
-	// They spend once what both tell: the kills do.
-	const { spent, ...unspent } = taken.event;
-	const event = fallen.length > 0 ? unspent : taken.event;
+	const { event, loss, next } = taken;
 	if (event.kind !== "nexus") {
 		const towers = nexusTowersDown(loss, now) < 2 ? TOWER_GAP : NEXUS_GAP;
 		const at = now + (shut ? afterTaking(next) : towers);
-		return { events: [...fallen, event], window: { ...left, at } };
+		return { events: [event], window: { ...window, at } };
 	}
 	const [first, second] = rival.nexusTowerFalls;
 	const ready = max(first.second, second.second) + NEXUS_GAP;
 	return now < ready
-		? { events: fallen, window: { ...left, at: ready } }
-		: { events: [...fallen, event], window: null };
+		? { events: [], window: { ...window, at: ready } }
+		: { events: [event], window: null };
 }
