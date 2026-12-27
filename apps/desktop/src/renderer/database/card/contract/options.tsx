@@ -111,7 +111,9 @@ function Release({
 			<Act
 				main
 				off={off}
-				note={t("contract.act.releaseNote")}
+				note={t("contract.act.releaseNote", {
+					amount: short(file.player.market.contract?.salary ?? 0),
+				})}
 				onClick={() =>
 					answer(
 						{
