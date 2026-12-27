@@ -40,7 +40,6 @@ const TOLD = [
 	"nexusSiege",
 	"baseFight",
 	"siegeThrough",
-	"nexusDefence",
 ] as const;
 
 const EventRow = memo(function EventRow({
