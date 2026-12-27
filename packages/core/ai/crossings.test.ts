@@ -1,6 +1,6 @@
 import type { AiContent, Role } from "@rift-legends/contracts";
 import { ROLES } from "@rift-legends/contracts/roles";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { indexContent } from "../content/content-index";
 import { loadRealContent } from "../content/real";
@@ -242,9 +242,9 @@ describe("C9: it is the crossing of the match", () => {
 		compIdentity(own, rival, "fight", "mid").points +
 		compIdentity(own, rival, "siege", "mid").points;
 
-	it("tells two final picks apart by what the engine gives each line-up", () => {
+	it("tells two final picks apart by what the engine gives each line-up", async () => {
 		let apart = 0;
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				lineup,
 				lineup,

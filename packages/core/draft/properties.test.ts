@@ -4,7 +4,7 @@ import {
 	draftFacts,
 	encodeFact,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { DraftCommand } from "../test/envelopes";
 import { playSeries } from "../test/play-series";
@@ -25,8 +25,8 @@ type Pick = {
 };
 
 describe("series (P1)", () => {
-	it("any legal sequence ends in a valid series", () => {
-		fc.assert(
+	it("any legal sequence ends in a valid series", async () => {
+		await fc.assert(
 			fc.property(options, (o) => {
 				const facts = playSeries({ ...o, pool: POOL });
 				for (const fact of facts) {
@@ -69,8 +69,8 @@ describe("series (P1)", () => {
 });
 
 describe("rejections (P2)", () => {
-	it("leave the session exactly as it was", () => {
-		fc.assert(
+	it("leave the session exactly as it was", async () => {
+		await fc.assert(
 			fc.property(options, fc.nat(), (o, salt) => {
 				let tries = 0;
 				playSeries({

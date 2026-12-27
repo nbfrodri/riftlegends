@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
@@ -51,16 +51,16 @@ const result = fc.record(
 const anyFact = fc.oneof(pick, result);
 
 describe("canonical facts (C2)", () => {
-	it("decode(encode(fact)) gives the same fact", () => {
-		fc.assert(
+	it("decode(encode(fact)) gives the same fact", async () => {
+		await fc.assert(
 			fc.property(anyFact, (fact) => {
 				expect(decodeFact(facts, encodeFact(fact))).toEqual(fact);
 			}),
 		);
 	});
 
-	it("re-encoding a decoded fact gives the same bytes", () => {
-		fc.assert(
+	it("re-encoding a decoded fact gives the same bytes", async () => {
+		await fc.assert(
 			fc.property(anyFact, (fact) => {
 				const line = encodeFact(fact);
 				expect(encodeFact(decodeFact(facts, line))).toBe(line);
@@ -152,8 +152,8 @@ describe("rejections", () => {
 });
 
 describe("logs", () => {
-	it("write one LF-terminated line per fact and read them back", () => {
-		fc.assert(
+	it("write one LF-terminated line per fact and read them back", async () => {
+		await fc.assert(
 			fc.property(fc.array(anyFact), (list) => {
 				const log = encodeLog(list);
 				expect(log.split("\n")).toHaveLength(list.length + 1);

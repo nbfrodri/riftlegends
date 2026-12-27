@@ -183,6 +183,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/in-danger.test.ts",
 		// Plays the real content to its first window between splits (#1618).
 		"packages/core/career/request-windows-real.test.ts",
+		// Plays 36 days of the real content and replays their series (#1595).
+		"packages/core/career/series-replay-real.test.ts",
 		// A season played to its end for each personality or club (#1618).
 		"packages/core/career/requests.test.ts",
 		"packages/core/career/request-windows.test.ts",
@@ -222,6 +224,9 @@ const slow: Record<string, string[]> = {
 		"apps/desktop/src/core-host/career-reopen.test.ts",
 		// Two seasons of a career, played three times (#1429).
 		"apps/desktop/src/core-host/career-seasons.test.ts",
+		// Two careers played to their second season (#1595).
+		"apps/desktop/src/core-host/career-closed-series.test.ts",
+		"apps/desktop/src/core-host/career-history.test.ts",
 		// Real careers opened with a draw made by another build (#1927).
 		"apps/desktop/src/core-host/career-kept-draw.test.ts",
 		// A career sacked in its second season, played on in SQLite (#1105).

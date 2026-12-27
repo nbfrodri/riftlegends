@@ -59,7 +59,7 @@ export function playDay(
 			series.seriesStage,
 		);
 		if (!played.ok) return played;
-		recordSeries(log, slot, series, played);
+		recordSeries(season.content, log, slot, series, played);
 		playing++;
 	}
 	if (waiting?.id === season.pending && !log.facts.length)

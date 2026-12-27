@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { max } from "../math/int";
 import {
@@ -160,9 +160,9 @@ describe.each([
 
 	it("N2, W5: no purchase leaves a club without a position", {
 		timeout: 240_000,
-	}, () => {
+	}, async () => {
 		let bought = 0;
-		fc.assert(
+		await fc.assert(
 			fc.property(purchases, ({ roles, before, steps }) => {
 				game.restore(opened);
 				marketUntil(game, max(marketOf(game).day, closes - before));

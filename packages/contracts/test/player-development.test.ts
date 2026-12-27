@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import {
 	AGE_GROUPS,
@@ -42,9 +42,9 @@ test("annual changes use hundredths and hold at both ends of the table", () => {
 	});
 });
 
-test("E3: personal peaks and the support shift preserve the order of growth stops", () => {
+test("E3: personal peaks and the support shift preserve the order of growth stops", async () => {
 	expect(ROLES.map((role) => AGE_ROLE_SHIFT[role])).toEqual([0, 0, 0, 0, 1]);
-	fc.assert(
+	await fc.assert(
 		fc.property(
 			fc.integer({ min: -2, max: 2 }),
 			fc.constantFrom(...ROLES),

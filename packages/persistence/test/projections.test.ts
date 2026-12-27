@@ -7,7 +7,7 @@ import {
 	type Projections,
 	projectFacts,
 } from "@rift-legends/core";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	careerCore,
@@ -162,8 +162,11 @@ function folded(): Projections {
 			by((r) => [r.year, r.competition, r.stage, r.team].join(" ")),
 		),
 		rosters: [...rows.rosters].sort(
-			by((r) => [r.year, r.competition, r.team, r.player, r.role].join(" ")),
+			by((r) =>
+				[r.year, r.competition, r.team, r.player, r.role, r.split].join(" "),
+			),
 		),
+		titles: rows.titles,
 		honours: [...rows.honours].sort(
 			by(({ year, competition }) => `${year} ${competition}`),
 		),
@@ -200,6 +203,26 @@ const projections = (path: string) => {
 	}
 };
 
+/** Rosters with the splits of each competition added up. */
+function withoutSplits(rosters: Projections["rosters"]) {
+	const rows = new Map<
+		string,
+		ReturnType<ReturnType<typeof openCareer>["recordRows"]>["rosters"][number]
+	>();
+	for (const row of rosters) {
+		const { year, competition, team, player, role, games, wins, best } = row;
+		const key = JSON.stringify([year, competition, team, player, role]);
+		const sum = rows.get(key);
+		rows.set(key, {
+			...{ year, competition, team, player, role },
+			games: games + (sum?.games ?? 0),
+			wins: wins + (sum?.wins ?? 0),
+			best: best + (sum?.best ?? 0),
+		});
+	}
+	return [...rows.values()];
+}
+
 const projectionTables = (db: DatabaseSync) =>
 	db
 		.prepare(
@@ -219,7 +242,7 @@ const edit = (path: string, sql: string) => {
 };
 
 describe("projections saved with each command (R1)", () => {
-	it("add up to one fold of every fact, whatever the commands and reopens", () => {
+	it("add up to one fold of every fact, whatever the commands and reopens", async () => {
 		const expected = folded();
 		expect(expected.honours.length).toBeGreaterThan(0);
 		expect(expected.players.length).toBeGreaterThan(0);
@@ -227,7 +250,7 @@ describe("projections saved with each command (R1)", () => {
 		expect(expected.headToHead.length).toBeGreaterThan(0);
 		expect(expected.trajectory.length).toBeGreaterThan(0);
 		expect(expected.weeks.length).toBeGreaterThan(1);
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.uniqueArray(fc.integer({ min: 1, max: log.length - 1 }), {
 					maxLength: 40,
@@ -371,6 +394,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			"projections_ranking_weeks",
 			"projections_rosters",
 			"projections_teams",
+			"projections_titles",
 			"projections_trajectory",
 			"projections_weeks",
 		]);
@@ -398,7 +422,7 @@ describe("projection tables apart from the facts (R2)", () => {
 
 	// #1837: a rebuild read every fact of the career at once. It folds them a
 	// batch at a time, all in one transaction, and gives the same tables.
-	it("rebuilds them reading a batch of facts at a time, with the same rows", () => {
+	it("rebuilds them reading a batch of facts at a time, with the same rows", async () => {
 		const path = save(file(), []);
 		const tables = () =>
 			peek(path, (db) =>
@@ -429,7 +453,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			return rows;
 		});
 		try {
-			fc.assert(
+			await fc.assert(
 				fc.property(fc.integer({ min: 1, max: total + 1 }), (batch) => {
 					edit(path, "UPDATE projections_meta SET version = 0");
 					read.length = 0;
@@ -480,7 +504,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 8 });
+		).toEqual({ version: 9 });
 	});
 
 	// #1733 shipped version 5 with the ranking and none of the history (#1716).
@@ -517,7 +541,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 8 });
+		).toEqual({ version: 9 });
 		for (const key of ["placings", "rosters", "rankingWeeks"] as const)
 			expect(rows[key].length).toBeGreaterThan(0);
 	});
@@ -543,15 +567,44 @@ describe("the columns of the projections", () => {
 			honours: columns("projections_honours"),
 			players: columns("projections_players"),
 			teams: columns("projections_teams"),
+			titles: columns("projections_titles"),
+			rosters: columns("projections_rosters"),
 			placings: columns("projections_placings"),
 			managers: columns("projections_managers"),
 			series: columns("projections_ranking_series"),
 			weeks: columns("projections_ranking_weeks"),
 			newsWeeks: columns("projections_weeks"),
 		}).toEqual({
-			version: { version: 8 },
+			version: { version: 9 },
 			newsWeeks: ["year", "week", "position"],
 			honours: ["year", "competition", "team", "position", "mvp"],
+			titles: [
+				"year",
+				"competition",
+				"split",
+				"stage",
+				"team",
+				"position",
+				"day",
+				"runner_up",
+				"score",
+				"mvp",
+			],
+			rosters: [
+				"year",
+				"competition",
+				"team",
+				"player",
+				"role",
+				"split",
+				"games",
+				"wins",
+				"best",
+				"rating",
+				"kills",
+				"deaths",
+				"assists",
+			],
 			placings: ["year", "competition", "stage", "team", "rank", "position"],
 			managers: ["seq", "row"],
 			series: [
@@ -723,7 +776,7 @@ describe("queries that read only their rows (#1166)", () => {
 			const rows = store.recordRows(player);
 			expect(rows.honours).toEqual(own(all.honours));
 			expect(rows.placings).toEqual(own(all.placings));
-			expect(rows.rosters).toEqual(own(all.rosters));
+			expect(rows.rosters).toEqual(withoutSplits(own(all.rosters)));
 			expect(rows.teams).toEqual(
 				own(all.teams).map(({ year, competition, team, games }) => ({
 					year,
@@ -769,7 +822,7 @@ describe("queries that read only their rows (#1166)", () => {
 			expect(prepare).toHaveBeenCalledTimes(5);
 			expect(rows.honours).toEqual(all.honours);
 			expect(rows.placings).toEqual(all.placings);
-			expect(rows.rosters).toEqual(all.rosters);
+			expect(rows.rosters).toEqual(withoutSplits(all.rosters));
 			expect(rows.teams).toHaveLength(all.teams.length);
 			const player = all.rosters[0]?.player ?? "";
 			const lines = (from: typeof rows) =>
@@ -782,6 +835,103 @@ describe("queries that read only their rows (#1166)", () => {
 			expect(prepare).not.toHaveBeenCalled();
 		} finally {
 			prepare.mockRestore();
+			store.close();
+		}
+	});
+
+	it("historyRows reads the rows of a year, a club or a player, and no other (plan 27, H4)", () => {
+		const path = save(file(), [100]);
+		const all = folded();
+		const [title] = all.titles;
+		if (!title?.runnerUp) throw new Error("no final");
+		const { year, team, runnerUp } = title;
+		const player =
+			all.rosters.find((row) => row.team === team)?.player ?? "nobody";
+		// Another year, which nobody asks about, that cannot be read.
+		edit(
+			path,
+			`INSERT INTO projections_honours VALUES (${year - 1},'bad','x',0,'{');
+			INSERT INTO projections_titles
+				VALUES (${year - 1},'bad','','s','x',0,0,NULL,NULL,'{');
+			INSERT INTO projections_placings VALUES (${year - 1},'bad','s','x',1,0);
+			INSERT INTO projections_rosters
+				VALUES (${year - 1},'bad','x','x','mid','',1,1,1,1,1,1,1);`,
+		);
+		const store = openCareer(path);
+		try {
+			const byYear = store.historyRows({ year });
+			expect(byYear.titles).toEqual(all.titles);
+			expect(byYear.honours).toEqual(all.honours);
+			expect(byYear.placings).toEqual(all.placings);
+			expect(byYear.rosters).toEqual(all.rosters);
+			expect(store.historyRows({ year: year + 1 })).toEqual({
+				titles: [],
+				honours: [],
+				placings: [],
+				rosters: [],
+				moves: [],
+			});
+
+			const byTeam = store.historyRows({ team: runnerUp });
+			expect(byTeam.titles).toEqual(
+				all.titles.filter(
+					(r) => r.team === runnerUp || r.runnerUp === runnerUp,
+				),
+			);
+			expect(byTeam.titles).toContainEqual(title);
+			expect(byTeam.rosters).toEqual(
+				all.rosters.filter((row) => row.team === runnerUp),
+			);
+			const entered = new Set(
+				all.placings
+					.filter((row) => row.team === runnerUp)
+					.map(({ competition }) => competition),
+			);
+			expect(byTeam.placings).toEqual(
+				all.placings.filter(({ competition }) => entered.has(competition)),
+			);
+
+			const byPlayer = store.historyRows({ player, club: team });
+			const played = new Set(
+				all.rosters
+					.filter((row) => row.player === player)
+					.map(({ competition }) => competition),
+			);
+			for (const key of ["titles", "honours", "placings", "rosters"] as const)
+				expect<readonly { competition: string }[]>(byPlayer[key], key).toEqual(
+					all[key].filter(({ competition }) => played.has(competition)),
+				);
+		} finally {
+			store.close();
+		}
+	});
+
+	it("finalSeries gives the last series of a stage, in play or closed (#1595)", () => {
+		const path = save(file(), []);
+		const record = (day: number) =>
+			JSON.stringify({ id: "x", day, games: [{ winner: "a", lines: [] }] });
+		const id = (stage: string, match: string) =>
+			JSON.stringify(["cup", stage, match]);
+		const insert = (key: string, day: number) =>
+			edit(
+				path,
+				`INSERT INTO series (id, record) VALUES ('${key}', '${record(day)}')`,
+			);
+		insert(id("final", "z"), 1);
+		insert(id("final", "a"), 2);
+		insert(id("final-2", "a"), 3);
+		insert(`2025:${id("final", "b")}`, 4);
+		const store = openCareer(path);
+		try {
+			const last = (year?: number) =>
+				store.finalSeries({ competition: "cup", stage: "final" }, year);
+			expect(last()).toEqual({
+				series: id("final", "a"),
+				games: [[]],
+			});
+			expect(last(2025)?.series).toBe(id("final", "b"));
+			expect(last(2024)).toBeUndefined();
+		} finally {
 			store.close();
 		}
 	});

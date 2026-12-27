@@ -1,17 +1,11 @@
 import type { CareerFinances } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import {
-	type CSSProperties,
-	type ReactNode,
-	useId,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../draft/team-crest";
 import { type Moved, toneOf, useClubFans, withSign } from "../fans/club-fans";
 import { useMoney } from "../money";
+import { useSize } from "../use-size";
 import { Figure, type FigureDetail } from "./figure";
 import type { FinanceDetails } from "./finance-details";
 import type { SeasonFlow as Flow } from "./finance-flow";
@@ -24,22 +18,6 @@ import { type Band, layoutFlow } from "./flow-layout";
 
 /** Room over the flow for the titles of its columns, px. */
 const TITLES = 26;
-
-function useSize() {
-	const ref = useRef<HTMLDivElement>(null);
-	const [size, setSize] = useState({ width: 0, height: 0 });
-	useLayoutEffect(() => {
-		const element = ref.current;
-		if (!element || typeof ResizeObserver === "undefined") return;
-		const measure = () =>
-			setSize({ width: element.clientWidth, height: element.clientHeight });
-		const observer = new ResizeObserver(measure);
-		observer.observe(element);
-		measure();
-		return () => observer.disconnect();
-	}, []);
-	return { ref, ...size };
-}
 
 const columnsIn = (width: number): FlowColumns => ({
 	source: width * 0.215,

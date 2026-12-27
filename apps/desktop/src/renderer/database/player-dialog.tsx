@@ -9,10 +9,18 @@ import type {
 	SearchSelectGroup,
 	SearchSelectItem,
 } from "@rift-legends/ui-kit/components/search-select";
-import { type ReactNode, type RefObject, useMemo, useState } from "react";
+import {
+	type ComponentProps,
+	type ReactNode,
+	type RefObject,
+	useMemo,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../assets/league-logo";
 import { useCareerSession } from "../careers/career-session";
+import { PlayerHistory } from "../careers/history/player-history";
+import type { CardPerson } from "../careers/history/use-content-cards";
 import { PlayerValue } from "../market/value-in-card";
 import { type Cohort, playerGroups } from "./card/card-groups";
 import { Champions } from "./card/champions";
@@ -25,6 +33,7 @@ import type { StatChoice } from "./card/use-card-stats";
 import { VersusRow } from "./card/versus";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
+import { StaffDialog } from "./staff-dialog";
 import type { StatSeason } from "./stat-text";
 import type { StatsSource } from "./stats-queries";
 
@@ -140,13 +149,45 @@ function cohortOf(
 	};
 }
 
-/** The card of a player (U5, #2002), as a modal. */
-export function PlayerDialog({
+/**
+ * The card of a player (U5, #2002), as a modal. Whoever is chosen in his life
+ * takes his place, and closing gives the focus back to who opened the first.
+ */
+export function PlayerDialog(
+	props: Omit<ComponentProps<typeof PlayerCard>, "onPerson">,
+) {
+	const { open, onClose } = props;
+	const { trigger, fallback } = open;
+	const [next, setNext] = useState<CardPerson>();
+	if (next?.kind === "staff")
+		return (
+			<StaffDialog
+				{...next}
+				trigger={trigger}
+				fallback={fallback}
+				onClose={onClose}
+			/>
+		);
+	const shown = next
+		? { player: next.player, trigger, ...(fallback && { fallback }) }
+		: open;
+	return (
+		<PlayerCard
+			{...props}
+			key={shown.player.id}
+			open={shown}
+			onPerson={setNext}
+		/>
+	);
+}
+
+function PlayerCard({
 	open,
 	players,
 	averages,
 	championNames,
 	stats,
+	onPerson,
 	onClose,
 }: {
 	open: OpenPlayer;
@@ -157,6 +198,8 @@ export function PlayerDialog({
 	/** The averages of every role, from `content.database` (#865). */
 	averages: readonly RoleAverage[];
 	championNames: ReadonlyMap<string, string>;
+	/** Shows the card of someone else in place of this one. */
+	onPerson: (person: CardPerson) => void;
 	onClose: () => void;
 }) {
 	const { t, i18n } = useTranslation();
@@ -228,9 +271,19 @@ export function PlayerDialog({
 			views={[
 				"profile",
 				"attributes",
-				...(stats ? (["stats"] as const) : []),
+				...(stats ? (["stats", "career"] as const) : []),
 				...(career ? (["contract"] as const) : []),
 			]}
+			career={
+				stats && (
+					<PlayerHistory
+						sessionId={stats.sessionId}
+						player={player.id}
+						onPerson={onPerson}
+						onLeave={onClose}
+					/>
+				)
+			}
 			contract={
 				career && (
 					<ContractView player={player} players={players} first={open.offer} />

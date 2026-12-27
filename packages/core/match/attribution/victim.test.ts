@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
@@ -29,8 +29,8 @@ describe("#1227 · fight victims by role, from the pros' deaths from 14:00", () 
 		kill,
 	});
 
-	it("property: draws `count` different roles among those up, the same for the same slot", () => {
-		fc.assert(
+	it("property: draws `count` different roles among those up, the same for the same slot", async () => {
+		await fc.assert(
 			fc.property(
 				fc.nat(1000),
 				fc.subarray([...ROLES]),
@@ -120,9 +120,9 @@ describe("#1567 · gank victims", () => {
 			gankVictim(state(), lane, slot(kill), alive),
 		);
 
-	it("property: the victim is up and of the ganked lane", () => {
+	it("property: the victim is up and of the ganked lane", async () => {
 		const lanes = { top: ["top"], mid: ["mid"], bot: ["bot", "support"] };
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.nat(1000),
 				fc.constantFrom("top", "mid", "bot" as const),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { indexContent } from "../content/content-index";
 import { loadRealContent } from "../content/real";
@@ -100,8 +100,8 @@ const variant = (ctx: AiContext) =>
 		fc.constant({ ...ctx, team: ctx.rival, rival: ctx.team }),
 	);
 
-it("scores a decision as a cold read does, whatever was read before", () => {
-	fc.assert(
+it("scores a decision as a cold read does, whatever was read before", async () => {
+	await fc.assert(
 		fc.property(
 			decision.chain((ctx) =>
 				fc

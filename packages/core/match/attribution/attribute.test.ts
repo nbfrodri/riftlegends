@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import plays from "../../content/real/pro-plays.json";
 import { lazy } from "../../test/lazy";
@@ -49,8 +49,8 @@ describe("R1: who scores and who assists", () => {
 		}
 	});
 
-	it("keeps every author and assistant inside the roles of the engagement", () => {
-		fc.assert(
+	it("keeps every author and assistant inside the roles of the engagement", async () => {
+		await fc.assert(
 			fc.property(
 				fc.integer({ min: 0, max: 2 ** 31 }),
 				fc.constantFrom(...engagements),

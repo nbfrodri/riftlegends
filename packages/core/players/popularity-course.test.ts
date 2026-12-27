@@ -1,5 +1,5 @@
 import type { PastHonours, PastResult } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SCALE } from "../math/fixed";
 import { todayPopularity } from "./popularity";
@@ -142,8 +142,8 @@ describe("the years of a popularity", () => {
 			),
 		);
 
-	it("ends in today's, between its two words", () => {
-		fc.assert(
+	it("ends in today's, between its two words", async () => {
+		await fc.assert(
 			fc.property(players, (of) => {
 				const today = todayPopularity(of.won, of);
 				const { years, next, below, forgotten } = popularityCourse(of);

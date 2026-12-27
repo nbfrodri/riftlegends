@@ -84,7 +84,7 @@ En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defect
 
 | Dónde | Qué |
 | --- | --- |
-| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), [Staff](staff.md#quién-ocupa-cada-puesto), Mercado, Competición, Ranking, Campeones, Base de datos y Tu trayectoria. Entrenamiento, Noticias e Historial, «Próximamente» |
+| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), [Staff](staff.md#quién-ocupa-cada-puesto), Mercado, Competición, Ranking, Campeones, Base de datos, Tu trayectoria, [Noticias](noticias.md) e [Historial](historial.md). Entrenamiento, «Próximamente» |
 | Inicio | Arriba, tu próxima serie: los dos equipos, sus titulares, su puesto en la liga y en el mundo y sus últimas 5 series, con la más reciente primero (clic en el rival para verlo, o en una serie para ver su resultado). Debajo, los avisos: fallos, lo que espera tu respuesta (ofertas y peticiones, primero lo que caduca antes), plazas de Worlds que ganan otras ligas y cambios de manager; si hay más de cuatro, «avisos más» abre la lista entera. Abajo, la directiva (confianza, dinero y objetivos), tu clasificación y el ranking mundial |
 | Inicio, sin equipo | Quién te despidió y por qué, qué falta para seguir, tu reputación y tus clubes |
 | Tu trayectoria | Cada temporada con su club, fechas, puestos, objetivos y trofeos; al lado, tu reputación y los totales |

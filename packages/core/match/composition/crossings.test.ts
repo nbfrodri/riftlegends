@@ -1,5 +1,5 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { abs } from "../../math";
 import {
@@ -197,8 +197,8 @@ describe("C7 · weights of the primary and secondary identities (#351)", () => {
 		);
 	});
 
-	it("caps the crossing at 4.5 points each way", () => {
-		fc.assert(
+	it("caps the crossing at 4.5 points each way", async () => {
+		await fc.assert(
 			fc.property(sideArb, sideArb, contestArb, phaseArb, (blue, red, c, p) => {
 				expect(abs(compIdentity(blue, red, c, p).points)).toBeLessThanOrEqual(
 					45_000,
@@ -252,8 +252,8 @@ const contestArb = fc.constantFrom(...CONTESTS);
 const phaseArb = fc.constantFrom(...PHASES);
 
 describe("C8 · mirror of the crossing and the coherence (#351)", () => {
-	it("swapping sides swaps the points", () => {
-		fc.assert(
+	it("swapping sides swaps the points", async () => {
+		await fc.assert(
 			fc.property(sideArb, sideArb, contestArb, phaseArb, (blue, red, c, p) => {
 				const points = compIdentity(blue, red, c, p).points;
 				expect(compIdentity(red, blue, c, p).points).toBe(-points || 0);

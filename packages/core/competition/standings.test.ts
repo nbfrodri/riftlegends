@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
 	type Criterion,
@@ -324,14 +324,14 @@ describe("D7 total order", () => {
 		"draw",
 	];
 
-	test("any results give a permutation of the teams with ranks 1..n", () => {
+	test("any results give a permutation of the teams with ranks 1..n", async () => {
 		const series = fc.record({
 			a: fc.constantFrom(...names),
 			b: fc.constantFrom(...names),
 			loserGames: fc.constantFrom(0, 1),
 			aWon: fc.boolean(),
 		});
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.array(series, { maxLength: 30 }),
 				fc.integer({ min: 0, max: 2 ** 32 - 1 }),

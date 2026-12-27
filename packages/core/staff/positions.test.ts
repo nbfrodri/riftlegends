@@ -9,7 +9,7 @@ import {
 	staffMember,
 	staffPositions,
 } from "@rift-legends/contracts";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { positionLevel } from "./level";
 import {
@@ -211,8 +211,8 @@ describe("one post per person (P4)", () => {
 	const holders = (state: StaffPositions) =>
 		new Set(people.filter((person) => postOf(state, person)));
 
-	it("no sequence of assignments puts anyone in two posts", () => {
-		fc.assert(
+	it("no sequence of assignments puts anyone in two posts", async () => {
+		await fc.assert(
 			fc.property(fc.array(assignmentArb, { maxLength: 40 }), (steps) => {
 				let state = emptyPositions();
 				for (const step of steps) {
@@ -304,8 +304,8 @@ describe("the AI fills by known role and promotes (P8)", () => {
 			),
 		);
 
-	it("every post holds someone of its known role, but a promoted head coach", () => {
-		fc.assert(
+	it("every post holds someone of its known role, but a promoted head coach", async () => {
+		await fc.assert(
 			fc.property(staffArb, (staff) => {
 				const { positions: filled, promoted } = aiPositions(staff);
 				expect(staffPositions.safeParse(filled).success).toBe(true);
@@ -321,8 +321,8 @@ describe("the AI fills by known role and promotes (P8)", () => {
 	const headCoachLevel = (person: StaffMember) =>
 		positionLevel(person.attributes, "headCoach");
 
-	it("promotes the best head coach level among the assistant and the analysts", () => {
-		fc.assert(
+	it("promotes the best head coach level among the assistant and the analysts", async () => {
+		await fc.assert(
 			fc.property(staffArb, (staff) => {
 				const { positions: filled, promoted } = aiPositions(staff);
 				const left = staff.filter((person) => {
@@ -372,8 +372,8 @@ describe("the AI fills by known role and promotes (P8)", () => {
 		}
 	};
 
-	it("leaves nobody without a post while a post of their role is free", () => {
-		fc.assert(
+	it("leaves nobody without a post while a post of their role is free", async () => {
+		await fc.assert(
 			fc.property(staffArb, (staff) => {
 				const { positions: filled, promoted } = aiPositions(staff);
 				for (const person of staff) {

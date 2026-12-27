@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { movedBy } from "./caps";
 import { DILEMMAS } from "./catalogue";
@@ -155,9 +155,9 @@ describe("board dilemmas", () => {
 		]);
 	});
 
-	it("D5: never moves more than the excess, 4 % of the cap or 12 % of transfers", () => {
+	it("D5: never moves more than the excess, 4 % of the cap or 12 % of transfers", async () => {
 		const money = fc.integer({ min: 100_000, max: 20_000_000 });
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				money,
 				money,

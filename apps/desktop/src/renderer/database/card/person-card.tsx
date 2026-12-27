@@ -21,7 +21,8 @@ import { ProfileView, WheelView } from "./views";
 // a view of them or, against somebody else, both portraits and what goes
 // between.
 
-export type PersonView = "profile" | "attributes" | "stats" | "contract";
+export type PersonView =
+	"profile" | "attributes" | "stats" | "career" | "contract";
 
 /** Whoever the person is compared with: somebody, or an average. */
 interface Compared {
@@ -51,6 +52,8 @@ interface PersonCardProps {
 	attributes: Chart;
 	/** Wraps the chart of the stats, which has its own queries. */
 	stats?: (draw: (chart: Chart) => ReactNode) => ReactNode;
+	/** His life year by year, only of a player (plan 27, #1724). */
+	career?: ReactNode;
 	/** The view of the contract, only of a player and in a career (J4). */
 	contract?: ReactNode;
 	/** Beside the wheel of the profile; nothing outside a career. */
@@ -148,6 +151,7 @@ function Controls(props: PersonCardProps) {
 		profile: t("card.profile"),
 		attributes: t("database.card.attributes"),
 		stats: t("database.card.stats"),
+		career: t("card.career"),
 		contract: t("card.contract"),
 	};
 	return (
@@ -222,6 +226,7 @@ function Body(props: PersonCardProps) {
 				below={props.below}
 			/>
 		);
+	if (view === "career") return props.career;
 	if (view === "contract") return props.contract;
 	const draw = (chart: Chart) =>
 		compared ? (

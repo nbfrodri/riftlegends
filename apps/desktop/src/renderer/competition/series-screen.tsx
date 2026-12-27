@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION, type ScheduleView } from "@rift-legends/contracts";
+import { CONTRACT_VERSION, type HistorySplit } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,7 +21,7 @@ import { useActiveSeason } from "./active-season";
 import { BackButton } from "./back-button";
 import { competitionName, dayDate, stageRowOf, stageText } from "./names";
 import { useSeasonOverview } from "./season";
-import { SeriesRecord } from "./series-record";
+import { type PlayedSlot, SeriesRecord } from "./series-record";
 
 // `/sandbox/serie/$series` and the career's `/carrera/serie/$series` (plan 31, U5): a played series of the season,
 // read-only, with the result screens of the quick draft. The summary comes
@@ -33,14 +33,31 @@ const page =
 
 const never = () => false;
 
-export function SeriesScreen({ series }: { series: string }) {
+/** The season of a series, when it is not of the one in play. */
+export const parseSeriesSearch = (
+	search: Record<string, unknown>,
+): { season?: number } =>
+	typeof search.season === "number" ? { season: search.season } : {};
+
+export function SeriesScreen({
+	series,
+	season: year,
+}: {
+	series: string;
+	/** The year of a final opened from the career's history (#1595). */
+	season?: number | undefined;
+}) {
 	const season = useActiveSeason();
 	return (
 		<section className={page}>
 			{season.error && <CoreErrorMessage error={season.error} />}
 			{season.data && (
 				<SeriesContentProvider sessionId={season.data.sessionId}>
-					<LoadedSeries sessionId={season.data.sessionId} series={series} />
+					<LoadedSeries
+						sessionId={season.data.sessionId}
+						series={series}
+						season={year}
+					/>
 				</SeriesContentProvider>
 			)}
 		</section>
@@ -50,17 +67,20 @@ export function SeriesScreen({ series }: { series: string }) {
 function LoadedSeries({
 	sessionId,
 	series,
+	season,
 }: {
 	sessionId: number;
 	series: string;
+	season: number | undefined;
 }) {
 	const { mine } = useActiveSeason();
+	const of = { series, ...(season !== undefined && { season }) };
 	const summary = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "season.seriesSummary",
 			sessionId,
-			params: { series },
+			params: of,
 		},
 		{ affectedBy: never },
 	);
@@ -70,19 +90,10 @@ function LoadedSeries({
 			v: CONTRACT_VERSION,
 			kind: "season.matchView",
 			sessionId,
-			params: { series, game: i + 1 },
+			params: { ...of, game: i + 1 },
 		})),
 	);
-	const schedule = useCoreQuery(
-		{
-			v: CONTRACT_VERSION,
-			kind: "competition.schedule",
-			sessionId,
-			params: {},
-		},
-		{ affectedBy: never },
-	);
-	const slot = schedule.data?.find(({ id }) => id === series);
+	const { slot, isPending } = useSlot(sessionId, series, season);
 	const games = queries.map((q) => (q.data ? readGame(q.data) : null));
 	// #1499: the order of the series' end, the user's team on the left.
 	const [a, b] = slot?.teams ?? [games[0]?.blue, games[0]?.red];
@@ -102,7 +113,7 @@ function LoadedSeries({
 							<SeriesRecord slot={slot} summary={summary.data} mine={mine} />
 						)
 					}
-					pending={summary.isPending || schedule.isPending}
+					pending={summary.isPending || isPending}
 				/>
 			);
 		if (loading) return <Loading />;
@@ -113,10 +124,64 @@ function LoadedSeries({
 	};
 	return (
 		<>
-			<Header sessionId={sessionId} slot={slot} teams={teams} />
+			<Header sessionId={sessionId} slot={slot} teams={teams} season={season} />
 			{body()}
 		</>
 	);
+}
+
+/** Where, when and how a series was played, of the season in play or before. */
+function useSlot(
+	sessionId: number,
+	series: string,
+	season: number | undefined,
+): { slot: PlayedSlot | undefined; isPending: boolean } {
+	const past = season !== undefined;
+	const schedule = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "competition.schedule",
+			sessionId,
+			params: {},
+		},
+		{ affectedBy: never, enabled: !past },
+	);
+	const history = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "career.history",
+			sessionId,
+			params: { year: season ?? 1 },
+		},
+		{ affectedBy: never, enabled: past },
+	);
+	return past
+		? {
+				slot: finalSlot(history.data?.splits ?? [], series),
+				isPending: history.isPending,
+			}
+		: {
+				slot: schedule.data?.find(({ id }) => id === series),
+				isPending: schedule.isPending,
+			};
+}
+
+/** Of a season that has closed, only its finals are opened. */
+function finalSlot(
+	splits: readonly HistorySplit[],
+	series: string,
+): PlayedSlot | undefined {
+	const split = splits.find(({ final }) => final?.series === series);
+	if (!split?.final || !split.champion || !split.runnerUp) return undefined;
+	const { tournament, champion, runnerUp, score, final } = split;
+	return {
+		competition: tournament,
+		stage: final.stage,
+		day: final.day,
+		teams: [champion.team, runnerUp.team],
+		winner: champion.team,
+		...(score && { score: [score[0], score[1]] }),
+	};
 }
 
 /** After an update an AI series' maps cannot be replayed; its record can. */
@@ -154,15 +219,17 @@ function Header({
 	sessionId,
 	slot,
 	teams,
+	season,
 }: {
 	sessionId: number;
-	slot: ScheduleView[number] | undefined;
+	slot: PlayedSlot | undefined;
 	teams: readonly [string, string] | null;
+	season: number | undefined;
 }) {
 	const { t, i18n } = useTranslation();
 	const options = useSeriesOptions();
 	const overview = useSeasonOverview(sessionId);
-	const year = overview.data?.year;
+	const year = season ?? overview.data?.year;
 	return (
 		<header className="flex flex-wrap items-start justify-between gap-3">
 			<div className="min-w-0">
@@ -185,7 +252,7 @@ function Header({
 				{slot && year !== undefined && (
 					<p className="mt-1 text-muted">
 						{t("competition.series.where", {
-							competition: competitionName(t, slot.competition),
+							competition: `${competitionName(t, slot.competition)}${season === undefined ? "" : ` ${season}`}`,
 							stage: stageText(t, stageRowOf(overview.data, slot)),
 							date: dayDate(year, slot.day, i18n.language),
 						})}
