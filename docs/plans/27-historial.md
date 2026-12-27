@@ -94,7 +94,7 @@ En «Historial» eliges un año y ves a los campeones: el de una competición en
 | U4 | Perfil del equipo, pestaña «Historial» | Equipo nuevo por ascenso (Fase 10) |
 | U5 | «Tu trayectoria» (#1104) enlaza cada trofeo con su competición en el Historial (plan 14, Y3) | Plan 27 sin hacer: sin enlaces rotos |
 | U6 | Cabe sin scroll de página a 1280×720, 1366×768 y 1920×1080; ES y EN; capturas visuales | Competición con 14 equipos |
-| U7 | E2E (`_electron`): carrera ficticia con semilla fija hasta terminar una competición; el Historial muestra campeón y MVP, la ficha del MVP muestra el premio, y al reabrir se ve igual | Repetido con la CPU cargada (`--repeat-each`) |
+| U7 | E2E (`_electron`): carrera ficticia ya jugada y congelada, con una competición terminada (la prueba visual juega una hasta su primer título); el Historial muestra campeón y MVP, la ficha del MVP muestra el premio, y al reabrir se ve igual | Repetido con la CPU cargada (`--repeat-each`) |
 
 ## 3. Diseño
 

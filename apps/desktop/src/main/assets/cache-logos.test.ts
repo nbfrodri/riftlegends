@@ -6,6 +6,20 @@ import { createAssetCache } from "./cache";
 import { jpeg, png, response, useCacheFixture } from "./cache-test-kit";
 import { serveAsset } from "./protocol";
 
+const digest = (bytes: Buffer) =>
+	createHash("sha256").update(bytes).digest("hex");
+
+async function syncLogos(cache: ReturnType<typeof createAssetCache>) {
+	let stop = () => {};
+	const changed = new Promise<void>((resolve) => {
+		stop = cache.subscribeTeamLogos(resolve);
+	});
+	const status = await cache.sync();
+	if (status.state === "ready") await changed;
+	stop();
+	return status;
+}
+
 describe("main asset cache logos", () => {
 	const t = useCacheFixture();
 	const { create, transport } = t;
@@ -27,11 +41,14 @@ describe("main asset cache logos", () => {
 				},
 			],
 		});
-		expect(await cache.sync()).toEqual({ state: "ready", version: t.version });
-		expect(await cache.getTeamLogos()).toEqual({
-			"Gen.G": "rift-asset://logos/teams/gen-g.png",
+		expect(await syncLogos(cache)).toEqual({
+			state: "ready",
+			version: t.version,
 		});
-		await cache.sync();
+		expect(await cache.getTeamLogos()).toEqual({
+			"Gen.G": `rift-asset://logos/teams/gen-g.png?v=${digest(logo)}`,
+		});
+		await syncLogos(cache);
 		await cache.getTeamLogos();
 		expect(
 			t.requests.filter((request) => request.url.href === url),
@@ -67,9 +84,12 @@ describe("main asset cache logos", () => {
 		});
 		const changed = vi.fn();
 		cache.subscribeTeamLogos(changed);
-		expect(await cache.sync()).toEqual({ state: "ready", version: t.version });
+		expect(await syncLogos(cache)).toEqual({
+			state: "ready",
+			version: t.version,
+		});
 		expect(await cache.getLeagueLogos()).toEqual({
-			LCK: "rift-asset://leagues/leagues/lck.png",
+			LCK: `rift-asset://leagues/leagues/lck.png?v=${digest(png)}`,
 		});
 		expect(changed).toHaveBeenCalledTimes(1);
 	});
@@ -97,16 +117,16 @@ describe("main asset cache logos", () => {
 			transport,
 			leagueLogos: [lck],
 		});
-		await before.sync();
+		await syncLogos(before);
 		expect(Object.keys(await before.getLeagueLogos())).toEqual(["LCK"]);
 		const after = createAssetCache(t.profile, {
 			transport,
 			leagueLogos: [cblol, lck],
 		});
-		await after.sync();
+		await syncLogos(after);
 		expect(await after.getLeagueLogos()).toEqual({
-			CBLOL: "rift-asset://leagues/leagues/cblol.png",
-			LCK: "rift-asset://leagues/leagues/lck.png",
+			CBLOL: `rift-asset://leagues/leagues/cblol.png?v=${cblol.sha256}`,
+			LCK: `rift-asset://leagues/leagues/lck.png?v=${digest(png)}`,
 		});
 	});
 
@@ -156,7 +176,7 @@ describe("main asset cache logos", () => {
 			"Redirect",
 			"Magic",
 		]);
-		const url = "rift-asset://leagues/leagues/lck.png";
+		const url = `rift-asset://leagues/leagues/lck.png?v=${digest(png)}`;
 		expect(await cache.getLeagueLogos()).toEqual({ LCK: url });
 		const served = await serveAsset(t.profile, { url, method: "GET" });
 		expect(served.headers.get("content-type")).toBe("image/png");
@@ -193,7 +213,7 @@ describe("main asset cache logos", () => {
 		]);
 		expect(result.failed).toEqual(["Bad"]);
 		expect(await cache.getTeamLogos()).toEqual({
-			"Gen.G": "rift-asset://logos/teams/gen-g.png",
+			"Gen.G": `rift-asset://logos/teams/gen-g.png?v=${digest(logo)}`,
 		});
 		const served = await serveAsset(t.profile, {
 			url: "rift-asset://logos/teams/gen-g.png",

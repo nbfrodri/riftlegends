@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
-import { playToFirstTitle } from "./career-history-flow";
+import { placeCareer } from "./career-news-flow";
 import { expect, launchApp, test } from "./fixtures";
 
-// Plan 27, U7 (#1723, #1724): the first title of a career in its history, in
-// the card of its best player and in its club, also after reopening it.
+// Plan 27, U7 (#1723, #1724): the title of a career in its history, in the
+// card of its best player and in its club, also after reopening it. The career
+// is frozen; the visual test plays one until its first title.
 
 const SIZES = [
 	[1280, 720],
@@ -37,19 +38,11 @@ test("the first champions of a career stay in its history", async ({
 	playwright,
 }, info) => {
 	const profileDir = info.outputPath("profile");
-	const launch = () =>
-		launchApp(
-			{ playwright },
-			{ profileDir, systemLocale: "es-ES", env: { RIFT_E2E_CORE: "1" } },
-		);
-	const first = await launch();
-	let team = "";
-	try {
-		team = await playToFirstTitle(first);
-	} finally {
-		await first.close();
-	}
-	const app = await launch();
+	placeCareer(profileDir);
+	const app = await launchApp(
+		{ playwright },
+		{ profileDir, systemLocale: "es-ES", env: { RIFT_E2E_CORE: "1" } },
+	);
 	try {
 		const page = await app.firstWindow();
 		const sidebar = page.getByRole("complementary", { name: "Barra lateral" });
@@ -69,6 +62,7 @@ test("the first champions of a career stay in its history", async ({
 		await open();
 		await fits(page);
 		const told = await headline.innerText();
+		const [champion = ""] = told.split(/\s+gana\s/);
 		const lineup = await champions.ariaSnapshot();
 		const mvp = await champions
 			.getByRole("listitem")
@@ -92,7 +86,8 @@ test("the first champions of a career stay in its history", async ({
 		await sidebar.getByRole("button", { name: "Ranking" }).click();
 		await page
 			.getByRole("table", { name: "Ranking mundial" })
-			.locator(`tr[data-row-id="${team}"]`)
+			.getByRole("row")
+			.filter({ hasText: champion })
 			.click();
 		const roster = page.getByRole("table", { name: "Plantilla" });
 		await expect(roster).toBeVisible();

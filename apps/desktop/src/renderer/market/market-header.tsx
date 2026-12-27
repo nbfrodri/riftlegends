@@ -4,7 +4,7 @@ import { Hourglass } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useGameDate } from "../careers/career-session";
-import { Figure } from "../careers/figure";
+import { Figure, type FigureDetail } from "../careers/figure";
 import {
 	type FinanceDetails,
 	useFinanceDetails,
@@ -150,11 +150,27 @@ const placeTone = (
 	return place < min ? TONES.over : "bg-surface";
 };
 
+/** How many players there are, of how many there can be. */
+export function usePlaces({
+	roster,
+	reserved,
+}: MarketOverview["limits"]): FigureDetail {
+	const { t } = useTranslation();
+	return {
+		label: t("market.squad.places"),
+		value: t("market.squad.range", roster),
+		note: reserved.players
+			? t("market.squad.reserved", { count: reserved.players })
+			: undefined,
+	};
+}
+
 /** The players signed, one mark per place, and the imports who start. */
 function Squad({ overview }: { overview: MarketOverview }) {
 	const { t } = useTranslation();
 	const { limits } = overview;
 	const { roster } = limits;
+	const places = usePlaces(limits);
 	const missing = roster.min - roster.players;
 	return (
 		<div className={BOX}>
@@ -168,16 +184,7 @@ function Squad({ overview }: { overview: MarketOverview }) {
 				)}{" "}
 				<Imports overview={overview} />
 			</p>
-			<Figure
-				detail={{
-					label: t("market.squad.places"),
-					value: t("market.squad.range", roster),
-					note: limits.reserved.players
-						? t("market.squad.reserved", { count: limits.reserved.players })
-						: undefined,
-				}}
-				className="flex h-3.5 gap-[3px]"
-			>
+			<Figure detail={places} className="flex h-3.5 gap-[3px]">
 				{Array.from({ length: roster.max }, (_, place) => (
 					<span
 						// biome-ignore lint/suspicious/noArrayIndexKey: a place has no other name.

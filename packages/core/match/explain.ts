@@ -1,4 +1,8 @@
-import type { MatchEvent, Side } from "@rift-legends/contracts";
+import {
+	isLanePlates,
+	type MatchEvent,
+	type Side,
+} from "@rift-legends/contracts";
 import { SCALE } from "../math";
 
 /** An event as stored in the fact log. */
@@ -27,6 +31,10 @@ const WEIGHT: Record<MatchEvent["kind"], number> = {
 
 const LIMIT = 3;
 
+/** The kind an event weighs as: the plates of the lanes are the lane's (#2028). */
+export const weighedAs = (event: Pick<MatchEvent, "kind" | "minute">) =>
+	isLanePlates(event) ? "lane" : event.kind;
+
 /**
  * The (up to) three contests the winner won that weighed the most.
  * `swing` = (10,000 - chance) x weight of the kind: beating the odds in a
@@ -37,9 +45,9 @@ export function decisive(
 	winner: Side,
 ): { event: number; swing: number }[] {
 	return events
-		.filter((e) => e.side === winner && WEIGHT[e.kind] > 0)
+		.filter((e) => e.side === winner && WEIGHT[weighedAs(e)] > 0)
 		.map((e) => {
-			const scaled = (SCALE - e.chance) * WEIGHT[e.kind];
+			const scaled = (SCALE - e.chance) * WEIGHT[weighedAs(e)];
 			return { event: e.position, swing: (scaled - (scaled % SCALE)) / SCALE };
 		})
 		.sort((a, b) => b.swing - a.swing || a.event - b.event)

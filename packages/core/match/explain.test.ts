@@ -46,6 +46,19 @@ describe("M6 · why it was won", () => {
 		expect(decisive(events, "blue")).toEqual([]);
 	});
 
+	it("weighs the plates of the lanes, before 15:00, as a lane and not as a siege (#2028)", () => {
+		const events = [
+			event({ position: 1, kind: "siege", minute: 15, chance: 3000 }),
+			event({ position: 2, kind: "siege", minute: 16, chance: 3000 }),
+			event({ position: 3, kind: "tower", minute: 14, chance: 3000 }),
+		];
+		expect(decisive(events, "blue")).toEqual([
+			{ event: 2, swing: 4900 },
+			{ event: 3, swing: 2800 },
+			{ event: 1, swing: 1400 },
+		]);
+	});
+
 	it("weighs a fight above a lane at the same odds", () => {
 		const events = [
 			event({ position: 1, kind: "lane", chance: 3000 }),

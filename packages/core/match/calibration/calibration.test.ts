@@ -8,7 +8,7 @@ import { edge } from "../contests/edge";
 import { fictionalMatchContent } from "../fixtures/content";
 import { createMatch } from "../state";
 import type { Game } from "./bands";
-import { baronsPerGame, proBarons } from "./barons";
+import { baronsPerGame, proBarons, proSameTeam, sameTeamShare } from "./barons";
 import { evenBuffedInhibitors } from "./buffed-inhibitors";
 import {
 	championRatios,
@@ -18,6 +18,7 @@ import {
 } from "./champion-deaths";
 import { comebacks } from "./comebacks";
 import { crossingGain, K9_ROWS, proDraftGain } from "./crossings";
+import { favouriteRow } from "./favourite";
 import { killerFit } from "./killer-fit";
 import { matchupProbes } from "./knowledge";
 import { lanePressureOf, lanePressureParts } from "./lane-pressure";
@@ -1236,6 +1237,11 @@ describe.each(POOLS)(
 					() => gap(baronsPerGame(big()).mean, proBarons.mean),
 					{ max: 0.15 },
 				);
+				bandTest(
+					"K35 · the second baron goes to the team of the first within 7.1 pp of the pros (pro 73.1 %)",
+					() => gap(sameTeamShare(big()), proSameTeam.share),
+					{ max: proSameTeam.margin },
+				);
 				for (const kind of ["soul", "elder"] as const) {
 					bandTest(
 						`K35 · games with ${kind === "soul" ? "a soul" : "an elder"} within 8 pp of the pros (pro ${pro[kind].bp / 100} %)`,
@@ -1833,10 +1839,27 @@ describe.each(POOLS)(
 			});
 		}
 
-		it("K1 · the boosted side (+10 up to 100) wins 60–75 %", () => {
-			const favourite = rate(sample(600, 10, pool), (g) => g.winner === "blue");
-			expect(favourite).toBeGreaterThanOrEqual(0.6);
-			expect(favourite).toBeLessThanOrEqual(0.75);
+		// 4,000 games since #2028 (user, 27-12): on 600 the error is 1.8 points.
+		describe("K1 · the side with 10 more points in every attribute", () => {
+			const parts = Array.from({ length: 8 }, (_, i) => {
+				const from = i * 500;
+				const games = lazy(() =>
+					sample(500, 10, pool, from).map(({ winner }) => ({ winner })),
+				);
+				return { from, games };
+			});
+
+			it.each(parts)("K1 · plays 500 games from seed $from", ({ games }) => {
+				expect(games()).toHaveLength(500);
+			});
+
+			it("K1 · wins from 60 to 78 % of 4,000 games, to 75 % in the real pool", () => {
+				const { holds, measured, limit } = favouriteRow(
+					pool,
+					parts.flatMap(({ games }) => games()),
+				);
+				expect(holds, `${measured} %, limit ${limit}`).toBe(true);
+			});
 		});
 	},
 	60_000,

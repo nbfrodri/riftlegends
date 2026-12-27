@@ -32,7 +32,7 @@ export function TransferAnswer({ finances, details }: AnswerProps) {
 			amount={finances.left.transfers}
 		>
 			{spent > 0 ? (
-				<Key tone="spent" label={t("career.finances.line.spent")}>
+				<Key fill={TONES.spent} label={t("career.finances.line.spent")}>
 					{short(spent)}
 				</Key>
 			) : (
@@ -58,7 +58,7 @@ export function WageAnswer({ finances, details }: AnswerProps) {
 			amount={left}
 		>
 			{over && <span className="text-bad">{t("career.finances.blocked")}</span>}
-			<Key tone="spent" label={t("career.finances.paid")}>
+			<Key fill={TONES.spent} label={t("career.finances.paid")}>
 				{short(finances.wages.value)}
 			</Key>
 			<Waiting value={finances.reserved.wages} />
@@ -77,7 +77,7 @@ function Waiting({ value }: { value: number }) {
 	const { short } = useMoney();
 	if (value === 0) return null;
 	return (
-		<Key tone="waiting" label={t("career.finances.waiting")}>
+		<Key fill={TONES.waiting} label={t("career.finances.waiting")}>
 			{short(value)}
 		</Key>
 	);

@@ -26,8 +26,8 @@ export type LaneSeen = Readonly<Record<Lane, number>>;
 export const NEVER_SEEN: LaneSeen = { top: 0, mid: 0, bot: 0 };
 
 /**
- * Gold of a won lane contest at a pressure of 50, apart from its kill: plates,
- * farm and pressure. Set so that the median pressure of the real players (72)
+ * Gold of a won lane contest at a pressure of 50, apart from its kill: farm and
+ * pressure. The plates pay their own (#2028). Set so that the median pressure of the real players (72)
  * earns the 150 a won lane paid before #907, and the economy of K7 and K16
  * stays as it was. A balance constant.
  */

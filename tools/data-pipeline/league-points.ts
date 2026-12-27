@@ -60,15 +60,10 @@ export const median = (values: readonly number[]) => {
 		: (sorted[Math.floor(middle)] ?? 0);
 };
 
-/** The player each team fields in each role: the last of its rows. */
-export function startersOf<Row extends { team: string; role: string }>(
+/** The players the clubs field: whoever the content does not mark as a sub. */
+export const startersOf = <Row extends { sub?: boolean }>(
 	players: readonly Row[],
-) {
-	const last = new Map<string, Row>();
-	for (const player of players)
-		last.set(JSON.stringify([player.team, player.role]), player);
-	return [...last.values()];
-}
+) => players.filter(({ sub }) => !sub);
 
 export interface DivisionPoints {
 	league: string;

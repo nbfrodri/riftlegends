@@ -45,14 +45,61 @@ const AssetsContext = createContext<AssetsState | null>(null);
 // Main sends progress but no "done" event: while syncing, ask again.
 const pollMs = 1000;
 
+/** Read on mount, before the catalog arrives, and again after each sync. */
+function useImages(
+	load: AssetsApi["teamLogos"],
+	subscribe: AssetsApi["subscribeTeamLogos"],
+) {
+	const [images, setImages] = useState<Record<string, string>>({});
+	const request = useRef(0);
+	useEffect(() => {
+		const read = () => {
+			const current = ++request.current;
+			load().then(
+				(next) => {
+					if (current !== request.current) return;
+					setImages((previous) => {
+						const ids = Object.keys(next);
+						return ids.length === Object.keys(previous).length &&
+							ids.every((id) => previous[id] === next[id])
+							? previous
+							: next;
+					});
+				},
+				() => undefined,
+			);
+		};
+		const unsubscribe = subscribe(read);
+		read();
+		return () => {
+			request.current++;
+			unsubscribe();
+		};
+	}, [load, subscribe]);
+	const clear = useCallback(() => {
+		request.current++;
+		setImages({});
+	}, []);
+	return [images, clear] as const;
+}
+
 /** Follows the asset cache; the app passes `window.riftlegends.assets`. */
 export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 	const { api } = props;
 	const [status, setStatus] = useState<AssetStatus>();
 	const [ready, setReady] = useState(false);
-	const [teamLogos, setTeamLogos] = useState<Record<string, string>>({});
-	const [playerPhotos, setPlayerPhotos] = useState<Record<string, string>>({});
-	const [leagueLogos, setLeagueLogos] = useState<Record<string, string>>({});
+	const [teamLogos, clearTeams] = useImages(
+		api.teamLogos,
+		api.subscribeTeamLogos,
+	);
+	const [leagueLogos, clearLeagues] = useImages(
+		api.leagueLogos,
+		api.subscribeTeamLogos,
+	);
+	const [playerPhotos, clearPhotos] = useImages(
+		api.playerPhotos,
+		api.subscribePlayerPhotos,
+	);
 	const [items, setItems] = useState<CachedItems>({});
 	const [catalog, setCatalog] = useState<{
 		source: AssetStatus | string;
@@ -108,59 +155,20 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 			if (!mounted.current) return;
 			// Logos and photos are gone; the kept catalog (#748) is read again.
 			setCatalog(undefined);
-			setTeamLogos({});
-			setPlayerPhotos({});
-			setLeagueLogos({});
+			clearTeams();
+			clearPhotos();
+			clearLeagues();
 			setItems({});
 			setClears((count) => count + 1);
 			// Even a failed clear may have deleted part of it: download again.
 			sync();
 		};
 		api.clear().then(restart, restart);
-	}, [api, sync]);
-	const readPlayerPhotos = useCallback(() => {
-		api.playerPhotos().then(
-			(photos) => mounted.current && setPlayerPhotos(photos),
-			() => undefined,
-		);
-	}, [api]);
-
-	const readTeamLogos = useCallback(() => {
-		api.teamLogos().then(
-			(logos) => mounted.current && setTeamLogos(logos),
-			() => undefined,
-		);
-	}, [api]);
-
-	// Logos download after the cache is ready: read the map again when they land.
-	useEffect(() => api.subscribeTeamLogos(readTeamLogos), [api, readTeamLogos]);
-	useEffect(
-		() => api.subscribePlayerPhotos(readPlayerPhotos),
-		[api, readPlayerPhotos],
-	);
-
-	useEffect(() => {
-		let request = 0;
-		const read = () => {
-			const current = ++request;
-			api.leagueLogos().then(
-				(logos) => current === request && setLeagueLogos(logos),
-				() => undefined,
-			);
-		};
-		const unsubscribe = api.subscribeTeamLogos(read);
-		read();
-		return () => {
-			request++;
-			unsubscribe();
-		};
-	}, [api]);
+	}, [api, sync, clearTeams, clearLeagues, clearPhotos]);
 
 	useEffect(() => {
 		if (!source) return;
 		let current = true;
-		readTeamLogos();
-		readPlayerPhotos();
 		api.champions().then(
 			(champions) => current && setCatalog({ source, champions }),
 			() => current && setCatalog({ source, champions: null }),
@@ -173,7 +181,7 @@ export function AssetsProvider(props: { api: AssetsApi; children: ReactNode }) {
 		return () => {
 			current = false;
 		};
-	}, [api, source, readTeamLogos, readPlayerPhotos]);
+	}, [api, source]);
 
 	const catalogPending = !!source && catalog?.source !== source;
 	const value = useMemo(

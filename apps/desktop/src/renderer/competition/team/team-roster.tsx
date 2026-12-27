@@ -236,7 +236,7 @@ export function TeamRoster({
 }
 
 /** The player's position as an icon; a substitute's also says so. */
-function Position({ row }: { row: Row }) {
+export function Position({ row }: { row: Pick<Row, "role" | "sub"> }) {
 	const { t } = useTranslation();
 	return (
 		<>

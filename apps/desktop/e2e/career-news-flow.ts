@@ -1,10 +1,17 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { gunzipSync } from "node:zlib";
 import type { PlaywrightWorkerArgs } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
-import { careerSession } from "./career-session";
-import { expect, launchApp } from "./fixtures";
+import { launchApp } from "./fixtures";
 
 // Plan 22 (#2044): a fictional career whose last week, at the end of its
-// season, tells three things of the user's club; the weeks before are quiet.
+// season, tells three things of the user's club; the week before is quiet.
+// It is frozen, as the game exported it with SIM_VERSION 83: other rules never
+// change what was played, and its ranking and news are told from its facts.
+
+const FROZEN = join(__dirname, "careers/news.rlcareer");
 
 interface Launch {
 	profileDir: string;
@@ -12,51 +19,34 @@ interface Launch {
 }
 
 const NAMES = {
-	"es-ES": { menu: "Menú principal", career: "Carrera", resume: "Continuar" },
-	"en-US": { menu: "Main menu", career: "Career", resume: "Continue" },
+	"es-ES": { career: "Carrera", resume: "Continuar" },
+	"en-US": { career: "Career", resume: "Continue" },
 };
 
-/** Plays the season, closes the app and opens the career on Inicio. */
+/** Leaves the frozen career in the profile, as if it had been played there. */
+export function placeCareer(profileDir: string) {
+	const folder = join(profileDir, "careers");
+	const loose = join(folder, "loose");
+	mkdirSync(folder, { recursive: true });
+	writeFileSync(loose, gunzipSync(readFileSync(FROZEN)));
+	const db = new DatabaseSync(loose);
+	const row = db.prepare("SELECT state FROM state").get();
+	db.close();
+	const { id } = JSON.parse(String(row?.state));
+	renameSync(loose, join(folder, `${id}.sqlite`));
+}
+
+/** Opens the app on the frozen career, at its home. */
 export async function careerWithNews(
 	playwright: PlaywrightWorkerArgs["playwright"],
 	{ profileDir, systemLocale }: Launch,
 ) {
 	const says = NAMES[systemLocale];
-	const launch = () =>
-		launchApp(
-			{ playwright },
-			{ profileDir, systemLocale, env: { RIFT_E2E_CORE: "1" } },
-		);
-	const first = await launch();
-	try {
-		const page = await first.firstWindow();
-		await expect(
-			page.getByRole("navigation", { name: says.menu }),
-		).toBeVisible();
-		const game = await careerSession(first);
-		await game.send("career.create", {
-			team: "forge",
-			content: "fictional",
-			seed: 7,
-			name: "News",
-			ironman: false,
-		});
-		for (;;) {
-			const { day } = await game.query<{ day: number | null }>(
-				"season.overview",
-			);
-			if (day === null) break;
-			const facts = await game.send("season.playDay", { day });
-			const pending = facts.find(
-				({ type }) => type === "competition.seriesPending",
-			)?.series;
-			if (pending)
-				await game.send("season.simulateSeries", { series: pending });
-		}
-	} finally {
-		await first.close();
-	}
-	const app = await launch();
+	placeCareer(profileDir);
+	const app = await launchApp(
+		{ playwright },
+		{ profileDir, systemLocale, env: { RIFT_E2E_CORE: "1" } },
+	);
 	const page = await app.firstWindow();
 	const resume = () =>
 		enterCareer(app, () =>

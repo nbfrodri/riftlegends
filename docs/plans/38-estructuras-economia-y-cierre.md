@@ -11,7 +11,7 @@ Hoy las torres caen el doble de rápido que en el pro y la base se abre hacia el
 | Entra | Queda fuera |
 | --- | --- |
 | Ritmo de las torres (vida, resistencias, Bulwark y empujes desde el 15:00) | Oro de los objetivos de 26.1: sigue en [#893](https://github.com/nbfrodri/riftlegends/issues/893), después de este plan |
-| Oro de las torres por nivel y oro de farmeo | Placas como hecho propio de la partida |
+| Oro de las torres por nivel y oro de farmeo | Placas como hecho propio de la partida (hechas después: plan 45, E3, y [#2028](45-variedad-de-eventos.md#placas-antes-del-1500-2028)) |
 | Cierre rápido con la base abierta | Backdoor ([plan 36](36-backdoor.md)) y torres del nexo con cualquier inhibidor ([#915](https://github.com/nbfrodri/riftlegends/issues/915)) |
 | Migración de las reglas de las carreras guardadas | Más bandas nuevas que las dos estimadas de la [decisión 4](#8-decisiones-del-usuario-07-12-2026) |
 | Agregados pro de ritmo y de oro por minuto | Cambiar la UI: la partida se ve igual |
@@ -263,6 +263,8 @@ Probado y descartado: exigir dos jugadores más para el barón (K2 49 min), más
 | Interior, sim con #1478 | 2,4 | 5,6 | 10,7 | 10,2 | 8,8 |
 
 Con el código final (pool real, 4.000 partidas), torres por partida y tramo, sim frente a pro: exteriores 2,28 / 1,62 / 0,65 / 0,18 / 0,03 (pro 2,42 / 1,42 / 0,54 / 0,15 / 0,03) e interiores 0,15 / 0,74 / 1,25 / 0,51 / 0,13 (pro 0,18 / 0,77 / 1,13 / 0,61 / 0,28). Placas desde el 15:00 por tramo: 11,9 / 10,6 / 12,1 / 5,3 / 1,4 (antes 15,6 / 16,8 / 10,5 / 3,0 / 0,6; pro 12,5 / 10,4 / 10,4 / 6,4 / 3,1). Asedios por partida: 9,1 (antes 7,5; pro 12,4).
+
+**Exteriores antes del 15:00 (#2028).** Los empujes siguen empezando en el 15:00 (E4). Antes, la torre se gasta placa a placa y cae con la quinta ([plan 45](45-variedad-de-eventos.md#placas-antes-del-1500-2028)).
 
 **Exteriores sin ventaja ni barón (#2005).** Desde el 15:00 caen al ritmo pro de cada tramo ([plan 08](08-simulacion-de-partida.md#barones-torres-exteriores-y-peleas-2005)). Con ventaja, y las interiores sin barón, siguen como aquí.
 
