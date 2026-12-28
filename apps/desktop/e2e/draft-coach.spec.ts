@@ -245,11 +245,42 @@ test("U7: the help and the coach fit at every size and never move the board, eve
 		riftCore.query = async (body) => {
 			const answer = (await query(body)) as {
 				ok: boolean;
-				view?: { teams: { coach?: { name: string } }[] };
+				view?: {
+					teams: { coach?: { name: string } }[];
+					champions: { name: string }[];
+					options: { components: { key: string; points: number }[] }[];
+				};
 			};
-			if (JSON.parse(body).kind === "series.options")
-				for (const { coach } of answer.view?.teams ?? [])
+			const { kind } = JSON.parse(body) as { kind: string };
+			if (kind === "series.options" && answer.view) {
+				for (const { coach } of answer.view.teams)
 					if (coach) coach.name = "Maximiliano Fernández de Córdoba";
+				// The longest real names, one word and two.
+				const names = [
+					"Heimerdinger",
+					"Nunu y Willump",
+					"Seraphine",
+					"Aurelion Sol",
+					"Fiddlesticks",
+					"Mordekaiser",
+					"Renata Glasc",
+				];
+				answer.view.champions.forEach((champion, index) => {
+					champion.name = names[index % names.length] ?? champion.name;
+				});
+			}
+			// Every reason there can be in one option, and the longest ones first.
+			if (kind === "draft.advice")
+				for (const option of answer.view?.options ?? [])
+					option.components = [
+						{ key: "sideObjectives", points: 90 },
+						{ key: "synergy", points: 80 },
+						{ key: "lookahead", points: 70 },
+						{ key: "meta", points: 60 },
+						{ key: "comfort", points: 50 },
+						{ key: "fearlessReserve", points: -40 },
+						{ key: "crossing", points: -30 },
+					];
 			return answer as never;
 		};
 	});
@@ -277,6 +308,21 @@ test("U7: the help and the coach fit at every size and never move the board, eve
 		);
 		expect(box.x + box.width, size).toBeLessThanOrEqual(before.red[0] ?? 0);
 		expect(box.y, size).toBeGreaterThanOrEqual((before.blue[1] ?? 0) - 1);
+		// Every name and reason is whole, and the rest of the reasons are at hand.
+		const cut = await panel.evaluate((node) =>
+			[...node.querySelectorAll("li strong, li li > span:first-child")]
+				.filter((text) => text.scrollWidth > text.clientWidth)
+				.map((text) => text.textContent),
+		);
+		expect(cut, size).toEqual([]);
+		expect(
+			await panel.evaluate((node) => node.scrollHeight - node.clientHeight),
+			size,
+		).toBe(0);
+		await panel.getByText("+2", { exact: true }).first().focus();
+		await expect(page.getByRole("tooltip")).toContainText(
+			"Fuerza en este parche y Dominio del jugador",
+		);
 		await help(page).click();
 		await expect(panel).toHaveCount(0);
 	}

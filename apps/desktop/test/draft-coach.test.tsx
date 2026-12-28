@@ -10,6 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { Factors } from "../src/renderer/draft/board/factors";
 import { pacing } from "../src/renderer/draft/broadcast/pacing";
 import { DraftFlow, DraftScreen } from "../src/renderer/draft/draft-screen";
 import { SeasonSeriesProvider } from "../src/renderer/draft/session";
@@ -21,6 +22,7 @@ import {
 	startFixtureBoard,
 } from "./draft-board-kit";
 import { renderWithDraftCore, seedNextSeries } from "./draft-core";
+import { renderInLocale } from "./render-in-locale";
 
 // Plan 59: the coach drafts for the user (#1276) and helps (#2140).
 
@@ -413,6 +415,45 @@ describe("asking for help (#2140)", () => {
 		expect(help()).not.toBeNull();
 		expect(confirm().hasAttribute("disabled")).toBe(false);
 		expect(kinds(core.sent)).toEqual([]);
+	});
+
+	test("U6: the three strongest reasons and all against it; the rest in the tooltip", async () => {
+		const user = userEvent.setup();
+		await renderInLocale(
+			<Factors
+				limit={3}
+				components={[
+					{ key: "synergy", points: 10 },
+					{ key: "meta", points: 90 },
+					{ key: "sideObjectives", points: 20 },
+					{ key: "comfort", points: 70 },
+					{ key: "composition", points: 40 },
+					{ key: "matchup", points: -15 },
+					{ key: "fearlessReserve", points: -30 },
+				]}
+			/>,
+			"en-US",
+		);
+		const words = (name: string) =>
+			within(screen.getByRole("list", { name }))
+				.getAllByRole("listitem")
+				.map((item) => item.firstElementChild?.textContent);
+		expect(words("Reasons")).toEqual([
+			"Strength in this patch",
+			"Player familiarity",
+			"Team balance",
+		]);
+		expect(words("Against it")).toEqual([
+			"Value in later games",
+			"Lane matchup",
+		]);
+
+		const more = screen.getByText("+2");
+		const rest = "Objectives of its map side and Fit with other champions";
+		expect(more.getAttribute("aria-description")).toBe(`Reasons. ${rest}`);
+		await user.tab();
+		expect(document.activeElement).toBe(more);
+		expect((await screen.findByRole("tooltip")).textContent).toContain(rest);
 	});
 
 	test("U6: the panel closes with the turn, and the next answer is of the next turn", async () => {
