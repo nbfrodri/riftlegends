@@ -177,8 +177,13 @@
 	],
 	"match-contests-ca-ck": ["packages/core/match/contests/c!([l-z]*).ts"],
 	"match-contests-cl-cz": ["packages/core/match/contests/c[l-z]*.ts"],
-	"match-contests-d": ["packages/core/match/contests/d*.ts"],
-	"match-contests-e": ["packages/core/match/contests/e*.ts"],
+	"match-contests-dive-odds": ["packages/core/match/contests/dive.ts:1-164"],
+	"match-contests-dive": ["packages/core/match/contests/dive.ts:165-275"],
+	"match-contests-e": ["packages/core/match/contests/e!(dge).ts"],
+	"match-contests-edge-strength": [
+		"packages/core/match/contests/edge.ts:1-171"
+	],
+	"match-contests-edge": ["packages/core/match/contests/edge.ts:172-300"],
 	"match-contests-fight-pace": ["packages/core/match/contests/f!(ights*).ts"],
 	"match-contests-fights": ["packages/core/match/contests/fights*.ts"],
 	"match-contests-ganks": ["packages/core/match/contests/ga*.ts"],

@@ -1,4 +1,4 @@
-import { globSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import config from "../../../stryker.config.json" with { type: "json" };
@@ -23,17 +23,35 @@ test("mutation covers calendar scheduling and excludes test fixtures", () => {
 	expect(files.filter((path) => path.endsWith(".fixtures.ts"))).toEqual([]);
 });
 
-test("every mutated core file belongs to exactly one mutation shard", () => {
+const linesOf = (path: string) =>
+	readFileSync(join(root, path), "utf8").split("\n").length - 1;
+
+/** A pattern without its lines (`file.ts:1-90`), and the lines, if it has any. */
+function withLines(pattern: string) {
+	const [, glob = pattern, from, to] =
+		pattern.match(/^(.*):(\d+)-(\d+)$/) ?? [];
+	return { glob, lines: from ? [Number(from), Number(to)] : null };
+}
+
+test("every line of the mutated core belongs to exactly one mutation shard", () => {
 	expect(config.mutate).toContain("!packages/core/test/**");
 	const all = mutated(include);
-	const owners = new Map<string, string[]>();
-	for (const [name, globs] of Object.entries(shards)) {
-		for (const path of mutated(globs)) {
-			owners.set(path, [...(owners.get(path) ?? []), name]);
+	const owned = new Map<string, (readonly number[])[]>();
+	for (const { glob, lines } of Object.values(shards).flat().map(withLines)) {
+		for (const path of mutated([glob])) {
+			const part = lines ?? [1, linesOf(path)];
+			owned.set(path, [...(owned.get(path) ?? []), part]);
 		}
 	}
-	const unowned = all.filter((path) => !owners.has(path));
-	const shared = [...owners].filter(([, names]) => names.length > 1);
-	expect({ unowned, shared }).toEqual({ unowned: [], shared: [] });
-	expect([...owners.keys()].sort()).toEqual(all);
+	// Each part starts after the one before, and the last ends with the file.
+	const broken = all.filter((path) => {
+		const parts = (owned.get(path) ?? []).toSorted(([a = 0], [b = 0]) => a - b);
+		const end = parts.reduce(
+			(last, [from, to = 0]) => (from === last + 1 ? to : Number.NaN),
+			0,
+		);
+		return end !== linesOf(path);
+	});
+	expect(broken).toEqual([]);
+	expect([...owned.keys()].sort()).toEqual(all);
 });
