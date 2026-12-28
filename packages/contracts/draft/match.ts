@@ -355,8 +355,38 @@ export const matchEndedFact = {
 			level: level.optional(),
 			/** Items at the end of the game, in the order bought (#338). */
 			items: carried.optional(),
+			// Plan 42 (#1332, #1374); all absent in older logs.
+			cs: position.optional(),
+			/** At 10:00 and 15:00; absent if the game ended before. */
+			gold10: position.optional(),
+			cs10: position.optional(),
+			xp10: position.optional(),
+			gold15: position.optional(),
+			cs15: position.optional(),
+			xp15: position.optional(),
+			/** Estimated, like the damage dealt. */
+			damageTaken: position.optional(),
+			/** Kills nobody assisted, only with some. */
+			soloKills: z.int().positive().optional(),
+			/** His part in the first kill of the game. */
+			firstBlood: z.enum(["kill", "assist"]).optional(),
+			/** Estimated from the vision score. */
+			wardsPlaced: position.optional(),
+			wardsCleared: position.optional(),
+			controlWards: position.optional(),
 		}),
 	),
+	/** The side that took the first of each; absent in older logs (#1332). */
+	firsts: z
+		.strictObject({
+			tower: side.nullable(),
+			dragon: side.nullable(),
+			herald: side.nullable(),
+			baron: side.nullable(),
+		})
+		.optional(),
+	/** Dragons each side took, without the elder; absent in older logs. */
+	dragons: perSide(position).optional(),
 	/** Events that swung the chance the most, by their index among this game's `match.event` facts. */
 	decisive: z.array(z.strictObject({ event: position, swing: points })).max(3),
 	/** Each completed streak and its fight's index among this game's events. */
