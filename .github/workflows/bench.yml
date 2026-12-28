@@ -8,9 +8,9 @@ name: Bench
 # #1656) and opening a career of ten seasons (#1966)
 # and restoring a copy of it (#1978). The benches
 # assert their own budgets; this workflow only turns them on with RIFT_BENCH.
-# A time over its budget on a runner with a slow disk is not judged: the
+# A time over its budget on a runner with a slow disk or CPU is not judged: the
 # benches run again in a new job, at most twice, and a third slow one is red
-# (#2050). Not a required check, so it never slows a PR.
+# (#2050, #2178). Not a required check, so it never slows a PR.
 on:
   schedule:
     - cron: "17 4 * * 1"
