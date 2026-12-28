@@ -1,4 +1,5 @@
 import { draftFacts, type Side } from "@rift-legends/contracts";
+import { Button } from "@rift-legends/ui-kit/components/button";
 import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,6 +12,7 @@ import {
 } from "../sound/countdown-ticks";
 import { aiTempo } from "./broadcast/ai-tempo";
 import { pacing } from "./broadcast/pacing";
+import { COMPACT } from "./coach-control";
 import { type AiDecided, aiPayload, useDraftSession } from "./session";
 
 // Full class names, so Tailwind finds them. The glow follows the side colour.
@@ -27,17 +29,25 @@ const steps = (seconds: number, turnMs: number) =>
  * team columns and the pool without taking height. It animates its transform once over the whole turn;
  * with reduced motion it steps every second. The time left is screen-reader text.
  */
-function Countdown(props: { side: Side }) {
+function Countdown(props: {
+	side: Side;
+	/** What the clock had when the coach took the turn, if they did. */
+	leftMs: number | undefined;
+	/** Leaves the clock with this much. */
+	onStop: (leftMs: number) => void;
+}) {
 	const { t } = useTranslation();
 	const { send } = useDraftSession();
 	const reduced = useReducedMotion();
 	const bar = useRef<HTMLDivElement>(null);
 	// The length in Settings when the turn began (plan 32).
 	const [turnMs] = useState(() => pacing.turnMs);
+	const [startMs] = useState(props.leftMs ?? turnMs);
+	const stopped = useRef(props.onStop);
 	const turnEnd = useRef<number | null>(null);
-	const [seconds, setSeconds] = useState(turnMs / 1000);
+	const [seconds, setSeconds] = useState(Math.ceil(startMs / 1000));
 	useEffect(() => {
-		const deadline = performance.now() + turnMs;
+		const deadline = performance.now() + startMs;
 		turnEnd.current = deadline;
 		const tick = window.setInterval(() => {
 			setSeconds(Math.max(0, Math.ceil((deadline - performance.now()) / 1000)));
@@ -46,14 +56,15 @@ function Countdown(props: { side: Side }) {
 		const stopTicks = startCountdownTicks(deadline, () => playSound("tick"));
 		const timeout = window.setTimeout(
 			() => void send("draft.timeout", {}),
-			turnMs,
+			startMs,
 		);
 		return () => {
+			stopped.current(Math.max(0, deadline - performance.now()));
 			window.clearInterval(tick);
 			window.clearTimeout(timeout);
 			stopTicks();
 		};
-	}, [send, turnMs]);
+	}, [send, startMs]);
 	useLayoutEffect(() => {
 		const line = bar.current;
 		if (!line) return;
@@ -65,7 +76,7 @@ function Countdown(props: { side: Side }) {
 		}
 		const remaining =
 			turnEnd.current === null
-				? turnMs
+				? startMs
 				: Math.max(0, turnEnd.current - performance.now());
 		line.style.transform = `scaleX(${remaining / turnMs})`;
 		// Commit the remaining length before starting its one transition to empty.
@@ -74,7 +85,7 @@ function Countdown(props: { side: Side }) {
 		line.style.transitionDuration = `${remaining}ms`;
 		line.style.transitionTimingFunction = "linear";
 		line.style.transform = "scaleX(0)";
-	}, [reduced, turnMs]);
+	}, [reduced, turnMs, startMs]);
 	const urgent = seconds <= COUNTDOWN_SECONDS;
 	return (
 		<div
@@ -101,12 +112,14 @@ function Countdown(props: { side: Side }) {
 
 /**
  * Lets the AI act on its own turns, and the coach on the user's while they
- * hold the draft (plan 59); renders nothing. At the fast pace, or to
+ * hold the draft (plan 59). It only shows a button, to try again a turn the
+ * core rejected, for example with the disk full. At the fast pace, or to
  * choose a side or its roles, after a short pause. At the realistic pace
  * (#1010) the core decides its ban or pick at once and the board shows it as
  * `aiTempo` says: hovers first, the lock last.
  */
 export function TurnControls() {
+	const { t } = useTranslation();
 	const {
 		view,
 		send,
@@ -120,6 +133,9 @@ export function TurnControls() {
 	const team = view?.turn?.team;
 	// Handing the draft over during the rival's turn must not restart it.
 	const acts = Boolean(mine && team && (team !== mine || coachTurn));
+	const [rejected, setRejected] = useState<typeof view>(null);
+	const [attempt, setAttempt] = useState(0);
+	const place = useRef<HTMLDivElement>(null);
 	const reduced = useReducedMotion();
 	// Read when a turn starts: a new function must not restart it.
 	const latest = useRef({ send, present, decideAi, options, reduced });
@@ -127,6 +143,8 @@ export function TurnControls() {
 	// On `view`, not its `turn`: two AI picks in a row have equal turns, which
 	// the view query keeps as the same object.
 	useEffect(() => {
+		void attempt;
+		setRejected(null);
 		const turn = view?.turn;
 		if (presentation || !acts || !turn) return;
 		const { send, present, decideAi, options, reduced } = latest.current;
@@ -143,7 +161,8 @@ export function TurnControls() {
 		) {
 			later(pacing.aiPauseMs, async () => {
 				const ok = await send("draft.ai", aiPayload(turn.team, mine));
-				if (ok && turn.action === "side" && turn.options.length === 2)
+				if (!ok) setRejected(view);
+				else if (turn.action === "side" && turn.options.length === 2)
 					present("side");
 			});
 			return stop;
@@ -154,7 +173,7 @@ export function TurnControls() {
 		later(0, async () => {
 			const made = await decideAi();
 			decided = made;
-			if (!made) return;
+			if (!made) return setRejected(view);
 			if (!live) return made.reveal();
 			const fact = made.facts.find((f) => f.type === "ai.decided");
 			const parsed = fact && draftFacts.schema.safeParse(fact);
@@ -180,14 +199,37 @@ export function TurnControls() {
 			// Leaving mid-turn shows the decision the core already made.
 			decided?.reveal();
 		};
-	}, [view, mine, acts, presentation]);
+	}, [view, mine, acts, presentation, attempt]);
 
-	return null;
+	const stuck = acts && rejected !== null && rejected === view;
+	return (
+		// It keeps the focus when the button goes; empty, it takes no room.
+		<div
+			ref={place}
+			tabIndex={-1}
+			className={stuck ? "outline-0" : "absolute outline-0"}
+		>
+			{stuck && (
+				<Button
+					variant="secondary"
+					className={COMPACT}
+					onClick={() => {
+						place.current?.focus();
+						setAttempt((made) => made + 1);
+					}}
+				>
+					{t("careers.retry")}
+				</Button>
+			)}
+		</div>
+	);
 }
 
 /** The turn timer above the board, on the user's own ban or pick (#419). */
 export function TurnTimer() {
 	const { view, timer, mine, coachTurn, presentation } = useDraftSession();
+	// The coach may take the turn and give it back: the clock goes on (plan 59).
+	const left = useRef<{ turn: string; ms: number } | null>(null);
 	const turn = view?.turn;
 	if (
 		!view ||
@@ -199,13 +241,17 @@ export function TurnTimer() {
 		(turn.action !== "ban" && turn.action !== "pick")
 	)
 		return null;
+	const id =
+		turn.action +
+		view[turn.side][turn.action === "ban" ? "bans" : "picks"].length;
 	return (
 		<Countdown
+			key={id}
 			side={turn.side}
-			key={
-				turn.action +
-				view[turn.side][turn.action === "ban" ? "bans" : "picks"].length
-			}
+			leftMs={left.current?.turn === id ? left.current.ms : undefined}
+			onStop={(ms) => {
+				left.current = { turn: id, ms };
+			}}
 		/>
 	);
 }

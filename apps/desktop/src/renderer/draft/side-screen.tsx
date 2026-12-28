@@ -16,7 +16,7 @@ import { useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useCoreQueries, useFacts } from "../core";
 import { ChampionPortrait } from "./champion-portrait";
-import { CoachControl } from "./coach-control";
+import { CoachControl, pressOnce } from "./coach-control";
 import { type GameResult, readGame } from "./result-data";
 import { championLabel, teamName, useDraftSession } from "./session";
 import { SideSeriesPanel } from "./side-series-panel";
@@ -285,7 +285,7 @@ function SideFooter(props: {
 		<footer className="mt-auto flex items-center justify-end gap-3 border-line border-t pt-2">
 			<CoachControl />
 			{!props.waiting && (
-				<Button onClick={props.onNext}>
+				<Button {...pressOnce(props.onNext)}>
 					{t(props.choosing ? "draft.side.confirm" : "draft.side.continue")}
 				</Button>
 			)}

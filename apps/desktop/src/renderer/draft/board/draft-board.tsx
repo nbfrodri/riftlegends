@@ -69,6 +69,8 @@ const KEEPS_ON_CLICK =
 /** Escape here keeps the selection: search, inspection bars and the champion card. */
 const KEEPS_ON_ESCAPE =
 	"input, select, textarea, details, [data-champion-card]";
+/** The card of an option is over the help, and gives the focus back to it. */
+const KEEPS_HELP = `#${HELP_PANEL_ID}, ${HELP_BUTTON}, [data-champion-card]`;
 const inside = (target: EventTarget, selector: string) =>
 	target instanceof Element && !!target.closest(selector);
 
@@ -127,8 +129,7 @@ export function DraftBoard() {
 	const helpOpen = myTurn && helpTurn === thisTurn;
 	const clearOnClick = (event: MouseEvent) => {
 		if (aiOpen && !inside(event.target, `#${AI_PANEL_ID}`)) setAiOpen(false);
-		if (!inside(event.target, `#${HELP_PANEL_ID}, ${HELP_BUTTON}`))
-			setHelpTurn(null);
+		if (!inside(event.target, KEEPS_HELP)) setHelpTurn(null);
 		if (!inside(event.target, KEEPS_ON_CLICK)) clear();
 	};
 	const clearOnEscape = (event: KeyboardEvent<HTMLDivElement>) => {

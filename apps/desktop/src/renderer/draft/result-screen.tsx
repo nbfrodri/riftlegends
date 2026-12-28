@@ -10,7 +10,7 @@ import {
 	useCoreQuery,
 } from "../core";
 import { teamsInOrder } from "../series-order";
-import { CoachControl } from "./coach-control";
+import { CoachControl, pressOnce } from "./coach-control";
 import { ResultCrest } from "./result-crest";
 import { type GameResult, readGame } from "./result-data";
 import { GameReport, Victory } from "./result-game";
@@ -141,6 +141,7 @@ function GameResultScreen(props: {
 }) {
 	const { t } = useTranslation();
 	const { present, coached } = useDraftSession();
+	const next = useRef<HTMLButtonElement>(null);
 	const options = useSeriesOptions();
 	const { game } = props;
 	const victory = t("draft.result.victory", {
@@ -164,8 +165,9 @@ function GameResultScreen(props: {
 				side={game.winner === game.blue ? "blue" : "red"}
 			>
 				<div className="flex items-center gap-3">
-					{coached && <CoachControl />}
-					<Button onClick={() => present(null)}>
+					{/* It goes when pressed: the focus passes to the next step. */}
+					{coached && <CoachControl onTakeBack={() => next.current?.focus()} />}
+					<Button ref={next} {...pressOnce(() => present(null))}>
 						{t("draft.result.nextGame")}
 					</Button>
 				</div>

@@ -21,7 +21,7 @@ import { GameRoleIcon } from "../assets/game-role-icon";
 import { playSound } from "../sound";
 import { PlayerPortrait } from "./board/player-card";
 import { ChampionPortrait } from "./champion-portrait";
-import { CoachControl } from "./coach-control";
+import { CoachControl, pressOnce } from "./coach-control";
 import { CountryFlag } from "./country-flag";
 import {
 	careerOf,
@@ -192,7 +192,20 @@ function TeamLineup(props: {
 	);
 }
 
-function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
+/**
+ * The user's lineup. It stays mounted while another team or the coach assigns,
+ * so taking the draft back finds the swaps and the focus where they were.
+ */
+function LineupEditor({
+	view,
+	side,
+	waitingFor,
+}: {
+	view: DraftView;
+	side: Side;
+	/** The team assigning now, when it is not the user. */
+	waitingFor: string | null;
+}) {
 	const { t } = useTranslation();
 	const { send, present, presentation } = useDraftSession();
 	// Back from the game plan (#1283): start from the roles already assigned.
@@ -260,35 +273,50 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 
 	return (
 		<>
-			{/* #876: the two lineups fill the window, like the draft board (#503). */}
-			<div className="grid min-h-0 flex-[1_1_0px] grid-cols-2 gap-3">
-				<TeamLineup
-					side={side}
-					team={view[side].team}
-					champions={picks}
-					pending={pending}
-					onSwap={swap}
-					portrait={portrait}
-					disabled={sending}
-				/>
-				{assigned && (
-					<TeamLineup
-						side={rival}
-						team={view[rival].team}
-						champions={ROLES.map((role) => assigned[role])}
-					/>
-				)}
-			</div>
-			<footer className="flex items-center justify-between gap-4 border-line border-t pt-3">
-				<p role="status" className="text-sm text-muted">
-					{status}
+			{waitingFor ? (
+				<p role="status" className="text-muted">
+					{t("draft.roles.assigning", { team: teamName(options, waitingFor) })}
 				</p>
-				<div className="flex items-center gap-3">
-					{!again && <CoachControl disabled={sending} />}
-					<Button disabled={sending} onClick={() => void confirm()}>
-						<Check aria-hidden="true" className="size-4" />
-						{t("draft.roles.confirm")}
-					</Button>
+			) : (
+				// #876: the two lineups fill the window, like the draft board (#503).
+				<div className="grid min-h-0 flex-[1_1_0px] grid-cols-2 gap-3">
+					<TeamLineup
+						side={side}
+						team={view[side].team}
+						champions={picks}
+						pending={pending}
+						onSwap={swap}
+						portrait={portrait}
+						disabled={sending}
+					/>
+					{assigned && (
+						<TeamLineup
+							side={rival}
+							team={view[rival].team}
+							champions={ROLES.map((role) => assigned[role])}
+						/>
+					)}
+				</div>
+			)}
+			<footer className="mt-auto flex items-center justify-between gap-4 border-line border-t pt-3">
+				{!waitingFor && (
+					<p role="status" className="text-sm text-muted">
+						{status}
+					</p>
+				)}
+				<div className="ml-auto flex items-center gap-3">
+					{!again && (
+						<CoachControl
+							disabled={sending && !waitingFor}
+							onHandOver={() => setPending(null)}
+						/>
+					)}
+					{!waitingFor && (
+						<Button disabled={sending} {...pressOnce(() => void confirm())}>
+							<Check aria-hidden="true" className="size-4" />
+							{t("draft.roles.confirm")}
+						</Button>
+					)}
 				</div>
 			</footer>
 		</>
@@ -296,23 +324,18 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 }
 
 export function RolesScreen() {
-	const { t } = useTranslation();
-	const { view, options, mine, coachTurn, presentation } = useDraftSession();
+	const { view, mine, coachTurn, presentation } = useDraftSession();
 	const again = presentation === "roles" && view?.phase === "result";
 	if ((view?.phase !== "roles" && !again) || !view || !mine) return null;
 	const side = view.blue.team === mine ? "blue" : "red";
-	if (!again && (view.turn?.team !== mine || coachTurn)) {
-		const team = coachTurn ? mine : view[side === "blue" ? "red" : "blue"].team;
-		return (
-			<>
-				<p role="status" className="text-muted">
-					{t("draft.roles.assigning", { team: teamName(options, team) })}
-				</p>
-				<footer className="mt-auto flex justify-end border-line border-t pt-3">
-					<CoachControl />
-				</footer>
-			</>
-		);
-	}
-	return <LineupEditor key={view.game} side={side} view={view} />;
+	const rival = view[side === "blue" ? "red" : "blue"].team;
+	const assigning = coachTurn ? mine : view.turn?.team === mine ? null : rival;
+	return (
+		<LineupEditor
+			key={view.game}
+			side={side}
+			view={view}
+			waitingFor={again ? null : assigning}
+		/>
+	);
 }
