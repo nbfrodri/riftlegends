@@ -60,7 +60,9 @@ test("AI managers after a change of club", async ({ playwright }, testInfo) => {
 
 		await news.click();
 		const strip = page.getByRole("region", { name: "Manager", exact: true });
-		await expect(strip.getByText("Perfil")).toBeVisible();
+		await expect(
+			strip.getByRole("button", { name: "Ver trayectoria" }),
+		).toBeVisible();
 		await expect(page.getByRole("table", { name: "Plantilla" })).toBeVisible();
 		await page.mouse.move(0, 0);
 		await captureScreen(page, "career-club-manager.png");

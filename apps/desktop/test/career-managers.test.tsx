@@ -48,6 +48,7 @@ const WORDS = {
 		open: "Ver trayectoria",
 		profileLabel: "Perfil",
 		profile: "Comprador",
+		about: "Ficha aunque no tenga hueco y mira menos el precio.",
 		reputation: "Reputación",
 		since: "En el club desde",
 		country: "Corea del Sur",
@@ -56,6 +57,7 @@ const WORDS = {
 		open: "See track record",
 		profileLabel: "Profile",
 		profile: "Buyer",
+		about: "Signs players even without a gap and cares less about the price.",
 		reputation: "Reputation",
 		since: "At the club since",
 		country: "South Korea",
@@ -86,7 +88,8 @@ describe("V1: the manager on the club's page", () => {
 			expect(
 				within(box).getByRole("img", { name: words.country }),
 			).toBeTruthy();
-			expect(term(box, words.profileLabel)).toBe(words.profile);
+			expect(within(box).getByText(words.profile)).toBeTruthy();
+			expect(within(box).getByText(words.about)).toBeTruthy();
 			expect(term(box, words.reputation)).toMatch(/^\d[\d.,]*$/);
 			expect(term(box, words.since)).toBe("2026");
 
@@ -102,7 +105,7 @@ describe("V1: the manager on the club's page", () => {
 			expect(
 				within(
 					screen.getByRole("region", { name: words.profileLabel }),
-				).getByText(words.profile),
+				).getByText(words.about),
 			).toBeTruthy();
 			// Nobody keeps the verdicts of an AI club: neither a column nor a total.
 			expect(
@@ -127,7 +130,7 @@ describe("V1: the manager on the club's page", () => {
 		const box = await strip();
 		expect(within(box).getByText("Tú")).toBeTruthy();
 		expect(term(box, "En el club desde")).toBe("2026");
-		expect(within(box).queryByText("Perfil")).toBeNull();
+		expect(within(box).queryByText(/^Ficha aunque/)).toBeNull();
 		await user.click(
 			within(box).getByRole("button", { name: "Ver trayectoria" }),
 		);

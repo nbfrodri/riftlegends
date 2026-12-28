@@ -475,6 +475,27 @@ describe("the moves of the window (V1)", () => {
 		]);
 	});
 
+	it.each([
+		["contract.expired", "saver", -9, "letGo", "saver"],
+		["contract.expired", "youth", 4, "letGo", null],
+		["contract.released", "winNow", 3, "room", "winNow"],
+		["contract.released", "saver", -2, "room", null],
+	])(
+		"tells why an AI club did without him: %s, %s %i",
+		(type, profile, points, kind, tips) => {
+			const game = start();
+			const decision = { points: { cost: -9 }, profile: { profile, points } };
+			const fact = {
+				type,
+				position: 9_000,
+				player: "shoal-top",
+				team: "shoal",
+			};
+			game.told.push({ ...fact, day: 2, decision });
+			expect(only(game)[0]?.reason).toEqual({ kind, profile: tips });
+		},
+	);
+
 	it("leaves out the staff and what an earlier window saw", () => {
 		const base = staffMarket();
 		const game = { ...recorded(base), told: base.told as object[] };

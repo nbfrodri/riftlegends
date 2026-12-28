@@ -122,6 +122,16 @@ describe("who gets stronger (V1)", () => {
 			"De Shoal A Libre Rescindieron su contrato 5 ene",
 		],
 		[
+			"a contract not renewed",
+			move("shoal-top", "shoal", null, 0, "letGo", "saver"),
+			"No le renovaron, y cuidan el gasto",
+		],
+		[
+			"a release to make room",
+			move("shoal-top", "shoal", null, 0, "room"),
+			"Rescindieron su contrato para hacer sitio",
+		],
+		[
 			"a young signing",
 			move("shoal-top", "shoal", "forge", 0, "potential", "youth"),
 			"Joven, con margen para crecer Gratis",
