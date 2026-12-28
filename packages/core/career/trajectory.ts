@@ -55,8 +55,8 @@ export type TrajectoryRow =
 interface TrajectoryStint {
 	readonly year: number;
 	readonly team: string;
-	/** The season day the manager arrived. */
-	readonly from: number;
+	/** The season day the manager arrived, `null` if the season opened there. */
+	readonly from: number | null;
 	/** The season day the next club took over or of the sacking, `null` while it lasts. */
 	readonly to: number | null;
 	readonly results: readonly {
@@ -100,7 +100,8 @@ export function trajectory({
 			stints.push({
 				year: row.year,
 				team: row.team,
-				from: row.day,
+				// The rows of a season that opens are on day 0.
+				from: row.day === 0 ? null : row.day,
 				to: null,
 				results: [],
 				objectives: { met: 0, missed: 0 },

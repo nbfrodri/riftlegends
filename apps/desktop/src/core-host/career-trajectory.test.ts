@@ -24,7 +24,7 @@ describe("career.trajectory (Y1)", () => {
 				stints: [
 					{
 						team: forge.team,
-						from: 0,
+						from: null,
 						to: null,
 						sacked: null,
 						trophies: [],

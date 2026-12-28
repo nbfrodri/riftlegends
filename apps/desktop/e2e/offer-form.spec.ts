@@ -199,16 +199,35 @@ test("a free agent gets an offer, a better one and joins the squad", async ({
 		await expect(button("Retirar la oferta")).toBeVisible();
 		await page.keyboard.press("Escape");
 		await expect(dialog).toBeHidden();
-		// The board's meeting opens first, and then the user's series.
-		for (const stop of ["Reunión con la directiva", /^Tu serie contra /]) {
-			await sidebar
-				.getByRole("button", { name: "Continuar", exact: true })
-				.click();
-			const opened = page.getByRole("dialog", { name: stop });
-			await expect(opened).toBeVisible({ timeout: 60_000 });
-			await page.keyboard.press("Escape");
-			await expect(opened).toBeHidden();
-		}
+		// The board's meeting opens first, and then his answer stops the career in
+		// Inicio, before the user's series (plan 17, P8).
+		const goOn = sidebar.getByRole("button", {
+			name: "Continuar",
+			exact: true,
+		});
+		await goOn.click();
+		const meeting = page.getByRole("dialog", {
+			name: "Reunión con la directiva",
+		});
+		await expect(meeting).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(meeting).toBeHidden();
+		const start = await sidebar.locator("time").getAttribute("datetime");
+		await goOn.click();
+		await expect(sidebar.locator("time")).not.toHaveAttribute(
+			"datetime",
+			start ?? "",
+			{ timeout: 60_000 },
+		);
+		await expect(goOn).toBeEnabled();
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Inicio" }),
+		).toBeVisible();
+		const news = page.getByRole("dialog", { name: "Novedades del mercado" });
+		await expect(news).toContainText(handle);
+		await expect(news).toContainText("Firma");
+		await news.getByRole("button", { name: "Cerrar" }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
 		await sidebar.getByRole("button", { name: "Plantilla" }).click();
 		await expect(
 			page.getByRole("table", { name: "Plantilla" }).getByText(handle),

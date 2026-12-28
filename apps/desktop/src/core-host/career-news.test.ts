@@ -15,6 +15,7 @@ import {
 	client,
 	forge,
 	player,
+	restUntilSeries,
 } from "./career.fixtures";
 
 // Plan 22 (#2043): the host tells the news of a week, the same once the career
@@ -33,7 +34,10 @@ function played() {
 	const core = hosts.host({ league: 4 });
 	const game = client(core);
 	const id = careerId(game.send("career.create", forge));
+	// The career starts on the 1st of January, and that week is not over (#1741).
+	expect(newsOf(game)).toBeNull();
 	// The preseason, which nothing has happened in yet.
+	restUntilSeries(game);
 	expect(newsOf(game)).toMatchObject({ week: 0, items: [], notice: null });
 	const { step } = player("forge");
 	while (step(game)) {}

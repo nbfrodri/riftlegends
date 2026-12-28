@@ -1,10 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import type { RunningSeason } from "../competition/handlers";
+import { nextSlot } from "../competition/season-views";
 import { careerCore, playToTheEnd } from "./career.fixtures";
 import { careerOf, change, type MarketGame } from "./market.fixtures";
 
 // Plan 17, R1 to R3 (#1618) with the packaged real content, seed 7: the first
 // window between splits opens on day 63 for five leagues, and no series is
-// played from 54 to 70. Nobody may lose their requests for how they play on.
+// played from 54 to 70: the career rests on it (#1741). Nobody may lose their requests for how they play on.
 
 const OPENS = 63;
 const RESUMES = 70;
@@ -29,7 +31,7 @@ beforeAll(() => {
 	eve = game.session();
 }, 180_000);
 
-/** What `team`'s players ask on the day the leagues resume. */
+/** What `team`'s players ask until the leagues have resumed. */
 function askedBy(team: string, batch: number) {
 	game.restore(eve);
 	const { season } = careerOf(game);
@@ -42,7 +44,7 @@ function askedBy(team: string, batch: number) {
 		game,
 		team,
 		() => batch,
-		() => dayIn(game) !== RESUMES,
+		() => dayIn(game) > RESUMES,
 	)
 		.filter(({ type }) => type === "player.requested")
 		.map(({ position: _, ...fact }) => fact);
@@ -51,7 +53,9 @@ function askedBy(team: string, batch: number) {
 describe("a window that opens between two days with series", () => {
 	it("opens while the leagues rest", () => {
 		game.restore(eve);
-		expect(dayIn(game)).toBe(RESUMES);
+		expect(dayIn(game)).toBe(OPENS);
+		const slot = nextSlot(careerOf(game).season.season as RunningSeason);
+		expect(slot?.day).toBe(RESUMES);
 	});
 
 	// The first series of the day is Bilibili Gaming's.

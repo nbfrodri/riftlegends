@@ -114,3 +114,19 @@ test("what the screen knows can change while it waits, without restarting the de
 	advance(50);
 	expect(loading()?.textContent).toContain("Forge 2026");
 });
+
+test.each([
+	["2027-06-18", "Temporada 2027"],
+	// From November it can be the offseason of the next one (plan 17, W7).
+	["2026-11-17", undefined],
+])(
+	"a career on %s shows its date, and a season only if it is known",
+	async (gameDate, season) => {
+		await renderEntry();
+		act(() => entry.show({ name: "Forge", gameDate }));
+		advance(CAREER_ENTRY_DELAY_MS);
+		const text = loading()?.textContent ?? "";
+		expect(text).toContain(gameDate.slice(0, 4));
+		expect(text.match(/Temporada \d{4}/)?.[0]).toBe(season);
+	},
+);
