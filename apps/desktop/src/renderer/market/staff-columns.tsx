@@ -176,13 +176,13 @@ export function useStaffColumns({
 			age: { width: "3.25rem" },
 			role: {},
 			team: {
-				width: "5.5rem",
+				width: "5.25rem",
 				value: (row) =>
 					row.team === null ? t("market.status.free") : row.teamName,
 				cell: (row) => <ClubCell row={row} onTeam={onTeam} />,
 			},
 			rating: {
-				width: "6rem",
+				width: "5.5rem",
 				descFirst: true,
 				headerHelp: {
 					heading: t("market.staff.level", { post: t(`staff.role.${post}`) }),
@@ -196,7 +196,8 @@ export function useStaffColumns({
 				const change = own[column.id];
 				return change ? [{ ...column, ...change }] : [];
 			}),
-			value,
+			// Small values go whole: «60.000–90.000 $».
+			{ ...value, width: "8rem" },
 			{
 				id: "clause",
 				header: t("contract.clause"),
