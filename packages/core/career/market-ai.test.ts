@@ -325,7 +325,7 @@ describe("a club over its limits (plan 52, K2; plan 30, P6; #1763)", () => {
 			["breakwater-sub", undefined],
 		]);
 		// Either is: a neutral manager minds more what the weaker one is owed.
-		expect(released([400_000, 300_000])).toEqual([["shoal-sub", "winNow"]]);
+		expect(released([365_000, 300_000])).toEqual([["shoal-sub", "winNow"]]);
 	});
 
 	it("releases nobody if that is not enough, nor signs anyone", () => {

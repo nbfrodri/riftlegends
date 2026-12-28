@@ -61,9 +61,12 @@ function partingReason({
 	const isRelease = type === "contract.released";
 	if (!decision)
 		return { kind: isRelease ? "released" : "expired", profile: null };
-	const { profile } = decision;
-	// Letting him go is the "no" of a renewal, which counted in his favour.
-	const tips = profile && (isRelease ? profile.points > 0 : profile.points < 0);
+	const { profile, points } = decision;
+	const plain = Object.values(points).reduce((sum, part) => sum + part, 0);
+	// Letting him go is the "no" of a renewal: the profile decided it if a
+	// neutral manager would have renewed him. A release already tells it only
+	// if it did.
+	const tips = profile && (isRelease ? profile.points > 0 : plain > 0);
 	return {
 		kind: isRelease ? "room" : "letGo",
 		profile: tips ? profile.profile : null,

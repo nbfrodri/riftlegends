@@ -20,7 +20,7 @@ export function markListed(
 	career: Career,
 	player: PlayerId,
 	listed: boolean,
-	/** Why an AI club does it, if he asked for it. */
+	/** Why an AI club does it. */
 	decision?: ClubDecision,
 ): MarketStep {
 	const others = career.market.listed.filter((id) => id !== player);
@@ -41,13 +41,15 @@ export function setListedFrom(
 		team,
 		player,
 		listed,
+		decision,
 	}: {
 		readonly team: string;
 		readonly player: PlayerId;
 		readonly listed: boolean;
+		readonly decision?: ClubDecision;
 	},
 ): MarketOutcome {
 	if (playerIn(state, player)?.team !== team) return reject("wrong-action");
 	if (isListed(state.career, player) === listed) return reject("no-change");
-	return { ok: true, ...markListed(state.career, player, listed) };
+	return { ok: true, ...markListed(state.career, player, listed, decision) };
 }

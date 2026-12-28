@@ -1,4 +1,5 @@
-import type { Role } from "@rift-legends/contracts";
+import type { ClubDecision, Role } from "@rift-legends/contracts";
+import { NEEDS } from "../club-ai/signing";
 import { min } from "../math/int";
 import type { Career } from "./career";
 import { isMarketDay, windowsOf } from "./market-calendar";
@@ -7,10 +8,14 @@ import { expireOffers, inTurn, type MarketStep } from "./market-deals";
 import { chooseClub, on } from "./market-free-agents";
 import { signLastResort } from "./market-last-resort";
 import { setListedFrom } from "./market-listing";
-import { partings, trimSquad } from "./market-partings";
+import {
+	type Parting,
+	partings,
+	releaseAll,
+	trimSquad,
+} from "./market-partings";
 import { isUsers, type MarketState, playerIn } from "./market-people";
 import { purseFor } from "./market-pursuit";
-import { releaseFrom } from "./market-release";
 import {
 	type Day,
 	openDay,
@@ -129,12 +134,15 @@ function goesFor(state: MarketState, club: string, { role }: Gap) {
 	);
 }
 
+/** Why a spare player goes up for sale: the position the club lacks. */
+const MAKING_ROOM: ClubDecision = { points: { need: NEEDS.vacancy } };
+
 /** Puts up for sale whoever the club does not need, to pay for what it lacks. */
 const sellSpares = (state: MarketState, team: string): MarketStep =>
 	inTurn(state.career, squadsOf(state).sparesOf(team), (career, { id }) => {
 		const listed = setListedFrom(
 			{ ...state, career },
-			{ team, player: id, listed: true },
+			{ team, player: id, listed: true, decision: MAKING_ROOM },
 		);
 		return listed.ok ? listed : { career, facts: [] };
 	});
@@ -213,20 +221,20 @@ function fillReleasing(
 	const isFilled = (career: Career) => hasSomeone(career, round, club, gap);
 	const paid = fill(start, round, club, gap, others);
 	if (isFilled(paid.career)) return paid;
-	let career = start;
-	const facts = [];
-	for (const { player, decision } of partings(on(start, round.day), club)) {
-		const released = releaseFrom(on(career, round.day), {
-			team: club,
-			player,
-			decision,
-		});
-		if (!released.ok) continue;
-		career = released.career;
-		facts.push(...released.facts);
-		const signed = fill(career, round, club, gap, others);
+	const state = on(start, round.day);
+	const ranked = partings(state, club);
+	const neutral = partings(state, club, "steady");
+	for (const index of ranked.keys()) {
+		const [first, plain] = [ranked, neutral].map((order) =>
+			order.slice(0, index + 1),
+		) as [Parting[], Parting[]];
+		const released = releaseAll(state, club, first, plain);
+		const signed = fill(released.career, round, club, gap, others);
 		if (isFilled(signed.career))
-			return { career: signed.career, facts: [...facts, ...signed.facts] };
+			return {
+				career: signed.career,
+				facts: [...released.facts, ...signed.facts],
+			};
 	}
 	return paid;
 }

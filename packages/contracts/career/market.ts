@@ -154,7 +154,7 @@ const marketCatalog = defineFacts({
 	"market.listed": {
 		player: playerId,
 		listed: z.boolean(),
-		/** Why an AI club lets go someone who asked to leave. */
+		/** Why an AI club does it: he asked to leave, or it lacks a position. */
 		decision: clubDecision.exactOptional(),
 	},
 });
