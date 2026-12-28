@@ -114,6 +114,7 @@ export const careerViews = {
 				}),
 			]),
 		),
+		preseason: z.boolean().optional(),
 		/** The five latest series, newest first. */
 		recent: competitionViews.teamProfile.shape.recent,
 		/** Absent with the sacking option off. */

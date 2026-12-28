@@ -6,6 +6,7 @@ import {
 } from "../competition/handlers";
 import { type CommandHandler, createDispatcher } from "../server/dispatcher";
 import { reject } from "../server/reject";
+import { withDevelopment } from "./aging";
 import { applyAiVerdicts } from "./ai-boards";
 import { newlyInDanger } from "./board-view";
 import { type CareerState, createCareer } from "./career";
@@ -205,7 +206,9 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 				);
 				if ("staff" in view && view.staff && state.career)
 					Object.assign(view.staff.positions, state.career.staffPositions);
-				return view;
+				return "players" in view
+					? { ...view, players: withDevelopment(state, view.players) }
+					: view;
 			},
 			"career.overview": careerOverview,
 			"career.offers": careerOffers,

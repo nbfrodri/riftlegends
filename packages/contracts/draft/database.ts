@@ -6,6 +6,7 @@ import {
 	staffPositions,
 } from "../staff";
 import { positionMastery } from "./ai";
+import { annualChanges } from "./developed";
 import { ROLES, seriesOptions } from "./index";
 import { matchContent } from "./match";
 
@@ -66,6 +67,14 @@ export const contentDatabase = z.strictObject({
 			positions: z.array(positionMastery).min(1),
 			/** A bench player rather than the starter of the role. */
 			sub: z.boolean(),
+			development: z
+				.strictObject({
+					age: z.int(),
+					estimated: z.boolean(),
+					peak: z.strictObject({ min: z.int(), max: z.int() }),
+					changes: annualChanges.optional(),
+				})
+				.optional(),
 		}),
 	),
 	/** Each attribute's whole mean by role and reference (#865). */
