@@ -186,8 +186,8 @@ describe("the answer", () => {
 		const { id } = openOf(game);
 		answer(game, "spend");
 		expect(finances(game).adjusted).toMatchObject([
-			{ kind: "transfers", dilemma: id },
-			{ kind: "wageCap", dilemma: id },
+			{ kind: "transfers", dilemma: id, situation: "on-objectiveMet" },
+			{ kind: "wageCap", dilemma: id, situation: "on-objectiveMet" },
 		]);
 	});
 
@@ -403,7 +403,10 @@ describe("a career with decisions", () => {
 		const { id } = of(game.told, "dilemma.opened")[0] as { id?: string };
 		const facts = leave(game);
 		expect(of(facts, "dilemma.settled")).toMatchObject([
-			{ id, outcome: "void", reason: "clubLeft" },
+			{
+				...{ id, outcome: "void", reason: "clubLeft", team: "forge" },
+				...{ situation: "on-objectiveMet", on: { kind: "noSignings" } },
+			},
 		]);
 		expect(dilemmasOf(game)).toMatchObject({ promises: [], events: [] });
 		expect(finances(game).adjusted).toBeUndefined();
@@ -416,9 +419,13 @@ describe("a career with decisions", () => {
 		const game = askedCareer();
 		untilAsked(game);
 		const { id } = openOf(game);
-		expect(of(leave(game), "dilemma.settled")).toMatchObject([
-			{ id, outcome: "void", reason: "clubLeft" },
-		]);
+		const [end, ...others] = of(leave(game), "dilemma.settled");
+		expect(end).toMatchObject({
+			...{ id, outcome: "void", reason: "clubLeft", team: "forge" },
+			situation: "on-objectiveMet",
+		});
+		expect(end).not.toHaveProperty("on");
+		expect(others).toEqual([]);
 		expect(dilemmaOf(game)).toBeNull();
 	});
 
