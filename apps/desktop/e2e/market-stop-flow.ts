@@ -34,20 +34,6 @@ export async function playToNovember(
 	return String(created.find(({ type }) => type === "career.created")?.id);
 }
 
-/** Plays the career's days up to `last`, on which it rests. */
-export async function restOn(
-	app: ElectronApplication,
-	{ id, last }: { id: string; last: number },
-) {
-	const game = await careerSession(app);
-	await game.send("career.load", { id });
-	for (;;) {
-		const { day } = await game.query<Overview>("season.overview");
-		if (day === null || day > last) return;
-		await game.send("season.playDay", { day });
-	}
-}
-
 interface Saved {
 	contracts: { player?: string; team: string }[];
 	market: { negotiations: object[]; requests: object[] };
