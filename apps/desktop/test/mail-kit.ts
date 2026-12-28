@@ -87,14 +87,20 @@ export function withMail(
 	const pages = [kept, ...older];
 	withView(apis, "career.waitingMail", () => waiting as never);
 	withView(apis, "career.keptMail", (_, params) => {
-		const { before } = params as { before?: { position: number } };
-		const page = before?.position ?? 0;
+		const { before } = params as { before?: { id: string } };
+		const cursorOf = (at: number) => {
+			const { position, id } = (pages[at] ?? []).at(-1) as {
+				position: number;
+				id: string;
+			};
+			return { position, id };
+		};
+		const page = before
+			? pages.findIndex((_, at) => cursorOf(at).id === before.id) + 1
+			: 0;
 		return {
 			messages: pages[page] ?? [],
-			next:
-				page + 1 < pages.length
-					? { position: page + 1, id: `page-${page + 1}` }
-					: null,
+			next: page + 1 < pages.length ? cursorOf(page) : null,
 			waiting: news,
 			end,
 		} as unknown as KeptMail;

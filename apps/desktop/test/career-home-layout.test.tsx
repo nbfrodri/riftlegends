@@ -390,7 +390,7 @@ describe("the alerts", () => {
 			.getAllByRole("listitem")
 			.map(({ textContent }) => textContent ?? "");
 		expect(texts[0]).toMatch(/^No se pudo hacer la copia/);
-		expect(texts[1]).toMatch(/^Emberjaw quiere renovar.*Hasta el 28 ene/);
+		expect(texts[1]).toMatch(/^Emberjaw pide renovar.*Hasta el 28 ene/);
 		expect(texts[2]).toMatch(/^\w+ te ofrece su banquillo.*Hasta el 31 ene/);
 		expect(texts[3]).toMatch(/^Orbit es el nuevo manager.*Sustituye a Kestrel/);
 		await user.click(

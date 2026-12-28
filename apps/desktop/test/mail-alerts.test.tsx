@@ -92,18 +92,18 @@ test.each([
 		"es-ES",
 		"Avisos",
 		[
-			"Emberjaw quiere renovar su contrato Hasta el 28 ene",
-			"Kilnara quiere jugar más Hasta el 28 ene",
-			"Ruvo quiere irse del club Hasta el 31 mar",
+			"Emberjaw pide renovar Hasta el 28 ene",
+			"Kilnara pide jugar más Hasta el 28 ene",
+			"Ruvo pide salir Hasta el 31 mar",
 		],
 	],
 	[
 		"en-US",
 		"Alerts",
 		[
-			"Emberjaw wants to renew their contract Until Jan 28",
-			"Kilnara wants to play more Until Jan 28",
-			"Ruvo wants to leave the club Until Mar 31",
+			"Emberjaw asks to renew Until Jan 28",
+			"Kilnara asks to play more Until Jan 28",
+			"Ruvo asks to leave Until Mar 31",
 		],
 	],
 ])("in %s, what one player asks for", async (locale, title, lines) => {
@@ -124,17 +124,21 @@ test.each([
 test.each([
 	[
 		"es-ES",
-		"3 jugadores quieren renovar su contrato Emberjaw, Kilnara y Ruvo Hasta el 28 ene",
+		"3 jugadores piden renovar Emberjaw, Kilnara y Ruvo Hasta el 28 ene",
 	],
-	[
-		"en-US",
-		"3 players want to renew their contracts Emberjaw, Kilnara, and Ruvo Until Jan 28",
-	],
+	["en-US", "3 players ask to renew Emberjaw, Kilnara, and Ruvo Until Jan 28"],
 ])("in %s, the same request names everyone", async (locale, line) => {
 	const mail = [requests("renew", ["a", "b", "c"])];
 	expect(await show({ mail }, locale)).toEqual([line]);
 	await userEvent.click(screen.getByRole("button"));
 	expect(navigate).toHaveBeenCalledWith(messageOf("requests-renew-27"));
+});
+
+test("two who ask for the same are named, as in the mail", async () => {
+	const mail = [requests("renew", ["a", "b"])];
+	expect(await show({ mail })).toEqual([
+		"Emberjaw y Kilnara piden renovar Hasta el 28 ene",
+	]);
 });
 
 test("who stays by himself and asks for something is one notice", async () => {

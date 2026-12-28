@@ -45,9 +45,14 @@ async function goToMail({ user, sidebar }: Career, locale: Locale = "es-ES") {
 /** The section with a mail that the core is made to tell. */
 async function openMail(
 	mail: Parameters<typeof withMail>[1],
-	{ locale = "es-ES" as Locale, seen = undefined as number | undefined } = {},
+	{
+		locale = "es-ES" as Locale,
+		seen = undefined as number | undefined,
+		edit = (_: SavedState) => {},
+	} = {},
 ) {
 	const [id = ""] = careers.create({ name: "Forge" });
+	careers.edit(id, edit);
 	const apis = careers.apis();
 	withMail(apis, mail);
 	const career = await openCareer({ ...careers, apis: () => apis }, locale);
@@ -263,6 +268,124 @@ test("the older ones come a page at a time, with the focus on the first", async 
 	await user.click(more() as HTMLElement);
 	await waitFor(() => expect(rows("Para leer")).toHaveLength(9));
 	expect(more()).toBeNull();
+});
+
+describe("a message of an older page", () => {
+	const old = kept("bench", 700, { club: "nightjar", outcome: "declined" });
+	const older = [[objective(800), objective(790)], [old]];
+	async function openOld() {
+		const career = await openMail({ kept: [objective(900)], older });
+		for (const count of [3, 4]) {
+			await career.user.click(
+				screen.getByRole("button", { name: "Ver anteriores" }),
+			);
+			await waitFor(() => expect(rows("Para leer")).toHaveLength(count));
+		}
+		await career.user.click(rows("Para leer")[3] as HTMLElement);
+		expect(title()).toBe("Nightjar te ofreció su banquillo");
+		return career;
+	}
+
+	test("is open on coming back to it", async () => {
+		const { user, router } = await openOld();
+		await user.click(act("Ver club"));
+		await screen.findByRole("heading", { level: 1, name: "Nightjar" });
+		router.history.back();
+		await screen.findByRole("article");
+		expect(title()).toBe("Nightjar te ofreció su banquillo");
+		expect(rows("Para leer")).toHaveLength(4);
+	});
+
+	test("stays open once the career has more facts", async () => {
+		const { user, sidebar, core } = await openOld();
+		withMail({ core }, { kept: [objective(1_000)], older, end: 2_000 });
+		// The board meets first; closed, the day is played.
+		await user.click(sidebar.getByRole("button", { name: "Un día" }));
+		await user.click(
+			await within(await screen.findByRole("dialog")).findByRole("button", {
+				name: "Cerrar",
+			}),
+		);
+		await user.click(sidebar.getByRole("button", { name: "Un día" }));
+		await waitFor(() => expect(Object.values(seenMail.get())).toEqual([2_000]));
+		await waitFor(() => expect(rows("Para leer")).toHaveLength(4));
+		expect(title()).toBe("Nightjar te ofreció su banquillo");
+	});
+});
+
+test("without a club, nothing of the former one is offered", async () => {
+	const players = ["forge-top", "forge-bot"].map((player) => ({
+		player,
+		outcome: "left",
+	}));
+	const { user } = await openMail(
+		{
+			kept: [
+				kept("requests", 90, { asks: "renew", players }),
+				kept("poached", 80, { staff: "kit", club: "shoal", fee: 420_000 }),
+			],
+		},
+		{
+			edit: (state) => {
+				state.sacked = { season: 2026, reason: "repeated" };
+			},
+		},
+	);
+	for (const row of rows("Para leer")) {
+		await user.click(row);
+		expect(within(opened()).queryByRole("button")).toBeNull();
+		expect(within(row).getByRole("img", { name: "Forge" })).toBeTruthy();
+	}
+});
+
+describe("the offers of several clubs that are over", () => {
+	const ended = (...outcomes: string[]) =>
+		openMail({
+			kept: [
+				kept("offers", 90, {
+					player: "forge-mid",
+					offers: outcomes.map((outcome, at) => ({
+						club: ["shoal", "breakwater"][at],
+						fee: 900_000 - at * 100_000,
+						clause: false,
+						outcome,
+					})),
+				}),
+			],
+		});
+	const clubs = () =>
+		within(within(opened()).getByRole("list"))
+			.getAllByRole("listitem")
+			.map((item) => plain(item.textContent).replace(/\s+/g, " "));
+
+	test("say how each one ended", async () => {
+		await ended("refused", "expired");
+		expect(clubs()).toEqual([
+			expect.stringMatching(/0,90 M\$ ?La rechazaste$/),
+			expect.stringMatching(/0,80 M\$ ?Caducó$/),
+		]);
+		// No end is the one of both, so neither the row nor the message has it.
+		expect(said("Para leer")[0]).not.toMatch(/rechazaste|Caducó/);
+		expect(within(opened()).getAllByText("La rechazaste")).toHaveLength(1);
+	});
+
+	test("say it of the message if he was sold, or if all ended the same", async () => {
+		await ended("sold", "left");
+		expect(said("Para leer")[0]).toMatch(/Vendido/);
+		cleanup();
+		await ended("expired", "expired");
+		expect(said("Para leer")[0]).toMatch(/Caducó/);
+	});
+});
+
+test("the reader hears each message that opens, from the same place", async () => {
+	const { user } = await openMail(NORMAL);
+	const live = opened().querySelector("[aria-live]");
+	for (const row of [...rows(/Esperan/), ...rows("Para leer")]) {
+		await user.click(row);
+		expect(opened().querySelector("[aria-live]")).toBe(live);
+		expect(live?.textContent).toContain(title());
+	}
 });
 
 test("what the core cannot tell is an error, not an empty mailbox", async () => {

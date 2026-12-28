@@ -134,7 +134,7 @@ describe("Inicio", () => {
 			expect.stringMatching(
 				/^Breakwater pide [\d,]+ M\$ por breakwater sub Antes de continuar$/,
 			),
-			"Kilnara quiere renovar su contrato Hasta el 10 feb",
+			"Kilnara pide renovar Hasta el 10 feb",
 		]);
 	});
 
@@ -532,7 +532,7 @@ describe("the answer to an offer of the user's", () => {
 			...own({}, { joined: { [SUB]: 1990 } as SavedMarket["joined"] })(state),
 			requests: [request()],
 		}));
-		await notice(/forge sub quiere irse/);
+		await notice(/forge sub pide salir/);
 		expect(
 			within(await alerts()).queryByRole("button", { name: /shoal sub/ }),
 		).toBeNull();
@@ -602,7 +602,7 @@ describe("a request", () => {
 	test("to leave is met by putting him up for sale", async () => {
 		const { press, text, hub, noteOf, warns } = await openCard(
 			asks("leave"),
-			/quiere irse/,
+			/pide salir/,
 		);
 		expect(hub()).toBe("Pideirse");
 		expect(text()).toContain("Hasta el 29 ene");
@@ -615,15 +615,15 @@ describe("a request", () => {
 	test("that ends before the next day played says so, not a past day", async () => {
 		const { text } = await openCard(
 			() => ({ requests: [request({ kind: "leave", until: 1 })] }),
-			/quiere irse/,
+			/pide salir/,
 		);
 		expect(text()).toContain("Antes de continuar");
 		expect(text()).not.toContain("2 ene");
 	});
 
 	test.each([
-		["renew", /quiere renovar/, "Se cumple si le renuevas antes."],
-		["minutes", /quiere jugar/, "Se cumple si pasa a ser titular antes."],
+		["renew", /pide renovar/, "Se cumple si le renuevas antes."],
+		["minutes", /pide jugar/, "Se cumple si pasa a ser titular antes."],
 	])("to %s says what meets it and can be denied", async (kind, name, how) => {
 		const { press, text, view } = await openCard(asks(kind), name);
 		expect(text()).toContain(how);
@@ -640,7 +640,7 @@ describe("a request", () => {
 				requests: [request()],
 				unsettled: [PLAYER] as unknown as SavedMarket["unsettled"],
 			}),
-			/quiere irse/,
+			/pide salir/,
 		);
 		expect(await noteOf("Negarse")).toBe("Lo recordará al negociar");
 		expect(await warns("Negarse")).toBe(false);
@@ -649,7 +649,7 @@ describe("a request", () => {
 	test("waits until the day half played is over", async () => {
 		const { isOff, noteOf, warns } = await openCard(
 			asks("leave"),
-			/quiere irse/,
+			/pide salir/,
 			undefined,
 			openMidDay,
 		);
