@@ -118,7 +118,7 @@ Sin signos ni «Δ»: los cambios se dicen con icono y palabras.
 | # | Comportamiento | Límite |
 | --- | --- | --- |
 | B1 | Contenido nuevo empaquetado (jugadores, equipos, staff, estadísticas, leyendas y agentes libres reales) | 3,5 MB sin comprimir (estimado: unos 3,2 MB, §4.11) |
-| B2 | `season-size.bench` con segundas divisiones y leyendas | 64 MB por año (hoy 58 MB) y 50 ms de p95 al guardar, con la regla de #1416 |
+| B2 | `season-size.bench` con segundas divisiones y leyendas | 64 MB por año (hoy 30,9 MB) y 50 ms de p95 al guardar, con la regla de #1416 |
 | B3 | Año IA en `bench.yml` | 60 s de CPU (hoy 36 s); objetivo del plan, +3 % como mucho |
 | B4 | Evolución anual con unos 1.765 jugadores | Una pasada por jugador y atributo, por conteo (E15 del plan 16) |
 

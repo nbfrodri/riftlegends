@@ -6,11 +6,11 @@ import { SIM_VERSION } from "../version";
 import { buildCalendar } from "./calendar";
 import type { RunningSeason, SeasonContent } from "./handlers";
 import { chemistryCut, playerChanges } from "./player-changes";
-import {
-	gamesOf,
-	type PlayVersions,
-	type SeriesRecord,
-	type SeriesTimeline,
+import { gamesOf } from "./recorded-games";
+import type {
+	PlayVersions,
+	SeriesRecord,
+	SeriesTimeline,
 } from "./season-records";
 import type { Fearless, SeasonFixture } from "./season-series";
 import {

@@ -1,4 +1,4 @@
-import type { MapSnapshot, MatchEndedLine } from "@rift-legends/contracts";
+import type { MapSnapshot } from "@rift-legends/contracts";
 import { viewMatch } from "../draft/match-view";
 import { summarizeGames } from "../draft/summary";
 import type { SeriesStage } from "../match/mental";
@@ -8,6 +8,7 @@ import { QueryRejection } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
 import type { SeasonContent, SeasonSession } from "./handlers";
 import { type PlayerChanges, withChanges } from "./player-changes";
+import { gamesOf, type RecordedGame } from "./recorded-games";
 import {
 	type Fearless,
 	lineupContent,
@@ -57,25 +58,7 @@ export interface SeriesRecord {
 	 * those of before it was kept (#1595).
 	 */
 	readonly lineupChemistry?: boolean;
-	readonly games: readonly {
-		readonly winner: string;
-		readonly duration: number;
-		readonly lines: readonly MatchEndedLine[];
-	}[];
-}
-
-export function gamesOf(facts: readonly Emitted[]): SeriesRecord["games"] {
-	return facts.flatMap((fact) =>
-		fact.type === "match.ended"
-			? [
-					{
-						winner: fact.winner as string,
-						duration: fact.duration as number,
-						lines: fact.players as readonly MatchEndedLine[],
-					},
-				]
-			: [],
-	);
+	readonly games: readonly RecordedGame[];
 }
 
 /** A series and, for one of a closed season, the year it was played in. */
