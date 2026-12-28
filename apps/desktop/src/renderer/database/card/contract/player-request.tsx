@@ -25,9 +25,14 @@ export function PlayerRequest({
 	const { t } = useTranslation();
 	const untilText = useUntil(own.season);
 	const { kind, until, upsets, refusal } = request;
-	const { personality, contract } = file.player.market;
-	const rules = PLAYER_REQUEST_RULES[personality];
 	const balanced = PLAYER_REQUEST_RULES.balanced;
+	const { person } = file;
+	const { contract } = person.market;
+	// Only players ask for anything: the staff has no personality.
+	const rules =
+		person.kind === "player"
+			? PLAYER_REQUEST_RULES[person.market.personality]
+			: balanced;
 	function explanation() {
 		if (kind === "leave" && request.missedSeason)
 			return t("contract.request.ambitious");

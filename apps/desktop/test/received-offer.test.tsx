@@ -598,8 +598,8 @@ describe("a request", () => {
 		});
 
 	test.each([
-		["minutes", "competitor", /quiere jugar/, "más de un tercio"],
-		["renew", "mercenary", /quiere renovar/, "más de un 25"],
+		["minutes", "competitor", /pide jugar/, "más de un tercio"],
+		["renew", "mercenary", /pide renovar/, "más de un 25"],
 	] as const)(
 		"explains the %s threshold in the existing text",
 		async (kind, personality, name, reason) => {
@@ -623,7 +623,7 @@ describe("a request", () => {
 	test("explains a departure decided by the missed season", async () => {
 		const { text } = await openCard(
 			() => ({ requests: [request({ missedSeason: true })] }),
-			/quiere irse/,
+			/pide salir/,
 		);
 		expect(text()).toContain("Como Ambicioso, pide irse porque");
 	});
@@ -631,7 +631,7 @@ describe("a request", () => {
 	test("explains why loyalty cancels the ambition penalty", async () => {
 		const { text } = await openCard(
 			asks("renew"),
-			/quiere renovar/,
+			/pide renovar/,
 			undefined,
 			(seed) => {
 				careerWith(careers, seed);
