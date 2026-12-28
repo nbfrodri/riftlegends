@@ -9,6 +9,7 @@ import {
 	response,
 	useCacheFixture,
 } from "./cache-test-kit";
+import { readManifestFile } from "./disk";
 import itemBuilds from "./item-builds.fixture.json";
 
 const names = {
@@ -37,6 +38,14 @@ describe("#1527: real item names and icons in the cache", () => {
 	const manifestPath = () => source(t.version, "manifest.json");
 	const readManifest = async () =>
 		JSON.parse(await readFile(manifestPath(), "utf8"));
+
+	it("only opens a manifest with a file map for updates", async () => {
+		await create().sync();
+		const folder = source(t.version);
+		expect((await readManifestFile(folder))?.path).toBe(manifestPath());
+		await writeFile(manifestPath(), JSON.stringify({ files: [] }));
+		expect(await readManifestFile(folder)).toBeUndefined();
+	});
 
 	it("downloads both catalogs of the patch and keeps only the names and icons of the builds' items", async () => {
 		t.itemBuilds = itemBuilds;

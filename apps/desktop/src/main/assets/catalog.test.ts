@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { championDataFile, tileFile, tilePath } from "./catalog";
+import {
+	championDataFile,
+	splashFile,
+	tileFile,
+	tilePath,
+	ultFile,
+} from "./catalog";
 
 const galio = {
 	id: "Galio",
@@ -86,3 +92,42 @@ describe("champion tile art", () => {
 		expect(tileFile("16.23", galio, data)).toBeUndefined();
 	});
 });
+
+const galioUlt =
+	"/lol-game-data/assets/ASSETS/Characters/Galio/HUD/Icons2D/Galio_R.png";
+
+for (const [kind, file, valid] of [
+	["tile", tileFile, galioTile],
+	["splash", splashFile, galioTile.replace("tile", "centered")],
+	["ultimate", ultFile, galioUlt],
+] as const) {
+	const read = (path: unknown) =>
+		file("16.23", galio, {
+			...base(path, { splashPath: path }),
+			spells: [{ spellKey: "r", abilityIconPath: path }],
+		});
+	describe(`champion ${kind} paths`, () => {
+		it("accepts the champion's own path", () => {
+			expect(read(valid)?.url.origin).toBe("https://raw.communitydragon.org");
+		});
+
+		it.each([
+			["traversal", valid.replace("/Galio/", "/Galio/../Galio/")],
+			["absolute path", "/etc/passwd"],
+			["drive", `C:${valid}`],
+			["encoded traversal", valid.replace("/Galio/", "/%2e%2e/")],
+			["encoded slash", valid.replace("/Galio/", "/Galio%2f/")],
+			["backslashes", valid.replaceAll("/", "\\")],
+			["scheme", `file://${valid}`],
+			["foreign URL", `https://example.com${valid}`],
+			["host", `//example.com${valid}`],
+			["empty", ""],
+			["oversized", valid.replace("Galio", "a".repeat(257))],
+			["other champion", valid.replace("/Galio/", "/Ahri/")],
+			["query", `${valid}?x`],
+			["non-string", null],
+		])("rejects %s", (_, path) => {
+			expect(read(path)).toBeUndefined();
+		});
+	});
+}
