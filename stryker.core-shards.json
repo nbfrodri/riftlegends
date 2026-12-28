@@ -1,22 +1,128 @@
 {
 	"ai-a": ["packages/core/ai/[a-k]*.ts"],
 	"ai-lanes": ["packages/core/ai/la*.ts"],
-	"ai-lookahead": ["packages/core/ai/l[b-z]*.ts"],
+	"ai-lookahead": ["packages/core/ai/l!(a*).ts"],
 	"ai-m-z": ["packages/core/ai/[m-z]*.ts"],
 	"ai-components-a-e": ["packages/core/ai/components/[a-e]*.ts"],
 	"ai-components-f-l": ["packages/core/ai/components/[f-l]*.ts"],
 	"ai-components-m-r": ["packages/core/ai/components/[m-r]*.ts"],
 	"ai-components-s-z": ["packages/core/ai/components/[s-z]*.ts"],
-	"draft-a-m": [
-		"packages/core/draft/[a-m]*.ts",
-		"packages/core/draft-rules/**/*.ts"
+	"draft-rules": ["packages/core/draft-rules/**/*.ts"],
+	"draft-a-d": ["packages/core/draft/[a-d]*.ts"],
+	"draft-e-m": ["packages/core/draft/[e-m]*.ts"],
+	"draft-n-r": ["packages/core/draft/[n-r]*.ts"],
+	"draft-s-z": ["packages/core/draft/[s-z]*.ts"],
+	"meta-a-patch": [
+		"packages/core/meta/**/[a-o]*.ts",
+		"packages/core/meta/**/p!([o-z]*).ts"
 	],
-	"draft-n-z": ["packages/core/draft/[n-z]*.ts", "packages/core/meta/**/*.ts"],
-	"career": [
-		"packages/core/career/**/*.ts",
-		"packages/core/finance/**/*.ts",
-		"packages/core/market/**/*.ts",
-		"packages/core/players/**/*.ts",
+	"meta-power-z": [
+		"packages/core/meta/**/p[o-z]*.ts",
+		"packages/core/meta/**/[q-z]*.ts"
+	],
+	"career-a": ["packages/core/career/a*.ts"],
+	"career-b-ck": [
+		"packages/core/career/b*.ts",
+		"packages/core/career/c!([l-z]*).ts"
+	],
+	"career-club-fans": ["packages/core/career/club-[a-l]*.ts"],
+	"career-clubs": [
+		"packages/core/career/club-!([a-l]*).ts",
+		"packages/core/career/cl!(ub-*).ts"
+	],
+	"career-contracts": [
+		"packages/core/career/c[m-z]*.ts",
+		"packages/core/career/[d-e]*.ts"
+	],
+	"career-dilemmas-a-n": ["packages/core/career/dilemmas/**/[a-n]*.ts"],
+	"career-dilemmas-o-z": ["packages/core/career/dilemmas/**/[o-z]*.ts"],
+	"career-f-g": ["packages/core/career/[f-g]*.ts"],
+	"career-history-club": [
+		"packages/core/career/h!(istory|istory-*).ts",
+		"packages/core/career/history-!([p-z]*).ts"
+	],
+	"career-history-people": ["packages/core/career/history-p*.ts"],
+	"career-history-years": ["packages/core/career/history-[q-z]*.ts"],
+	"career-history": [
+		"packages/core/career/history.ts",
+		"packages/core/career/[i-l]*.ts",
+		"packages/core/career/!(dilemmas|news)/**/*.ts"
+	],
+	"career-managers": ["packages/core/career/m!(arket-*).ts"],
+	"career-market-ai": ["packages/core/career/market-a!(s*).ts"],
+	"career-market-asks": [
+		"packages/core/career/market-as*.ts",
+		"packages/core/career/market-b*.ts"
+	],
+	"career-market-calendar": ["packages/core/career/market-c!([l-z]*).ts"],
+	"career-market-closed": ["packages/core/career/market-cl*.ts"],
+	"career-market-commands": ["packages/core/career/market-c[m-z]*.ts"],
+	"career-market-deals": ["packages/core/career/market-[d-i]*.ts"],
+	"career-market-listings": ["packages/core/career/market-[j-m]*.ts"],
+	"career-market-negotiations": [
+		"packages/core/career/market-n*.ts",
+		"packages/core/career/market-op*.ts"
+	],
+	"career-market-people": [
+		"packages/core/career/market-o!(p*).ts",
+		"packages/core/career/market-p*.ts"
+	],
+	"career-market-received": [
+		"packages/core/career/market-q*.ts",
+		"packages/core/career/market-re[a-k]*.ts"
+	],
+	"career-market-rounds": [
+		"packages/core/career/market-r!(e[a-k]*).ts",
+		"packages/core/career/market-se*.ts"
+	],
+	"career-market-squads": [
+		"packages/core/career/market-s!(e*).ts",
+		"packages/core/career/market-!([a-s]*).ts"
+	],
+	"career-n": ["packages/core/career/n*.ts"],
+	"career-news-a-o": ["packages/core/career/news/**/[a-o]*.ts"],
+	"career-news-p-r": ["packages/core/career/news/**/[p-r]*.ts"],
+	"career-news-s-z": ["packages/core/career/news/**/[s-z]*.ts"],
+	"career-objectives": ["packages/core/career/o!([f-z]*).ts"],
+	"career-offers": ["packages/core/career/o[f-z]*.ts"],
+	"career-players": ["packages/core/career/p!([r-z]*).ts"],
+	"career-prestige": [
+		"packages/core/career/p[r-z]*.ts",
+		"packages/core/career/q*.ts"
+	],
+	"career-ranking": [
+		"packages/core/career/r!([e-z]*).ts",
+		"packages/core/career/re!([p-z]*).ts"
+	],
+	"career-reputation": ["packages/core/career/rep*.ts"],
+	"career-request-wishes": ["packages/core/career/req!(uests*).ts"],
+	"career-requests": ["packages/core/career/requests*.ts"],
+	"career-residency": ["packages/core/career/re[r-z]*.ts"],
+	"career-saved": [
+		"packages/core/career/r[f-z]*.ts",
+		"packages/core/career/s!([q-z]*).ts"
+	],
+	"career-squad": [
+		"packages/core/career/s[q-s]*.ts",
+		"packages/core/career/staff-[a-s]*.ts"
+	],
+	"career-staff": [
+		"packages/core/career/staff-!([a-s]*).ts",
+		"packages/core/career/staff.ts",
+		"packages/core/career/st!(aff|aff-*|ate*).ts"
+	],
+	"career-state": [
+		"packages/core/career/state*.ts",
+		"packages/core/career/s[u-z]*.ts",
+		"packages/core/career/[t-u]*.ts"
+	],
+	"career-v-z": ["packages/core/career/[v-z]*.ts"],
+	"finance": ["packages/core/finance/**/*.ts"],
+	"market-a-s": ["packages/core/market/**/[a-s]*.ts"],
+	"market-t-z": ["packages/core/market/**/[t-z]*.ts"],
+	"players-a-q": ["packages/core/players/**/[a-q]*.ts"],
+	"players-r-z-scouting": [
+		"packages/core/players/**/[r-z]*.ts",
 		"packages/core/scouting/**/*.ts"
 	],
 	"staff": ["packages/core/staff/**/*.ts"],
@@ -25,20 +131,19 @@
 		"packages/core/identity/**/*.ts"
 	],
 	"odds": ["packages/core/odds/**/*.ts"],
-	"match-a-economy": [
-		"packages/core/match/[a-d]*.ts",
-		"packages/core/match/e[a-u]*.ts"
-	],
+	"match-a-c": ["packages/core/match/[a-c]*.ts"],
+	"match-d": ["packages/core/match/d*.ts"],
+	"match-economy": ["packages/core/match/e!([v-z]*).ts"],
 	"match-ev-ew": ["packages/core/match/e[v-w]*.ts"],
 	"match-ex-ez": ["packages/core/match/e[x-z]*.ts"],
 	"match-f-k": ["packages/core/match/[f-k]*.ts"],
 	"match-l": ["packages/core/match/l*.ts"],
 	"match-mental": ["packages/core/match/me*.ts"],
 	"match-map-objectives": [
-		"packages/core/match/m[!e]*.ts",
+		"packages/core/match/m!(e*).ts",
 		"packages/core/match/[n-o]*.ts"
 	],
-	"match-p-play": ["packages/core/match/p[a-l]*.ts"],
+	"match-p-play": ["packages/core/match/p!([m-z]*).ts"],
 	"match-p-profile": [
 		"packages/core/match/p[m-z]*.ts",
 		"packages/core/match/profile/[g-z]*.ts"
@@ -51,29 +156,34 @@
 	"match-attribution-b-o": ["packages/core/match/attribution/[b-o]*.ts"],
 	"match-attribution-q-z": ["packages/core/match/attribution/[q-z]*.ts"],
 	"match-q-r": ["packages/core/match/[q-r]*.ts"],
-	"match-sa-so": ["packages/core/match/s[a-o]*.ts"],
+	"match-sa-so": ["packages/core/match/s!([p-z]*).ts"],
 	"match-sp": ["packages/core/match/sp*.ts"],
 	"match-sq-z-except-tu": [
 		"packages/core/match/s[q-z]*.ts",
 		"packages/core/match/[v-z]*.ts"
 	],
 	"match-t-u": ["packages/core/match/[t-u]*.ts"],
-	"match-contests-a-c": ["packages/core/match/contests/[a-c]*.ts"],
+	"match-contests-a-ck": [
+		"packages/core/match/contests/[a-b]*.ts",
+		"packages/core/match/contests/c!([l-z]*).ts"
+	],
+	"match-contests-cl-cz": ["packages/core/match/contests/c[l-z]*.ts"],
 	"match-contests-d": ["packages/core/match/contests/d*.ts"],
 	"match-contests-e": ["packages/core/match/contests/e*.ts"],
-	"match-contests-fight-pace": ["packages/core/match/contests/fight-*.ts"],
+	"match-contests-fight-pace": ["packages/core/match/contests/f!(ights*).ts"],
 	"match-contests-fights": ["packages/core/match/contests/fights*.ts"],
 	"match-contests-ganks": ["packages/core/match/contests/ga*.ts"],
 	"match-contests-gold-i": [
-		"packages/core/match/contests/g[b-z]*.ts",
+		"packages/core/match/contests/g!(a*).ts",
 		"packages/core/match/contests/[h-i]*.ts"
 	],
 	"match-contests-j-l": ["packages/core/match/contests/[j-l]*.ts"],
-	"match-contests-m-q": ["packages/core/match/contests/[m-q]*.ts"],
+	"match-contests-m-n": ["packages/core/match/contests/[m-n]*.ts"],
+	"match-contests-o-q": ["packages/core/match/contests/[o-q]*.ts"],
 	"match-contests-r": ["packages/core/match/contests/r*.ts"],
 	"match-contests-siege-steal": [
-		"packages/core/match/contests/s[a-s]*.ts",
-		"packages/core/match/contests/st[a-q]*.ts"
+		"packages/core/match/contests/s!([t-z]*).ts",
+		"packages/core/match/contests/st!([r-z]*).ts"
 	],
 	"match-contests-structures-z": [
 		"packages/core/match/contests/st[r-z]*.ts",
@@ -81,29 +191,44 @@
 		"packages/core/match/contests/[t-z]*.ts"
 	],
 	"match-identities": ["packages/core/match/composition/i*.ts"],
-	"match-composition": [
-		"packages/core/match/composition/[a-h]*.ts",
-		"packages/core/match/composition/[j-z]*.ts"
+	"match-composition-a-h": ["packages/core/match/composition/[a-h]*.ts"],
+	"match-composition-j-z": ["packages/core/match/composition/[j-z]*.ts"],
+	"competition-bracket-draw": ["packages/core/competition/bracket-*.ts"],
+	"competition-bracket": [
+		"packages/core/competition/a*.ts",
+		"packages/core/competition/b!(racket-*).ts"
 	],
-	"competition-a-b": ["packages/core/competition/[a-b]*.ts"],
-	"competition-c": ["packages/core/competition/c*.ts"],
-	"competition-d-g": ["packages/core/competition/[d-g]*.ts"],
-	"competition-b": [
-		"packages/core/competition/[h-r]*.ts",
-		"packages/core/competition/[t-z]*.ts"
+	"competition-calendar-fixtures": [
+		"packages/core/competition/calendar-[a-v]*.ts"
+	],
+	"competition-calendar": ["packages/core/competition/c!(alendar-[a-v]*).ts"],
+	"competition-draw": ["packages/core/competition/d*.ts"],
+	"competition-e-g": ["packages/core/competition/[e-g]*.ts"],
+	"competition-h-p": ["packages/core/competition/[h-p]*.ts"],
+	"competition-qualification": ["packages/core/competition/q*.ts"],
+	"competition-r": ["packages/core/competition/r*.ts"],
+	"competition-team-tiebreak": ["packages/core/competition/t!([o-z]*).ts"],
+	"competition-tournament": [
+		"packages/core/competition/t[o-z]*.ts",
+		"packages/core/competition/[u-z]*.ts"
 	],
 	"competition-season-base": ["packages/core/competition/season.*ts"],
 	"competition-season-a-p": ["packages/core/competition/season-[a-p]*.ts"],
-	"competition-season-q-s": ["packages/core/competition/season-[q-s]*.ts"],
+	"competition-season-q-r": ["packages/core/competition/season-[q-r]*.ts"],
+	"competition-season-s": ["packages/core/competition/season-s*.ts"],
 	"competition-season-t-z": ["packages/core/competition/season-[t-z]*.ts"],
-	"competition-stage-model": ["packages/core/competition/stage-*.ts"],
-	"competition-rounds": [
-		"packages/core/competition/s[!et]*.ts",
-		"packages/core/competition/series*.ts",
-		"packages/core/competition/stan*.ts"
+	"competition-stage-a-d": ["packages/core/competition/stage-!([e-z]*).ts"],
+	"competition-stage-e-g": ["packages/core/competition/stage-[e-g]*.ts"],
+	"competition-stage-h-z": ["packages/core/competition/stage-[h-z]*.ts"],
+	"competition-schedule": [
+		"packages/core/competition/s!([e-z]*).ts",
+		"packages/core/competition/se!(ason|ason-*).ts",
+		"packages/core/competition/s[f-s]*.ts",
+		"packages/core/competition/st!(age-*).ts"
 	],
+	"competition-swiss": ["packages/core/competition/s[u-z]*.ts"],
+	"support-content": ["packages/core/content/**/*.ts"],
 	"support-runtime": [
-		"packages/core/content/**/*.ts",
 		"packages/core/server/**/*.ts",
 		"packages/core/rng/**/*.ts",
 		"packages/core/*.ts"
@@ -112,5 +237,37 @@
 	"support-stats": ["packages/core/stats/**/*.ts"],
 	"calibration-a-q": ["packages/core/calibration/[a-q]*.ts"],
 	"calibration-r-z": ["packages/core/calibration/[r-z]*.ts"],
-	"calibration-match": ["packages/core/match/calibration/**/*.ts"]
+	"calibration-match-band-math": [
+		"packages/core/match/calibration/**/a*.ts",
+		"packages/core/match/calibration/**/b!(ands*).ts"
+	],
+	"calibration-match-bands": ["packages/core/match/calibration/**/bands*.ts"],
+	"calibration-match-champions": [
+		"packages/core/match/calibration/**/c!(has*|[o-z]*).ts"
+	],
+	"calibration-match-chases": ["packages/core/match/calibration/**/chas*.ts"],
+	"calibration-match-comebacks": [
+		"packages/core/match/calibration/**/c[o-z]*.ts",
+		"packages/core/match/calibration/**/[d-j]*.ts"
+	],
+	"calibration-match-k": ["packages/core/match/calibration/**/k*.ts"],
+	"calibration-match-l-o": ["packages/core/match/calibration/**/[l-o]*.ts"],
+	"calibration-match-pace": [
+		"packages/core/match/calibration/**/p!([r-z]*).ts"
+	],
+	"calibration-match-pro": ["packages/core/match/calibration/**/p[r-z]*.ts"],
+	"calibration-match-report": ["packages/core/match/calibration/**/[q-r]*.ts"],
+	"calibration-match-snowball": [
+		"packages/core/match/calibration/**/s!([p-z]*).ts"
+	],
+	"calibration-match-spells": [
+		"packages/core/match/calibration/**/s[p-z]*.ts",
+		"packages/core/match/calibration/**/t*.ts"
+	],
+	"calibration-match-variety-bands": [
+		"packages/core/match/calibration/**/u*.ts",
+		"packages/core/match/calibration/**/v!(ariety).ts",
+		"packages/core/match/calibration/**/[w-z]*.ts"
+	],
+	"calibration-match-variety": ["packages/core/match/calibration/**/variety.ts"]
 }
