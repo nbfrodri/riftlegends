@@ -62,6 +62,21 @@ describe("the players of an AI club", () => {
 		expect(asks("balanced")).toEqual([]);
 	});
 
+	it("ask once as a window opens, also if the user has just left them", () => {
+		const game = clubOf("competitor");
+		const refused = {
+			player: SUB as PlayerRequest["player"],
+			kind: "minutes",
+			window: 0,
+			until: 0,
+			status: "refused",
+		} as const;
+		const { career } = marketOf(game);
+		change(game, withMarket(career, { requests: [refused] }));
+		expect(asked(game, { subPlayed: 0 })).toEqual([refused]);
+		expect(careerOf(game).market.treatment).toEqual({});
+	});
+
 	it("ask to renew two years early if underpaid, if mercenaries", () => {
 		const asks = (personality: PlayerPersonality) => {
 			const game = clubOf(personality);

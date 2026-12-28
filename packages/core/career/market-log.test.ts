@@ -476,15 +476,22 @@ describe("the moves of the window (V1)", () => {
 	});
 
 	it.each([
-		["contract.expired", "saver", -9, "letGo", "saver"],
-		["contract.expired", "youth", 4, "letGo", null],
-		["contract.released", "winNow", 3, "room", "winNow"],
-		["contract.released", "saver", -2, "room", null],
+		// A neutral manager would have renewed him.
+		["contract.expired", 5, "saver", -9, "letGo", "saver"],
+		// Nor would a neutral one: the profile only agrees.
+		["contract.expired", -1, "saver", -9, "letGo", null],
+		["contract.expired", 0, "saver", -9, "letGo", null],
+		["contract.expired", -9, "youth", 4, "letGo", null],
+		["contract.released", -9, "winNow", 3, "room", "winNow"],
+		["contract.released", -9, "saver", -2, "room", null],
 	])(
-		"tells why an AI club did without him: %s, %s %i",
-		(type, profile, points, kind, tips) => {
+		"tells why an AI club did without him: %s at %i, %s %i",
+		(type, level, profile, points, kind, tips) => {
 			const game = start();
-			const decision = { points: { cost: -9 }, profile: { profile, points } };
+			const decision = {
+				points: { need: 10, level: level - 10 },
+				profile: { profile, points },
+			};
 			const fact = {
 				type,
 				position: 9_000,

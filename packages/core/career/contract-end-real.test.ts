@@ -1,7 +1,12 @@
-import type { PlayerContract, PlayerRequest } from "@rift-legends/contracts";
+import type {
+	MarketNegotiation,
+	PlayerContract,
+	PlayerRequest,
+} from "@rift-legends/contracts";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Career } from "./career";
 import { careerCore, reread } from "./career.fixtures";
+import { hearBetweenSplits } from "./club-requests";
 import { settleContracts } from "./contract-end";
 import {
 	careerOf,
@@ -70,12 +75,6 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 	});
 
 	it("values each player at the age he has that year", () => {
-		// One contract in eight is enough to tell, and the rest go on.
-		change(game, {
-			contracts: careerOf(game).contracts.map((contract, index) =>
-				index % 8 ? { ...contract, untilSeason: 2040 } : contract,
-			),
-		});
 		const endIn = (year: number) => {
 			const state = in2027();
 			const season = { ...state.season, year };
@@ -104,6 +103,44 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 });
 
 describe("the requests of each league's own windows", () => {
+	it("leave the rounds spent in a league whose window goes on (P3)", () => {
+		const { season } = marketOf(game);
+		const windows = seasonWindows(season);
+		const lec = windows.filter(({ league }) => league === "LEC")[1];
+		const day = windows.find(
+			({ kind, openDay }) =>
+				lec &&
+				kind === "between-splits" &&
+				openDay > lec.openDay &&
+				openDay < lec.closeDay,
+		)?.openDay;
+		if (day === undefined) throw new Error("no window opens in the LEC's");
+		const [buyer, seller] = [...season.graph.teams.values()].filter(
+			({ id, competition }) => competition === "LEC" && id !== G2,
+		);
+		const player = players().find(({ team }) => team === seller?.id);
+		if (!buyer || !seller || !player) throw new Error("nobody to offer for");
+		const spent = {
+			offerId: `market-2026-1-${buyer.id}-${player.id}`,
+			kind: "transfer",
+			player: player.id,
+			from: buyer.id,
+			to: seller.id,
+			window: 1,
+			round: 3,
+			fee: 1_000,
+			salary: 900_000,
+			years: 2,
+			status: "over",
+		} as unknown as MarketNegotiation;
+		const { market } = careerOf(game);
+		change(game, { market: { ...market, negotiations: [spent] } });
+		const round = { windows, day, until: day + 1 };
+		const heard = hearBetweenSplits(careerOf(game), season, round);
+		expect(heard.career.market.requests.length).toBeGreaterThan(0);
+		expect(heard.career.market.negotiations).toContainEqual(spent);
+	});
+
 	/** What is asked when the day goes from `from`, its windows seen, to `to`. */
 	const between = (from: number, to: number) => {
 		onDay(game, from);
