@@ -12,8 +12,10 @@ import {
 	negotiationOf,
 	offerBy,
 	sign,
+	teamOf,
 } from "./market.fixtures";
 import { squadsOf, vacanciesOf } from "./market-squads";
+import { talksIn } from "./negotiation";
 import { nextOffseason } from "./offseason.fixtures";
 
 // What of the market stops «Continuar» (plan 17, P8 and P9; #1741): a window
@@ -22,6 +24,9 @@ import { nextOffseason } from "./offseason.fixtures";
 const stopsOf = (game: MarketGame) =>
 	(game.query("season.overview", {}).stops ?? []) as SeasonStop[];
 const kinds = (stops: readonly SeasonStop[]) => stops.map(({ kind }) => kind);
+/** Another club of Forge's league. */
+const RIVAL = "breakwater";
+
 const today = (game: MarketGame) => marketOf(game).day;
 
 /** Rests on the market's days up to `day`. */
@@ -119,6 +124,53 @@ describe("what waits for the user's answer (P8)", () => {
 		expect(kinds(stops)).toContain("answer");
 	});
 
+	it("stops for the no of a free agent who signs for another club", () => {
+		const game = quiet(nextOffseason({ free: true }));
+		enrich(game, "forge", RIVAL);
+		for (const [from, salary] of [
+			["forge", 250_000],
+			[RIVAL, 4_000_000],
+		] as const)
+			offerBy(game, {
+				from,
+				player: "shoal-sub" as never,
+				fee: 0,
+				salary,
+				years: 2,
+			});
+		const offer = negotiationOf(game, "shoal-sub");
+		expect(offer?.status).toBe("interested");
+		const { stops } = pressContinue(game);
+		expect(teamOf(game, "shoal-sub")).toBe(RIVAL);
+		expect(kinds(stops)).toContain("answer");
+		// It is over for the user, who can still buy him from his new club.
+		const [row] = game.query("market.negotiations", {}) as {
+			status: string;
+		}[];
+		expect(row?.status).toBe("closed");
+		expect(talksIn(marketOf(game), "forge", "shoal-sub").previous).toBe(
+			undefined,
+		);
+	});
+
+	it("does not wait for the user in a paid clause, which nobody answers", () => {
+		const game = quiet(nextOffseason());
+		sign(game, "forge-top", { buyout: 1_000_000 });
+		restUntil(game, 4);
+		enrich(game, "shoal");
+		offerBy(game, {
+			from: "shoal",
+			player: "forge-top" as never,
+			fee: 1_000_000,
+			salary: 900_000,
+			years: 2,
+		});
+		const offer = negotiationOf(game, "forge-top", "shoal");
+		expect(offer).toMatchObject({ kind: "buyout", status: "received" });
+		expect(kinds(stopsOf(game))).toContain("offer");
+		expect(kinds(stopsOf(game))).not.toContain("due");
+	});
+
 	it("stops on the last day a request can be answered", () => {
 		const game = nextOffseason({ asks: true });
 		const open = () =>
@@ -169,6 +221,38 @@ describe("the last day (P9)", () => {
 		});
 		return game;
 	};
+
+	it("says nothing of it until the day is over", () => {
+		const game = quiet(nextOffseason());
+		restUntil(game, 4);
+		game.move({
+			type: "contract.released",
+			player: "forge-mid",
+			team: "forge",
+		});
+		expect(kinds(stopsOf(game))).toContain("lastDay");
+		const { season } = careerOf(game);
+		const dayLog = { day: 4, played: [] };
+		change(game, { season: { ...season, dayLog: dayLog as never } });
+		expect(kinds(stopsOf(game))).not.toContain("lastDay");
+	});
+
+	it("does not count a renewal, which goes on with the window closed", () => {
+		const game = quiet(nextOffseason());
+		sign(game, "forge-mid", { untilSeason: 2028 });
+		game.send("market.offer", {
+			player: "forge-mid",
+			fee: 0,
+			salary: 100_000,
+			years: 3,
+		});
+		expect(negotiationOf(game, "forge-mid")).toMatchObject({
+			status: "open",
+			asks: { by: "player" },
+		});
+		restUntil(game, 4);
+		expect(kinds(stopsOf(game))).not.toContain("lastDay");
+	});
 
 	it("tells the positions with nobody, and does not go past it", () => {
 		const game = short();
