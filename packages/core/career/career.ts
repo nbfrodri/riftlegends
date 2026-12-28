@@ -29,6 +29,7 @@ import { NO_MARKET } from "./market-empty";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import { openingMoney } from "./opening-money";
+import type { PlayersYears } from "./player-years";
 import type { SeasonRecord } from "./reputation";
 import type { ClubMoves } from "./residency";
 import type { SackingReason, SeasonResult } from "./sacking";
@@ -70,6 +71,10 @@ export interface Career {
 	/** The set the career copied, and its copy: later loads never change it. */
 	readonly set: ContentSet;
 	readonly content: SeasonContent;
+	/** The seed it was created with; each season draws from one of its own. */
+	readonly seed: number;
+	/** What the years made of its players (plan 16, §5). */
+	readonly development: PlayersYears;
 	/** Whether boards can sack managers: fixed, but for `enableSacking` (plan 14 §6). */
 	readonly sacking: boolean;
 	/**
@@ -224,6 +229,8 @@ export function createCareer(
 				versions,
 				set,
 				content,
+				seed,
+				development: new Map(),
 				sacking,
 				sackingChosen: true,
 				season: created.state,

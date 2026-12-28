@@ -13,6 +13,7 @@ import type { KnownPlayer } from "../players/popularity-course";
 import { type AwardRows, groupBy, yearAwards } from "./awards";
 import type { Career } from "./career";
 import { careerFinals, honourEvent } from "./finals";
+import { pastLevels } from "./player-years";
 
 export { honourEvent };
 
@@ -223,7 +224,7 @@ export function playerRecords({
 	...career
 }: RecordSource) {
 	const index = careerIndex(career);
-	/** `levels` are those known of the player: when the career started and now. */
+	/** `levels` are those of the player: when the career started and since. */
 	return (
 		player: string,
 		levels: readonly number[],
@@ -248,8 +249,7 @@ export function playerRecords({
 /**
  * Everything of the career of whichever player is asked about, for their card,
  * popularity and retirement; `null` before the first season. `rows` are those
- * of the competitions they played. No level is kept between the one the career
- * started with and the present one, so the highest of the two is their peak.
+ * of the competitions they played.
  */
 export function careerRecords(career: Career, rows: CareerRows) {
 	const { season } = career.season;
@@ -268,9 +268,15 @@ export function careerRecords(career: Career, rows: CareerRows) {
 	return (player: string) => {
 		const openingLevel = opening.get(player) ?? 0;
 		const level = present.get(player) ?? 0;
-		return {
-			...of(player, [openingLevel, level]),
+		const past = pastLevels(
+			career.development,
+			player,
 			openingLevel,
+			season.year - firstSeason,
+		);
+		return {
+			...of(player, [openingLevel, ...past, level]),
+			pastLevels: past,
 			level,
 			firstSeason,
 			season: season.year,

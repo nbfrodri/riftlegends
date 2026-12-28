@@ -1,4 +1,5 @@
 import type { SeasonSession } from "../competition/handlers";
+import { max } from "../math/int";
 import { popularity, recordOf, wonIn } from "../players/popularity";
 import { popularityAt } from "../players/popularity-course";
 import type { Emitted } from "../server/dispatcher";
@@ -7,7 +8,7 @@ import { type CareerRows, careerRecords } from "./player-record";
 import { homesOf } from "./squad-popularity";
 
 // Who became a star or a legend with the season that closes, for the news
-// (plan 22, N1). It is saved because his level, which counts, is not kept.
+// (plan 22, N1). His level counts, the one of each season (plan 16).
 
 type Acclaim = "star" | "legend";
 
@@ -30,7 +31,7 @@ export function acclaimedPlayers(
 		const { won, record: now, season } = record;
 		const before = recordOf(
 			wonIn(won, (year) => year < closed),
-			now.peakLevel,
+			record.pastLevels.reduce((best, level) => max(best, level), 0),
 		);
 		const isStar = (year: number) =>
 			popularityAt(record, year).level === "star";

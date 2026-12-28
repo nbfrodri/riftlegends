@@ -13,6 +13,7 @@ import { restoreFinances } from "./finances";
 import type { Move } from "./history";
 import { initialManagers } from "./managers";
 import { readMarket } from "./market-deals";
+import { readYears, savedYears, withYears } from "./player-years";
 import { restoreAiBoards } from "./restored-boards";
 import { withRosterMoves } from "./rosters";
 import {
@@ -21,6 +22,7 @@ import {
 	type SavedSeason,
 	type SeriesRow,
 	saveSeason,
+	unchanged,
 } from "./saved-season";
 import { type StaffFact, tenuresOf } from "./staff-tenure";
 import {
@@ -71,6 +73,8 @@ export function saveCareer(
 		team,
 		versions,
 		set,
+		seed,
+		development,
 		sacking,
 		sackingChosen,
 		objectives,
@@ -88,6 +92,11 @@ export function saveCareer(
 	const { state: kept, ...rows } = saveSeason(season, previous?.career?.season);
 	return {
 		state: writeFields({
+			// What the years made of the players changes once a season.
+			development: unchanged(
+				development,
+				(years) => new StateJson(writeState(savedYears(years))),
+			),
 			// A save writes only the pages that differ (#2050): the contracts, which
 			// few commands change, keep their place, and the season follows them.
 			contracts: aligned(writeState(contracts)),
@@ -96,6 +105,7 @@ export function saveCareer(
 			team,
 			versions,
 			set,
+			seed,
 			sacking,
 			sackingChosen,
 			objectives,
@@ -164,11 +174,14 @@ export function readCareer(
 		managers: savedManagers,
 		contracts,
 		market,
+		development: savedDevelopment,
 		...career
 	} = saved.state;
+	const development = readYears(savedDevelopment);
+	const aged = withYears(content, content, development);
 	const season = {
-		...seasonOf(career.set, content),
-		...readKeptSeason(kept, saved.records, content),
+		...seasonOf(career.set, aged),
+		...readKeptSeason(kept, saved.records, aged),
 	};
 	// Saved before the AI managers: the ones of its season's seed (#1758).
 	const managers =
@@ -195,6 +208,7 @@ export function readCareer(
 		{
 			...career,
 			content,
+			development,
 			objectiveChanges,
 			// One sacked before the wait existed still had its user's series.
 			season: career.sacked ? withoutUser(season) : season,
