@@ -173,6 +173,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/market-saves.test.ts",
 		// A season played to its end twice, with and without reading the mail (#2121).
 		"packages/core/career/mail/mail-season.test.ts",
+		// Plays a season to its end and opens the next: past 5 s with the CPU busy.
+		"packages/core/career/mail/kept-offseason.test.ts",
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
 		"packages/core/career/contract-end-real.test.ts",
