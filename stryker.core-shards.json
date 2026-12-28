@@ -17,7 +17,8 @@
 		"packages/core/finance/**/*.ts",
 		"packages/core/market/**/*.ts",
 		"packages/core/players/**/*.ts",
-		"packages/core/scouting/**/*.ts"
+		"packages/core/scouting/**/*.ts",
+		"packages/core/soloq/**/*.ts"
 	],
 	"staff": ["packages/core/staff/**/*.ts"],
 	"club-ai": [
