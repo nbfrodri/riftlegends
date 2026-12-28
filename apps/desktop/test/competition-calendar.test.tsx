@@ -321,6 +321,27 @@ describe("day view", () => {
 		await show({ mode: "day", today: null });
 		expect(title().textContent).toBe("Sunday, February 22, 2026");
 	});
+
+	it("goes from the month of today on when the season opens before 1 January", async () => {
+		// A Monday, 17 November 2025.
+		const user = await show({ mode: "week", today: -45 });
+		expect(title().textContent).toMatch(/^November 17\s?–\s?23, 2025$/);
+		expect(cell(-45)?.getAttribute("aria-current")).toBe("date");
+		await user.click(screen.getByRole("button", { name: "Next" }));
+		expect(title().textContent).toMatch(/^November 24\s?–\s?30, 2025$/);
+		await user.click(screen.getByRole("button", { name: "Today" }));
+		expect(title().textContent).toMatch(/^November 17\s?–\s?23, 2025$/);
+		(cell(-45) as HTMLElement).focus();
+		await user.keyboard("{ArrowDown}");
+		expect(document.activeElement).toBe(cell(-38));
+		await user.click(screen.getByRole("radio", { name: "Month" }));
+		expect(title().textContent).toBe("November 2025");
+		expect(
+			screen.getByRole("button", { name: "Previous" }).hasAttribute("disabled"),
+		).toBe(true);
+		expect(cell(-61)?.getAttribute("aria-disabled")).toBeNull();
+		expect(cell(-62)?.getAttribute("aria-disabled")).toBe("true");
+	});
 });
 
 // #679: every series says where it is played (competition, stage and round),

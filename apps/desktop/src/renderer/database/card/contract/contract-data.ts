@@ -4,7 +4,10 @@ import type {
 	MarketOverview,
 	QueryParams,
 } from "@rift-legends/contracts";
-import { useCareerSession, useGameDate } from "../../../careers/career-session";
+import {
+	useCareerSession,
+	useSeasonYear,
+} from "../../../careers/career-session";
 import { useFinances } from "../../../careers/finances";
 import { useTeamNames } from "../../../competition/season";
 import {
@@ -61,7 +64,7 @@ export function useContract(
 	players: readonly DatabasePlayer[],
 ): { file: ContractFile | undefined; error: Error | null } {
 	const session = useCareerSession()?.session ?? 0;
-	const season = Number(useGameDate().slice(0, 4));
+	const season = useSeasonYear() ?? 0;
 	const teamName = useTeamNames(session);
 	const { rows, error } = useMarketRows(players);
 	const outlook = useOutlook({

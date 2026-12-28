@@ -383,10 +383,11 @@ function Career({
 						<CoreErrorMessage error={error} />
 					</div>
 				)}
-				{date && career.data && (
+				{date && overview.data && career.data && (
 					<CareerSessionProvider
 						session={session}
 						date={date}
+						year={overview.data.year}
 						content={career.data.content}
 					>
 						<SeasonScopeProvider scope={scope}>

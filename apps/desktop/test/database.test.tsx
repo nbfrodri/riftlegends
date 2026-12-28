@@ -152,6 +152,7 @@ it.each(["career.overview", "career.leaders"] as const)(
 			<CareerSessionProvider
 				session={session.sessionId}
 				date="2027-01-01"
+				year={2027}
 				content="real"
 			>
 				<BrowseSessionProvider>

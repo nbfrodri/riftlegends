@@ -2,7 +2,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
-import { useGameDate } from "../careers/career-session";
+import { useGameDate, useSeasonYear } from "../careers/career-session";
 import { dayDate } from "../competition/names";
 import { CoreErrorMessage } from "../core";
 import type { DatabasePlayer } from "../database/database-filters";
@@ -115,8 +115,7 @@ export function TalksView({
 }) {
 	const { t } = useTranslation();
 	const { rows, error } = useTalkRows(team, teamName);
-	// The career's date is in the year of the season it plays.
-	const year = Number(useGameDate().slice(0, 4));
+	const year = useSeasonYear() ?? 0;
 	const list = useRef<HTMLDivElement>(null);
 	if (error) return <CoreErrorMessage error={error} />;
 	if (!rows) return <p role="status">{t("draft.loading")}</p>;
