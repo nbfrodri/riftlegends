@@ -18,6 +18,7 @@ import type {
 	CareerOverview,
 	CareerPlayerRecords,
 	CareerRanking,
+	CareerSoloq,
 	CareerTeamRanking,
 	CareerTeams,
 	CareerTrajectory,
@@ -122,6 +123,7 @@ export interface QueryViews {
 	"career.finances": CareerFinances | null;
 	/** `null` before `career.create` and for a club out of the leagues. */
 	"career.clubFans": CareerClubFans | null;
+	"career.soloq": CareerSoloq | null;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.overview": MarketOverview | null;
 	/** Empty before `career.create`. */

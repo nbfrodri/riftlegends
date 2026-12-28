@@ -45,7 +45,9 @@ export const SCOPES = {
 	market: 20,
 	/** Market estimates by user team, person and season (plan 30). */
 	valuation: 21,
-	/** A staff's error with a champion, by team, patch and role (plan 18; 22 is SoloQ's). */
+	/** Regional SoloQ standings by player and week (plan 19). */
+	soloq: 22,
+	/** A staff's error with a champion, by team, patch and role (plan 18). */
 	metaReading: 23,
 	/** The changes of each patch of a career, by its number (plan 18). */
 	metaPatch: 24,

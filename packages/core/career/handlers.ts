@@ -40,6 +40,7 @@ import { offersToAnswer } from "./offers";
 import { careerOffers, careerOverview } from "./overview";
 import { answerRequest, withRequests } from "./requests";
 import { enableSacking } from "./sacking-state";
+import { careerSoloqView } from "./soloq";
 import { assignStaff } from "./staff";
 import { handOver } from "./succession";
 import { userBoard } from "./user-board";
@@ -228,6 +229,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.waitingMail": waitingMail,
 			"career.finances": financesView,
 			"career.clubFans": clubFansView,
+			"career.soloq": careerSoloqView,
 			"market.overview": marketOverview,
 			"market.players": marketPlayers,
 			"market.staff": marketStaff,
