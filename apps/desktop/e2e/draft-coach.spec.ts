@@ -1,4 +1,4 @@
-import type { ElectronApplication, Page } from "@playwright/test";
+import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
@@ -231,7 +231,9 @@ const barFits = (page: Page) =>
 				);
 			},
 		);
-		const text = bar.querySelector("h2, [role=status]") as HTMLElement;
+		const text = bar.querySelector(
+			"h2, [role=status], [data-rejection]",
+		) as HTMLElement;
 		return inside && text.scrollWidth <= text.clientWidth;
 	});
 
@@ -286,10 +288,12 @@ test("U7: the help and the coach fit at every size and never move the board, eve
 	});
 	await startQuickDraft(page, electronApp);
 	await toFirstBan(page);
+	const boards = new Map<string, Awaited<ReturnType<typeof layout>>>();
 	for (const viewport of sizes) {
 		const size = `${viewport.width}x${viewport.height}`;
 		await page.setViewportSize(viewport);
 		const before = await layout(page);
+		boards.set(size, before);
 		expect(before, size).toMatchObject({ page: 0, main: 0 });
 		expect(await barFits(page), size).toBe(true);
 
@@ -326,18 +330,38 @@ test("U7: the help and the coach fit at every size and never move the board, eve
 		await help(page).click();
 		await expect(panel).toHaveCount(0);
 	}
+	/** The board with the coach drafting is the same one, at every size. */
+	const sameBoard = async (shown: Locator) => {
+		for (const viewport of sizes) {
+			const size = `${viewport.width}x${viewport.height}`;
+			await page.setViewportSize(viewport);
+			await expect(shown, size).toBeVisible();
+			expect(await layout(page), size).toEqual(boards.get(size));
+			expect(await barFits(page), size).toBe(true);
+		}
+	};
+	// The coach's ban cannot be saved: the bar says so and offers to try again.
+	await electronApp.evaluate(() => {
+		riftCore.send = async () => ({
+			ok: false,
+			error: { code: "save-failed", params: { reason: "disk-full" } },
+		});
+	});
+	await handOver(page).click();
+	await button(page, "Entendido").click();
+	const bar = page.locator("[data-turn-bar]");
+	await expect(bar.getByText("No se pudo guardar")).toBeVisible();
+	await expect(page.getByRole("alert")).toHaveCount(0);
+	const retry = button(page, "Reintentar");
+	await sameBoard(retry);
 	// The coach never decides, so the board stays in its hands at every size.
 	await electronApp.evaluate(() => {
 		riftCore.send = () => new Promise(() => {});
 	});
-	await handOver(page).click();
-	for (const viewport of sizes) {
-		const size = `${viewport.width}x${viewport.height}`;
-		await page.setViewportSize(viewport);
-		await expect(takeBack(page), size).toBeVisible();
-		expect(await layout(page), size).toMatchObject({ page: 0, main: 0 });
-		expect(await barFits(page), size).toBe(true);
-	}
+	await retry.click();
+	await expect(takeBack(page)).toBeFocused();
+	await expect(retry).toHaveCount(0);
+	await sameBoard(takeBack(page));
 });
 
 test.describe("at the realistic pace", () => {

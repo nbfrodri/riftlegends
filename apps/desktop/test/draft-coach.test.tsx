@@ -295,49 +295,96 @@ describe("handing the draft over (#1276)", () => {
 		expect(kinds(core.sent)[0]).toBe("draft.timeout");
 	});
 
+	/** The core refuses the next command. */
+	const reject = (core: Awaited<ReturnType<typeof board>>, code: string) =>
+		core.api.send.mockImplementationOnce(
+			async () =>
+				({
+					ok: false,
+					error: { code, params: { reason: "disk-full" } },
+				}) as never,
+		);
+	const retry = () => screen.queryByRole("button", { name: "Retry" });
+	const dismiss = () =>
+		fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
 	test.each(["realistic", "fast"] as const)(
-		"%s pace: a turn the core rejects can be tried again, the coach's and the rival's",
+		"%s pace: the turn bar offers to try again a turn of the coach that could not be saved",
 		async (aiPace) => {
 			const core = await board({ aiPace });
-			const reject = () =>
-				core.api.send.mockImplementationOnce(
-					async () =>
-						({
-							ok: false,
-							error: { code: "save-failed", params: { reason: "disk-full" } },
-						}) as never,
-				);
-			const retry = () => screen.queryByRole("button", { name: "Retry" });
-			const all = () => bansOf(document.body);
+			const bar = () =>
+				within(document.querySelector("[data-turn-bar]") as HTMLElement);
+			const refused = async () => {
+				await advance(SHOWN_MS);
+				// The dialog says it aloud: nothing else does.
+				expect(screen.queryAllByRole("alert")).toHaveLength(0);
+				dismiss();
+				await advance(SHOWN_MS);
+				expect(bansOf(document.body)).toBe(0);
+				expect(bar().getByText("Could not save")).toBeTruthy();
+				expect(bar().queryByRole("status")).toBeNull();
+				expect(bar().getByRole("button", { name: "Retry" })).toBeTruthy();
+				expect(takeBack()).toBeTruthy();
+			};
 			vi.useFakeTimers();
-			// The coach's ban, and then the rival's.
-			for (const bans of [0, 1]) {
-				reject();
-				if (bans === 0) fireEvent.click(handOver());
-				await advance(SHOWN_MS);
-				fireEvent.click(screen.getByRole("button", { name: "OK" }));
-				await advance(SHOWN_MS);
-				expect(all()).toBe(bans);
-				reject();
-				fireEvent.click(retry() as HTMLElement);
-				await advance(pacing.aiPauseMs + 10);
-				fireEvent.click(screen.getByRole("button", { name: "OK" }));
-				expect(retry()).not.toBeNull();
-				fireEvent.click(retry() as HTMLElement);
-				expect(document.activeElement).not.toBe(document.body);
-				// The next command is rejected too, so the draft stops there.
-				if (bans === 0) {
-					for (let step = 0; all() === 0; step++) {
-						expect(step, "the coach's ban").toBeLessThan(100);
-						await advance(100);
-					}
-					expect(retry()).toBeNull();
-				}
-			}
+			reject(core, "save-failed");
+			fireEvent.click(handOver());
+			await refused();
+			// Refused again: the same way out.
+			reject(core, "save-failed");
+			fireEvent.click(retry() as HTMLElement);
+			expect(document.activeElement).toBe(takeBack());
+			expect(retry()).toBeNull();
+			await refused();
+
+			// Taken back, the turn is the user's and nothing is left to retry.
+			fireEvent.click(takeBack());
+			expect(retry()).toBeNull();
+			expect(screen.queryAllByRole("alert")).toHaveLength(0);
+			fireEvent.click(handOver());
+			expect(retry()).toBeNull();
 			await advance(SHOWN_MS);
-			expect(all()).toBeGreaterThanOrEqual(2);
+			expect(bansOf(document.body)).toBeGreaterThanOrEqual(1);
 		},
 	);
+
+	test("the rival's refused turn is tried again too, and an error without a dialog is said once", async () => {
+		const core = await board();
+		vi.useFakeTimers();
+		fireEvent.click(firstAvailable());
+		fireEvent.click(confirm());
+		await advance(10);
+		reject(core, "internal-error");
+		await advance(pacing.aiPauseMs + 10);
+		const alerts = screen.getAllByRole("alert");
+		expect(alerts).toHaveLength(1);
+		expect(alerts[0]?.closest("[data-turn-bar]")).not.toBeNull();
+		expect(screen.queryByRole("button", { name: /^Confirm/ })).toBeNull();
+		fireEvent.click(retry() as HTMLElement);
+		expect(document.activeElement).toBe(handOver());
+		await advance(pacing.aiPauseMs + 10);
+		expect(screen.queryAllByRole("alert")).toHaveLength(0);
+		expect(bansOf(document.body)).toBe(2);
+	});
+
+	test("«Side and order» offers it in its footer", async () => {
+		const core = await renderWithDraftCore(<DraftScreen />);
+		await screen.findByRole("heading", { name: "Set up series" });
+		seedNextSeries();
+		fireEvent.click(screen.getByRole("button", { name: "Start series" }));
+		await screen.findByRole("radiogroup");
+		vi.useFakeTimers();
+		reject(core, "save-failed");
+		fireEvent.click(handOver());
+		await advance(pacing.aiPauseMs + 10);
+		dismiss();
+		const footer = retry()?.closest("footer") as HTMLElement;
+		expect(within(footer).getByText("Could not save")).toBeTruthy();
+		fireEvent.click(retry() as HTMLElement);
+		expect(document.activeElement).toBe(takeBack());
+		await advance(pacing.aiPauseMs + 10);
+		expect(byCoach(core.sent)).toHaveLength(1);
+	});
 
 	/** Drafted on its own until the roles of `until`; the rival's come first. */
 	async function roles(until: "forge" | "shoal") {
@@ -403,6 +450,20 @@ describe("handing the draft over (#1276)", () => {
 		fireEvent.click(handOver());
 		await advance(pacing.aiPauseMs + 10);
 		expect(byCoach(core.sent)).toHaveLength(1);
+	});
+
+	test("roles: a refused turn is tried again from the footer", async () => {
+		const core = await roles("shoal");
+		reject(core, "save-failed");
+		await advance(pacing.aiPauseMs + 10);
+		dismiss();
+		const footer = retry()?.closest("footer") as HTMLElement;
+		expect(within(footer).getByText("Could not save")).toBeTruthy();
+		fireEvent.click(retry() as HTMLElement);
+		expect(document.activeElement).toBe(handOver());
+		await advance(pacing.aiPauseMs + 10);
+		expect(kinds(core.sent)).toEqual(["draft.ai"]);
+		expect(lineup()).toHaveLength(5);
 	});
 
 	test("roles: the draft can be handed over while the rival assigns its own", async () => {
