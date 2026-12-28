@@ -69,10 +69,11 @@ function useAskedNow(session: number, objective: string | undefined) {
 }
 
 /** Until when it can be answered: a day, or what happens first. */
-function useDeadline({ day, until }: OpenDilemma) {
+export function useDeadline() {
 	const { t } = useTranslation();
 	const date = useUntil(useSeasonYear() ?? 0);
-	return day === null ? t(`career.decision.until.${until}`) : date(day);
+	return ({ day, until }: Pick<OpenDilemma, "day" | "until">) =>
+		day === null ? t(`career.decision.until.${until}`) : date(day);
 }
 
 /** Over what the user answers: it is the manager who speaks. */
@@ -128,7 +129,7 @@ function Question({
 	const stakesOf = useStakes();
 	const target = useAskedNow(season.sessionId, question.objective);
 	const { name, text, options } = useWhole()(question);
-	const deadline = useDeadline(question);
+	const deadline = useDeadline()(question);
 	const [person] = question.about;
 
 	async function answer(option: DilemmaOption | null) {

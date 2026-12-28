@@ -3526,6 +3526,8 @@
 	"career.decision.ends.nextSeries": "Hasta tu próxima serie",
 	"career.decision.wagesNow": "{{value}} en sueldos, con un tope de {{goal}}",
 	"career.decision.pending": "Pendiente para {{year}}",
+	"career.decision.pending.transfers": "para fichar",
+	"career.decision.pending.wageCap": "para sueldos",
 	"career.decision.unnamed": "Una decisión tuya",
 	"news.decisionKept.0": "Cumpliste: {{pledge}}",
 	"news.decisionKept.1": "Promesa cumplida: {{pledge}}",

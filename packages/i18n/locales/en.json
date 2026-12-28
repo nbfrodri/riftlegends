@@ -3526,6 +3526,8 @@
 	"career.decision.ends.nextSeries": "Until your next series",
 	"career.decision.wagesNow": "{{value}} in wages, with a cap of {{goal}}",
 	"career.decision.pending": "Pending for {{year}}",
+	"career.decision.pending.transfers": "for signings",
+	"career.decision.pending.wageCap": "for wages",
 	"career.decision.unnamed": "A decision of yours",
 	"news.decisionKept.0": "You kept your word: {{pledge}}",
 	"news.decisionKept.1": "Promise kept: {{pledge}}",

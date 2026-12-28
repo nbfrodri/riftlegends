@@ -132,7 +132,7 @@ Diseño «Portada ilustrada», elegido por el usuario el 26-12 entre cinco (`car
 - **La línea de la temporada** sustituye a «Anterior» y «Siguiente»: un botón de radio por semana cerrada (flechas, Inicio y Fin), y con el ratón pulsado se recorre. Semana, filtro y noticia van en la ruta, así que volver de una ficha deja todo igual.
 - **Sin noticias:** los cinco titulares de tu club y una frase, distinta en la primera semana de la carrera.
 - **Aviso de Inicio:** la última semana abierta se recuerda por carrera (`riftlegends.news.seen`), también al reabrirla. Abre Noticias en lo que cuenta. La afición, los cambios de manager y las plazas de Worlds no lo usan, porque ya tienen su propio aviso.
-- **Sitio reservado:** las decisiones del plan 55 (#2090) ocuparán la columna de la destacada.
+- **Decisiones del plan 55 (#2090):** la de prensa o afición ocupa la columna de la destacada; «Tus promesas» va bajo ella o, si hay una decisión, en la derecha.
 
 ### Guardado y coste
 

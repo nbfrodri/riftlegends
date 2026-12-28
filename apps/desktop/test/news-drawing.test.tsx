@@ -298,26 +298,29 @@ describe("the drawing of", () => {
 	test.each([
 		["kept", 260_000, "+260.000 $", "para fichar, el año que viene"],
 		["lost", -156_000, "−156.000 $", "para fichar, el año que viene"],
-	])("a decision that ended %s has its mark and what it brought", async (outcome, amount, figure, what) => {
-		const lead = await drawingOf({
-			class: "decision",
-			template: outcome === "kept" ? "decisionKept" : "decisionLost",
-			values: {
-				club: "forge",
-				decision: "board-challenge",
-				pledge: { kind: "place", target: "final" },
-			},
-			figure: {
-				...{ kind: "outcome", outcome },
-				amounts: [{ kind: "transfers", season: "next", amount }],
-			},
-			link: { to: "team", team: "forge" },
-		});
-		expect(lead.getByText(figure)).toBeTruthy();
-		expect(lead.getByText(what)).toBeTruthy();
-		// Over the five of the club.
-		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
-			5,
-		);
-	});
+	])(
+		"a decision that ended %s has its mark and what it brought",
+		async (outcome, amount, figure, what) => {
+			const lead = await drawingOf({
+				class: "decision",
+				template: outcome === "kept" ? "decisionKept" : "decisionLost",
+				values: {
+					club: "forge",
+					decision: "board-challenge",
+					pledge: { kind: "place", target: "final" },
+				},
+				figure: {
+					...{ kind: "outcome", outcome },
+					amounts: [{ kind: "transfers", season: "next", amount }],
+				},
+				link: { to: "team", team: "forge" },
+			});
+			expect(lead.getByText(figure)).toBeTruthy();
+			expect(lead.getByText(what)).toBeTruthy();
+			// Over the five of the club.
+			expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
+				5,
+			);
+		},
+	);
 });

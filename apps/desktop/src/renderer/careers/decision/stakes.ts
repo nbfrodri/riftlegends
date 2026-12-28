@@ -38,7 +38,10 @@ export function useEffectText() {
 		kind,
 		season,
 		until,
-	}: Exclude<DilemmaEffect, { kind: "target" }>) =>
+	}: Pick<
+		Exclude<DilemmaEffect, { kind: "target" }>,
+		"kind" | "season" | "until"
+	>) =>
 		t(
 			kind === "wageCap" && until
 				? "career.decision.wageCap.until"

@@ -4,6 +4,7 @@ import {
 	type CareerOverview,
 	CONTRACT_VERSION,
 	type ContentDatabase,
+	type OpenDilemma,
 	type WaitingMail,
 } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
@@ -139,6 +140,7 @@ export function useHomeAlerts({
 	mail,
 	news,
 	weekly,
+	question,
 	content,
 	teamName,
 	nameOf,
@@ -153,6 +155,8 @@ export function useHomeAlerts({
 	news: CareerManagerNews;
 	/** The news of the last week. */
 	weekly: CareerNews | null | undefined;
+	/** The decision that waits for an answer, if any. */
+	question: OpenDilemma | null | undefined;
 	content: ContentDatabase | undefined;
 	teamName: TeamName;
 }): HomeAlert[] {
@@ -178,7 +182,7 @@ export function useHomeAlerts({
 		home,
 		() => void navigate({ to: "/carrera/finanzas", search: { view: "fans" } }),
 	);
-	const story = useNewsAlerts({ session, news: weekly, content });
+	const story = useNewsAlerts({ session, news: weekly, question, content });
 	return [
 		...copy,
 		...answers,
