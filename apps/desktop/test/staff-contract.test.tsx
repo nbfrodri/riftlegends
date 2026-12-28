@@ -6,6 +6,7 @@ import {
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
+import { whyNotSigned } from "../src/renderer/database/card/contract/action-state";
 import { currency } from "../src/renderer/settings/currency";
 import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
@@ -47,20 +48,48 @@ const STAFF = [
 	member("Lume", { role: "assistantCoach" }, 55, "breakwater"),
 ];
 
+/** Next to nothing: they ask for more. */
+const LOW = 1;
+
 interface Setup {
 	locale?: string;
 	staff?: StaffMember[];
 	/** Sacked by the user before the career is opened. */
 	sacked?: string;
+	/** Sent next, before it is opened too. */
+	sent?: Parameters<typeof careers.send>[1][];
+	/** The international that locks the user's roster. */
+	lockedBy?: string;
 	edit?: (state: SavedState) => void;
 }
 
+/** The careers, with the roster of the user's club locked by an international. */
+const lockedIn = (lockedBy: string | undefined): typeof careers => ({
+	...careers,
+	apis: () => {
+		const apis = careers.apis();
+		if (!lockedBy) return apis;
+		const { query } = apis.core;
+		const locked = async (asked: Parameters<typeof query>[0]) => {
+			const answer = await query(asked);
+			return asked.kind === "market.overview" && answer.ok && answer.view
+				? { ...answer, view: { ...answer.view, lockedBy } }
+				: answer;
+		};
+		return {
+			...apis,
+			core: { ...apis.core, query: vi.fn(locked) as unknown as typeof query },
+		};
+	},
+});
+
 async function openCard(name: string, setup: Setup = {}) {
-	const { locale = "es-ES", staff = STAFF, sacked, edit } = setup;
+	const { locale = "es-ES", staff = STAFF, sacked, sent = [], edit } = setup;
 	const [id = ""] = careers.create({ name: "Forge", staff });
 	if (sacked) careers.send(id, "staff.release", { staff: sacked });
+	for (const command of sent) careers.send(id, ...command);
 	if (edit) careers.edit(id, edit);
-	const opened = await openCareer(careers, locale);
+	const opened = await openCareer(lockedIn(setup.lockedBy), locale);
 	const { user, sidebar } = opened;
 	const es = locale === "es-ES";
 	await user.click(
@@ -241,6 +270,90 @@ describe("the offer (U3)", () => {
 		expect(second).not.toHaveProperty("post");
 	});
 
+	test("what they ask for is theirs, not their club's", async () => {
+		const card = await openCard("Ana", {
+			sent: [["staff.offer", { staff: "ana", salary: LOW, years: 3 }]],
+		});
+		await card.view.findByRole("button", { name: /^Darle / });
+		expect(card.text()).toMatch(/Pide al año ?[\d.]+ \$/);
+		await card.press("Cambiar la oferta");
+		await card.view.findByRole("group", { name: "Años" });
+		expect(card.text()).toMatch(/Pide ?[\d.]+ \$ ?al año/);
+		expect(card.text()).not.toContain("Su club pide");
+		// Another figure can go back to theirs.
+		const asked = card.salary().value;
+		await pay(card, "900000");
+		await card.press(/^Pide /);
+		expect(card.salary().value).toBe(asked);
+	});
+
+	test("«Normal» is what is usual in the post chosen", async () => {
+		const card = await openForm("Boro", "Pagar la cláusula");
+		const normal = () => /Normal ?([^A-Z]+)/.exec(card.text())?.[1];
+		const asHead = normal();
+		expect(asHead).toMatch(/\d/);
+		await choosePost(card, /^Assistant coach/);
+		await waitFor(() => expect(normal()).not.toBe(asHead));
+		await choosePost(card, /^Head coach/);
+		await waitFor(() => expect(normal()).toBe(asHead));
+	});
+
+	test("an offer waiting is in the post it was made for", async () => {
+		const card = await openForm("Ana", "Ofrecer", { sacked: "ana" });
+		await choosePost(card, /^Psicólogo/);
+		await pay(card, "900000");
+		await waitFor(() => expect(card.isOff("Ofrecer")).toBe(false));
+		await card.press("Ofrecer");
+		await card.view.findByText("Ana se lo piensa");
+		await card.view.findByRole("button", { name: "Retirar la oferta" });
+		const terms = card.view.getByRole("region", { name: /^Ana/ }).textContent;
+		expect(terms).toContain("Psicólogo");
+		expect(terms).not.toContain("Head coach");
+	});
+
+	test("with the roster locked by an international, someone free still waits", async () => {
+		const card = await openCard("Ana", {
+			sacked: "ana",
+			lockedBy: "first-stand",
+		});
+		expect(card.noteOf("Ofrecer")).toBe("Elige el próximo día de mercado");
+		await card.press("Ofrecer");
+		await card.view.findByRole("group", { name: "Años" });
+		await waitFor(() =>
+			expect(card.noteOf("Ofrecer")).toBe("Elige el próximo día de mercado"),
+		);
+	});
+
+	test("the analysts gone, what an analyst asks for can still be given", async () => {
+		const card = await openCard("Ana", {
+			staff: [...STAFF, member("Dee", { role: "analyst" }, 40)],
+			sacked: "ana",
+			sent: [
+				[
+					"staff.offer",
+					{
+						staff: "ana",
+						post: { role: "analyst", slot: 2 },
+						salary: LOW,
+						years: 3,
+					},
+				],
+				["staff.release", { staff: "cy" }],
+				["staff.release", { staff: "dee" }],
+			],
+		});
+		await waitFor(() => expect(card.isOff(/^Darle /)).toBe(false));
+		expect(card.noteOf(/^Darle /)).toBe("Elige el próximo día de mercado");
+		await card.press("Cambiar la oferta");
+		await waitFor(() => expect(post(card).textContent).toContain("Analista"));
+		await waitFor(() => expect(card.isOff("Volver a ofrecer")).toBe(false));
+		await card.press("Volver a ofrecer");
+		await card.view.findByText("Ana se lo piensa");
+		expect(sentTo(card, "staff.offer")).toEqual([
+			expect.objectContaining({ post: { role: "analyst", slot: 0 } }),
+		]);
+	});
+
 	test("someone free waits for the next day of the market, and it can be withdrawn", async () => {
 		const card = await openForm("Ana", "Ofrecer", { sacked: "ana" });
 		await pay(card, "900000");
@@ -252,6 +365,19 @@ describe("the offer (U3)", () => {
 		await card.press("Retirar la oferta");
 		await card.view.findByText("Has retirado tu oferta");
 	});
+});
+
+test("only who plays for a club is refused for playing", () => {
+	const words = {
+		t: (key: string) => key,
+		window: { open: true },
+		who: { context: "staff" },
+	} as unknown as Parameters<typeof whyNotSigned>[1];
+	const why = (path: string) =>
+		whyNotSigned({ code: "invalid-command", params: { path } }, words);
+	expect(why("staff")).toBe("contract.state.staff");
+	expect(why("player")).toBe("contract.state.staff");
+	expect(why("post")).toBe("contract.state.notNow");
 });
 
 describe("where the card comes from", () => {
