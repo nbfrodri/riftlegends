@@ -2,7 +2,7 @@
 
 - **Estado:** aprobado por el usuario (26-12-2026), con el diseño A y las [decisiones de §7](#7-decisiones-del-usuario-26-12-2026).
 - **Fase:** 6. Troceado en #2121–#2124 ([§5](#5-troceado)). Hecho el paso 1 ([cómo quedó](#hecho-en-2121)).
-- **Espera a:** #2043 (leer hechos por trozos). #1620 (ofertas recibidas y peticiones) ya está en `main`, así que el paso 1 puede empezar.
+- **Espera a:** nada; #2043 (leer hechos por trozos) y #1620 (ofertas recibidas y peticiones) están hechos.
 - **Ya decidido por el usuario (26-12):** una sección «Correo» en la barra lateral, con el número de lo que espera; Noticias cuenta el mundo y Correo lo que va dirigido a ti; cada mensaje dice quién, qué y hasta cuándo, tiene su botón y se guarda; Inicio sigue enseñando los cuatro más urgentes. Las decisiones del [plan 55](55-decisiones-en-las-noticias.md) se responden según quién pregunta, con la misma tarjeta con cifras en los dos sitios.
 
 **Conclusión.** El correo es la lista de avisos de Inicio, entera y con memoria. No hay un segundo sistema: una consulta dice qué espera tu respuesta, e Inicio, la barra lateral y el correo la leen. Lo ya cerrado se rehace desde los hechos de la carrera, sin guardar textos y sin migración.

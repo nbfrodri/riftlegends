@@ -1,6 +1,6 @@
 # Plan 12, ampliación: las plazas extra de Worlds se ganan en el MSI
 
-- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§4](#4-troceado). Issue [#2009](https://github.com/nbfrodri/riftlegends/issues/2009).
+- **Estado:** hecho (#2032–#2035); aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§4](#4-troceado). Issue [#2009](https://github.com/nbfrodri/riftlegends/issues/2009).
 - **Fase:** 6. Amplía el [plan 12](12-formatos-de-competicion.md), que fijaba la cuarta plaza de la LCK y la LPL.
 - **Ya decidido:** solo en carreras nuevas (24-12). Las empezadas siguen con los formatos que guardaron.
 - **No espera a ningún PR.** No toca `core/match` ni `SIM_VERSION`.

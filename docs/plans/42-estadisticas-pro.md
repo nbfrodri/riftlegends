@@ -1,6 +1,6 @@
 # Plan 42: estadísticas de pro play y comparador de jugadores
 
-- **Estado (15-12-2026):** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331), E5 (#1333), E6 (#1334), E7 (#1335), E8 (#1336), E9 (#1337) y E10 (#1338). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
+- **Estado:** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331), E5 (#1333), E6 (#1334), E7 (#1335), E8 (#1336), E9 (#1337) y E10 (#1338); sigue E4 (#1332 y #1374). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
 - **Ampliación (26-12):** [GD@15 y solo kills](#10-ampliación-26-12-gd15-y-solo-kills-1301) (#1301).
 - **Issue:** #1318. Absorbe la parte de temporada de #1300 y da los datos a #1301.
 - **Fase:** 6. E4 entra en la cadena `sim:` de la Fase 3.5 cuando toque. El resto va en paralelo.

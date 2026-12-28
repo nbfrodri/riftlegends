@@ -1828,7 +1828,7 @@ Pool real, 1.000 partidas (antes = `main`; después = esta rama):
 | Primera torre P50 / primer inhibidor P50 | 15:46 / 30:19 | 11:52 / 19:21 | 16:00 / 24:37 |
 | Del primer inhibidor del ganador al final, P50 (min) | 0,7 | 9,3 | 1,8 |
 
-K21 «3+ muertos al final» en los cuatro pools: 66,5 / 67,1 / 67,1 / 68,3 (suelo 69,1). El cierre con un defensor más con barón o anciano (C1) acaba la partida con más vivos del lado perdedor. Seguimos en el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133). El anciano del pool real quedaba 0,04 pp fuera de K35; con 4.000 partidas entra en banda (ver [la muestra de #1133](#muestra-de-las-bandas-cercanas-al-limite-1133-07-12-2026)).
+K21 «3+ muertos al final» en los cuatro pools: 66,5 / 67,1 / 67,1 / 68,3 (suelo 69,1). El cierre con un defensor más con barón o anciano (C1) acaba la partida con más vivos del lado perdedor. Seguimos en el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133). El anciano del pool real quedaba 0,04 pp fuera de K35; con 4.000 partidas entra en banda (ver [la muestra de #1133](#muestra-de-las-bandas-cercanas-al-límite-1133-07-12-2026)).
 
 Qué se aprendió (pool real, una palanca cada vez):
 
