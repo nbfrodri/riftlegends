@@ -121,6 +121,44 @@ describe("D1, the challenge", () => {
 		});
 	});
 
+	/** The user's board, once it has given `mets` and waits for two more. */
+	function judgedSoFar(game: AskedGame, ...mets: readonly boolean[]) {
+		const { career } = careerOf(game);
+		const [first] = career.objectives;
+		if (!first) throw new Error("nothing asked");
+		const named = (id: string) => ({ ...first, id });
+		const given = mets.map((met, n) => ({
+			...{ objective: `given-${n}`, met, placement: 1 },
+		}));
+		change(game, {
+			history: sackable([]).history,
+			objectives: [
+				...given.map(({ objective }) => named(objective)),
+				...[named("split"), named("season")],
+			],
+			verdicts: given as never,
+		});
+	}
+
+	it("B3: does not say that a miss takes trust if it takes none", () => {
+		const game = challenged();
+		judgedSoFar(game, true, true);
+		expect(missOf(game).accept).toBe("counts");
+	});
+
+	it("B3: says that it can sack if the next one repeats a bad year", () => {
+		const game = challenged();
+		judgedSoFar(game, true);
+		expect(missOf(game).accept).toBe("trust");
+		const objectives = [true, false, false].map((met, n) => ({
+			...{ id: `${n}`, met },
+		}));
+		change(game, { history: [{ season: 2025, objectives }] });
+		expect(missOf(game)).toEqual({
+			...{ accept: "sacking", "no-advance": undefined, wages: undefined },
+		});
+	});
+
 	it("names the place reached and the one asked for, here and in the mail", () => {
 		const game = challenged();
 		const figures = { place: 1, asked: "notLast" };

@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import * as core from "@rift-legends/core";
 import { expect, it, vi } from "vitest";
 import { careerFolder, careerId, client, forge } from "./career.fixtures";
@@ -12,12 +13,20 @@ vi.mock("@rift-legends/core", async (original) => {
 });
 
 const hosts = careerFolder();
+const outside = careerFolder();
 
-it("gives no career any decision to ask for, new or loaded", () => {
-	const game = client(hosts.host({ league: 4 }));
+it("gives no career any decision, new, loaded or imported", async () => {
+	const host = hosts.host({ league: 4 });
+	const game = client(host);
 	const id = careerId(game.send("career.create", forge));
-	client(hosts.host({ packaged: false })).send("career.load", { id });
 	const setups = vi.mocked(core.careerStateWith).mock.calls;
-	expect(setups.length).toBeGreaterThanOrEqual(2);
+	const path = join(outside.folder(), "forge.rlcareer");
+	await host.handle({ id: 100, op: "export", career: id, path });
+	const before = setups.length;
+	const { result } = await host.handle({ id: 101, op: "import", path });
+	expect(result).toMatchObject({ ok: true });
+	// It is read as a career before it is let in.
+	expect(setups.length).toBeGreaterThan(before);
+	client(hosts.host({ packaged: false })).send("career.load", { id });
 	for (const [setup] of setups) expect(setup).not.toHaveProperty("dilemmas");
 });
