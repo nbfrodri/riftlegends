@@ -1,3 +1,4 @@
+import type { Role } from "@rift-legends/contracts";
 import { DataTable } from "@rift-legends/ui-kit/components/data-table";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,15 +47,21 @@ function termBounds(rows: readonly MarketRow[]) {
 
 export function PlayersView({
 	content: { block, blocked, data, teams, players },
+	role,
 	onOpen,
 }: {
 	content: ReturnType<typeof useContentDatabase>;
+	/** The only position it starts with. */
+	role?: Role | undefined;
 	onOpen: (open: OpenPlayer) => void;
 }) {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 	const tableFilter = usePlayerTableFilter(players.length);
-	const [filters, setFilters] = useState<MarketFilters>(EMPTY_FILTERS);
+	const [filters, setFilters] = useState<MarketFilters>({
+		...EMPTY_FILTERS,
+		...(role && { roles: [role] }),
+	});
 	const date = useGameDate();
 	const season = useSeasonYear();
 	const market = useMarketRows(players);

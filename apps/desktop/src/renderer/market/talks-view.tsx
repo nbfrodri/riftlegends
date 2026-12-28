@@ -47,7 +47,8 @@ export interface TalkCall {
 const COLUMNS =
 	"grid grid-cols-[206px_repeat(3,minmax(0,1fr))_78px] gap-x-[3px]";
 
-interface Row {
+/** A negotiation as its row tells it. */
+export interface TalkLine {
 	readonly talk: OpenTalk | ClosedTalk;
 	readonly cells: TalkCells;
 	readonly group: "turn" | "waiting" | "over";
@@ -55,7 +56,7 @@ interface Row {
 	readonly lost: boolean;
 }
 
-function useTalkRows(team: string, teamName: CellWords["teamName"]) {
+export function useTalkRows(team: string, teamName: CellWords["teamName"]) {
 	const { t } = useTranslation();
 	const { money, short } = useMoney();
 	const open = useNegotiations();
@@ -75,7 +76,7 @@ function useTalkRows(team: string, teamName: CellWords["teamName"]) {
 	const words = { t, money, short, teamName, team };
 	const rows = [
 		...talks.map(
-			(talk): Row => ({
+			(talk): TalkLine => ({
 				talk,
 				cells: openCells(talk, said.get(talk.offerId), words),
 				group: talk.status === "your-turn" ? "turn" : "waiting",
@@ -83,7 +84,7 @@ function useTalkRows(team: string, teamName: CellWords["teamName"]) {
 			}),
 		),
 		...closed.data.map(
-			(talk): Row => ({
+			(talk): TalkLine => ({
 				talk,
 				cells: closedCells(talk, words),
 				group: "over",
@@ -203,7 +204,7 @@ function Heads({
 	);
 }
 
-function TalkRow({
+export function TalkRow({
 	row: { talk, cells, group, lost },
 	year,
 	team,
@@ -212,7 +213,7 @@ function TalkRow({
 	members,
 	onOpen,
 }: {
-	row: Row;
+	row: TalkLine;
 	year: number;
 	team: string;
 	teamName: (team: string) => string;
@@ -286,7 +287,7 @@ function Who({
 	isOver,
 	lost,
 }: {
-	talk: Row["talk"];
+	talk: TalkLine["talk"];
 	person: DatabasePlayer | Member;
 	player: DatabasePlayer | undefined;
 	isOver: boolean;
@@ -347,7 +348,7 @@ function Deadline({
 	year,
 }: {
 	day: number | null;
-	group: Row["group"];
+	group: TalkLine["group"];
 	year: number;
 }) {
 	const { t, i18n } = useTranslation();

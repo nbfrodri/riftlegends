@@ -259,8 +259,7 @@ const careerMarketRoute = createRoute({
 	path: "mercado",
 	validateSearch: parseMarketSearch,
 	component: function CareerMarket() {
-		const { view } = careerMarketRoute.useSearch();
-		return <MarketScreen view={view} />;
+		return <MarketScreen {...careerMarketRoute.useSearch()} />;
 	},
 });
 

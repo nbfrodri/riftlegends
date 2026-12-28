@@ -85,7 +85,7 @@ function Situation({
 }
 
 /** «3,39 M$ para fichar» over its bar. */
-function Limit({
+export function Limit({
 	limit,
 	usable,
 	finances,

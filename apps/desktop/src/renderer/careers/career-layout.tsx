@@ -43,6 +43,8 @@ import { CareerSeries, usePlayingSeries } from "./career-series";
 import { CareerSessionProvider } from "./career-session";
 import { CareerSidebar } from "./career-sidebar";
 import { useCareerSeason, useLeaveCareer } from "./careers";
+import { MarketStop } from "./market-stop/market-stop";
+import { useShortSquad } from "./market-stop/short-squad";
 import { OpenMeetingProvider } from "./meeting-button";
 import { OffersDialog, OpenOffersProvider, useOffers } from "./offers";
 import { PreSeries } from "./pre-series";
@@ -53,8 +55,8 @@ import { useWonPlace, WonPlaceDialog } from "./won-place";
 // its screens, which read the season of the session «Abrir», «Continuar» or
 // «Empezar» loaded (K1) and count ages from the career's date (K3).
 // «Continuar» in the sidebar plays the career to its next stop (#815): a
-// draw, then a board meeting (#817), a place won at Worlds (#2034), then the
-// user's series.
+// draw, then a board meeting (#817), a place won at Worlds (#2034), what of the
+// market waits for the user (#1743), then the user's series.
 
 /** The board's facts and the season's results change the career's home. */
 const careerFact = (fact: CoreFact) =>
@@ -198,11 +200,12 @@ function Career({
 	useCareerEntered(
 		!!error || (!!date && !!career.data && !playing.isPending && !!inPlay),
 	);
+	const short = useShortSquad(overview.data);
 	const blocked = inPlay
 		? t("career.continue.playing")
 		: career.data?.ended
 			? t("career.continue.ended")
-			: null;
+			: short;
 	// A sacked user answers every offer before the wait goes on (W2).
 	const mustAnswer = sacked && !!offers.data?.length;
 	const waiting = rival
@@ -266,6 +269,23 @@ function Career({
 	const placeShown =
 		home && !owed && !playingDays && !inPlay && !advance.draw && !board.meeting
 			? place.won
+			: undefined;
+
+	// «Continuar» is off, so it cannot tell why: it is told at once, also to
+	// whoever has just taken a club or opened the career there (P9).
+	const { market, tellMarket, closeMarket } = advance;
+	const resting = home && !playingDays && !inPlay ? overview.data : undefined;
+	useEffect(() => {
+		if (short && resting) tellMarket(resting);
+	}, [short, resting, tellMarket]);
+	const marketShown =
+		market.length > 0 &&
+		resting &&
+		!owed &&
+		!advance.draw &&
+		!board.meeting &&
+		!place.won
+			? resting
 			: undefined;
 
 	/** One «Continuar» or «Un día» at a time. */
@@ -391,7 +411,7 @@ function Career({
 						content={career.data.content}
 					>
 						<SeasonScopeProvider scope={scope}>
-							{/* One dialog at a time: draw, meeting, place, pre-series (A1). */}
+							{/* One dialog at a time: draw, meeting, place, market, pre-series (A1). */}
 							{board.meeting && !advance.draw && (
 								<BoardMeeting
 									meeting={board.meeting}
@@ -409,8 +429,21 @@ function Career({
 									onClose={place.close}
 								/>
 							)}
+							{marketShown && teamId && database.data && (
+								<MarketStop
+									session={session}
+									team={teamId}
+									teamName={teamName}
+									content={database.data}
+									season={marketShown}
+									news={market}
+									fallback={continueButton}
+									onClose={closeMarket}
+								/>
+							)}
 							{preSeries &&
 								!place.won &&
+								!market.length &&
 								advance.pending &&
 								teamId &&
 								!advance.draw &&

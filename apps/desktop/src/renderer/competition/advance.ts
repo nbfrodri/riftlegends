@@ -268,10 +268,13 @@ export function useSeasonAdvance(
 	);
 
 	/** Tells what a command has brought to the day, with no day played. */
-	const tellMarket = useCallback(async () => {
-		const untold = holdMarket(await overview());
-		if (mounted.current && untold.length) setMarket(untold);
-	}, [holdMarket, overview]);
+	const tellMarket = useCallback(
+		(current: SeasonOverview) => {
+			const untold = holdMarket(current);
+			if (untold.length) setMarket(untold);
+		},
+		[holdMarket],
+	);
 
 	/**
 	 * The user's series a day waits for when `season.playDay` says so: a

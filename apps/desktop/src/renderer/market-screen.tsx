@@ -1,3 +1,4 @@
+import { ROLES, type Role } from "@rift-legends/contracts";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useMemo, useState } from "react";
@@ -23,23 +24,29 @@ import { type TalkCall, TalksView } from "./market/talks-view";
 
 type View = "players" | "talks" | "moves";
 
-/** The view another screen opens it on; without one, the players. */
+/**
+ * What another screen opens it on: a view, or the players of a position;
+ * without either, all of them.
+ */
 interface MarketSearch {
 	readonly view?: "talks" | undefined;
+	readonly role?: Role | undefined;
 }
 export const parseMarketSearch = ({
 	view,
+	role,
 }: Record<string, unknown>): MarketSearch => ({
 	view: view === "talks" ? view : undefined,
+	role: ROLES.find((one) => one === role),
 });
 
 /** The `/mercado` screen: the career's session inside one, its own outside. */
-export function MarketScreen({ view }: MarketSearch) {
+export function MarketScreen({ view, role }: MarketSearch) {
 	const career = useCareerSession();
 	return (
 		<BrowseSessionProvider>
 			{career ? (
-				<CareerMarket session={career.session} first={view} />
+				<CareerMarket session={career.session} first={view} role={role} />
 			) : (
 				<Market />
 			)}
@@ -71,9 +78,11 @@ function Market() {
 function CareerMarket({
 	session,
 	first = "players",
+	role,
 }: {
 	session: number;
 	first?: View | undefined;
+	role: Role | undefined;
 }) {
 	const { t } = useTranslation();
 	const { mine } = useActiveSeason();
@@ -111,7 +120,7 @@ function CareerMarket({
 			<MarketHeader session={session} />
 			{/* Kept in place, with its filters, sort, search and row (J3). */}
 			<div hidden={view !== "players"} className="flex min-h-0 flex-1">
-				<PlayersView content={content} onOpen={setOpen} />
+				<PlayersView content={content} role={role} onOpen={setOpen} />
 			</div>
 			{data && view === "talks" && mine !== undefined && (
 				<TalksView
