@@ -143,7 +143,8 @@ const factCatalog = defineFacts({
 		format: z.enum(FORMATS),
 		fearless: z.enum(FEARLESS),
 		timer: z.boolean(),
-		pool: z.array(championId),
+		/** Absent in an AI series, which the seed plays again (#1750). */
+		pool: z.array(championId).optional(),
 		seed: uint32,
 		ai: aiPerTeam.optional(),
 		content: contentSet.optional(),

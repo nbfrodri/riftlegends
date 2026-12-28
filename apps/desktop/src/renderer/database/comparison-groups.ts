@@ -63,7 +63,7 @@ export function comparisonColumn(
 	return {
 		player,
 		line,
-		groups: line ? statGroups(line, undefined, season, text, t) : [],
+		groups: line ? statGroups(line, undefined, text, t) : [],
 		missing: missingStats(line, season, text, t),
 	};
 }
@@ -112,6 +112,7 @@ export function comparisonGroups(
 						...(cell?.notes ?? []),
 					]),
 					best: best[index] ?? false,
+					estimated: stats && cell?.estimated !== undefined,
 				};
 			});
 			return { ...item, series };

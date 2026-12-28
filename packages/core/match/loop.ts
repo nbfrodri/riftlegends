@@ -27,6 +27,7 @@ import { withRoams } from "./contests/roam";
 import { SIEGE_CONTESTS } from "./contests/siege";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { markUnderTower } from "./contests/under-tower";
+import { markStates } from "./ended-marks";
 import { gameSecond } from "./player-state";
 import { type Calendar, VARIABLE } from "./schedule";
 import { trackSnapshots } from "./snapshot";
@@ -221,6 +222,8 @@ function playMinutes(
 	return {
 		state: minutes.at(-1)?.state ?? start,
 		events: minutes.flatMap(({ events }) => events),
+		/** The states at the marks `match.ended` keeps (#1332). */
+		marked: markStates(minutes),
 	};
 }
 

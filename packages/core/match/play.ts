@@ -5,14 +5,15 @@ import {
 	type Side,
 } from "@rift-legends/contracts";
 import type { Emitted } from "../server/dispatcher";
+import { earlyMarks, objectiveMarks } from "./ended-marks";
 import { levelIn } from "./experience";
 import { decisive, weighedAs } from "./explain";
 import { itemsIn } from "./items";
 import { MATCH_CONTESTS, matchDuration, playEvents, playMatch } from "./loop";
 import { multikillsOf } from "./multikills";
+import { playerStats } from "./player-stats";
 import { type Contest, summarize } from "./profile";
 import type { MatchSetup, MatchState } from "./state";
-import { playerStats } from "./stats";
 
 const SIDES: readonly Side[] = ["blue", "red"];
 
@@ -72,7 +73,7 @@ export const playGameFacts = (setup: MatchSetup) =>
 /** What a played game gives: its winner, its facts and its final state. */
 function gameOf(
 	setup: MatchSetup,
-	{ state, events }: ReturnType<typeof playEvents>,
+	{ state, events, marked }: ReturnType<typeof playEvents>,
 ) {
 	const { context } = state;
 	const side = state.winner as Side;
@@ -99,6 +100,7 @@ function gameOf(
 	};
 	const swings = decisive(indexed, side);
 	const top = swings[0] ? events[swings[0].event] : undefined;
+	const early = earlyMarks(events, marked, setup.match.rules);
 	const facts: Emitted[] = [
 		{
 			type: "match.started",
@@ -116,10 +118,15 @@ function gameOf(
 			winner,
 			duration,
 			players: playerStats(indexed, teams, setup.match.rules, duration).map(
-				(line) => ({ ...line, ...progressOf(state, line.player) }),
+				(line, i) => ({
+					...line,
+					...early[i],
+					...progressOf(state, line.player),
+				}),
 			),
 			decisive: swings,
 			multikills: multikillsOf(events),
+			...objectiveMarks(events, state),
 		},
 	];
 	/** Where the winner gained the most: what the loser's coach adapts to. */
