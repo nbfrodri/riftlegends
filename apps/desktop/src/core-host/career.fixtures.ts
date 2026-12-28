@@ -462,6 +462,7 @@ export function saved(folder: string, id: string) {
 				teams: rows(
 					"SELECT * FROM projections_teams ORDER BY year, competition, team",
 				),
+				mail: rows("SELECT * FROM projections_mail ORDER BY position, id"),
 				headToHead: rows(
 					"SELECT * FROM projections_head_to_head ORDER BY year, team_a, team_b",
 				),

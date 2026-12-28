@@ -4,6 +4,7 @@ import { reject } from "../server/reject";
 import { reviewAiBoards } from "./ai-boards";
 import type { CareerState } from "./career";
 import { type Asked, clubObjectives } from "./club-objectives";
+import { openTalks } from "./market-told";
 import { inheritedOnArrival, resolveObjectives } from "./objectives";
 import { leaveStaff } from "./staff";
 import { handOver } from "./succession";
@@ -76,9 +77,10 @@ export function acceptOffer(
 		sacked: null,
 		...NOT_WAITING,
 	});
+	const next = { ...state, career: moved.career };
 	return {
 		ok: true,
-		state: { ...state, career: moved.career },
+		state: next,
 		facts: [
 			{
 				type: "career.offerAccepted",
@@ -99,6 +101,7 @@ export function acceptOffer(
 				? []
 				: [{ type: "career.vacancyOpened", team: career.team }]),
 			...moved.facts,
+			...openTalks(next),
 		],
 	};
 }

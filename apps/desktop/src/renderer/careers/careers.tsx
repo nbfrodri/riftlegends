@@ -19,6 +19,7 @@ import {
 	useOpenSession,
 } from "../core";
 import { type CareerShown, useCareerEntry } from "./career-entry";
+import { trimSeenMail } from "./seen-marks";
 
 // The careers saved on disk (plan 28): the list, opening, deleting,
 // restoring a copy of, exporting and importing one.
@@ -165,6 +166,7 @@ function useEnterCareer() {
 			if (typeof shown === "function") entry.show(await shown());
 			const sessionId = await openSession();
 			const { position, facts } = await command.mutateAsync(start(sessionId));
+			if (opened !== undefined) trimSeenMail(opened, position);
 			client.setQueryData<SeasonHandle>(seasonKey(sessionId), {
 				sessionId,
 				position: { current: position },
