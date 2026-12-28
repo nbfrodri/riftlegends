@@ -8,7 +8,7 @@ import {
 import type { z } from "zod";
 import { prefersLong } from "../market/decision";
 import { max } from "../math/int";
-import { postToTake, reachable } from "../staff/positions";
+import { postToTake } from "../staff/positions";
 import type { CareerState } from "./career";
 import type { Rejected } from "./market-answers";
 import { clubMarket } from "./market-appraisal";
@@ -19,6 +19,7 @@ import { openMarket } from "./market-quote";
 import { teamPositions } from "./staff";
 import { draftStaffOffer } from "./staff-market";
 import {
+	offeredPost,
 	ownPost,
 	type StaffPerson,
 	staffContractOf,
@@ -122,16 +123,6 @@ export function staffOutlook(
 	};
 }
 
-/** The post of the last offer, if the club can still give it. */
-function lastPost(
-	{ career }: MarketState,
-	last: ReturnType<typeof lastTerms>,
-): StaffPost | undefined {
-	if (!last || !("staff" in last.previous)) return undefined;
-	const { post } = last.previous;
-	return reachable(teamPositions(career, career.team), post) ? post : undefined;
-}
-
 export function staffOpening(
 	career: CareerState,
 	{ staff, post: asked }: Asked,
@@ -143,7 +134,11 @@ export function staffOpening(
 	const minYears = fewestYears(state, member, contract);
 	if (minYears === undefined) return null;
 	const last = lastTerms(state, member);
-	const post = postFor(state, member, asked ?? lastPost(state, last));
+	const again =
+		last && "staff" in last.previous
+			? offeredPost(state.career, last.previous)
+			: undefined;
+	const post = postFor(state, member, asked ?? again);
 	const { min, max: most } = usualWage(state, member, post);
 	const start = last?.terms ?? {
 		// Nobody free has a wage to start from, nor does a league set the least.

@@ -17,7 +17,7 @@ import {
 import { staffMarketValue } from "../market/staff-value";
 import { withSigningBuyout } from "../market/transfer";
 import { max } from "../math/int";
-import { postOf } from "../staff/positions";
+import { postOf, postToTake } from "../staff/positions";
 import type { Career } from "./career";
 import type { StaffNegotiation } from "./market-deals";
 import {
@@ -85,6 +85,17 @@ export function ownPost(career: Career, member: StaffPerson): StaffPost {
 	if (knownRole.role === "positionalCoach") return knownRole;
 	const { role } = knownRole;
 	return role === "analyst" ? { role, slot: 0 } : { role };
+}
+
+/**
+ * The post of an offer still open as the club's are today: the one held in a
+ * renewal and, for who would arrive, the one they would take.
+ */
+export function offeredPost(career: Career, offer: StaffNegotiation) {
+	const { from, staff, post, replaces, signed } = offer;
+	if (signed) return post;
+	const posts = teamPositions(career, from);
+	return postOf(posts, staff) ?? postToTake(posts, post, replaces) ?? post;
 }
 
 /** Whoever has no known birth date weighs long contracts as an adult does. */
