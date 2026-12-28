@@ -5,7 +5,7 @@ import {
 	type PlayerContract,
 } from "@rift-legends/contracts";
 import * as fc from "fast-check";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { idiv, max } from "../math/int";
 import type { Fact } from "./career.fixtures";
 import {
@@ -28,8 +28,10 @@ import {
 import { completeSquads, offersOf } from "./market-ai";
 import { clubFinances } from "./market-budget";
 import { seasonWindows } from "./market-calendar";
+import * as comparison from "./market-comparison";
 import { partings, trimSquad } from "./market-partings";
 import { playMarket } from "./market-rounds";
+import { openDay } from "./market-shortlist";
 import { squadsOf, vacanciesOf } from "./market-squads";
 
 // The AI clubs' market in a league of four (plan 17, M1 and W5; plan 52, F3 and
@@ -487,4 +489,66 @@ describe("on the last day to fill a vacancy", () => {
 		expect(negotiationOf(game, "forge-sub", "shoal")).toBeUndefined();
 		expect(short()).toEqual([]);
 	});
+});
+
+it("V2: omits a positive profile when Steady signs the same player", () => {
+	release("shoal-top", "shoal-sub", "breakwater-sub");
+	setLevels(game, (id) => (id.startsWith("shoal-") ? 65 : null));
+	managedBy("winNow");
+	const run = () => playMarket(careerOf(game), AFTER_CLOSE).facts;
+	const after = run();
+	managedBy("steady");
+	expect(deals(run())).toMatchObject([{ player: "breakwater-sub" }]);
+	managedBy("winNow");
+	const spy = vi.spyOn(comparison, "clubTurn");
+	try {
+		spy.mockImplementation((career, day, club, play) =>
+			play(career, day, club),
+		);
+		const before = run();
+		expect(deals(before)).toMatchObject([{ player: "breakwater-sub" }]);
+		expect(JSON.stringify(deals(after))).toBe(JSON.stringify(deals(before)));
+		const original = before[0]?.decision as ClubDecision | undefined;
+		expect(original?.profile?.points).toBeGreaterThan(0);
+		expect(after[0]?.decision).toEqual({ points: original?.points });
+	} finally {
+		spy.mockRestore();
+	}
+});
+
+it.each<[ManagerProfile, number, number]>([
+	["steady", 0, 1],
+	["winNow", 0, 1],
+	["saver", -4, 2],
+	["winNow", 3, 2],
+])("V2: %s with %i points plays %i turns", (profile, points, count) => {
+	managedBy(profile);
+	const day = openDay(marketOf(game), lastDay(game), "vacancy");
+	const start = careerOf(game);
+	const offer = (player: string) => ({
+		type: "market.offerMade",
+		from: "shoal",
+		player,
+		decision: { points: { need: 30 }, profile: { profile, points } },
+	});
+	const signed = (player: string) => ({
+		type: "market.transferred",
+		to: "shoal",
+		player,
+	});
+	let calls = 0;
+	const result = comparison.clubTurn(start, day, "shoal", (career) => {
+		calls++;
+		const manager = career.managers.find(({ team }) => team === "shoal");
+		const facts =
+			manager?.profile === "steady"
+				? [offer("a"), signed("a")]
+				: [offer("b"), offer("a"), signed("b"), signed("a")];
+		return { career, facts };
+	});
+	expect(calls).toBe(count);
+	if (count === 2) {
+		expect(result.facts[0]?.decision).toMatchObject({ profile: { profile } });
+		expect(result.facts[1]?.decision).toEqual({ points: { need: 30 } });
+	}
 });

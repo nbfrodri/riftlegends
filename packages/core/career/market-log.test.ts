@@ -410,6 +410,30 @@ describe("the moves of the window (V1)", () => {
 		]);
 	});
 
+	it("an automatic wage raise keeps the reason for choosing the player", () => {
+		const game = start({ team: "shoal" });
+		const decision = {
+			points: { need: 30 },
+			profile: { profile: "saver", points: -4 },
+		};
+		game.rival({ ...low, from: "forge", decision });
+		const { offerId } = negotiationOf(game, SUB, "forge") ?? {};
+		const facts = game.send("market.answer", { offerId, answer: "sell" });
+		const raise = facts.find(({ type }) => type === "market.offerMade");
+		expect(raise?.decision).toBeDefined();
+		expect(raise?.decision).not.toHaveProperty("profile");
+		expect(only(game)[0]?.reason.profile).toBe("saver");
+	});
+
+	it("keeps the decisive profile alongside a paid clause", () => {
+		const game = start({ personality: "mercenary" });
+		paysClause(game);
+		expect(only(game)[0]?.reason).toEqual({
+			kind: "clause",
+			profile: "winNow",
+		});
+	});
+
 	it("tells a paid clause", () => {
 		const game = start({ personality: "mercenary" });
 		sign(game, SUB, { buyout: 1_000, salary: 20_000 });
@@ -438,17 +462,18 @@ describe("the moves of the window (V1)", () => {
 		]);
 	});
 
-	it("tells no profile that weighed against it, nor a steady one", () => {
-		for (const profile of [
-			{ profile: "saver", points: -4 },
-			{ profile: "steady", points: 1 },
-		]) {
-			const game = start({ free: true });
-			const decision = { points: { need: 30 }, profile };
-			game.rival({ ...low, from: "breakwater", salary: 400_000, decision });
-			while (!only(game).length) game.play();
-			expect(only(game)[0]?.reason.profile).toBeNull();
-		}
+	it.each([
+		["saver", -4, "saver"],
+		// Nobody backs the young by signing a veteran.
+		["youth", -4, null],
+		["youth", 4, "youth"],
+		["steady", 1, null],
+	] as const)("%s with %i points", (profile, points, expected) => {
+		const game = start({ free: true });
+		const decision = { points: { need: 30 }, profile: { profile, points } };
+		game.rival({ ...low, from: "breakwater", salary: 400_000, decision });
+		while (!only(game).length) game.play();
+		expect(only(game)[0]?.reason.profile).toBe(expected);
 	});
 
 	it("tells who is released and whose contract ended, newest first", () => {
