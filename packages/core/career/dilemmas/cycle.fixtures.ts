@@ -8,6 +8,7 @@ import {
 	careerCore,
 	type Fact,
 	forgeAt,
+	noPackagedContent,
 	reread,
 	sackable,
 } from "../career.fixtures";
@@ -210,5 +211,5 @@ export function reopen(game: AskedGame) {
 	);
 	const { state } = game.session();
 	const facts = game.told.slice(starts.at(-2) ?? starts[0]);
-	return reread(state, facts, { dilemmas: game.rows });
+	return reread(state, facts, { ...noPackagedContent, dilemmas: game.rows });
 }

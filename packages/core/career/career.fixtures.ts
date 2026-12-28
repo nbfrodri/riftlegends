@@ -255,7 +255,7 @@ export const noPackagedContent: CareerSetup = {
 export const reread = (
 	state: CareerState,
 	facts: readonly Fact[] = [],
-	reads: Partial<CareerSetup> = {},
+	setup: CareerSetup = noPackagedContent,
 ) => {
 	const content = careerContent(state);
 	const checked = checkSavedCareer(
@@ -263,7 +263,6 @@ export const reread = (
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	const setup = { ...noPackagedContent, ...reads };
 	return readCareer(setup, checked, facts, [], moneyOf(facts));
 };
 
