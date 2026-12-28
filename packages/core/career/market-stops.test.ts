@@ -260,6 +260,7 @@ describe("the last day (P9)", () => {
 			kind: "lastDay",
 			id: "4",
 			missing: ["mid"],
+			blocked: true,
 		});
 		expect(game.attempt("season.playDay", { day: 7 })).toMatchObject({
 			ok: false,
@@ -279,6 +280,12 @@ describe("the last day (P9)", () => {
 			years: 2,
 		});
 		expect(negotiationOf(game, "forge-mid")?.status).toBe("interested");
+		// He may come with the round of today: nothing says it cannot go on.
+		expect(stopsOf(game)).toContainEqual({
+			kind: "lastDay",
+			id: "4",
+			missing: ["mid"],
+		});
 		expect(game.attempt("season.playDay", { day: 7 }).ok).toBe(true);
 		const own = squadsOf(marketOf(game)).clubs.get("forge");
 		expect(own && vacanciesOf(own)).toEqual([]);
