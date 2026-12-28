@@ -374,6 +374,11 @@ const snapshots = [
 	["market.opinions", { player: "ana" }, "player.requested"],
 	["competition.draw", { competition: "c", stage: "s" }, "season.created"],
 	["season.overview", {}, "season.created"],
+	// What of the market stops the career changes with each deal (#1743).
+	["season.overview", {}, "market.offerMade"],
+	["season.overview", {}, "market.transferred"],
+	["season.overview", {}, "contract.released"],
+	["season.overview", {}, "player.requestResolved"],
 ] as const;
 
 function Snapshot({ query }: { query: (typeof snapshots)[number] }) {

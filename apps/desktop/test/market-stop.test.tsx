@@ -219,4 +219,47 @@ describe("the last day", () => {
 		const button = await sidebar.findByRole("button", { name: "Continuar" });
 		expect(button.getAttribute("aria-disabled")).not.toBe("true");
 	});
+
+	test("a club taken on its closing day without a position says so at once", async () => {
+		const id = inNovember(careers);
+		for (const day of [-38, -31, -24, -17, -10, -3, 4])
+			careers.send(id, "season.playDay", { day });
+		careers.edit(id, (state) => {
+			state.offers = [
+				{ offerId: "offer-1", team: "shoal", expires: 300, kind: "vacancy" },
+			];
+		});
+		const apis = careers.apis();
+		const send = apis.core.send.getMockImplementation();
+		let isTaken = false;
+		apis.core.send.mockImplementation(async (command) => {
+			isTaken ||= command.kind === "career.acceptOffer";
+			return (await send?.(command)) as never;
+		});
+		// No club of the content is short: the core's tests cover how one is.
+		withViews(apis, {
+			"season.overview": (view) => ({
+				...view,
+				stops: isTaken
+					? [{ kind: "lastDay", id: "4", missing: ["mid"], blocked: true }]
+					: [],
+			}),
+		});
+		const { user } = await openCareer({ ...careers, apis: () => apis });
+		await user.click(
+			await screen.findByRole("button", { name: /^Ver ofertas/ }),
+		);
+		await user.click(
+			await screen.findByRole("button", { name: /^Aceptar la/ }),
+		);
+		await user.click(screen.getByRole("button", { name: "Aceptar oferta" }));
+		const board = await stopOf(/directiva/);
+		expect(screen.queryByRole("dialog", { name: NAMES.last })).toBeNull();
+		await user.click(
+			within(board).getAllByRole("button").at(-1) as HTMLElement,
+		);
+		expect(textOf(await stopOf(NAMES.last))).toMatch(
+			/Sin alguien en Mid no puedes continuar/,
+		);
+	});
 });
