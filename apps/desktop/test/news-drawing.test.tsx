@@ -145,6 +145,31 @@ describe("the drawing of", () => {
 		expect(images(lead).filter((name) => name === "Forge")).toHaveLength(1);
 	});
 
+	test("the team of the week has the rating of each, in the club of then", async () => {
+		const players = ["top", "jungle", "mid", "bot", "support"].map(
+			(role, index) => ({
+				player: `forge-${role}`,
+				club: role === "top" ? "shoal" : "forge",
+				role,
+				rating: 80 + index,
+			}),
+		);
+		const lead = await drawingOf({
+			class: "weekly",
+			template: "weekly",
+			values: { competition: "LCK", player: "forge-support", rating: 84 },
+			figure: { kind: "lineup", players },
+		});
+		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
+			5,
+		);
+		for (const rating of ["8,0", "8,1", "8,2", "8,3", "8,4"])
+			expect(lead.getByText(rating)).toBeTruthy();
+		expect(lead.queryByText("MVP")).toBeNull();
+		expect(jerseys(lead)[0]).not.toBe(FORGE);
+		expect(jerseys(lead)[1]).toBe(FORGE);
+	});
+
 	test("an MVP who is not in the five has the picture", async () => {
 		const players = ["top", "jungle", "mid", "bot"].map((role) => ({
 			player: `forge-${role}`,
@@ -221,6 +246,25 @@ describe("the drawing of", () => {
 			lead.getByText(place).parentElement?.classList;
 		expect(columnOf("7.º")?.contains("bg-action")).toBe(true);
 		expect(columnOf("1.º")?.contains("bg-action")).toBe(false);
+	});
+
+	test("the clubs that spent most have what they paid", async () => {
+		const lead = await drawingOf({
+			class: "balance",
+			template: "balance",
+			values: { club: "shoal", competition: "LCK", spent: 3_200_000 },
+			figure: {
+				kind: "table",
+				unit: "spent",
+				rows: [
+					{ club: "shoal", place: 1, value: 3_200_000, own: false },
+					{ club: "forge", place: 2, value: 900_000, own: true },
+				],
+			},
+		});
+		expect(lead.getByText("3,2 M$")).toBeTruthy();
+		expect(lead.getByText("900 k$")).toBeTruthy();
+		expect(images(lead)).toEqual(expect.arrayContaining(["Shoal", "Forge"]));
 	});
 
 	test("the fans of a league fill its stand", async () => {
