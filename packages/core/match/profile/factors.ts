@@ -27,9 +27,9 @@ export type Factors = Readonly<Record<string, Fixed>>;
  * point weighs more, since it decides the game.
  */
 const POWER = {
-	early: { early: 15, mid: 20, late: 0 },
+	early: { early: 10, mid: 25, late: 0 },
 	mid: { early: 0, mid: 30, late: 0 },
-	late: { early: 0, mid: 0, late: 50 },
+	late: { early: 0, mid: 0, late: 45 },
 } as const satisfies Record<Phase, Record<Phase, number>>;
 const TIER_POINTS = { "S+": 6, S: 4, A: 2, B: 0, C: -2, D: -4 } as const;
 const OFF_ROLE = -6;
