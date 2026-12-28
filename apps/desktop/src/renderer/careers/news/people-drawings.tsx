@@ -150,10 +150,7 @@ export function Move({
 	);
 }
 
-/**
- * Up to five players of a lineup, each with their club (once if they share it),
- * position and rating, if it has one.
- */
+/** Up to five players of a lineup, each with their club (once if they share it) and position. */
 export function Five({
 	players,
 	mvp,
@@ -162,11 +159,10 @@ export function Five({
 		readonly player: string;
 		readonly club: string;
 		readonly role: Role;
-		readonly rating?: number | undefined;
 	}[];
 	mvp?: string | undefined;
 }) {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const cast = useCast();
 	const clubs = new Set(players.map(({ club }) => club));
 	const [shared] = clubs.size === 1 ? clubs : [];
@@ -177,7 +173,7 @@ export function Five({
 					<Crest club={shared} className="h-[17cqh] w-[24cqw]" />
 				</span>
 			)}
-			{players.map(({ player: id, club, role, rating }) => {
+			{players.map(({ player: id, club, role }) => {
 				const person = cast.person(id, club);
 				return (
 					<span key={id} className="relative min-w-0">
@@ -197,16 +193,6 @@ export function Five({
 								<GameRoleIcon role={role} size={16} />
 								<b className="min-w-0 break-words">{person.handle}</b>
 							</span>
-							{rating !== undefined && (
-								<b
-									className={cn(
-										"block pb-2 text-center text-[max(16px,2.4cqw)]",
-										display,
-									)}
-								>
-									{ratingText(rating, i18n.language)}
-								</b>
-							)}
 							{id === mvp && (
 								<b
 									className={cn(
@@ -225,6 +211,49 @@ export function Five({
 	);
 }
 
+/** The five of a week in two rows, each with their club and rating beside them. */
+function FiveOfWeek({ figure: { players } }: Pick<Drawn<"lineup">, "figure">) {
+	const { i18n } = useTranslation();
+	const cast = useCast();
+	return (
+		<span className="absolute inset-0 grid grid-cols-6 grid-rows-2">
+			{players.map(({ player: id, club, role, rating }, place) => {
+				const person = cast.person(id, club);
+				return (
+					<span
+						key={id}
+						className={cn(
+							"col-span-2 flex min-h-0 min-w-0 flex-col",
+							// The two of the second row, in the middle.
+							place === 3 && "col-start-2",
+						)}
+					>
+						<span className="relative min-h-0 flex-1">
+							<Person
+								person={person}
+								kind="player"
+								className="left-[2%] h-[95%] w-[60%]"
+							/>
+							<span className="absolute inset-y-0 right-[4%] left-[63%] flex flex-col items-center justify-center gap-[3cqh]">
+								<Crest club={club} className="h-[14cqh] w-[10cqw]" />
+								{rating !== undefined && (
+									<b className={cn("text-[max(16px,3.6cqw)]", display)}>
+										{ratingText(rating, i18n.language)}
+									</b>
+								)}
+							</span>
+						</span>
+						<span className="flex items-center justify-center gap-x-1.5 bg-canvas px-1 py-2 text-[max(13px,1.8cqw)] leading-none">
+							<GameRoleIcon role={role} size={16} />
+							<b className="min-w-0 break-words">{person.handle}</b>
+						</span>
+					</span>
+				);
+			})}
+		</span>
+	);
+}
+
 /**
  * The five of the season or the week; in small, or if they left the MVP out,
  * the best one and where.
@@ -234,13 +263,9 @@ export function Lineup({ figure, item, isLarge }: Drawn<"lineup">) {
 	const { player, competition } = item.values;
 	const inFive = figure.players.find((one) => one.player === player);
 	const club = item.values.club ?? inFive?.club;
+	if (isLarge && item.class === "weekly") return <FiveOfWeek figure={figure} />;
 	if (player === undefined || (isLarge && inFive))
-		return (
-			<Five
-				players={figure.players}
-				mvp={item.class === "awards" ? player : undefined}
-			/>
-		);
+		return <Five players={figure.players} mvp={player} />;
 	return (
 		<>
 			<Person
