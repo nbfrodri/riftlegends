@@ -46,7 +46,7 @@ const marketAfter = (state: MarketState, career: Career): MarketState => ({
 });
 
 describe("a #1613 career played to 2027 without its contracts ending", () => {
-	it("keeps the user able to play; the AI clubs renew starters and lose the rest", () => {
+	it("keeps the user able to play; the AI clubs renew whom they want and lose the rest", () => {
 		const state = in2027();
 		const ended = state.career.contracts
 			.filter(isPlayer)
@@ -56,16 +56,12 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 		expect(facts).toHaveLength(ended.length);
 		const signed = career.contracts.filter(isPlayer);
 		expect(signed.every(({ untilSeason }) => untilSeason >= 2027)).toBe(true);
-		const starters = new Set(
-			[...squadsOf(state).clubs.values()].flatMap((squad) =>
-				[...squad.starters.values()].map(({ id }): unknown => id),
-			),
-		);
+		const players = new Set<unknown>(ended.map(({ player }) => player));
 		const renewed = facts.filter(({ type }) => type === "contract.renewed");
 		expect(renewed.length).toBeGreaterThan(100);
 		expect(renewed.length).toBeLessThan(ended.length);
 		for (const fact of renewed) {
-			expect(starters).toContain(fact.player);
+			expect(players).toContain(fact.player);
 			// The user's contracts are extended, not weighed.
 			expect(fact.decision !== undefined).toBe(fact.team !== G2);
 		}

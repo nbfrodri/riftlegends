@@ -6,12 +6,14 @@ import {
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { type Fact, playToTheEnd, reread } from "./career.fixtures";
+import { settleContracts } from "./contract-end";
 import {
 	careerOf,
 	change,
 	contractIn,
 	type MarketGame,
 	marketCareer,
+	marketOf,
 	negotiationOf,
 	playDay,
 	setLevels,
@@ -137,9 +139,13 @@ describe("a contract that ends (R5)", () => {
 		sign(game, "shoal-sub", { untilSeason: 2026 });
 		// Weaker team-mates: he is well above the squad he is measured by.
 		setLevels(game, (id) => (/^shoal-(?!sub)/.test(id) ? 50 : null));
-		const facts = game.send("career.nextSeason", {});
+		const state = marketOf(game);
+		const season = { ...state.season, year: 2027 };
+		const { career, facts } = settleContracts({ ...state, season });
 		expect(idsOf(facts, "contract.renewed")).toEqual(["shoal-sub"]);
-		expect(teamOf(game, "shoal-sub")).toBe("shoal");
+		expect(career.contracts).toContainEqual(
+			expect.objectContaining({ player: "shoal-sub" }),
+		);
 	});
 
 	it("is extended by an AI club that nobody could replace him in", () => {

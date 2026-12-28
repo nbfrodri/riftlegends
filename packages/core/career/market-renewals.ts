@@ -20,11 +20,20 @@ function endedIn(state: MarketState, { team, starters }: Squad) {
 				: [],
 		),
 	);
+	const hadOne = new Set<string>(
+		career.contracts.flatMap((contract) =>
+			"player" in contract ? [contract.player] : [],
+		),
+	);
 	const isEnded = ({ id }: MarketPlayer) => !signed.has(id);
 	const first = [...starters.values()]
 		.filter(isEnded)
 		.sort((a, b) => b.level - a.level || (a.id < b.id ? -1 : 1));
-	const others = squadsOf(state).sparesOf(team).filter(isEnded).reverse();
+	// Whoever fills in from the staff is not offered a player's contract.
+	const others = squadsOf(state)
+		.sparesOf(team)
+		.filter((spare) => hadOne.has(spare.id) && isEnded(spare))
+		.reverse();
 	return [
 		...first.map((player) => ({ player, need: "renewal" as const })),
 		...others.map((player) => ({ player, need: "keep" as const })),
