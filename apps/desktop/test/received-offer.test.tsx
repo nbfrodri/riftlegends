@@ -11,7 +11,7 @@ import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
 import { currency } from "../src/renderer/settings/currency";
 import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
-import { plain } from "./open-market";
+import { plain, until } from "./open-market";
 import { careerWith, contractIn, offer, PLAYER, request } from "./seed-market";
 import { withView } from "./with-view";
 
@@ -597,6 +597,56 @@ describe("a request", () => {
 			requests: [request({ player, kind })],
 		});
 
+	test.each([
+		["minutes", "competitor", /pide jugar/, "más de un tercio"],
+		["renew", "mercenary", /pide renovar/, "más de un 25"],
+	] as const)(
+		"explains the %s threshold in the existing text",
+		async (kind, personality, name, reason) => {
+			const { text } = await openCard(asks(kind), name, undefined, (seed) => {
+				careerWith(careers, seed);
+				const apis = careers.apis();
+				withView(apis, "market.players", (rows) =>
+					rows.map((row) =>
+						row.player === PLAYER
+							? { ...row, ...until(2027), personality }
+							: row,
+					),
+				);
+				return openCareer({ ...careers, apis: () => apis });
+			});
+			expect(text()).toContain(reason);
+			expect(text()).toContain("Se cumple si");
+		},
+	);
+
+	test("explains a departure decided by the missed season", async () => {
+		const { text } = await openCard(
+			() => ({ requests: [request({ missedSeason: true })] }),
+			/pide salir/,
+		);
+		expect(text()).toContain("Como Ambicioso, pide irse porque");
+	});
+
+	test("explains why loyalty cancels the ambition penalty", async () => {
+		const { text } = await openCard(
+			asks("renew"),
+			/pide renovar/,
+			undefined,
+			(seed) => {
+				careerWith(careers, seed);
+				const apis = careers.apis();
+				withView(apis, "market.opinions", (view) =>
+					view?.request
+						? { ...view, request: { ...view.request, ignoredAmbition: true } }
+						: view,
+				);
+				return openCareer({ ...careers, apis: () => apis });
+			},
+		);
+		expect(text()).toContain("pero como Leal no lo tiene en cuenta.");
+	});
+
 	test("to leave is met by putting him up for sale", async () => {
 		const { press, text, hub, noteOf, warns } = await openCard(
 			asks("leave"),
@@ -604,6 +654,7 @@ describe("a request", () => {
 		);
 		expect(hub()).toBe("Pideirse");
 		expect(text()).toContain("forge sub pide salir");
+		expect(text()).not.toContain("Como Ambicioso");
 		expect(text()).toContain("Hasta el 29 ene");
 		expect(await noteOf("Negarse")).toBe("Se enfadará");
 		expect(await warns("Negarse")).toBe(true);
