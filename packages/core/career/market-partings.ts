@@ -7,8 +7,8 @@ import { rankOptions, toldDecision } from "../club-ai/decide";
 import { partingLines } from "../club-ai/signing";
 import { limitsLeft } from "../finance/limits";
 import { min } from "../math/int";
-import type { Emitted } from "../server/dispatcher";
 import { clubFinances } from "./market-budget";
+import { toldAgainst } from "./market-comparison";
 import { inTurn, type MarketStep } from "./market-deals";
 import { contractOf, type MarketState } from "./market-people";
 import { draftRelease, owedOn, releaseFrom } from "./market-release";
@@ -70,28 +70,6 @@ export const releaseAll = (
 		const released = releaseFrom(state, { team, player, decision });
 		return released.ok ? released : { career, facts: [] };
 	});
-
-/**
- * `step` telling the profile only of those that a neutral manager, who would
- * have done `neutral` instead, would not release.
- */
-export function toldAgainst(
-	{ career, facts }: MarketStep,
-	neutral: MarketStep | null,
-): MarketStep {
-	const isRelease = ({ type }: Emitted) => type === "contract.released";
-	const anyway = new Set(
-		neutral?.facts.filter(isRelease).map(({ player }) => player),
-	);
-	return {
-		career,
-		facts: facts.map((fact) => {
-			if (!isRelease(fact) || !anyway.has(fact.player)) return fact;
-			const { points } = fact.decision as ClubDecision;
-			return { ...fact, decision: { points } };
-		}),
-	};
-}
 
 /** What the club can still commit; below zero, it is over that limit. */
 function roomOf(state: MarketState, team: string) {

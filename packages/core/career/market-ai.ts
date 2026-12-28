@@ -3,6 +3,7 @@ import { NEEDS } from "../club-ai/signing";
 import { min } from "../math/int";
 import type { Career } from "./career";
 import { isMarketDay, windowsOf } from "./market-calendar";
+import { clubTurn, toldAgainst } from "./market-comparison";
 import { awaitedBy } from "./market-cover";
 import { expireOffers, inTurn, type MarketStep } from "./market-deals";
 import { chooseClub, on } from "./market-free-agents";
@@ -12,7 +13,6 @@ import {
 	type Parting,
 	partings,
 	releaseAll,
-	toldAgainst,
 	trimSquad,
 } from "./market-partings";
 import { isUsers, type MarketState, playerIn } from "./market-people";
@@ -162,7 +162,9 @@ export function offersOf(start: Career, round: Round): MarketStep {
 		})
 		.sort(byUrgency);
 	return inTurn(start, clubs, (career, { team }) =>
-		inTurn(career, [trim, goShopping], (now, act) => act(now, day, team)),
+		clubTurn(career, day, team, (before, today, club) =>
+			inTurn(before, [trim, goShopping], (now, act) => act(now, today, club)),
+		),
 	);
 }
 
@@ -275,13 +277,9 @@ export function completeSquads(start: Career, round: Round): MarketStep {
 	const last = short.filter(({ team }) => !day.tradesNext(team));
 	return inTurn(start, last.sort(byUrgency), (career, squad) => {
 		const gaps = vacanciesOf(squad);
-		return inTurn(career, gaps, (now, gap) =>
-			fillAtLast(
-				now,
-				day,
-				squad.team,
-				gap,
-				gaps.length - 1 - gaps.indexOf(gap),
+		return clubTurn(career, day, squad.team, (before, today, club) =>
+			inTurn(before, gaps, (now, gap) =>
+				fillAtLast(now, today, club, gap, gaps.length - 1 - gaps.indexOf(gap)),
 			),
 		);
 	});

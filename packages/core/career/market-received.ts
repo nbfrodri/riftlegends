@@ -51,7 +51,9 @@ function raisedFact(
 	offer: PlayerNegotiation,
 	contract: PlayerContract,
 ): Emitted {
-	const decision = reasonsFor(state, player, offer.from, offer);
+	// A raise follows the asking price and the budget, regardless of style.
+	const reasons = reasonsFor(state, player, offer.from, offer);
+	const decision = reasons && { points: reasons.points };
 	return { ...madeFact(offer, contract), ...(decision && { decision }) };
 }
 

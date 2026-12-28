@@ -45,12 +45,28 @@ function reasonOf(
 	// Only an AI club tells why it makes an offer, also the user's old one.
 	if (!offer.decision && offer.from === clubAt(offer.position))
 		return plain("yours");
-	if (offer.kind === "buyout") return plain("clause");
 	const { decision } = offer;
-	if (!decision) return plain("unknown");
-	const { profile } = decision;
-	const tips = profile && profile.points > 0 && profile.profile !== "steady";
-	return { kind: groundOf(decision), profile: tips ? profile.profile : null };
+	const ground = decision ? groundOf(decision) : "unknown";
+	const kind = offer.kind === "buyout" ? "clause" : ground;
+	const { profile = "steady", points = 0 } = decision?.profile ?? {};
+	// The least old of the veterans is no bet on the young.
+	const isVeteran = profile === "youth" && points < 0;
+	return {
+		kind,
+		profile: profile === "steady" || isVeteran ? null : profile,
+	};
+}
+
+/** When the user sells, a higher bid follows the asking price. The club
+ * chose whom to approach on its first offer, before the automatic raises. */
+function withOriginalProfile(
+	offer: OfferMade,
+	previous?: OfferMade,
+): OfferMade {
+	const profile = previous?.decision?.profile;
+	if (!profile || previous?.offerId !== offer.offerId || !offer.decision)
+		return offer;
+	return { ...offer, decision: { ...offer.decision, profile } };
 }
 
 /** Why a club did without someone: what its manager weighed, if it tells. */
@@ -89,8 +105,14 @@ export function marketMoves(
 	const since = new Map(leagues.map((own) => [own.league, own.since]));
 	const offers = new Map<string, OfferMade>();
 	const moves = facts.flatMap((fact): MarketMoves["moves"] => {
-		if (fact.type === "market.offerMade" && fact.player !== undefined)
-			offers.set(JSON.stringify([fact.from, fact.player]), fact);
+		if (fact.type === "market.offerMade" && fact.player !== undefined) {
+			const key = JSON.stringify([fact.from, fact.player]);
+			const raised = fact.round > 1 && fact.to === clubAt(fact.position);
+			offers.set(
+				key,
+				raised ? withOriginalProfile(fact, offers.get(key)) : fact,
+			);
+		}
 		if (fact.type === "market.transferred") {
 			const { player, from, to, fee, day = null } = fact;
 			const offer = offers.get(JSON.stringify([to, player]));
