@@ -239,6 +239,7 @@ Detalles que el plan no fijaba:
 - **Quién lee qué:** mercado, valores, sueldos, IA, Base de datos y partida leen el contenido de la temporada (`season.content`), ya evolucionado. Leen el original (`career.content`) las repeticiones de series cerradas y el nivel con el que empezó cada jugador.
 - **Popularidad:** cada temporada cerrada cuenta con el nivel que tuvo el jugador en ella, y su mejor nivel es el mayor de todos: quien pasa de 80 a 90 y a 85 conserva el 90. Los años anteriores a la carrera usan el nivel inicial.
 - **Series de otro año:** cada registro guarda lo que sus jugadores tenían distinto del contenido. Un test con contenido real repite series de la primera y la segunda temporada tras dos pretemporadas.
+- **Mercado:** los fichajes de la IA cambian con los niveles. Salió un caso sin contar: un agente libre que firmaba días después de la oferta dejaba el fichaje sin su `market.offerMade`. Ahora la oferta que espera respuesta se cuenta el día que se hace.
 - **Migración v29:** añade la semilla de la carrera, leída de `career.created`, y la evolución vacía. Una carrera guardada en su tercera temporada empieza a envejecer en la siguiente pretemporada; sus temporadas anteriores cuentan con el nivel inicial.
 
 Medido el 28-12 con contenido real (385 jugadores), cinco pretemporadas y las semillas 7, 11 y 23, sin jugar los games:
