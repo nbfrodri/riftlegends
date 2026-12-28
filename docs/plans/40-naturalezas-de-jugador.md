@@ -306,6 +306,8 @@ Todas del usuario: D1–D13 el 09-12-2026 y D14 el 10-12-2026.
 
 ## Registro: naturalezas reales desde Leaguepedia (#1232)
 
+**Actualización semanal (#1415).** El [pipeline](../../tools/data-pipeline/README.md#timelines-de-partida) regenera `nature-timelines.json` antes de calcular las naturalezas. Si falla o se agota el tiempo, conserva los agregados publicados, guarda el avance de la descarga y avisa en el PR.
+
 10-12-2026. Issue 3 del troceado.
 
 | Pieza | Qué se hizo |
