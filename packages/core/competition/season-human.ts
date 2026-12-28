@@ -3,6 +3,7 @@ import {
 	type draftCommandSchemas,
 	HUMAN_SERIES_COMMANDS,
 } from "@rift-legends/contracts";
+import { viewAdvice } from "../draft/advice";
 import { aiTurn } from "../draft/ai-turn";
 import { viewChampion } from "../draft/champion-card";
 import { viewPlan } from "../draft/match-plan";
@@ -112,7 +113,7 @@ const humanStep =
 			return reject("wrong-action", { expected: "season.playSeries" });
 		const handler: CommandHandler<SeriesState> =
 			kind === "draft.ai"
-				? aiTurn
+				? (aiTurn as CommandHandler<SeriesState>)
 				: (seriesCommands[
 						kind as keyof typeof seriesCommands
 					] as CommandHandler<SeriesState>);
@@ -176,6 +177,8 @@ export const humanSeriesQueries = {
 		state.human
 			? viewChampion(state.human.state, { champion: params.champion })
 			: viewChampion(state.browse, params),
+	"draft.advice": (state: SeasonSession) =>
+		state.human ? viewAdvice(state.human.state) : idle(),
 	"match.plan": (state: SeasonSession) =>
 		state.human ? viewPlan(state.human.state) : idle(),
 	"season.seriesInPlay": (state: SeasonSession) =>

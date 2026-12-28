@@ -88,19 +88,26 @@ export function userSeries(options: SeriesOptions = {}) {
 
 export type UserSeries = ReturnType<typeof userSeries>;
 
-/** Plays the series to its end; `onUserTurn` acts in each turn of the user. */
-export function playOut(
-	series: UserSeries,
-	onUserTurn: (series: UserSeries, view: DraftView) => void,
-) {
-	for (let guard = 0; guard < 200; guard++) {
+type UserTurn = (series: UserSeries, view: DraftView) => void;
+
+/** Drafts one game, up to its match; `onUserTurn` acts in each turn of the user. */
+export function draftGame(series: UserSeries, onUserTurn: UserTurn) {
+	for (let guard = 0; guard < 30; guard++) {
 		const view = series.view();
-		if (view.phase === "over") return series.facts;
-		if (view.phase === "result") series.send("match.play");
-		else if (view.turn?.team === USER) onUserTurn(series, view);
+		if (!view.turn) return series.facts;
+		if (view.turn.team === USER) onUserTurn(series, view);
 		else series.send("draft.ai");
 	}
-	throw new Error("the series never ended");
+	throw new Error("the draft never ended");
+}
+
+/** Plays the whole series, drafting each game as `draftGame` does. */
+export function playOut(series: UserSeries, onUserTurn: UserTurn) {
+	while (series.view().phase !== "over") {
+		draftGame(series, onUserTurn);
+		series.send("match.play");
+	}
+	return series.facts;
 }
 
 export const coachActs = (series: UserSeries) =>

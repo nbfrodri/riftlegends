@@ -55,6 +55,8 @@ export const SCOPES = {
 	retirement: 26,
 	/** Which of two dilemmas as important comes up, by day and club (plan 55). */
 	dilemmas: 27,
+	/** The advice on a ban or pick of the user, apart from the AI's own draws (plan 59). */
+	assist: 28,
 } as const;
 
 /**

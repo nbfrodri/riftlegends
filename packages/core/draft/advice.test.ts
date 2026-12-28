@@ -1,13 +1,15 @@
-import { draftAdvice } from "@rift-legends/contracts";
+import { type DraftView, draftAdvice } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math/int";
 import {
 	coachActs,
+	draftGame,
 	draftUntil,
 	POOL,
 	playOut,
 	USER,
+	type UserSeries,
 	userSeries,
 } from "./user-series.fixtures";
 
@@ -20,7 +22,7 @@ describe("draft.advice (plan 59)", () => {
 	it("N5: gives three legal options, each with its breakdown, and the same again", async () => {
 		await fc.assert(
 			fc.property(fc.nat(2 ** 31), (seed) => {
-				playOut(userSeries({ seed }), (series, { turn, ...view }) => {
+				draftGame(userSeries({ seed }), (series, { turn, ...view }) => {
 					if (turn?.action !== "ban" && turn?.action !== "pick")
 						return coachActs(series);
 					const advice = series.advice();
@@ -51,7 +53,7 @@ describe("draft.advice (plan 59)", () => {
 	it("N5: explains an option as the coach does when it takes it", () => {
 		const series = userSeries();
 		let compared = 0;
-		playOut(series, (_, { turn }) => {
+		draftGame(series, (_, { turn }) => {
 			const advice =
 				turn?.action === "ban" || turn?.action === "pick"
 					? series.advice()
@@ -69,15 +71,17 @@ describe("draft.advice (plan 59)", () => {
 	});
 
 	it("N5: gives what is left when fewer than three champions are free", () => {
-		// The smallest pool of a game: its last pick has one champion left.
+		// The smallest pool of a game leaves one champion to its last pick.
 		const seen = new Set<number>();
 		for (const seed of [1, 2, 3, 4, 5, 6]) {
-			const series = userSeries({
-				seed,
-				fearless: "off",
-				pool: POOL.slice(0, 20),
-			});
-			playOut(series, (_, { turn, availability }) => {
+			const pool = POOL.slice(0, 20);
+			const series = userSeries({ seed, fearless: "off", pool });
+			draftGame(series, (_, { turn, availability }) => {
+				if (turn?.action === "side" && turn.options.includes("last"))
+					return void series.send("side.choose", {
+						team: USER,
+						choice: "last",
+					});
 				if (turn?.action === "pick") {
 					const free = availability.filter(({ status }) => status === "free");
 					const { options } = series.advice();
@@ -87,27 +91,33 @@ describe("draft.advice (plan 59)", () => {
 				coachActs(series);
 			});
 		}
-		expect([...seen]).toContain(1);
-		expect([...seen]).toContain(2);
+		expect([...seen].sort()).toEqual([1, 2, 3]);
 	});
 
-	it("N6: asking in every turn changes no fact, also when handing over after", async () => {
+	/** The coach plays every turn; with `asks`, after giving its advice. */
+	const coached =
+		(asks: boolean) =>
+		(series: UserSeries, { turn }: DraftView) => {
+			if (asks && (turn?.action === "ban" || turn?.action === "pick"))
+				series.advice();
+			coachActs(series);
+		};
+
+	it("N6: asking in every turn changes no fact of the draft handed over after", async () => {
 		await fc.assert(
-			fc.property(
-				fc.nat(2 ** 31),
-				fc.constantFrom("bo1", "bo3"),
-				(seed, format) => {
-					const play = (asks: boolean) =>
-						playOut(userSeries({ seed, format }), (series, { turn }) => {
-							if (asks && (turn?.action === "ban" || turn?.action === "pick"))
-								series.advice();
-							coachActs(series);
-						});
-					expect(play(true)).toEqual(play(false));
-				},
-			),
-			{ numRuns: 5 },
+			fc.property(fc.nat(2 ** 31), (seed) => {
+				const drafted = (asks: boolean) =>
+					draftGame(userSeries({ seed }), coached(asks));
+				expect(drafted(true)).toEqual(drafted(false));
+			}),
+			{ numRuns: 10 },
 		);
+	});
+
+	it("N6: asking in every turn changes no fact of the series", () => {
+		const played = (asks: boolean) =>
+			playOut(userSeries({ format: "bo3" }), coached(asks));
+		expect(played(true)).toEqual(played(false));
 	});
 
 	it("N7: only answers in a ban or pick of the user", () => {

@@ -1,6 +1,6 @@
 # Plan 59: ayuda del coach y draft en sus manos
 
-- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §6](#6-decisiones-26-12-2026); troceado en [§4](#4-troceado-y-orden-con-1625-y-1626). Issue [#1276](https://github.com/nbfrodri/riftlegends/issues/1276), que absorbió #408.
+- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §6](#6-decisiones-26-12-2026); troceado en [§4](#4-troceado-y-orden-con-1625-y-1626). Hecho el [paso 1](#hecho-en-2139) (#2139). Issue [#1276](https://github.com/nbfrodri/riftlegends/issues/1276), que absorbió #408.
 - **Fase:** 6.
 - **Depende de:** nada para empezar. La IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)) y el tablero ya están hechos.
 - **Ya decidido y no se reabre:** la ayuda da tres opciones con su desglose, solo al pulsar y sin límite, y en la carrera la da el assistant: sin él, no hay ayuda ([ampliación del plan 29](29-staff-sugerencias-en-el-draft.md)). El draft delegado lo hace el head coach; sin él, dificultad Normal ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)). «Delegar» en la previa sigue simulando la serie entera. Un draft delegado se puede ver en directo y recuperar en cualquier turno (24-11 y 09-12).
@@ -53,9 +53,9 @@ En tu turno puedes pedir ayuda: salen tres campeones con sus motivos y tú decid
 | Pieza | Hoy | Falta |
 | --- | --- | --- |
 | Delegar la serie | Hecho: la previa y «Al llegar tu serie: Simular». Da el resultado, sin ver el draft en directo | Nada |
-| IA para el equipo del usuario | `draft.ai` responde `wrong-action` en su turno | Aceptar `coach: true` |
+| IA para el equipo del usuario | Hecho en #2139: `draft.ai { coach: true }` | El botón (#1276) |
 | Ver decidir a la IA | Hecho para el rival: ritmo, amagos y lectura | Lo mismo con tu equipo |
-| Tres opciones con desglose | `ai.decided` trae el desglose de la elegida; de las alternativas, solo su total | Una consulta que dé el de las tres |
+| Tres opciones con desglose | Hecho en #2139: la consulta `draft.advice` | El panel (#2140) |
 | Partida tras el draft | La misma, drafteara quien drafteara | Nada |
 | Nivel del head coach | La nota del coach del contenido | Sus atributos, con #1442 |
 | Meta que lee tu staff | Calculada (#997) | Usarla en la ayuda (#1625) y en la IA (#998, Fase 6 por P4) |
@@ -68,6 +68,19 @@ En tu turno puedes pedir ayuda: salen tres campeones con sus motivos y tú decid
 - **Con el coach al mando** también elige lado y orden y reparte los roles, como la IA de cualquier equipo ([P3](#6-decisiones-26-12-2026)). El plan de partida es el del equipo, sin enviar ninguno desde la pantalla; con el [plan 47](47-tactica.md) (A4) lo elegirá el coach.
 - **Paridad:** la IA rival no cambia y no sabe si drafteas tú o tu coach.
 - **Versión:** `SIM_VERSION` y goldens, sin cambios: ninguna serie que ya existe se juega distinta.
+
+### Hecho en #2139
+
+| Pieza | Qué da |
+| --- | --- |
+| `draft.ai { coach: true }` | El turno del usuario entero: lado, orden, veto, pick o roles. En el turno del rival responde `wrong-action` (`expected: "ai"`); sin `coach`, el del usuario sigue respondiendo `expected: "human"` |
+| `draft.advice` | `game`, `step`, `team`, `action` y hasta tres `options`, cada una con `champion`, `total`, `components` y `reply`. La primera es la que elegiría el coach y no siempre la de más total: un coach flojo se equivoca igual aconsejando |
+| Flujo `assist` | Ámbito 28 del registro; el 22 es del SoloQ (#1056) |
+
+- **Mismo hecho, dos equipos:** `ai.decided` y `ai.sideDecided` llevan `team`; con él, la pantalla sabe de quién es cada decisión (U4).
+- **Los roles pueden llegar en otro orden** que al delegar: el rival enseña los suyos antes que el usuario. El reparto es el mismo.
+- **Meta:** el coach lee lo mismo que la IA de cualquier equipo, hoy la tier list del contenido, porque la lectura de cada staff aún no está conectada. #998 la conecta para todos en `contextOf` (`ai-decision.ts`), también para la ayuda.
+- **En la carrera,** `draft.advice` ya responde, con el head coach. #1625 lo cambia por el assistant; hasta entonces ninguna pantalla lo pide.
 
 ## 4. Troceado y orden con #1625 y #1626
 

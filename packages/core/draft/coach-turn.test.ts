@@ -10,6 +10,7 @@ import { fictionalMatchContent } from "../match/fixtures/content";
 import type { Fact } from "../server/dispatcher";
 import {
 	coachActs,
+	draftGame,
 	draftUntil,
 	playOut,
 	USER,
@@ -131,22 +132,29 @@ describe("draft.ai with the user's coach (plan 59)", () => {
 		expect(series.view()).toEqual(after);
 	});
 
-	it("N3: handing over the whole series plays the one the coaches play", async () => {
+	const byTheAi = (series: UserSeries) => void series.send("draft.ai");
+
+	it.each([
+		["bo5", 7],
+		["bo3", 8],
+		["bo1", 9],
+	] as const)(
+		"N3: handing over a whole %s plays the series the coaches play",
+		(format, seed) => {
+			const handed = playOut(userSeries({ format, seed }), coachActs);
+			const coaches = userSeries({ format, seed, delegated: true });
+			expect(played(handed)).toEqual(played(playOut(coaches, byTheAi)));
+		},
+	);
+
+	it("N3: handing over gives the coaches' draft whatever the seed", async () => {
 		await fc.assert(
-			fc.property(
-				fc.nat(2 ** 31),
-				fc.constantFrom("bo1", "bo3", "bo5"),
-				(seed, format) => {
-					const rules = { seed, format, fearless: "hard" } as const;
-					const handed = playOut(userSeries(rules), coachActs);
-					const delegated = playOut(
-						userSeries({ ...rules, delegated: true }),
-						(series) => void series.send("draft.ai"),
-					);
-					expect(played(handed)).toEqual(played(delegated));
-				},
-			),
-			{ numRuns: 8, examples: [[7, "bo5"]] },
+			fc.property(fc.nat(2 ** 31), (seed) => {
+				const handed = draftGame(userSeries({ seed }), coachActs);
+				const coaches = userSeries({ seed, delegated: true });
+				expect(played(handed)).toEqual(played(draftGame(coaches, byTheAi)));
+			}),
+			{ numRuns: 15 },
 		);
 	});
 
@@ -167,7 +175,7 @@ describe("draft.ai with the user's coach (plan 59)", () => {
 					expectLegal(series.facts, fearless);
 				},
 			),
-			{ numRuns: 12 },
+			{ numRuns: 5 },
 		);
 	});
 

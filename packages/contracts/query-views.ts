@@ -47,6 +47,7 @@ import type {
 import type { ContentDatabase } from "./draft/database";
 import type {
 	ChampionCardView,
+	DraftAdvice,
 	DraftView,
 	MatchPlan,
 	MatchView,
@@ -74,6 +75,7 @@ export interface QueryViews {
 	"odds.view": OddsView | null;
 
 	"draft.view": DraftView | null;
+	"draft.advice": DraftAdvice;
 	"draft.champion": ChampionCardView | null;
 	"match.plan": MatchPlan;
 	"match.view": MatchView;
