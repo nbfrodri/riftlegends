@@ -35,7 +35,7 @@ export function ReceivedOffer(props: TalkProps<Received>) {
 					{asked === null ? (
 						<FeeLane
 							fee={fee}
-							price={file.player.market.price}
+							price={file.person.market.price}
 							clause={clauseOf(file)}
 							isClauseGuess={isGuess(file, "buyout")}
 						/>
@@ -134,7 +134,7 @@ function Terms({
 			<Loss own={own} />
 			<div className="flex items-center justify-between gap-3">
 				<Label>{t("player.popularity.title")}</Label>
-				<Popularity sessionId={session} player={file.player.id} />
+				<Popularity sessionId={session} player={file.person.id} />
 			</div>
 			{own.club && (
 				<MoneyAfter
@@ -148,12 +148,13 @@ function Terms({
 }
 
 /** Who is left in his position. */
-function Loss({ own: { rows, player, club } }: { own: ContractFile }) {
+function Loss({ own: { rows, person, club } }: { own: ContractFile }) {
 	const { t } = useTranslation();
+	if (person.kind !== "player") return null;
 	const [next] = rows
 		.filter(
 			({ id, team, role }) =>
-				team === club?.id && role === player.role && id !== player.id,
+				team === club?.id && role === person.role && id !== person.id,
 		)
 		.sort((a, b) => b.level - a.level);
 	if (!next)
@@ -162,7 +163,7 @@ function Loss({ own: { rows, player, club } }: { own: ContractFile }) {
 				<UserX size={30} aria-hidden="true" className="shrink-0" />
 				<b className="text-[16px] leading-tight">
 					{t("contract.answer.without", {
-						role: t(`market.role.${player.role}`),
+						role: t(`market.role.${person.role}`),
 					})}
 				</b>
 			</span>

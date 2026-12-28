@@ -1,4 +1,9 @@
-import { ROLES, type Role } from "@rift-legends/contracts";
+import {
+	ROLES,
+	type Role,
+	STAFF_ROLES,
+	type StaffRole,
+} from "@rift-legends/contracts";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useMemo, useState } from "react";
@@ -26,28 +31,36 @@ import { type TalkCall, TalksView } from "./market/talks-view";
 type View = "players" | "staff" | "talks" | "moves";
 
 /**
- * What another screen opens it on: a view, or the players of a position;
- * without either, all of them.
+ * What another screen opens it on: a view, the players of a position or the
+ * staff for a post; without any, all the players.
  */
 interface MarketSearch {
-	readonly view?: "talks" | undefined;
+	readonly view?: "talks" | "staff" | undefined;
 	readonly role?: Role | undefined;
+	readonly post?: StaffRole | undefined;
 }
 export const parseMarketSearch = ({
 	view,
 	role,
+	post,
 }: Record<string, unknown>): MarketSearch => ({
-	view: view === "talks" ? view : undefined,
+	view: view === "talks" || view === "staff" ? view : undefined,
 	role: ROLES.find((one) => one === role),
+	post: STAFF_ROLES.find((one) => one === post),
 });
 
 /** The `/mercado` screen: the career's session inside one, its own outside. */
-export function MarketScreen({ view, role }: MarketSearch) {
+export function MarketScreen({ view, role, post }: MarketSearch) {
 	const career = useCareerSession();
 	return (
 		<BrowseSessionProvider>
 			{career ? (
-				<CareerMarket session={career.session} first={view} role={role} />
+				<CareerMarket
+					session={career.session}
+					first={view}
+					role={role}
+					post={post}
+				/>
 			) : (
 				<Market />
 			)}
@@ -80,10 +93,12 @@ function CareerMarket({
 	session,
 	first = "players",
 	role,
+	post,
 }: {
 	session: number;
 	first?: View | undefined;
 	role: Role | undefined;
+	post: StaffRole | undefined;
 }) {
 	const { t } = useTranslation();
 	const { mine } = useActiveSeason();
@@ -113,7 +128,7 @@ function CareerMarket({
 		const player = players.find((one) => one.id === id);
 		const member = members.find((one) => one.id === staff);
 		if (player) setOpen({ player, view: "contract", ...call });
-		if (member) openStaff(member, call.trigger);
+		if (member) openStaff(member, call.trigger, { view: "contract" });
 	};
 	return (
 		<section className={SCREEN}>
@@ -132,11 +147,11 @@ function CareerMarket({
 			{data?.staff && staffSeen && (
 				<div hidden={view !== "staff"} className="flex min-h-0 flex-1">
 					<StaffView
-						session={session}
 						staff={data.staff}
 						members={members}
 						teams={teams}
 						mine={mine}
+						post={post}
 						onOpen={openStaff}
 					/>
 				</div>

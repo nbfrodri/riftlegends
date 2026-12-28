@@ -2,31 +2,53 @@ import {
 	type ContentDatabase,
 	STAFF_ROLES,
 	type StaffAttribute,
+	type StaffRole,
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
-import { type ReactNode, type RefObject, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import {
+	type ComponentProps,
+	type ReactNode,
+	type RefObject,
+	useMemo,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useCareerSession } from "../careers/career-session";
+import { useFinances } from "../careers/finances";
 import { EstimatedText } from "../estimated-mark";
 import { StaffValue } from "../market/value-in-card";
 import { type Cohort, staffGroups } from "./card/card-groups";
 import { ATTRIBUTE_FLOOR, type Chart } from "./card/chart";
+import { StaffContract } from "./card/contract/contract-view";
 import { compareItem, PersonCard, type PersonView } from "./card/person-card";
 import { LevelFigure } from "./card/portrait";
 import { Posts } from "./card/posts";
 import { VersusRow } from "./card/versus";
 import { type Member, type Staff, staffRows, staffSlots } from "./staff-table";
 
+/** What a card opens on: another view than the profile, or the post they are looked at for. */
+interface Opening {
+	readonly view?: PersonView;
+	readonly post?: StaffRole;
+}
+
 export function useStaffCard(data?: ContentDatabase) {
 	const members = useMemo(() => staffRows(data), [data]);
-	const [open, setOpen] = useState<{
-		member: Member;
-		trigger: HTMLElement | null;
-	} | null>(null);
+	const [open, setOpen] = useState<
+		| (Opening & {
+				member: Member;
+				trigger: HTMLElement | null;
+		  })
+		| null
+	>(null);
 	return {
 		members,
-		openStaff: (member: Member, trigger: HTMLElement | null) =>
-			setOpen({ member, trigger }),
+		openStaff: (
+			member: Member,
+			trigger: HTMLElement | null,
+			opening: Opening = {},
+		) => setOpen({ member, trigger, ...opening }),
 		staffCard: open && data?.staff && (
 			<StaffDialog
 				{...open}
@@ -56,13 +78,15 @@ const cohortOf = (
 
 /** The card of someone of the staff (plan 29, #2002), as a modal. */
 export function StaffDialog({
-	member,
+	member: opened,
+	view: first = "profile",
+	post,
 	members,
 	staff,
 	trigger,
 	fallback,
 	onClose,
-}: {
+}: Opening & {
 	member: Member;
 	members: Member[];
 	staff: Staff;
@@ -74,7 +98,9 @@ export function StaffDialog({
 	const { t, i18n } = useTranslation();
 	const career = useCareerSession();
 	const [compareId, setCompareId] = useState("");
-	const [view, setView] = useState<PersonView>("profile");
+	const [view, setView] = useState<PersonView>(career ? first : "profile");
+	// What is done in the card can take them to another club.
+	const member = members.find(({ id }) => id === opened.id) ?? opened;
 	const slot = staffSlots(
 		member.team === null ? undefined : staff.positions[member.team],
 		t,
@@ -143,7 +169,23 @@ export function StaffDialog({
 			}}
 			compareId={compareId}
 			onCompare={setCompareId}
-			views={["profile", "attributes"]}
+			views={[
+				"profile",
+				"attributes",
+				...(career ? (["contract"] as const) : []),
+			]}
+			contract={
+				career && (
+					<CareerContract
+						session={career.session}
+						member={member}
+						members={members}
+						positions={staff.positions}
+						wanted={post}
+						onLeave={onClose}
+					/>
+				)
+			}
 			view={view}
 			onView={setView}
 			attributes={attributes}
@@ -174,6 +216,28 @@ export function StaffDialog({
 					)}
 				</>
 			}
+		/>
+	);
+}
+
+/** Their contract as the user's club sees it. */
+function CareerContract({
+	session,
+	onLeave,
+	...crew
+}: Omit<ComponentProps<typeof StaffContract>, "mine" | "toPosts"> & {
+	session: number;
+	onLeave: () => void;
+}) {
+	const navigate = useNavigate();
+	return (
+		<StaffContract
+			{...crew}
+			mine={useFinances(session).data?.team}
+			toPosts={() => {
+				onLeave();
+				void navigate({ to: "/carrera/staff" });
+			}}
 		/>
 	);
 }

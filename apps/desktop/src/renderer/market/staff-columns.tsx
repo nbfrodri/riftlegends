@@ -63,7 +63,14 @@ function LevelCell({
 	);
 }
 
-function Versus({ difference, name }: { difference: number; name: string }) {
+/** How far a level is from that of somebody else. */
+export function Versus({
+	difference,
+	name,
+}: {
+	difference: number;
+	name: string;
+}) {
 	const { t, i18n } = useTranslation();
 	const signed = new Intl.NumberFormat(i18n.language, {
 		signDisplay: "exceptZero",

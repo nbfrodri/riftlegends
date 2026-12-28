@@ -2,22 +2,32 @@ import {
 	DECISION_FACTORS,
 	PLAYER_PERSONALITIES,
 } from "@rift-legends/contracts";
+import { useRef } from "react";
 import { useActiveSeason } from "../../../competition/active-season";
 import { CoreErrorMessage } from "../../../core";
 import type { DatabasePlayer } from "../../database-filters";
-import { type ContractFile, type Reason, useContract } from "./contract-data";
+import type { Member } from "../../staff-table";
+import {
+	type ContractFile,
+	type ContractRead,
+	type Reason,
+	type StaffCrew,
+	usePlayerContract,
+	useStaffContract,
+} from "./contract-data";
 import { ContractTalks } from "./contract-talks";
 import { ContractTerms } from "./contract-terms";
 import { Options, type OptionsProps } from "./options";
 import { Scene } from "./scene";
-import { useTalks } from "./talks";
+import { type TalksOf, useTalks } from "./talks";
 
-// The contract in the card of a player (plan 17, F1 to F3; #1885): on the left
-// what he minds of the user's club and beside it his contract and what he
-// costs, or the detail of what the wheel lights. With something to answer, the
-// view is of that instead (#1620).
+// The contract in the card of a player (plan 17, F1 to F3; #1885) or of someone
+// of the staff (plan 29, hiring, U2; #1944): on the left what they mind of the
+// user's club and beside it their contract and what they cost, or the detail of
+// what the wheel lights. With something to answer, the view is of that instead
+// (#1620).
 
-export function ContractView({
+export function PlayerContract({
 	player,
 	players,
 	first,
@@ -27,8 +37,42 @@ export function ContractView({
 	/** The offer to start on, when there are several. */
 	first?: string | undefined;
 }) {
-	const contract = useContract(player, players);
-	const { talks, error } = useTalks(player.id);
+	return (
+		<ContractView
+			contract={usePlayerContract(player, players)}
+			under={useTalks({ player: player.id })}
+			first={first}
+		/>
+	);
+}
+
+export function StaffContract({
+	member,
+	...crew
+}: { member: Member } & StaffCrew) {
+	const { file, error } = useStaffContract(member, crew);
+	// Hired, they have another post, which is another question: meanwhile the
+	// view stays, with what came of the offer.
+	const last = useRef(file);
+	if (file) last.current = file;
+	return (
+		<ContractView
+			contract={{ file: last.current, error }}
+			under={useTalks({ staff: member.id })}
+		/>
+	);
+}
+
+function ContractView({
+	contract,
+	under: { talks, error },
+	first,
+}: {
+	contract: ContractRead;
+	/** What is under way with them. */
+	under: TalksOf;
+	first?: string | undefined;
+}) {
 	const season = useActiveSeason().data;
 	const failed = contract.error ?? error;
 	if (failed) return <CoreErrorMessage error={failed} />;
@@ -36,7 +80,7 @@ export function ContractView({
 	if (!file || !talks || !season) return null;
 	return (
 		<ContractTalks
-			key={player.id}
+			key={file.person.id}
 			file={file}
 			talks={talks}
 			season={season}
@@ -47,9 +91,12 @@ export function ContractView({
 	);
 }
 
-/** What he minds without anybody to compare: only how much. */
-const unweighed = ({ player }: ContractFile): Reason[] => {
-	const { weights } = PLAYER_PERSONALITIES[player.market.personality];
+/** What they mind without anybody to compare: only how much. */
+const unweighed = ({ person }: ContractFile): Reason[] => {
+	const { weights } =
+		PLAYER_PERSONALITIES[
+			person.kind === "player" ? person.market.personality : "balanced"
+		];
 	return DECISION_FACTORS.map((factor) => ({
 		factor,
 		weight: weights[factor],

@@ -254,6 +254,37 @@ describe("the offer (U3)", () => {
 	});
 });
 
+describe("where the card comes from", () => {
+	test("looked at for a post, they are offered that one", async () => {
+		const card = await openCard("Boro");
+		await card.press("Cerrar ficha de staff");
+		await card.user.click(screen.getByRole("radio", { name: "Psicólogo" }));
+		await card.user.click(rowOf("Boro"));
+		const view = within(await screen.findByRole("dialog"));
+		await card.user.click(view.getByText("Contrato"));
+		await card.user.click(
+			await view.findByRole("button", { name: "Pagar la cláusula" }),
+		);
+		expect(
+			(await view.findByRole("combobox", { name: "Puesto" })).textContent,
+		).toContain("Psicólogo");
+	});
+
+	test("an offer under way opens on their contract", async () => {
+		const card = await openForm("Ana", "Ofrecer", { sacked: "ana" });
+		await pay(card, "900000");
+		await waitFor(() => expect(card.isOff("Ofrecer")).toBe(false));
+		await card.press("Ofrecer");
+		await card.view.findByText("Ana se lo piensa");
+		await card.press("Cerrar ficha de staff");
+		await card.user.click(screen.getByRole("radio", { name: /Negociaciones/ }));
+		await card.user.click(await screen.findByRole("button", { name: /Ana/ }));
+		await within(await screen.findByRole("dialog")).findByRole("button", {
+			name: "Retirar la oferta",
+		});
+	});
+});
+
 describe("sacking (U4)", () => {
 	test("asks first, with what it costs and the post it leaves empty", async () => {
 		const card = await openCard("Ana");

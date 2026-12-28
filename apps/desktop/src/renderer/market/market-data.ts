@@ -88,25 +88,17 @@ export const useQuote = (offer: QueryParams<"market.quote">) =>
 export const useOpening = (params: QueryParams<"market.opening">) =>
 	useMarketQuery("market.opening", params);
 
-type PlayerTerms = Extract<
-	QueryParams<"market.quote">,
-	{ readonly player: string }
->;
-
 /**
  * The quote of an offer that keeps changing: the core gets one question at a
  * time, the next one is always about the last terms, and meanwhile the last
  * answer stays, with the terms it is of.
  */
-export function useLiveQuote(offer: PlayerTerms) {
+export function useLiveQuote(offer: QueryParams<"market.quote">) {
 	const [asked, setAsked] = useState(offer);
 	const { data, isFetching, error } = useQuote(asked);
-	const last = useRef<{ terms: PlayerTerms; quote: MarketQuote } | null>(null);
+	const last = useRef<{ terms: typeof offer; quote: MarketQuote } | null>(null);
 	if (data) last.current = { terms: asked, quote: data };
-	const isLast =
-		asked.fee === offer.fee &&
-		asked.salary === offer.salary &&
-		asked.years === offer.years;
+	const isLast = JSON.stringify(asked) === JSON.stringify(offer);
 	if (!isLast && !isFetching) setAsked(offer);
 	return { answer: last.current, error };
 }

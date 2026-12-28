@@ -1,8 +1,7 @@
 import type { StaffRole } from "@rift-legends/contracts";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGameDate } from "../careers/career-session";
-import { useSeasonOverview } from "../competition/season";
+import { useGameDate, useSeasonYear } from "../careers/career-session";
 import { usePostHelp } from "../database/card/posts";
 import { PersonTable } from "../database/database-tables";
 import { type Member, type Staff, staffSlots } from "../database/staff-table";
@@ -58,26 +57,32 @@ function useHolders(
 }
 
 export function StaffView({
-	session,
 	staff,
 	members,
 	teams,
 	mine,
+	post: first = "headCoach",
 	onOpen,
 }: {
-	session: number;
 	staff: Staff;
 	members: readonly Member[];
 	teams: Parameters<typeof clubOptions>[0];
 	/** The user's club, if any. */
 	mine: string | undefined;
-	onOpen: (person: Member, trigger: HTMLElement | null) => void;
+	/** The one to start on. */
+	post?: StaffRole | undefined;
+	onOpen: (
+		person: Member,
+		trigger: HTMLElement | null,
+		/** What they are looked at for. */
+		opening: { readonly post: StaffRole },
+	) => void;
 }) {
 	const { t } = useTranslation();
-	const [post, setPost] = useState<StaffRole>("headCoach");
+	const [post, setPost] = useState<StaffRole>(first);
 	const [filters, setFilters] = useState<MarketFilters>(EMPTY_FILTERS);
 	const date = useGameDate();
-	const season = useSeasonOverview(session);
+	const season = useSeasonYear() ?? 0;
 	const { terms, ready, error } = useStaffTerms();
 	const help = usePostHelp(staff.weights);
 	const holders = useHolders(mine, staff.positions, members);
@@ -95,7 +100,7 @@ export function StaffView({
 		rival: useMemo(() => wouldLeave(holders, post), [holders, post]),
 		purse: usePurse(),
 		mine,
-		season: season.data?.year ?? 0,
+		season,
 		onTeam: useCallback((team) => setFilters((f) => ({ ...f, team })), []),
 	});
 	const options = useMemo(
@@ -115,16 +120,16 @@ export function StaffView({
 	// The card tells the level in the role they are known for, not in the post.
 	const openCard = ({ id }: Member, trigger: HTMLElement | null) => {
 		const member = members.find((one) => one.id === id);
-		if (member) onOpen(member, trigger);
+		if (member) onOpen(member, trigger, { post });
 	};
-	if (!ready || !season.data) return <Pending error={error ?? season.error} />;
+	if (!ready) return <Pending error={error} />;
 	return (
 		<div className="flex min-h-0 flex-1 gap-[clamp(10px,1vw,16px)]">
 			<MarketFilterPanel
 				staff
 				filters={filters}
 				onChange={setFilters}
-				season={season.data.year}
+				season={season}
 				{...options}
 			/>
 			<section

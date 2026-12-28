@@ -97,7 +97,7 @@ function StopDialog({
 	const openCard = ({ player, staff, offer, trigger }: CardCall) => {
 		if (player) setCall({ player, trigger, ...(offer && { offer }) });
 		const member = members.find(({ id }) => id === staff);
-		if (member) openStaff(member, trigger);
+		if (member) openStaff(member, trigger, { view: "contract" });
 	};
 	const toMarket = () => {
 		onClose();

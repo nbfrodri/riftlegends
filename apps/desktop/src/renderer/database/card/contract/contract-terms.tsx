@@ -17,24 +17,27 @@ import { useMoney } from "../../../money";
 import type { Club, ContractFile } from "./contract-data";
 import { Money } from "./factor-detail";
 import { Big, Label } from "./figures";
+import { MoneyAfter } from "./money-after";
+import { PostLine } from "./post-lane";
 import { ResidencyLine } from "./residency-line";
 
-// Beside the wheel with nothing lit: his contract, what he costs and what the
+// Beside the wheel with nothing lit: their contract, what they cost and what the
 // user has for it (plan 17, F1; #1885).
 
 type Contract = NonNullable<MarketTerms["contract"]>;
 
 export function ContractTerms({ file }: { file: ContractFile }) {
 	const { t } = useTranslation();
-	const { player, whose, club } = file;
-	const { contract, price } = player.market;
+	const { person, whose, club } = file;
+	const { contract, price } = person.market;
 	return (
 		<div className="grid gap-5">
 			{whose === "free" ? <Free /> : <Signed file={file} />}
-			{club?.outlook.extended && (
+			{person.kind === "staff" && <PostLine file={file} post={person.post} />}
+			{club?.outlook.extended && person.kind === "player" && (
 				<p className="text-[14px] leading-snug">
 					{t("contract.extended", {
-						role: t(`market.role.${player.role}`),
+						role: t(`market.role.${person.role}`),
 					})}
 				</p>
 			)}
@@ -52,9 +55,19 @@ export function ContractTerms({ file }: { file: ContractFile }) {
 					/>
 				</>
 			)}
-			{club && (
+			{person.kind === "staff" && contract?.buyout != null && (
+				<>
+					<hr className="border-line" />
+					<Clause
+						buyout={contract.buyout}
+						isGuess={contract.estimated.includes("buyout")}
+						payer={whose === "own" ? null : club}
+					/>
+				</>
+			)}
+			{club && person.kind === "player" && (
 				<div className="grid gap-1.5">
-					<ResidencyLine residency={player.market.residency} />
+					<ResidencyLine residency={person.market.residency} />
 					<ImportSlot club={club} own={whose === "own"} />
 				</div>
 			)}
@@ -77,7 +90,7 @@ function Free() {
 }
 
 export function Signed({
-	file: { player, season },
+	file: { person, season },
 	whole = false,
 }: {
 	file: ContractFile;
@@ -86,7 +99,7 @@ export function Signed({
 }) {
 	const { t } = useTranslation();
 	const { short, money } = useMoney();
-	const { contract } = player.market;
+	const { contract } = person.market;
 	if (!contract || contract.untilSeason < season)
 		return <p className="text-[15px]">{t("contract.none")}</p>;
 	const { salary, untilSeason, estimated } = contract;
@@ -123,10 +136,10 @@ export function Signed({
 				until={untilSeason}
 				estimated={isGuess}
 				crest={
-					player.team && (
+					person.team && (
 						<TeamCrest
-							id={player.team}
-							name={player.teamName}
+							id={person.team}
+							name={person.teamName}
 							className="size-5"
 						/>
 					)
@@ -180,6 +193,42 @@ function Seasons({
 	);
 }
 
+/** Neither closed nor stopped by a tournament, as in the header of the Market. */
+const canTrade = (club: Club | null) =>
+	club?.overview.window.status === "open" && club.overview.lockedBy === null;
+
+/** All that taking someone of the staff costs, and what paying it leaves. */
+export function Clause({
+	buyout,
+	isGuess,
+	payer,
+}: {
+	buyout: number;
+	isGuess: boolean;
+	/** The user's club, if it is to pay it. */
+	payer: Club | null;
+}) {
+	const { t } = useTranslation();
+	const { short } = useMoney();
+	const have = payer?.overview.limits.transfers;
+	return (
+		<div className="grid gap-3">
+			<span className="flex items-end justify-between gap-3">
+				<Label>{t("contract.clause")}</Label>{" "}
+				<Big size={20}>
+					<Money text={short(buyout)} estimated={isGuess} />
+				</Big>
+			</span>
+			{have !== undefined &&
+				(canTrade(payer) ? (
+					<MoneyAfter what="transfers" now={have} then={have - buyout} />
+				) : (
+					<Have what="transfers" amount={have} usable={false} />
+				))}
+		</div>
+	);
+}
+
 /** What his club asks and his clause, on a bar as long as the dearest. */
 function Cost({
 	contract,
@@ -199,9 +248,7 @@ function Cost({
 	const place = placeOn(Math.max(buyout ?? 0, price.max));
 	const [from, to] = [place(price.min), place(price.max)];
 	const have = own ? undefined : club?.overview.limits.transfers;
-	// Neither closed nor stopped by a tournament, as in the header of the Market.
-	const usable =
-		club?.overview.window.status === "open" && club.overview.lockedBy === null;
+	const usable = canTrade(club);
 	return (
 		<div className="grid gap-2.5">
 			<Usual of="price" range={price} mark={clause} className="grid gap-2.5">

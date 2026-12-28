@@ -2,15 +2,19 @@ import {
 	type MarketNegotiations,
 	type MarketOpinions,
 	playerId,
+	type StaffId,
 } from "@rift-legends/contracts";
 import { useNegotiations, useOpinions } from "../../../market/market-data";
+import type { Who } from "./commands";
 import type { ContractFile, Matter, Reason } from "./contract-data";
 
 // What the user has under way with a player (plan 17, U1 to U3; #1620): the
-// offers other clubs make for him, the user's own and what he asks for.
+// offers other clubs make for him, the user's own and what he asks for. With
+// someone of the staff, only the user's own (plan 29, #1944).
 
 type PlayerId = ReturnType<typeof playerId.parse>;
-type Offer = Extract<MarketNegotiations[number], { readonly player: string }>;
+type Offer = MarketNegotiations[number];
+type PlayerOffer = Extract<Offer, { readonly player: string }>;
 type Said = MarketOpinions["received"][number];
 type Own = NonNullable<MarketOpinions["own"]>;
 
@@ -21,7 +25,7 @@ interface Talk<K extends string> {
 	readonly step: string;
 }
 export type Received = Talk<"received"> & {
-	readonly offer: Offer;
+	readonly offer: PlayerOffer;
 	readonly said: Said;
 };
 export type OwnOffer = Talk<"own"> & {
@@ -35,42 +39,43 @@ export type Asked = Talk<"request"> & {
 };
 export type AnyTalk = Received | OwnOffer | Asked;
 
-/** The most a club has to pay for him. */
-export const clauseOf = ({ player }: ContractFile) =>
-	player.market.contract?.buyout ?? 0;
+/** The most a club has to pay for them. */
+export const clauseOf = ({ person }: ContractFile) =>
+	person.market.contract?.buyout ?? 0;
 
 /** Whether nobody published that part of his contract. */
-export const isGuess = ({ player }: ContractFile, part: "buyout" | "salary") =>
-	player.market.contract?.estimated.includes(part) ?? false;
+export const isGuess = ({ person }: ContractFile, part: "buyout" | "salary") =>
+	person.market.contract?.estimated.includes(part) ?? false;
 
 /** Both views are read again after each answer, and can come one by one. */
 function talksOf(
 	{ received, own, request }: MarketOpinions,
 	offers: MarketNegotiations,
-	player: PlayerId,
+	who: Who,
 ): AnyTalk[] {
 	const talk = <K extends string>(kind: K, id: string) => {
-		const offer = offers.find(
-			(other): other is Offer => other.offerId === id && "player" in other,
-		);
+		const offer = offers.find(({ offerId }) => offerId === id);
 		return offer && { kind, id, step: `${id}-${offer.round}`, offer };
 	};
 	return [
 		...received.flatMap((said) => {
 			const found = talk("received", said.offerId);
-			return found ? [{ ...found, said }] : [];
+			// Nobody asks the user for the staff.
+			return found && "player" in found.offer
+				? [{ ...found, offer: found.offer, said }]
+				: [];
 		}),
 		...(own ? [own] : []).flatMap(({ offerId, opinion, met }) => {
 			const found = talk("own", offerId);
 			return found ? [{ ...found, opinion, met }] : [];
 		}),
-		...(request
+		...(request && "player" in who
 			? [
 					{
 						kind: "request" as const,
 						id: "request",
 						step: `${request.kind}-${request.until}`,
-						player,
+						player: who.player,
 						request,
 					},
 				]
@@ -78,18 +83,23 @@ function talksOf(
 	];
 }
 
-export function useTalks(id: string): {
-	talks: readonly AnyTalk[] | undefined;
-	error: Error | null;
-} {
-	const player = playerId.parse(id);
-	const opinions = useOpinions({ player });
+export interface TalksOf {
+	readonly talks: readonly AnyTalk[] | undefined;
+	readonly error: Error | null;
+}
+
+export function useTalks(
+	asked: { readonly player: string } | { readonly staff: StaffId },
+): TalksOf {
+	const who =
+		"player" in asked ? { player: playerId.parse(asked.player) } : asked;
+	const opinions = useOpinions(who);
 	const offers = useNegotiations();
 	const isRead = opinions.data !== undefined && offers.data !== undefined;
 	return {
 		talks: isRead
 			? opinions.data && offers.data
-				? talksOf(opinions.data, offers.data, player)
+				? talksOf(opinions.data, offers.data, who)
 				: []
 			: undefined,
 		error: opinions.error ?? offers.error,
@@ -101,10 +111,11 @@ type Weighed = Omit<Reason, "estimated">;
 const certain = (reasons: readonly Weighed[]): Reason[] =>
 	reasons.map((reason) => ({ ...reason, estimated: false }));
 
-const matterOf = ({ salary, years }: Offer, received: boolean): Matter => ({
+const matterOf = (offer: Offer, received: boolean): Matter => ({
 	kind: "offer",
-	salary,
-	years,
+	salary: offer.salary,
+	years: offer.years,
+	post: "post" in offer ? offer.post : undefined,
 	received,
 });
 
