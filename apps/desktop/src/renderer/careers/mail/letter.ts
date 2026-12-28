@@ -13,6 +13,11 @@ export interface Someone {
 /** How a message ended: well, badly, for lack of an answer or otherwise. */
 export type Ending = "good" | "bad" | "late" | "other";
 
+interface Outcome {
+	readonly end: Ending;
+	readonly text: string;
+}
+
 export interface Letter {
 	readonly title: string;
 	readonly detail?: string | undefined;
@@ -20,15 +25,20 @@ export interface Letter {
 	readonly team: string | null;
 	/** Whom it is about. */
 	readonly people: readonly Someone[];
-	/** The clubs on the other side; with several, what each one pays. */
+	/**
+	 * The clubs on the other side; with several, what each one pays and, once
+	 * over, how it ended.
+	 */
 	readonly clubs: readonly {
 		readonly club: string;
 		readonly amount?: string;
+		readonly outcome?: Outcome;
 	}[];
 	readonly figure?: { readonly value: string; readonly what: string };
 	/** What is normal for that figure. */
 	readonly normal?: { readonly range: MoneyRange; readonly amount: number };
-	readonly outcome?: { readonly end: Ending; readonly text: string };
+	/** None if it is over with several clubs, each in its way. */
+	readonly outcome?: Outcome | undefined;
 	/** What answers it or tells more; without `open`, not now. */
 	readonly action?: {
 		readonly label: string;

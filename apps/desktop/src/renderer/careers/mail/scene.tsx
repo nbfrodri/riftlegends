@@ -1,8 +1,10 @@
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { PersonFace, PersonPhoto } from "../../database/card/person-photo";
 import { TeamCrest } from "../../draft/team-crest";
 import { Crest, display, Person } from "../news/drawing-parts";
 import { useCast } from "../news/news-data";
+import { EndMark } from "./end-mark";
 import { type Letter, type Someone, someone } from "./letter";
 
 // Who a message is from and about, large in the one that is open and small in
@@ -13,7 +15,7 @@ const IN_SCENE = 5;
 
 const Clubs = ({ clubs }: Pick<Letter, "clubs">) => (
 	<ul className="absolute inset-y-[6%] left-[5%] grid content-center gap-[2.5cqh]">
-		{clubs.map(({ club, amount }) => (
+		{clubs.map(({ club, amount, outcome }) => (
 			<li key={club} className="flex items-center gap-4">
 				<Crest
 					club={club}
@@ -22,6 +24,14 @@ const Clubs = ({ clubs }: Pick<Letter, "clubs">) => (
 					}
 				/>
 				<b className={cn("text-[5.4cqw]", display)}>{amount}</b>
+				{outcome && (
+					<Tooltip content={outcome.text}>
+						<span>
+							<EndMark end={outcome.end} size={24} />
+							<span className="sr-only">{outcome.text}</span>
+						</span>
+					</Tooltip>
+				)}
 			</li>
 		))}
 	</ul>

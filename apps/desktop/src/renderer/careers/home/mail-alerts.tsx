@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../../draft/team-crest";
 import { useUntil } from "../../market/window-text";
 import { useMoney } from "../../money";
+import { useRequestsText } from "../mail/requests-text";
 import type { HomeAlert } from "./alerts";
 import { askerOf, crest, Portrait, type TeamName } from "./player-alerts";
 
@@ -91,32 +92,23 @@ function useCounterText(context: MailContext) {
 	};
 }
 
-function useRequestsText({ home, nameOf }: MailContext) {
-	const { t, i18n } = useTranslation();
+function useRequestsAlert({ home, nameOf }: MailContext) {
+	const { t } = useTranslation();
+	const requestsText = useRequestsText(nameOf);
 	const stays = new Set<string>(home.extended?.map(({ player }) => player));
 	return (message: MessageOf<"requests">): Told => {
 		const { asks, players } = message;
 		const [first = ""] = players;
 		const picture = <Portrait id={first} handle={nameOf(first)} />;
 		const player = askerOf(message);
-		if (player === undefined) {
-			const list = new Intl.ListFormat(i18n.language, { type: "conjunction" });
+		if (player !== undefined && stays.has(player))
 			return {
 				picture,
-				text: t(`career.requests.several.${asks}`, { count: players.length }),
-				detail: list.format(players.map(nameOf)),
+				text: t("career.extended.text", { player: nameOf(player) }),
+				detail: t(`career.extended.asks.${asks}`),
 			};
-		}
-		const words = { player: nameOf(player) };
-		return {
-			picture,
-			...(stays.has(player)
-				? {
-						text: t("career.extended.text", words),
-						detail: t(`career.extended.asks.${asks}`),
-					}
-				: { text: t(`career.requests.${asks}`, words) }),
-		};
+		const { title, detail } = requestsText(message);
+		return { picture, text: title, detail };
 	};
 }
 
@@ -139,7 +131,7 @@ export function useMailAlerts(
 	const until = useUntil(context.home.year);
 	const offers = useOffersText(context);
 	const counter = useCounterText(context);
-	const requests = useRequestsText(context);
+	const requests = useRequestsAlert(context);
 	const bench = useBenchText(context);
 	const told = (message: MailMessage): Told => {
 		switch (message.kind) {

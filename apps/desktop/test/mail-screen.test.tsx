@@ -296,10 +296,11 @@ describe("a message of an older page", () => {
 		expect(rows("Para leer")).toHaveLength(4);
 	});
 
-	test("stays open once the career has more facts", async () => {
-		const { user, sidebar, core } = await openOld();
+	test("is open on coming back once the career has more facts", async () => {
+		mySeries.set("simulate");
+		const { user, router, sidebar, core } = await openOld();
 		withMail({ core }, { kept: [objective(1_000)], older, end: 2_000 });
-		// The board meets first; closed, the day is played.
+		// The board meets first; closed, the day is played and Home opens.
 		await user.click(sidebar.getByRole("button", { name: "Un día" }));
 		await user.click(
 			await within(await screen.findByRole("dialog")).findByRole("button", {
@@ -307,6 +308,12 @@ describe("a message of an older page", () => {
 			}),
 		);
 		await user.click(sidebar.getByRole("button", { name: "Un día" }));
+		await screen.findByRole(
+			"heading",
+			{ level: 1, name: "Inicio" },
+			{ timeout: 20_000 },
+		);
+		router.history.back();
 		await waitFor(() => expect(Object.values(seenMail.get())).toEqual([2_000]));
 		await waitFor(() => expect(rows("Para leer")).toHaveLength(4));
 		expect(title()).toBe("Nightjar te ofreció su banquillo");

@@ -22,7 +22,7 @@ En el correo no se responde nada: el botón te lleva a donde se decide.
 | Alguien del staff pide más | Las negociaciones del [Mercado](mercado.md) |
 | Otro club te quiere a ti | La ventana de ofertas |
 
-- **Varios clubes por el mismo jugador** son un solo mensaje, con lo que paga cada uno.
+- **Varios clubes por el mismo jugador** son un solo mensaje, con lo que paga cada uno y, al acabar, cómo terminó cada oferta.
 - **Si no respondes**, la oferta caduca o la petición cuenta como un no, y el mensaje pasa a «Para leer».
 - **El correo nunca para «Continuar».**
 - **Si cambias de club**, conservas tus mensajes, con el escudo del club de entonces.

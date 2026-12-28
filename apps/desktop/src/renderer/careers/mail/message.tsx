@@ -1,6 +1,6 @@
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { CalendarDays, CalendarX, Check, Clock, Minus, X } from "lucide-react";
+import { CalendarDays, Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
 	AtPlace,
@@ -11,42 +11,12 @@ import {
 } from "../../market/usual-range";
 import { useMoneyRange } from "../../market/value-text";
 import { Crest, display } from "../news/drawing-parts";
-import type { Ending, Letter } from "./letter";
+import { EndMark } from "./end-mark";
+import type { Letter } from "./letter";
 import { Scene } from "./scene";
 
 // The message that is open: its people, one figure and the button to where it
 // is answered (plan 56, design A).
-
-const MARKS = {
-	good: { Icon: Check, ring: "bg-good" },
-	bad: { Icon: X, ring: "bg-bad" },
-	other: { Icon: Minus, ring: "bg-muted" },
-} as const;
-
-/** How it ended, by its shape and not only its colour. */
-export function EndMark({ end, size }: { end: Ending; size: number }) {
-	if (end === "late")
-		return (
-			<CalendarX
-				aria-hidden="true"
-				size={size}
-				className="shrink-0 text-muted"
-			/>
-		);
-	const { Icon, ring } = MARKS[end];
-	return (
-		<span
-			aria-hidden="true"
-			className={cn(
-				"grid shrink-0 place-items-center rounded-full text-on-action",
-				ring,
-			)}
-			style={{ width: size, height: size }}
-		>
-			<Icon size={size * 0.62} strokeWidth={3} />
-		</span>
-	);
-}
 
 /** One figure, over the foot of the scene. */
 function Plate({ figure, team, clubs }: Letter) {
@@ -95,12 +65,14 @@ function Lane({ range, amount }: NonNullable<Letter["normal"]>) {
 }
 
 export function Message({
+	id,
 	letter,
 	until,
 	date,
 	oldTeam,
 	isOfNow,
 }: {
+	id: string;
 	letter: Letter;
 	/** Until when it waits for an answer; `null` if there is no hurry. */
 	until?: string | null;
@@ -114,11 +86,16 @@ export function Message({
 	return (
 		<article className="flex min-h-0 min-w-0 flex-col bg-panel">
 			<div className="relative min-h-0 flex-1 overflow-hidden bg-surface [container-type:size]">
-				<Scene letter={letter} isOfNow={isOfNow} />
+				<Scene key={id} letter={letter} isOfNow={isOfNow} />
 				<Plate {...letter} />
 			</div>
 			<div className="flex shrink-0 items-end gap-8 p-5">
-				<div aria-live="polite" className="grid min-w-0 flex-1 gap-2">
+				{/* The same one for every message, or the reader would not hear it. */}
+				<div
+					aria-live="polite"
+					aria-atomic="true"
+					className="grid min-w-0 flex-1 gap-2"
+				>
 					<h2
 						className={cn(
 							"text-[clamp(26px,2.1vw,40px)]",
@@ -155,6 +132,7 @@ export function Message({
 					)}
 					{action && (
 						<Button
+							key={id}
 							variant={date ? "secondary" : "default"}
 							disabled={!action.open}
 							onClick={(event) => action.open?.(event.currentTarget)}

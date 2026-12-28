@@ -27,11 +27,15 @@ import { type MailContext, useWaitingLetters } from "./waiting-letters";
 /** The message that is open: without one, the most urgent. */
 export interface MailSearch {
 	readonly message?: string | undefined;
+	/** The last fact of one to read, which may be in an older page. */
+	readonly position?: number | undefined;
 }
 export const parseMailSearch = ({
 	message,
+	position,
 }: Record<string, unknown>): MailSearch => ({
 	message: typeof message === "string" ? message : undefined,
+	position: typeof position === "number" ? position : undefined,
 });
 
 interface Place {
@@ -60,7 +64,7 @@ export function MailScreen(place: Place) {
 function MailOf({ session, search, onSearch }: Place & { session: number }) {
 	const { t } = useTranslation();
 	const { mine } = useActiveSeason();
-	const mail = useMail(session);
+	const mail = useMail(session, search);
 	const home = useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
@@ -130,13 +134,14 @@ function MailOf({ session, search, onSearch }: Place & { session: number }) {
 						cast,
 						links,
 						home: home.data,
+						club: home.data.sacked ? null : home.data.team,
 						termsOf: (player) => terms.get(player),
 						talks: talks.data ?? [],
 						jobs: jobs.data ?? [],
 					}}
 					home={home.data}
 					message={search.message}
-					onOpen={(message) => onSearch({ message })}
+					onOpen={onSearch}
 					list={list}
 				>
 					<NoMail database={database} team={mine} />
@@ -171,8 +176,9 @@ function useRows(mail: Mail, context: MailContext, home: CareerOverview) {
 			letter: keptLetter(message),
 			isNew: mail.isNew(message),
 			date: dateOf(message.year, message.day),
-			oldTeam: message.team === home.team ? null : message.team,
-			isOfNow: message.team === home.team && message.year === home.year,
+			position: message.position,
+			oldTeam: message.team === context.club ? null : message.team,
+			isOfNow: message.team === context.club && message.year === home.year,
 		})),
 	};
 }
@@ -191,7 +197,7 @@ function Letters({
 	home: CareerOverview;
 	/** The one picked, if any: once answered it no longer waits. */
 	message: string | undefined;
-	onOpen: (message: string) => void;
+	onOpen: (search: MailSearch) => void;
 	list: RefObject<HTMLUListElement | null>;
 	/** What takes their place without any. */
 	children: React.ReactNode;
@@ -210,14 +216,14 @@ function Letters({
 		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_clamp(324px,25.3vw,460px)] grid-rows-[minmax(0,1fr)] gap-3">
 			{urgent ? (
 				<Message
-					key={urgent.id}
+					id={urgent.id}
 					letter={urgent.letter}
 					until={urgent.until}
 					oldTeam={null}
 					isOfNow
 				/>
 			) : (
-				read && <Message key={read.id} {...read} />
+				read && <Message {...read} />
 			)}
 			<div className="flex min-h-0 min-w-0 flex-col gap-3">
 				{waiting.length > 0 && (
@@ -225,7 +231,7 @@ function Letters({
 						rows={waiting}
 						list={list}
 						open={open.id}
-						onOpen={onOpen}
+						onOpen={(message) => onOpen({ message })}
 					/>
 				)}
 				{kept.length > 0 && (
@@ -238,7 +244,12 @@ function Letters({
 							list={keptList}
 							label={label}
 							open={open.id}
-							onOpen={onOpen}
+							onOpen={(message) =>
+								onOpen({
+									message,
+									position: kept.find(({ id }) => id === message)?.position,
+								})
+							}
 							onMore={readMore}
 						/>
 					</>

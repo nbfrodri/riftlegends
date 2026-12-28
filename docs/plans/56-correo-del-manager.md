@@ -136,7 +136,9 @@ La consulta es `career.keptMail`: una página de lo que queda para leer, de lo m
 
 La pantalla está en `renderer/careers/mail`: `waiting-letters.ts` y `kept-letters.ts` dicen qué cuenta cada mensaje, y el resto lo dibuja igual sea cual sea.
 
-- **Abierto:** el más urgente o, sin nada pendiente, el último para leer. El elegido va en la dirección, así que se conserva al volver.
+- **Abierto:** el más urgente o, sin nada pendiente, el último para leer. El elegido va en la dirección, así que se conserva al volver, también si es de una página anterior. Su fila se ve entera en la lista.
+- **Varias ofertas cerradas:** cada club lleva su importe y su marca. El mensaje solo dice un desenlace si se le vendió o si todas acabaron igual.
+- **Inicio** dice lo que pide un jugador con las mismas palabras que el correo.
 - **Dónde se responde:** la ficha en «Contrato», los contratos de Plantilla si piden varios, las negociaciones si es del staff y las ofertas de otros clubes. Con varias ofertas por un jugador, el mensaje las enseña y la ficha abre la más alta.
 - **Al responder** se abre el siguiente que espera, con el foco en su fila; sin ninguno, en el título.
 - **«Nuevo»** dura hasta salir de la sección. La marca se pone al abrirla.

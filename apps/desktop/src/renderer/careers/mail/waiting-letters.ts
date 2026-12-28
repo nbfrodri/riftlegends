@@ -10,8 +10,9 @@ import { competitionName } from "../../competition/names";
 import type { MarketTerms } from "../../market-rows";
 import { useMoney } from "../../money";
 import type { Cast } from "../news/news-data";
-import { isCrowd, type Letter, someone } from "./letter";
+import { type Letter, someone } from "./letter";
 import type { MailLinks } from "./mail-links";
+import { useRequestsText } from "./requests-text";
 
 // What each message that waits for an answer says (plan 56, X1): who, what,
 // how much, and the button to where it is answered.
@@ -26,6 +27,8 @@ export interface MailContext {
 	readonly links: MailLinks;
 	/** The user's club and the season it plays. */
 	readonly home: Pick<CareerOverview, "team" | "year" | "extended">;
+	/** The club they manage today: none after a sacking. */
+	readonly club: string | null;
 	/** What the market says of a player. */
 	readonly termsOf: (player: string) => MarketTerms | undefined;
 	readonly talks: MarketNegotiations;
@@ -36,10 +39,11 @@ const normalOf = (terms: MarketTerms | undefined, amount: number) =>
 	terms?.price ? { normal: { range: terms.price, amount } } : {};
 
 export function useWaitingLetters(context: MailContext) {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const { money, short } = useMoney();
 	const { cast, links, home, termsOf, talks, jobs } = context;
 	const { teamName, nameOf } = cast;
+	const requestsText = useRequestsText(nameOf);
 	const mine = someone(cast, home.team);
 	const contractEnd = (player: string) =>
 		termsOf(player)?.contract?.untilSeason;
@@ -118,9 +122,9 @@ export function useWaitingLetters(context: MailContext) {
 		};
 	}
 
-	function requests({ asks, players }: MessageOf<"requests">): Letter {
-		const list = new Intl.ListFormat(i18n.language, { type: "conjunction" });
-		const names = list.format(players.map(nameOf));
+	function requests(message: MessageOf<"requests">): Letter {
+		const { players } = message;
+		const { title, detail } = requestsText(message);
 		const [first] = players;
 		const count = players.length;
 		const isOnly = first !== undefined && count === 1;
@@ -129,14 +133,8 @@ export function useWaitingLetters(context: MailContext) {
 		const ends = new Set(players.map(contractEnd));
 		const [end] = ends;
 		return {
-			title: isCrowd(players)
-				? t(`career.mail.several.${asks}`, { count })
-				: t(`career.mail.requests.${asks}`, { player: names, count }),
-			detail: isCrowd(players)
-				? names
-				: stays
-					? t("career.extended.detail")
-					: undefined,
+			title,
+			detail: stays ? t("career.extended.detail") : detail,
 			team: home.team,
 			people: players.map(mine),
 			clubs: [],

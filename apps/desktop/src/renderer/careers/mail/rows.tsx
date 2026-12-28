@@ -1,9 +1,9 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import type { RefObject } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Crest, display } from "../news/drawing-parts";
+import { EndMark } from "./end-mark";
 import { isOfClub, type Letter } from "./letter";
-import { EndMark } from "./message";
 import { Thumb } from "./scene";
 
 // The two lists next to the open message: what waits for an answer, by days,
@@ -34,6 +34,24 @@ const CROWD = 5;
 const row =
 	"press flex w-full min-w-0 items-center gap-3 overflow-hidden border-2 pr-3 text-left";
 const chosen = "border-action bg-canvas";
+
+/** Keeps the open row whole in `box`, which is all that scrolls. */
+function useOpenInView(
+	box: RefObject<HTMLElement | null>,
+	rows: readonly Row[],
+	open: string,
+) {
+	const at = rows.findIndex(({ id }) => id === open);
+	useLayoutEffect(() => {
+		const list = box.current;
+		const item = list?.querySelectorAll("li")[at];
+		if (!list || !item) return;
+		const { offsetTop: top, offsetHeight: height } = item;
+		if (top < list.scrollTop) list.scrollTop = top;
+		else if (top + height > list.scrollTop + list.clientHeight)
+			list.scrollTop = top + height - list.clientHeight;
+	}, [box, at]);
+}
 
 function New() {
 	const { t } = useTranslation();
@@ -73,6 +91,7 @@ export function WaitingList({
 }) {
 	const { t } = useTranslation();
 	const isCrowd = rows.length > CROWD;
+	useOpenInView(list, rows, open);
 	return (
 		<ul
 			ref={list}
@@ -138,8 +157,13 @@ export function KeptList({
 	onMore: (() => void) | undefined;
 }) {
 	const { t } = useTranslation();
+	const box = useRef<HTMLDivElement>(null);
+	useOpenInView(box, rows, open);
 	return (
-		<div className="relative flex min-h-0 flex-1 scroll-edge-[8px] flex-col gap-[2px] overflow-y-auto">
+		<div
+			ref={box}
+			className="relative flex min-h-0 flex-1 scroll-edge-[8px] flex-col gap-[2px] overflow-y-auto"
+		>
 			<ul ref={list} aria-labelledby={label} className="grid gap-[2px]">
 				{rows.map(({ id, letter, date, isNew, oldTeam }) => (
 					<li key={id} className="grid">

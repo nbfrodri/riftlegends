@@ -26,7 +26,7 @@ const ENDINGS: Readonly<Record<string, Ending>> = {
 };
 const endingOf = (outcome: string) => ENDINGS[outcome] ?? "other";
 
-export function useKeptLetters({ cast, links, home }: MailContext) {
+export function useKeptLetters({ cast, links, club: today }: MailContext) {
 	const { t, i18n } = useTranslation();
 	const { money, short } = useMoney();
 	const { teamName, nameOf } = cast;
@@ -39,11 +39,19 @@ export function useKeptLetters({ cast, links, home }: MailContext) {
 	};
 	/** Only of the club of today. */
 	const ofMine = (team: string | null, label: string, open: () => void) =>
-		team === home.team && { action: { label, open } };
+		team !== null && team === today && { action: { label, open } };
 
 	function offers({ player, offers: all, team }: MessageOf<"offers">): Said {
 		const [first] = all;
 		const count = all.length;
+		const outcomeOf = ({ outcome }: (typeof all)[number]) => ({
+			end: endingOf(outcome),
+			text: t(`career.mail.ended.offers.${outcome}`),
+		});
+		// The one that took him goes first, and is how it ended for all.
+		const isOne =
+			first?.outcome === "sold" ||
+			all.every(({ outcome }) => outcome === first?.outcome);
 		return {
 			title: t("career.mail.wanted", {
 				club: teamName(first?.club ?? ""),
@@ -51,22 +59,21 @@ export function useKeptLetters({ cast, links, home }: MailContext) {
 				count,
 			}),
 			people: [someone(cast, team)(player)],
-			clubs: all.map(({ club, fee }) => ({
-				club,
-				...(count > 1 && { amount: short(fee) }),
+			clubs: all.map((offer) => ({
+				club: offer.club,
+				...(count > 1 && {
+					amount: short(offer.fee),
+					outcome: outcomeOf(offer),
+				}),
 			})),
-			...(first && {
-				...(count === 1 && {
+			...(first &&
+				count === 1 && {
 					figure: {
 						value: short(first.fee),
 						what: t("career.mail.what.transfer"),
 					},
 				}),
-				outcome: {
-					end: endingOf(first.outcome),
-					text: t(`career.mail.ended.offers.${first.outcome}`),
-				},
-			}),
+			outcome: first && isOne ? outcomeOf(first) : undefined,
 			...tellsMore({ to: "player", player }),
 		};
 	}
