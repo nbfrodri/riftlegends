@@ -153,9 +153,17 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 		unsettled: [],
 		joined: kept.joined,
 		extended: stayed,
-		requests: [...stayed, SUB].map((id) =>
-			expect.objectContaining({ player: id, kind: "renew", status: "open" }),
-		),
+		requests: [
+			// So does the one of an AI club, which answers at once (#1763).
+			expect.objectContaining({
+				player: "shoal-support",
+				kind: "renew",
+				status: "refused",
+			}),
+			...[...stayed, SUB].map((id) =>
+				expect.objectContaining({ player: id, kind: "renew", status: "open" }),
+			),
+		],
 	});
 
 	const { game: last } = reopen(id);
