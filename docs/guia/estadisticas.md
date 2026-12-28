@@ -41,7 +41,7 @@ Fuera de una carrera solo está la **temporada real**, la de los datos de League
 - GD@15 y SOLO no cuentan para el MVP de la serie.
 - Solo las diferencias de línea llevan signo (+137 o -89).
 - Pasa el ratón por una cuña y verás su nombre completo, la fórmula, la muestra y dónde queda: «Mejor que el 72 % de los ADC de LCK (12 con 8 partidas o más)».
-- En las temporadas de la carrera, DTK%, WPM, WCPM y CWPM llevan «*»: la simulación los estima, como el daño.
+- En las temporadas de la carrera, DTK%, WPM, WCPM y CWPM llevan «*» en la ficha, «Comparar» y «Líderes»: la simulación los estima, como el daño.
 - En la LPL, Leaguepedia no tiene las timelines de las partidas: las cifras de línea, DTK%, SOLO, FB% y las de guardianes se ven como «—», con el motivo al señalarlas.
 
 ## El percentil

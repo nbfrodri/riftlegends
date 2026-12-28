@@ -4,6 +4,7 @@ import {
 	type PlayerStatLine,
 	STAFF_AREAS,
 	type StaffAttribute,
+	type StatFigure,
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import {
@@ -13,12 +14,8 @@ import {
 } from "../../attribute-areas";
 import type { DatabasePlayer } from "../database-filters";
 import type { Member } from "../staff-table";
-import {
-	ESTIMATED_IN_CAREER,
-	type ShownStat,
-	STAT_GROUPS,
-} from "../stat-format";
-import type { StatSeason, useStatText } from "../stat-text";
+import { type ShownStat, STAT_GROUPS } from "../stat-format";
+import type { useStatText } from "../stat-text";
 
 // What a card tells of a person (#2002): attributes or stats by group, ready
 // for the wheel, the lists beside it and the detail of each.
@@ -41,6 +38,7 @@ export interface CardItem {
 		figure: string;
 		detail: string;
 		best: boolean;
+		estimated?: boolean;
 	}[];
 	readonly other?: number | null | undefined;
 	readonly otherFigure?: string | undefined;
@@ -214,16 +212,14 @@ const MEDIAN = 50;
 export function statGroups(
 	line: PlayerStatLine,
 	other: PlayerStatLine | undefined,
-	season: StatSeason,
 	text: ReturnType<typeof useStatText>,
 	t: Translate,
 ): CardGroup[] {
 	const item = (stat: ShownStat): CardItem => {
 		const figure = line.stats[stat];
-		const estimated =
-			season !== "previous" && ESTIMATED_IN_CAREER.has(stat)
-				? t("stats.estimatedWhy")
-				: undefined;
+		/** A missing figure has nothing to estimate. */
+		const whyOf = ({ value }: StatFigure) =>
+			value === null ? undefined : text.estimated(stat);
 		const theirs = other?.stats[stat];
 		return {
 			key: stat,
@@ -235,7 +231,7 @@ export function statGroups(
 			...(theirs && {
 				other: theirs.percentile,
 				otherFigure: text.format(stat, theirs.value),
-				otherEstimated: estimated,
+				otherEstimated: whyOf(theirs),
 			}),
 			...(figure.percentile !== null && { mean: MEDIAN }),
 			place: text.rank(stat, figure, line) ?? undefined,
@@ -252,7 +248,7 @@ export function statGroups(
 					: []),
 				text.sample(figure.sample),
 			],
-			estimated,
+			estimated: whyOf(figure),
 		};
 	};
 	return STAT_GROUPS.map(([group, stats]) => ({
