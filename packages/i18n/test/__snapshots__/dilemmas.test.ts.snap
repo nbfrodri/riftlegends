@@ -51,3 +51,31 @@ Si falláis el objetivo nuevo, cuenta como un objetivo fallado.
 Si falláis el objetivo nuevo, la directiva pierde confianza en ti y el despido queda más cerca.
 Si falláis el próximo objetivo, la directiva puede despedirte."
 `;
+
+exports[`the text of a decision > says in en what was promised or bet (#2090) 1`] = `
+[
+  "finish in the top 4",
+  "sign nobody",
+  "sign a better starter",
+  "bring the wages under the cap",
+  "qualify for an international",
+  "reach the final",
+  "win the next series",
+  "offer a renewal",
+  "offer Faker a renewal",
+]
+`;
+
+exports[`the text of a decision > says in es what was promised or bet (#2090) 1`] = `
+[
+  "acabar entre los cuatro primeros",
+  "no fichar a nadie",
+  "fichar a un titular mejor",
+  "bajar los sueldos hasta el tope",
+  "conseguir plaza en un internacional",
+  "llegar a la final",
+  "ganar la próxima serie",
+  "ofrecer la renovación",
+  "ofrecer la renovación a Faker",
+]
+`;

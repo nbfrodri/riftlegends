@@ -23,24 +23,27 @@ describe("the news of how a decision ended", () => {
 	it.each([
 		["kept", "decisionKept", 260_000],
 		["broken", "decisionBroken", -156_000],
-	])("tells that a promise was %s, and what it brings", (outcome, template, amount) => {
-		const { items } = week([
-			day,
-			settled({ on: place, outcome }),
-			money(amount),
-			moved("shoal-top", {}),
-		]);
-		expect(items[0]).toMatchObject({
-			...{ class: "decision", template, day: 11 },
-			values: { club: "forge", decision: "board-challenge", pledge: place },
-			figure: {
-				...{ kind: "outcome", outcome },
-				amounts: [{ kind: "transfers", season: "next", amount }],
-			},
-			...{ importance: 2, closeness: "own" },
-			link: { to: "team", team: "forge" },
-		});
-	});
+	])(
+		"tells that a promise was %s, and what it brings",
+		(outcome, template, amount) => {
+			const { items } = week([
+				day,
+				settled({ on: place, outcome }),
+				money(amount),
+				moved("shoal-top", {}),
+			]);
+			expect(items[0]).toMatchObject({
+				...{ class: "decision", template, day: 11 },
+				values: { club: "forge", decision: "board-challenge", pledge: place },
+				figure: {
+					...{ kind: "outcome", outcome },
+					amounts: [{ kind: "transfers", season: "next", amount }],
+				},
+				...{ importance: 2, closeness: "own" },
+				link: { to: "team", team: "forge" },
+			});
+		},
+	);
 
 	it.each([
 		["won", "decisionWon"],

@@ -163,7 +163,8 @@ function toldDilemma([facts = []]: readonly Facts[]): Told<"dilemma"> | null {
 	const asker = opened && askerOf(opened.situation);
 	if (!asker || !end || end === opened) return null;
 	const { situation, text, about, figures } = opened;
-	const option = end.type === "dilemma.answered" ? end.option : null;
+	const chosen = end.type === "dilemma.answered" ? end.option : null;
+	const option = opened.options.find(({ id }) => id === chosen) ?? null;
 	const outcome = () => {
 		if (hasLeft(end)) return "left";
 		if (end.type === "dilemma.settled") return "void";

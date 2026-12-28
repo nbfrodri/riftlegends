@@ -170,7 +170,13 @@ exports[`D1, the challenge > ends as no-advance says, broken 1`] = `
     },
     {
       "id": "dilemma-2026-8-forge",
+      "on": {
+        "kind": "place",
+        "target": "final",
+      },
       "outcome": "broken",
+      "situation": "board-challenge",
+      "team": "forge",
       "type": "dilemma.settled",
     },
     {
@@ -203,7 +209,13 @@ exports[`D1, the challenge > ends as no-advance says, kept 1`] = `
     },
     {
       "id": "dilemma-2026-14-forge",
+      "on": {
+        "kind": "place",
+        "target": "final",
+      },
       "outcome": "kept",
+      "situation": "board-challenge",
+      "team": "forge",
       "type": "dilemma.settled",
     },
     {
@@ -370,7 +382,12 @@ exports[`D2, the last chance > ends as same-squad says 1`] = `
   "later": [
     {
       "id": "dilemma-2026-21-forge",
+      "on": {
+        "kind": "noSignings",
+      },
       "outcome": "kept",
+      "situation": "last-chance",
+      "team": "forge",
       "type": "dilemma.settled",
     },
   ],
@@ -543,7 +560,12 @@ exports[`D5, the wages that do not fit > ends as promise-cuts says, broken 1`] =
     },
     {
       "id": "dilemma-2027--45-forge",
+      "on": {
+        "kind": "wagesUnderCap",
+      },
       "outcome": "broken",
+      "situation": "wages-over-cap",
+      "team": "forge",
       "type": "dilemma.settled",
     },
     {
@@ -593,7 +615,12 @@ exports[`D5, the wages that do not fit > ends as promise-cuts says, kept 1`] = `
     },
     {
       "id": "dilemma-2027--45-forge",
+      "on": {
+        "kind": "wagesUnderCap",
+      },
       "outcome": "kept",
+      "situation": "wages-over-cap",
+      "team": "forge",
       "type": "dilemma.settled",
     },
   ],

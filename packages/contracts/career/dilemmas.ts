@@ -6,7 +6,7 @@ import { dilemmaId, objectiveTarget, teamId } from "./schemas";
 // takes, with the figures of the day it opened. No text goes in them (X1).
 
 const share = z.int().min(-10_000).max(10_000);
-const situation = z.string().min(1).max(64);
+export const situation = z.string().min(1).max(64);
 const optionId = z.string().min(1).max(64);
 /** The objective of the split that its options change or stake. */
 const objective = z.string().min(1).max(64);
@@ -35,24 +35,28 @@ const effect = z.union([
 /** Whom a promise is about. */
 const person = z.string().min(1).max(64);
 
+/** What was promised or bet. */
+export const dilemmaPledge = z.union([
+	z.strictObject({ kind: z.literal("place"), target: objectiveTarget }),
+	z.strictObject({
+		kind: z.enum([
+			"noSignings",
+			"signStarter",
+			"wagesUnderCap",
+			"offerRenewal",
+		]),
+	}),
+	z.strictObject({
+		kind: z.literal("bet"),
+		on: z.enum(["qualify", "final", "nextSeries"]),
+		odds: z.int().min(0).max(10_000),
+	}),
+]);
+export type DilemmaPledge = z.infer<typeof dilemmaPledge>;
+
 /** What an option leaves pending: a promise or a bet, and both its ends. */
 const pending = z.strictObject({
-	on: z.union([
-		z.strictObject({ kind: z.literal("place"), target: objectiveTarget }),
-		z.strictObject({
-			kind: z.enum([
-				"noSignings",
-				"signStarter",
-				"wagesUnderCap",
-				"offerRenewal",
-			]),
-		}),
-		z.strictObject({
-			kind: z.literal("bet"),
-			on: z.enum(["qualify", "final", "nextSeries"]),
-			odds: z.int().min(0).max(10_000),
-		}),
-	]),
+	on: dilemmaPledge,
 	kept: z.array(effect),
 	broken: z.array(effect),
 });
@@ -63,6 +67,8 @@ const option = z.strictObject({
 	later: pending.exactOptional(),
 });
 const options = z.array(option).min(2).max(3);
+export type DilemmaOption = z.infer<typeof option>;
+export type DilemmaEffect = z.infer<typeof effect>;
 
 /** What its text tells, as it was when it opened: it never changes. */
 const figures = z.union([
@@ -71,6 +77,9 @@ const figures = z.union([
 	/** What the contracts cost this season and what they can, in dollars. */
 	z.strictObject({ wages: z.int().min(0), wageCap: z.int().min(0) }),
 ]);
+
+/** How what an answer left pending ends; `void`, in nothing. */
+export const dilemmaOutcome = z.enum(["kept", "broken", "won", "lost", "void"]);
 
 /** What the state and the facts tell of a question. */
 const question = {
@@ -90,11 +99,18 @@ export const dilemmaFacts = {
 	"dilemma.answered": { id: dilemmaId, option: optionId.nullable() },
 	/**
 	 * How it ended: the question itself, if whom it was about left before an
-	 * answer, or what the answer had left pending.
+	 * answer, or what the answer had left pending. It names all its news tell,
+	 * which are read without the facts of other weeks.
 	 */
 	"dilemma.settled": {
 		id: dilemmaId,
-		outcome: z.enum(["kept", "broken", "won", "lost", "void"]),
+		situation,
+		/** The club it was a decision of. */
+		team: teamId,
+		/** What had been promised or bet; without it, nobody had answered. */
+		on: dilemmaPledge.exactOptional(),
+		person: person.exactOptional(),
+		outcome: dilemmaOutcome,
 		reason: z.enum(["personLeft", "clubLeft", "sacked"]).exactOptional(),
 	},
 };
@@ -123,6 +139,8 @@ export const dilemmaAbout = {
 	...{ situation, asker, text, about },
 	figures: figures.exactOptional(),
 };
+/** What they chose of it, as it was offered; `null` if nothing. */
+export const dilemmaChoice = option.nullable();
 
 /** What `career.dilemma` answers. */
 export const openDilemma = z.strictObject({
@@ -225,6 +243,7 @@ export const savedDilemmas = z.strictObject({
 	/** Those of this season and the last one, the oldest first. */
 	past: z.array(
 		z.strictObject({
+			id: dilemmaId,
 			situation,
 			family: z.enum([
 				"press",

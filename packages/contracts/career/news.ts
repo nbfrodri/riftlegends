@@ -2,6 +2,7 @@ import { z } from "zod";
 import { money } from "../finance";
 import { playerId, staffId } from "../ids";
 import { ROLES } from "../roles";
+import { dilemmaOutcome, dilemmaPledge, situation } from "./dilemmas";
 import { aiManager } from "./managers";
 import { competitionId, teamId } from "./schemas";
 
@@ -44,6 +45,16 @@ export const NEWS_TEMPLATES = {
 		"dangerNext",
 		"dangerNextUnnamed",
 	],
+	/** How a decision of the user's ended (plan 55); the last three, in nothing. */
+	decision: [
+		"decisionKept",
+		"decisionBroken",
+		"decisionWon",
+		"decisionLost",
+		"decisionLeft",
+		"decisionSacked",
+		"decisionGone",
+	],
 } as const;
 export type NewsClass = keyof typeof NEWS_TEMPLATES;
 export type NewsTemplate = (typeof NEWS_TEMPLATES)[NewsClass][number];
@@ -80,6 +91,9 @@ const values = z.strictObject({
 	fee: money.optional(),
 	/** The games of the series, `club` first. */
 	score: z.tuple([z.int().min(0), z.int().min(0)]).optional(),
+	/** The situation of a decision, and what was promised or bet in it. */
+	decision: situation.optional(),
+	pledge: dilemmaPledge.optional(),
 });
 export type NewsValues = z.infer<typeof values>;
 
@@ -135,6 +149,18 @@ const figure = z.discriminatedUnion("kind", [
 		kind: z.literal("places"),
 		leagues: z.array(
 			z.strictObject({ league: competitionId, club: teamId.nullable() }),
+		),
+	}),
+	/** How a decision ended, with what that gave or took. */
+	z.strictObject({
+		kind: z.literal("outcome"),
+		outcome: dilemmaOutcome,
+		amounts: z.array(
+			z.strictObject({
+				kind: z.enum(["transfers", "wageCap"]),
+				season: z.enum(["this", "next"]),
+				amount: z.int(),
+			}),
 		),
 	}),
 ]);

@@ -11,6 +11,7 @@ import type { Career } from "../career";
 import { dayReached } from "../day-reached";
 import { everyWeek, mondayOf, type WeekSpan, weekOf } from "../weeks";
 import { awards, titles, upsets } from "./competitions";
+import { decisions } from "./decisions";
 import { acclaimed, inDanger, managers, transfers } from "./people";
 import { type NewsFile, type NewsWeek, readWeek } from "./read";
 import { extraPlaces, fans, numberOne } from "./standings";
@@ -31,6 +32,7 @@ const SOURCES: Readonly<Record<NewsClass, NewsSource>> = {
 	popularity: acclaimed,
 	places: extraPlaces,
 	danger: inDanger,
+	decision: decisions,
 };
 
 /** The most of a class in a week, but for the user's own (N2). */

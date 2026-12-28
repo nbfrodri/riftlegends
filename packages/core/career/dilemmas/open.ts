@@ -149,7 +149,8 @@ export const ask =
 				past: [
 					...dilemmas.past,
 					{
-						...{ situation: id, family, season: season.year, day: club.day },
+						...{ id: question.id, situation: id, family },
+						...{ season: season.year, day: club.day },
 						...(pattern && { pattern }),
 					},
 				],

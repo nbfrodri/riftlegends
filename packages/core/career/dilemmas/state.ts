@@ -46,7 +46,7 @@ export interface DilemmaState {
 	readonly events: readonly ClubEvent[];
 	readonly promises: readonly Promised[];
 	/** Those of this season and the last one, the oldest first. */
-	readonly past: readonly PastDilemma[];
+	readonly past: readonly (PastDilemma & { readonly id: string })[];
 	/** The last text told of each situation. */
 	readonly texts: Readonly<Record<string, number>>;
 	/** What the decisions of each club move, or still can (R4). */

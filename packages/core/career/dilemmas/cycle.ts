@@ -8,12 +8,13 @@ import type { ObjectiveVerdict } from "../objectives";
 import { dayOf } from "../waiting";
 import { splitObjective, today } from "./club-now";
 import { ask, pass } from "./open";
-import { giveBack, settle } from "./settle";
+import { giveBack, pledgeOf, settle } from "./settle";
 import type { ClubEvent, Situation } from "./shape";
 import { withdrawSignings } from "./signings";
 import {
 	NO_DILEMMAS,
 	nextReserved,
+	type OpenDilemma,
 	type Step,
 	unchanged,
 	withState,
@@ -33,27 +34,33 @@ function lapse(career: Career): MarketStep {
 	};
 }
 
-const voided = (id: string, reason: string): Emitted => ({
-	...{ type: "dilemma.settled", id, outcome: "void", reason },
+/** A question of `team`, or what was promised in one, comes to nothing. */
+const voided = (
+	about: ReturnType<typeof pledgeOf> | OpenDilemma,
+	team: string,
+	reason: string,
+): Emitted => ({
+	...{ type: "dilemma.settled", id: about.id, situation: about.situation },
+	...("on" in about && about),
+	...{ team, outcome: "void", reason },
 });
 
 /**
  * The user has left the club: the money and the objectives of their decisions
  * stay in it, and nothing else of them counts any more (K5).
  */
-function leaveClub(career: Career): MarketStep {
-	const { open, events, promises } = career.dilemmas;
-	const ids = [
-		...(open ? [open.id] : []),
-		...promises.map(({ dilemma }) => dilemma),
-	];
-	if (!ids.length && !events.length) return unchanged(career);
-	const reason = career.sacked ? "sacked" : "clubLeft";
-	return {
-		career: withState(career, { open: null, events: [], promises: [] }),
-		facts: ids.map((id) => voided(id, reason)),
+const leaveClub =
+	({ team }: Career): Step =>
+	(career) => {
+		const { open, events, promises } = career.dilemmas;
+		const ended = [...(open ? [open] : []), ...promises.map(pledgeOf)];
+		if (!ended.length && !events.length) return unchanged(career);
+		const reason = career.sacked ? "sacked" : "clubLeft";
+		return {
+			career: withState(career, { open: null, events: [], promises: [] }),
+			facts: ended.map((about) => voided(about, team, reason)),
+		};
 	};
-}
 
 /** What the verdict tells the catalogue, with the objective it judged. */
 function eventOf(
@@ -123,7 +130,7 @@ const afterLeaving =
 				open: isVoid ? null : open,
 				events: left,
 			}),
-			facts: isVoid ? [voided(open.id, "personLeft")] : [],
+			facts: isVoid ? [voided(open, career.team, "personLeft")] : [],
 		};
 	};
 
@@ -165,7 +172,7 @@ function followDilemmas(
 	const { dilemmas: situations = [] } = setup;
 	const { season } = after.season;
 	if (before.team !== after.team || before.sacked !== after.sacked)
-		return inTurn<Step>(after, [giveBack, leaveClub], (career, step) =>
+		return inTurn<Step>(after, [giveBack, leaveClub(before)], (career, step) =>
 			step(career),
 		);
 	if (!season || after.sacked) return giveBack(after);

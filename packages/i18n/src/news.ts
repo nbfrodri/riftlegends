@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type en from "../locales/en.json";
+import { type DilemmaPledge, dilemmaName, pledgeText } from "./dilemmas";
 
 // The text of a news item of the career (plan 22, N4 and N5): the headline of
 // its template and variant and the line under it, filled only with the names and figures it carries.
@@ -22,6 +23,9 @@ interface NewsLine {
 		readonly percent?: number | undefined;
 		readonly fee?: number | undefined;
 		readonly score?: readonly [number, number] | undefined;
+		/** The situation of a decision, and what was promised or bet in it. */
+		readonly decision?: string | undefined;
+		readonly pledge?: DilemmaPledge | undefined;
 	};
 }
 
@@ -60,10 +64,12 @@ export function newsText(
 	};
 	const { club, rival, player, staff, manager, hired } = values;
 	const { players, leagues, place, percent, fee, score } = values;
+	const { decision, pledge } = values;
+	const person = player ? names.player(player) : staff && names.staff(staff);
 	const given = {
 		club: club && names.team(club),
 		rival: rival && names.team(rival),
-		person: player ? names.player(player) : staff && names.staff(staff),
+		person,
 		manager: manager?.nick,
 		hired: hired?.nick,
 		competition: values.competition && competition(values.competition),
@@ -73,6 +79,8 @@ export function newsText(
 		percent,
 		score: score?.join("–"),
 		fee: fee === undefined ? undefined : names.money(fee),
+		decision: decision && dilemmaName(t, decision),
+		pledge: pledge && pledgeText(t, pledge, person),
 	};
 	const params: Params = {};
 	for (const [name, value] of Object.entries(given))

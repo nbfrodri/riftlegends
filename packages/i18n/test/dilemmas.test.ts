@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DILEMMAS } from "../../core/career/dilemmas/catalogue";
 import en from "../locales/en.json";
 import es from "../locales/es.json";
-import { createI18n, dilemmaText } from "../src/index";
+import { createI18n, dilemmaName, dilemmaText, pledgeText } from "../src/index";
 
 // Plan 55, X1 to X3 (#2089): what a decision of the career reads like in each
 // language, before anything is chosen.
@@ -54,6 +54,33 @@ describe("the text of a decision", () => {
 			expect(told.join("\n")).toMatchSnapshot();
 		},
 	);
+
+	it.each(LOCALES)(
+		"says in %s what was promised or bet (#2090)",
+		async (locale) => {
+			const { t } = await createI18n(locale);
+			const pledges: Parameters<typeof pledgeText>[1][] = [
+				{ kind: "place", target: "top4" },
+				...["noSignings", "signStarter", "wagesUnderCap"].map(
+					(kind) => ({ kind }) as { kind: "noSignings" },
+				),
+				...["qualify", "final", "nextSeries"].map(
+					(on) => ({ kind: "bet", on }) as { kind: "bet"; on: "final" },
+				),
+				{ kind: "offerRenewal" },
+			];
+			expect([
+				...pledges.map((pledge) => pledgeText(t, pledge)),
+				pledgeText(t, { kind: "offerRenewal" }, "Faker"),
+			]).toMatchSnapshot();
+		},
+	);
+
+	it("has no name for a decision this build does not know", async () => {
+		const { t } = await createI18n("es");
+		expect(dilemmaName(t, "board-challenge")).toBe("El reto");
+		expect(dilemmaName(t, "of-another-build")).toBe("");
+	});
 
 	it("warns of nothing if no objective changes", async () => {
 		const { t } = await createI18n("es");

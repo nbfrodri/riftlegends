@@ -38,6 +38,48 @@ interface DilemmaText {
 
 type DilemmaKey = Extract<keyof typeof en, `dilemma.${string}`>;
 
+/** What was promised or bet, as the career tells it. */
+export type DilemmaPledge =
+	| { readonly kind: "place"; readonly target: Asked }
+	| {
+			readonly kind:
+				| "noSignings"
+				| "signStarter"
+				| "wagesUnderCap"
+				| "offerRenewal";
+	  }
+	| {
+			readonly kind: "bet";
+			readonly on: "qualify" | "final" | "nextSeries";
+	  };
+
+/** The name of a decision; nothing if this build has it no more. */
+export const dilemmaName = (t: TFunction, situation: string) =>
+	t(`dilemma.${situation}.name` as DilemmaKey, { defaultValue: "" });
+
+/** «llegar a la final», «ofrecer la renovación a Faker». */
+export function pledgeText(
+	t: TFunction,
+	pledge: DilemmaPledge,
+	/** Whom it is about. */
+	person?: string,
+): string {
+	switch (pledge.kind) {
+		case "place":
+			return t(`career.picker.target.${pledge.target}`);
+		case "bet":
+			return pledge.on === "final"
+				? t("career.picker.target.final")
+				: t(`career.decision.pledge.${pledge.on}`);
+		case "offerRenewal":
+			return person === undefined
+				? t("career.decision.pledge.offerRenewal")
+				: t("career.decision.pledge.offerRenewalTo", { person });
+		default:
+			return t(`career.decision.pledge.${pledge.kind}`);
+	}
+}
+
 /** The name of a decision, its text and its options in the language of `t`. */
 export function dilemmaText(
 	t: TFunction,
