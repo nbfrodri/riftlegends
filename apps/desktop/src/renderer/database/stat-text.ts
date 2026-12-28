@@ -6,7 +6,12 @@ import type {
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { competitionName } from "../competition/names";
-import { formatStat, type ShownStat, TIMELINE_STATS } from "./stat-format";
+import {
+	ESTIMATED_IN_CAREER,
+	formatStat,
+	type ShownStat,
+	TIMELINE_STATS,
+} from "./stat-format";
 
 // The words around the pro stats (plan 42, §3.7): abbreviations, full names,
 // formulas, samples and why a figure has no percentile.
@@ -45,6 +50,11 @@ export function useStatText(season: StatSeason) {
 			format: (stat: PlayerStatKey, value: number | null) =>
 				formatStat(stat, value, i18n.language),
 			reason,
+			/** Why the season's figures of a stat are estimates, if they are. */
+			estimated: (stat: ShownStat) =>
+				season !== "previous" && ESTIMATED_IN_CAREER.has(stat)
+					? t("stats.estimatedWhy")
+					: undefined,
 			/** Where the figure ranks among its cohort, or why it does not. */
 			rank: (stat: PlayerStatKey, figure: StatFigure, line: PlayerStatLine) =>
 				figure.percentile === null
