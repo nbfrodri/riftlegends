@@ -1,6 +1,8 @@
 import type { MarketOutlook } from "@rift-legends/contracts";
 import {
 	type Club,
+	type componentsOf,
+	type Employment,
 	type PlayerSituation,
 	playerComponents,
 	type Terms,
@@ -18,7 +20,8 @@ import { agingOf, fairSalary, valueIn } from "./market-value";
 
 // How a player sees the user's club before he answers (plan 17, F1; #1885,
 // #1886): the factors of his answer with what the user can see of him and
-// nothing else. The contract in his card and the form of an offer share it.
+// nothing else. The contract in his card and the form of an offer share it, and
+// `staff-seen.ts` does the same for the staff.
 
 export type SeenReason = MarketOutlook["reasons"][number];
 
@@ -69,7 +72,8 @@ export function seenBy(
 	};
 }
 
-type Guessed = Partial<Record<SeenReason["factor"], boolean>>;
+export type Guessed = Partial<Record<SeenReason["factor"], boolean>>;
+type Components = ReturnType<typeof componentsOf>;
 
 /** What of someone under contract is only estimated, or not on screen. */
 function guessedOf(state: MarketState, player: MarketPlayer): Guessed {
@@ -82,8 +86,8 @@ function guessedOf(state: MarketState, player: MarketPlayer): Guessed {
 	};
 }
 
-const viewOf = (
-	components: ReturnType<typeof playerComponents>,
+export const seenReasons = (
+	components: Components,
 	guessed: Guessed,
 ): SeenReason[] =>
 	components.map(({ factor, weight, points }) => ({
@@ -93,33 +97,45 @@ const viewOf = (
 		estimated: guessed[factor] ?? false,
 	}));
 
-/** How he sees `here` on the terms he has now, with a season more if they end. */
-export function reasonsNow(
-	state: MarketState,
-	player: MarketPlayer,
-	situation: PlayerSituation,
-	here: Club,
-): SeenReason[] {
-	const { current, season } = situation;
+/**
+ * What weighs in the terms they have now, with a season more if they end.
+ * `weighedAt` tells it of any terms.
+ */
+export function onTermsNow(
+	{
+		current,
+		season,
+		fairSalary: usual,
+	}: Pick<PlayerSituation, "season" | "fairSalary"> & {
+		readonly current: Employment | null;
+	},
+	weighedAt: (terms: Terms) => Components,
+): Components {
 	const remaining = current ? current.untilSeason - season + 1 : 1;
-	const seenAt = (years: number) =>
-		playerComponents(situation, {
-			...here,
-			// Without a contract, whatever he gets depends on the offer.
-			salary: current?.salary ?? situation.fairSalary,
-			years,
-		});
+	// Without a contract, whatever they get depends on the offer.
+	const salary = current?.salary ?? usual;
+	const seenAt = (years: number) => weighedAt({ salary, years });
 	// The year more of a contract that ends is no part of what he earns.
 	const wage = seenAt(remaining).filter(({ factor }) => factor === "money");
 	const rest = seenAt(current ? max(LEAST_YEARS, remaining) : remaining).filter(
 		({ factor }) => factor !== "money",
 	);
-	const guessed = guessedOf(state, player);
-	return viewOf([...wage, ...rest], {
-		...guessed,
-		money: current !== null,
-	});
+	return [...wage, ...rest];
 }
+
+/** How he sees `here` on the terms he has now. */
+export const reasonsNow = (
+	state: MarketState,
+	player: MarketPlayer,
+	situation: PlayerSituation,
+	here: Club,
+): SeenReason[] =>
+	seenReasons(
+		onTermsNow(situation, (terms) =>
+			playerComponents(situation, { ...here, ...terms }),
+		),
+		{ ...guessedOf(state, player), money: situation.current !== null },
+	);
 
 /** How he would see an offer of the user's club. */
 export const reasonsFor = (
@@ -127,7 +143,7 @@ export const reasonsFor = (
 	player: MarketPlayer,
 	offer: Club & Terms,
 ): SeenReason[] =>
-	viewOf(
+	seenReasons(
 		playerComponents(seenBy(state, player), offer),
 		guessedOf(state, player),
 	);

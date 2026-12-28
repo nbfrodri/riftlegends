@@ -3,10 +3,12 @@ import {
 	type MarketOpinions,
 	type MarketOverview,
 	type MarketPlayers,
+	type MarketStaff,
 	type MoneyRange,
 	type QueryKind,
 	type QueryViews,
 	STAFF_ATTRIBUTES,
+	type StaffRole,
 	staffMember,
 } from "@rift-legends/contracts";
 import { act, screen, within } from "@testing-library/react";
@@ -21,7 +23,7 @@ import { withViews } from "./with-views";
 const careers = careersCore();
 
 const STAFF_NAMES: Record<string, string> = { ana: "Ana", cy: "Cy" };
-const person = (id: string, role: "headCoach" | "analyst", team = "forge") =>
+const person = (id: string, role: Hired["role"], team = "forge") =>
 	staffMember.parse({
 		id,
 		team,
@@ -37,6 +39,13 @@ export const plain = (text: string | null | undefined) =>
 
 type Row = MarketPlayers[number];
 type Outlook = NonNullable<QueryViews["market.outlook"]>;
+type StaffRow = MarketStaff[number];
+/** Someone of the staff the career starts with, besides Ana and Cy. */
+export interface Hired {
+	id: string;
+	team: string;
+	role: Exclude<StaffRole, "positionalCoach">;
+}
 export interface Setup {
 	locale?: string;
 	overview?: (view: MarketOverview) => MarketOverview | null;
@@ -44,6 +53,11 @@ export interface Setup {
 	players?: Record<string, Partial<Row>>;
 	/** Head coaches of the other clubs and what each is worth. */
 	coaches?: Record<string, MoneyRange>;
+	staff?: readonly Hired[];
+	/** The level of some of the staff in some posts, by id; 60 by default. */
+	staffLevels?: Record<string, Partial<Record<StaffRole, number>>>;
+	/** What the market says of some of the staff, by id. */
+	staffTerms?: Record<string, Partial<StaffRow>>;
 	/** Ids that the content has without a club. */
 	free?: readonly string[];
 	/** Ids whose personality nobody published. */
@@ -75,6 +89,9 @@ export async function openMarket({
 	levels = {},
 	failing,
 	coaches = {},
+	staff = [],
+	staffLevels = {},
+	staffTerms = {},
 	wagesLeft,
 	leagueLeft,
 	appraisal,
@@ -92,6 +109,7 @@ export async function openMarket({
 			...["shoal", "breakwater", "sunspoke"].flatMap((team) =>
 				team in coaches ? [person(team, "headCoach", team)] : [],
 			),
+			...staff.map(({ id, role, team }) => person(id, role, team)),
 		],
 	});
 	const apis = careers.apis();
@@ -115,7 +133,11 @@ export async function openMarket({
 		"market.players": (rows) =>
 			rows.map((row) => ({ ...row, ...players[row.player] })),
 		"market.staff": (rows) =>
-			rows.map((row) => ({ ...row, value: coaches[row.staff] ?? row.value })),
+			rows.map((row) => ({
+				...row,
+				value: coaches[row.staff] ?? row.value,
+				...staffTerms[row.staff],
+			})),
 		"market.appraisal": (view) => appraisal ?? view,
 		"market.outlook": (view) => view && outlook(view),
 		"market.negotiations": (view) => (negotiations ? [...negotiations] : view),
@@ -135,6 +157,16 @@ export async function openMarket({
 					estimated: ["personality" as const],
 				}),
 			})),
+			...(view.staff && {
+				staff: {
+					...view.staff,
+					members: view.staff.members.map((member) => ({
+						...member,
+						levels: { ...member.levels, ...staffLevels[member.id] },
+						...(free.includes(member.id) && { team: null }),
+					})),
+				},
+			}),
 		}),
 	});
 	const query = apis.core.query.getMockImplementation();
