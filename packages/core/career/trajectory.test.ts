@@ -62,7 +62,7 @@ describe("career.trajectory (Y1)", () => {
 			{
 				year: 2026,
 				team: "forge",
-				from: 0,
+				from: null,
 				to: null,
 				results: [
 					{ competition: "lck", stage: "split", rank: 1 },
@@ -111,10 +111,10 @@ describe("career.trajectory (Y1)", () => {
 			played(10),
 			fact("career.sacked", { season: 2026, reason: "trust" }),
 		];
-		expect(of(...sacked).stints).toMatchObject([{ from: 0, to: 10 }]);
+		expect(of(...sacked).stints).toMatchObject([{ from: null, to: 10 }]);
 		const later = [...sacked, played(40), accepted("forge", "ember")];
 		expect(of(...later).stints).toMatchObject([
-			{ team: "forge", from: 0, to: 10 },
+			{ team: "forge", from: null, to: 10 },
 			{ team: "ember", from: 40, to: null },
 		]);
 	});
@@ -153,7 +153,7 @@ describe("changing club mid-season (Y2)", () => {
 		expect(stints).toHaveLength(2);
 		expect(stints[0]).toMatchObject({
 			team: "forge",
-			from: 0,
+			from: null,
 			to: 10,
 			results: [{ stage: "split", rank: 1 }],
 			objectives: { met: 0, missed: 0 },
@@ -217,8 +217,8 @@ describe("changing club mid-season (Y2)", () => {
 			accepted("forge", "ember"),
 		);
 		expect(stints.map(({ team, from, to }) => [team, from, to])).toEqual([
-			["forge", 0, 0],
-			["ember", 0, null],
+			["forge", null, 0],
+			["ember", null, null],
 		]);
 	});
 
@@ -229,7 +229,11 @@ describe("changing club mid-season (Y2)", () => {
 			accepted("forge", "ember"),
 			season(2027),
 		);
-		expect(stints.at(-1)).toMatchObject({ year: 2027, team: "ember", from: 0 });
+		expect(stints.at(-1)).toMatchObject({
+			year: 2027,
+			team: "ember",
+			from: null,
+		});
 	});
 });
 

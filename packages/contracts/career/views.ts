@@ -198,9 +198,13 @@ export const careerViews = {
 			z.strictObject({
 				year: z.int(),
 				team: teamId,
-				/** Season day the manager arrived, and the day they left or were sacked. */
-				from: count,
-				to: count.nullable(),
+				/**
+				 * Season day the manager arrived, below 0 before 1 January, or `null`
+				 * if the season opened with them at the club.
+				 */
+				from: z.int().nullable(),
+				/** The day they left or were sacked, `null` while it lasts. */
+				to: z.int().nullable(),
 				results: z.array(
 					z.strictObject({
 						competition: teamId,
