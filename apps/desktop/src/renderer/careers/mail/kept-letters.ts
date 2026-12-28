@@ -43,13 +43,12 @@ export function useKeptLetters({ cast, links, home }: MailContext) {
 	function offers({ player, offers: all, team }: MessageOf<"offers">): Said {
 		const [first] = all;
 		const count = all.length;
-		const words = {
-			club: teamName(first?.club ?? ""),
-			player: nameOf(player),
-			count,
-		};
 		return {
-			title: t("career.mail.wanted", words),
+			title: t("career.mail.wanted", {
+				club: teamName(first?.club ?? ""),
+				player: nameOf(player),
+				count,
+			}),
 			people: [someone(cast, team)(player)],
 			clubs: all.map(({ club, fee }) => ({
 				club,

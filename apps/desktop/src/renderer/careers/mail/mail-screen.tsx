@@ -119,9 +119,11 @@ function MailOf({ session, search, onSearch }: Place & { session: number }) {
 					</p>
 				)}
 			</header>
-			{error && <CoreErrorMessage error={error} />}
-			{!error && !isReady && <p role="status">{t("draft.loading")}</p>}
-			{!error && isReady && home.data && (
+			{error ? (
+				<CoreErrorMessage error={error} />
+			) : !isReady || !home.data ? (
+				<p role="status">{t("draft.loading")}</p>
+			) : (
 				<Letters
 					mail={mail}
 					context={{

@@ -32,7 +32,7 @@ interface Picked {
 const CROWD = 5;
 
 const row =
-	"press flex w-full min-w-0 cursor-pointer items-center gap-3 overflow-hidden border-2 pr-3 text-left";
+	"press flex w-full min-w-0 items-center gap-3 overflow-hidden border-2 pr-3 text-left";
 const chosen = "border-action bg-canvas";
 
 function New() {
@@ -90,6 +90,7 @@ export function WaitingList({
 						aria-current={id === open || undefined}
 						className={cn(
 							row,
+							"cursor-pointer",
 							isCrowd ? "h-[62px]" : "h-[84px]",
 							id === open
 								? chosen
@@ -146,6 +147,7 @@ export function KeptList({
 							aria-current={id === open || undefined}
 							className={cn(
 								row,
+								"cursor-pointer",
 								"h-[52px] hover:bg-surface",
 								id === open ? chosen : "border-transparent bg-panel",
 							)}
