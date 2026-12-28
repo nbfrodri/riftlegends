@@ -59,6 +59,9 @@ const slow: Record<string, string[]> = {
 		// idle, past 5 s with the CPU busy (E3, #1397).
 		"packages/core/match/siege.test.ts",
 		"packages/core/match/plates.test.ts",
+		// 200 seeds of base turrets twice, 20 pushes each: 1.2 s idle, past 5 s
+		// with the CPU busy (#1951).
+		"packages/core/match/base-turrets-pushes.test.ts",
 		// 60 whole games and 10,000-draw contests for the plates before 15:00
 		// (#2028).
 		"packages/core/match/early-plates.test.ts",

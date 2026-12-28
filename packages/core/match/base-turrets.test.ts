@@ -1,46 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { rules } from "../content/data";
 import sieges from "../content/real/pro-base.json";
-import { createRng } from "../rng/streams";
-import { lazy } from "../test/lazy";
 import { reach } from "./contests/reach";
 import { baseTurretChance } from "./contests/siege-chances";
-import { STRUCTURE_CONTESTS } from "./contests/structures";
 import { withBaron } from "./fixtures/baron";
-import { defended } from "./fixtures/defended";
-import { matchSetup } from "./fixtures/setup";
+import { AT, exposed, MINUTE, seeds } from "./fixtures/exposed-base";
 import { gameSecond } from "./player-state";
-import { createMatch, type MatchState } from "./state";
+import type { MatchState } from "./state";
 
 // #1848: a push can take a base turret without the permission to go for an
 // inhibitor. Without the reach of a push (few defenders up or the baron's
 // buff) the pros still take one now and then.
-
-const MINUTE = 30;
-const AT = gameSecond(MINUTE, 30);
-const [push] = STRUCTURE_CONTESTS as [(typeof STRUCTURE_CONTESTS)[number]];
-
-const base = lazy(() => createMatch(matchSetup()));
-
-/** Red with its three lanes open and `alive` players up, in the match of `seed`. */
-const exposed = (
-	seed: number,
-	{ alive = 5, minute = MINUTE } = {},
-): MatchState => {
-	const state = base();
-	return defended(
-		{
-			...state,
-			context: { ...state.context, seed },
-			minute,
-			red: { ...state.red, towers: { top: 2, mid: 2, bot: 2 } },
-		},
-		alive,
-		gameSecond(minute + 1, 0),
-	);
-};
-
-const seeds = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
 
 describe("#1848 · base turrets without the reach of a push", () => {
 	/** Red with only `open` of its lanes open, in the match of `seed`. */
@@ -121,36 +91,5 @@ describe("#1848 · base turrets without the reach of a push", () => {
 			const { base, pressing } = reach(down, "blue", AT);
 			expect(base).toBe(pressing);
 		}
-	});
-
-	it("a push takes it only in a minute its side goes for it, and goes on to its inhibitor as often as the pros without reach (#1951)", () => {
-		const taken = (goes: boolean) =>
-			seeds(200)
-				.map((seed) => exposed(seed))
-				.filter((state) => reach(state, "blue", AT).base === goes)
-				.flatMap((state) =>
-					// Its own streams for each match, so no two draw alike.
-					seeds(20).flatMap((i) =>
-						push.resolve(state, createRng(state.context.seed * 100 + i), 5),
-					),
-				)
-				.filter((e) => e.side === "blue");
-		const going = taken(true);
-		const turrets = going.filter((e) => e.kind === "tower").length;
-		const inhibitors = going.filter((e) => e.kind === "inhibitor").length;
-		const [followed, all] = sieges.baseWithoutReach.followed as [
-			number,
-			number,
-		];
-		const pro = followed / all;
-		expect(turrets).toBeGreaterThan(100);
-		expect(
-			(inhibitors / turrets - pro) ** 2,
-			`${inhibitors / turrets} against ${pro}`,
-		).toBeLessThanOrEqual((16 * pro * (1 - pro)) / turrets);
-		expect(taken(false)).toEqual([]);
-		// It says why they fell: no baron and no numbers, only open lanes.
-		for (const { causes } of going)
-			expect(causes).toContainEqual({ key: "openLanes", points: 0 });
 	});
 });
