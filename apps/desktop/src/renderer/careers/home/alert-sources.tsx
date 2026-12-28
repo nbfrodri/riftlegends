@@ -163,7 +163,6 @@ export function useHomeAlerts({
 		home,
 		teamName,
 		nameOf,
-		openPlayer,
 	});
 	const copy = useCopyFailedAlerts(session);
 	const extended = useExtensionAlerts(home, waiting, openPlayer);
