@@ -52,7 +52,7 @@ En **Mercado > Staff** buscas a quien te falta. Arriba eliges el **puesto**: cad
 
 - Al abrir va primero el mejor en ese puesto y, a igual nivel, el más barato.
 - **Libre** en verde es quien no tiene club: no hay cláusula que pagar.
-- Pulsa una fila para ver su ficha.
+- Pulsa una fila para ver su ficha. En la vista **Contrato** le ofreces el puesto elegido, le renuevas o le despides: [cómo se hace](staff.md#contratar-renovar-y-despedir).
 
 **Ejemplo:** tu head coach tiene nivel 71. Uno de nivel 78 sale con «78 +7».
 

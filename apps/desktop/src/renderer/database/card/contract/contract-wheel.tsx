@@ -2,6 +2,7 @@ import type { PlayerPersonality } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import {
+	Briefcase,
 	CalendarDays,
 	Coins,
 	Gamepad2,
@@ -123,6 +124,7 @@ export function ContractWheel(props: ContractWheelProps) {
 								key={reason.factor}
 								reason={reason}
 								name={factorName(reason, file, t)}
+								ofStaff={file.person.kind === "staff"}
 								arc={arc}
 								lit={lit}
 								onLight={onLight}
@@ -177,17 +179,20 @@ function useReading(file: ContractFile) {
 function Slice({
 	reason: { factor, weight, effect, estimated },
 	name,
+	ofStaff,
 	arc,
 	lit,
 	onLight,
 }: {
 	reason: Reason;
 	name: string;
+	ofStaff: boolean;
 	arc: GroupArc;
 	lit: Factor | null;
 	onLight: (factor: Factor) => void;
 }) {
-	const Icon = ICONS[factor];
+	// The staff has a post where a player has the games he would play.
+	const Icon = ofStaff && factor === "minutes" ? Briefcase : ICONS[factor];
 	const isLit = lit === factor;
 	const { size } = ICON;
 	return (

@@ -183,8 +183,8 @@ function OnTheTable({ talk, own }: TalkProps<Own>) {
 					)}
 					<MoneyAfter
 						what="wages"
-						now={limits.wages}
-						then={quote.limits.wages}
+						now={limits.wageLimit.left}
+						then={quote.limits.wageLimit.left}
 					/>
 				</>
 			)}

@@ -56,7 +56,7 @@ export type Matter =
 	/** What he asks his club for: he sees it as if he were free to choose. */
 	| { readonly kind: "request" };
 
-export type PlayerSubject = MarketRow & {
+type PlayerSubject = MarketRow & {
 	readonly kind: "player";
 	readonly market: MarketTerms;
 };
