@@ -1,4 +1,9 @@
-import type { Role, SeasonStop } from "@rift-legends/contracts";
+import {
+	type Role,
+	type SeasonStop,
+	STAFF_ATTRIBUTES,
+	staffMember,
+} from "@rift-legends/contracts";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
@@ -113,6 +118,40 @@ describe("the market opens", () => {
 		expect(
 			await screen.findByRole("radio", { name: "Contratos", checked: true }),
 		).toBeTruthy();
+	});
+
+	test("someone of the staff can be replaced from there, and the stop goes", async () => {
+		const ana = staffMember.parse({
+			id: "ana",
+			team: "forge",
+			name: "Ana",
+			knownRole: { role: "headCoach" },
+			attributes: Object.fromEntries(STAFF_ATTRIBUTES.map((key) => [key, 50])),
+			nationality: "ES",
+			languages: ["es"],
+		});
+		const id = inNovember(careers, [ana]);
+		careers.edit(id, (state) => {
+			for (const signed of state.contracts)
+				if ("staff" in signed) Object.assign(signed, { untilSeason: 2027 });
+		});
+		const opened = await openCareer(careers);
+		const { user, router } = opened;
+		await pastMeeting(opened);
+		await opened.next();
+		const ends = await within(await stopOf(NAMES.opens)).findByRole("list", {
+			name: /^Acaban contrato/,
+		});
+		await user.click(within(ends).getByRole("button", { name: /^Ana/ }));
+		const card = await screen.findByRole("dialog", { name: /^Ficha de/ });
+		await user.click(
+			await within(card).findByRole("button", { name: "Despedir" }),
+		);
+		await user.click(
+			await within(card).findByRole("button", { name: "Elegir sustituto" }),
+		);
+		expect(router.state.location.pathname).toBe("/carrera/staff");
+		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
 	test("once: closed, «Continuar» goes on", async () => {
