@@ -149,7 +149,7 @@ Diseño «Portada ilustrada», elegido por el usuario el 26-12 entre cinco (`car
 
 Primera parte: `weekly`, `balance`, `reunion` y `youngster`. Ninguna guarda nada nuevo.
 
-- **El equipo de la semana es relleno:** va detrás de cualquier otra noticia de su importancia, así que solo abre la semana si no hay más, y es la primera en caer al llegar a ocho. En cada posición solo cuentan quienes jugaron al menos la mitad de partidas que quien más jugó en ella esa semana. Los empates, por partidas jugadas y después por id.
+- **El equipo de la semana es relleno:** va detrás de cualquier otra noticia de su importancia, así que solo abre la semana si no hay más, y es la primera en caer al llegar a ocho. En cada posición solo cuentan quienes jugaron al menos la mitad de partidas que quien más jugó en ella esa semana; dos partidas bastan siempre, para no dejar fuera a quien gana su serie por la vía rápida. Los empates, por partidas jugadas y después por id.
 - **El balance se cuenta la semana en que cierra la ventana,** con lo pagado desde que abrió. Sin ningún pago no hay noticia.
 - **Un reencuentro se cuenta una vez,** en la primera serie entre los dos clubes desde que firmó, si dejó el otro esta temporada o la anterior. Si esa serie fue una sorpresa o dio un título, se cuenta eso y no el reencuentro (N3).
 - **Quién era suplente lo dicen las partidas:** ya estaba en el club en su serie anterior, no había jugado nunca con él en la carrera ni la empezó allí de titular, y juega la serie entera.

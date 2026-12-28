@@ -25,9 +25,12 @@ const ofLeague = (week: NewsWeek) =>
 		);
 	});
 
+/** The games that are enough for the team of the week, however many others play. */
+const ENOUGH = 2;
+
 /**
- * The best mean of each position, among those who played at least half as many
- * games as who played most in it; of a tie, who played more.
+ * The best mean of each position, among those who played enough games or half as
+ * many as who played most in it; of a tie, who played more.
  */
 const bestFive = (lines: readonly Appearance[]) =>
 	ROLES.flatMap((role) => {
@@ -35,7 +38,7 @@ const bestFive = (lines: readonly Appearance[]) =>
 		const all = [...groupBy(own, ({ player }) => player).values()];
 		const most = all.map((games) => games.length).reduce(max, 0);
 		const [best] = all
-			.filter((games) => games.length * 2 >= most)
+			.filter(({ length }) => length >= ENOUGH || length * 2 >= most)
 			.map((games) => ({
 				games,
 				sum: games.reduce((sum, { rating }) => sum + rating, 0),
