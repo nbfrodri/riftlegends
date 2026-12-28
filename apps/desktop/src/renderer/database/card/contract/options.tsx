@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { useMoney } from "../../../money";
 import { type ActionState, actionStates } from "./action-state";
 import { Act, Acts } from "./acts";
+import { releaseCommand, wordsFor } from "./commands";
 import type { Club, ContractFile } from "./contract-data";
+import { postName } from "./posts";
 import { useStateWords } from "./state-words";
 import type { TalkProps } from "./talk-props";
 
@@ -22,7 +24,7 @@ export function Options(props: OptionsProps) {
 	const { t } = useTranslation();
 	const words = useStateWords(file, club);
 	const [releasing, setReleasing] = useState<"no" | "asked" | "back">("no");
-	const isListed = file.player.market.status === "listed";
+	const isListed = file.person.market.status === "listed";
 	const setListed = useListing(props, !isListed);
 	if (releasing === "asked")
 		return (
@@ -43,6 +45,7 @@ export function Options(props: OptionsProps) {
 		release: () => setReleasing("asked"),
 	};
 	const nameOf = (key: ActionState["key"]) => {
+		if (key === "release") return t("contract.act.release", words.who);
 		if (key !== "sell") return t(`contract.act.${key}`);
 		return t(isListed ? "contract.act.unlist" : "contract.act.list");
 	};
@@ -79,7 +82,7 @@ export function Options(props: OptionsProps) {
 
 function useListing({ file, answer }: OptionsProps, listed: boolean) {
 	const { t } = useTranslation();
-	const { id, handle } = file.player;
+	const { id, handle } = file.person;
 	return () =>
 		answer(
 			{
@@ -102,29 +105,39 @@ function Release({
 }: OptionsProps & { onBack: () => void }) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
-	const { id, handle } = file.player;
+	const { person } = file;
+	const { handle } = person;
+	const who = wordsFor(person);
+	const post = person.kind === "staff" ? person.held : undefined;
 	return (
 		<Acts>
 			<Act focused off={off} onClick={onBack}>
 				{t("contract.answer.back")}
 			</Act>
+			{person.kind === "staff" && post && (
+				<Act off={off} onClick={person.toPosts}>
+					{t("contract.act.replace")}
+				</Act>
+			)}
 			<Act
 				main
 				off={off}
-				note={t("contract.act.releaseNote", {
-					amount: short(file.player.market.contract?.salary ?? 0),
-				})}
+				warn={!!post}
+				note={[
+					t("contract.act.releaseNote", {
+						...who,
+						amount: short(person.market.contract?.salary ?? 0),
+					}),
+					...(post ? [t("staff.vacated", { post: postName(post, t) })] : []),
+				].join(" ")}
 				onClick={() =>
-					answer(
-						{
-							kind: "contract.release",
-							payload: { player: playerId.parse(id) },
-						},
-						() => t("contract.told.released", { handle }),
+					answer(releaseCommand(person), () =>
+						t("contract.told.released", { handle }),
 					)
 				}
 			>
 				{t("contract.act.releaseFor", {
+					...who,
 					amount: short(club.outlook.actions.release?.cost ?? 0),
 				})}
 			</Act>

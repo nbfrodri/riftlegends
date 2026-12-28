@@ -17,6 +17,7 @@ import {
 } from "./market-calendar";
 import { personOf } from "./market-deals";
 import type { MarketState } from "./market-people";
+import { offeredPost } from "./staff-people";
 
 // The `market.negotiations` query (plan 17, market screen; #1881). The
 // requests of the players (#1618) are not offers: they will be a list of
@@ -137,7 +138,7 @@ function rowOf(state: MarketState, offer: MarketNegotiation): Row {
 	};
 	return "player" in offer
 		? { ...row, player: offer.player }
-		: { ...row, staff: offer.staff, post: offer.post };
+		: { ...row, staff: offer.staff, post: offeredPost(state.career, offer) };
 }
 
 export function marketNegotiations(

@@ -82,9 +82,10 @@ describe("market.opinions", () => {
 		expect(accepts(change)).toBe(false);
 	});
 
-	it("asks for one player", () => {
+	it("asks for one player or one of the staff", () => {
 		const params = marketQueries["market.opinions"];
 		expect(params.safeParse({ player: "rookie" }).success).toBe(true);
+		expect(params.safeParse({ staff: "coach" }).success).toBe(true);
 		expect(params.safeParse({}).success).toBe(false);
 	});
 });

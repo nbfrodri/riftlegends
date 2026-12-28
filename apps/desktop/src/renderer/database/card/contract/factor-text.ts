@@ -1,6 +1,8 @@
 import type { DecisionFactor } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
-import type { Club, ContractFile, Reason } from "./contract-data";
+import { wordsFor } from "./commands";
+import type { Club, ContractFile, Reason, StaffSubject } from "./contract-data";
+import { postIn, postName } from "./posts";
 
 // Why each of the six things is for or against (plan 17, F1; #1885), in a
 // sentence. The core says which way; here it only takes words.
@@ -40,12 +42,13 @@ const GOALS = [null, "international", "title"] as const;
 
 const ambition: Why = (
 	{ effect },
-	{ whose, player, matter },
+	{ whose, person, matter },
 	{ name, outlook },
 	t,
 ) => {
 	const asks = matter?.kind === "request";
-	if (whose === "own" && !asks) return t("contract.why.ambition.own");
+	if (whose === "own" && !asks)
+		return t("contract.why.ambition.own", wordsFor(person));
 	if (whose === "free" || asks)
 		return t(
 			effect < 0
@@ -62,7 +65,7 @@ const ambition: Why = (
 				: "contract.why.ambition.balanced",
 		);
 	const [better, worse] =
-		effect > 0 ? [name, player.teamName] : [player.teamName, name];
+		effect > 0 ? [name, person.teamName] : [person.teamName, name];
 	// The one he likes more can play for less and still be the stronger.
 	return t(
 		effect * further > 0
@@ -73,17 +76,46 @@ const ambition: Why = (
 };
 
 /** The best of the others of his position in the user's club, if any. */
-export function aheadOf({ player, rows }: ContractFile, { outlook }: Club) {
+export function aheadOf({ person, rows }: ContractFile, { outlook }: Club) {
 	const rival = rows.find(({ id }) => id === outlook.here.rival);
-	return { rival, isAhead: rival !== undefined && rival.level > player.level };
+	return { rival, isAhead: rival !== undefined && rival.level > person.level };
 }
 
 /** Another club's offer for a player of the user's. */
 const isReceived = ({ matter }: ContractFile) =>
 	matter?.kind === "offer" && matter.received;
 
+/** The post offered, next to the one they have or are known for. */
+function post(
+	{ effect }: Reason,
+	file: ContractFile,
+	person: StaffSubject,
+	t: Translate,
+) {
+	const { held, knownRole, team } = person;
+	const offered = postIn(file, person);
+	const [here, theirs] = [offered, held ?? knownRole].map((one) =>
+		postName(one as typeof offered, t),
+	);
+	if (file.whose === "own" && !held)
+		return t("contract.why.post.none", { post: here });
+	if (here === theirs)
+		return team === null
+			? t("contract.why.post.known", { post: here })
+			: t("contract.why.post.same", { post: here });
+	return t(
+		goes(effect, [
+			"contract.why.post.up",
+			"contract.why.post.even",
+			"contract.why.post.down",
+		] as const),
+		{ here, theirs },
+	);
+}
+
 /** By level, as it counts for him: who starts is another matter (#1705). */
-const minutes: Why = (_, file, club, t) => {
+const minutes: Why = (reason, file, club, t) => {
+	if (file.person.kind === "staff") return post(reason, file, file.person, t);
 	const { rival, isAhead } = aheadOf(file, club);
 	const own = file.whose === "own";
 	if (!rival || !isAhead)
@@ -93,18 +125,20 @@ const minutes: Why = (_, file, club, t) => {
 	return t("contract.why.minutes.below", { rival: rival.handle });
 };
 
-const home: Why = (_, { whose }, { outlook }, t) => {
+const home: Why = (_, { whose, person }, { outlook }, t) => {
 	const { place } = outlook.here;
-	if (whose !== "own") return t(`contract.why.home.${place}`);
+	const who = wordsFor(person);
+	if (whose !== "own") return t(`contract.why.home.${place}`, who);
 	return t(
 		place === "home"
 			? "contract.why.home.ownHome"
 			: "contract.why.home.ownAway",
+		who,
 	);
 };
 
 const loyalty: Why = ({ effect }, file, { outlook }, t) => {
-	const { whose, player } = file;
+	const { whose, person } = file;
 	if (!outlook.now) return t("contract.why.loyalty.free");
 	const { seasons, countedSeasons } = outlook.now;
 	// What ties him to his club weighs the other way in what another offers.
@@ -113,7 +147,7 @@ const loyalty: Why = ({ effect }, file, { outlook }, t) => {
 	if (seasons > 0) {
 		const years = t("contract.why.loyalty.years", {
 			count: seasons,
-			club: player.teamName,
+			club: person.teamName,
 		});
 		return seasons > countedSeasons
 			? `${years} ${t("contract.why.loyalty.counted", { counted: countedSeasons })}`
@@ -150,8 +184,19 @@ export const whyText = (reason: Reason, file: ContractFile, t: Translate) =>
 		: t("contract.why.noClub");
 
 /** Nobody published what kind of person he is. */
-export const isGuessed = ({ player }: ContractFile) =>
-	player.estimated?.includes("personality") ?? false;
+export const isGuessed = ({ person }: ContractFile) =>
+	person.kind === "player" &&
+	(person.estimated?.includes("personality") ?? false);
+
+/** The staff has no minutes to play: a post takes their place. */
+export const factorName = (
+	{ factor }: Pick<Reason, "factor">,
+	{ person }: ContractFile,
+	t: Translate,
+) =>
+	factor === "minutes"
+		? t("contract.factor.minutes", wordsFor(person))
+		: t(`contract.factor.${factor}`);
 
 const guessKey = ({ factor }: Reason, { whose }: ContractFile) =>
 	factor === "money" || factor === "loyalty"
@@ -194,10 +239,11 @@ export function effectWords(reason: Reason, file: ContractFile, t: Translate) {
 /** «Es leal: esto le importa el doble», of what he minds more. */
 export const doubleText = (
 	{ weight }: Reason,
-	{ player }: ContractFile,
+	{ person }: ContractFile,
 	t: Translate,
 ) => {
-	const { personality } = player.market;
+	if (person.kind === "staff") return undefined;
+	const { personality } = person.market;
 	return weight > 1 && personality !== "balanced"
 		? t(`contract.double.${personality}`)
 		: undefined;

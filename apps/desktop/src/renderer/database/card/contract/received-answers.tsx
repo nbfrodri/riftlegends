@@ -96,7 +96,7 @@ function Refuse(props: Props & { halted: string | undefined }) {
 	const { talk, file, words, off, halted } = props;
 	const reply = useReply(props);
 	const upsets = talk.said.upsets === true;
-	const year = file.player.market.contract?.untilSeason;
+	const year = file.person.market.contract?.untilSeason;
 	const costs = upsets
 		? t("contract.answer.willUpset")
 		: t("contract.answer.staysUntil", { year });

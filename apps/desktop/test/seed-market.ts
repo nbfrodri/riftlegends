@@ -1,4 +1,4 @@
-import type { SavedMarket } from "@rift-legends/contracts";
+import type { SavedMarket, StaffMember } from "@rift-legends/contracts";
 import type { careersCore, SavedState } from "./careers-core";
 
 // Offers and requests put in a saved career, as the core keeps them (#1620),
@@ -59,8 +59,15 @@ export function careerWith(
 }
 
 /** A closed career in November 2026, on the day the season of 2027 opens. */
-export function inNovember(careers: ReturnType<typeof careersCore>) {
-	const [id = ""] = careers.create({ name: "Forge", bench: true });
+export function inNovember(
+	careers: ReturnType<typeof careersCore>,
+	staff?: StaffMember[],
+) {
+	const [id = ""] = careers.create({
+		name: "Forge",
+		bench: true,
+		...(staff && { staff }),
+	});
 	careers.playSeason(id);
 	careers.edit(id, (state) => {
 		state.sacked = null;
