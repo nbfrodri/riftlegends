@@ -1,6 +1,5 @@
 import type { CareerOverview } from "@rift-legends/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { ChartNoAxesColumn } from "lucide-react";
 import {
 	type ReactNode,
 	type RefObject,
@@ -18,7 +17,7 @@ import { useHomeAlerts } from "./home/alert-sources";
 import { AlertList } from "./home/alerts";
 import { Board } from "./home/board";
 import { CalledPlayer } from "./home/called-player";
-import { DevelopmentReport } from "./home/development-report";
+import { useDevelopmentReport } from "./home/development-report";
 import { type HomeData, useHomeData } from "./home/home-data";
 import { Standings } from "./home/home-standings";
 import { NextSeries } from "./home/next-series";
@@ -103,14 +102,6 @@ function HomeOf({
 }: HomeProps & { heading: RefObject<HTMLHeadingElement | null> }) {
 	const { session, home, season, data } = props;
 	const { offers, news, mail, trajectory, teamName, content } = data;
-	const { t } = useTranslation();
-	const [report, setReport] = useState<HTMLElement | null>(null);
-	const changed =
-		home.preseason && !home.sacked
-			? content?.players.filter(
-					(p) => p.team === home.team && p.development?.changes,
-				)
-			: undefined;
 	const [call, setCall] = useState<PlayerCall | null>(null);
 	const { nameOf } = useMemo(() => castOf(content), [content]);
 	const alerts = useHomeAlerts({
@@ -124,32 +115,23 @@ function HomeOf({
 		nameOf,
 		openPlayer: setCall,
 	});
-	if (changed?.length) {
-		// Keep the first three priorities and leave any further mail in the inbox.
-		alerts.splice(3, 0, {
-			key: "development",
-			picture: <ChartNoAxesColumn className="size-7 text-action" />,
-			text: t("development.title"),
-			open: setReport,
-		});
-	}
+	const development = useDevelopmentReport(home, content, setCall);
+	const shown = [
+		// The fourth at the latest, as the list shows four.
+		...alerts.slice(0, 3),
+		...development.alerts,
+		...alerts.slice(3),
+	];
 	const list = (
 		<>
-			<AlertList alerts={alerts} />
-			{report && changed && !call && (
-				<DevelopmentReport
-					players={changed}
-					trigger={report}
-					openPlayer={setCall}
-					onClose={() => setReport(null)}
-				/>
-			)}
+			<AlertList alerts={shown} />
+			{development.report}
 			{call && content && (
 				<CalledPlayer
 					session={session}
 					content={content}
 					call={call}
-					view={report ? "attributes" : "contract"}
+					view={call.view ?? "contract"}
 					fallback={heading}
 					onClose={() => setCall(null)}
 				/>
@@ -158,7 +140,7 @@ function HomeOf({
 	);
 	if (!home.sacked)
 		return (
-			<ClubHome {...props} roomy={!alerts.length}>
+			<ClubHome {...props} roomy={!shown.length}>
 				{list}
 			</ClubHome>
 		);

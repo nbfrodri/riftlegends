@@ -12,7 +12,6 @@ import { levelColor, levelOf } from "../../level-scale";
 import { PostIcon } from "../staff-person";
 import { CardFrame } from "./card-frame";
 import type { Chart } from "./chart";
-import { Changes } from "./development";
 import { PersonCrest } from "./person-photo";
 import { Portrait, type Subject } from "./portrait";
 import { middleSetting, Versus } from "./versus";
@@ -213,9 +212,6 @@ function MiddleSwitch() {
 
 function Body(props: PersonCardProps) {
 	const { subject, compared, attributes, stats } = props;
-	const { t } = useTranslation();
-	const year =
-		subject.kind === "player" ? subject.person.development : undefined;
 	const name = subject.person.handle;
 	const hub = <Work subject={subject} />;
 	const view = compared ? comparedView(props, compared) : props.view;
@@ -251,14 +247,6 @@ function Body(props: PersonCardProps) {
 	return (
 		<>
 			{view === "stats" && stats ? stats(draw) : draw(attributes)}
-			{!compared && view === "attributes" && year?.changes && (
-				<section>
-					<h3 className="mb-1 font-semibold">{t("development.last")}</h3>
-					<div className="grid max-h-28 grid-cols-4 gap-1 overflow-y-auto p-0.5">
-						<Changes year={year} />
-					</div>
-				</section>
-			)}
 			{compared && (
 				<div className="grid shrink-0 gap-3 border-line border-t pt-3.5">
 					{props.rows}

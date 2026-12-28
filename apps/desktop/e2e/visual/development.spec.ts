@@ -39,11 +39,13 @@ test("E17: the squad after its first year", async ({
 		const name = "Evolución de la plantilla";
 		await page.getByRole("button", { name }).click();
 		const report = page.getByRole("dialog", { name });
-		await expect(report.getByRole("listitem").first()).toBeVisible();
+		await expect(report.getByRole("row").nth(1)).toBeVisible();
 		expect(
 			await report.evaluate((box) =>
-				[box, ...box.querySelectorAll("ul, li")].every(
-					(el) => el.scrollWidth <= el.clientWidth,
+				[box, ...box.querySelectorAll("div, table")].every(
+					(el) =>
+						el.scrollWidth <= el.clientWidth &&
+						el.scrollHeight <= el.clientHeight,
 				),
 			),
 		).toBe(true);

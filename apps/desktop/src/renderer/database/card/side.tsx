@@ -3,6 +3,7 @@ import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { levelColor, levelFill, levelOf } from "../../level-scale";
 import { type CardGroup, type CardItem, sentences } from "./card-groups";
+import { Causes, type Change, ChangeArrow } from "./development";
 import { type Found, findLit, type Lit, type OnLight } from "./lit";
 
 // Beside the wheel (#2002): what stands out against the average of the post,
@@ -246,6 +247,7 @@ function Detail({
 					))}
 				</ul>
 			)}
+			<LastPreseason change={item?.change} />
 			{item && <Notes item={item} />}
 			<span className="sr-only">
 				{value !== null && t(`draft.board.level.${levelOf(value)}`)}
@@ -299,6 +301,21 @@ function Measure({
 				)}
 			</span>
 			<Bar value={value} fill={fill} />
+		</div>
+	);
+}
+
+/** Why the wheel has an arrow on it (plan 16). */
+function LastPreseason({ change }: { change: Change | undefined }) {
+	const { t } = useTranslation();
+	if (!change) return null;
+	return (
+		<div className="grid gap-2">
+			<p className="flex items-center gap-1.5 font-semibold text-[15px] leading-none">
+				<ChangeArrow up={change.up} size={16} />
+				{t("development.last")}
+			</p>
+			<Causes change={change} />
 		</div>
 	);
 }

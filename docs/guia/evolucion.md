@@ -1,9 +1,19 @@
 # Evolución de la plantilla
 
-Desde la segunda temporada, abre **Evolución de la plantilla** en los avisos de Inicio durante la pretemporada. Solo aparecen tus jugadores con cambios. La flecha verde indica una subida y la roja una bajada. El número es el valor nuevo.
+Desde la segunda temporada, tus jugadores cumplen un año en cada pretemporada y sus atributos cambian con la edad.
 
-Pulsa el nombre para abrir **Atributos**. Allí puedes consultar los últimos cambios toda la temporada. Pasa el ratón por una cifra o llega a ella con Tab para ver las causas. La ética de trabajo puede frenar una caída y, cerca de 100, cuesta más mejorar. Las fracciones se acumulan de un año a otro. Sin fecha de nacimiento se usa la edad mediana de la posición y se marca como estimada.
+**El informe.** En Inicio, durante la pretemporada, abre **Evolución de la plantilla**. Solo salen tus jugadores con cambios, primero quien más mejora. Junto al nivel ves cuántos puntos ha ganado (flecha verde) o perdido (flecha roja). A la derecha, sus atributos nuevos en cuatro grupos: Mecánicas, Línea, Lectura y Veteranía. Pasa el ratón por una cifra para ver de qué atributo es y sus causas. Pulsa el nombre para abrir su ficha.
 
-Antes de renovar, mira las cuatro etapas de la cabecera. Un jugador puede perder mecánicas y seguir ganando veteranía. Las etapas describen la tendencia de su posición a esa edad. El pico es personal y se muestra en años, como intervalo estimado cuando aún no lo conoces bien.
+**La ficha.** En **Atributos**, una flecha marca toda la temporada lo que cambió en la última pretemporada. Señala un atributo y verás las causas al lado:
+
+| Causa | Qué hace |
+| --- | --- |
+| Edad | Sube o baja según la etapa del jugador. Sin fecha de nacimiento se usa la edad mediana de su posición, marcada como estimada |
+| Ética de trabajo | Si es alta, mejora más y cae menos |
+| Techo | Cerca de 100 cuesta más mejorar |
+
+Las fracciones se guardan de un año a otro: con 1,5 al año, un atributo cambia 1 punto un año y 2 el siguiente.
+
+**Las etapas.** En la cabecera de la ficha hay una curva por grupo con el punto donde está el jugador: subiendo, en su mejor momento o bajando. Dicen lo normal en su posición a esa edad. El **pico** es suyo: exacto en tus jugadores y un intervalo en los demás. Míralo antes de renovar o fichar: un jugador puede perder mecánicas y seguir ganando veteranía.
 
 [Plan 16](../plans/16-curvas-de-edad.md)

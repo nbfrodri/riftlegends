@@ -193,8 +193,8 @@ El nivel no se recalcula de cero (el del pipeline lleva un término de carrera q
 
 ## 6. UI
 
-- **Inicio, en la pretemporada:** el aviso «Evolución de la plantilla» abre la tarjeta con tus jugadores que cambiaron. Ocupa uno de los cuatro avisos del [plan 14](14-carrera.md#inicio). Pulsa el nombre para abrir Atributos. [Guía](../guia/evolucion.md)
-- **Ficha:** icono junto a cada atributo cambiado en la última pretemporada, con el tooltip Caja de causas; en la cabecera, la etapa por grupo en palabras («aún mejorando», «en su mejor momento», «bajando poco a poco», «subiendo»).
+- **Inicio, en la pretemporada:** el aviso «Evolución de la plantilla» abre el informe con tus jugadores que cambiaron. Ocupa, como mucho, el cuarto de los avisos del [plan 14](14-carrera.md#inicio). Una fila por jugador, primero quien más mejora: foto, nivel con los puntos que gana o pierde y sus cifras nuevas por grupo de edad, con las causas en el tooltip. Todo un grupo se mueve siempre en el mismo sentido, así que lleva una sola flecha. El nombre abre la ficha en Atributos. [Guía](../guia/evolucion.md)
+- **Ficha:** en la rueda, una flecha junto al nombre de cada atributo que cambió en la última pretemporada. Las causas van en la columna de al lado, no en un tooltip: la rueda no lleva ventanas encima (#2002). En la cabecera, una curva por grupo con el punto de su etapa («aún mejora», «en su mejor momento», «va a menos»), en palabras en el tooltip.
 - **Pico propio como estimación** ([P4](#9-preguntas-para-el-usuario), cambiado en #1787): la etapa usa la curva sin el pico propio; la ficha muestra el rango de años y el informe anual deja ver si un jugador es precoz o tardío.
 
 ## 7. Troceado

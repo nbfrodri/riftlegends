@@ -7,7 +7,7 @@
 	"development.estimated": "Edad estimada",
 	"development.ceiling": "Techo",
 	"development.peak": "Pico: {{age}} años",
-	"development.range": "Pico: {{min}}–{{max}} años (estimado)",
+	"development.before": "Antes: {{level}}",
 	"development.reading": "Lectura",
 	"development.veterancy": "Veteranía",
 	"development.prime": "En su mejor momento",

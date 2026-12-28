@@ -1,111 +1,115 @@
 import {
-	AGE_ROLE_SHIFT,
-	ageChanges,
+	type ContentDatabase,
 	PLAYER_ATTRIBUTES,
+	type PlayerAttribute,
 } from "@rift-legends/contracts";
-import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
+import type { Translate } from "@rift-legends/i18n";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { DatabasePlayer } from "../database-filters";
+import { sentences } from "./card-groups";
 
-type Development = NonNullable<DatabasePlayer["development"]>;
+// What the last preseason changed of a player's attributes (plan 16, E17), for
+// the wheel of his card and for the report of the squad.
 
-export function AgeStages({ player }: { player: DatabasePlayer }) {
-	const { t } = useTranslation();
-	const year = player.development;
-	if (!year) return null;
-	const { min, max } = year.peak;
-	const stages = ageChanges(year.age - AGE_ROLE_SHIFT[player.role]);
-	const groups = {
-		mechanics: t("draft.board.attr.mechanics"),
-		laning: t("draft.board.area.lane"),
-		reading: t("development.reading"),
-		veterancy: t("development.veterancy"),
-	};
-	return (
-		<div className="grid gap-1 text-[13px] leading-tight">
-			<strong className="text-[15px]">
-				{min === max
-					? t("development.peak", { age: min })
-					: t("development.range", { min, max })}
-			</strong>
-			<dl>
-				{Object.entries(groups).map(([key, name]) => {
-					const rate = stages[key as keyof typeof stages];
-					return (
-						<div key={key} className="flex flex-wrap justify-between gap-x-1">
-							<dt className="text-muted">{name}</dt>
-							<dd>
-								{rate === 0
-									? t("development.prime")
-									: t(
-											rate > 0
-												? "market.reason.age.up"
-												: "market.reason.age.down",
-										)}
-							</dd>
-						</div>
-					);
-				})}
-			</dl>
-		</div>
+type Development = NonNullable<
+	ContentDatabase["players"][number]["development"]
+>;
+
+export interface Change {
+	readonly up: boolean;
+	/** Part of the change each, in hundredths of a point; none is 0. */
+	readonly causes: readonly { readonly name: string; readonly part: number }[];
+}
+
+/** By attribute. What was left over from other years moves the figure too. */
+export function changesOf(
+	{ age, estimated, last }: Development,
+	t: Translate,
+): ReadonlyMap<PlayerAttribute, Change> {
+	const years = t("database.age.years", { age });
+	const ageName = t(
+		estimated ? "development.estimated" : "database.column.age",
+	);
+	return new Map(
+		PLAYER_ATTRIBUTES.flatMap((key) => {
+			const change = last?.changes[key];
+			if (!change) return [];
+			const [, base, ethic, ceiling, training] = change;
+			const causes = [
+				{ name: `${ageName} (${years})`, part: base },
+				{ name: t("draft.board.attr.workEthic"), part: ethic },
+				{ name: t("development.ceiling"), part: ceiling },
+				{ name: t("shell.nav.training"), part: training },
+			].filter(({ part }) => part !== 0);
+			// The other parts never turn the age's around: the core proves it.
+			return [[key, { up: base > 0, causes }] as const];
+		}),
 	);
 }
 
-/** The change is in hundredths. Its visible step also includes past remainders. */
-export function Changes({ year }: { year: Development }) {
+/** «Mecánicas, sube a 71», and the causes, for the screen reader. */
+export function useChangeWords() {
 	const { t, i18n } = useTranslation();
-	const point = (n: number) =>
-		(Math.abs(n) / 100).toLocaleString(i18n.language);
-	const age = t(
-		year.estimated ? "development.estimated" : "database.column.age",
-	);
-	const years = t("database.age.years", { age: year.age });
-	return PLAYER_ATTRIBUTES.map((key) => {
-		const change = year.changes?.[key];
-		if (!change) return null;
-		const [value, base, ethic, ceiling, training] = change;
-		const name = t(`draft.board.attr.${key}`);
-		const up = base > 0;
-		const Icon = up ? ArrowUp : ArrowDown;
-		const causes = [
-			[`${age} (${years})`, base],
-			[t("draft.board.attr.workEthic"), ethic],
-			[t("development.ceiling"), ceiling],
-			[t("shell.nav.training"), training],
-		] as const;
-		const describe = (name: string, n: number) =>
-			t(n > 0 ? "development.add" : "development.subtract", {
-				name,
-				value: point(n),
-			});
-		return (
-			<Tooltip
-				key={key}
-				focusable
-				heading={name}
-				content={causes
-					.filter(([, n]) => n)
-					.map(([label, n]) => describe(label, n))
-					.join(". ")}
-			>
-				<span
-					role="img"
-					aria-label={t(up ? "development.up" : "development.down", {
+	const points = pointsIn(i18n.language);
+	return {
+		title: (name: string, value: number, up: boolean) =>
+			t(up ? "development.up" : "development.down", { name, value }),
+		causes: ({ causes }: Change) =>
+			sentences(
+				causes.map(({ name, part }) =>
+					t(part > 0 ? "development.add" : "development.subtract", {
 						name,
-						value,
-					})}
-					className="flex min-w-0 items-center justify-between gap-1 bg-surface px-2 py-1 text-[13px] leading-tight focus-visible:outline-2 focus-visible:outline-action"
-				>
-					{name}
-					<b
-						className={`flex items-center text-[18px] tabular-nums ${up ? "text-good" : "text-bad"}`}
-					>
-						<Icon size={16} aria-hidden />
-						{value}
+						value: points(part),
+					}),
+				),
+			),
+	};
+}
+
+const pointsIn = (language: string) => (part: number) =>
+	(Math.abs(part) / 100).toLocaleString(language);
+
+export const changeColor = (up: boolean) => (up ? "text-good" : "text-bad");
+
+export function ChangeArrow({
+	up,
+	size,
+	...place
+}: {
+	up: boolean;
+	size: number;
+	/** Inside a drawing. */
+	x?: number;
+	y?: number;
+}) {
+	const Icon = up ? ArrowUp : ArrowDown;
+	return (
+		<Icon
+			{...place}
+			size={size}
+			strokeWidth={3}
+			aria-hidden
+			className={cn("shrink-0", changeColor(up))}
+		/>
+	);
+}
+
+/** Each cause with how much it adds or takes; `useChangeWords` reads it. */
+export function Causes({ change: { causes } }: { change: Change }) {
+	const { i18n } = useTranslation();
+	const points = pointsIn(i18n.language);
+	return (
+		<span aria-hidden="true" className="grid gap-1.5 text-[13px] leading-tight">
+			{causes.map(({ name, part }) => (
+				<span key={name} className="flex items-center justify-between gap-3">
+					<span className="text-muted">{name}</span>
+					<b className="flex items-center gap-0.5 tabular-nums">
+						<ChangeArrow up={part > 0} size={13} />
+						{points(part)}
 					</b>
 				</span>
-			</Tooltip>
-		);
-	});
+			))}
+		</span>
+	);
 }

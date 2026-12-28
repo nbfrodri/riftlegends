@@ -13,7 +13,7 @@ import { PlayerAge } from "../../player-age";
 import type { DatabasePlayer } from "../database-filters";
 import { PostIcon } from "../staff-person";
 import { KnownRole, type Member } from "../staff-table";
-import { AgeStages } from "./development";
+import { AgeStages, Peak } from "./age-stages";
 import { PersonCrest, PersonPhoto } from "./person-photo";
 import { LegendBadge } from "./popularity";
 
@@ -109,7 +109,12 @@ export function Portrait({
 				</span>
 				<Club person={person} />
 				<Facts subject={subject} />
-				{kind === "player" && <AgeStages player={person} />}
+				{kind === "player" && person.development && (
+					<div className="grid gap-2.5">
+						<Peak player={person} />
+						<AgeStages player={person} />
+					</div>
+				)}
 			</div>
 		</header>
 	);
