@@ -32,6 +32,7 @@ La cifra es del juego. No se muestran seguidores reales ni se da a entender que 
 | A3 | Mejor puesto, más títulos o plantilla más popular, con los demás igual, nunca bajan la parte (fast-check) | Ya en el máximo |
 | A4 | Acabar donde tu afición espera, sin títulos en la liga y con una plantilla en la media, no cambia nada | El primero que acaba primero |
 | A5 | Ningún club cambia más que el tope anual ni sale de los límites | Décimo que gana todo; primero que acaba último |
+| A5/U1 | El desglose usa el mismo tope anual que el cálculo | Comprobar el peso y la tendencia justo antes de cada umbral y al alcanzarlo |
 | A6 | Los motivos suman exactamente el cambio, en puntos y en dólares | Todo recortado por el tope |
 | A7 | Lo que ganó un jugador esta temporada no cuenta en la línea de plantilla hasta la siguiente | Fichado a mitad de año: cuenta donde más jugó |
 | A8 | Una liga sin partidos jugados no cambia | Segundas divisiones hasta el [plan 53](53-segundas-divisiones-y-leyendas.md) |
