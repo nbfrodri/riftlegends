@@ -54,7 +54,8 @@ const PAD = "px-[clamp(20px,2.4vw,36px)]";
 const titleOf = (news: readonly SeasonStop[]) => {
 	const kinds = new Set(news.map(({ kind }) => kind));
 	if (kinds.has("opens")) return "career.market.opens";
-	return kinds.has("lastDay") ? "career.market.lastDay" : "career.market.news";
+	if (kinds.has("lastDay")) return "career.market.lastDay";
+	return kinds.has("due") ? "career.market.dueDay" : "career.market.news";
 };
 
 function StopDialog({

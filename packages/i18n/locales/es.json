@@ -220,6 +220,7 @@
 	"career.continue.short": "Te falta alguien en {{roles}}. Ficha a alguien para continuar.",
 	"career.market.opens": "Se abre el mercado",
 	"career.market.lastDay": "Último día de mercado",
+	"career.market.dueDay": "Algo acaba hoy",
 	"career.market.news": "Novedades del mercado",
 	"career.market.left_one": "Queda {{count}} día",
 	"career.market.left_other": "Quedan {{count}} días",

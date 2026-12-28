@@ -220,6 +220,7 @@
 	"career.continue.short": "You have nobody at {{roles}}. Sign someone to continue.",
 	"career.market.opens": "The market opens",
 	"career.market.lastDay": "Last day of the market",
+	"career.market.dueDay": "Something ends today",
 	"career.market.news": "News from the market",
 	"career.market.left_one": "{{count}} day left",
 	"career.market.left_other": "{{count}} days left",
