@@ -337,13 +337,18 @@ test("in Spanish, every club's offer and five clubs fit, and a failed save is to
 	app = await launch();
 	try {
 		const page = await openCareer(app, ES);
-		await expect(page.getByText(/ quiere ficharte$/)).toHaveCount(3);
+		await expect(page.getByText(/ quiere ficharte$/)).toHaveCount(4);
 		await expect(
-			page.getByRole("button", { name: "4 avisos más" }),
-		).toBeVisible();
+			page.getByRole("list", { name: "Avisos" }).getByRole("listitem"),
+		).toHaveCount(4);
 		await expectToFit(page, homeOf(page, ES));
 
-		await page.getByRole("button", { name: "Ver ofertas" }).first().click();
+		// The rest is in the mail, and each message leads to the offers (#2123).
+		await page
+			.getByRole("button", { name: / quiere ficharte/ })
+			.first()
+			.click();
+		await page.getByRole("button", { name: "Ver la oferta" }).click();
 		const offers = page.getByRole("dialog", {
 			name: "Ofertas de otros clubes",
 		});

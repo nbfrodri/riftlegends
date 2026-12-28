@@ -52,7 +52,8 @@ test("the user changes club and sees who manages the old one", async ({
 	app = await launch();
 	try {
 		const page = await openCareer(app);
-		await page.getByRole("button", { name: "See offers" }).click();
+		await page.getByRole("button", { name: / wants to sign you/ }).click();
+		await page.getByRole("button", { name: "See the offer" }).click();
 		await page
 			.getByRole("button", { name: "Accept the offer from Shoal" })
 			.click();
@@ -60,6 +61,10 @@ test("the user changes club and sees who manages the old one", async ({
 		await page
 			.getByRole("dialog", { name: "Board meeting" })
 			.getByRole("button", { name: "Close" })
+			.click();
+		await page
+			.getByRole("complementary")
+			.getByRole("button", { name: "Home", exact: true })
 			.click();
 
 		const row = page

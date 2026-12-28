@@ -41,7 +41,8 @@ test("AI managers after a change of club", async ({ playwright }, testInfo) => {
 				.getByRole("button", { name: "Continuar" })
 				.click(),
 		);
-		await page.getByRole("button", { name: "Ver ofertas" }).click();
+		await page.getByRole("button", { name: / quiere ficharte/ }).click();
+		await page.getByRole("button", { name: "Ver la oferta" }).click();
 		await page
 			.getByRole("button", { name: "Aceptar la oferta de Shoal" })
 			.click();
@@ -49,6 +50,10 @@ test("AI managers after a change of club", async ({ playwright }, testInfo) => {
 		await page
 			.getByRole("dialog", { name: "Reunión con la directiva" })
 			.getByRole("button", { name: "Cerrar" })
+			.click();
+		await page
+			.getByRole("complementary")
+			.getByRole("button", { name: "Inicio", exact: true })
 			.click();
 
 		const news = page
