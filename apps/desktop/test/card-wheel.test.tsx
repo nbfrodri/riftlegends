@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -107,6 +107,15 @@ async function show(
 }
 
 describe("with the mouse", () => {
+	test("opening under a stationary pointer leaves the wheel idle", async () => {
+		const { find, hub } = await show();
+		const wedge = find("wedge", "vision");
+		fireEvent.pointerOver(wedge);
+		expect(hub()).toBe("idle");
+		fireEvent.pointerMove(wedge, { clientX: 12 });
+		expect(hub()).toBe("65*");
+	});
+
 	test("a wedge lights up with its name, the rest dims and the hub shows its figure", async () => {
 		const { user, find, lights, dims, hub } = await show();
 		expect(hub()).toBe("idle");
