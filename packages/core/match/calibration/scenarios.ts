@@ -186,10 +186,8 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 	return Array.from({ length: games }, (_, index) => {
 		const seed = from + index;
 		const setup = scenario(edge, seed, pool);
-		const { state, events, snapshots, marked } = playMatch(
-			setup,
-			MATCH_CONTESTS,
-		);
+		const { marked, ...played } = playMatch(setup, MATCH_CONTESTS);
+		const { state, events, snapshots } = played;
 		const at20 = snapshots.find((s) => s.minute === 20);
 		const seconds = matchDuration(events.at(-1));
 		const stats = playerStats(
@@ -260,16 +258,13 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			}
 			return { kills, line, kinds: state.context[side].kinds };
 		});
-		const sideOfPlayer = new Map(
-			(["blue", "red"] as const).flatMap((side) =>
-				ROLES.map((role) => [state.context[side].players[role], side] as const),
+		const slots = (["blue", "red"] as const).flatMap((side) =>
+			ROLES.map(
+				(role) => [state.context[side].players[role], side, role] as const,
 			),
 		);
-		const roleOfPlayer = new Map(
-			(["blue", "red"] as const).flatMap((side) =>
-				ROLES.map((role) => [state.context[side].players[role], role] as const),
-			),
-		);
+		const sideOfPlayer = new Map(slots.map(([id, side]) => [id, side]));
+		const roleOfPlayer = new Map(slots.map(([id, , role]) => [id, role]));
 		const streaks = events.flatMap((e) =>
 			e.kills.flatMap(({ killer, multikill }) => {
 				const role = roleOfPlayer.get(killer);

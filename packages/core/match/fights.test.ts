@@ -67,7 +67,9 @@ it("starts fights from 2:00 and credits and pays both teams' kills (#1465)", () 
 				// A gank's trade can fight in its lane, before 14:00 (#1535).
 				if (event.zone.startsWith("lane-"))
 					expect(minute).toBeLessThanOrEqual(14);
-				else expect(ZONES).toContain(event.zone);
+				// A siege of the nexus fights at the base (#1951).
+				else if (!event.zone.startsWith("base-"))
+					expect(ZONES).toContain(event.zone);
 				// Even fights happen, as with the pros (#1396): never fewer kills than the loser.
 				expect(kills[event.side]).toBeGreaterThanOrEqual(
 					kills[other(event.side)],
@@ -158,7 +160,7 @@ it("#1227 · fight victims follow the pros' deaths by role: the jungler dies mor
 it("a team short of players never loses fewer than the winner, also before 14:00", () => {
 	// Red has only its mid up: a won fight takes at most one of red, and the
 	// early score must not then take two of blue (review of #1475).
-	const base = { ...createMatch(matchSetup()), minute: 10 };
+	const base = { ...createMatch(matchSetup()), minute: 12 };
 	const down = Object.fromEntries(
 		ROLES.map((role) => [
 			role,
@@ -174,7 +176,7 @@ it("a team short of players never loses fewer than the winner, also before 14:00
 	for (let seed = 0; seed < 20_000; seed++) {
 		const state = { ...short, context: { ...short.context, seed } };
 		const rng = createRng(
-			deriveSeed(seed, SCOPES.match, 1, 10, FIGHT_CONTEST.id),
+			deriveSeed(seed, SCOPES.match, 1, 12, FIGHT_CONTEST.id),
 		);
 		for (const event of FIGHT_CONTEST.resolve(state, rng, 30)) {
 			fights++;

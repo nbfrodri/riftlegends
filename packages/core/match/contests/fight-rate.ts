@@ -1,4 +1,5 @@
 import { proFights } from "../../content/pro-fights";
+import early from "../../content/real/pro-early.json";
 import plays from "../../content/real/pro-plays.json";
 import towers from "../../content/real/pro-towers.json";
 import { idiv } from "../../math/int";
@@ -8,18 +9,15 @@ import { LANES, type MatchState } from "../state";
 const FIGHTS_FROM = 120;
 const SCALE = 10_000;
 
-/** The minute of the game that holds 2:00: the first one with fights. */
-export const FIRST_FIGHT_MINUTE = 3;
-
-const [early = [0, 0, 1], mid = [0, 0, 1], late = [0, 0, 1]] = plays.fightRate;
+const [laning = [0, 0, 1], mid = [0, 0, 1], late = [0, 0, 1]] = plays.fightRate;
 /** Fights and seconds of the pros from 14:00, where the base chance was tuned. */
 const REFERENCE = {
 	fights: (mid[0] as number) + (late[0] as number),
 	seconds: (mid[2] as number) + (late[2] as number),
 };
 
-/** The pros' early skirmishes: off the lanes and without a gank kill (K20, #1535). */
-const EARLY_FIGHTS = plays.earlyTrades.flat().reduce((sum, n) => sum + n, 0);
+/** The seconds the pros played in each minute from 2:00 to 14:00. */
+const EARLY_SECONDS = idiv(laning[2] as number, early.skirmishes.length);
 
 /** Where the spans of `pro-fights.json`'s `rate` start: 14:00, 22:00 and 28:00 (#2005). */
 const LATE_STARTS = [840, 1320, 1680] as const;
@@ -49,17 +47,17 @@ const shapeOf = (fights: number, seconds: number, span: number) =>
  * (plan 45, #1465). The base keeps the level of the fights from 14:00; the
  * spans give their shape: from 14:00 the pros go from 1.9 fights each 10
  * minutes to 3.5 at 28:00, and `LATE_GOT` keeps the level (#2005).
- * Before 14:00 only the skirmishes of `earlyTrades` count: the lanes make
- * the fights all in a lane (the sim had 0.35–0.40 per 10 minutes before this
- * contest started at 2:00; the pros, 0.41) and the ganks' trades those with
- * a gank kill (#1535).
+ * Before 14:00 only the skirmishes of `pro-early.json` count, minute by minute
+ * (#1301): the lanes make the fights all in a lane (the sim had 0.35–0.40 per
+ * 10 minutes before this contest started at 2:00; the pros, 0.41) and the
+ * ganks' trades those with a gank kill (#1535).
  */
 export function phaseShape(now: number): number {
 	if (now < FIGHTS_FROM) return 0;
 	const span = LATE_STARTS.filter((start) => now >= start).length - 1;
 	const [fights, seconds] = proFights.rate[span] ?? [
-		EARLY_FIGHTS,
-		early[2] ?? 1,
+		early.skirmishes[idiv(now - FIGHTS_FROM, 60)] ?? 0,
+		EARLY_SECONDS,
 	];
 	return shapeOf(fights, seconds, span);
 }
