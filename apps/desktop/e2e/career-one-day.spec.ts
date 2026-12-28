@@ -40,22 +40,25 @@ test("Un día advances one day at a time and stops at the user's series", async 
 	await expect(meeting).toBeVisible();
 	await meeting.getByRole("button", { name: "Cerrar" }).click();
 
-	const start = await date(page).getAttribute("datetime");
-	await oneDay.click();
-	await expect(
-		series.or(page.locator(`time[datetime]:not([datetime="${start}"])`)),
-	).toBeVisible({ timeout: 60_000 });
-	// The day's series are played and it stops: the button is free again.
-	await expect(sidebar.getByRole("button", { name: "Parar" })).toHaveCount(0);
-
-	// Day by day it reaches the user's series, on the day it is played.
-	for (let days = 0; days < 60 && !(await series.isVisible()); days++) {
+	const stops = async () => {
 		const before = await date(page).getAttribute("datetime");
 		await oneDay.click();
+		// Both at once, if the day it goes to is the one of the series.
 		await expect(
-			series.or(page.locator(`time[datetime]:not([datetime="${before}"])`)),
+			series
+				.or(page.locator(`time[datetime]:not([datetime="${before}"])`))
+				.first(),
 		).toBeVisible({ timeout: 60_000 });
-	}
+		// The day's series are played and it stops: the button is free again.
+		await expect(
+			sidebar.getByRole("button", { name: "Parar", includeHidden: true }),
+		).toHaveCount(0);
+	};
+	await stops();
+
+	// Day by day it reaches the user's series, on the day it is played.
+	for (let days = 0; days < 60 && !(await series.isVisible()); days++)
+		await stops();
 	await expect(series).toBeVisible();
 	const at = await date(page).getAttribute("datetime");
 	await series.getByRole("button", { name: "Cerrar" }).click();
