@@ -62,6 +62,10 @@ const atNexus = (
 		red: { ...red, ...fellInhibitor(red, "mid", TOWER - 9, TOWER + 291) },
 	};
 };
+const seeded = (state: MatchState, seed: number): MatchState => ({
+	...state,
+	context: { ...state.context, seed },
+});
 const step = (state: MatchState) => {
 	const { events, window } = stepWindow(state, createRng(1));
 	return { events: withDefence(state, events), window };
@@ -72,8 +76,9 @@ const seeds = Array.from({ length: 1500 }, (_, i) => i + 1);
 /** The share of the games in which each number of red falls. */
 const falls = (up: number, over = {}) => {
 	const count = Array.from({ length: 6 }, () => 0);
+	const state = atNexus(up, over);
 	for (const seed of seeds) {
-		const [event] = killsOf(step(atNexus(up, { seed, ...over })).events);
+		const [event] = killsOf(step(seeded(state, seed)).events);
 		const deaths = event?.kills.length ?? 0;
 		count[deaths] = (count[deaths] ?? 0) + 1;
 	}
@@ -172,25 +177,22 @@ describe("the defenders killed by the winner who ends the game (#2073)", () => {
 				} as unknown as ContestEvent,
 			],
 		};
-		const count = Array.from({ length: 6 }, () => 0);
-		for (const seed of seeds.slice(0, 600)) {
-			const { events } = playMinute({ ...atNexus(2, { seed }), minute: 30 }, [
-				push,
-			]);
+		const walking = atNexus(2, { window: { at: EARLY } });
+		const pushed = { ...atNexus(2), minute: 30 };
+		let deaths = 0;
+		for (const seed of seeds.slice(0, 100)) {
+			const { events } = playMinute(seeded(pushed, seed), [push]);
 			const defence = events.filter(({ causes }) =>
 				causes.some(({ key }) => key === "nexusDefence"),
 			);
-			expect(defence.length).toBeLessThanOrEqual(1);
-			const [event] = defence;
-			if (event) expect(event.second).toBe(EARLY % 60);
-			const deaths = event?.kills.length ?? 0;
-			count[deaths] = (count[deaths] ?? 0) + 1;
-		}
-		const [none = 0, one = 0, both = 0] = pros.closingDefenders[1] ?? [];
-		for (const [n, times] of [none, one, both].entries())
+			// The same fall as when the siege takes the tower at that second.
+			const [siege] = killsOf(step(seeded(walking, seed)).events);
 			expect(
-				gap((count[n] ?? 0) / 600, times / (none + one + both)),
-			).toBeLessThan(0.07);
+				defence.map(({ second, kills }) => [second, kills.length]),
+			).toEqual(siege ? [[EARLY % 60, siege.kills.length]] : []);
+			deaths += siege?.kills.length ?? 0;
+		}
+		expect(deaths).toBeGreaterThan(100);
 	});
 
 	it("tells once what the attackers spend, though the tower falls at the same second", () => {
