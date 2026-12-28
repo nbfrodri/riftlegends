@@ -362,6 +362,7 @@ describe("projections of the career's facts (R1)", () => {
 			finals: {},
 			splits: {},
 			candidates: {},
+			mail: expect.objectContaining({ threads: [] }),
 		});
 		expect(rows).toEqual({
 			honours: [],
@@ -374,6 +375,7 @@ describe("projections of the career's facts (R1)", () => {
 			headToHead: [],
 			trajectory: [],
 			weeks: [],
+			mail: [],
 			managers: [],
 			rankingSeries: [],
 			rankingWeeks: [],
@@ -399,6 +401,7 @@ describe("projections of the career's facts (R1)", () => {
 			headToHead: [],
 			trajectory: [],
 			weeks: [],
+			mail: [],
 			managers: [],
 			rankingSeries: [],
 			rankingWeeks: [],
