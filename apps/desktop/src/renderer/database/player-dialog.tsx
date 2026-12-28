@@ -90,7 +90,7 @@ const averageItem = (average: RoleAverage, t: Translate): SearchSelectItem => ({
  * the averages of their role (#865) and the suggested players; typing
  * searches everyone, own role first.
  */
-function compareOptions(
+export function compareOptions(
 	player: DatabasePlayer,
 	players: readonly DatabasePlayer[],
 	averages: readonly RoleAverage[],
@@ -187,12 +187,14 @@ function PlayerCard({
 	averages,
 	championNames,
 	stats,
+	onCompare,
 	onPerson,
 	onClose,
 }: {
 	open: OpenPlayer;
 	/** Where the stats view reads; without it the card has only attributes. */
 	stats?: StatsSource | undefined;
+	onCompare?: (id: string, choice: StatChoice) => void;
 	/** Who the player can be compared with. */
 	players: readonly DatabasePlayer[];
 	/** The averages of every role, from `content.database` (#865). */
@@ -300,6 +302,7 @@ function PlayerCard({
 						rival={rival}
 						choice={choice}
 						onChoose={setChoice}
+						onCompare={onCompare}
 					>
 						{draw}
 					</StatsChart>
