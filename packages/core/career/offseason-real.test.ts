@@ -7,6 +7,7 @@ import {
 	marketOf,
 	negotiationOf,
 } from "./market.fixtures";
+import { marketNegotiations } from "./market-negotiations";
 import { everyone } from "./market-people";
 import { playYear, realMarket } from "./market-years.fixtures";
 
@@ -69,13 +70,23 @@ describe("the offseason, with «Continuar»", () => {
 		expect(talks()).toMatchObject({ status: "open", asks: { by: "club" } });
 		const id = `${talks()?.offerId}/1`;
 		const due: number[] = [];
+		/** Whether his talks go on when G2's own window warns that it closes. */
+		const goesOn = () => {
+			const rows = marketNegotiations(game.session().state) ?? [];
+			return rows.some(
+				(row) =>
+					"player" in row &&
+					row.player === player.id &&
+					row.status !== "closed",
+			);
+		};
 		const last: number[] = [];
 		while (marketOf(game).day < 11) {
 			for (const { kind, id: own } of pressContinue(game, {
 				maxSeries: () => 4,
 			}).stops) {
 				if (kind === "due" && own === id) due.push(marketOf(game).day);
-				if (kind === "lastDay") last.push(marketOf(game).day);
+				if (kind === "lastDay" && goesOn()) last.push(marketOf(game).day);
 			}
 		}
 		// Gen.G's league closes a week before G2's.
