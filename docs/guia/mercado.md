@@ -132,6 +132,11 @@ Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden sa
 | **Jugar más** | Si pasa a ser titular antes | Lo recuerda al negociar |
 | **Irse** | Si lo pones en venta, desde ahí mismo. Si lo quitas en esa ventana, rompes tu promesa: el botón te avisa antes | Se enfada, si no lo estaba ya |
 
+- **Competidor**. Si es suplente, pide jugar tras perderse más de un tercio de las series del último split. Los demás esperan a superar la mitad.
+- **Leal**. El nivel y los objetivos del club pueden animarlo a quedarse, pero nunca empujarlo a salir.
+- **Ambicioso**. Si el club no jugó playoffs ni torneos internacionales, en noviembre exige más para quedarse.
+- **Mercenario**. Puede pedir renovar con dos temporadas por delante si el sueldo habitual para su valor supera al suyo en más de un 25 %. Si acaba la temporada antes del plazo, no hay penalización.
+
 **Ejemplo:** CTBC Flying Oyster ofrece 0,61 M$ por Vladi, más de lo normal (0,34 a 0,49 M$) y menos que su cláusula (0,85 M$). Se iría por 359.824 $ al año. Si lo vendes, te quedas sin Mid.
 
 ## Negociaciones

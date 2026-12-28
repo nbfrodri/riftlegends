@@ -1,3 +1,4 @@
+import { PLAYER_PERSONALITIES } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
 import { useUntil } from "../../../market/window-text";
 import { actionStates, whyNotSold } from "./action-state";
@@ -24,6 +25,20 @@ export function PlayerRequest({
 	const { t } = useTranslation();
 	const untilText = useUntil(own.season);
 	const { kind, until, upsets, refusal } = request;
+	const { personality, contract } = file.player.market;
+	const rules = PLAYER_PERSONALITIES[personality].effects.requests;
+	const balanced = PLAYER_PERSONALITIES.balanced.effects.requests;
+	function explanation() {
+		if (kind === "minutes" && rules.benchDivisor !== balanced.benchDivisor)
+			return t("contract.request.competitor");
+		if (
+			kind === "renew" &&
+			rules.earlyWagePercent &&
+			contract?.untilSeason === own.season + 1
+		)
+			return t("contract.request.mercenary");
+		return t(`contract.request.${kind}How`);
+	}
 	// Nothing at all can be answered: it is not about him.
 	const halted = refusal && whyNotSold(refusal, stateWords);
 	const renewal =
@@ -60,7 +75,7 @@ export function PlayerRequest({
 						</b>
 						<span className="text-[15px] text-warn">{untilText(until)}</span>
 						<p className="text-[15px] text-muted leading-snug">
-							{t(`contract.request.${kind}How`)}
+							{explanation()}
 						</p>
 					</div>
 					<hr className="border-line" />

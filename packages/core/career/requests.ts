@@ -18,6 +18,8 @@ import {
 	benchedIn,
 	isMine,
 	isStarter,
+	latestRequestedEnd,
+	missedPostseason,
 	refusalUpsets,
 	windowOf,
 	withMarket,
@@ -114,8 +116,19 @@ function settle(
 	const player = playerIn(state, request.player);
 	if (!player || !isMine(career, player)) return withdraw(career, request);
 	const { untilSeason = 0 } = contractOf(state, player.id) ?? {};
-	if (kind === "renew" && untilSeason > season.year)
+	if (
+		kind === "renew" &&
+		(renewed.has(player.id) ||
+			untilSeason > latestRequestedEnd(player, season.year))
+	)
 		return meet(state, request);
+	if (
+		kind === "renew" &&
+		untilSeason > season.year &&
+		day === SEASON_OVER &&
+		until >= dayOf(career.season)
+	)
+		return withdraw(career, request);
 	if (kind === "minutes" && isStarter(state, player))
 		return meet(state, request);
 	if (kind === "leave" && renewed.has(player.id))
@@ -214,7 +227,13 @@ export function askInPreseason(
 	if (!season) return { career, facts: [] };
 	const state = { career, season, day: dayOf(career.season) };
 	const benched = benchedIn(closed, career.team, SEASON_OVER);
-	return ask({ ...state, career: forgetOthers(state) }, { benched });
+	return ask(
+		{ ...state, career: forgetOthers(state) },
+		{
+			benched,
+			missedSeason: missedPostseason(closed, career.team),
+		},
+	);
 }
 
 /** The requests after a command took the career from `before` to `career`. */

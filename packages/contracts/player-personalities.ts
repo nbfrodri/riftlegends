@@ -20,26 +20,57 @@ const balanced = {
 	stability: 1,
 } as const satisfies Record<DecisionFactor, number>;
 
-/** Relative offer weights (plan 17) and fixed-point effects (plan 49). */
+const requests = z
+	.strictObject({
+		benchDivisor: z.int().positive(),
+		ignoreAmbitionLoss: z.boolean(),
+		missedSeasonPoints: z.int().nonnegative(),
+		earlyWagePercent: z.int().positive().nullable(),
+	})
+	.readonly();
+
+const ordinary = {
+	benchDivisor: 2,
+	ignoreAmbitionLoss: false,
+	missedSeasonPoints: 0,
+	earlyWagePercent: null,
+};
+
+/** Relative offer weights (plan 17) and effects (plan 49). */
 export const playerPersonalityProfile = z.strictObject({
 	weights: z.record(z.enum(DECISION_FACTORS), z.int().positive()).readonly(),
 	effects: z
 		.strictObject({
 			retirement: z.int().min(5_000).max(15_000),
+			requests,
 		})
 		.readonly(),
 });
 
-const profile = (weights: Record<DecisionFactor, number>, retirement: number) =>
-	playerPersonalityProfile.parse({ weights, effects: { retirement } });
+const profile = (
+	weights: Record<DecisionFactor, number>,
+	retirement: number,
+	overrides: Partial<z.infer<typeof requests>> = {},
+) =>
+	playerPersonalityProfile.parse({
+		weights,
+		effects: { retirement, requests: { ...ordinary, ...overrides } },
+	});
 
 /** Keep the order stable: fictional players draw from these keys by seed. */
 export const PLAYER_PERSONALITIES = {
-	ambitious: profile({ ...balanced, ambition: 2 }, 11_500),
-	loyal: profile({ ...balanced, loyalty: 2 }, 11_000),
-	mercenary: profile({ ...balanced, money: 2 }, 8_500),
+	ambitious: profile({ ...balanced, ambition: 2 }, 11_500, {
+		// Losing title contention costs 5 ambition points at double weight.
+		missedSeasonPoints: 10,
+	}),
+	loyal: profile({ ...balanced, loyalty: 2 }, 11_000, {
+		ignoreAmbitionLoss: true,
+	}),
+	mercenary: profile({ ...balanced, money: 2 }, 8_500, {
+		earlyWagePercent: 125,
+	}),
 	homebody: profile({ ...balanced, home: 2 }, 10_000),
-	competitor: profile({ ...balanced, minutes: 2 }, 7_500),
+	competitor: profile({ ...balanced, minutes: 2 }, 7_500, { benchDivisor: 3 }),
 	balanced: profile(balanced, 10_000),
 } as const;
 

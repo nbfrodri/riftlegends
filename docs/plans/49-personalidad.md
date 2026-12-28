@@ -1,6 +1,6 @@
 # Plan 49: la personalidad del jugador en todos los sistemas
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-16-12-2026); troceado en [§7](#7-troceado). Hecho #1709. Petición del usuario del 16-12: que la personalidad influya en muchos aspectos del jugador, no solo en las ofertas.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-16-12-2026); troceado en [§7](#7-troceado). Hecho #1709. #1711 cubre D1, D2 (resultados), D3 y D5. Petición del usuario del 16-12: que la personalidad influya en muchos aspectos del jugador, no solo en las ofertas.
 - **Fase:** 6 (catálogo, cambios, peticiones e interfaz) y 7 (moral, charla, química, entrenamiento y la partida). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
 - **Depende de:** decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): catálogo y estimación), moral y química ([plan 21](21-moral-y-quimica.md)), entrenamiento ([plan 20](20-entrenamiento-y-scrims.md)), curvas de edad ([plan 16](16-curvas-de-edad.md)), regens y retiradas (ampliación del plan 16, [#1685](https://github.com/nbfrodri/riftlegends/pull/1685), en revisión), scouting ([plan 19](19-scouting.md)), valor de mercado (ampliación del [plan 30](30-finanzas.md), [#1671](https://github.com/nbfrodri/riftlegends/pull/1671), en revisión) y despido del manager ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)).
 - **Ya decidido y no se reabre:** las seis personalidades y sus pesos en las ofertas; la de los jugadores reales sale de su historial en Leaguepedia y va marcada (plan 17, C3 y P2); se ve siempre en la ficha (plan 17, P1), salvo en jugadores poco conocidos por el scouting (plan 19, S7); la personalidad pesa los motivos de la moral (plan 21, O4) y el suplente ambicioso pide minutos (plan 21, K1); la Ética de trabajo es un atributo estable, aparte de la personalidad ([plan 34](34-atributos-nuevos.md)).
@@ -56,15 +56,21 @@ Cada jugador tiene una personalidad que dice qué le importa: ganar, su club, el
 | V5 | Cada cambio es un hecho `player.personalityChanged` con su motivo; todos los sistemas leen la personalidad actual desde ese día; la retirada del mismo cierre usa la anterior | Jugador que se retira ese cierre |
 | V6 | Un cambio se avisa en Inicio para tus jugadores y para los que conoces (S7); en los demás no se ve | Personalidad estimada que cambia: la estimación no la revela |
 
-### Peticiones (`packages/core/market`)
+### Peticiones (`packages/core/career`)
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| D1 | El Competidor pide minutos tras un tercio del split en el banquillo; el resto, tras la mitad (R2 del plan 17) | Competidor recién fichado |
+| D1 | Al abrir la ventana, el suplente Competidor pide minutos si se perdió más de un tercio de las series del último split terminado. Los demás, más de la mitad (R2 del plan 17) | Competidor recién fichado |
 | D2 | El Leal no pide salir por resultados ni por la primera oferta rechazada; sí por moral «Muy baja» 4 semanas (O6 del plan 21) | Leal en su último año de contrato |
 | D3 | El Ambicioso pide salir tras una temporada sin playoffs ni internacional si su utilidad cae bajo su listón (R3 del plan 17) | Primera temporada en el club: no pide salir (R3) |
 | D4 | El Casero importado que no habla el idioma de trabajo pide volver a su región al acabar su primera temporada | Aprende el idioma antes: no la pide |
-| D5 | El Mercenario pide renovar con dos años de contrato si su valor de mercado (#1671) pasa su sueldo en un 25 % | Sin valor de mercado todavía: no la pide |
+| D5 | El Mercenario pide renovar si le quedan esta temporada y la siguiente y el sueldo anual correspondiente a su valor (#1671) supera el 125 % del suyo | Sin valor de mercado todavía: no la pide |
+
+**Alcance de #1711.** La fila `effects.requests` solo cambia umbrales. Salir sigue teniendo prioridad y se conserva la protección de la primera temporada.
+
+- D2 conserva los puntos favorables de `ambition` (nivel y objetivos del club). N4 sigue exento para el Leal porque las negociaciones no guardan cuántas ofertas quería aceptar y le negaron en el club. La moral de D2 y los idiomas de D4 (#1651) quedan para la Fase 7.
+- D3 suma 10 puntos al listón en noviembre, lo que pierde el Ambicioso cuando su club deja de aspirar al título (5 puntos de `ambition` con peso 2). Con contenido real y semilla 7, tras el primer año los dos candidatos superaban el listón en 36 y 63 puntos. Ninguno pidió salir por el ajuste, que solo decide si el jugador ya está cerca del listón. Se comprueba la última fase de cada split, como en los objetivos, y cualquier participación internacional.
+- D5 usa `fairSalary`, no el precio de traspaso. Solo una firma cumple la petición. Si la temporada acaba antes de agotar los 28 días, se retira sin penalización.
 
 ### Moral, charla y vestuario (`packages/core/morale`)
 
@@ -119,7 +125,7 @@ Solo la personalidad del **jugador** (plan 17). Las de draft (coaches y equipos,
 | Regens (#1685) | Multiplica la probabilidad de retirarse (Competidor ×0,75 a Ambicioso ×1,15); reparto de los regens | Mediano | En revisión |
 | [16](16-curvas-de-edad.md) | Cita la Ética de trabajo como «personalidad» en la tabla de grupos; no lee el catálogo | — | Aprobado |
 
-**Huecos:** las peticiones solo distinguen el factor `minutes`; la charla, el vestuario, la química, el entrenamiento y los malos momentos no la leen; O4 no tiene números; nada dice si cambia ni qué llega a la partida; el líder en partida es un dato fijo del contenido; prensa y streaming no la miran.
+**Huecos:** la charla, el vestuario, la química, el entrenamiento y los malos momentos no la leen; O4 no tiene números; nada dice si cambia ni qué llega a la partida; el líder en partida es un dato fijo del contenido; prensa y streaming no la miran.
 
 ## 4. Diseño
 
@@ -157,7 +163,7 @@ Equilibrado: todo ×1, la base de cada plan. «—» es ×1.
 | Sistema | Ambicioso | Leal | Mercenario | Casero | Competidor |
 | --- | --- | --- | --- | --- | --- |
 | Ofertas y renovaciones (17) | Pesa `ambition` | Pesa `loyalty` | Pesa `money` | Pesa `home` | Pesa `minutes` |
-| Peticiones (17) | Salir tras una temporada sin playoffs (D3) | No pide salir por resultados (D2) | Renovar antes si vale más (D5) | Volver a su región si no habla el idioma (D4) | Minutos antes (D1) |
+| Peticiones (17) | Listón más alto sin playoffs ni internacional (D3) | Ignora puntos negativos de `ambition` (D2) | Renovar antes si cobra poco (D5) | Pendiente de idiomas (D4) | Minutos antes (D1) |
 | Moral: resultados (21) | Derrotas y títulos ×1,5 | — | ×0,75 | — | — |
 | Moral: contrato y ofertas (21) | — | Oferta rechazada ×0,5 | ×1,5 | — | — |
 | Moral: banquillo (21) | — | — | — | — | ×1,5 |
