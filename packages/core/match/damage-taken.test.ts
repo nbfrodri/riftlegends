@@ -67,6 +67,20 @@ describe("S7 · damage taken", () => {
 		);
 	});
 
+	it("dying more than the pros of the role raises what a player takes", () => {
+		for (const index of ROLES.keys()) {
+			const taken = (own: number) =>
+				damageTaken(
+					kinds(),
+					even.map((_, i) => (i === index ? own : 2)),
+					80_000,
+					1800,
+				)[index] ?? 0;
+			expect(taken(2)).toBeGreaterThan(taken(0));
+			expect(taken(6)).toBeGreaterThan(taken(2));
+		}
+	});
+
 	it("one more death never makes a player take less", async () => {
 		await fc.assert(
 			fc.property(
