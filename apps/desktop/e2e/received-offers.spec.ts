@@ -1,11 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 import type { Locator, Page, PlaywrightWorkerArgs } from "@playwright/test";
+import { expectToFit } from "./fit";
 import { expect, test } from "./fixtures";
 import { measureCard, misfits } from "./player-card-fit";
 import { editedCareer } from "./team-staff-flow";
 
 // Plan 17, U1 to U3 (#1620): what other clubs offer, what players answer and
-// what they ask for, from the home to their card. The offers are put in the
+// what they ask for, from the home to their message and their card (#2123). The offers are put in the
 // saved career, to have them all at once; what each answer does is the core's.
 
 type Contract = {
@@ -95,6 +96,7 @@ const words = {
 		currency: "usd",
 		alerts: "Avisos",
 		home: "Inicio",
+		waiting: "Esperan tu respuesta",
 		contract: "Contrato",
 		askMore: "Pedir más",
 		ask: /^Pedir \d/,
@@ -111,6 +113,7 @@ const words = {
 		currency: "eur",
 		alerts: "Alerts",
 		home: "Home",
+		waiting: "Waiting for your answer",
 		contract: "Contract",
 		askMore: "Ask for more",
 		ask: /^Ask for €/,
@@ -125,12 +128,14 @@ const words = {
 	},
 } as const;
 
+const SIZES = [
+	[1920, 1080],
+	[1280, 720],
+] as const;
+
 /** The open card fits at both sizes, whatever its wheel lights. */
 async function fits(page: Page, dialog: Locator) {
-	for (const [width, height] of [
-		[1920, 1080],
-		[1280, 720],
-	] as const) {
+	for (const [width, height] of SIZES) {
 		await page.setViewportSize({ width, height });
 		await expect
 			.poll(() => misfits(dialog, 6), `${width}x${height}`)
@@ -146,18 +151,28 @@ function homeOf(page: Page, text: Words) {
 	const dialog = page.getByRole("dialog");
 	const button = (name: string | RegExp) =>
 		dialog.getByRole("button", { name, exact: true });
+	const goHome = () =>
+		page
+			.getByRole("complementary")
+			.getByRole("button", { name: text.home, exact: true })
+			.click();
+	const answer = page.getByRole("article").getByRole("button");
 	const open = async (player: string) => {
-		const notice = alerts.getByRole("button", { name: player });
+		await goHome();
 		// The whole notice is the button, with the keyboard too.
-		await notice.focus();
+		await alerts.getByRole("button", { name: player }).focus();
+		await page.keyboard.press("Enter");
+		// Its message is the one open, and leads to the card.
+		await expect(page.getByRole("article")).toContainText(player);
+		await expectToFit(page, answer);
+		await answer.focus();
 		await page.keyboard.press("Enter");
 		await expect(
 			dialog.getByRole("radio", { name: text.contract }),
 		).toBeChecked();
 		await expect(dialog.getByRole("region").first()).toBeVisible();
-		return notice;
 	};
-	return { alerts, dialog, button, open };
+	return { alerts, dialog, button, open, goHome, answer };
 }
 
 for (const [systemLocale, text] of Object.entries(words)) {
@@ -171,7 +186,7 @@ for (const [systemLocale, text] of Object.entries(words)) {
 			seedOffers,
 		);
 
-	test(`offers and requests fit and return to their notice in ${systemLocale}`, async ({
+	test(`offers and requests fit and return to their message in ${systemLocale}`, async ({
 		playwright,
 	}, testInfo) => {
 		const { app, page } = await career(
@@ -179,13 +194,13 @@ for (const [systemLocale, text] of Object.entries(words)) {
 			testInfo.outputPath("profile"),
 		);
 		try {
-			const { dialog, open } = homeOf(page, text);
+			const { dialog, open, answer } = homeOf(page, text);
 			for (const player of Object.values(WHO)) {
-				const notice = await open(player);
+				await open(player);
 				await fits(page, dialog);
 				await page.keyboard.press("Escape");
 				await expect(dialog).toBeHidden();
-				await expect(notice).toBeFocused();
+				await expect(answer).toBeFocused();
 			}
 		} finally {
 			await app.close();
@@ -200,7 +215,7 @@ for (const [systemLocale, text] of Object.entries(words)) {
 			testInfo.outputPath("profile"),
 		);
 		try {
-			const { alerts, dialog, button, open } = homeOf(page, text);
+			const { alerts, dialog, button, open, goHome } = homeOf(page, text);
 			// A paid clause leaves nothing to refuse.
 			await open(WHO.paid);
 			await expect(button(text.refuse)).toBeDisabled();
@@ -235,9 +250,14 @@ for (const [systemLocale, text] of Object.entries(words)) {
 				.poll(() => measureCard(dialog))
 				.toMatchObject({ overflow: 0, cut: [] });
 			await page.keyboard.press("Escape");
+			// The next message that waits is open, with the focus on its row.
 			await expect(
-				page.getByRole("heading", { level: 1, name: text.home }),
+				page
+					.getByRole("list", { name: text.waiting })
+					.getByRole("button")
+					.first(),
 			).toBeFocused();
+			await goHome();
 			await expect(
 				alerts.getByRole("button", { name: text.offer }),
 			).toHaveCount(0);
@@ -252,6 +272,7 @@ for (const [systemLocale, text] of Object.entries(words)) {
 			await button(text.put).click();
 			await expect(told).toHaveText(text.listed);
 			await page.keyboard.press("Escape");
+			await goHome();
 			// The paid clause and the player who asks for more.
 			await expect(alerts.getByRole("button")).toHaveCount(2);
 		} finally {

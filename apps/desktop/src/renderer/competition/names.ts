@@ -87,8 +87,14 @@ function stageName(id: string) {
 }
 
 /** Day 0 is the 1st of January of the season year (plan 12, calendar). */
-export function dayDate(year: number, day: number, language: string) {
+export function dayDate(
+	year: number,
+	day: number,
+	language: string,
+	withYear = false,
+) {
 	return new Intl.DateTimeFormat(language, {
+		...(withYear && { year: "numeric" }),
 		day: "numeric",
 		month: "short",
 		timeZone: "UTC",
