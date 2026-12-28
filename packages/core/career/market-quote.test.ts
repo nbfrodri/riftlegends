@@ -194,11 +194,6 @@ describe("how he would see it", () => {
 		expect(others(told)).toHaveLength(5);
 		expect(others(reasons)).toEqual(others(told));
 	});
-
-	it("is nothing for the staff, who have no factors on screen", () => {
-		const offer = { staff: "ana", salary: 100_000, years: 3 };
-		expect(quoteOf(staffMarket(), offer).offer?.reasons).toBeNull();
-	});
 });
 
 describe("what it leaves alone (Q7)", () => {

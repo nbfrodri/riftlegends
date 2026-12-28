@@ -1,37 +1,23 @@
-import {
-	MAX_CONTRACT_MONEY,
-	type MarketOpening,
-	type QueryParams,
-} from "@rift-legends/contracts";
-import { Check } from "lucide-react";
-import {
-	type ReactNode,
-	type SubmitEvent,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import type { MarketOpening } from "@rift-legends/contracts";
+import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../../../core";
-import { TeamCrest } from "../../../draft/team-crest";
 import { useLiveQuote, useOpening } from "../../../market/market-data";
-import { useClause } from "../../../market/usual-range";
 import { useMoney } from "../../../money";
-import { type Words, whyNotOffered } from "./action-state";
+import { type Words, whenSigned, whyNotOffered } from "./action-state";
 import { Act, Acts, Rounds } from "./acts";
+import { idOf, offerOf, type Terms } from "./commands";
 import type { Club, ContractFile } from "./contract-data";
-import { MoneyLane } from "./money-lane";
 import { Room } from "./money-room";
+import { type AskedFor, Lanes } from "./offer-lanes";
 import { HubSays, Scene } from "./scene";
-import { clauseOf, isGuess, type OwnOffer } from "./talks";
+import { clauseOf, type OwnOffer } from "./talks";
 import { YearBlocks } from "./year-blocks";
 
-// The form of the user's offer for a player (plan 17, O1 to O6; #1886): the
-// first one, the next round, a renewal and the clause. The wheel answers it as
+// The form of the user's offer for a player (plan 17, O1 to O6; #1886) or for
+// someone of the staff (plan 29, hiring, U3; #1944): the first one, the next
+// round, a renewal and the clause. The wheel answers it as
 // it moves, by what the user can see of him; only sending it tells the rest.
-
-type Offered = QueryParams<"market.opening">["player"];
-type Terms = Pick<MarketOpening["terms"], "fee" | "salary" | "years">;
 
 interface FormProps {
 	readonly file: ContractFile;
@@ -50,8 +36,11 @@ interface FormProps {
 }
 
 export function OfferForm(props: FormProps) {
-	const player = props.file.player.id as Offered;
-	const opening = useOpening({ player });
+	const { file, last } = props;
+	const { person } = file;
+	// The next round goes on in the post of the last one.
+	const post = person.kind === "staff" && !last ? { post: person.post } : {};
+	const opening = useOpening({ ...idOf(person), ...post });
 	// What it opened with: the facts of sending it bring another. One kept from
 	// a form closed before is of an earlier round or day until it is asked again.
 	const first = useRef<MarketOpening>(undefined);
@@ -113,21 +102,23 @@ const kindOf = (
 
 /** The offer as it stands, with the last thing the core said of it. */
 function useDraft({ file, club, clause, opening, onChange }: OpenedProps) {
+	const isStaff = file.person.kind === "staff";
 	const buyout = clauseOf(file);
 	const [terms, setTerms] = useState<Terms>(() => ({
 		...opening.terms,
-		...(clause && { fee: buyout }),
+		...(clause && !isStaff && { fee: buyout }),
+		...(opening.post && { post: opening.post }),
 	}));
-	const player = file.player.id as Offered;
-	const { answer, error } = useLiveQuote({ player, ...terms });
+	const { answer, error } = useLiveQuote(offerOf(file, terms));
 	const quote = answer?.quote;
 	const now = club.overview.limits;
-	const then = quote?.offer?.limits;
+	const quoted = quote?.offer;
+	const then = quoted?.limits;
 	// Each figure takes from what is left as much as it is.
 	const most =
-		answer && then
+		answer && quoted && then
 			? {
-					fee: then.transfers + answer.terms.fee,
+					fee: then.transfers + quoted.fee,
 					salary: then.wageLimit.left + answer.terms.salary,
 				}
 			: null;
@@ -137,13 +128,13 @@ function useDraft({ file, club, clause, opening, onChange }: OpenedProps) {
 			setTerms((last) => ({ ...last, ...next }));
 			onChange();
 		},
-		kind: kindOf(opening, terms, buyout),
+		kind: isStaff ? opening.kind : kindOf(opening, terms, buyout),
 		most,
 		left: {
 			transfers: most ? most.fee - terms.fee : now.transfers,
 			wages: most ? most.salary - terms.salary : now.wageLimit.left,
 		},
-		reasons: quote?.offer?.reasons ?? club.outlook.reasons,
+		reasons: quoted?.reasons ?? club.outlook.reasons,
 		refusal: quote?.refusal,
 		isQuoted: quote !== undefined,
 		error,
@@ -160,7 +151,9 @@ function Form(props: OpenedProps) {
 	const figures = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		figures.current
-			?.querySelector<HTMLInputElement>("input:not([inputmode])")
+			?.querySelector<HTMLElement>(
+				"[role=combobox], input:not([inputmode], [aria-hidden])",
+			)
 			?.focus({ preventScroll: true });
 	}, []);
 	const isOff = off || !draft.isQuoted || !!draft.refusal;
@@ -258,7 +251,13 @@ function Buttons({
 				main
 				off={isOff}
 				warn={!!refusal}
-				note={refusal ? whyNotOffered(refusal, stateWords) : t(NOTE[kind])}
+				note={
+					refusal
+						? whyNotOffered(refusal, stateWords)
+						: kind === "sign"
+							? whenSigned(stateWords)
+							: t(NOTE[kind])
+				}
 			>
 				{name()}
 			</Act>
@@ -268,137 +267,22 @@ function Buttons({
 
 /** Who answers it, and when. */
 const NOTE = {
-	sign: "contract.answer.choosesLater",
 	transfer: "contract.form.bothAnswer",
 	renew: "contract.form.heAnswers",
 	buyout: "contract.form.clubCannot",
 } as const;
 
-type AskedFor = NonNullable<OwnOffer["offer"]["asks"]>;
-
 /** What the last round ended with, in the middle of the wheel. */
 function Asks({ asks: { by, amount } }: { asks: AskedFor }) {
 	const { t } = useTranslation();
 	const { money, short } = useMoney();
-	return by === "player" ? (
+	return by === "club" ? (
+		<HubSays says={t("contract.form.clubAsks")} figure={short(amount)} />
+	) : (
 		<HubSays
 			says={t("contract.answer.asksFor")}
 			figure={money(amount)}
 			after={t("contract.answer.perYear")}
 		/>
-	) : (
-		<HubSays says={t("contract.form.clubAsks")} figure={short(amount)} />
-	);
-}
-
-const askedBy = (who: AskedFor["by"], asks: AskedFor | null | undefined) =>
-	asks?.by === who ? asks.amount : null;
-
-/** What goes to his club, if he has one to pay, and what goes to him. */
-function Lanes({
-	file,
-	club,
-	opening,
-	terms,
-	most,
-	asks,
-	settles,
-	disabled,
-	onChange,
-}: {
-	file: ContractFile;
-	club: Club;
-	opening: MarketOpening;
-	terms: Terms;
-	most: { readonly fee: number; readonly salary: number } | null;
-	asks: AskedFor | null | undefined;
-	settles: boolean;
-	disabled: boolean;
-	onChange: (next: Partial<Terms>) => void;
-}) {
-	const { t } = useTranslation();
-	const { money, short } = useMoney();
-	const { contract, price } = file.player.market;
-	const buyout = clauseOf(file);
-	const clause = useClause(contract);
-	const now = contract?.salary;
-	const { usualSalary } = opening;
-	/** Room past everything it is compared with; it does not move with it. */
-	const reach = Math.round(
-		1.15 * Math.max(usualSalary.max, now ?? 0, opening.terms.salary),
-	);
-	return (
-		<>
-			{file.whose === "other" && (
-				<MoneyLane
-					label={t("contract.form.fee")}
-					title={<Seller file={file} sells={asks?.by === "player"} />}
-					value={terms.fee}
-					format={short}
-					step={10_000}
-					top={Math.max(buyout, price?.max ?? 0, opening.terms.fee)}
-					// Nothing above the clause is ever paid.
-					bounds={{ min: 0, max: buyout || MAX_CONTRACT_MONEY }}
-					normal={price && { ...price, of: "price" }}
-					mark={clause}
-					asked={askedBy("club", asks)}
-					limit={most?.fee ?? null}
-					settles={settles}
-					disabled={disabled}
-					onChange={(fee) => onChange({ fee })}
-				/>
-			)}
-			<MoneyLane
-				label={t("contract.form.salary")}
-				title={t("contract.form.salary")}
-				value={terms.salary}
-				format={money}
-				step={1_000}
-				top={reach}
-				bounds={{
-					min: club.overview.limits.minimumSalary,
-					max: MAX_CONTRACT_MONEY,
-				}}
-				normal={usualSalary && { ...usualSalary, of: "salary" }}
-				mark={
-					now === undefined
-						? null
-						: {
-								label: t("contract.form.now"),
-								dollars: now,
-								isGuess: isGuess(file, "salary"),
-							}
-				}
-				asked={askedBy("player", asks)}
-				limit={most?.salary ?? null}
-				disabled={disabled}
-				onChange={(salary) => onChange({ salary })}
-			/>
-		</>
-	);
-}
-
-/** His club, and that it has already agreed. */
-function Seller({
-	file: { player, teamName },
-	sells,
-}: {
-	file: ContractFile;
-	sells: boolean;
-}): ReactNode {
-	const { t } = useTranslation();
-	const { team } = player;
-	return (
-		<>
-			{team && <TeamCrest id={team} name={teamName(team)} className="size-7" />}
-			{sells ? (
-				<b className="flex items-center gap-1 text-good">
-					<Check size={15} strokeWidth={3} aria-hidden="true" />
-					{t("contract.form.sells")}
-				</b>
-			) : (
-				t("contract.form.fee")
-			)}
-		</>
 	);
 }

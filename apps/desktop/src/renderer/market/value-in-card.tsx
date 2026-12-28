@@ -14,7 +14,7 @@ import {
 import type { DatabasePlayer } from "../database/database-filters";
 import type { Member } from "../database/staff-table";
 import { EstimatedText } from "../estimated-mark";
-import { useMarketRows, useMarketStaff } from "./market-data";
+import { useMarketRows, useStaffTerms } from "./market-data";
 import { byValue, neighbours, placeAmong, rivalsOf } from "./rivals";
 import { ValueFigure } from "./value-figure";
 import { useMoneyRange } from "./value-text";
@@ -85,7 +85,7 @@ function PlayerWorth({ player, players, plain }: PlayerProps & Plain) {
 
 function StaffWorth({ member, members, plain }: StaffProps & Plain) {
 	const { t } = useTranslation();
-	const terms = useMarketStaff();
+	const { terms } = useStaffTerms();
 	const { role } = member.knownRole;
 	const values = new Map(terms.map(({ staff, value }) => [staff, value]));
 	const value = values.get(member.id);

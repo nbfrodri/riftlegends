@@ -127,7 +127,7 @@ const askStaff = (
  * A free person waits for the next market day to compare offers (F1) while
  * the club's window is open or somebody else's offer waits too.
  */
-function waits(
+export function waits(
 	state: MarketState,
 	{ kind, from, staff, offerId }: StaffNegotiation,
 ) {

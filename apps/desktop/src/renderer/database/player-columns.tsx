@@ -54,7 +54,7 @@ function LeagueCell({ league }: { league?: string | undefined }) {
 }
 
 /** A small button in a cell that filters the table by that cell's value. */
-function CellFilter(props: {
+export function CellFilter(props: {
 	label: string;
 	onClick: () => void;
 	children: ReactNode;
