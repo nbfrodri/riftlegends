@@ -218,7 +218,7 @@ test("the crest of that club is seen once in a row that it already draws", async
 	await openMail({ kept: [{ ...objective(9), team: "shoal" }] });
 	const [row] = rows("Para leer") as [HTMLElement];
 	const own = within(row).getByRole("img", { name: "Shoal" });
-	expect(own.className).toContain("sr-only");
+	expect(own.closest(".sr-only")).toBeTruthy();
 });
 
 test("an objective shows the five of the club, whose names are not written", async () => {

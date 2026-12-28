@@ -3,8 +3,7 @@ import { PersonFace, PersonPhoto } from "../../database/card/person-photo";
 import { TeamCrest } from "../../draft/team-crest";
 import { Crest, display, Person } from "../news/drawing-parts";
 import { useCast } from "../news/news-data";
-import { Five } from "../news/people-drawings";
-import type { Letter, Someone } from "./letter";
+import { type Letter, type Someone, someone } from "./letter";
 
 // Who a message is from and about, large in the one that is open and small in
 // the lists (#2123, design A).
@@ -66,7 +65,10 @@ export function Scene({
 		);
 	if (one) return <Person {...one} className="inset-x-0 h-[96%]" />;
 	const five = isOfNow && team !== null && !club ? cast.lineupOf(team) : [];
-	if (five.length) return <Five players={five} />;
+	if (five.length)
+		return (
+			<Few people={five.map(({ player }) => someone(cast, team)(player))} />
+		);
 	const crest = club?.club ?? team;
 	return (
 		crest !== null && (

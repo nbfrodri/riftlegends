@@ -156,10 +156,8 @@ function useRows(mail: Mail, context: MailContext, home: CareerOverview) {
 	const until = useUntil(home.year);
 	const daysTo = (day: number) =>
 		Math.max(0, Math.round((Date.UTC(home.year, 0, 1 + day) - today) / DAY_MS));
-	const dateOf = (year: number, day: number) => {
-		const date = dayDate(year, day, i18n.language);
-		return year === home.year ? date : `${date} ${year}`;
-	};
+	const dateOf = (year: number, day: number) =>
+		dayDate(year, day, i18n.language, year !== home.year);
 	return {
 		waiting: mail.waiting.map((message) => ({
 			id: message.id,

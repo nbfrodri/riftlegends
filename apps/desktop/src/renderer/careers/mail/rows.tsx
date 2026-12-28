@@ -2,7 +2,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Crest, display } from "../news/drawing-parts";
-import type { Letter } from "./letter";
+import { isOfClub, type Letter } from "./letter";
 import { EndMark } from "./message";
 import { Thumb } from "./scene";
 
@@ -79,7 +79,7 @@ export function WaitingList({
 			aria-label={t("career.mail.waits")}
 			className={cn(
 				"grid shrink-0 gap-1",
-				isCrowd && "max-h-[56%] scroll-edge-[8px] overflow-y-auto",
+				isCrowd && "relative max-h-[56%] scroll-edge-[8px] overflow-y-auto",
 			)}
 		>
 			{rows.map(({ id, letter, days, isNew }) => (
@@ -103,8 +103,10 @@ export function WaitingList({
 						/>
 						<b
 							className={cn(
-								"line-clamp-2 min-w-0 flex-1 font-semibold leading-tight",
-								isCrowd ? "text-[14px]" : "text-[15px]",
+								"line-clamp-3 min-w-0 flex-1 font-semibold",
+								isCrowd
+									? "text-[14px] leading-[1.2]"
+									: "text-[15px] leading-[1.3]",
 								id === open && "text-action",
 							)}
 						>
@@ -137,7 +139,7 @@ export function KeptList({
 }) {
 	const { t } = useTranslation();
 	return (
-		<div className="flex min-h-0 flex-1 scroll-edge-[8px] flex-col gap-[2px] overflow-y-auto">
+		<div className="relative flex min-h-0 flex-1 scroll-edge-[8px] flex-col gap-[2px] overflow-y-auto">
 			<ul ref={list} aria-labelledby={label} className="grid gap-[2px]">
 				{rows.map(({ id, letter, date, isNew, oldTeam }) => (
 					<li key={id} className="grid">
@@ -162,7 +164,11 @@ export function KeptList({
 							>
 								{letter.title}
 							</span>{" "}
-							{oldTeam !== null && <Crest club={oldTeam} className="h-5 w-6" />}
+							{oldTeam !== null && (
+								<span className={isOfClub(letter) ? "sr-only" : "flex"}>
+									<Crest club={oldTeam} className="h-5 w-6" />
+								</span>
+							)}
 							{/* A new one only says so; the reader is told how it ended. */}
 							<span
 								className={
@@ -173,7 +179,7 @@ export function KeptList({
 							>
 								{letter.outcome && (
 									<>
-										<EndMark ok={letter.outcome.ok} size={16} />
+										<EndMark end={letter.outcome.end} size={16} />
 										<span className="sr-only">{letter.outcome.text}</span>{" "}
 									</>
 								)}

@@ -126,7 +126,7 @@ function useBenchText({ teamName }: MailContext) {
 		const club = teamName(id);
 		return {
 			picture: <TeamCrest id={id} name={club} className={crest} />,
-			text: t("career.offers.notice", { club }),
+			text: t("career.mail.bench", { club }),
 		};
 	};
 }

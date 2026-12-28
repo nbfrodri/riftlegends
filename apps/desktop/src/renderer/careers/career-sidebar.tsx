@@ -269,7 +269,10 @@ export function CareerSidebar({
 									</span>
 								)}
 							</span>
-							<Count count={count} className="ml-auto text-[13px]" />
+							<Count
+								count={count}
+								className="ml-auto min-w-[22px] px-1 py-[3px] text-[13px]"
+							/>
 						</>
 					)}
 				</button>
@@ -411,7 +414,7 @@ const Count = ({ count, className }: { count: number; className: string }) =>
 	count > 0 && (
 		<span
 			className={cn(
-				"min-w-[22px] bg-warn px-1 py-[3px] text-center font-semibold text-on-action tabular-nums leading-none",
+				"bg-warn text-center font-semibold text-on-action tabular-nums leading-none",
 				className,
 			)}
 		>
@@ -423,7 +426,10 @@ const Count = ({ count, className }: { count: number; className: string }) =>
 const SectionIcon = ({ Icon, count }: { Icon: LucideIcon; count: number }) => (
 	<span className="relative shrink-0">
 		<Icon {...icon} />
-		<Count count={count} className="absolute -top-2 left-2.5 text-[11px]" />
+		<Count
+			count={count}
+			className="absolute -top-1.5 left-3.5 min-w-3.5 px-0.5 py-px text-[11px]"
+		/>
 	</span>
 );
 

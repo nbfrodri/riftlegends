@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { competitionName } from "../../competition/names";
 import { useMoney } from "../../money";
 import { capitalize, objectiveGoal, verdictName } from "../objective-text";
-import { isCrowd, type Letter, someone } from "./letter";
+import { type Ending, isCrowd, type Letter, someone } from "./letter";
 import type { MailContext } from "./waiting-letters";
 
 // What each message to read says (plan 56, G1): who, what and how it ended.
@@ -14,16 +14,17 @@ type MessageOf<K extends KeptMessage["kind"]> = Extract<
 >;
 type Said = Omit<Letter, "team">;
 
-/** What went as the other side wanted, or did not; the rest ended by itself. */
-const ENDS_WELL: Readonly<Record<string, boolean>> = {
-	sold: true,
-	signed: true,
-	met: true,
-	accepted: true,
-	refused: false,
-	declined: false,
+const ENDINGS: Readonly<Record<string, Ending>> = {
+	sold: "good",
+	signed: "good",
+	met: "good",
+	accepted: "good",
+	refused: "bad",
+	declined: "bad",
+	missed: "bad",
+	expired: "late",
 };
-const endsWell = (outcome: string) => ENDS_WELL[outcome] ?? null;
+const endingOf = (outcome: string) => ENDINGS[outcome] ?? "other";
 
 export function useKeptLetters({ cast, links, home }: MailContext) {
 	const { t, i18n } = useTranslation();
@@ -62,7 +63,7 @@ export function useKeptLetters({ cast, links, home }: MailContext) {
 					},
 				}),
 				outcome: {
-					ok: endsWell(first.outcome),
+					end: endingOf(first.outcome),
 					text: t(`career.mail.ended.offers.${first.outcome}`),
 				},
 			}),
@@ -95,7 +96,7 @@ export function useKeptLetters({ cast, links, home }: MailContext) {
 			clubs: club === null || isRenewal ? [] : [{ club }],
 			figure: { value: money(salary), what: t("career.mail.what.salary") },
 			outcome: {
-				ok: endsWell(outcome),
+				end: endingOf(outcome),
 				text: t(`career.mail.ended.talks.${outcome}`),
 			},
 			...tellsMore(
@@ -112,12 +113,12 @@ export function useKeptLetters({ cast, links, home }: MailContext) {
 		const [only] = ends;
 		if (ends.size === 1 && only)
 			return {
-				ok: endsWell(only),
+				end: endingOf(only),
 				text: t(`career.mail.ended.requests.${only}`),
 			};
 		const count = players.filter(({ outcome }) => outcome === "met").length;
 		return {
-			ok: null,
+			end: "other" as const,
 			text: t("career.mail.ended.requests.some", { count }),
 		};
 	}
@@ -147,7 +148,7 @@ export function useKeptLetters({ cast, links, home }: MailContext) {
 			people: [],
 			clubs: [{ club }],
 			outcome: {
-				ok: endsWell(outcome),
+				end: endingOf(outcome),
 				text: t(`career.mail.ended.bench.${outcome}`),
 			},
 			...tellsMore({ to: "team", team: club }),
@@ -176,7 +177,10 @@ export function useKeptLetters({ cast, links, home }: MailContext) {
 					what: t("career.mail.what.qualified"),
 				},
 			}),
-			outcome: { ok: met, text: t(`career.mail.ended.objective.${ending}`) },
+			outcome: {
+				end: endingOf(ending),
+				text: t(`career.mail.ended.objective.${ending}`),
+			},
 			...(set.kind === "placement" &&
 				tellsMore({ to: "competition", competition: set.competition })),
 		};

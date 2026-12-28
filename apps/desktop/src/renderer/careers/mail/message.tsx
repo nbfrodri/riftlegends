@@ -1,6 +1,6 @@
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { CalendarDays, CalendarX, Check, Clock, X } from "lucide-react";
+import { CalendarDays, CalendarX, Check, Clock, Minus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
 	AtPlace,
@@ -11,23 +11,35 @@ import {
 } from "../../market/usual-range";
 import { useMoneyRange } from "../../market/value-text";
 import { Crest, display } from "../news/drawing-parts";
-import type { Letter } from "./letter";
+import type { Ending, Letter } from "./letter";
 import { Scene } from "./scene";
 
 // The message that is open: its people, one figure and the button to where it
 // is answered (plan 56, design A).
 
+const MARKS = {
+	good: { Icon: Check, ring: "bg-good" },
+	bad: { Icon: X, ring: "bg-bad" },
+	other: { Icon: Minus, ring: "bg-muted" },
+} as const;
+
 /** How it ended, by its shape and not only its colour. */
-export function EndMark({ ok, size }: { ok: boolean | null; size: number }) {
-	if (ok === null)
-		return <CalendarX aria-hidden="true" size={size} className="text-muted" />;
-	const Icon = ok ? Check : X;
+export function EndMark({ end, size }: { end: Ending; size: number }) {
+	if (end === "late")
+		return (
+			<CalendarX
+				aria-hidden="true"
+				size={size}
+				className="shrink-0 text-muted"
+			/>
+		);
+	const { Icon, ring } = MARKS[end];
 	return (
 		<span
 			aria-hidden="true"
 			className={cn(
 				"grid shrink-0 place-items-center rounded-full text-on-action",
-				ok ? "bg-good" : "bg-bad",
+				ring,
 			)}
 			style={{ width: size, height: size }}
 		>
@@ -121,7 +133,7 @@ export function Message({
 					)}
 					{outcome && (
 						<p className="flex items-center gap-2 text-[16px]">
-							<EndMark ok={outcome.ok} size={22} />
+							<EndMark end={outcome.end} size={22} />
 							{outcome.text}
 						</p>
 					)}

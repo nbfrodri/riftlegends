@@ -10,6 +10,9 @@ export interface Someone {
 	readonly kind: CardKind;
 }
 
+/** How a message ended: well, badly, for lack of an answer or otherwise. */
+export type Ending = "good" | "bad" | "late" | "other";
+
 export interface Letter {
 	readonly title: string;
 	readonly detail?: string | undefined;
@@ -25,8 +28,7 @@ export interface Letter {
 	readonly figure?: { readonly value: string; readonly what: string };
 	/** What is normal for that figure. */
 	readonly normal?: { readonly range: MoneyRange; readonly amount: number };
-	/** How it ended: well, badly or by itself. */
-	readonly outcome?: { readonly ok: boolean | null; readonly text: string };
+	readonly outcome?: { readonly end: Ending; readonly text: string };
 	/** What answers it or tells more; without `open`, not now. */
 	readonly action?: {
 		readonly label: string;
@@ -41,6 +43,10 @@ export const someone =
 		person: cast.person(id, team),
 		kind: cast.isStaff(id) ? "staff" : "player",
 	});
+
+/** Neither about anybody nor from another club: its picture is the crest. */
+export const isOfClub = ({ people, clubs }: Letter) =>
+	people.length + clubs.length === 0;
 
 /** Two names say who; more of them go under a title with how many they are. */
 export const isCrowd = (people: readonly unknown[]) => people.length > 2;
