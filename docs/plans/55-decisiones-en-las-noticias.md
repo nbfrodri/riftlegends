@@ -1,6 +1,6 @@
 # Plan 55: decisiones en las noticias
 
-- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)). Hechos #2084–#2088.
+- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)). Hechos #2084–#2089.
 - **Fase:** por partes. De 48 situaciones, 21 caben en la Fase 6, 24 en la 7 y 3 en la 8 ([catálogo](#3-catálogo)).
 - **Espera a:** #2043 y #2044 (noticias y su pantalla, Fase 6) y #1886 (ofertas). Cada situación espera, además, a los sistemas que mueve ([troceado](#6-troceado)).
 - **Ya decidido por el usuario:** cuatro familias (prensa, rumores, afición y patrocinadores, directiva), ampliadas el 26-12 con vestuario, staff, veteranos y jóvenes, tu futuro, preparar torneos, proyecto del club, crisis con la afición, y exhibiciones y retos; solo si pasa algo grande, de 8 a 10 al año; no responder es «sin comentarios», sin castigo; «Continuar» nunca se para por una.
@@ -432,6 +432,34 @@ Promesas y apuestas se resuelven solas al comparar la carrera antes y después d
 | Un internacional | 93 % | 84 % | 75 % | 47 % | 38 % | 23 % | 17 % | 14 % | 14 % | 6 % |
 
 Las demás promesas de [§4](#4-efectos) y el efecto «Su club» llegan con las filas que las usan (#2091–#2093).
+
+### Hecho en #2089
+
+D1, D2 y D5 salen, se responden y acaban en una carrera del núcleo. Siguen apagadas en el juego hasta #2090; lo comprueba `core-host/career-dilemmas.test.ts`. Sus filas y sus efectos ya estaban; esto es lo que faltaba:
+
+- **Textos** ES y EN de las tres: `dilemmaText`, en `packages/i18n/src/dilemmas.ts`, da el nombre, el texto y las opciones a la tarjeta de #2090.
+- **Cifras del texto** (`figures`): el puesto y lo que se pedía en D1; los sueldos y el tope en D5. Se guardan como eran al preguntar y van también en el mensaje del correo.
+- **Aviso de cada opción** (B3): la consulta `career.dilemma` dice en `miss` qué pasa si fallas el objetivo que cambia.
+
+| `miss` | Cuándo |
+| --- | --- |
+| `sacking` | El próximo fallo te despide. Sale en las tres opciones de D2, también en las que bajan el objetivo |
+| `trust` | La opción sube el objetivo y fallarlo te acerca al despido |
+| `counts` | La opción sube el objetivo, pero no te pueden despedir: despido desactivado o primer año |
+
+- **Golden de las decisiones:** `dilemmas/board.test.ts`, con capturas de Vitest: cuándo sale cada una, sus opciones con cifras y cómo acaba. Va aparte de los goldens de la simulación, para que retocar una cifra no obligue a subir `SIM_VERSION`.
+
+**Frecuencia medida** en contenido real: 10 temporadas (cuatro semillas, 2027–2029), 57 clubes de seis ligas. Decisiones por club y temporada, con los descansos de [§2](#2-cómo-se-elige):
+
+| Puesto por afición | D1 | D2 | D5 | Las tres |
+| --- | --- | --- | --- | --- |
+| 1 a 3 | 0,06 | 0,31 | 0 | 0,38 |
+| 4 a 7 | 0,18 | 0,23 | 0 | 0,41 |
+| 8 o peor | 0,26 | 0,01 | 0 | 0,26 |
+
+- **No dominan:** 0,36 al año de media. Sin los descansos serían 0,67.
+- **D5 no salió:** en los clubes de la IA los sueldos no pasaron del 91 % del tope. Solo puede verla quien apure el suyo.
+- **Son de la misma familia,** así que mientras no haya otras sale una cada dos temporadas como mucho.
 
 ### Los clubes de la IA
 
