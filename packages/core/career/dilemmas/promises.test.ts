@@ -72,10 +72,10 @@ const free = (game: AskedGame, player: string) =>
 		team: player.split("-")[0],
 	});
 
-/** Everything told of `id` until the end of the next season. */
+/** Everything told of `id` until the next season, once all it hung on is over. */
 function settledInAll(game: AskedGame, id: string) {
 	const { year } = careerOf(game).season;
-	stepUntil(game, () => careerOf(game).season.year === year + 2);
+	stepUntil(game, () => careerOf(game).season.year === year + 1);
 	return settledIn(game.told).filter((row) => row.id === id);
 }
 
