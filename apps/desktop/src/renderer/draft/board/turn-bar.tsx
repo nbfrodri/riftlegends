@@ -92,8 +92,8 @@ export function TurnBar(props: {
 			className="relative -mx-[15px] mt-auto flex flex-col-reverse border-line border-t bg-surface px-[15px] pt-[4px] pb-[5px]"
 		>
 			{/* Confirm comes first by keyboard, right after the pool; second on screen. */}
-			{/* As tall with Confirm as without it: handing over moves nothing. */}
-			<div className="flex min-h-[37px] items-center justify-between gap-3.5">
+			{/* As tall as Confirm and the selection, also without them: nothing moves between turns. */}
+			<div className="flex min-h-[max(37px,calc(clamp(24px,2.5vw,38px)*1.15))] items-center justify-between gap-3.5">
 				<TurnText team={team} mine={mine} selected={selected} />
 				{rejection && <RetryButton className="py-1" />}
 				{!coached && !rejection && (
