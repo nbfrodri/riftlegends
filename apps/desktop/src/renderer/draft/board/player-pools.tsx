@@ -7,7 +7,11 @@ import { levelColor, levelOf } from "../../level-scale";
 import { ChampionPortrait } from "../champion-portrait";
 import { PortraitFrame } from "../portrait-frame";
 import { TeamCrest } from "../team-crest";
-import type { PoolChampion } from "./champion-pool";
+import {
+	type ChoiceProps,
+	type PoolChampion,
+	useUnavailableReason,
+} from "./champion-pool";
 
 type Player = SeriesOptions["teams"][number]["players"][number];
 
@@ -25,18 +29,12 @@ const KINDS = ["main", "secondary"] as const;
  * unavailable state (#417) at icon size, with its mastery. A click selects it
  * as in the pool; right click or I opens the shared card.
  */
-const PoolEntry = memo(function PoolEntry(props: {
-	id: string;
-	name: string;
-	mastery: number;
-	unavailable: PoolChampion["unavailable"];
-	selected: boolean;
-	locked: boolean;
-	onSelect: (id: string) => void;
-}) {
+const PoolEntry = memo(function PoolEntry(
+	props: ChoiceProps & { mastery: number },
+) {
 	const { t } = useTranslation();
 	const { id, name, unavailable } = props;
-	const reason = unavailable ? t(`draft.board.status.${unavailable}`) : null;
+	const reason = useUnavailableReason(unavailable);
 	const label = t("draft.board.pool.mastery", {
 		champion: name,
 		value: props.mastery,

@@ -43,20 +43,29 @@ const NEXT: Record<string, number> = {
 	ArrowUp: -COLUMNS,
 };
 
-const Tile = memo(function Tile(props: {
+/** A champion the user can select, in the pool or in a player's pool. */
+export interface ChoiceProps {
 	id: string;
 	name: string;
 	unavailable: Unavailable;
-	tier: Tier | null;
-	index: number;
 	selected: boolean;
-	tabbable: boolean;
+	/** The coach drafts: only to look at. */
 	locked: boolean;
 	onSelect: (id: string) => void;
-}) {
+}
+
+/** Why a champion cannot be chosen, in words. */
+export function useUnavailableReason(unavailable: Unavailable) {
+	const { t } = useTranslation();
+	return unavailable ? t(`draft.board.status.${unavailable}`) : null;
+}
+
+const Tile = memo(function Tile(
+	props: ChoiceProps & { tier: Tier | null; index: number; tabbable: boolean },
+) {
 	const { t } = useTranslation();
 	const { id, name, unavailable } = props;
-	const reason = unavailable ? t(`draft.board.status.${unavailable}`) : null;
+	const reason = useUnavailableReason(unavailable);
 	return (
 		<Tooltip
 			heading={reason ? name : undefined}
