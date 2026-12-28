@@ -8,6 +8,7 @@ import { inTurn, type MarketStep } from "./market-deals";
 import { markListed } from "./market-listing";
 import {
 	contractOf,
+	everyone,
 	isUsers,
 	type MarketState,
 	playerIn,
@@ -20,6 +21,7 @@ import { pursue } from "./market-talks";
 import { meet, refuse } from "./request-ends";
 import { benchedIn, missedPostseason } from "./request-thresholds";
 import { ask, isStarter, type Opening, withMarket } from "./request-wishes";
+import { dayOf } from "./waiting";
 
 // What the players of the AI clubs ask for and how each club answers (plan 52,
 // K3; #1763). They ask by the rules of the user's, as a window of their league
@@ -114,7 +116,7 @@ function hear(
 		renewed,
 		values,
 	}: {
-		readonly opening: Opening;
+		readonly opening: Opening | null;
 		/** Those who have just signed ask for nothing. */
 		readonly renewed: ReadonlySet<string>;
 		readonly values: Values;
@@ -141,7 +143,7 @@ const NOBODY: ReadonlySet<PlayerContract["player"]> = new Set();
 function hearClubs(
 	state: MarketState,
 	asks: (team: string) => boolean,
-	openingOf: (team: string) => Opening,
+	openingOf: (team: string) => Opening | null,
 	renewed: ReadonlySet<string> = NOBODY,
 ): MarketStep {
 	const { career } = state;
@@ -149,25 +151,36 @@ function hearClubs(
 	const clubs = [...squadsOf(state).clubs.values()].filter(
 		({ team }) => !isUsers(career, team) && asks(team),
 	);
-	const heard = inTurn(career, clubs, (now, squad) =>
+	return inTurn(career, clubs, (now, squad) =>
 		hear({ ...state, career: now }, squad, {
 			opening: openingOf(squad.team),
 			renewed,
 			values,
 		}),
 	);
-	// Nobody goes on with what was refused: they ask again in another window.
-	return hush(career, heard, () => true);
 }
 
-/** As the preseason opens, after the season that `closed`. */
-export const hearInPreseason = (
+/**
+ * Without the talks of the clubs whose window `opens`: they ask again in
+ * another one. The rest keep the rounds they have spent (P3).
+ */
+const asItOpens = (
 	state: MarketState,
+	opens: (team: string) => boolean,
+	openingOf: (team: string) => Opening,
+	renewed?: ReadonlySet<string>,
+) => hush(state.career, hearClubs(state, opens, openingOf, renewed), opens);
+
+/** As the preseason opens, after the season that `closed`. */
+export function hearInPreseason(
+	career: Career,
 	closed: RunningSeason,
 	renewed: ReadonlySet<string>,
-): MarketStep =>
-	hearClubs(
-		state,
+): MarketStep {
+	const { season } = career.season;
+	if (!season) return { career, facts: [] };
+	return asItOpens(
+		{ career, season, day: dayOf(career.season) },
 		() => true,
 		(team) => ({
 			benched: benchedIn(closed, team, Number.MAX_SAFE_INTEGER),
@@ -175,6 +188,22 @@ export const hearInPreseason = (
 		}),
 		renewed,
 	);
+}
+
+/** Those denied a move they wanted ask at once, as the user's do (N4). */
+export function hearUnsettled(state: MarketState): MarketStep {
+	const { career, season } = state;
+	const upset = new Set<string>(career.market.unsettled);
+	if (!upset.size) return { career, facts: [] };
+	const clubs = new Set(
+		everyone(season).flatMap(({ id, team }) => (upset.has(id) ? [team] : [])),
+	);
+	return hearClubs(
+		state,
+		(team) => clubs.has(team),
+		() => null,
+	);
+}
 
 /** As a window between two splits opens, in the leagues it does today. */
 export function hearBetweenSplits(
@@ -186,7 +215,7 @@ export function hearBetweenSplits(
 		windowsOf(windows, season, team).some(
 			({ kind, openDay }) => kind === "between-splits" && openDay === day,
 		);
-	return hearClubs({ career, season, day }, opens, (team) => ({
+	return asItOpens({ career, season, day }, opens, (team) => ({
 		benched: benchedIn(season, team, day),
 	}));
 }

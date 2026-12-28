@@ -3,6 +3,7 @@ import type { RunningSeason } from "../competition/handlers";
 import type { CommandHandler } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
+import { hearUnsettled } from "./club-requests";
 import { inMarket } from "./market-commands";
 import { inTurn, type MarketStep } from "./market-deals";
 import { isListed, markListed } from "./market-listing";
@@ -171,7 +172,11 @@ export function followRequests(before: Career, career: Career): MarketStep {
 			? settled.career
 			: withMarket(settled.career, { askedWindow: window });
 	const asked = ask({ ...state, career: next }, opening);
-	return { career: asked.career, facts: [...settled.facts, ...asked.facts] };
+	const heard = hearUnsettled({ ...state, career: asked.career });
+	return {
+		career: heard.career,
+		facts: [...settled.facts, ...asked.facts, ...heard.facts],
+	};
 }
 
 /** A command after which the requests are looked at again, in its own block. */

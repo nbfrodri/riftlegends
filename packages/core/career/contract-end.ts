@@ -14,6 +14,7 @@ import {
 import { hush } from "./market-quiet";
 import { type LetGo, renewSquads } from "./market-renewals";
 import { valueIn } from "./market-value";
+import { renewedSince } from "./requests";
 
 // The end of the players' contracts as the preseason opens (plan 17, R5;
 // #1618). The staff's do not end yet (#1945).
@@ -95,16 +96,20 @@ function extension(
  * clubs renew who they want and lose the rest; the user's, whose renewals were
  * during the season, only whoever leaves nobody without a position (#1743).
  */
-export function settleContracts(state: MarketState): MarketStep {
+export function settleContracts(state: MarketState): MarketStep & {
+	/** Whoever an AI club renewed; an extension is not what he asked for. */
+	readonly renewed: ReadonlySet<string>;
+} {
 	const renewed = renewSquads(state);
 	const ended = endContracts(
 		{ ...state, career: renewed.career },
 		renewed.letGo,
 	);
-	return hush(state.career, {
+	const settled = hush(state.career, {
 		career: ended.career,
 		facts: [...renewed.facts, ...ended.facts],
 	});
+	return { ...settled, renewed: renewedSince(state.career, renewed.career) };
 }
 
 /** Ends the contracts that do not reach the season of `state`. */

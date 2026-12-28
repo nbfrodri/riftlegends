@@ -46,7 +46,7 @@ function asked(game: MarketGame, { stage = "playoffs", subPlayed = 5 } = {}) {
 		games: [{ lines: series < subPlayed ? [{ player: SUB }] : [] }],
 	}));
 	const closed = { ...state.season, records: new Map(records.entries()) };
-	const { career } = hearInPreseason(state, closed as never, NOBODY);
+	const { career } = hearInPreseason(state.career, closed as never, NOBODY);
 	return career.market.requests.filter(({ player }) =>
 		player.startsWith("shoal-"),
 	);

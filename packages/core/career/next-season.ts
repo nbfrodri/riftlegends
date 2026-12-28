@@ -16,7 +16,7 @@ import { closeManagerSeasons } from "./managers";
 import { expireOffers } from "./market-deals";
 import { preseasonDraw, withClosedSeason } from "./offer-flow";
 import { offersToAnswer, receivedFact } from "./offers";
-import { askInPreseason, closeRequests, renewedSince } from "./requests";
+import { askInPreseason, closeRequests } from "./requests";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
 import { openOffseason } from "./season-days";
@@ -160,11 +160,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		aiBoards,
 	});
 	const retired = retireIdle(hired.career);
-	const heard = hearInPreseason(
-		{ career: retired.career, season: opened, day: dayOf(session) },
-		closed,
-		renewedSince(requests.career, contracts.career),
-	);
+	const heard = hearInPreseason(retired.career, closed, contracts.renewed);
 	const asked = askInPreseason(heard.career, closed);
 	return {
 		ok: true,

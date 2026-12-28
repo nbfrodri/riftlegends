@@ -4,7 +4,6 @@ import { max } from "../math/int";
 import type { Career } from "./career";
 import { hearBetweenSplits } from "./club-requests";
 import { completeSquads, offersOf } from "./market-ai";
-import { resolveOffer } from "./market-answers";
 import { awaitsAnswer } from "./market-budget";
 import {
 	isMarketDay,
@@ -12,6 +11,7 @@ import {
 	seasonWindows,
 	windowsOf,
 } from "./market-calendar";
+import { deny, resolveOffer } from "./market-club-answer";
 import {
 	expireOffers,
 	inTurn,
@@ -27,7 +27,7 @@ import {
 	playerIn,
 } from "./market-people";
 import { hush } from "./market-quiet";
-import { deny, isPlayers, letHimDecide } from "./market-received";
+import { isPlayers, letHimDecide } from "./market-received";
 import type { Round } from "./market-shortlist";
 import { chooseStaffClub } from "./staff-market";
 import { dayOf } from "./waiting";

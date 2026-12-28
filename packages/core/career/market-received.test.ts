@@ -317,6 +317,13 @@ describe("an AI club that refuses an offer its player wanted (N4, #1763)", () =>
 
 	it("keeps an unsettled starter, who asks once", () => {
 		const game = marketCareer();
+		// A Buyer would let him go.
+		change(game, {
+			managers: careerOf(game).managers.map((manager) => ({
+				...manager,
+				profile: "steady" as const,
+			})),
+		});
 		insist(game, { player: "breakwater-top", salary: 3_000_000 });
 		expect(requestsOf(game, "breakwater-top")).toEqual([["leave", "refused"]]);
 		const { treatment } = careerOf(game).market;

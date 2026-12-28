@@ -521,7 +521,10 @@ describe("whoever leaves the user's club", () => {
 		change(game, { offers: [offer] as never });
 		const facts = game.send("career.acceptOffer", { offerId: "o1" });
 		expect(ended(facts)).toContainEqual([TOP, "leave", "withdrawn"]);
-		expect(requestsOfForge(game)).toEqual([]);
+		// He still wants out, and asks who manages the club now (#1763).
+		expect(requestsOfForge(game)).toEqual([
+			expect.objectContaining({ player: TOP, status: "met" }),
+		]);
 	});
 
 	it("neither does anyone once the user is sacked", () => {
@@ -534,7 +537,10 @@ describe("whoever leaves the user's club", () => {
 		const { day } = game.query("season.overview", {});
 		const facts = game.send("season.playDay", { day });
 		expect(ended(facts)).toContainEqual([TOP, "leave", "withdrawn"]);
-		expect(requestsOfForge(game)).toEqual([]);
+		// He still wants out, and asks who manages the club now (#1763).
+		expect(requestsOfForge(game)).toEqual([
+			expect.objectContaining({ player: TOP, status: "met" }),
+		]);
 		expect(asked(facts)).toEqual([]);
 	});
 });

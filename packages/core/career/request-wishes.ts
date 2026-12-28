@@ -157,23 +157,17 @@ function wish(
 ): PlayerRequestKind | null {
 	const { career, season } = state;
 	const { listed, joined, requests } = career.market;
-	const asked = (kind: PlayerRequestKind, since: number) =>
-		requests.some(
-			(other) =>
-				other.player === player.id &&
-				other.kind === kind &&
-				other.window >= since,
-		);
+	const askedToRenew = requests.some(
+		(other) => other.player === player.id && other.kind === "renew",
+	);
 	const settlingIn = joined[player.id] === season.year;
 	if (wantsOut) {
-		return settlingIn || listed.includes(player.id) || asked("leave", window)
-			? null
-			: "leave";
+		return settlingIn || listed.includes(player.id) ? null : "leave";
 	}
 	if (!opening) return null;
 	const { untilSeason = 0, salary = 0 } = contractOf(state, player.id) ?? {};
 	const renews =
-		!asked("renew", 0) &&
+		!askedToRenew &&
 		wantsRenewal(
 			player.personality,
 			untilSeason - season.year + 1,
@@ -193,10 +187,18 @@ function wish(
 function requestOf(
 	state: MarketState,
 	player: MarketPlayer,
-	{ opening, window }: { opening: Opening | null; window: number },
+	{ opens, window }: { opens: Opening | null; window: number },
 ) {
-	const upset = state.career.market.unsettled.includes(player.id);
-	if (!opening && !upset) return null;
+	const { requests, unsettled } = state.career.market;
+	const upset = unsettled.includes(player.id);
+	const now = requests.filter(
+		(other) => other.player === player.id && other.window === window,
+	);
+	// He asks once as a window opens, also if his club's manager has changed;
+	// later in it, only to leave (N4).
+	const opening = now.length ? null : opens;
+	const hasAsked = now.some(({ kind }) => kind === "leave");
+	if (!opening && (!upset || hasAsked)) return null;
 	const view = outlook(state, player, window, opening?.missedSeason);
 	if (!view) return null;
 	const wantsOut = upset || view.wantsOut;
@@ -233,7 +235,7 @@ export function ask(state: MarketState, opening: Opening | null): MarketStep {
 		.filter((player) => player !== undefined)
 		.filter((player) => !waiting.has(player.id))
 		.flatMap((player) => {
-			const request = requestOf(state, player, { opening, window });
+			const request = requestOf(state, player, { opens: opening, window });
 			return request ? [{ player: player.id, ...request }] : [];
 		});
 	if (!asking.length) return { career, facts: [] };
