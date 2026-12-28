@@ -3330,7 +3330,7 @@ Las cifras de los tres párrafos anteriores son de la primera versión del paso;
 | Minutos de media | 32,7 | 32,1 | 32,0 |
 | Muertes por partida | 28,3 ± 0,2 | 28,1 | 28,2 |
 
-- **Los inhibidores con dos y tres calles** quedan un 20 y un 10 % por encima. Los pros solo tienen 77 y 74 casos, con un error del 12 %, así que no se distingue del azar.
+- **Los inhibidores con dos y tres calles** quedan un 20 y un 10 % por encima. Los pros solo tienen 77 y 74 casos, con un error del 12 %, así que no se distingue del azar. Lo mismo vale para las interiores con ventaja desde el 30:00, un 13 % por encima con un 7 % de error en los pros.
 - **Bandas, en los cuatro pools** (ocho bloques de 4.000 en cada uno): ninguna fila sale en control, real ni campeones reales. En empaquetado, K4 (remontadas, máximo 15 %) sale en dos bloques, con 15,3 y 15,1, y vuelve en otro donde la 86 daba 15,3. La media de los ocho no se mueve: 13,9 y 13,8.
 - **K27**, racha de cinco o más: control 72,6 → 73,4, empaquetado 73,9 → 74,7, real 78,1 → 79,0 y campeones reales 75,0 → 76,5 (pros, 80,2). Ningún bloque queda bajo el mínimo.
 - **K21, «tres caídos o más»:** 76,0 en control, 76,1 en empaquetado, 76,6 en real y 76,0 en campeones reales. Ningún bloque sale.
