@@ -49,6 +49,8 @@ export interface DilemmaInput {
 	readonly promises: readonly (Commitment["kind"] | "bet")[];
 	/** The people whose request waits for an answer. */
 	readonly requests: readonly string[];
+	/** Those the club can make no other offer to in this window. */
+	readonly outOfRounds: readonly string[];
 	/** The deadlines that leave the user a stop to see it before (S7). */
 	readonly reachable: readonly Deadline[];
 }
@@ -97,9 +99,18 @@ function rested(
 const fitsPromise = ({ options }: Situation, { promises }: DilemmaInput) =>
 	promises.length < MOST_PROMISES || options.every(({ later }) => !later);
 
-/** A renewal is offered to one person, whom the event has to name. */
-const lacksPerson = ({ later }: OfferedOption, { about }: ClubEvent) =>
-	later?.on.kind === "offerRenewal" && about?.length !== 1;
+/** A renewal is for one person, whom the event names, with a round left. */
+function canOffer(
+	{ later }: OfferedOption,
+	{ about = [] }: ClubEvent,
+	{ outOfRounds }: DilemmaInput,
+) {
+	if (later?.on.kind !== "offerRenewal") return true;
+	const [person, ...others] = about;
+	return (
+		person !== undefined && !others.length && !outOfRounds.includes(person)
+	);
+}
 
 /** Whether something can still come from `event` on the calendar's `day`. */
 export function isRecent(event: ClubEvent, day: number) {
@@ -123,13 +134,14 @@ function brings(
 function optionsOf(
 	{ options }: Situation,
 	event: ClubEvent,
-	{ club, reserved, promises }: DilemmaInput,
+	input: DilemmaInput,
 ) {
+	const { club, reserved, promises } = input;
 	return options.flatMap((raw) => {
 		const option = offerOption(raw, club);
 		return option &&
 			!clashes(option, promises) &&
-			!lacksPerson(option, event) &&
+			canOffer(option, event, input) &&
 			withinCaps(reserve(reserved, option))
 			? [option]
 			: [];

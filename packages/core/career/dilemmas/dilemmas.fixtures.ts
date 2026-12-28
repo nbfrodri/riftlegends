@@ -44,6 +44,7 @@ export const input = (changes: Partial<DilemmaInput> = {}): DilemmaInput => ({
 	reserved: NOTHING_RESERVED,
 	promises: [],
 	requests: [],
+	outOfRounds: [],
 	reachable: ["secondSeries", "windowClose", "nextSeries"],
 	...changes,
 });

@@ -3,6 +3,7 @@ import { answered, answeredBack, type Rejected } from "../market-answers";
 import {
 	inTurn,
 	type MarketStep,
+	onItsDay,
 	type PlayerNegotiation,
 } from "../market-deals";
 import { isUsers, type MarketState, playerIn } from "../market-people";
@@ -37,20 +38,20 @@ export function signingRefusal(
 }
 
 /**
- * Takes back the offers of the user's club that free agents still think about,
- * which could break the word once given.
+ * Takes back the offers of the user's club that free agents still think about
+ * and the word forbids: as it is given and once their position is filled.
  */
 export function withdrawSignings(state: MarketState): MarketStep {
 	const { career } = state;
-	const thinking = career.market.negotiations.filter(
+	const forbidden = career.market.negotiations.filter(
 		(offer): offer is PlayerNegotiation =>
 			"player" in offer &&
 			offer.status === "interested" &&
-			offer.from === career.team &&
-			isCovered(state, offer),
+			signingRefusal(state, offer) !== null,
 	);
-	return inTurn(career, thinking, (next, offer) => ({
+	const withdrawn = inTurn(career, forbidden, (next, offer) => ({
 		career: answeredBack(next, offer),
 		facts: [answered(offer, "club", "withdrawn")],
 	}));
+	return onItsDay(withdrawn, state.day);
 }

@@ -296,11 +296,25 @@ describe("no signings in a window", () => {
 				({ type, to }) => type === "market.transferred" && to === "forge",
 			);
 			expect(signed).toHaveLength(1);
-			expect(
-				game.told.filter(({ answer }) => answer === "withdrawn"),
-			).toHaveLength(1);
 		},
 	);
+
+	it("takes back the other offers as somebody fills the position", () => {
+		const game = askedAbout([], ROW);
+		for (const player of ["forge-top", SUB, "shoal-sub"]) free(game, player);
+		take(game, quiet);
+		expect(offer(game, "shoal-sub").ok).toBe(true);
+		const { offerId } = negotiationOf(market(game), "shoal-sub") ?? {};
+		const player = "breakwater-top";
+		const fee = contractIn(market(game), player)?.buyout ?? 0;
+		const facts = game.send("market.offer", {
+			...{ player, fee, salary: 3_000_000, years: 2 },
+		});
+		expect(typesOf(facts)).toContain("market.transferred");
+		expect(facts).toContainEqual(
+			expect.objectContaining({ offerId, answer: "withdrawn", day: -1 }),
+		);
+	});
 
 	it("is kept when the window closes, not before", () => {
 		const game = askedAbout([], ROW);

@@ -5,14 +5,7 @@ import type { Career } from "../career";
 import { clubFinances, seasonWages } from "../market-budget";
 import { midDay } from "../market-commands";
 import { inTurn, type MarketStep } from "../market-deals";
-import {
-	everyone,
-	leagueOf,
-	type MarketState,
-	playerIn,
-	startersOf,
-} from "../market-people";
-import { fairSalary, valueIn } from "../market-value";
+import { everyone, type MarketState, startersOf } from "../market-people";
 import { resolveObjectives } from "../objectives";
 import { nextDay } from "../season-days";
 import { dayOf } from "../waiting";
@@ -21,6 +14,7 @@ import { clubNow, today } from "./club-now";
 import { applyFacts, effectFacts } from "./effects";
 import { eventsOf } from "./odds";
 import { closingOf, type OfferedOption } from "./offer";
+import { renewalEnding } from "./renewal";
 import type { BetOn, Target } from "./shape";
 import {
 	type OpenDilemma,
@@ -59,10 +53,10 @@ export function promiseOf(
 	};
 }
 
-type Ending = "kept" | "broken" | "won" | "lost" | "void";
+export type Ending = "kept" | "broken" | "won" | "lost" | "void";
 
 /** A command that took the career from `before` to `career`. */
-interface Change {
+export interface Change {
 	readonly before: Career;
 	readonly career: Career;
 	readonly season: RunningSeason;
@@ -133,58 +127,6 @@ function fitsCap({ career, season }: Change) {
 	return !!club && seasonWages(club).value <= club.wageCap;
 }
 
-/** The negotiation with the person of the promise that `is` picks, if any. */
-const talksOf = (
-	{ market }: Career,
-	{ person }: Promised,
-	is: (offer: Career["market"]["negotiations"][number]) => boolean,
-) =>
-	market.negotiations.find(
-		(offer) => "player" in offer && offer.player === person && is(offer),
-	);
-
-/** Whether the club has just offered him to renew for what he is worth (P2). */
-function offersFairly({ before, career, promise }: Change) {
-	const renewal = (of: Career) =>
-		talksOf(
-			of,
-			promise,
-			({ kind, from }) => kind === "renew" && from === career.team,
-		);
-	const [last, offer] = [renewal(before), renewal(career)];
-	const { season } = before.season;
-	if (!offer || !season || !("player" in offer)) return false;
-	if (offer.offerId === last?.offerId && offer.round === last.round)
-		return false;
-	const state = { career: before, season, day: dayOf(before.season) };
-	const player = playerIn(state, offer.player);
-	const league = leagueOf(state, career.team);
-	return (
-		!!player &&
-		offer.salary >= fairSalary(valueIn(state, player, league), league)
-	);
-}
-
-/**
- * What became of the person to renew. To retire or to leave by his clause is
- * nobody's fault (P3); to be sold or released is the user's own act.
- */
-function renewalEnding(change: Change): Ending | undefined {
-	const { career, season, promise, isPast } = change;
-	const { team } = career;
-	const person = everyone(season).find(({ id }) => id === promise.person);
-	if (!person) return "void";
-	if (offersFairly(change)) return "kept";
-	if (isPast) return "broken";
-	if (person.team === team) return undefined;
-	const paid = talksOf(
-		career,
-		promise,
-		({ kind, to, signed }) => kind === "buyout" && to === team && !!signed,
-	);
-	return paid ? "void" : "broken";
-}
-
 const WINS: Readonly<Record<BetOn, (change: Change) => boolean | undefined>> = {
 	final: (change) => reaches(change, "final"),
 	qualify: qualifies,
@@ -234,8 +176,12 @@ function close(change: Change, outcome: Ending): MarketStep {
 		...(outcome === "void" && { reason: "personLeft" }),
 	};
 	const ends = { kept, won: kept, broken, lost: broken, void: [] }[outcome];
-	const effects = effectFacts(ends, {
-		...{ dilemma, team: career.team, season: promise.season },
+	// One given last season moves the money of this one, whichever it says.
+	const due = change.isPast
+		? ends.map((effect) => ({ ...effect, season: "this" as const }))
+		: ends;
+	const effects = effectFacts(due, {
+		...{ dilemma, team: career.team, season: season.year },
 		...(objective !== undefined && { objective }),
 	});
 	const day = dayOf(career.season);

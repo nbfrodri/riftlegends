@@ -10,6 +10,7 @@ import { clubNow, nextObjective } from "./club-now";
 import { oddsOf } from "./odds";
 import { needsObjective } from "./offer";
 import { type DilemmaInput, isRecent, pickDilemma } from "./pick";
+import { hasRounds } from "./renewal";
 import type { Situation } from "./shape";
 import { reservedOf, type Step, unchanged, withState } from "./state";
 
@@ -62,10 +63,11 @@ function inputOf(
 		: {};
 	const club = clubNow(career, odds);
 	if (!session.season || !club) return null;
+	const events = dilemmas.events.filter((event) => isRecent(event, club.day));
 	return {
 		seed: session.season.seed,
 		club,
-		events: dilemmas.events.filter((event) => isRecent(event, club.day)),
+		events,
 		past: dilemmas.past,
 		open: dilemmas.open !== null,
 		reserved: reservedOf(dilemmas, club.id),
@@ -73,6 +75,9 @@ function inputOf(
 		requests: market.requests.flatMap(({ player, status }) =>
 			status === "open" ? [player] : [],
 		),
+		outOfRounds: events
+			.flatMap(({ about = [] }) => about)
+			.filter((person) => !hasRounds(career, person)),
 		// The market's deadlines come with its passes (#2091).
 		reachable: beforeSeries ? ["secondSeries", "nextSeries"] : ["secondSeries"],
 	};

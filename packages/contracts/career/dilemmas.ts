@@ -124,7 +124,7 @@ export const openDilemma = z.strictObject({
 		option.extend({
 			/** Why it can no longer be chosen (R5). */
 			blocked: z
-				.enum(["transfers", "leagueCap", "objective", "window"])
+				.enum(["transfers", "leagueCap", "objective", "window", "rounds"])
 				.exactOptional(),
 		}),
 	),

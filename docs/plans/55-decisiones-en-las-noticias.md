@@ -402,7 +402,7 @@ El núcleo abre, cierra y guarda la decisión: `packages/core/career/dilemmas` (
 - **Aún no sale ninguna en el juego.** La carrera recibe sus situaciones en `CareerSetup.dilemmas` y la app no se las pasa: la tarjeta no existe (#2090). El último de los pasos 5 a 7 pasa `DILEMMAS` desde `core-host/career.ts`. Hasta entonces una carrera no guarda nada de esto.
 - **Plazo:** la decisión caduca al empezar tu segunda serie desde que se abrió, o con la temporada. La primera es la parada en la que la ves.
 - **Responder** es el comando `dilemma.answer`. También vale con una serie tuya esperando. «Sin comentarios» y caducar dejan el mismo hecho.
-- **Consulta:** `career.dilemma` da las opciones, el último día si ya se sabe y, en cada opción, por qué ya no se puede elegir: el dinero para fichar, el tope de la liga, un objetivo ya resuelto o una ventana ya cerrada.
+- **Consulta:** `career.dilemma` da las opciones, el último día si ya se sabe y, en cada opción, por qué ya no se puede elegir: el dinero para fichar, el tope de la liga, un objetivo ya resuelto, una ventana ya cerrada o unas rondas gastadas.
 - **Si alguien se va** (venta, despido o fin de contrato, tenga contrato o no), la decisión abierta sobre esa persona se cierra sin efecto y lo que aún no se había preguntado se olvida.
 - **Al irte del club** la abierta y las promesas acaban sin efecto (`clubLeft` o `sacked`). El dinero y los objetivos se quedan en el club.
 - **Medido** en dos temporadas de la liga ficticia, con decisiones de prueba: unos 550 bytes de hechos por decisión respondida, 0,8 KB más en el estado como mucho y menos de 1 ms por comando. Sin situaciones, el estado no cambia ni un byte y mirarlo cuesta 0,02 ms.
@@ -414,10 +414,10 @@ Promesas y apuestas se resuelven solas al comparar la carrera antes y después d
 | Promesa o apuesta | Cuándo se resuelve |
 | --- | --- |
 | Un puesto en el split | Con el veredicto del split |
-| No fichar en una ventana | Al cerrarse la que esté abierta o, si no, la próxima. Solo cuenta jugadores. La oferta se rechaza (`promised-no-signings`), salvo para una posición vacía. Al prometerlo se retiran las ofertas que un agente libre aún piensa |
+| No fichar en una ventana | Al cerrarse la que esté abierta o, si no, la próxima. Solo cuenta jugadores. La oferta se rechaza (`promised-no-signings`), salvo para una posición vacía. Al prometerlo, o al cubrirse esa posición, se retiran las ofertas que un agente libre aún piensa |
 | Un titular de más nivel | El día que firma alguien mejor que quien era titular de su posición al prometerlo; si no llega, al cerrarse la ventana |
 | Sueldos bajo el tope (D5) | Al cerrarse la ventana entre splits, ya sin la subida |
-| Ofrecer la renovación | Con una oferta que llegue al sueldo de su valor ese día. Rota si lo vendes, lo rescindes o acaba la temporada. Sin efecto si se va por su cláusula o se retira |
+| Ofrecer la renovación | Con una oferta que llegue al sueldo de su valor ese día. Rota si lo vendes, lo rescindes o acaba la temporada. Sin efecto si se va por su cláusula o se retira. No se ofrece ni se puede elegir si ya gastaste las rondas de esa ventana |
 | Llegar a la final o a un internacional | Con el resultado; si la temporada acaba sin él, perdida |
 | Tu próxima serie | Al acabar esa serie |
 

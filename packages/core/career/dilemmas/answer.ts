@@ -7,6 +7,7 @@ import { dayOf } from "../waiting";
 import { clubNow } from "./club-now";
 import { applyFacts, effectFacts, splitWindowDay } from "./effects";
 import { isLate, needsObjective, type OfferedOption, overLimit } from "./offer";
+import { hasRounds } from "./renewal";
 import { promiseOf } from "./settle";
 import type { Deadline } from "./shape";
 import { withdrawSignings } from "./signings";
@@ -22,12 +23,13 @@ const REFUSALS: Readonly<Record<Blocked, ErrorCode>> = {
 	leagueCap: "over-wage-cap",
 	objective: "wrong-action",
 	window: "window-closed",
+	rounds: "negotiation-over",
 };
 
 /** Why `option` can no longer be chosen, if so (R5). */
 function blockedBy(
 	career: Career,
-	{ objective }: OpenDilemma,
+	{ objective, about }: OpenDilemma,
 	option: OfferedOption,
 ): Blocked | undefined {
 	// A verdict already given is never judged by another objective.
@@ -37,6 +39,13 @@ function blockedBy(
 			career.verdicts.some((verdict) => verdict.objective === objective))
 	)
 		return "objective";
+	const [person] = about;
+	if (
+		option.later?.on.kind === "offerRenewal" &&
+		person !== undefined &&
+		!hasRounds(career, person)
+	)
+		return "rounds";
 	const club = clubNow(career);
 	if (!club) return undefined;
 	return isLate(option, club) ? "window" : overLimit(option.effects, club);
@@ -75,14 +84,13 @@ export function answerDilemma(
 	});
 	const moved = applyFacts({ career, season, day }, effects);
 	const promised = promiseOf({ career, season, day }, open, option);
-	const kept = promised?.on.kind === "noSignings";
-	const { career: next, facts } = kept
-		? withdrawSignings({ career: moved, season, day })
-		: { career: moved, facts: [] };
-	const dilemmas = withAnswer(next.dilemmas, team, option, promised);
+	const dilemmas = withAnswer(moved.dilemmas, team, option, promised);
+	const { career: next, facts } = withdrawSignings({
+		...{ career: { ...moved, dilemmas }, season, day },
+	});
 	return {
 		ok: true,
-		state: { ...state, career: { ...next, dilemmas } },
+		state: { ...state, career: next },
 		facts: [answered, ...effects, ...facts],
 	};
 }

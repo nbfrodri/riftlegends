@@ -5,10 +5,12 @@ import { clubPeople } from "../contracts";
 import { following } from "../follow";
 import { inTurn, type MarketStep } from "../market-deals";
 import type { ObjectiveVerdict } from "../objectives";
+import { dayOf } from "../waiting";
 import { splitObjective, today } from "./club-now";
 import { ask, pass } from "./open";
 import { giveBack, settle } from "./settle";
 import type { ClubEvent, Situation } from "./shape";
+import { withdrawSignings } from "./signings";
 import {
 	NO_DILEMMAS,
 	nextReserved,
@@ -146,6 +148,14 @@ const afterStarting =
 				};
 	};
 
+/** What the word of signing nobody forbids since a position was filled. */
+const keepWord: Step = (career) => {
+	const { season } = career.season;
+	return season && career.dilemmas.promises.length
+		? withdrawSignings({ career, season, day: dayOf(career.season) })
+		: unchanged(career);
+};
+
 /** The decisions after a command took the career from `before` to `after`. */
 function followDilemmas(
 	setup: CareerSetup,
@@ -174,6 +184,7 @@ function followDilemmas(
 		[
 			giveBack,
 			afterLeaving(before),
+			keepWord,
 			settle(before),
 			noting,
 			afterStarting(situations, before),
