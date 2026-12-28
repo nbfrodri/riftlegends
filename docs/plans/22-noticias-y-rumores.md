@@ -149,11 +149,11 @@ Diseño «Portada ilustrada», elegido por el usuario el 26-12 entre cinco (`car
 
 Primera parte: `weekly`, `balance`, `reunion` y `youngster`. Ninguna guarda nada nuevo.
 
-- **El equipo de la semana es relleno:** va detrás de cualquier otra noticia de su importancia, así que solo abre la semana si no hay más, y es la primera en caer al llegar a ocho. Los empates, por partidas jugadas y después por id.
+- **El equipo de la semana es relleno:** va detrás de cualquier otra noticia de su importancia, así que solo abre la semana si no hay más, y es la primera en caer al llegar a ocho. En cada posición solo cuentan quienes jugaron al menos la mitad de partidas que quien más jugó en ella esa semana. Los empates, por partidas jugadas y después por id.
 - **El balance se cuenta la semana en que cierra la ventana,** con lo pagado desde que abrió. Sin ningún pago no hay noticia.
-- **Un reencuentro se cuenta una vez,** en la primera serie entre los dos clubes desde que firmó. Es del mismo suceso que la sorpresa o el título de esa serie, así que solo queda una (N3).
-- **Quién era suplente lo dicen las partidas:** ya estaba en el club el día de su serie anterior y en ella jugó otro.
-- **Lectura:** las partidas de tu liga de esa semana, los traspasos de la ventana que cierra y, para reencuentros y suplentes, la serie anterior del club. Nunca la carrera entera.
+- **Un reencuentro se cuenta una vez,** en la primera serie entre los dos clubes desde que firmó, si dejó el otro esta temporada o la anterior. Si esa serie fue una sorpresa o dio un título, se cuenta eso y no el reencuentro (N3).
+- **Quién era suplente lo dicen las partidas:** ya estaba en el club en su serie anterior, no había jugado nunca con él en la carrera ni la empezó allí de titular, y juega la serie entera.
+- **Lectura:** las partidas de tu liga de esa semana, los traspasos de la ventana que cierra y, para reencuentros y suplentes, la serie anterior del club. Solo si ese suplente ya cumple todo lo demás se miran las series más antiguas de su club.
 
 | Fuera | Por qué |
 | --- | --- |

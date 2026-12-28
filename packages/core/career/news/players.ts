@@ -1,16 +1,15 @@
 import { ROLES } from "@rift-legends/contracts";
 import { ageOn, seasonDate } from "@rift-legends/contracts/age";
-import { roundHalfEven } from "../../math/int";
+import { max, roundHalfEven } from "../../math/int";
 import { byId, groupBy } from "../awards";
 import { seriesEvent } from "./competitions";
 import {
 	type Appearance,
 	appearancesIn,
-	playedIn,
 	type Recorded,
 	recorded,
 } from "./games";
-import type { NewsWeek } from "./read";
+import { knownFact, type NewsWeek } from "./read";
 import { isBefore, stayOn } from "./stays";
 import { type NewsSource, type Story, toCompetition, toPlayer } from "./story";
 
@@ -26,11 +25,17 @@ const ofLeague = (week: NewsWeek) =>
 		);
 	});
 
-/** The best mean of each position; of a tie, who played more games. */
+/**
+ * The best mean of each position, among those who played at least half as many
+ * games as who played most in it; of a tie, who played more.
+ */
 const bestFive = (lines: readonly Appearance[]) =>
 	ROLES.flatMap((role) => {
 		const own = lines.filter((line) => line.role === role);
-		const [best] = [...groupBy(own, ({ player }) => player).values()]
+		const all = [...groupBy(own, ({ player }) => player).values()];
+		const most = all.map((games) => games.length).reduce(max, 0);
+		const [best] = all
+			.filter((games) => games.length * 2 >= most)
 			.map((games) => ({
 				games,
 				sum: games.reduce((sum, { rating }) => sum + rating, 0),
@@ -103,6 +108,15 @@ const moversOf = ({ career, year }: NewsWeek, players: Players): Mover[] =>
 		];
 	});
 
+/** The club `mover` left lately for the one he is in on `day`, if he did. */
+function leftLately(week: NewsWeek, { player, home }: Mover, day: number) {
+	const now = { year: week.year, day };
+	const stay = stayOn(week.career, player, home, now);
+	if (!stay?.since || !stay.left || stay.from === null) return null;
+	const { club, from: rival, since, left } = stay;
+	return left.year < week.year - LATELY ? null : { club, rival, since };
+}
+
 /** Who plays in `series` against the club they left, for the first time. */
 function reunionsIn(
 	week: NewsWeek,
@@ -110,16 +124,15 @@ function reunionsIn(
 	series: Recorded,
 ): Story[] {
 	const { position, day, competition, teams, score } = series;
-	const now = { year: week.year, day };
-	return movers.flatMap(({ player: id, home, clubs }): Story[] => {
-		if (!teams.every((team) => clubs.has(team))) return [];
-		const stay = stayOn(week.career, id, home, now);
-		if (!stay?.since || stay.since.year < week.year - LATELY) return [];
-		const { club, from: rival, since } = stay;
+	return movers.flatMap((mover): Story[] => {
+		if (!teams.every((team) => mover.clubs.has(team))) return [];
+		const stay = leftLately(week, mover, day);
+		if (!stay) return [];
+		const { club, rival, since } = stay;
 		const side = teams.indexOf(club);
-		if (rival === null || side < 0 || teams[1 - side] !== rival) return [];
+		if (side < 0 || teams[1 - side] !== rival) return [];
 		const line = appearancesIn(week, series).find(
-			(one) => one.player === id && one.club === club,
+			(one) => one.player === mover.player && one.club === club,
 		);
 		if (!line) return [];
 		const met = week.lastSeries(club, position, rival);
@@ -156,56 +169,95 @@ export const reunion: NewsSource = {
 /** The oldest a youngster is. */
 const YOUNG = 20;
 
-/** Someone of the five who is young, with the club he started the career in. */
+/** Who is young of `club` and plays all of `series`, as the career has them. */
 function youngIn(
-	week: NewsWeek,
-	players: Players,
-	five: readonly Appearance[],
-	day: number,
-) {
-	const today = seasonDate(week.year, day);
-	return [...new Set(five.map(({ player }) => player))].flatMap((player) => {
-		const known = players.get(player);
-		const age = ageOn(known?.birthDate, today);
-		return !known || age === undefined || age > YOUNG
-			? []
-			: [{ player, home: known.team, age }];
-	});
-}
-
-/** The youngsters of `club` in `series` who were its substitutes before. */
-function promotedIn(
 	week: NewsWeek,
 	players: Players,
 	series: Recorded,
 	club: string,
-): Story[] {
-	const { position, day, competition } = series;
-	const five = appearancesIn(week, series).filter((one) => one.club === club);
-	const young = youngIn(week, players, five, day);
-	if (!young.length) return [];
-	const last = week.lastSeries(club, position);
-	const [game] = last ? week.gamesBefore(last.fact.position, 1) : [];
-	if (!last || !game) return [];
-	const before = playedIn(game).filter((one) => one.club === club);
-	return young.flatMap(({ player, home, age }): Story[] => {
-		const wasIn = stayOn(week.career, player, home, last)?.club === club;
-		if (!wasIn || before.some((one) => one.player === player)) return [];
-		return [
-			{
-				class: "youngster",
-				template: "youngster",
-				position,
-				subject: player,
-				day,
-				event: `place:${player}`,
-				values: { player, club, competition, age },
-				importance: 1,
-				link: toPlayer(player),
-			},
-		];
+) {
+	const { day, score } = series;
+	const today = seasonDate(week.year, day);
+	const own = appearancesIn(week, series).filter((one) => one.club === club);
+	return [...groupBy(own, ({ player }) => player).values()].flatMap((games) => {
+		const [first] = games;
+		const {
+			birthDate,
+			team = null,
+			sub = false,
+		} = players.get(first?.player ?? "") ?? {};
+		const age = ageOn(birthDate, today);
+		const isWhole = games.length === score[0] + score[1];
+		return !first || !isWhole || age === undefined || age > YOUNG
+			? []
+			: [
+					{
+						player: first.player,
+						home: team,
+						wasStarter: team === club && !sub,
+						age,
+					},
+				];
 	});
 }
+
+/** The series of `club` before `position`, the last first. */
+function* seriesBefore(week: NewsWeek, club: string, position: number) {
+	let past = week.lastSeries(club, position);
+	while (past) {
+		const fact = knownFact(past.fact);
+		if (fact?.type !== "competition.seriesRecorded") return;
+		yield { ...past, fact };
+		past = week.lastSeries(club, fact.position);
+	}
+}
+
+/**
+ * Whether `player` was a substitute of `club` until `position`: in it for its
+ * last series, and in no game of any. Very few get to be looked for this far.
+ */
+function wasSubstitute(
+	week: NewsWeek,
+	{ player, home }: { readonly player: string; readonly home: string | null },
+	club: string,
+	position: number,
+) {
+	let isLast = true;
+	for (const past of seriesBefore(week, club, position)) {
+		if (isLast && stayOn(week.career, player, home, past)?.club !== club)
+			return false;
+		const games = appearancesIn(week, past.fact);
+		if (isLast && !games.length) return false;
+		if (games.some((one) => one.player === player && one.club === club))
+			return false;
+		isLast = false;
+	}
+	return !isLast;
+}
+
+/** The youngsters of `club` in `series` who were its substitutes before. */
+const promotedIn = (
+	week: NewsWeek,
+	players: Players,
+	series: Recorded,
+	club: string,
+): Story[] =>
+	youngIn(week, players, series, club)
+		.filter(
+			(one) =>
+				!one.wasStarter && wasSubstitute(week, one, club, series.position),
+		)
+		.map(({ player, age }) => ({
+			class: "youngster",
+			template: "youngster",
+			position: series.position,
+			subject: player,
+			day: series.day,
+			event: `place:${player}`,
+			values: { player, club, competition: series.competition, age },
+			importance: 1,
+			link: toPlayer(player),
+		}));
 
 export const youngster: NewsSource = {
 	facts: ["competition.seriesRecorded"],

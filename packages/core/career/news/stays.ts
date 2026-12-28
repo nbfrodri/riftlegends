@@ -16,8 +16,9 @@ export interface Stay {
 	readonly club: string;
 	/** When he signed; `null` since before the career. */
 	readonly since: When | null;
-	/** The last club he was in before, if any. */
+	/** The last club he was in before, if any, and when he left it. */
 	readonly from: string | null;
+	readonly left: When | null;
 }
 
 /** Where `player`, who started the career at `home`, was on `day`. */
@@ -32,9 +33,17 @@ export function stayOn(
 	);
 	const last = moves.at(-1);
 	if (!last)
-		return home === null ? null : { club: home, since: null, from: null };
+		return home === null
+			? null
+			: { club: home, since: null, from: null, left: null };
 	if (last.to === null) return null;
-	const clubs = [home, ...moves.slice(0, -1).map(({ to }) => to)];
-	const from = clubs.filter((club) => club !== null).at(-1) ?? null;
-	return { club: last.to, since: last, from };
+	// The move after a stay is the one that ended it.
+	const before = [home, ...moves.map(({ to }) => to)]
+		.map((club, at) => ({ club, left: moves[at] ?? null }))
+		.filter(({ club, left }) => club !== null && left !== null)
+		.at(-1);
+	return {
+		...{ club: last.to, since: last },
+		...{ from: before?.club ?? null, left: before?.left ?? null },
+	};
 }

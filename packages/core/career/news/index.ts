@@ -63,18 +63,24 @@ const inOrder = (a: NewsItem, b: NewsItem) =>
 	b.day - a.day ||
 	byId(a.id, b.id);
 
+/** A reunion tells less of its series than whatever else happened in it. */
+const isAside = (item: NewsItem) => Number(item.class === "reunion");
+
 /** The best item of each event, in order, and how to draw each one. */
 function storiesOf(week: NewsWeek) {
 	const events = new Set<string>();
 	const told = Object.values(SOURCES)
 		.flatMap(({ tell }) => tell(week))
 		.map((story) => ({ story, item: itemOf(week, story) }))
-		.sort((a, b) => inOrder(a.item, b.item))
+		.sort(
+			(a, b) => isAside(a.item) - isAside(b.item) || inOrder(a.item, b.item),
+		)
 		.filter(({ story: { event } }) => {
 			const isNew = !events.has(event);
 			events.add(event);
 			return isNew;
-		});
+		})
+		.sort((a, b) => inOrder(a.item, b.item));
 	return {
 		items: told.map(({ item }) => item),
 		figures: new Map(told.map(({ story, item }) => [item.id, story.figure])),
