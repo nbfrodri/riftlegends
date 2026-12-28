@@ -7,7 +7,7 @@ import {
 	marketNegotiations,
 	marketOpinions,
 } from "@rift-legends/contracts";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
 import { currency } from "../src/renderer/settings/currency";
@@ -455,4 +455,19 @@ describe("from one view to another (J3)", () => {
 		expect(rowOf("Brinejack")).toBeTruthy();
 		expect(names()).toEqual(before);
 	});
+});
+
+test("a link from another screen opens this view", async () => {
+	const { router } = await openMarket({ negotiations: [open({})], closed: [] });
+	const isOpen = (name: RegExp) =>
+		(screen.getByRole("radio", { name }) as HTMLInputElement).checked;
+	expect(isOpen(/Jugadores/)).toBe(true);
+	await act(() => router.navigate({ to: "/carrera" }));
+	await act(() =>
+		router.navigate({ to: "/carrera/mercado", search: { view: "talks" } }),
+	);
+	await waitFor(() => expect(isOpen(/Negociaciones/)).toBe(true));
+	await act(() => router.navigate({ to: "/carrera" }));
+	await act(() => router.navigate({ to: "/carrera/mercado" }));
+	await waitFor(() => expect(isOpen(/Jugadores/)).toBe(true));
 });
