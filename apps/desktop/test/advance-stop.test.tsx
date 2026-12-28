@@ -317,6 +317,36 @@ describe("A1: «Continuar» plays until the next stop", () => {
 			expect(await next(hook)).toEqual(["end"]);
 		});
 
+		test("it tells what is new of each stop, until it is closed", async () => {
+			const opens = { kind: "opens", id: "0" } as const;
+			const { api } = scriptedCore({
+				market: { 0: [opens, offer], 2: [offer, due], 3: [offer] },
+			});
+			const hook = advance(api);
+			const news = () => hook.result.current.market;
+			expect(news()).toEqual([]);
+			await next(hook);
+			expect(news()).toEqual([opens]);
+			act(() => hook.result.current.closeMarket());
+			expect(news()).toEqual([]);
+			await next(hook);
+			expect(news()).toEqual([due]);
+		});
+
+		test("what a command brings to the day is told without going on", async () => {
+			const lastDay = { kind: "lastDay", id: "0" } as const;
+			const { api, played } = scriptedCore({ market: { 0: [lastDay] } });
+			const hook = advance(api);
+			await act(() => hook.result.current.tellMarket());
+			expect(hook.result.current.market).toEqual([lastDay]);
+			act(() => hook.result.current.closeMarket());
+			// Told: it neither comes again nor holds the next run.
+			await act(() => hook.result.current.tellMarket());
+			expect(hook.result.current.market).toEqual([]);
+			expect(played()).toEqual([]);
+			expect(await next(hook)).toEqual(["end"]);
+		});
+
 		test("«Parar» halfway through a day does not take its last day as told", async () => {
 			const lastDay = { kind: "lastDay", id: "1" } as const;
 			// The core tells it once the day is over, not while it is played.
