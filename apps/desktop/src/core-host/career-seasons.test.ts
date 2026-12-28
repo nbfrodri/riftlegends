@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { contentDatabase } from "@rift-legends/contracts";
 import { careerLibrary, openCareer } from "@rift-legends/persistence";
 import { describe, expect, it } from "vitest";
 import { projections } from "../../../../packages/persistence/test/toy";
@@ -116,7 +117,14 @@ describe("a career that plays two seasons (#1429)", () => {
 			core.receive({ id: 900, op: "end", sessionId: game.sessionId });
 			return seen;
 		};
-		expect(levels("rebuilt")).toEqual(levels(both.id));
+		const restored = contentDatabase.parse(levels("rebuilt"));
+		expect(restored).toEqual(levels(both.id));
+		const changed = restored.players.filter((p) => p.development?.changes);
+		expect(changed.length).toBeGreaterThan(0);
+		for (const player of changed) {
+			const peak = player.development?.peak;
+			expect(peak?.min === peak?.max).toBe(player.team === "forge");
+		}
 		// #1835: without the closed season's rows it is not the career it was.
 		const db = new DatabaseSync(join(hosts.folder(), "rebuilt.sqlite"));
 		db.exec("DELETE FROM series WHERE id GLOB '2026:*'");
