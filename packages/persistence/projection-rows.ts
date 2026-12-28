@@ -5,6 +5,7 @@ import type {
 	TrajectoryRow,
 } from "@rift-legends/core";
 import { z } from "zod";
+import { mailContext } from "./mail";
 import { rankingContext } from "./ranking";
 
 // Validate cached rows and the context handed to the next command.
@@ -51,6 +52,7 @@ const contextRow = z.strictObject({
 		.nullish(),
 	ranking: rankingContext.optional(),
 	week: z.int().optional(),
+	mail: mailContext.optional(),
 	pending: z
 		.strictObject({
 			games: z.array(

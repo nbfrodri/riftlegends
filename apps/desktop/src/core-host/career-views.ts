@@ -6,6 +6,8 @@ import type {
 	CareerPlayerHonours,
 	CareerPlayerRecords,
 	CareerTrajectory,
+	KeptMail,
+	MailCursor,
 	NewsWeekRef,
 	SeasonStats,
 	StatLeaders,
@@ -15,6 +17,7 @@ import {
 	careerNews,
 	careerNewsSeason,
 	careerRecord,
+	keptMail,
 	type LeadersFilter,
 	MARKET_LOG_FACTS,
 	managerNews,
@@ -150,6 +153,16 @@ export function weekNews(
 ): CareerNews | null {
 	const { career } = session.state;
 	return career && store ? careerNews(career, store, at) : null;
+}
+
+/** `career.keptMail` (plan 56): a page, from only the facts of its messages. */
+export function readableMail(
+	{ session, store }: OpenCareer,
+	before?: MailCursor,
+): KeptMail | null {
+	return store
+		? keptMail(session.state, store, session.position, before)
+		: null;
 }
 
 /** `career.newsSeason`: how much each week of a season told. */
