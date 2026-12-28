@@ -2,6 +2,7 @@ import type { MarketNegotiation } from "@rift-legends/contracts";
 import { pendingOfferAtDayEnd, type TransferWindow } from "../market/windows";
 import { max } from "../math/int";
 import type { Career } from "./career";
+import { hearBetweenSplits } from "./club-requests";
 import { completeSquads, offersOf } from "./market-ai";
 import { resolveOffer } from "./market-answers";
 import { awaitsAnswer } from "./market-budget";
@@ -126,6 +127,10 @@ function roundOn(start: Career, { windows, day }: Round): MarketStep {
 	};
 }
 
+/** What their players ask the AI clubs, as a window opens in their season. */
+const hearClubsOf = (career: Career, round: Round): MarketStep =>
+	hearBetweenSplits(career, on(career, round.day).season, round);
+
 /** Every day: an international locks a squad on days without a round (W3). */
 const daysFrom = (from: number, until: number) =>
 	Array.from({ length: max(0, until - from) }, (_, i) => from + i);
@@ -143,7 +148,7 @@ function playWithClubs(
 		if (!rounds.has(day)) return hush(career, completeSquads(career, round));
 		const step = inTurn(
 			career,
-			[offersOf, roundOn, completeSquads],
+			[hearClubsOf, offersOf, roundOn, completeSquads],
 			(now, play) => play(now, round),
 		);
 		const closes = (club: string) =>

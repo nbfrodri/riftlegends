@@ -9,13 +9,14 @@ import { impatientClubs, newlyInDanger } from "./board-view";
 import type { Career, CareerState } from "./career";
 import { movedFans } from "./club-fans";
 import { clubObjectives } from "./club-objectives";
+import { hearInPreseason } from "./club-requests";
 import { settleContracts } from "./contract-end";
 import { setBudgets } from "./finances";
 import { closeManagerSeasons } from "./managers";
 import { expireOffers } from "./market-deals";
 import { preseasonDraw, withClosedSeason } from "./offer-flow";
 import { offersToAnswer, receivedFact } from "./offers";
-import { askInPreseason, closeRequests } from "./requests";
+import { askInPreseason, closeRequests, renewedSince } from "./requests";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
 import { openOffseason } from "./season-days";
@@ -75,7 +76,8 @@ const toldInNews = (
  * `career.objectivesSet`, then the closed season's offers that lapse and the
  * preseason's (plan 14 §6, O7), then the market's and the players' requests
  * that nobody answered, the contracts that end (plan 17, R5), the managers
- * that vacant clubs hire and those that retire (plan 52), what the players
+ * that vacant clubs hire and those that retire (plan 52), what the AI clubs
+ * grant their players and what the user's
  * ask of the new season, and what only the news tell (plan 22, N1).
  * Its seed comes from the closed season's by its own stream, so every year
  * draws apart.
@@ -158,7 +160,12 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		aiBoards,
 	});
 	const retired = retireIdle(hired.career);
-	const asked = askInPreseason(retired.career, closed);
+	const heard = hearInPreseason(
+		{ career: retired.career, season: opened, day: dayOf(session) },
+		closed,
+		renewedSince(requests.career, contracts.career),
+	);
+	const asked = askInPreseason(heard.career, closed);
 	return {
 		ok: true,
 		state: { ...state, career: asked.career },
@@ -177,6 +184,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 			...contracts.facts,
 			...hired.facts,
 			...retired.facts,
+			...heard.facts,
 			...asked.facts,
 			...toldInNews(career, asked.career, rows),
 		],

@@ -6,6 +6,7 @@ import { viewedMarket } from "./market-appraisal";
 import {
 	byNewest,
 	currentWindows,
+	type MarketFactOf,
 	type OfferMade,
 	readLog,
 } from "./market-log";
@@ -52,6 +53,23 @@ function reasonOf(
 	return { kind: groundOf(decision), profile: tips ? profile.profile : null };
 }
 
+/** Why a club did without someone: what its manager weighed, if it tells. */
+function partingReason({
+	type,
+	decision,
+}: MarketFactOf<"contract.expired" | "contract.released">): Reason {
+	const isRelease = type === "contract.released";
+	if (!decision)
+		return { kind: isRelease ? "released" : "expired", profile: null };
+	const { profile } = decision;
+	// Letting him go is the "no" of a renewal, which counted in his favour.
+	const tips = profile && (isRelease ? profile.points > 0 : profile.points < 0);
+	return {
+		kind: isRelease ? "room" : "letGo",
+		profile: tips ? profile.profile : null,
+	};
+}
+
 /** `market.moves` (V1): who has joined and left each club. */
 export function marketMoves(
 	career: CareerState,
@@ -80,8 +98,7 @@ export function marketMoves(
 			return [];
 		const { player, team: from, day = null } = fact;
 		if (player === undefined) return [];
-		const kind = fact.type === "contract.expired" ? "expired" : "released";
-		const reason = { kind, profile: null } as const;
+		const reason = partingReason(fact);
 		return [{ player, from, to: null, fee: 0, day, reason }];
 	});
 	const isCurrent = ({ from, to, day }: MarketMoves["moves"][number]) =>

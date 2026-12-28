@@ -7,6 +7,7 @@ import { expireOffers, inTurn, type MarketStep } from "./market-deals";
 import { chooseClub, on } from "./market-free-agents";
 import { signLastResort } from "./market-last-resort";
 import { setListedFrom } from "./market-listing";
+import { partings, trimSquad } from "./market-partings";
 import { isUsers, type MarketState, playerIn } from "./market-people";
 import { purseFor } from "./market-pursuit";
 import { releaseFrom } from "./market-release";
@@ -20,6 +21,7 @@ import {
 import {
 	type Gap,
 	gapsOf,
+	profileOf,
 	type Squad,
 	squadsOf,
 	vacanciesOf,
@@ -100,7 +102,7 @@ function goShopping(start: Career, round: Day, club: string): MarketStep {
 	const gaps =
 		vacancies.length || window?.kind !== "offseason"
 			? vacancies
-			: gapsOf(squad);
+			: gapsOf(squad, profileOf(state, club));
 	const open = gaps.filter(({ role }) => !awaits(state, club, role));
 	const offers = inTurn(start, open, (career, gap) =>
 		approach(
@@ -137,6 +139,9 @@ const sellSpares = (state: MarketState, team: string): MarketStep =>
 		return listed.ok ? listed : { career, facts: [] };
 	});
 
+const trim = (career: Career, { day }: Day, club: string) =>
+	trimSquad(on(career, day), club);
+
 /** The offers of every AI club whose league has a round today. */
 export function offersOf(start: Career, round: Round): MarketStep {
 	const state = on(start, round.day);
@@ -148,7 +153,7 @@ export function offersOf(start: Career, round: Round): MarketStep {
 		})
 		.sort(byUrgency);
 	return inTurn(start, clubs, (career, { team }) =>
-		goShopping(career, day, team),
+		inTurn(career, [trim, goShopping], (now, act) => act(now, day, team)),
 	);
 }
 
@@ -195,7 +200,8 @@ const hasSomeone = (career: Career, { day }: Day, club: string, gap: Gap) =>
 
 /**
  * Fills a vacancy and, if the club can pay nobody, releases substitutes, the
- * weakest first, until it can (plan 52, K2). If it still cannot, none leaves.
+ * one it misses least first, until it can (plan 52, K2). If it still cannot,
+ * none leaves.
  */
 function fillReleasing(
 	start: Career,
@@ -209,10 +215,11 @@ function fillReleasing(
 	if (isFilled(paid.career)) return paid;
 	let career = start;
 	const facts = [];
-	for (const { id } of squadsOf(on(start, round.day)).sparesOf(club)) {
+	for (const { player, decision } of partings(on(start, round.day), club)) {
 		const released = releaseFrom(on(career, round.day), {
 			team: club,
-			player: id,
+			player,
+			decision,
 		});
 		if (!released.ok) continue;
 		career = released.career;

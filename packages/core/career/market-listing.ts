@@ -1,4 +1,4 @@
-import type { PlayerContract } from "@rift-legends/contracts";
+import type { ClubDecision, PlayerContract } from "@rift-legends/contracts";
 import { reject } from "../server/reject";
 import type { Career } from "./career";
 import type { MarketStep } from "./market-deals";
@@ -20,13 +20,17 @@ export function markListed(
 	career: Career,
 	player: PlayerId,
 	listed: boolean,
+	/** Why an AI club does it, if he asked for it. */
+	decision?: ClubDecision,
 ): MarketStep {
 	const others = career.market.listed.filter((id) => id !== player);
 	return {
 		career: withMarket(career, {
 			listed: listed ? [...others, player] : others,
 		}),
-		facts: [{ type: "market.listed", player, listed }],
+		facts: [
+			{ type: "market.listed", player, listed, ...(decision && { decision }) },
+		],
 	};
 }
 

@@ -118,6 +118,8 @@ const marketCatalog = defineFacts({
 		player: playerId.exactOptional(),
 		staff: staffId.exactOptional(),
 		team: teamId,
+		/** Why an AI club did not want him any more; none if he said no. */
+		decision: clubDecision.exactOptional(),
 	},
 	/** `team` ends a contract before its time, which leaves the person free. */
 	"contract.released": {
@@ -125,6 +127,8 @@ const marketCatalog = defineFacts({
 		player: playerId.exactOptional(),
 		staff: staffId.exactOptional(),
 		team: teamId,
+		/** Why an AI club does it, and with him before another. */
+		decision: clubDecision.exactOptional(),
 	},
 	/**
 	 * A player of the user's asks for something, with what weighs in how he
@@ -146,7 +150,12 @@ const marketCatalog = defineFacts({
 		answer: z.enum(["accept", "reject", "expired", "withdrawn"]),
 	},
 	/** A club puts one of its players up for sale, or takes him off it. */
-	"market.listed": { player: playerId, listed: z.boolean() },
+	"market.listed": {
+		player: playerId,
+		listed: z.boolean(),
+		/** Why an AI club lets go someone who asked to leave. */
+		decision: clubDecision.exactOptional(),
+	},
 });
 
 export const marketFacts = {
@@ -284,7 +293,10 @@ export const savedMarket = z.strictObject({
 	unsettled: z.array(playerId),
 	/** The season each player signed by a club in the career joined it. */
 	joined: z.record(playerId, z.int()),
-	/** The requests of the user's players this season; absent before #1618. */
+	/**
+	 * The requests of the season, absent before #1618. Only the user's players
+	 * wait for an answer: the AI clubs give theirs at once (#1763).
+	 */
 	requests: z
 		.array(playerRequest)
 		.refine((requests) => {

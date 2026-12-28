@@ -12,7 +12,7 @@ import {
 	playerIn,
 } from "./market-people";
 import { hush } from "./market-quiet";
-import { renewSquads } from "./market-renewals";
+import { type LetGo, renewSquads } from "./market-renewals";
 import { valueIn } from "./market-value";
 
 // The end of the players' contracts as the preseason opens (plan 17, R5;
@@ -97,7 +97,10 @@ function extension(
  */
 export function settleContracts(state: MarketState): MarketStep {
 	const renewed = renewSquads(state);
-	const ended = endContracts({ ...state, career: renewed.career });
+	const ended = endContracts(
+		{ ...state, career: renewed.career },
+		renewed.letGo,
+	);
 	return hush(state.career, {
 		career: ended.career,
 		facts: [...renewed.facts, ...ended.facts],
@@ -105,7 +108,7 @@ export function settleContracts(state: MarketState): MarketStep {
 }
 
 /** Ends the contracts that do not reach the season of `state`. */
-function endContracts(state: MarketState): MarketStep {
+function endContracts(state: MarketState, letGo: LetGo): MarketStep {
 	const { career, season, day } = state;
 	const ended = new Map(
 		career.contracts.flatMap((contract) =>
@@ -122,8 +125,16 @@ function endContracts(state: MarketState): MarketStep {
 	const facts = ending.map((player): Emitted => {
 		const { id, team } = player;
 		const old = ended.get(id);
-		if (!old || leaving.has(id))
-			return { type: "contract.expired", day, player: id, team };
+		if (!old || leaving.has(id)) {
+			const decision = letGo.get(id);
+			return {
+				type: "contract.expired",
+				day,
+				player: id,
+				team,
+				...(decision && { decision }),
+			};
+		}
 		const contract = extension(state, player, old);
 		kept.set(id, contract);
 		return {
