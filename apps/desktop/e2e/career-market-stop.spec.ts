@@ -103,7 +103,9 @@ test("the market stops the career as it opens and on its last day", async ({
 
 		// It rests on each market day until something new; the last day is one.
 		const last = dialog(page, "Last day of the market");
-		const news = dialog(page, "News from the market");
+		const news = page.getByRole("dialog", {
+			name: /^(News from the market|Something ends today)$/,
+		});
 		for (let press = 0; press < 7 && !(await last.isVisible()); press++) {
 			await next(page).click();
 			await expect(last.or(news)).toBeVisible();
