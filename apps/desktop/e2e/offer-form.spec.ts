@@ -223,6 +223,10 @@ test("a free agent gets an offer, a better one and joins the squad", async ({
 		await expect(
 			page.getByRole("heading", { level: 1, name: "Inicio" }),
 		).toBeVisible();
+		const news = page.getByRole("dialog", { name: "Novedades del mercado" });
+		await expect(news).toContainText(handle);
+		await expect(news).toContainText("Firma");
+		await news.getByRole("button", { name: "Cerrar" }).click();
 		await expect(page.getByRole("dialog")).toHaveCount(0);
 		await sidebar.getByRole("button", { name: "Plantilla" }).click();
 		await expect(
