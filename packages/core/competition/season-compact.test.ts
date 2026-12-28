@@ -207,7 +207,7 @@ test("an AI series leaves out what its AI read and thought, which no one reads a
 	expect(types).not.toContain("ai.sideDecided");
 	const started = facts.filter(({ type }) => type === "series.started");
 	expect(started).toHaveLength(records.length);
-	for (const { position: _, ...fact } of started) {
+	for (const fact of started) {
 		expect(fact).not.toHaveProperty("pool");
 		expect(draftFacts.schema.safeParse(fact).success).toBe(true);
 	}
