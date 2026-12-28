@@ -1,5 +1,4 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
-import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";

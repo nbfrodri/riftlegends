@@ -96,6 +96,10 @@ function CareerMarket({
 		[teams],
 	);
 	const teamName = (id: string) => names.get(id) ?? id;
+	const own = new Set(
+		players.filter(({ team }) => team === mine).map(({ role }) => role),
+	);
+	const vacant = own.size ? ROLES.filter((role) => !own.has(role)) : [];
 	const openContract = (player: DatabasePlayer, trigger: HTMLElement) =>
 		setOpen({ player, trigger, view: "contract" });
 	const openTalk = ({ player: id, staff, ...call }: TalkCall) => {
@@ -117,7 +121,7 @@ function CareerMarket({
 					hasClub={mine !== undefined}
 				/>
 			</header>
-			<MarketHeader session={session} />
+			<MarketHeader session={session} vacant={vacant} />
 			{/* Kept in place, with its filters, sort, search and row (J3). */}
 			<div hidden={view !== "players"} className="flex min-h-0 flex-1">
 				<PlayersView content={content} role={role} onOpen={setOpen} />
