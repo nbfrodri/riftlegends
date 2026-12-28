@@ -78,6 +78,15 @@ describe("the offseason before 1 January (W7)", () => {
 		expect(game.query("career.overview", {}).day).toBe(OPENS);
 	});
 
+	it("works the windows out once for the season's formats and year", () => {
+		const { season } = marketOf(offseason().game);
+		const windows = seasonWindows(season);
+		expect(seasonWindows({ ...season })).toBe(windows);
+		expect(seasonWindows({ ...season, year: 2028 })).not.toEqual(windows);
+		const formats = [...season.formats];
+		expect(seasonWindows({ ...season, formats })).toEqual(windows);
+	});
+
 	it("the market is open from the first day", () => {
 		const { game } = offseason();
 		expect(game.query("market.overview", {}).window).toEqual({
