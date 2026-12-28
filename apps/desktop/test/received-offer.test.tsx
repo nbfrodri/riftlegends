@@ -11,7 +11,7 @@ import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
 import { currency } from "../src/renderer/settings/currency";
 import { careersCore, type SavedState } from "./careers-core";
 import { openCareer } from "./open-career";
-import { plain } from "./open-market";
+import { plain, until } from "./open-market";
 import { careerWith, contractIn, offer, PLAYER, request } from "./seed-market";
 import { withView } from "./with-view";
 
@@ -605,6 +605,29 @@ describe("a request", () => {
 		() => ({
 			requests: [request({ player, kind })],
 		});
+
+	test.each([
+		["minutes", "competitor", /quiere jugar/, "más de un tercio"],
+		["renew", "mercenary", /quiere renovar/, "más de un 25"],
+	] as const)(
+		"explains the %s threshold in the existing text",
+		async (kind, personality, name, reason) => {
+			const { text } = await openCard(asks(kind), name, undefined, (seed) => {
+				careerWith(careers, seed);
+				const apis = careers.apis();
+				withView(apis, "market.players", (rows) =>
+					rows.map((row) =>
+						row.player === PLAYER
+							? { ...row, ...until(2027), personality }
+							: row,
+					),
+				);
+				return openCareer({ ...careers, apis: () => apis });
+			});
+			expect(text()).toContain(reason);
+			expect(text()).toContain("Se cumple si");
+		},
+	);
 
 	test("to leave is met by putting him up for sale", async () => {
 		const { press, text, hub, noteOf, warns } = await openCard(

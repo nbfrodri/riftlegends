@@ -175,12 +175,14 @@ describe("Player decisions (plan 17)", () => {
 				...PLAYER_PERSONALITIES.loyal,
 				effects,
 			}).success;
-		expect(accepts({})).toBe(false);
+		const { requests } = PLAYER_PERSONALITIES.loyal.effects;
+		expect(accepts({ retirement: 10_000 })).toBe(false);
+		expect(accepts({ requests })).toBe(false);
 		for (const retirement of [4_999, 10_000.5, 15_001]) {
-			expect(accepts({ retirement })).toBe(false);
+			expect(accepts({ requests, retirement })).toBe(false);
 		}
 		for (const retirement of [5_000, 15_000]) {
-			expect(accepts({ retirement })).toBe(true);
+			expect(accepts({ requests, retirement })).toBe(true);
 		}
 	});
 });
