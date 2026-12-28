@@ -1,7 +1,6 @@
 import {
 	MAX_CONTRACT_MONEY,
 	type MarketOpening,
-	type QueryParams,
 } from "@rift-legends/contracts";
 import { Check } from "lucide-react";
 import {
@@ -14,7 +13,11 @@ import {
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../../../core";
 import { TeamCrest } from "../../../draft/team-crest";
-import { useLiveQuote, useOpening } from "../../../market/market-data";
+import {
+	type PlayerId,
+	useLiveQuote,
+	useOpening,
+} from "../../../market/market-data";
 import { useClause } from "../../../market/usual-range";
 import { useMoney } from "../../../money";
 import { type Words, whyNotOffered } from "./action-state";
@@ -30,7 +33,6 @@ import { YearBlocks } from "./year-blocks";
 // first one, the next round, a renewal and the clause. The wheel answers it as
 // it moves, by what the user can see of him; only sending it tells the rest.
 
-type Offered = QueryParams<"market.opening">["player"];
 type Terms = Pick<MarketOpening["terms"], "fee" | "salary" | "years">;
 
 interface FormProps {
@@ -50,7 +52,7 @@ interface FormProps {
 }
 
 export function OfferForm(props: FormProps) {
-	const player = props.file.player.id as Offered;
+	const player = props.file.player.id as PlayerId;
 	const opening = useOpening({ player });
 	// What it opened with: the facts of sending it bring another. One kept from
 	// a form closed before is of an earlier round or day until it is asked again.
@@ -118,7 +120,7 @@ function useDraft({ file, club, clause, opening, onChange }: OpenedProps) {
 		...opening.terms,
 		...(clause && { fee: buyout }),
 	}));
-	const player = file.player.id as Offered;
+	const player = file.player.id as PlayerId;
 	const { answer, error } = useLiveQuote({ player, ...terms });
 	const quote = answer?.quote;
 	const now = club.overview.limits;

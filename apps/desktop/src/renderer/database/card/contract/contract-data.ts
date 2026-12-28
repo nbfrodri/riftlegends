@@ -2,7 +2,6 @@ import type {
 	CareerFinances,
 	MarketOutlook,
 	MarketOverview,
-	QueryParams,
 } from "@rift-legends/contracts";
 import {
 	useCareerSession,
@@ -11,6 +10,7 @@ import {
 import { useFinances } from "../../../careers/finances";
 import { useTeamNames } from "../../../competition/season";
 import {
+	type PlayerId,
 	useMarketOverview,
 	useMarketRows,
 	useOutlook,
@@ -67,9 +67,7 @@ export function useContract(
 	const season = useSeasonYear() ?? 0;
 	const teamName = useTeamNames(session);
 	const { rows, error } = useMarketRows(players);
-	const outlook = useOutlook({
-		player: id as QueryParams<"market.outlook">["player"],
-	});
+	const outlook = useOutlook({ player: id as PlayerId });
 	const overview = useMarketOverview();
 	const finances = useFinances(session);
 	const failed =

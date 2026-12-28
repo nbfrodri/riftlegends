@@ -6,7 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import type { z } from "zod";
 import { leagueFinances } from "../content/league-finances";
-import { type Club, prefersLong } from "../market/decision";
+import { type Club, type Prospects, prefersLong } from "../market/decision";
 import { reject } from "../server/reject";
 import type { CareerState } from "./career";
 import { clubSeasons, countedSeasons } from "./club-years";
@@ -36,16 +36,35 @@ import { promiseTo } from "./request-wishes";
 // his answer to an offer, with what the user can see of him and nothing else.
 
 type Actions = MarketOutlook["actions"];
+/** A player, and not someone of the staff (`staff-outlook.ts`). */
+export type PlayerAsked = Extract<
+	z.infer<(typeof marketQueries)["market.outlook"]>,
+	{ readonly player: string }
+>;
 
-const goalOf = (club: Club) =>
+const goalOf = (club: Prospects) =>
 	club.titleContender
 		? "title"
 		: club.internationalContender
 			? "international"
 			: null;
 
-const placeOf = (club: Club) =>
+const placeOf = (club: Prospects) =>
 	club.sameRegion ? "home" : club.speaksLanguage ? "language" : "away";
+
+/** What a club is for someone who has been there `seasons`. */
+export const clubOutlook = (
+	club: Prospects,
+	seasons: number,
+	countedSeasons = seasons,
+): MarketOutlook["here"] => ({
+	teamLevel: club.teamLevel,
+	goal: goalOf(club),
+	rival: null,
+	place: placeOf(club),
+	seasons,
+	countedSeasons,
+});
 
 export const clubView = (
 	state: MarketState,
@@ -58,20 +77,16 @@ export const clubView = (
 			? clubSeasons(state, player)
 			: { before: 0, inCareer: 0 };
 	return {
-		teamLevel: club.teamLevel,
-		goal: goalOf(club),
+		...clubOutlook(club, been.before + been.inCareer, countedSeasons(been)),
 		rival: rival ? playerId.parse(rival.id) : null,
-		place: placeOf(club),
-		seasons: been.before + been.inCareer,
-		countedSeasons: countedSeasons(been),
 	};
 };
 
-const because = (refusal: Rejected | null) => ({
+export const because = (refusal: Rejected | null) => ({
 	refusal: refusal?.error ?? null,
 });
 
-const NONE: Actions = {
+export const NONE: Actions = {
 	offer: null,
 	clause: null,
 	renew: null,
@@ -148,7 +163,7 @@ function actionsOf(
 
 export function marketOutlook(
 	career: CareerState,
-	{ player: id }: z.infer<(typeof marketQueries)["market.outlook"]>,
+	{ player: id }: PlayerAsked,
 ): MarketOutlook | null {
 	const state = clubMarket(career);
 	const player = state && playerIn(state, id);

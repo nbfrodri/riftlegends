@@ -46,16 +46,29 @@ export function afterLeaving(
 	return { career: covered.career, facts: [...facts, ...covered.facts] };
 }
 
+type Sacking = { readonly team: string; readonly staff: StaffId };
+
+/**
+ * What sacking someone costs, and why it cannot be done, if so. The command
+ * and the view of their contract follow the same rules (#1944).
+ */
+export function draftSacking(state: MarketState, { team, staff }: Sacking) {
+	const owed = owedOn(state, staffContractOf(state, staff));
+	const refused = () => {
+		if (staffIn(state, staff)?.team !== team) return reject("wrong-action");
+		if (playsUnderContract(state, staff))
+			return reject("invalid-command", { path: "staff" });
+		return releaseRefusal(state, team, owed);
+	};
+	return { owed, refusal: refused() };
+}
+
 /** Sacks someone for this season's wage, or for free without a contract (E1). */
 export function sackFrom(
 	start: MarketState,
-	{ team, staff }: { readonly team: string; readonly staff: StaffId },
+	{ team, staff }: Sacking,
 ): MarketOutcome {
-	if (staffIn(start, staff)?.team !== team) return reject("wrong-action");
-	if (playsUnderContract(start, staff))
-		return reject("invalid-command", { path: "staff" });
-	const owed = owedOn(start, staffContractOf(start, staff));
-	const refusal = releaseRefusal(start, team, owed);
+	const { owed, refusal } = draftSacking(start, { team, staff });
 	if (refusal) return refusal;
 	const state = beforeLeaving(start, team);
 	const also =

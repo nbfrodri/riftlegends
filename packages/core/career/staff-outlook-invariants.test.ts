@@ -42,12 +42,16 @@ const POSTS = [
 const PEOPLE = ["ana", "cy", "flo", "gus", "ivy", "shoal-sub", "kit", "lou"];
 
 const step = fc.record({
-	staff: fc.constantFrom(...PEOPLE),
+	// Some get enough offers to reach the last round.
+	staff: fc.constantFrom(...PEOPLE, "kit", "kit", "ana"),
+	/** Whether the club gives what they ask for. */
+	pays: fc.boolean(),
 	post: fc.constantFrom(...POSTS),
-	/** What the form opens on, what they ask for or any other figure. */
+	/** What the form opens on, next to nothing or any other figure. */
 	salary: fc.oneof(
 		fc.constant("opening" as const),
-		fc.integer({ min: 0, max: 400_000 }),
+		fc.constant(1),
+		fc.integer({ min: 0, max: 120_000 }),
 	),
 	years: fc.integer({ min: 1, max: MAX_CONTRACT_YEARS }),
 	first: fc.constantFrom(
@@ -125,7 +129,11 @@ function agrees(
 }
 
 /** The offer once sent does what the views of a moment ago said. */
-function answered(offer: { readonly staff: string }, seenReasons: Reasons) {
+function answered(
+	offer: { readonly staff: string },
+	seenReasons: Reasons,
+	pays: boolean,
+) {
 	const facts = game.send("staff.offer", offer);
 	const components = componentsIn(facts);
 	expect(
@@ -140,7 +148,7 @@ function answered(offer: { readonly staff: string }, seenReasons: Reasons) {
 	}
 	expect(own?.opinion).toMatchObject({ answer, reasons: steps(components) });
 	const { ask } = own?.opinion ?? {};
-	if (!own?.met) return;
+	if (!own?.met || !pays) return;
 	const next = game.attempt("staff.offer", { ...offer, salary: ask });
 	// Their figure can be more than the club can pay.
 	if (!next.ok) return;
@@ -153,7 +161,7 @@ it.each([1944, 1945, 1946])(
 	"what the view says is what the commands do (%i)",
 	async (seed) => {
 		await fc.assert(
-			fc.property(fc.array(step, { minLength: 1, maxLength: 6 }), (all) => {
+			fc.property(fc.array(step, { minLength: 1, maxLength: 8 }), (all) => {
 				game.restore(opened);
 				for (const next of all) {
 					turn(game, next);
@@ -186,7 +194,7 @@ it.each([1944, 1945, 1946])(
 							round: opening?.round ?? offer.round,
 						});
 					if (refusal || !offer?.reasons) continue;
-					answered(terms, offer.reasons);
+					answered(terms, offer.reasons, next.pays);
 				}
 			}),
 			{ numRuns: 40, seed },

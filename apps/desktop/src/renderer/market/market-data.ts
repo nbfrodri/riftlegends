@@ -48,12 +48,16 @@ export const useClosedTalks = () => useMarketQuery("market.closed", {});
 /** Who has moved in the last window of each league. */
 export const useMoves = () => useMarketQuery("market.moves", {});
 
+/** The id of a player, as the queries that also take the staff want it. */
+export type PlayerId = Extract<
+	QueryParams<"market.opinions">,
+	{ readonly player: string }
+>["player"];
+
 type Said = MarketOpinions["received"][number];
 
 /** What each of these players says of the offers for him, by offer. */
-export function useReceivedOpinions(
-	players: readonly QueryParams<"market.opinions">["player"][],
-) {
+export function useReceivedOpinions(players: readonly PlayerId[]) {
 	const sessionId = useCareerSession()?.session ?? 0;
 	const views = useCoreQueries(
 		[...new Set(players)].map((player) => ({

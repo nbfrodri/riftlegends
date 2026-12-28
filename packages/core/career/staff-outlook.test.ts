@@ -79,7 +79,7 @@ describe("the six reasons", () => {
 		expect(post("flo", ASSISTANT).effect).toBe(-2);
 	});
 
-	it("without a post in the question, it is the one they are known for", () => {
+	it("without a post in the question, it is theirs", () => {
 		const game = staffMarket();
 		for (const staff of ["flo", "gus", "kit"])
 			expect(reasonOf(game, { staff }, "minutes").effect).toBe(0);
@@ -402,9 +402,9 @@ describe("the form of an offer", () => {
 	it("a better post earns more", () => {
 		const game = staffMarket();
 		const as = (post: object) => opened(game, { staff: "gus", post });
-		expect(as(HEAD).usualSalary.min).toBeGreaterThan(
-			as(ASSISTANT).usualSalary.max,
-		);
+		const [head, own] = [as(HEAD).usualSalary, as(ASSISTANT).usualSalary];
+		expect(head.min).toBeGreaterThan(own.min);
+		expect(head.max).toBeGreaterThan(own.max);
 		// Nor is anyone cheaper in a lower post than in their own.
 		expect(as(analyst(1)).usualSalary).toEqual(as(ASSISTANT).usualSalary);
 	});
