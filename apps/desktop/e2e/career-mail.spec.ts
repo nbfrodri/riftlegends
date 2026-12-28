@@ -25,7 +25,7 @@ const isWhole = (button: Locator) =>
 			throw new Error("its list does not scroll");
 		const row = node.getBoundingClientRect();
 		const box = list.getBoundingClientRect();
-		return row.top >= box.top - 1 && row.bottom <= box.bottom + 1;
+		return row.top >= box.top - 0.1 && row.bottom <= box.bottom + 0.1;
 	});
 
 /** A career with more mail than fits, waiting and to read, open in Correo. */

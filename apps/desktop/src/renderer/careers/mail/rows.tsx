@@ -46,10 +46,12 @@ function useOpenInView(
 		const list = box.current;
 		const item = list?.querySelectorAll("li")[at];
 		if (!list || !item) return;
-		const { offsetTop: top, offsetHeight: height } = item;
-		if (top < list.scrollTop) list.scrollTop = top;
-		else if (top + height > list.scrollTop + list.clientHeight)
-			list.scrollTop = top + height - list.clientHeight;
+		// Their edges fall between pixels: rounded out, no border is cut.
+		const [row, view] = [item, list].map((el) => el.getBoundingClientRect());
+		if (!row || !view) return;
+		if (row.top < view.top) list.scrollTop -= Math.ceil(view.top - row.top);
+		else if (row.bottom > view.bottom)
+			list.scrollTop += Math.ceil(row.bottom - view.bottom);
 	}, [box, at]);
 }
 
