@@ -1,0 +1,214 @@
+import {
+	careerFacts,
+	financeFacts,
+	type OpenDilemma,
+	playerContract,
+} from "@rift-legends/contracts";
+import {
+	careerCore,
+	type Fact,
+	forgeAt,
+	reread,
+	sackable,
+} from "../career.fixtures";
+import { clubObjectives } from "../club-objectives";
+import { careerOf, change } from "../prestige.fixtures";
+import { row } from "./dilemmas.fixtures";
+import type { ClubEvent, Situation } from "./shape";
+
+// Careers that ask their manager for decisions (plan 55; #2087): the league
+// has two splits, so the first verdict leaves an objective to play for.
+
+/** A question that `event` brings, of its own family and with three answers. */
+export const askedBy = (
+	event: ClubEvent["kind"],
+	changes: Partial<Situation> = {},
+): Situation =>
+	row(`on-${event}`, {
+		when: { event, all: [] },
+		asker: "board",
+		family: "board",
+		options: [
+			{
+				id: "spend",
+				effects: [
+					{ kind: "transfers", share: -200 },
+					{ kind: "wageCap", share: 100 },
+				],
+			},
+			{ id: "save", effects: [{ kind: "transfers", share: 200 }] },
+			{
+				id: "later",
+				effects: [{ kind: "transfers", share: 300, season: "next" }],
+				later: {
+					promise: { kind: "noSignings" },
+					broken: [{ kind: "transfers", share: -300, season: "next" }],
+				},
+			},
+		],
+		...changes,
+	});
+
+/** One for each event, of different families: any of them can follow another. */
+export const ROWS: readonly Situation[] = [
+	askedBy("objectiveMet"),
+	askedBy("objectiveMissed", { family: "staff", asker: "staff" }),
+	askedBy("preseason", { family: "manager", asker: "sponsor" }),
+];
+
+interface Weeks {
+	readonly regular: number;
+	/** Without games, between the splits. */
+	readonly gap: number;
+	readonly playoffs: number;
+}
+
+export interface AskedGame extends ReturnType<typeof careerCore> {
+	readonly rows: readonly Situation[];
+	/** Every fact of the career, with its position. */
+	readonly told: Fact[];
+}
+
+/** Forge's career, whose level sets if it meets its objectives. */
+export function askedCareer({
+	rows = ROWS,
+	level = 100,
+	seed = 7,
+	weeks,
+	sacking = true,
+}: {
+	readonly rows?: readonly Situation[];
+	readonly level?: number;
+	readonly seed?: number;
+	readonly weeks?: Weeks;
+	readonly sacking?: boolean;
+} = {}): AskedGame {
+	const core = careerCore(
+		{ fictional: forgeAt(level, 100 - level) },
+		{ dilemmas: rows },
+	);
+	const told: Fact[] = [];
+	const keep = (facts: readonly Fact[]) => {
+		for (const fact of facts) {
+			if (/^(career|dilemma)\./.test(fact.type)) careerFacts.schema.parse(fact);
+			if (fact.type.startsWith("finance.")) financeFacts.schema.parse(fact);
+			told.push(fact);
+		}
+	};
+	const game: AskedGame = {
+		...core,
+		rows,
+		told,
+		attempt: (kind, payload) => {
+			const answer = core.attempt(kind, payload);
+			if (answer.ok) keep(answer.facts as Fact[]);
+			return answer;
+		},
+		send: (kind, payload) => {
+			const facts = core.send(kind, payload);
+			keep(facts);
+			return facts;
+		},
+	};
+	game.send("career.create", {
+		team: "forge",
+		content: "fictional",
+		seed,
+		sacking,
+	});
+	inTwoSplits(game);
+	// The windows of the first season are laid out, so these come in the next.
+	if (weeks) layOut(game, weeks);
+	return game;
+}
+
+function inTwoSplits(game: AskedGame) {
+	const { career, season } = careerOf(game);
+	const { formats } = sackable(season.formats);
+	const split = { ...season, formats };
+	change(game, {
+		season: { ...career.season, season: split },
+		objectives: clubObjectives(split, career)(career.team).objectives,
+		contracts: career.contracts.map((contract) =>
+			"player" in contract
+				? playerContract(1).parse({ ...contract, untilSeason: 2040 })
+				: contract,
+		),
+	});
+}
+
+function layOut(game: AskedGame, { regular, gap, playoffs }: Weeks) {
+	const { career, season } = careerOf(game);
+	const formats = season.formats.map((format) => ({
+		...format,
+		stages: format.stages.map((stage) => ({
+			...stage,
+			window:
+				stage.id === "regular"
+					? { ...stage.window, startWeek: 1, weeks: regular }
+					: {
+							...stage.window,
+							startWeek: 1 + regular + gap,
+							weeks: playoffs,
+						},
+		})),
+	}));
+	change(game, {
+		season: { ...career.season, season: { ...season, formats } },
+	});
+}
+
+export const dilemmaOf = (game: Pick<AskedGame, "query">) =>
+	game.query("career.dilemma", {}) as unknown as OpenDilemma | null;
+
+export function openOf(game: Pick<AskedGame, "query">): OpenDilemma {
+	const open = dilemmaOf(game);
+	if (!open) throw new Error("nothing is asked");
+	return open;
+}
+
+/** The next command of a user who only goes on, series by series. */
+export function step(game: AskedGame, maxSeries = 100): Fact[] {
+	const pending = game.season()?.season?.pending;
+	if (pending) return game.send("season.simulateSeries", { series: pending });
+	const { day } = game.query("season.overview", {});
+	return day === null
+		? game.send("career.nextSeason", {})
+		: game.send("season.playDay", { day, maxSeries });
+}
+
+/** Goes on until `is` accepts what a command tells, which it returns. */
+export function stepUntil(
+	game: AskedGame,
+	is: (facts: readonly Fact[]) => boolean,
+	maxSeries?: number,
+): Fact[] {
+	for (let commands = 0; commands < 1000; commands++) {
+		const facts = step(game, maxSeries);
+		if (is(facts)) return facts;
+	}
+	throw new Error("it never happens");
+}
+
+export const tells =
+	(type: string) =>
+	(facts: readonly Fact[]): boolean =>
+		facts.some((fact) => fact.type === type);
+export const untilAsked = (game: AskedGame, maxSeries?: number) =>
+	stepUntil(game, tells("dilemma.opened"), maxSeries);
+
+export const answer = (game: AskedGame, option: string | null) =>
+	game.send("dilemma.answer", { id: openOf(game).id, option });
+
+export const typesOf = (facts: readonly Fact[]) =>
+	facts.map(({ type }) => type);
+
+/** The career as its file gives it back, with the facts it keeps. */
+export function reopen(game: AskedGame) {
+	const starts = game.told.flatMap(({ type }, n) =>
+		type === "season.created" ? [n] : [],
+	);
+	const { state } = game.session();
+	const facts = game.told.slice(starts.at(-2) ?? starts[0]);
+	return reread(state, facts, { dilemmas: game.rows });
+}
