@@ -7,6 +7,9 @@ import { ceilDiv, clamp, idiv, max, min, roundHalfEven } from "../math/int";
 // in: the first club's opening tariff is 100 %. Once a year each share moves a
 // little and the total never does. Pure and without dice.
 
+/** The most a club moves in a year, as a share of the first club's fans over SCALE. */
+export const YEARLY_FANS_CAP = 800;
+
 /** Rates over `SCALE`: the medium pace, chosen by the user (D2). */
 const PACE = {
 	/** Of the way to what the club's final place opens with. */
@@ -15,8 +18,6 @@ const PACE = {
 	title: 30,
 	/** Of the first club's fans, per point the squad is known. */
 	squad: 5,
-	/** The most a club moves in a year, of the first club's fans. */
-	yearlyCap: 800,
 	least: 4000,
 	most: 15_000,
 };
@@ -95,7 +96,7 @@ export function yearlyFans(
 	// Where every place is worth the same there is nothing to share out (A8).
 	if (first === last)
 		return clubs.map(({ team, fans }) => ({ team, fans, parts: UNMOVED }));
-	const cap = idiv(first * PACE.yearlyCap, SCALE);
+	const cap = idiv(first * YEARLY_FANS_CAP, SCALE);
 	const least = ceilDiv(first * PACE.least, SCALE);
 	const most = idiv(first * PACE.most, SCALE);
 	const per = (rate: number, points: number) =>
