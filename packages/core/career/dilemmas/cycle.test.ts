@@ -7,7 +7,6 @@ import { saveCareer } from "../saved-career";
 import { dayOf } from "../waiting";
 import { calendarDay } from "../weeks";
 import { DILEMMAS } from "./catalogue";
-import { followDilemmas } from "./cycle";
 import {
 	type AskedGame,
 	answer,
@@ -331,6 +330,10 @@ describe("how it ends on its own", () => {
 		const game = askedCareer({ rows: [askedBy("preseason")] });
 		untilAsked(game);
 		const { day } = openOf(game);
+		stepUntil(game, () => !!careerOf(game).season.pending);
+		expect(openOf(game).day).toBe(day);
+		step(game);
+		expect(openOf(game).day).toBe(day);
 		const facts = stepUntil(game, tells("dilemma.answered"));
 		const second = careerOf(game).season.pending;
 		expect(facts).not.toEqual([]);
@@ -350,35 +353,6 @@ describe("how it ends on its own", () => {
 		const facts = stepUntil(game, tells("dilemma.answered"));
 		expect(typesOf(facts)[0]).toBe("season.created");
 		expect(of(facts, "dilemma.answered")).toMatchObject([{ id, option: null }]);
-	});
-
-	it("R6: comes to nothing if whom it is about leaves", () => {
-		const game = askedCareer();
-		untilAsked(game);
-		const { career } = careerOf(game);
-		const { open } = career.dilemmas;
-		if (!open) throw new Error("none open");
-		const person = "forge-mid";
-		change(game, {
-			dilemmas: { ...career.dilemmas, open: { ...open, about: [person] } },
-		});
-		// Another club plays him now.
-		const gone = {
-			...careerOf(game).career,
-			contracts: career.contracts.filter(
-				(contract) => !("player" in contract && contract.player === person),
-			),
-		};
-		const settled = followDilemmas(ROWS, careerOf(game).career, gone);
-		expect(settled.facts).toEqual([
-			{
-				type: "dilemma.settled",
-				id: open.id,
-				outcome: "void",
-				reason: "personLeft",
-			},
-		]);
-		expect(settled.career.dilemmas.open).toBeNull();
 	});
 });
 

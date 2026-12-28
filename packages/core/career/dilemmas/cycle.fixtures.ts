@@ -4,6 +4,7 @@ import {
 	type OpenDilemma,
 	playerContract,
 } from "@rift-legends/contracts";
+import type { SeasonContent } from "../../competition/handlers";
 import {
 	careerCore,
 	type Fact,
@@ -14,6 +15,9 @@ import {
 } from "../career.fixtures";
 import { clubObjectives } from "../club-objectives";
 import { careerOf, change } from "../prestige.fixtures";
+import { staffMarketContent } from "../staff-market.fixtures";
+import { dayOf } from "../waiting";
+import { calendarDay } from "../weeks";
 import { row } from "./dilemmas.fixtures";
 import type { ClubEvent, Situation } from "./shape";
 
@@ -70,24 +74,18 @@ export interface AskedGame extends ReturnType<typeof careerCore> {
 	readonly told: Fact[];
 }
 
-/** Forge's career, whose level sets if it meets its objectives. */
-export function askedCareer({
-	rows = ROWS,
-	level = 100,
-	seed = 7,
-	weeks,
-	sacking = true,
-}: {
+interface Setup {
 	readonly rows?: readonly Situation[];
-	readonly level?: number;
 	readonly seed?: number;
-	readonly weeks?: Weeks;
 	readonly sacking?: boolean;
-} = {}): AskedGame {
-	const core = careerCore(
-		{ fictional: forgeAt(level, 100 - level) },
-		{ dilemmas: rows },
-	);
+}
+
+/** Forge's career with the content `fictional`, asked by `rows`. */
+function askingCareer(
+	fictional: () => SeasonContent,
+	{ rows = ROWS, seed = 7, sacking = true }: Setup,
+): AskedGame {
+	const core = careerCore({ fictional }, { dilemmas: rows });
 	const told: Fact[] = [];
 	const keep = (facts: readonly Fact[]) => {
 		for (const fact of facts) {
@@ -117,10 +115,46 @@ export function askedCareer({
 		seed,
 		sacking,
 	});
+	return game;
+}
+
+/** Forge's career, whose level sets if it meets its objectives. */
+export function askedCareer({
+	level = 100,
+	weeks,
+	...setup
+}: Setup & { readonly level?: number; readonly weeks?: Weeks } = {}) {
+	const game = askingCareer(forgeAt(level, 100 - level), setup);
 	inTwoSplits(game);
 	// The windows of the first season are laid out, so these come in the next.
 	if (weeks) layOut(game, weeks);
 	return game;
+}
+
+/**
+ * Forge on the eve of 2026, with staff and a substitute to lose, a window open
+ * until 4 January and a preseason event about `about`.
+ */
+export function askedAbout(
+	about: readonly string[],
+	rows: readonly Situation[] = [askedBy("preseason", { neverRests: true })],
+) {
+	const game = askingCareer(staffMarketContent, { rows });
+	noteEvent(game, about);
+	return game;
+}
+
+/** Something happens today that the preseason's questions come from. */
+export function noteEvent(game: AskedGame, about: readonly string[] = []) {
+	const { career, season } = careerOf(game);
+	const day = calendarDay(season.year, dayOf(career.season));
+	const event = { kind: "preseason" as const, day, about };
+	change(game, {
+		dilemmas: {
+			...career.dilemmas,
+			events: [...career.dilemmas.events, event],
+		},
+	});
 }
 
 function inTwoSplits(game: AskedGame) {
