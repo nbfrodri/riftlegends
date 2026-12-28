@@ -1,6 +1,6 @@
 # Plan 19: scouting, información imperfecta y SoloQ
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hecho #1636. El 26-12 los ojeadores pasaron a ser el encargo del [plan 58](58-busqueda-de-candidatos.md), que hace una persona del staff. Issue [#1056](https://github.com/nbfrodri/riftlegends/issues/1056) (SoloQ).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hechos #1636 y #1056 (núcleo). El 26-12 los ojeadores pasaron a ser el encargo del [plan 58](58-busqueda-de-candidatos.md), que hace una persona del staff. Issue [#1056](https://github.com/nbfrodri/riftlegends/issues/1056) (SoloQ).
 - **Fase:** 7.
 - **Depende de:** staff ([plan 29](29-staff.md): el analista y su Detectar talento), finanzas ([plan 30](30-finanzas.md): el coste de los ojeadores), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): la personalidad), regens ([plan 16, regens y retiradas](16-regens-y-retiradas.md)), meta ([plan 18](18-meta-y-parches.md), decisión 4) y persistencia ([plan 13](13-persistencia.md)).
 - **Ya decidido y no se reabre:** lista abierta con todos los jugadores conocidos y atributos aproximados, ojeadores por región que afinan los rangos y son la única forma de descubrir regens, y que cuestan dinero (23-11, [IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)); los atributos de los rivales se ven según el scouting (21-11, [simulacion.md](../decisions/simulacion.md)); la naturaleza se ve siempre ([plan 40](40-naturalezas-de-jugador.md), D11); el scouting lo mejora el analista con Detectar talento ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)); la lectura del meta de otras regiones solo llega como estimación con error ([plan 18](18-meta-y-parches.md#9-decisiones-del-usuario-03-12-2026), decisión 4); sin SoloQ real ni red (#1056).
@@ -105,9 +105,9 @@ En la carrera solo conoces bien a tus jugadores. De los demás ves cada atributo
 
 ### SoloQ
 
-- Un ladder por región de liga (KR, CN, EUW, NA, BR y LCP), solo la cima: unas 300 plazas de Master hacia arriba.
-- Cada semana, LP nuevo por jugador desde su nivel, su forma ([plan 57](57-forma-de-los-jugadores.md); neutra hasta que exista, en la Fase 7) y una tirada; el orden da el rango por cupos (Q3).
-- Dentro: los pros de la región, sus segundas divisiones y los regens del plan 16, que nacen aquí.
+- `career.soloq` recibe región (KR, CN, EUW, NA, BR o LCP) y semana desde 0. Devuelve 30 Challenger, 70 Grandmaster y 200 Master por orden de LP. Las plazas vacantes las ocupan desconocidos estables durante la temporada.
+- LP = 20 × (nivel + forma) más un ajuste de temporada (±120), una racha (±60) y una tirada semanal (±10), con mínimo 0. Cada cuenta, también las desconocidas, interpola con enteros entre dos tiradas de `soloq` separadas por cuatro semanas. Así se calcula cualquier semana directamente. A igual nivel y forma, el cambio semanal máximo es de 50 LP (30 de racha y 20 de tirada). La forma vale 0 hasta el [plan 57](57-forma-de-los-jugadores.md).
+- Se usa la plantilla actual de la carrera. Cuenta la región del club o, para los libres, la del último club y en su defecto la de su nacionalidad. Las segundas y los libres iniciales entrarán con el [plan 53](53-segundas-divisiones-y-leyendas.md). Hasta descubrir a un jugador solo se ven su rango y LP.
 - Emblemas oficiales (Hierro a Challenger) desde CommunityDragon a la caché, como el resto de assets de Riot.
 
 ### Hechos y estado
