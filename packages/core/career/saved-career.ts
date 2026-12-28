@@ -9,6 +9,7 @@ import {
 } from "./career";
 import { objectiveChangesOf } from "./club-objectives";
 import { signContracts } from "./contracts";
+import { NO_DILEMMAS } from "./dilemmas/state";
 import { restoreFinances } from "./finances";
 import type { Move } from "./history";
 import { initialManagers } from "./managers";
@@ -87,6 +88,7 @@ export function saveCareer(
 		managers,
 		contracts,
 		market,
+		dilemmas,
 		season,
 	} = careerOf(state);
 	const { state: kept, ...rows } = saveSeason(season, previous?.career?.season);
@@ -116,6 +118,7 @@ export function saveCareer(
 			records,
 			staffPositions,
 			managers,
+			...(dilemmas !== NO_DILEMMAS && { dilemmas }),
 			market,
 		}),
 		...rows,
@@ -175,6 +178,7 @@ export function readCareer(
 		contracts,
 		market,
 		development: savedDevelopment,
+		dilemmas = NO_DILEMMAS,
 		...career
 	} = saved.state;
 	const development = readYears(savedDevelopment);
@@ -216,6 +220,7 @@ export function readCareer(
 			tenures: tenuresOf(staffFacts),
 			clubMoves: new Map(),
 			market: readMarket(market),
+			dilemmas,
 			meta: patchZero(content.content.champions),
 			...restored,
 			...restoreWait(career.sacked, boardFacts),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { savedDilemmas } from "./career/dilemmas";
 import {
 	aiManager,
 	boardObjective,
@@ -183,6 +184,8 @@ const savedCareerState = z.strictObject({
 	 * #1617). A career saved before them has none.
 	 */
 	market: savedMarket.optional(),
+	/** Absent until something of plan 55 happens in the career (#2087). */
+	dilemmas: savedDilemmas.optional(),
 	season: z.strictObject({
 		season: runningSeason.optional(),
 		human: z.unknown().optional(),

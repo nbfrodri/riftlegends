@@ -6,6 +6,7 @@ import { money, signedContract } from "../finance";
 import { playerId } from "../ids";
 import { metaPatchedFact } from "../meta/patch";
 import { staffId, staffPositions, staffPost } from "../staff";
+import { dilemmaFacts } from "./dilemmas";
 import { aiManager } from "./managers";
 import {
 	boardObjective,
@@ -226,6 +227,7 @@ const factCatalog = defineFacts({
 	 * Its verdict and what missing it costs are those of any other.
 	 */
 	"career.objectiveChanged": objectiveChange.shape,
+	...dilemmaFacts,
 	/**
 	 * The verdict on one objective (plan 14, O3 and O4): the place the team
 	 * finished its split in, or the international it qualified for.
@@ -251,5 +253,11 @@ export const careerFacts = {
 				fact.type !== "career.managerLeft" ||
 				(fact.team === undefined) === (fact.reason === "retired"),
 			{ error: "only a manager that retires leaves no club" },
+		)
+		.refine(
+			(fact) =>
+				fact.type !== "dilemma.settled" ||
+				(fact.reason === undefined) === (fact.outcome !== "void"),
+			{ error: "only what comes to nothing says why" },
 		),
 };

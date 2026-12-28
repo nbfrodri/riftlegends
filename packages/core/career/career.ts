@@ -24,6 +24,8 @@ import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
 import type { CareerReads } from "./career-past";
+import type { Situation } from "./dilemmas/shape";
+import { type DilemmaState, NO_DILEMMAS } from "./dilemmas/state";
 import { initialManagers } from "./managers";
 import { NO_MARKET } from "./market-empty";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
@@ -50,6 +52,11 @@ export interface CareerSetup extends CareerReads {
 	readonly schemaVersion: number;
 	/** The packaged content sets, loaded when a career copies one. */
 	readonly content: Readonly<Record<ContentSet, () => SeasonContent>>;
+	/**
+	 * The decisions the career can ask for (plan 55). Without them it asks for
+	 * none: the first ones come once their promises are settled (#2089).
+	 */
+	readonly dilemmas?: readonly Situation[];
 }
 
 /**
@@ -136,6 +143,8 @@ export interface Career {
 	readonly clubMoves: ClubMoves;
 	/** The offers and requests under way and what refusing one left (plan 17). */
 	readonly market: Required<SavedMarket>;
+	/** What it asks its manager for, and what they have pending (plan 55). */
+	readonly dilemmas: DilemmaState;
 	/**
 	 * The true power of the champions (plan 18). In patch 0 it comes from the
 	 * content copy, so it is not saved; the first patch (#999) will save it.
@@ -250,6 +259,7 @@ export function createCareer(
 				),
 				clubMoves: new Map(),
 				market: NO_MARKET,
+				dilemmas: NO_DILEMMAS,
 				meta: patchZero(content.content.champions),
 				aiBoards: reviewAiBoards(opened, {
 					team,
