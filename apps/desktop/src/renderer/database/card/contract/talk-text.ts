@@ -20,11 +20,10 @@ const last = (facts: readonly CoreFact[], type: string) =>
 const askIn = (answer: CoreFact | undefined) =>
 	typeof answer?.ask === "number" ? answer.ask : null;
 
-/** Whether he changed club, or signed again with his. */
+/** They changed club, or signed again with theirs. */
+const DONE = ["market.transferred", "staff.signed", "contract.renewed"];
 const isDone = (facts: readonly CoreFact[]) =>
-	facts.some(
-		({ type }) => type === "market.transferred" || type === "contract.renewed",
-	);
+	facts.some(({ type }) => DONE.includes(type));
 
 /** After selling him or asking for more. */
 export function soldText(facts: readonly CoreFact[], words: TalkWords) {

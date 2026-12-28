@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { busyWindow, seedMarket } from "./market-seed";
-import { editedCareer, windowScroll } from "./team-staff-flow";
+import { careerWithStaff, editedCareer, windowScroll } from "./team-staff-flow";
 
 // Plan 17, G1, G2, J3 and V1 with A3 (#1887, #1888): from the players to the
-// negotiations and the moves, into the card of a row and back.
+// negotiations and the moves, into the card of a row and back. And the staff by
+// post (plan 29, U1 and U6; #1943).
 
 const words = {
 	"es-ES": {
@@ -123,6 +124,59 @@ for (const [systemLocale, text] of Object.entries(words))
 			await view(text.players).check({ force: true });
 			await expect(main.getByRole("searchbox")).toHaveValue("Faker");
 			await expect(main.locator("tr[data-row-id]")).toHaveCount(1);
+		} finally {
+			await app.close();
+		}
+	});
+
+for (const [systemLocale, text] of Object.entries({
+	"es-ES": { market: "Mercado", table: "Todo el staff", post: "Psicólogo" },
+	"en-US": { market: "Market", table: "All staff", post: "Psychologist" },
+}))
+	test(`the staff goes by post, with the keyboard, in ${systemLocale}`, async ({
+		playwright,
+	}, testInfo) => {
+		const { app, page } = await careerWithStaff(playwright, {
+			profileDir: testInfo.outputPath("profile"),
+			systemLocale,
+			full: "Gen.G",
+			none: "Dplus Kia",
+			keep: [],
+		});
+		try {
+			const main = page.getByRole("main");
+			await page
+				.getByRole("complementary")
+				.first()
+				.getByRole("button", { name: text.market })
+				.click();
+			await main
+				.getByRole("radio", { name: "Staff", exact: true })
+				.check({ force: true });
+			const table = main.getByRole("table", { name: text.table });
+			const names = table.locator("tr[data-row-id]");
+			await expect(names.first()).toBeVisible();
+			const asHeadCoach = await names.first().innerText();
+			const post = main.getByRole("radio", { name: text.post });
+			await main.getByRole("radio", { name: "Head coach" }).focus();
+			for (let step = 0; step < 4; step++)
+				await page.keyboard.press("ArrowRight");
+			await expect(post).toBeChecked();
+			await expect.poll(() => names.first().innerText()).not.toBe(asHeadCoach);
+			await fits(page);
+			expect(
+				await table.evaluate(
+					(element) =>
+						element.scrollWidth - (element.parentElement?.clientWidth ?? 0),
+				),
+			).toBeLessThanOrEqual(0);
+			const row = names.nth(1);
+			await row.focus();
+			await page.keyboard.press("Enter");
+			await expect(page.getByRole("dialog")).toBeVisible();
+			await page.keyboard.press("Escape");
+			await expect(row).toBeFocused();
+			await expect(post).toBeChecked();
 		} finally {
 			await app.close();
 		}
