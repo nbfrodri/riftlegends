@@ -7,8 +7,9 @@ import { QueryRejection } from "../server/dispatcher";
 import { lazy } from "../test/lazy";
 import { SIM_VERSION } from "../version";
 import { pickRecords } from "./pick-records";
+import { gamesOf } from "./recorded-games";
 import { accepted, client, season, teams, window } from "./season.fixtures";
-import { gamesOf, seriesMatch, seriesSummary } from "./season-records";
+import { seriesMatch, seriesSummary } from "./season-records";
 import {
 	playSeasonSeries,
 	type SeasonFixture,

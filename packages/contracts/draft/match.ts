@@ -397,6 +397,10 @@ export const matchEndedFact = {
 		.optional(),
 };
 
+export type MatchEndedLine = Readonly<
+	z.infer<typeof matchEndedFact.players>[number]
+>;
+
 const rating = z.int().min(0).max(100);
 const stat = z.int().min(0).max(10);
 const seconds = position;
