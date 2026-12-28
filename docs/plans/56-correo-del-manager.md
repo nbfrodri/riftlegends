@@ -2,7 +2,7 @@
 
 - **Estado:** aprobado por el usuario (26-12-2026), con el diseño A y las [decisiones de §7](#7-decisiones-del-usuario-26-12-2026).
 - **Fase:** 6. Troceado en #2121–#2124 ([§5](#5-troceado)). Hechos los pasos 1 ([cómo quedó](#hecho-en-2121)), 2 ([cómo quedó](#hecho-en-2122)) y 3 ([cómo quedó](#hecho-en-2123)).
-- **Espera a:** #2043 (leer hechos por trozos). #1620 (ofertas recibidas y peticiones) ya está en `main`, así que el paso 1 puede empezar.
+- **Espera a:** nada; #2043 (leer hechos por trozos) y #1620 (ofertas recibidas y peticiones) están hechos.
 - **Ya decidido por el usuario (26-12):** una sección «Correo» en la barra lateral, con el número de lo que espera; Noticias cuenta el mundo y Correo lo que va dirigido a ti; cada mensaje dice quién, qué y hasta cuándo, tiene su botón y se guarda; Inicio sigue enseñando los cuatro más urgentes. Las decisiones del [plan 55](55-decisiones-en-las-noticias.md) se responden según quién pregunta, con la misma tarjeta con cifras en los dos sitios.
 
 **Conclusión.** El correo es la lista de avisos de Inicio, entera y con memoria. No hay un segundo sistema: una consulta dice qué espera tu respuesta, e Inicio, la barra lateral y el correo la leen. Lo ya cerrado se rehace desde los hechos de la carrera, sin guardar textos y sin migración.
@@ -126,6 +126,7 @@ La consulta es `career.keptMail`: una página de lo que queda para leer, de lo m
 - **Al llegar a un club** con negociaciones abiertas, sus ofertas se cuentan en ese momento con los hechos de siempre (`market.offerMade` y `market.offerAnswered`). El mercado entre clubes de la IA no las cuenta (#1619), así que antes no había nada que leer.
 - **Un final que no se entiende** no arrastra lo que llega en otras temporadas: el asunto viejo se cierra con lo que sí se lee, sin esa parte.
 - **Quién acaba contrato:** desde el último split sale del estado, con el equipo de hoy; al irse, de `contract.expired`. Son dos mensajes, uno antes y otro después.
+- **La fecha** de cada mensaje es el día en que está la carrera, también en los días de mercado antes de enero (`career.dayReached`, #1741).
 - **La caché:** `projections_mail` tiene una fila por mensaje cerrado, con el club y las posiciones de sus hechos. Lo que sigue abierto va en el contexto de las proyecciones. Es la versión 10, sin migración.
 - **El límite de 60 hechos** corta la página antes de 30 mensajes si alguno lleva muchos. Un mensaje solo siempre cabe.
 - **Nuevo:** un mensaje es nuevo por lo último que no hiciste tú. Rechazar una oferta no lo marca; que caduque, sí.

@@ -34,6 +34,7 @@ export function useReading({ against, names }: WordsProps) {
 		t("draft.board.averageValue", { name, value });
 	/** Both figures of something, each with whether it is an estimate. */
 	const figuresOf = (item: CardItem) =>
+		item.series?.map(({ detail }) => detail) ??
 		[
 			[item.figure, item.estimated],
 			...(other ? [[item.otherFigure ?? "—", item.otherEstimated]] : []),
@@ -42,6 +43,8 @@ export function useReading({ against, names }: WordsProps) {
 		);
 	return {
 		item: (item: CardItem) => {
+			if (item.series)
+				return sentences([item.full, ...figuresOf(item), item.what]);
 			const [mine, theirs] = figuresOf(item);
 			const why = item.estimated ?? item.otherEstimated;
 			return sentences([
@@ -57,6 +60,8 @@ export function useReading({ against, names }: WordsProps) {
 			]);
 		},
 		group: ({ name, average, otherAverage, items }: CardGroup) => {
+			const [area] = items;
+			if (area?.series) return sentences([name, ...figuresOf(area)]);
 			const averages = [average, otherAverage].filter((each) => each != null);
 			const head = [name, averages.join(" / ")].filter(Boolean).join(" ");
 			const list = items.map(

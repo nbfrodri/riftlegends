@@ -8,6 +8,7 @@ import {
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import type { Choice } from "./choices";
 import type { Plans } from "./composition/plans";
 import {
 	type CompositionTable,
@@ -130,6 +131,8 @@ export interface MatchState {
 	readonly window: ConversionWindow | null;
 	/** Second of the last death of the last team fight; its window takes what follows (#1982). */
 	readonly fought: number;
+	/** The fights and lone kills whose side chose whether to go for the baron, in order (#2073). */
+	readonly choices: readonly Choice[];
 	/** Who won the last contest of each lane (#907). */
 	readonly priority: LanePriority;
 	/** When each lane last had a play, for the roams (#1539). */
@@ -208,6 +211,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		plays: startPlays(),
 		window: null,
 		fought: 0,
+		choices: [],
 		priority: NO_PRIORITY,
 		laneSeen: NEVER_SEEN,
 		sieges: NO_SIEGES,

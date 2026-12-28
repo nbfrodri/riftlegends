@@ -1,11 +1,11 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { storedSetting } from "../../settings/stored-setting";
 import type { CardGroup, CardItem } from "./card-groups";
 import type { Chart } from "./chart";
-import type { Lit } from "./lit";
+import { useLit } from "./lit";
 import { WheelLine } from "./notes";
 import { Wheel } from "./wheel";
 import { WheelReading } from "./wheel-reading";
@@ -34,7 +34,7 @@ interface VersusProps {
 }
 
 export function Versus({ chart, middle, names, hub }: VersusProps) {
-	const [lit, setLit] = useState<Lit | null>(null);
+	const [lit, onLight] = useLit();
 	const { groups, instead, pickers, note, kind } = chart;
 	const wheel = middle === "wheel" && !instead;
 	return (
@@ -49,7 +49,7 @@ export function Versus({ chart, middle, names, hub }: VersusProps) {
 						names={names}
 						hub={hub}
 						lit={lit}
-						onLight={setLit}
+						onLight={onLight}
 					/>
 				</div>
 			) : (

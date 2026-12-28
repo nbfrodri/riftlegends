@@ -147,10 +147,26 @@ for (const text of [
 			await expect(notice).toBeVisible();
 			expect(await windowScroll(page)).toBe(0);
 			await notice.click();
-			// Left where it clicked, it may light a reason of the wheel, which
-			// takes the place of the contract.
+			// Locate a reason at this window size, then reopen without moving (#2134).
+			const wedge = dialog.locator('[data-wedge="money"]');
+			await wedge.hover();
+			await expect(wedge).toHaveAttribute("data-lit", "true");
+			await page.keyboard.press("Escape");
+			await expect(notice).toBeFocused();
+			await notice.press("Enter");
+			await expect(dialog.locator('[data-wedge="money"]:hover')).toBeVisible();
+			const residency = dialog.getByRole("img", { name: text.since });
+			await expect(residency).toBeVisible();
+			const box = await wedge.boundingBox();
+			if (!box) throw new Error("Missing wheel wedge");
+			await page.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2);
+			await expect(wedge).toHaveAttribute("data-lit", "true");
+			await expect(residency).toBeHidden();
+			await expect(
+				dialog.getByRole("heading", { name: /^(Dinero|Money)$/ }),
+			).toBeVisible();
 			await page.mouse.move(0, 0);
-			await expect(dialog.getByRole("img", { name: text.since })).toBeVisible();
+			await expect(residency).toBeVisible();
 			await cardFits();
 			await page.keyboard.press("Escape");
 			await expect(notice).toBeFocused();

@@ -56,6 +56,7 @@ test("the assistant promoted to head coach stays there in every view, the next d
 
 		// A day later, after the board's meeting and the club's first series.
 		const day = page.getByRole("button", { name: "One day" });
+		const date = page.getByRole("complementary").locator("time");
 		const answer = (dialog: string | RegExp, button: string) =>
 			page
 				.getByRole("dialog", { name: dialog })
@@ -63,12 +64,21 @@ test("the assistant promoted to head coach stays there in every view, the next d
 				.click();
 		await day.click();
 		await answer("Board meeting", "Close");
-		await day.click();
+		// The market's days come first, one press each (plan 17, W6).
+		const series = page.getByRole("dialog", { name: /^Your series against / });
+		while (!(await series.isVisible())) {
+			const last = await date.getAttribute("datetime");
+			await day.click();
+			await expect(date).not.toHaveAttribute("datetime", last ?? "", {
+				timeout: 60_000,
+			});
+			// The date moves before the press is over, and the series opens with it.
+			await expect(day).toHaveAttribute("aria-disabled", "false");
+		}
 		await answer(/^Your series against /, "Let the coach play it");
 		await expect(
 			page.getByRole("button", { name: "Back", exact: true }),
 		).toBeVisible({ timeout: 60_000 });
-		const date = page.getByRole("complementary").locator("time");
 		const before = await date.getAttribute("datetime");
 		await day.click();
 		await expect(date).not.toHaveAttribute("datetime", before ?? "", {

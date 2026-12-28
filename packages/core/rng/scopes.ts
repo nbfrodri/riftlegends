@@ -45,7 +45,9 @@ export const SCOPES = {
 	market: 20,
 	/** Market estimates by user team, person and season (plan 30). */
 	valuation: 21,
-	/** A staff's error with a champion, by team, patch and role (plan 18; 22 is SoloQ's). */
+	/** Regional SoloQ standings by player and week (plan 19). */
+	soloq: 22,
+	/** A staff's error with a champion, by team, patch and role (plan 18). */
 	metaReading: 23,
 	/** The changes of each patch of a career, by its number (plan 18). */
 	metaPatch: 24,
@@ -133,4 +135,8 @@ export const CONTEST_IDS = {
 	platesTop: 64,
 	platesMid: 65,
 	platesBot: 66,
+	/** #2073: whether the winner of a fight ends the game with the rival's base shut. */
+	closing: 67,
+	/** #2073: how many defenders fall to the winner who ends the game, and who. */
+	nexusDefence: 68,
 } as const;

@@ -36,14 +36,15 @@ import { marketQuote } from "./market-quote";
 import { marketAppraisal } from "./market-reasons";
 import { nextSeason } from "./next-season";
 import { updateOffers } from "./offer-flow";
-import { offersToAnswer } from "./offers";
-import { careerOffers, careerOverview } from "./overview";
+import { careerOffers, careerOverview, careerSeasonOverview } from "./overview";
 import { answerRequest, withRequests } from "./requests";
 import { enableSacking } from "./sacking-state";
+import { orRest } from "./season-days";
+import { careerSoloqView } from "./soloq";
 import { assignStaff } from "./staff";
 import { handOver } from "./succession";
 import { userBoard } from "./user-board";
-import { waitIsOver } from "./waiting";
+import { orWait } from "./waiting";
 
 // The career's catalog (plan 13, P1): `career.create` and the season's own
 // handlers, run on the season the career holds (C3).
@@ -117,30 +118,6 @@ const unlessEnded =
 	(state, payload) =>
 		state.career?.ended ? reject("career-ended") : handler(state, payload);
 
-/**
- * `season.playDay` while the user waits for a club: every open offer is
- * answered first (W2), and the season they had until does not start (W3).
- */
-const orWait =
-	<P>(
-		playDay: CommandHandler<CareerState, P>,
-	): CommandHandler<CareerState, P> =>
-	(state, payload) => {
-		const { career } = state;
-		if (!career?.sacked) return playDay(state, payload);
-		if (offersToAnswer(career.offers, false).length)
-			return reject("wrong-action", { expected: "career.acceptOffer" });
-		// The day must be the next one, as in any season, to end the career.
-		const played = playDay(state, payload);
-		if (!played.ok || !waitIsOver(career)) return played;
-		const ended = "unemployed";
-		return {
-			ok: true,
-			state: { ...state, career: { ...career, ended } },
-			facts: [{ type: "career.ended", reason: ended }],
-		};
-	};
-
 /** A command of the season in play that only the user's own club takes. */
 const inClub = <P>(handler: CommandHandler<SeasonSession, P>) =>
 	unlessEnded(withClub(inSeason(handler)));
@@ -181,7 +158,11 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"staff.offer": unlessEnded(withClub(offerStaff)),
 			"staff.release": unlessEnded(withClub(releaseStaff)),
 			"season.playDay": unlessEnded(
-				orWait(withRequests(afterMarket(inSeason(commands["season.playDay"])))),
+				orWait(
+					withRequests(
+						afterMarket(inSeason(orRest(commands["season.playDay"]))),
+					),
+				),
 			),
 			"season.playSeries": endsSeries(commands["season.playSeries"]),
 			"season.simulateSeries": endsSeries(commands["season.simulateSeries"]),
@@ -203,7 +184,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"competition.schedule": fromSeason(queries["competition.schedule"]),
 			"competition.qualified": fromSeason(queries["competition.qualified"]),
 			"competition.pickRecords": fromSeason(queries["competition.pickRecords"]),
-			"season.overview": fromSeason(queries["season.overview"]),
+			"season.overview": careerSeasonOverview,
 			"team.profile": fromSeason(queries["team.profile"]),
 			"season.seriesSummary": fromSeason(queries["season.seriesSummary"]),
 			"season.matchView": fromSeason(queries["season.matchView"]),
@@ -228,6 +209,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.waitingMail": waitingMail,
 			"career.finances": financesView,
 			"career.clubFans": clubFansView,
+			"career.soloq": careerSoloqView,
 			"market.overview": marketOverview,
 			"market.players": marketPlayers,
 			"market.staff": marketStaff,

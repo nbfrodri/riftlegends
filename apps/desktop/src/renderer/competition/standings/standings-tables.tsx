@@ -309,7 +309,10 @@ function Leads({
 	const why = extraText(t, extra, teamName);
 	return (
 		<Tooltip content={why}>
-			<span className={cn(cell, (!extra.won || extra.won.open) && "text-warn")}>
+			<span
+				data-row-tooltip
+				className={cn(cell, (!extra.won || extra.won.open) && "text-warn")}
+			>
 				{content}
 				<Info aria-hidden className="size-3 shrink-0 text-muted" />
 				<span className="sr-only">{why}</span>
@@ -329,7 +332,10 @@ function Place({
 	if (!tie) return <span className="tabular-nums">{row.rank}</span>;
 	return (
 		<Tooltip heading={tie.heading} content={tie.content}>
-			<span className="inline-flex items-center gap-1 tabular-nums">
+			<span
+				data-row-tooltip
+				className="inline-flex items-center gap-1 tabular-nums"
+			>
 				{row.rank}
 				<Info aria-hidden className="size-3 text-muted" />
 				<span className="sr-only">

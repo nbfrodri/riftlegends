@@ -11,6 +11,7 @@ import type { Career } from "./career";
 import { type Move, movements } from "./history";
 import { awaitsAnswer } from "./market-budget";
 import { NO_MARKET } from "./market-empty";
+import { missedOffers } from "./market-missed";
 import type { MarketState } from "./market-people";
 import { withRosterMoves } from "./rosters";
 import { foldTenures } from "./staff-tenure";
@@ -234,6 +235,9 @@ export function settleDeal(
 	const person = personOf(deal);
 	const next = withMarketFacts(state, facts);
 	const { asks: _, ...agreed } = deal;
+	const isBeaten = (offer: MarketNegotiation) =>
+		personOf(offer) === person && offer.offerId !== deal.offerId;
+	const missed = missedOffers(next, isBeaten);
 	const others = expireOffers(
 		{
 			...next,
@@ -251,9 +255,16 @@ export function settleDeal(
 				],
 			},
 		},
-		(offer) => personOf(offer) === person && offer.offerId !== deal.offerId,
+		isBeaten,
 	);
-	return { career: others.career, facts: [...facts, ...others.facts] };
+	const { market } = others.career;
+	const negotiations = [...market.negotiations, ...missed];
+	return {
+		career: missed.length
+			? { ...others.career, market: { ...market, negotiations } }
+			: others.career,
+		facts: [...facts, ...others.facts],
+	};
 }
 
 /** Closes a deal for a player that fits the club's limits. */

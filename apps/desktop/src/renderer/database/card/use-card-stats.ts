@@ -3,7 +3,7 @@ import {
 	type PlayerStatLine,
 	type Role,
 } from "@rift-legends/contracts";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { StatSeason } from "../stat-text";
 import {
 	failedQuery,
@@ -24,7 +24,7 @@ export interface StatChoice {
 }
 
 /** Of one player, the line with the most games first. */
-const linesOf = (
+export const linesOf = (
 	lines: readonly PlayerStatLine[] | undefined,
 	id: string | undefined,
 ) =>
@@ -32,13 +32,19 @@ const linesOf = (
 		.filter(({ player }) => player === id)
 		.sort((a, b) => b.games - a.games);
 
-const chosenLine = (
+function chosenLine(
 	lines: readonly PlayerStatLine[],
-	{ line }: StatChoice,
-): PlayerStatLine | undefined =>
-	lines.find(
-		({ league, role }) => league === line?.league && role === line.role,
-	) ?? lines[0];
+	player: string,
+	visible: { player: string; choice: StatChoice },
+) {
+	const { line } = visible.choice;
+	if (visible.player !== player || !line) return lines[0];
+	return (
+		lines.find(
+			({ league, role }) => league === line.league && role === line.role,
+		) ?? lines[0]
+	);
+}
 
 function defaultSeason(
 	year: number | null,
@@ -76,14 +82,22 @@ function useKept<T extends Answer>(answer: T, ready: boolean, failed: boolean) {
 		: { ...kept, otherLine: undefined, awaitsOther: true };
 }
 
+function subjects(player: string, other?: string, extra?: readonly string[]) {
+	return other ? [player, other, ...(extra ?? [])] : [player];
+}
+
 export function useCardStats(
 	source: StatsSource,
 	player: string,
 	other: string | undefined,
 	choice: StatChoice,
+	extra?: readonly string[],
 ) {
 	const seasons = useStatSeasons(source);
-	const ids = other ? [player, other] : [player];
+	const ids = useMemo(
+		() => subjects(player, other, extra),
+		[player, other, extra],
+	);
 	const previous = useSeasonStats(source, "previous", ids);
 	const current = useSeasonStats(
 		source,
@@ -104,22 +118,28 @@ export function useCardStats(
 		(choice.season === undefined && seasons.current !== null
 			? failedQuery(current)
 			: undefined);
-	const lines = linesOf(selected.data?.lines, player);
-	const of = `${source.sessionId} ${player}`;
+	// The comparer keeps the batch, including when its first column is removed.
+	const of = `${source.sessionId} ${extra ? "comparison" : player}`;
 	const answer = {
 		of,
+		player,
+		choice,
+		ids,
+		allLines: selected.data?.lines,
 		other,
 		seasons: seasons.seasons,
 		previousYear: previous.data?.year ?? null,
 		season,
-		lines,
-		line: chosenLine(lines, choice),
 		otherLine: linesOf(selected.data?.lines, other)[0],
 	};
 	const ready = settled && Boolean(selected.data && previous.data);
 	const shown = useKept(answer, ready, failure !== undefined);
+	const visible = shown ?? { ...answer, awaitsOther: false };
+	const lines = linesOf(visible.allLines, player);
 	return {
-		...(shown ?? { ...answer, awaitsOther: false }),
+		...visible,
+		lines,
+		line: chosenLine(lines, player, visible),
 		failure,
 		/** The season is known, though not yet its stats. */
 		seasonKnown: Boolean(shown) || (settled && previous.data !== undefined),

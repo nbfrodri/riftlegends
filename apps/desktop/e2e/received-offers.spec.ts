@@ -261,9 +261,9 @@ for (const [systemLocale, text] of Object.entries(words)) {
 			await expect(
 				alerts.getByRole("button", { name: text.offer }),
 			).toHaveCount(0);
-			// His sale is news of the user's club (plan 22, U1).
+			// His sale is news once its week is over (plan 22, U1).
 			await expect(alerts.getByRole("button", { name: WHO.sold })).toHaveCount(
-				1,
+				0,
 			);
 
 			// What he asks for is granted.
@@ -273,8 +273,8 @@ for (const [systemLocale, text] of Object.entries(words)) {
 			await expect(told).toHaveText(text.listed);
 			await page.keyboard.press("Escape");
 			await goHome();
-			// The paid clause, the player who asks for more and the news.
-			await expect(alerts.getByRole("button")).toHaveCount(3);
+			// The paid clause and the player who asks for more.
+			await expect(alerts.getByRole("button")).toHaveCount(2);
 		} finally {
 			await app.close();
 		}

@@ -221,6 +221,7 @@ export function fightAt(
 	const pace = fightPace(state, won, lost, second, {
 		streak: streaker !== undefined,
 		ace: won === up.loser.length,
+		id,
 	});
 	const places = placesOf(pace.winnerDies);
 	const time = (place: number) => pace.times[place] as number;

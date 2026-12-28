@@ -1,6 +1,6 @@
 # Plan 22: noticias y rumores de fichajes
 
-- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§3](#3-troceado). Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§3](#3-troceado). Hechos #2043 y #2044; siguen #2081 (Fase 6) y los rumores (#2041, #2042 y #2079, Fase 8). Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
 - **Fase:** las noticias, en la 6 (decisión del usuario del 25-12, que cambia [D1](#5-decisiones-del-usuario-24-12-2026)); los rumores, en la 8.
 - **Espera a:** los rumores, a #1619 y #1763 (la IA usa el perfil de su manager). Las noticias no esperan a nadie: cada clase entra cuando existe [su hecho](#qué-es-noticia).
 - **Ya decidido:** las historias salen solo de hechos de la carrera; los rumores, solo del interés real de un club de la IA; como mucho un aviso por semana; de personas reales, solo hechos deportivos, sin citas ni motivos personales. Los fichajes ya tienen su lista en Mercado > Movimientos (#1888): aquí se cuentan, no se duplica la tabla.
@@ -111,7 +111,7 @@ Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar
 
 ### Leer una semana
 
-- La semana va de lunes a domingo, como el ranking, y se publica cuando la carrera pasa de su domingo o acaba la temporada. La pretemporada es la semana 0. Una semana ya publicada aún puede sumar lo que hagas en el mercado antes del siguiente día de juego.
+- La semana va de lunes a domingo, como el ranking, y se publica cuando la carrera pasa de su domingo o acaba la temporada. La pretemporada es la semana 0, desde la apertura del mercado en noviembre (#1741). Una semana ya publicada aún puede sumar lo que hagas en el mercado antes del siguiente día de juego.
 - Una tabla caché, `projections_weeks`, guarda el primer hecho de cada semana. Leer una es leer sus hechos por posición, más el ranking, los títulos y los premios de ese trozo: nunca la carrera entera. **Sin migración:** se rehace al abrir.
 - **Medido** en una carrera real de tres años (409.000 hechos): una semana, 2 ms de mediana y 18 ms la peor (fin de varias ligas, con sus premios). La línea de un año, unos 130 ms la primera vez; después solo se mira la última semana.
 - La noticia depende solo de lo que había esa semana, también tu club de entonces. Reabrir da lo mismo (C1).

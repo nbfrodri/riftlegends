@@ -16,7 +16,7 @@ function usersBusiness(careers: readonly Career[]) {
 		for (const { id, team } of season ? everyone(season) : [])
 			if (isUsers(career, team)) players.add(id);
 		for (const offer of career.market.negotiations)
-			if ("player" in offer && isUsers(career, offer.from))
+			if ("player" in offer && !offer.lost && isUsers(career, offer.from))
 				players.add(offer.player);
 	}
 	return players;

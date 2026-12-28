@@ -2,6 +2,7 @@ import { careerViews } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import type { Career } from "./career";
 import { careerCore, type Fact } from "./career.fixtures";
+import { toNextSeries } from "./continue.fixtures";
 import { reputationOfFacts } from "./reputation-facts";
 
 // Plan 14 §6 (#1104): what the screens of the sacking read of
@@ -63,10 +64,11 @@ describe("the manager's standing in career.overview (#1104)", () => {
 	it("says the user's series waits, until it is played, also once restored", () => {
 		const { game, overview } = newCareer();
 		expect(overview()).not.toHaveProperty("seriesPending");
+		toNextSeries(game);
 		let waiting: Fact | undefined;
 		while (!waiting)
 			waiting = game
-				.send("season.playDay", { day: overview().day })
+				.send("season.playDay", { day: game.query("season.overview", {}).day })
 				.find(({ type }) => type === "competition.seriesPending");
 		expect(overview().seriesPending).toBe(true);
 		game.restore(game.session());

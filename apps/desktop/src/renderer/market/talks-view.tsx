@@ -2,7 +2,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, type RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
-import { useGameDate } from "../careers/career-session";
+import { useGameDate, useSeasonYear } from "../careers/career-session";
 import { dayDate } from "../competition/names";
 import { CoreErrorMessage } from "../core";
 import type { DatabasePlayer } from "../database/database-filters";
@@ -47,7 +47,8 @@ export interface TalkCall {
 const COLUMNS =
 	"grid grid-cols-[206px_repeat(3,minmax(0,1fr))_78px] gap-x-[3px]";
 
-interface Row {
+/** A negotiation as its row tells it. */
+export interface TalkLine {
 	readonly talk: OpenTalk | ClosedTalk;
 	readonly cells: TalkCells;
 	readonly group: "turn" | "waiting" | "over";
@@ -55,7 +56,7 @@ interface Row {
 	readonly lost: boolean;
 }
 
-function useTalkRows(team: string, teamName: CellWords["teamName"]) {
+export function useTalkRows(team: string, teamName: CellWords["teamName"]) {
 	const { t } = useTranslation();
 	const { money, short } = useMoney();
 	const open = useNegotiations();
@@ -75,7 +76,7 @@ function useTalkRows(team: string, teamName: CellWords["teamName"]) {
 	const words = { t, money, short, teamName, team };
 	const rows = [
 		...talks.map(
-			(talk): Row => ({
+			(talk): TalkLine => ({
 				talk,
 				cells: openCells(talk, said.get(talk.offerId), words),
 				group: talk.status === "your-turn" ? "turn" : "waiting",
@@ -83,7 +84,7 @@ function useTalkRows(team: string, teamName: CellWords["teamName"]) {
 			}),
 		),
 		...closed.data.map(
-			(talk): Row => ({
+			(talk): TalkLine => ({
 				talk,
 				cells: closedCells(talk, words),
 				group: "over",
@@ -115,8 +116,7 @@ export function TalksView({
 }) {
 	const { t } = useTranslation();
 	const { rows, error } = useTalkRows(team, teamName);
-	// The career's date is in the year of the season it plays.
-	const year = Number(useGameDate().slice(0, 4));
+	const year = useSeasonYear() ?? 0;
 	const list = useRef<HTMLDivElement>(null);
 	if (error) return <CoreErrorMessage error={error} />;
 	if (!rows) return <p role="status">{t("draft.loading")}</p>;
@@ -204,7 +204,7 @@ function Heads({
 	);
 }
 
-function TalkRow({
+export function TalkRow({
 	row: { talk, cells, group, lost },
 	year,
 	team,
@@ -213,7 +213,7 @@ function TalkRow({
 	members,
 	onOpen,
 }: {
-	row: Row;
+	row: TalkLine;
 	year: number;
 	team: string;
 	teamName: (team: string) => string;
@@ -287,7 +287,7 @@ function Who({
 	isOver,
 	lost,
 }: {
-	talk: Row["talk"];
+	talk: TalkLine["talk"];
 	person: DatabasePlayer | Member;
 	player: DatabasePlayer | undefined;
 	isOver: boolean;
@@ -348,7 +348,7 @@ function Deadline({
 	year,
 }: {
 	day: number | null;
-	group: Row["group"];
+	group: TalkLine["group"];
 	year: number;
 }) {
 	const { t, i18n } = useTranslation();

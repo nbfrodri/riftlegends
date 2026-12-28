@@ -199,5 +199,9 @@ function CareerEntryScreen({
 	);
 }
 
+/**
+ * The season of a game date. From November on it can be the year's or the next,
+ * whose offseason has opened (plan 17, W7): only the career itself knows.
+ */
 const yearOf = (iso: string | undefined) =>
-	iso ? Number(iso.slice(0, 4)) : undefined;
+	iso && Number(iso.slice(5, 7)) < 11 ? Number(iso.slice(0, 4)) : undefined;

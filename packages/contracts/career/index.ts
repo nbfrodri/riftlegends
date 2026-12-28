@@ -11,6 +11,7 @@ import { marketLogQueries } from "./market-log-views";
 import { marketQueries } from "./market-views";
 import { newsWeek } from "./news";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
+import { soloqParams } from "./soloq";
 
 export * from "./club-decision";
 export * from "./club-fans";
@@ -30,6 +31,7 @@ export {
 	type ObjectiveChange,
 	teamId,
 } from "./schemas";
+export * from "./soloq";
 export * from "./views";
 
 // Catalog of the career module (plan 13, P1): one state and one position that
@@ -94,6 +96,13 @@ export const careerCommands = defineCommands({
 	"finance.askMore": z.strictObject({}),
 	...marketCommands,
 	...seasonCommands,
+	/**
+	 * As in any season, and also the market's days without series, which before
+	 * 1 January are below 0 (plan 17, W6 and W7).
+	 */
+	"season.playDay": seasonCommands["season.playDay"].extend({
+		day: z.int().min(-366).max(1000),
+	}),
 });
 
 // Queries that only make sense outside a career.
@@ -138,6 +147,7 @@ export const careerQueries = defineQueries({
 	"career.finances": z.strictObject({}),
 	/** The fans of `team` in its league and why they moved (plan 30, U1). */
 	"career.clubFans": z.strictObject({ team: teamId }),
+	"career.soloq": soloqParams,
 	...marketQueries,
 	/** Who manages `team`, or the AI manager of an id (plan 52, V1). */
 	"career.manager": z.union([

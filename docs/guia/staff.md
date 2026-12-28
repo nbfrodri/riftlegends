@@ -21,4 +21,6 @@ Pulsa un retrato para abrir la ficha. Pasa el ratón por el nombre de un puesto 
 
 ## Qué cambia hoy
 
-Hoy el staff aún no cambia las partidas. Cuando un puesto empiece a mejorar algo, el equipo lo dirá junto a esa persona.
+Tu mejor analista estrecha dos rangos: el [valor de cada jugador](finanzas.md#valor-y-traspasos) y tu [probabilidad de victoria](draft.md#probabilidad-de-victoria). Las partidas aún no cambian con el staff. Cuando un puesto empiece a mejorar algo, el equipo lo dirá junto a esa persona.
+
+**En camino:** contratar, renovar y despedir staff desde el Mercado ([#1943](https://github.com/nbfrodri/riftlegends/issues/1943)).

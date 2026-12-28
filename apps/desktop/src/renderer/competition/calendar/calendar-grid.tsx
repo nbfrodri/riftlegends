@@ -20,6 +20,7 @@ import {
 	clampDay,
 	dayInWords,
 	dayNumber,
+	firstDay,
 	monthWeeks,
 	periodOf,
 	stepDay,
@@ -70,7 +71,11 @@ const keySteps: Record<string, number> = {
 	ArrowDown: 7,
 };
 
-function navigationDay(key: string, { mode, year, day }: GridProps) {
+function navigationDay(
+	key: string,
+	{ mode, year, day }: GridProps,
+	from: number,
+) {
 	if (key in keySteps) return day + (keySteps[key] as number);
 	switch (key) {
 		case "Home":
@@ -78,9 +83,9 @@ function navigationDay(key: string, { mode, year, day }: GridProps) {
 		case "End":
 			return day + 6 - weekdayOf(year, day);
 		case "PageUp":
-			return stepDay(mode, year, day, -1);
+			return stepDay(mode, year, day, -1, from);
 		case "PageDown":
-			return stepDay(mode, year, day, 1);
+			return stepDay(mode, year, day, 1, from);
 		default:
 			return undefined;
 	}
@@ -99,6 +104,7 @@ export function CalendarGrid(props: GridProps) {
 					),
 				]
 			: monthWeeks(year, day);
+	const from = firstDay(year, props.today);
 	const length = yearLength(year);
 	const rowHeight = useMonthRowHeight(
 		grid,
@@ -122,11 +128,11 @@ export function CalendarGrid(props: GridProps) {
 			onDay(day, "day");
 			return;
 		}
-		const next = navigationDay(event.key, props);
+		const next = navigationDay(event.key, props, from);
 		if (next === undefined) return;
 		event.preventDefault();
 		follow.current = true;
-		onDay(clampDay(year, next));
+		onDay(clampDay(year, next, from));
 	}
 
 	return (
@@ -165,7 +171,7 @@ export function CalendarGrid(props: GridProps) {
 							className={mode === "month" ? "h-[64px]" : undefined}
 						>
 							{week.map((d) =>
-								d < 0 || d >= length ? (
+								d < from || d >= length ? (
 									<td
 										key={d}
 										tabIndex={-1}

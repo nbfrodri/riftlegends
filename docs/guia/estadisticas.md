@@ -7,7 +7,8 @@ Cada jugador tiene las estadísticas que se usan en las retransmisiones: ventaja
 | Dónde | Qué ves |
 | --- | --- |
 | Ficha del jugador, «Estadísticas» | Selector de temporada, partidas y victorias, y la rueda con sus percentiles en cuatro grupos. Al lado, lo que hace mejor y peor que los de su posición y liga |
-| Base de datos, «Líderes» | Los jugadores con 8 partidas o más de una liga, por temporada y rol, en una tabla que se ordena por cualquier columna. Un clic abre la ficha en esa temporada |
+| Base de datos, «Comparar» | [De dos a cuatro jugadores](#comparar) con sus atributos y estadísticas |
+| Base de datos, «Líderes» | Los equipos y jugadores con 8 partidas o más de una liga, por temporada y rol, en una tabla que se ordena por cualquier columna. Un clic abre la ficha en esa temporada |
 
 Fuera de una carrera solo está la **temporada real**, la de los datos de Leaguepedia. Dentro, también cada temporada de la carrera.
 
@@ -37,6 +38,7 @@ Fuera de una carrera solo está la **temporada real**, la de los datos de League
 | Visión | VSPM | Puntuación de visión por minuto |
 | Visión | WPM, WCPM, CWPM | Guardianes puestos, quitados y de control por minuto |
 
+- GD@15 y SOLO no cuentan para el MVP de la serie.
 - Solo las diferencias de línea llevan signo (+137 o -89).
 - Pasa el ratón por una cuña y verás su nombre completo, la fórmula, la muestra y dónde queda: «Mejor que el 72 % de los ADC de LCK (12 con 8 partidas o más)».
 - En las temporadas de la carrera, DTK%, WPM, WCPM y CWPM llevan «*»: la simulación los estima, como el daño.
@@ -57,12 +59,20 @@ El largo de cada cuña dice qué parte de los jugadores de **su rol y su liga** 
 
 Está en la ficha de cada jugador y de cada miembro del staff: una cuña por atributo o por estadística, más larga cuanto mejor.
 
-- **Señala una cuña** y se ilumina: el centro da su cifra y la columna de al lado dice qué es, para qué sirve, cuánto tiene de media su posición en su liga y qué puesto ocupa («7.º de 11 Mid»). Al salir vuelven las listas.
+- **Mueve el ratón sobre una cuña** y se ilumina: el centro da su cifra y la columna de al lado dice qué es, para qué sirve, cuánto tiene de media su posición en su liga y qué puesto ocupa («7.º de 11 Mid»). Al salir vuelven las listas.
 - **«Por encima» y «Por debajo»** son lo que más se aleja de esa media. Señalar una fila ilumina su cuña, y el anillo de un área, las cinco suyas.
 - **Con teclado:** el tabulador entra en la rueda, las flechas pasan de cuña en cuña y Escape sale.
 - El asterisco marca una cifra estimada; al señalarla, dice por qué.
 
 **Comparar con** pone los dos retratos en grande. En medio eliges **Barras** (área por área, y cada atributo al pasar el ratón) o **Rueda** (los dos perfiles superpuestos); el juego recuerda tu elección. En «Estadísticas» solo se compara con jugadores, porque las medias de una posición no tienen cifras.
+
+## Comparar
+
+En **Base de datos**, elige de dos a cuatro jugadores. También puedes empezar desde «Estadísticas» en la ficha. La temporada es común. Se usa el rol y la liga con más partidas, salvo que hayas elegido otros en la ficha.
+
+- La tabla resalta la mejor cifra visible, incluidos los empates. En DTH% gana la menor. Para destacar una cifra hacen falta al menos 8 partidas con ese dato. SOLO es un total y no se destaca.
+- La barra bajo cada cifra muestra el percentil o el atributo en el color del jugador.
+- Cada cuña reúne las medias de un área. Señálala para verlas o señala una fila para comparar esa cifra. Si faltan percentiles, solo cuentan los disponibles. Sin ninguno, el jugador queda sin barra en esa área.
 
 ## Líderes
 
@@ -70,9 +80,4 @@ Está en la ficha de cada jugador y de cada miembro del staff: una cuña por atr
 - «Línea», «Oro y daño», «Peleas» y «Visión» cambian las columnas de cifras. El tooltip de cada cabecera da su nombre y su fórmula.
 - Cada columna ordena al pulsar su cabecera; un jugador sin esa cifra va al final.
 - Al empezar una temporada nadie tiene aún 8 partidas: la tabla lo dice y ofrece «Ver la temporada real».
-
-## En camino
-
-- **Comparador** de hasta cuatro jugadores lado a lado (E8 del [plan 42](../plans/42-estadisticas-pro.md)).
-- **Vista de equipos** en Líderes (E10).
-- **MVP y forma:** GD@15 y solo kills entrarán en el MVP de la serie y en la forma del jugador ([#1301](https://github.com/nbfrodri/riftlegends/issues/1301)). El resto de cifras solo se muestran.
+- **Equipos** mantiene la liga y la temporada. Compara victorias, duración media, primera sangre, primera torre, primer dragón, Heraldo, primer Barón y control de dragones.

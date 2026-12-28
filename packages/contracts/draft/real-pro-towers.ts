@@ -39,22 +39,6 @@ export const realProTowersSchema = z.strictObject({
 			"Each span needs outer falls and inner seconds: the core divides by them",
 		),
 	/**
-	 * The fights from 20:00 that killed 3 or more of a team, by how many of
-	 * its lanes the rival had opened (one, two or three), and those after
-	 * which the rival took its first inhibitor within 60 s (#1848).
-	 */
-	bigFights: z
-		.strictObject({
-			fights: z.tuple([count, count, count]),
-			inhibitors: z.tuple([count, count, count]),
-		})
-		.refine(
-			({ fights, inhibitors }) =>
-				inhibitors[2] > 0 &&
-				fights.every((n, i) => n > 0 && (inhibitors[i] ?? 0) <= n),
-			"Each count needs fights, no more inhibitors than fights, and inhibitors with three open: the core divides by them",
-		),
-	/**
 	 * The base turrets an inhibitor of their taker followed within 15 s and
 	 * all that fell, in the 60 s after a fight their taker won and the rest
 	 * (#1848).

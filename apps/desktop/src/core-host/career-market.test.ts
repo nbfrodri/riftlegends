@@ -24,6 +24,7 @@ import {
 	client,
 	forge,
 	player,
+	restUntilSeries,
 	saved,
 } from "./career.fixtures";
 
@@ -81,6 +82,7 @@ it("#2052: a real career opens with the real years, and its facts are the same b
 	const id = careerId(
 		game.send("career.create", { ...forge, team: "T1", content: "real" }),
 	);
+	restUntilSeries(game);
 	const day = game.query("season.overview", {}).day as number;
 	game.send("season.playDay", { day });
 	core.close();

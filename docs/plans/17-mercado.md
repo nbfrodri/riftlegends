@@ -1,6 +1,6 @@
 # Plan 17, ampliación: pantalla del Mercado y sus acciones
 
-- **Estado:** aprobado por el usuario (21-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-21-12-2026); troceado en [§4](#4-troceado).
+- **Estado:** hecho (#1880–#1888); aprobado por el usuario (21-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-21-12-2026); troceado en [§4](#4-troceado).
 - **Fase:** 6. Es la segunda parte del [plan 17](17-decisiones-de-jugadores.md), la que su cabecera deja «en otra sección»; va en fichero propio, como las ampliaciones de los planes 16, 21 y 29.
 - **Depende de:** decisiones de los jugadores y ventanas ([plan 17](17-decisiones-de-jugadores.md)), dinero, valor y precio ([plan 30](30-finanzas.md)), paradas ([plan 14](14-carrera.md#avance-continuar-y-sus-paradas)) y Plantilla ([plan 15](15-plantilla.md)).
 - **Bloquea:** [#1620](https://github.com/nbfrodri/riftlegends/issues/1620), [#1622](https://github.com/nbfrodri/riftlegends/issues/1622) y [#1743](https://github.com/nbfrodri/riftlegends/issues/1743).
@@ -186,13 +186,15 @@ Los pasos 3 y 4 se repiten cada 7 días y el día del cierre (W4).
 
 ### Paradas (#1743)
 
+Qué para y cuándo sale de `season.overview.stops` (#1741). La pantalla de cada una, en [«Hecho en #1743»](#hecho-en-1743):
+
 | Parada | Qué muestra | Botones |
 | --- | --- | --- |
-| Mercado (al abrir) | Los mejores libres de tu región, tus contratos que acaban y tus dos números | «Ir al Mercado», «Ver contratos», «Cerrar» |
-| Algo te toca | Una línea por oferta, respuesta o elección | «Ver», que abre la ficha en «Contrato» |
-| Último día | Negociaciones abiertas y si falta gente para el mínimo | «Ir al Mercado», «Cerrar» |
+| Mercado (al abrir) | Los mejores libres de tu región, tus contratos que acaban, tus dos números y tus puestos de staff vacíos | «Ir al Mercado», «Ver contratos», «Cerrar» |
+| Algo te toca | Una línea por oferta, respuesta o elección; pulsarla abre la ficha en «Contrato» | «Ir al Mercado», «Cerrar» |
+| Último día | Negociaciones abiertas y tus cinco titulares si falta alguno | «Ir al Mercado» o «Buscar en el mercado» si falta alguien, «Cerrar» |
 
-Varias cosas del mismo día van en un solo diálogo, como los veredictos de la directiva. Con la plantilla bajo el mínimo, «Continuar» se desactiva el último día y dice cuántos faltan (P9).
+Varias cosas del mismo día van en un solo diálogo, como los veredictos de la directiva. Con una posición sin nadie, «Continuar» se desactiva el último día y dice cuál (P9): el mínimo de todas las ligas son los cinco titulares.
 
 ### Estados
 
@@ -281,7 +283,6 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Inicio:** ofertas, respuestas y peticiones van en la lista de avisos, por fecha límite. Varios clubes por el mismo jugador son un aviso, con la oferta más alta; las peticiones iguales del mismo día, también, y ese abre Plantilla ([plan 56](56-correo-del-manager.md#hecho-en-2121)). El aviso entero es el botón, abre la ficha en «Contrato» y recupera el foco al cerrarla; si ya no está, lo recibe el título.
 - **Afición:** solo la popularidad del jugador. Ninguna consulta estima lo que perdería el club.
 - **Límite:** en la tercera ronda, el no de su club se deduce de su precio de hoy, porque el estado no guarda la respuesta. Si ya no está en ese club, no se dice nada de él.
-- **Falta:** parar «Continuar» por una oferta recibida (#1743).
 
 #### Hecho en #1886
 
@@ -297,7 +298,16 @@ El renderer no repite ninguna regla: los límites y sus motivos vienen del núcl
 - **Rescindir** se confirma en el mismo sitio, con su coste.
 - **Prórroga del único de su posición:** un año con el mismo sueldo, también en los clubes de la IA. `market.extended` guarda a quién le pasó, sin migración: falta en los ficheros anteriores.
 - **Sin interruptor:** desaparece `userAnswersPlayers`. Los jugadores piden, los contratos acaban y la IA ficha en todas las carreras, también en las ya empezadas.
-- **Falta:** parar «Continuar» en el mercado (#1743).
+
+#### Hecho en #1743
+
+- **Un diálogo para todo lo del día**, sobre Inicio, después del sorteo, la directiva y la plaza de Worlds y antes de tu serie. Arriba, los días que quedan y la fecha de cierre, o «Cierra hoy».
+- **Qué pasa si no haces nada** va junto a cada grupo: una oferta se pierde, una petición cuenta como un no, y lo que no se cierre el último día se pierde. Las filas son las de «Negociaciones» y abren la ficha encima del diálogo; al cerrarla, la fila ya dice cómo quedó.
+- **«Los mejores libres de tu región»** son quienes no ocuparían plaza de importado.
+- **Falta alguien el último día:** los cinco titulares con el hueco en rojo. `lastDay` lleva `blocked` si no esperas respuesta de nadie que lo cubra; entonces «Continuar» y «Un día» se desactivan con el motivo. Si alguien puede llegar esa noche, no se desactivan, y el núcleo rechaza el día si al final no llega.
+- **Sale solo:** con «Continuar» desactivado, el diálogo se abre al llegar a Inicio. Así lo ve quien acepta un club sin alguien en una posición el día en que cierra su mercado, o reabre ahí la carrera.
+- **Mercado:** la cabecera dice los días que quedan, «cierra hoy» y qué posición falta. «Buscar en el mercado» lo abre filtrado por ella.
+- **No se guarda nada:** lo ya contado vive en la sesión, así que al reabrir la carrera una parada de ese día sale otra vez.
 
 #### Hecho en #1887 y #1888
 

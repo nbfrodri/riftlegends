@@ -1,3 +1,4 @@
+import type { SeasonStop } from "@rift-legends/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -31,6 +32,8 @@ interface Script {
 	readonly verdicts?: readonly At[];
 	/** Batches in which a player of the user's asks for something. */
 	readonly requests?: readonly At[];
+	/** What of the market waits for the user, by day. */
+	readonly market?: Readonly<Record<number, readonly SeasonStop[]>>;
 	/** A player asks once the core plays the user's series, which ends its day. */
 	readonly asksAfterMine?: boolean;
 	/** The day of the user's series: its last batch leaves it waiting. */
@@ -64,6 +67,7 @@ function scriptedCore({
 	draws = {},
 	verdicts = [],
 	requests = [],
+	market,
 	asksAfterMine,
 	mine,
 	offer,
@@ -87,6 +91,7 @@ function scriptedCore({
 	const overview = () => ({
 		year: 2026,
 		day: day > LAST_DAY ? null : day,
+		...(market?.[day] && { stops: market[day] }),
 		competitions: [
 			{
 				id: "msi",
@@ -262,6 +267,108 @@ describe("A1: «Continuar» plays until the next stop", () => {
 		const hook = advance(api);
 		expect(await next(hook)).toEqual(["requests"]);
 		expect(played()).toEqual([0, 0, 1, 1]);
+	});
+
+	describe("what of the market waits for the user (plan 17, P8 and P9)", () => {
+		const offer = { kind: "offer", id: "o1/0" } as const;
+		const due = { kind: "due", id: "o1/0" } as const;
+
+		test("what is new stops it once, and goes on while it still waits", async () => {
+			const { api, played } = scriptedCore({
+				market: { 2: [offer], 3: [offer], 4: [offer] },
+			});
+			const hook = advance(api);
+			expect(await next(hook)).toEqual(["market"]);
+			expect(played()).toEqual([0, 0, 1, 1]);
+			expect(await next(hook)).toEqual(["end"]);
+		});
+
+		test("the last day to answer stops it again", async () => {
+			const { api, played } = scriptedCore({
+				market: { 2: [offer], 3: [offer, due] },
+			});
+			const hook = advance(api);
+			await next(hook);
+			expect(await next(hook)).toEqual(["market"]);
+			expect(played()).toEqual([0, 0, 1, 1, 2, 2]);
+			expect(await next(hook)).toEqual(["end"]);
+		});
+
+		test("what lapses on the day it starts from stops it before it plays", async () => {
+			const { api, played } = scriptedCore({ market: { 0: [offer, due] } });
+			const hook = advance(api);
+			expect(await next(hook)).toEqual(["market"]);
+			expect(played()).toEqual([]);
+			expect(await next(hook)).toEqual(["end"]);
+		});
+
+		test("what does not lapse yet does not hold it where it starts", async () => {
+			const { api } = scriptedCore({ market: { 0: [offer] } });
+			expect(await next(advance(api))).toEqual(["end"]);
+		});
+
+		test("the market that opens where it starts holds it once", async () => {
+			const { api, played } = scriptedCore({
+				market: { 0: [{ kind: "opens", id: "0" }] },
+			});
+			const hook = advance(api);
+			expect(await next(hook)).toEqual(["market"]);
+			expect(played()).toEqual([]);
+			expect(await next(hook)).toEqual(["end"]);
+		});
+
+		test("it tells what is new of each stop, until it is closed", async () => {
+			const opens = { kind: "opens", id: "0" } as const;
+			const { api } = scriptedCore({
+				market: { 0: [opens, offer], 2: [offer, due], 3: [offer] },
+			});
+			const hook = advance(api);
+			const news = () => hook.result.current.market;
+			expect(news()).toEqual([]);
+			await next(hook);
+			expect(news()).toEqual([opens]);
+			act(() => hook.result.current.closeMarket());
+			expect(news()).toEqual([]);
+			await next(hook);
+			expect(news()).toEqual([due]);
+		});
+
+		test("what a command brings to the day is told without going on", async () => {
+			const lastDay = { kind: "lastDay", id: "0" } as const;
+			const today = { year: 2026, day: 0, stops: [lastDay], competitions: [] };
+			const { api, played } = scriptedCore({ market: { 0: [lastDay] } });
+			const hook = advance(api);
+			act(() => hook.result.current.tellMarket(today));
+			expect(hook.result.current.market).toEqual([lastDay]);
+			act(() => hook.result.current.closeMarket());
+			// Told: it neither comes again nor holds the next run.
+			act(() => hook.result.current.tellMarket(today));
+			expect(hook.result.current.market).toEqual([]);
+			expect(played()).toEqual([]);
+			expect(await next(hook)).toEqual(["end"]);
+		});
+
+		test("«Parar» halfway through a day does not take its last day as told", async () => {
+			const lastDay = { kind: "lastDay", id: "1" } as const;
+			// The core tells it once the day is over, not while it is played.
+			const { api, played } = scriptedCore({
+				market: { 1: [offer], 2: [offer, lastDay], 3: [offer] },
+			});
+			const hook = advance(api);
+			await next(hook);
+			expect(played()).toEqual([0, 0]);
+			let stops: unknown;
+			await act(async () => {
+				const run = hook.result.current.start("stop");
+				await new Promise((resolve) => setTimeout(resolve, 0));
+				hook.result.current.stop();
+				stops = await run;
+			});
+			expect(stops).toEqual([]);
+			expect(played()).toEqual([0, 0, 1]);
+			expect(await next(hook)).toEqual(["market"]);
+			expect(played()).toEqual([0, 0, 1, 1]);
+		});
 	});
 
 	test("a place at Worlds for the user's league stops it once the day is closed (plan 12, D1)", async () => {

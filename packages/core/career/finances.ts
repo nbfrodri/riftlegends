@@ -38,7 +38,7 @@ import {
 } from "./reputation";
 import { closedSeason } from "./restored-boards";
 import { boardTrust } from "./sacking";
-import { dayOf } from "./waiting";
+import { isPreseason } from "./season-days";
 
 // The money of a career (plan 30, #1612). In each preseason the board of every
 // club, the user's and the AI's, sets its two limits with the same rule; then
@@ -224,8 +224,7 @@ function requestTrust({ sacking, history }: Career) {
 
 /** The club's yearly transfer budget while the user can ask for more (A1). */
 export function askableBase({ team, finances, season, sacked, ended }: Career) {
-	const preseason = season.season && dayOf(season) < 0;
-	if (!preseason || sacked || ended || !finances || finances.request)
+	if (!isPreseason(season) || sacked || ended || !finances || finances.request)
 		return null;
 	return finances.clubs.get(team)?.budget.transferBudget.parts.base ?? null;
 }

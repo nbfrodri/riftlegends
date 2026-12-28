@@ -1,6 +1,6 @@
 # Planes 52 y 17, ampliación: managers en peligro y residencia
 
-- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones del final](#decisiones-del-usuario-24-12-2026); [troceado](#troceado). Issue [#2012](https://github.com/nbfrodri/riftlegends/issues/2012).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones del final](#decisiones-del-usuario-24-12-2026); [troceado](#troceado). Hechos #2045–#2047; sigue #2048. Issue [#2012](https://github.com/nbfrodri/riftlegends/issues/2012).
 - **Fase:** 6. Amplía el [plan 52](52-ia-de-los-clubes.md) (parte A) y el [plan 17](17-mercado.md) (parte B). Son independientes.
 - **Espera a:** la parte A, a nada. La parte B, a #1619 (PR [#2030](https://github.com/nbfrodri/riftlegends/pull/2030)), que toca el mismo código; el límite de titulares lo aplica #1705.
 - **Ya decidido:** la directiva de la IA usa la misma confianza que la tuya (16-12); las plazas de importado cuentan a los cinco titulares y quien empieza la carrera en una liga es residente en ella (21-12, D6).
@@ -68,6 +68,7 @@ La política global vigente no se pudo leer: el reglamento de la LEC solo remite
 | S7 | Los límites, la decisión del jugador y la IA leen el mismo dato (`residencyIn`) | El que se hace residente libera la plaza ese día |
 | S8 | Una carrera anterior cuenta desde sus propios hechos: los fichajes que ya tenía | Sin fichajes: donde empezó la carrera |
 | S9 | Bandas, 10 temporadas y más allá de 2031: importados titulares por liga antes y después, y también extranjeros **por origen** (ni de un país de la región ni empezaron en ella), porque la residencia solo cambia la etiqueta | La LCK no se llena de residentes nuevos |
+| S10 | Al abrir la ficha desde el aviso de residencia con el puntero sobre la rueda, se ve el contrato (#2134) | Al moverlo dentro de una cuña aparece su motivo |
 
 **Diseño.** Hoy `residencyIn` solo mira en qué liga empezó cada uno la carrera. Las temporadas en la región **no se guardan**: salen de los hechos de los fichajes, que la carrera ya lee al abrirse para rehacer las plantillas. Sin campo nuevo ni migración, y una carrera anterior cuenta bien también a quien cambió de club dentro de la región. No toca la partida.
 

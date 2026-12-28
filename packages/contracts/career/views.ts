@@ -84,8 +84,8 @@ export const careerViews = {
 		/** The content set the career copied; its screens read that copy (K2). */
 		content: contentSet,
 		year: z.int(),
-		/** The next day the season plays, or `null` once it is over. */
-		day: count.nullable(),
+		/** The day the career is at, or `null` once its season is over. */
+		day: z.int().nullable(),
 		/** The team's next series; `null` when it has none left to play. */
 		next: z
 			.strictObject({
@@ -198,9 +198,13 @@ export const careerViews = {
 			z.strictObject({
 				year: z.int(),
 				team: teamId,
-				/** Season day the manager arrived, and the day they left or were sacked. */
-				from: count,
-				to: count.nullable(),
+				/**
+				 * Season day the manager arrived, below 0 before 1 January, or `null`
+				 * if the season opened with them at the club.
+				 */
+				from: z.int().nullable(),
+				/** The day they left or were sacked, `null` while it lasts. */
+				to: z.int().nullable(),
 				results: z.array(
 					z.strictObject({
 						competition: teamId,

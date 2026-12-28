@@ -35,6 +35,13 @@ export interface CardItem {
 	/** As it reads: a stat has its own unit. */
 	readonly figure: string;
 	/** Of whoever is compared. */
+	readonly series?: readonly {
+		color: string;
+		value: number | null;
+		figure: string;
+		detail: string;
+		best: boolean;
+	}[];
 	readonly other?: number | null | undefined;
 	readonly otherFigure?: string | undefined;
 	/** The average of those of the same post. */
