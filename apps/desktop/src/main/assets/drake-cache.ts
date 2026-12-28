@@ -1,8 +1,7 @@
-import { drakeFiles, isRecord, manifestLimit } from "./catalog";
+import { drakeFiles } from "./catalog";
 import {
-	cachePath,
 	type Digest,
-	readJson,
+	readManifestFile,
 	syncDirectory,
 	writeJson,
 } from "./disk";
@@ -47,14 +46,14 @@ export async function stageDrakes(root: string, transport: AssetTransport) {
  * atomic write, once all have landed.
  */
 export async function addDrakes(target: string, transport: AssetTransport) {
-	const path = await cachePath(target, "manifest.json");
-	const manifest = await readJson(path, manifestLimit);
-	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
+	const current = await readManifestFile(target);
+	if (!current) return;
+	const { path, manifest, files: previous } = current;
 	const files = await downloadDrakes(target, transport);
 	await writeJson(path, {
 		...manifest,
 		drakes: true,
-		files: { ...manifest.files, ...files },
+		files: { ...previous, ...files },
 	});
 	await syncDirectory(target);
 }

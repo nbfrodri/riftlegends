@@ -17,7 +17,6 @@ import {
 	drakeFiles,
 	isRecord,
 	isVersion,
-	manifestLimit,
 	maxCatalogBytes,
 	maxChampionDataBytes,
 	maxImageBytes,
@@ -41,7 +40,9 @@ import {
 	type Digest,
 	isDigest,
 	matches,
+	publishDownloads,
 	readJson,
+	readManifestFile,
 	statIfPresent,
 	syncDirectory,
 	writeJson,
@@ -100,17 +101,9 @@ async function verifyCatalog(
 	version: string,
 ): Promise<VerifiedCatalog | undefined> {
 	if (!(await statIfPresent(root))?.isDirectory()) return undefined;
-	const manifest = await readJson(
-		await cachePath(root, "manifest.json"),
-		manifestLimit,
-	);
-	if (
-		!isRecord(manifest) ||
-		manifest.version !== version ||
-		!isRecord(manifest.files)
-	)
-		return undefined;
-	const digests = manifest.files;
+	const current = await readManifestFile(root);
+	if (!current || current.manifest.version !== version) return undefined;
+	const { manifest, files: digests } = current;
 	async function verifyFile(path: string, limit: number) {
 		const digest = digests[path];
 		return (
@@ -262,10 +255,9 @@ export async function keepCatalogOnly(root: string) {
 	if (!active) return undefined;
 	const { version, catalog, folder } = active;
 	const target = join(root, folder);
-	const manifestPath = await cachePath(target, "manifest.json");
-	const manifest = await readJson(manifestPath, manifestLimit);
-	if (!isRecord(manifest) || !isRecord(manifest.files)) return undefined;
-	const digests = manifest.files;
+	const current = await readManifestFile(target);
+	if (!current) return undefined;
+	const { path: manifestPath, manifest, files: digests } = current;
 	// The ultimates' names (#1288) are catalog data too: they stay.
 	const kept = [
 		...locales.map(catalogPath),
@@ -309,12 +301,11 @@ async function repairOptional(
 	transport: AssetTransport,
 	upscale: MinimapUpscale,
 ) {
-	const path = await cachePath(target, "manifest.json");
-	const manifest = await readJson(path, manifestLimit);
-	if (!isRecord(manifest) || !isRecord(manifest.files))
-		throw new Error("Invalid manifest");
+	const current = await readManifestFile(target);
+	if (!current) throw new Error("Invalid manifest");
+	const { path, manifest } = current;
 	const files = Object.fromEntries(
-		Object.entries(manifest.files).filter(([file]) => !damaged.has(file)),
+		Object.entries(current.files).filter(([file]) => !damaged.has(file)),
 	);
 	try {
 		for (const champion of catalog) {
@@ -533,15 +524,15 @@ async function addMinimap(
 	upscale: MinimapUpscale,
 	progress: Progress,
 ) {
-	const path = await cachePath(target, "manifest.json");
-	const read = await readJson(path, manifestLimit);
-	if (!isRecord(read) || !isRecord(read.files)) return;
+	const current = await readManifestFile(target);
+	if (!current) return;
+	const { path, manifest: read } = current;
 	// The manifest first forgets the old minimaps: each new one is written
 	// over its file, and a cut halfway must not leave a listed file whose
 	// digest no longer matches, which would invalidate the whole cache.
 	const { minimap: _old, ...manifest } = read;
 	const files = Object.fromEntries(
-		Object.entries(read.files).filter(([file]) => !file.startsWith("map/")),
+		Object.entries(current.files).filter(([file]) => !file.startsWith("map/")),
 	);
 	await writeJson(path, { ...manifest, files });
 	await syncDirectory(target);
@@ -580,9 +571,9 @@ async function addUltimates(
 	existing: Pick<VerifiedCatalog, "catalog" | "ults" | "ultimateNames">,
 	transport: AssetTransport,
 ) {
-	const path = await cachePath(target, "manifest.json");
-	const manifest = await readJson(path, manifestLimit);
-	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
+	const current = await readManifestFile(target);
+	if (!current) return;
+	const { path, manifest, files: previous } = current;
 	const files: Record<string, Digest> = {};
 	const names: UltimateNames = {};
 	for (const champion of existing.catalog) {
@@ -612,14 +603,12 @@ async function addUltimates(
 		);
 		await syncDirectory(join(target, "catalog"));
 	}
-	await writeJson(path, {
+	await publishDownloads(target, path, {
 		...manifest,
 		ults: true,
 		ultimateNames: true,
-		files: { ...manifest.files, ...files },
+		files: { ...previous, ...files },
 	});
-	await syncDirectory(target);
-	await rm(join(target, "upstream"), { recursive: true, force: true });
 }
 
 /**
