@@ -9,13 +9,11 @@ import { isListed, markListed } from "./market-listing";
 import { contractOf, type MarketState, playerIn } from "./market-people";
 import { meet, refuse, resolved } from "./request-ends";
 import {
-	ask,
 	benchedIn,
-	isMine,
-	isStarter,
-	windowOf,
-	withMarket,
-} from "./request-wishes";
+	latestRequestedEnd,
+	missedPostseason,
+} from "./request-thresholds";
+import { ask, isMine, isStarter, windowOf, withMarket } from "./request-wishes";
 import { dayOf } from "./waiting";
 
 // What the players of the user's club ask for (plan 17, R1 to R4; #1618): to
@@ -49,8 +47,19 @@ function settle(
 	const player = playerIn(state, request.player);
 	if (!player || !isMine(career, player)) return withdraw(career, request);
 	const { untilSeason = 0 } = contractOf(state, player.id) ?? {};
-	if (kind === "renew" && untilSeason > season.year)
+	if (
+		kind === "renew" &&
+		(renewed.has(player.id) ||
+			untilSeason > latestRequestedEnd(player, season.year))
+	)
 		return meet(state, request);
+	if (
+		kind === "renew" &&
+		untilSeason > season.year &&
+		day === SEASON_OVER &&
+		until >= dayOf(career.season)
+	)
+		return withdraw(career, request);
 	if (kind === "minutes" && isStarter(state, player))
 		return meet(state, request);
 	if (kind === "leave" && renewed.has(player.id))
@@ -134,7 +143,10 @@ export function askInPreseason(
 	if (!season) return { career, facts: [] };
 	const state = { career, season, day: dayOf(career.season) };
 	const benched = benchedIn(closed, career.team, SEASON_OVER);
-	return ask(state, { benched });
+	return ask(state, {
+		benched,
+		missedSeason: missedPostseason(closed, career.team),
+	});
 }
 
 /** The requests after a command took the career from `before` to `career`. */

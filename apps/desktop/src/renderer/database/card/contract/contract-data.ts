@@ -43,7 +43,7 @@ export type Matter =
 			readonly received: boolean;
 	  }
 	/** What he asks his club for: he sees it as if he were free to choose. */
-	| { readonly kind: "request" };
+	| { readonly kind: "request"; readonly ignoredAmbition: boolean };
 
 export interface ContractFile {
 	readonly matter?: Matter;

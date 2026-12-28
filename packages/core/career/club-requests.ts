@@ -18,7 +18,8 @@ import type { Round } from "./market-shortlist";
 import { profileOf, type Squad, squadsOf, vacanciesOf } from "./market-squads";
 import { pursue } from "./market-talks";
 import { meet, refuse } from "./request-ends";
-import { ask, benchedIn, isStarter, withMarket } from "./request-wishes";
+import { benchedIn } from "./request-thresholds";
+import { ask, isStarter, withMarket } from "./request-wishes";
 
 // What the players of the AI clubs ask for and how each club answers (plan 52,
 // K3; #1763). They ask by the rules of the user's, as a window of their league
