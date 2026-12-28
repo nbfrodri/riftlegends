@@ -139,7 +139,10 @@ function RequestRow({
 			<PersonCut person={person} className="h-full w-14" />
 			<GameRoleIcon role={person.role} size={16} />
 			<span className="min-w-0 flex-1 text-[15px]">
-				{t(`career.requests.${asks}`, { player: person.handle })}
+				{t(`career.mail.requests.${asks}`, {
+					player: person.handle,
+					count: 1,
+				})}
 			</span>
 			<b className="font-bold text-[15px] text-action">
 				{t("market.talk.answer")}

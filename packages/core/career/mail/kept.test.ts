@@ -3,7 +3,6 @@ import {
 	type KeptMessage,
 	MAIL_PAGE,
 	MAIL_PAGE_FACTS,
-	type PlayerContract,
 } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";

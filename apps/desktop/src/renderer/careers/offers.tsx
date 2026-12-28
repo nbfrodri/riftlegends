@@ -84,8 +84,12 @@ function useCloseOffers(sessionId: number) {
 	};
 }
 
-/** Opens the dialog from the career's home; `null` while the career plays. */
-const OpenOffersContext = createContext<(() => void) | null>(null);
+/**
+ * Opens the dialog, which gives the focus to `fallback` if what opened it is
+ * gone; `null` while the career plays.
+ */
+type OpenOffers = (fallback?: RefObject<HTMLElement | null>) => void;
+const OpenOffersContext = createContext<OpenOffers | null>(null);
 export const OpenOffersProvider = OpenOffersContext.Provider;
 export const useOpenOffers = () => use(OpenOffersContext);
 
