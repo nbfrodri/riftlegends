@@ -99,6 +99,7 @@ Los años son una estimación del juego, por eso llevan asterisco: en la realida
 - **«Pide 0,56 M$»:** si cambias una cifra que te han pedido, este botón la vuelve a poner exacta.
 - **Quién contesta:** su club y él, hoy. Un agente libre elige el próximo día de mercado entre todas sus ofertas; hasta entonces puedes cambiarla o retirarla.
 - **Tres rondas** por jugador y ventana. Tras cada respuesta, «Cambiar la oferta» sigue desde lo que te pidieron.
+- **Un no que él quería evitar:** si su club te rechaza en la tercera ronda y el jugador quería venir, se enfada y pide salir, como los tuyos. A un suplente lo ponen **En venta**.
 
 **Ejemplo:** ofreces por Humanoid 0,56 M$ y 230.000 $ al año. Team Vitality lo vende y él pide 273.216 $. Puedes dárselos o cambiar la oferta en la ronda 2.
 
