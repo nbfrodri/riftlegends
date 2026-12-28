@@ -241,6 +241,22 @@ Detalles que el plan no fijaba:
 - **Series de otro año:** cada registro guarda lo que sus jugadores tenían distinto del contenido. Un test con contenido real repite series de la primera y la segunda temporada tras dos pretemporadas.
 - **Migración v29:** añade la semilla de la carrera, leída de `career.created`, y la evolución vacía. Una carrera guardada en su tercera temporada empieza a envejecer en la siguiente pretemporada; sus temporadas anteriores cuentan con el nivel inicial.
 
+Medido el 28-12 con contenido real (385 jugadores), cinco pretemporadas y las semillas 7, 11 y 23, sin jugar los games:
+
+| Qué | Medida |
+| --- | --- |
+| `players.developed` | 136 a 176 KB por temporada |
+| Evolución en el estado | 63 a 73 KB, al principio del JSON: guardar un comando cuesta lo mismo con ella que sin ella (mediana de 1,4 ms al serializar) |
+| CPU de `career.nextSeason` | De 130–165 a 172–235 ms |
+
+Nivel medio de los titulares, de 2026 a 2031 (las tres semillas):
+
+| LCK | LPL | LEC | LCP | LCS | CBLOL | Todos los jugadores |
+| --- | --- | --- | --- | --- | --- | --- |
+| 82,5 → 82,2–82,5 | 79,9 → 80,5–81,5 | 76,0 → 76,7–77,3 | 73,5 → 75,6–76,8 | 72,9 → 73,0–74,7 | 67,7 → 69,7–70,8 | 74,9 → 75,0 |
+
+Ni se hunde ni se infla. Sin retiradas ni regens, la media general ya baja desde 2029 (semilla 7: de 75,6 a 75,0). Las bandas, en #2021.
+
 ## 8. Riesgos
 
 | Riesgo | Mitigación |
