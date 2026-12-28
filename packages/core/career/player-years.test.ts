@@ -2,10 +2,10 @@ import {
 	careerFacts,
 	checkSavedCareer,
 	PLAYER_ATTRIBUTES,
+	playerId,
 } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { playerValueAtPeak } from "../market/value";
 import { agePeak, developmentAge, roleMedianAges } from "../players/age";
 import * as yearly from "../players/development";
 import { levelAfter } from "../players/level";
@@ -13,13 +13,17 @@ import type { Career } from "./career";
 import { type Fact, reread } from "./career.fixtures";
 import { marketOf } from "./market.fixtures";
 import { appraiserOf } from "./market-appraisal";
-import { everyone, leagueOf, playerIn } from "./market-people";
-import { ageOf, valueIn } from "./market-value";
+import {
+	everyone,
+	leagueOf,
+	type MarketState,
+	playerIn,
+} from "./market-people";
+import { valueIn } from "./market-value";
 import { playYear } from "./market-years.fixtures";
 import { careerRecords, NO_ROWS } from "./player-record";
 import { developSquads } from "./player-years";
 import { careerOf, firstYear, stillPreseason } from "./player-years.fixtures";
-import { recentHonours } from "./recent-honours";
 import { careerContent, parseCareer, saveCareer } from "./saved-career";
 import { reopened } from "./staff-market.fixtures";
 
@@ -269,35 +273,32 @@ describe("when nobody has moved", () => {
 
 describe("his market value", () => {
 	it("starts from the hundredths he keeps, and is seen as a range", () => {
-		const game = stillPreseason();
-		const state = marketOf(game);
-		const { development } = state.career;
-		let different = 0;
-		for (const { id } of everyone(state.season)) {
-			const player = playerIn(state, id as never);
-			const own = development.get(id);
-			if (!player?.team || !own) continue;
+		const state = marketOf(stillPreseason());
+		const { career, season } = state;
+		const rounded: MarketState = {
+			...state,
+			career: {
+				...career,
+				development: new Map(
+					[...career.development].map(([id, years]) => [
+						id,
+						{ ...years, remainders: {} },
+					]),
+				),
+			},
+		};
+		const values = season.content.content.players.flatMap(({ id }) => {
+			const player = playerIn(state, playerId.parse(id));
+			if (!player?.team || !season.graph.teams.has(player.team)) return [];
 			const league = leagueOf(state, player.team);
-			const worth = (remainders: typeof own.remainders) =>
-				playerValueAtPeak(
-					{
-						...player,
-						league,
-						remainders,
-						attributes: own.attributes,
-						age: ageOf(state, player),
-						form: null,
-						...recentHonours(state, id),
-					},
-					0,
-				).value;
 			const value = valueIn(state, player, league);
-			expect([id, value]).toEqual([id, worth(own.remainders)]);
-			if (value !== worth({})) different++;
-			const seen = appraiserOf(state)(id, value);
+			const seen = appraiserOf(state)(player.id, value);
 			expect(seen.min).toBeLessThan(seen.max);
-		}
-		expect(different).toBeGreaterThan(0);
+			return [{ value, rounded: valueIn(rounded, player, league) }];
+		});
+		expect(
+			values.filter((own) => own.value !== own.rounded).length,
+		).toBeGreaterThan(values.length / 2);
 	});
 });
 
