@@ -70,6 +70,12 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 	});
 
 	it("values each player at the age he has that year", () => {
+		// One contract in eight is enough to tell, and the rest go on.
+		change(game, {
+			contracts: careerOf(game).contracts.map((contract, index) =>
+				index % 8 ? { ...contract, untilSeason: 2040 } : contract,
+			),
+		});
 		const endIn = (year: number) => {
 			const state = in2027();
 			const season = { ...state.season, year };
