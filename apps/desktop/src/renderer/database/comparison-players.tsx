@@ -153,6 +153,7 @@ export function ComparisonDetail({
 										<PersonCrest person={player} className="size-5" />
 										<span className="max-w-full truncate">{player.handle}</span>
 										{cell.figure}
+										{cell.estimated && "*"}
 									</span>
 								)
 							);

@@ -166,9 +166,9 @@ test("a cut tiebreaker unlocks the international bracket and records the slot on
 		view: { matches: [{ priority: { team: winner }, status: "ready" }] },
 	});
 	const final = accepted(core.send("season.playDay", { day: 14 }));
-	expect(
-		final.facts.find(({ type }) => type === "ai.sideDecided"),
-	).toMatchObject({ team: winner });
+	expect(final.facts.find(({ type }) => type === "side.chosen")).toMatchObject({
+		team: winner,
+	});
 	expect(final.facts.some(({ type }) => type === "competition.qualified")).toBe(
 		false,
 	);

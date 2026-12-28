@@ -15,8 +15,8 @@ import { createRng } from "../../rng/streams";
 import { syntheticContent } from "../../test/synthetic-content";
 import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
 import { mentalEdge } from "../mental";
+import { playerStats } from "../player-stats";
 import type { MatchSetup } from "../state";
-import { playerStats } from "../stats";
 import { championDeathsOf, picksOf } from "./champion-deaths";
 import { takersOf } from "./killer-fit";
 import { levelsAt } from "./levels";
@@ -187,7 +187,6 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 		const { state, events, snapshots } = playMatch(setup, MATCH_CONTESTS);
 		const at20 = snapshots.find((s) => s.minute === 20);
 		const seconds = matchDuration(events.at(-1));
-		const ended = snapshots.at(-1)?.players ?? [];
 		const stats = playerStats(
 			events.map((e, i) => ({ ...e, position: i + 1 })),
 			{
@@ -209,6 +208,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 				laneWins: 0, // Lane trades won in its lane (the support: the bot's).
 				goldShare: 0,
 				damageShare: 0,
+				takenShare: 0, // Share of the damage the team takes (K60).
 				dpm: 0, // Damage per minute (#1132).
 				rating: 0,
 				vision: 0, // Vision score per 30 minutes.
@@ -238,20 +238,20 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			const teamStats = stats.filter(
 				(p) => p.team === state.context[side].team,
 			);
-			const gold = teamStats.reduce((sum, p) => sum + p.gold, 0);
-			const damage = teamStats.reduce((sum, p) => sum + p.damage, 0);
+			const total = (key: "gold" | "damage" | "damageTaken") =>
+				teamStats.reduce((sum, p) => sum + p[key], 0);
 			for (const role of ROLES) {
 				const mine = teamStats.find(
 					(p) => p.player === state.context[side].players[role],
 				);
 				if (!mine) throw new Error(`Missing calibration stats for ${role}`);
-				line[role].goldShare = (mine.gold / gold) * 100;
-				line[role].damageShare = (mine.damage / damage) * 100;
+				line[role].goldShare = (mine.gold / total("gold")) * 100;
+				line[role].damageShare = (mine.damage / total("damage")) * 100;
+				line[role].takenShare = (mine.damageTaken / total("damageTaken")) * 100;
 				line[role].dpm = (mine.damage * 60) / seconds;
 				line[role].rating = mine.rating;
 				line[role].vision = (mine.vision * 1800) / seconds;
-				const cs = ended.find((p) => p.player === mine.player)?.cs ?? 0;
-				line[role].csPerMinute = (cs * 60) / seconds;
+				line[role].csPerMinute = (mine.cs * 60) / seconds;
 			}
 			return { kills, line, kinds: state.context[side].kinds };
 		});

@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { lstat, mkdir, open, rename, rm } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { AssetDiskFailure } from "@rift-legends/contracts";
-import { isRecord } from "./catalog";
+import { isRecord, manifestLimit } from "./catalog";
 
 export interface Digest {
 	size: number;
@@ -180,4 +180,22 @@ export async function syncDirectory(path: string): Promise<void> {
 	} finally {
 		await handle.close();
 	}
+}
+
+export async function readManifestFile(root: string) {
+	const path = await cachePath(root, "manifest.json");
+	const manifest = await readJson(path, manifestLimit);
+	if (!isRecord(manifest) || !isRecord(manifest.files)) return undefined;
+	return { path, manifest, files: manifest.files };
+}
+
+/** Keep downloads for a retry until the updated manifest is durable. */
+export async function publishDownloads(
+	root: string,
+	path: string,
+	manifest: Record<string, unknown>,
+) {
+	await writeJson(path, manifest);
+	await syncDirectory(root);
+	await rm(join(root, "upstream"), { recursive: true, force: true });
 }

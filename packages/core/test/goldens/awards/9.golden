@@ -1,4 +1,4 @@
-# sim_version=87 content_version=901067537
+# sim_version=88 content_version=901067537
 {"competition":"CBLOL","finalMvp":{"assists":61,"champions":["Seraphine","Maokai","Milio","Neeko"],"deaths":9,"games":4,"kills":9,"participation":7833,"player":"uZent","rating":770,"team":"LOUD"},"mvp":{"assists":504,"best":18,"deaths":256,"games":98,"kills":266,"place":{"from":2,"to":2},"player":"Zest~a25b81e3d0677c84","rating":652,"team":"LØS","wins":57}}
 {"competition":"LCK","finalMvp":{"assists":29,"champions":["LeeSin","Poppy","Zyra"],"deaths":3,"games":3,"kills":13,"participation":7504,"player":"Canyon","rating":843,"team":"Gen.G"},"mvp":{"assists":1378,"best":27,"deaths":275,"games":118,"kills":100,"place":{"from":1,"to":1},"player":"Duro","rating":718,"team":"Gen.G","wins":85}}
 {"competition":"LCP","finalMvp":{"assists":50,"champions":["Nocturne","MonkeyKing","LeeSin","Taliyah","Malphite"],"deaths":14,"games":5,"kills":29,"participation":8252,"player":"Draktharr","rating":738,"team":"GAM Esports"},"mvp":{"assists":1007,"best":17,"deaths":199,"games":87,"kills":64,"place":{"from":2,"to":2},"player":"Bie","rating":688,"team":"Team Secret Whales","wins":65}}

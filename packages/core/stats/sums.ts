@@ -1,4 +1,8 @@
-import type { StatSums, TeamStatSums } from "@rift-legends/contracts";
+import type {
+	MatchEndedLine,
+	StatSums,
+	TeamStatSums,
+} from "@rift-legends/contracts";
 import { ROLES, statSums, teamStatSums } from "@rift-legends/contracts";
 
 // Plan 42, §3.3 (E5): one `match.ended` folded into the sums of each player
@@ -13,19 +17,7 @@ type Side = "blue" | "red";
  * and are absent in older records (R2): their game counts in the base sums
  * only.
  */
-interface EndedLine {
-	readonly player: string;
-	readonly team: string;
-	readonly champion: string;
-	readonly kills: number;
-	readonly deaths: number;
-	readonly assists: number;
-	readonly gold: number;
-	readonly damage: number;
-	/** Share of the team's kills, per 10,000. */
-	readonly participation: number;
-	readonly vision: number;
-	readonly rating: number;
+interface EndedLine extends MatchEndedLine {
 	readonly cs?: number;
 	readonly gold10?: number;
 	readonly cs10?: number;

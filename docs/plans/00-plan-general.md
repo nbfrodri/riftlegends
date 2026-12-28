@@ -115,7 +115,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 7, después de #2028 | #2073 | Interiores sin barón, cerrar la partida tras una pelea, primer barón por oro y jungla (una decisión por pelea o baja suelta), y los dos defectos de #2069 (barón y anciano). `SIM_VERSION` 87. |
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). Hecho. |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. Hecho. |
-| Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. Pendiente. |
+| Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Va con #1374 y #1332: `SIM_VERSION` 88. Un año real pasa de 59,2 a 30,9 MB. Hecho. |
 | 9 | #2069 | Quien tiene el primer barón se lleva el segundo tan a menudo como en el pro. `SIM_VERSION` 84. Hecho. |
 | 9, después de #2069 | #2028 | Las placas caen desde el 2:00 al ritmo de los pros, la quinta tira la torre y cada una paga su oro (decisión del 27-12). `SIM_VERSION` 86. Hecho. |
 | 9, después de #2028 | #2073 | Torres interiores sin barón y peleas ganadas con la base cerrada, al ritmo de los pros. Pendiente. |
@@ -190,7 +190,7 @@ Revisado el 27-12-2026, sin lo ya hecho. Cada oleada empieza cuando se libera lo
 
 - **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1432, #1444, #1710 y #1693, de uno en uno.
 - **Migraciones,** una cada vez: #1433, #1800, #1694, #1705 y #1233.
-- **Por decidir:** #1452 (compactar las temporadas cerradas), cuando se mida el fichero con #1750.
+- **Por decidir:** #1452 (compactar las temporadas cerradas). Con #1750, un año real ocupa [30,9 MB](13-persistencia.md#lo-que-nadie-lee-1332-1750).
 - **Van juntos en un PR:** #1432 + #1433, #1693 + #1694, #1690 + #1708, #1374 + #1332, #1625 + #1626, #1230 + #1415, #1623 + #1624 + #1678, y lo que queda de #1622 (instrucciones del director) con #1621. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
 
 ### Fase 7 — Profundidad de gestión
