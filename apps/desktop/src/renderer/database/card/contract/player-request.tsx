@@ -29,6 +29,8 @@ export function PlayerRequest({
 	const rules = PLAYER_REQUEST_RULES[personality];
 	const balanced = PLAYER_REQUEST_RULES.balanced;
 	function explanation() {
+		if (kind === "leave" && request.missedSeason)
+			return t("contract.request.ambitious");
 		if (kind === "minutes" && rules.benchDivisor !== balanced.benchDivisor)
 			return t("contract.request.competitor");
 		if (

@@ -35,7 +35,7 @@ export function benchedIn(season: RunningSeason, team: string, day: number) {
 			last?.ids.has(stage) &&
 			teams.includes(team),
 	);
-	return (player: string, personality: PlayerPersonality = "balanced") => {
+	return (player: string, personality: PlayerPersonality) => {
 		const played = series.filter(({ games }) =>
 			games.some(({ lines }) => lines.some((line) => line.player === player)),
 		);

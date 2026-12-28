@@ -6,7 +6,6 @@ import {
 } from "@rift-legends/contracts";
 import { indexContent } from "../content/content-index";
 import { decidePlayerOffer } from "../market/decision";
-import { max } from "../math/int";
 import type { Career } from "./career";
 import { lastWindow, seasonWindows } from "./market-calendar";
 import type { MarketStep } from "./market-deals";
@@ -129,16 +128,21 @@ export function outlook(
 	const { weights } = PLAYER_PERSONALITIES[player.personality];
 	const ties = (current.yearsAtClub + current.requestsMet) * weights.loyalty;
 	const rules = rulesFor(player.personality);
+	const ignoredAmbition =
+		rules.ignoreAmbitionLoss &&
+		decision.components.some((c) => c.factor === "ambition" && c.points < 0);
 	const components = decision.components.map((component) => {
 		if (component.factor === "loyalty") return { ...component, points: ties };
-		if (component.factor === "ambition" && rules.ignoreAmbitionLoss)
-			return { ...component, points: max(0, component.points) };
+		if (component.factor === "ambition" && ignoredAmbition)
+			return { ...component, points: 0 };
 		return component;
 	});
 	const utility = components.reduce((sum, part) => sum + part.points, 0);
 	const extra = missedSeason ? rules.missedSeasonPoints : 0;
 	return {
 		wantsOut: utility < decision.threshold + extra,
+		ordinaryStay: utility >= decision.threshold,
+		ignoredAmbition,
 		components,
 		fairSalary: situation.fairSalary,
 	};
@@ -217,7 +221,13 @@ function requestOf(
 		wantsOut,
 		fairSalary: view.fairSalary,
 	});
-	return kind && { kind, components: view.components };
+	if (!kind) return null;
+	const tipped = kind === "leave" && !upset && view.ordinaryStay;
+	return {
+		kind,
+		components: view.components,
+		...(tipped && { missedSeason: true as const }),
+	};
 }
 
 /** What the user's players ask for on the day of `state`. */
@@ -242,9 +252,8 @@ export function ask(state: MarketState, opening: Opening): MarketStep {
 		});
 	if (!asking.length) return { career, facts: [] };
 	const added = asking.map(
-		({ player, kind }): PlayerRequest => ({
-			player,
-			kind,
+		({ components: _, ...request }): PlayerRequest => ({
+			...request,
 			window,
 			until,
 			status: "open",
@@ -252,12 +261,10 @@ export function ask(state: MarketState, opening: Opening): MarketStep {
 	);
 	return {
 		career: withMarket(career, { requests: [...requests, ...added] }),
-		facts: asking.map(({ player, kind, components }) => ({
+		facts: asking.map((request) => ({
 			type: "player.requested",
-			player,
-			kind,
+			...request,
 			until,
-			components,
 		})),
 	};
 }
