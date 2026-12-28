@@ -122,14 +122,14 @@ Sin comentarios: no cambia nada.
 
 | Pasada | Para qué |
 | --- | --- |
-| Al cerrar el último día de cada semana, por fecha, también en días sin partidos | Lo normal |
+| Al cerrar el último día que se juega de cada semana: con series o, sin partidos, de mercado. Una semana sin ninguno no tiene pasada | Lo normal |
 | Al cerrar el día de tu serie, si es de playoffs, final o internacional | No llegar tarde: la siguiente puede ser al otro día |
 | Dentro de «Continuar» a la pretemporada (`career.nextSeason`) | C1, D5, D7 y H3 |
 | Al abrir y cerrar cada ventana, y tras una operación o una oferta por un jugador tuyo | Todo lo del mercado: ahí estás delante |
 
 En cada pasada:
 
-1. **Candidatas:** los sucesos de esta semana y de la anterior. Una que pierde su turno espera una semana; después se olvida.
+1. **Candidatas:** los sucesos de las dos últimas semanas. Una que pierde su turno espera a la siguiente pasada; a las dos semanas se olvida, aunque no haya habido ninguna.
 2. **Opciones:** se quitan las imposibles, las que chocan con una promesa abierta y las que no caben en el [tope](#4-efectos).
 3. **Fuera:** las situaciones que descansan, repiten familia o tipo, se quedan con menos de dos opciones o caducarían sin una parada tuya.
 4. **Gana la de más importancia.** Empate, por la semilla.
@@ -403,6 +403,7 @@ El núcleo abre, cierra y guarda la decisión: `packages/core/career/dilemmas` (
 - **Plazo:** la decisión caduca al empezar tu segunda serie desde que se abrió, o con la temporada. La primera es la parada en la que la ves.
 - **Responder** es el comando `dilemma.answer`. También vale con una serie tuya esperando. «Sin comentarios» y caducar dejan el mismo hecho.
 - **Consulta:** `career.dilemma` da las opciones, el último día si ya se sabe y, en cada opción, por qué ya no se puede elegir: el dinero para fichar, el tope de la liga o un objetivo ya resuelto.
+- **Si alguien se va** (venta, despido o fin de contrato, tenga contrato o no), la decisión abierta sobre esa persona se cierra sin efecto y lo que aún no se había preguntado se olvida.
 - **Al irte del club** la abierta y las promesas acaban sin efecto (`clubLeft` o `sacked`). El dinero y los objetivos se quedan en el club.
 - **Falta para D5:** su tope «hasta cerrar la ventana entre splits» (`until: "splitWindow"`) sube al responder, pero nada lo devuelve aún. Va con su promesa, que se resuelve ese mismo día (#2088); sin eso, D5 no puede salir.
 - **Medido** en dos temporadas de la liga ficticia, con decisiones de prueba: unos 550 bytes de hechos por decisión respondida, 0,8 KB más en el estado como mucho y menos de 1 ms por comando. Sin situaciones, el estado no cambia ni un byte y mirarlo cuesta 0,02 ms.
