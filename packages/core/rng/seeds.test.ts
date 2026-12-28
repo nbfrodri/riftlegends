@@ -104,6 +104,7 @@ describe("SCOPES", () => {
 			odds: 25,
 			retirement: 26,
 			dilemmas: 27,
+			assist: 28,
 		});
 	});
 });

@@ -1,72 +1,30 @@
 import { type AiSettings, ROLES, type Role } from "@rift-legends/contracts";
-import {
-	chooseRanked,
-	DIFFICULTY,
-	difficultyOf,
-	rankedCount,
-	type Scored,
-	topIndices,
-	topRanked,
-	weightedTotal,
-} from "../ai/choose";
-import { banScores } from "../ai/components/ban";
 import { comfort } from "../ai/components/comfort";
-import { planOf } from "../ai/components/map-side";
 import { meta } from "../ai/components/meta";
-import { pickScorer } from "../ai/components/pick";
-import { type AiContext, nonzeroComponents } from "../ai/context";
-import { withCrossings } from "../ai/crossings";
-import { lookahead } from "../ai/lookahead";
 import { PROFILES } from "../ai/profiles";
 import { decideSide } from "../ai/side-choice";
 import { indexContent } from "../content/content-index";
-import type { Order } from "../draft-rules/order";
 import { type Fixed, mul, SCALE } from "../math/fixed";
-import { SCOPES } from "../rng/scopes";
-import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
-import type { CommandHandler } from "../server/dispatcher";
+import type { Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
+import {
+	type ChampionTurn,
+	decideTurn,
+	planFor,
+	settingsOf,
+	userCoachSettings,
+} from "./ai-decision";
 import { type GameDraft, turn } from "./game";
-import { openTo } from "./open-to";
 import {
 	apply,
-	availabilityInput,
 	done,
 	fail,
 	type SeriesConfig,
 	type SeriesState,
 	seriesCommands,
-	WINS_NEEDED,
 } from "./series";
 import { sideOptions, sideSeed } from "./sides";
-
-const LOOKAHEAD_SHORTLIST = 5;
-/** What a team without a coach in the content plays with (plan 09, Q2). */
-const DEFAULT_AI: AiSettings = {
-	personality: "balanced",
-	difficulty: "normal",
-};
-
-/** The AI of `team`: explicit settings, or the ones its coach gives. */
-const settingsOf = (
-	state: SeriesState,
-	config: SeriesConfig,
-	team: string,
-): AiSettings | null => {
-	const settings = config.ai?.[config.teams.indexOf(team)] ?? null;
-	if (settings !== "coach") return settings;
-	const coach = state.match?.teams.find((t) => t.id === team)?.coach;
-	return coach
-		? { personality: coach.personality, coachRating: coach.rating }
-		: DEFAULT_AI;
-};
-
-/** The team's own objective plan: its coach's priority, or its personality's (#364). */
-const planFor = (state: SeriesState, team: string, settings: AiSettings) =>
-	planOf(
-		settings.personality,
-		state.match?.teams.find((t) => t.id === team)?.strategy.objectives,
-	);
 
 /** The five picks in the roles that best fit tier and comfort; ties keep `ROLES` order. */
 const bestRoles = (
@@ -125,170 +83,50 @@ const bestRoles = (
 	>;
 };
 
-/**
- * `draft.ai` (plan 07): the AI of the team whose turn it is acts. Bans and
- * picks emit `ai.decided` with the breakdown right before the action.
- */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-export const aiTurn: CommandHandler<SeriesState> = (state) => {
-	const { config } = state;
-	if (state.phase === "over") return fail("series-over");
-	if (!config || !state.content)
-		return fail("wrong-action", { expected: "start" });
-
-	if (state.phase === "side") {
-		const team = state.chooser as string;
-		const settings = settingsOf(state, config, team);
-		if (!settings) return fail("wrong-action", { expected: "human" });
-		const rng = createRng(sideSeed(config, state));
-		const plan = planFor(state, team, settings);
-		const decision = decideSide(rng, sideOptions(state), settings, plan);
-		const chosen = seriesCommands["side.choose"](state, {
-			team,
-			choice: decision.choice,
-		});
-		if (!chosen.ok) return chosen;
-		return done(
-			chosen.state,
-			{ type: "ai.sideDecided", game: state.game, team, ...decision },
-			...chosen.facts,
-		);
-	}
-	if (state.phase !== "draft")
-		return fail("wrong-action", { expected: state.phase });
-
-	const draft = state.draft as GameDraft;
-	const next = turn(draft);
-	if (!next) return fail("wrong-action", { expected: "result" });
-	const settings = settingsOf(state, config, next.team);
-	if (!settings) return fail("wrong-action", { expected: "human" });
-	if (next.action === "roles") {
-		const roles = bestRoles(state, next.team, draft.picks[next.side], settings);
-		return seriesCommands["draft.roles"](state, { team: next.team, roles });
-	}
-
-	const difficulty = difficultyOf(settings);
-	const rules = DIFFICULTY[difficulty];
-	const rival =
-		next.team === config.teams[0] ? config.teams[1] : config.teams[0];
-	const mine = config.teams.indexOf(next.team);
-	const input = availabilityInput(config, state);
-	const ctx: AiContext = {
-		content: state.content,
-		team: next.team,
-		rival,
-		order: (draft.first === next.side ? "first" : "last") as Order,
-		side: next.side,
-		plan: planFor(state, next.team, settings),
-		step: draft.step,
-		picks: input.picks,
-		bans: input.bans,
-		fearless: config.fearless,
-		game: state.game,
-		wins: [state.wins[mine] as number, state.wins[1 - mine] as number],
-		winsNeeded: WINS_NEEDED[config.format],
-		knowsRivalPools: rules.readsRival,
-	};
-	const free = (team: string, picks: AiContext["picks"]) => {
-		const open = openTo(input, team);
-		const taken = Object.values(picks).flat();
-		if (taken.length === 0) return [...open];
-		const left: string[] = [];
-		for (const id of open) if (!taken.includes(id)) left.push(id);
-		return left;
-	};
-
-	const profile = PROFILES[settings.personality];
-	const { weights } = profile;
-	const score: (
-		champion: string,
-	) => Readonly<Record<string, number>> | undefined =
-		next.action === "ban" ? banScores(ctx) : pickScorer(ctx);
-	const componentsOf = (champion: string) => {
-		const scores = score(champion);
-		return scores ? nonzeroComponents(scores) : [];
-	};
-	// Every free champion is scored once for its plain and weighted totals; only
-	// the few that are read later get their breakdown.
-	const ids = free(next.team, input.picks);
-	if (ids.length === 0) {
-		return apply(state, next.team, "ban", null, false);
-	}
-	const totals: number[] = new Array(ids.length);
-	const weighted: number[] = new Array(ids.length);
-	// Every record of a scorer has the same keys in the same order: their
-	// weights are read once and the points by position.
-	let keyWeights: readonly Fixed[] | undefined;
-	for (let i = 0; i < ids.length; i++) {
-		const scores = score(ids[i] as string);
-		let sum = 0;
-		let weightedSum = 0;
-		if (scores) {
-			keyWeights ??= Object.keys(scores).map(
-				(key) => weights[key] ?? (SCALE as Fixed),
-			);
-			const values = Object.values(scores);
-			for (let k = 0; k < values.length; k++) {
-				const points = values[k] as number;
-				if (points === 0) continue;
-				const weight = keyWeights[k] as Fixed;
-				sum += points;
-				// ×1 leaves the points as they are; `mul` would give the same.
-				weightedSum += weight === SCALE ? points : mul(points as Fixed, weight);
-			}
-		}
-		totals[i] = sum;
-		weighted[i] = weightedSum;
-	}
-	const shortlisted = topIndices(totals, ids, LOOKAHEAD_SHORTLIST);
-	const ahead = lookahead(
-		ctx,
-		shortlisted.map((i) => ({
-			champion: ids[i] as string,
-			components: componentsOf(ids[i] as string),
-		})),
-		rules.lookahead as 0 | 1 | 2,
-		free,
-	);
-	// The look-ahead only adds a component to the shortlist.
-	const adjusted = new Map<string, Scored>();
-	for (const candidate of ahead.candidates) {
-		adjusted.set(candidate.champion, candidate);
-		weighted[ids.indexOf(candidate.champion)] = weightedTotal(
-			candidate,
-			weights,
-		);
-	}
-	// Only the options the coach chooses among read the crossing: the detector
-	// is too dear for every free champion.
-	const count = rankedCount(profile, difficulty);
-	const options = topIndices(weighted, ids, count).map((i) => {
-		const champion = ids[i] as string;
-		return (
-			adjusted.get(champion) ?? { champion, components: componentsOf(champion) }
-		);
+/** The side or order choice of `team`, with `ai.sideDecided` before it. */
+function takeSide(
+	state: SeriesState,
+	config: SeriesConfig,
+	team: string,
+	settings: AiSettings,
+): Outcome<SeriesState> {
+	const rng = createRng(sideSeed(config, state));
+	const plan = planFor(state, team, settings);
+	const decision = decideSide(rng, sideOptions(state), settings, plan);
+	const chosen = seriesCommands["side.choose"](state, {
+		team,
+		choice: decision.choice,
 	});
-	const ranked = topRanked(
-		rules.readsCrossings ? withCrossings(ctx, options) : options,
-		weights,
-		count,
+	if (!chosen.ok) return chosen;
+	return done(
+		chosen.state,
+		{ type: "ai.sideDecided", game: state.game, team, ...decision },
+		...chosen.facts,
 	);
+}
 
-	const rng = createRng(
-		deriveSeed(config.seed, SCOPES.ai, state.game, draft.step),
-	);
-	const decision = chooseRanked(rng, ranked, profile, difficulty);
-	const reply = ahead.replies.get(decision.champion);
-	const acted = apply(state, next.team, next.action, decision.champion, false);
+/** The ban or pick of `next`, with `ai.decided` and its breakdown before it. */
+function takeChampion(
+	state: SeriesState,
+	config: SeriesConfig,
+	next: ChampionTurn,
+	settings: AiSettings,
+): Outcome<SeriesState> {
+	const { team, action } = next;
+	const decided = decideTurn(state, config, next, settings, "ai");
+	if (!decided) return apply(state, team, "ban", null, false);
+	const { decision, replies } = decided;
+	const reply = replies.get(decision.champion);
+	const acted = apply(state, team, action, decision.champion, false);
 	if (!acted.ok) return acted;
 	return done(
 		acted.state,
 		{
 			type: "ai.decided",
 			game: state.game,
-			step: draft.step,
-			team: next.team,
-			action: next.action,
+			step: (state.draft as GameDraft).step,
+			team,
+			action,
 			champion: decision.champion,
 			total: decision.total,
 			components: decision.components,
@@ -297,4 +135,57 @@ export const aiTurn: CommandHandler<SeriesState> = (state) => {
 		},
 		...acted.facts,
 	);
-};
+}
+
+/** What `draft.ai` takes: `coach` hands the user's turn to their coach (plan 59). */
+interface AiTurnOptions {
+	readonly coach?: true | undefined;
+}
+
+/** Whose turn it is, or why it is nobody's; `next` is `null` when a side is chosen. */
+function openTurn(
+	{ phase, draft, chooser }: SeriesState,
+	config: SeriesConfig,
+) {
+	if (phase === "side")
+		return chooser && config.teams.includes(chooser)
+			? { ok: true as const, team: chooser, next: null }
+			: reject("wrong-action", { expected: "start" });
+	if (phase !== "draft") return reject("wrong-action", { expected: phase });
+	if (!draft) return reject("wrong-action", { expected: "start" });
+	const next = turn(draft);
+	return next
+		? { ok: true as const, team: next.team, next }
+		: reject("wrong-action", { expected: "result" });
+}
+
+/**
+ * `draft.ai` (plan 07): the AI of the team whose turn it is acts, or with
+ * `coach` the coach of the user's team, with the same streams as if the team
+ * had been the AI's from the start.
+ */
+export function aiTurn(
+	state: SeriesState,
+	{ coach }: AiTurnOptions,
+): Outcome<SeriesState> {
+	const { config } = state;
+	if (state.phase === "over") return fail("series-over");
+	if (!config || !state.content)
+		return fail("wrong-action", { expected: "start" });
+	const open = openTurn(state, config);
+	if (!open.ok) return open;
+	const { team, next } = open;
+	const settings = coach
+		? userCoachSettings(state, config, team)
+		: settingsOf(state, config, team);
+	if (!settings)
+		return fail("wrong-action", { expected: coach ? "ai" : "human" });
+
+	if (!next) return takeSide(state, config, team, settings);
+	const { side, action } = next;
+	if (action !== "roles")
+		return takeChampion(state, config, { team, side, action }, settings);
+	const picks = (state.draft as GameDraft).picks[side];
+	const roles = bestRoles(state, team, picks, settings);
+	return seriesCommands["draft.roles"](state, { team, roles });
+}

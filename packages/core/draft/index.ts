@@ -5,6 +5,7 @@ import {
 	type MatchContent,
 } from "@rift-legends/contracts";
 import { createDispatcher } from "../server/dispatcher";
+import { viewAdvice } from "./advice";
 import { aiTurn } from "./ai-turn";
 import { viewChampion } from "./champion-card";
 import { viewDatabase } from "./database";
@@ -30,6 +31,7 @@ export const draftDispatcher = createDispatcher<SeriesState>()(
 		commands: { ...seriesCommands, "draft.ai": aiTurn },
 		queries: {
 			"draft.view": viewDraft,
+			"draft.advice": viewAdvice,
 			"draft.champion": viewChampion,
 			"match.plan": viewPlan,
 			"match.view": viewMatch,
