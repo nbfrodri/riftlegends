@@ -17,7 +17,7 @@ import { LoadScreen } from "./careers/load-screen";
 import { ManagerScreen } from "./careers/manager-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
 import { NewsScreen, parseNewsSearch } from "./careers/news/news-screen";
-import { SquadScreen } from "./careers/squad-screen";
+import { parseSquadSearch, SquadScreen } from "./careers/squad-screen";
 import { StaffScreen } from "./careers/staff-screen";
 import { TrajectoryScreen } from "./careers/trajectory";
 import { RankingScreen } from "./careers/world-ranking";
@@ -208,7 +208,10 @@ const careerTeamRoute = createRoute({
 const careerSquadRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "plantilla",
-	component: SquadScreen,
+	validateSearch: parseSquadSearch,
+	component: function Squad() {
+		return <SquadScreen first={careerSquadRoute.useSearch().view} />;
+	},
 });
 
 const careerStaffRoute = createRoute({
@@ -259,8 +262,7 @@ const careerMarketRoute = createRoute({
 	path: "mercado",
 	validateSearch: parseMarketSearch,
 	component: function CareerMarket() {
-		const { view } = careerMarketRoute.useSearch();
-		return <MarketScreen view={view} />;
+		return <MarketScreen {...careerMarketRoute.useSearch()} />;
 	},
 });
 

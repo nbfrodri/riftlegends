@@ -6,12 +6,15 @@ import { adjustmentsOf } from "../finance/season-finances";
 import { aiBoardView, userBoardView } from "./board-view";
 import type { Career, CareerState } from "./career";
 import { clubObjectives } from "./club-objectives";
+import { dayReached } from "./day-reached";
 import { clubMarket } from "./market-appraisal";
 import { everyone, hasPlayed, isUsers } from "./market-people";
+import { marketStops } from "./market-stops";
 import { standingOf } from "./offer-flow";
 import { lastDayOf, workingLanguage } from "./offers";
 import { type Reputation, reputationOf } from "./reputation";
 import { newResidents } from "./residency-news";
+import { idleOn, nextDay } from "./season-days";
 
 // The career's own queries (plan 14): its home and the offers it gets.
 
@@ -92,12 +95,32 @@ function extensions(career: Career) {
 	});
 }
 
+/**
+ * The `season.overview` query: a career's season also has the market's days,
+ * and what of it stops «Continuar» (plan 17, W6).
+ */
+export function careerSeasonOverview(state: CareerState) {
+	const { season = undefined } = state.career ?? {};
+	const overview = seasonOverview(season?.season);
+	if (!season?.season) return overview;
+	const next = nextDay(season);
+	const today = idleOn(season, next);
+	const stops = marketStops(state, next);
+	return {
+		...overview,
+		day: next ?? null,
+		...(today !== undefined && { today }),
+		...(stops.length && { stops }),
+	};
+}
+
 /** The `career.overview` query: `null` before `career.create` (I1). */
 export function careerOverview(state: CareerState): CareerOverview | null {
 	const { career } = state;
 	if (!career) return null;
 	const { team, set, season, objectives, verdicts } = career;
-	const { year, day } = seasonOverview(season.season);
+	const year = season.season?.year ?? 0;
+	const day = dayReached(state) ?? null;
 	const profile = teamProfile(season, { team });
 	const requests = openRequests(career);
 	const extended = extensions(career);

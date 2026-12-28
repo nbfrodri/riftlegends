@@ -8,6 +8,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { unspentOf } from "../finance/season-finances";
 import { careerCore, reread } from "./career.fixtures";
+import { toNextSeries } from "./continue.fixtures";
 import {
 	answersIn,
 	careerOf,
@@ -366,6 +367,7 @@ describe("what never reaches anyone", () => {
 
 	it("anything while a day is half played, also once the user's series ended", () => {
 		const game = marketCareer();
+		toNextSeries(game);
 		const { day } = game.query("season.overview", {});
 		const today = () => game.query("season.overview", {}).day === day;
 		const wrong = { ok: false, error: { code: "wrong-action" } };

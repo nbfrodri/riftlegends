@@ -11,6 +11,7 @@ import {
 	type CalendarMode,
 	canStep,
 	clampDay,
+	firstDay,
 	periodTitle,
 	stepDay,
 } from "./calendar-dates";
@@ -78,10 +79,15 @@ export function Calendar({
 	}, [slots]);
 	const names = { team, competition, stage, origin, mine };
 	const { mode } = place;
-	const day = clampDay(year, place.day ?? today ?? slots.at(-1)?.day ?? 0);
+	const from = firstDay(year, today);
+	const day = clampDay(
+		year,
+		place.day ?? today ?? slots.at(-1)?.day ?? 0,
+		from,
+	);
 	const title = periodTitle(mode, year, day, i18n.language);
 	const move = (direction: -1 | 1) =>
-		onPlace({ mode, day: stepDay(mode, year, day, direction) });
+		onPlace({ mode, day: stepDay(mode, year, day, direction, from) });
 
 	return (
 		<section
@@ -107,14 +113,14 @@ export function Calendar({
 				</Button>
 				<Button
 					variant="secondary"
-					disabled={!canStep(mode, year, day, -1)}
+					disabled={!canStep(mode, year, day, -1, from)}
 					onClick={() => move(-1)}
 				>
 					{t("competition.calendar.previous")}
 				</Button>
 				<Button
 					variant="secondary"
-					disabled={!canStep(mode, year, day, 1)}
+					disabled={!canStep(mode, year, day, 1, from)}
 					onClick={() => move(1)}
 				>
 					{t("competition.calendar.next")}

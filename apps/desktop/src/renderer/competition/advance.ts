@@ -1,6 +1,7 @@
 import {
 	CONTRACT_VERSION,
 	type competitionViews,
+	type SeasonStop,
 } from "@rift-legends/contracts";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,7 +10,7 @@ import { CoreRequestError, useCore } from "../core";
 import { mySeries } from "../settings/my-series";
 import { wonPlaces } from "./extra-places";
 import type { SeasonHandle, SeasonOverview } from "./season";
-import { seenDrawsKey } from "./season-cache";
+import { seenDrawsKey, seenStopsKey } from "./season-cache";
 
 type ScheduleSlot = ReturnType<typeof competitionViews.schedule.parse>[number];
 
@@ -30,8 +31,9 @@ export type AdvanceMode = "day" | "stage" | "season" | "stop" | "step";
 /**
  * Where a run stopped, in the order the screen shows them: a draw's ceremony,
  * a board verdict, a place at Worlds for the user's league (plan 12, D1), what
- * the players ask for (plan 17, R1 to R3), the user's series and the end of
- * the season (plan 14, A1).
+ * the players ask for (plan 17, R1 to R3), what of the market waits for the
+ * user (plan 17, P8 and P9), the user's series and the end of the season
+ * (plan 14, A1).
  * Without a club, the offers to answer and the end of the career (W2 and W3).
  */
 export type AdvanceStop =
@@ -39,6 +41,7 @@ export type AdvanceStop =
 	| "meeting"
 	| "places"
 	| "requests"
+	| "market"
 	| "series"
 	| "offers"
 	| "ended"
@@ -167,6 +170,22 @@ const isRequest = ({ type }: { type: string }) => type === "player.requested";
 const hasPlace = (overview: SeasonOverview) =>
 	wonPlaces(overview)?.mine ?? false;
 
+const stopKey = ({ kind, id }: SeasonStop) => `${kind}/${id}`;
+
+/** What of the market stops a career today, by kind and id. */
+const marketStops = ({ stops = [] }: SeasonOverview) =>
+	new Set(stops.map(stopKey));
+
+/** What of the market the day brings that is not in `known`. */
+const newStops = ({ stops = [] }: SeasonOverview, known: ReadonlySet<string>) =>
+	stops.filter((stop) => !known.has(stopKey(stop)));
+
+const DAY_STOPS: ReadonlySet<SeasonStop["kind"]> = new Set([
+	"opens",
+	"due",
+	"lastDay",
+]);
+
 /** The career is over: its season plays no more (plan 14 §6, W3). */
 const isCareerEnd = ({ type }: { type: string }) => type === "career.ended";
 
@@ -195,6 +214,11 @@ export function useSeasonAdvance(
 		queryFn: skipToken,
 		gcTime: Number.POSITIVE_INFINITY,
 	});
+	useQuery<ReadonlySet<string>>({
+		queryKey: seenStopsKey(season.sessionId),
+		queryFn: skipToken,
+		gcTime: Number.POSITIVE_INFINITY,
+	});
 	const [run, setRun] = useState<AdvanceRun | null>(null);
 	const [local, setLocal] = useState<PendingSeries | null>(null);
 	const pending = store ? store.pending : local;
@@ -207,6 +231,8 @@ export function useSeasonAdvance(
 	// Ceremonies to open, in order, and the run to go on with after them.
 	const [draws, setDraws] = useState<readonly DrawRef[]>([]);
 	const resume = useRef<AdvanceRun | null>(null);
+	// What of the market the last stop brought, until its dialog is closed.
+	const [market, setMarket] = useState<readonly SeasonStop[]>([]);
 	const mounted = useRef(true);
 	useEffect(() => {
 		mounted.current = true;
@@ -225,6 +251,30 @@ export function useSeasonAdvance(
 		if (!result.ok) throw new CoreRequestError(result.error);
 		return result.view as SeasonOverview;
 	}, [core, season.sessionId]);
+
+	/**
+	 * Takes the stops of the market of today as told. Gives those only today
+	 * brings and nothing had told yet: a new season starts on the day it opens,
+	 * the user's own series can close a day, and so can a new club (P8).
+	 */
+	const holdMarket = useCallback(
+		(current: SeasonOverview) => {
+			const key = seenStopsKey(season.sessionId);
+			const told = client.getQueryData<ReadonlySet<string>>(key) ?? new Set();
+			client.setQueryData(key, marketStops(current));
+			return newStops(current, told).filter(({ kind }) => DAY_STOPS.has(kind));
+		},
+		[client, season.sessionId],
+	);
+
+	/** Tells what a command has brought to the day, with no day played. */
+	const tellMarket = useCallback(
+		(current: SeasonOverview) => {
+			const untold = holdMarket(current);
+			if (untold.length) setMarket(untold);
+		},
+		[holdMarket],
+	);
 
 	/**
 	 * The user's series a day waits for when `season.playDay` says so: a
@@ -262,6 +312,13 @@ export function useSeasonAdvance(
 				let current = await overview();
 				const fromDay = current.day;
 				if (fromDay === null) return ["end"];
+				const untold = holdMarket(current);
+				if ((mode === "stop" || mode === "step") && untold.length) {
+					setMarket(untold);
+					return ["market"];
+				}
+				const before = marketStops(current);
+				const brought = new Map<string, SeasonStop>();
 				// After a ceremony the run keeps its mode, goal and last day (D4).
 				const target = resumed
 					? resumed.target
@@ -355,6 +412,12 @@ export function useSeasonAdvance(
 					const playing = current.day;
 					current = await overview();
 					places = !hadPlace && hasPlace(current);
+					for (const stop of newStops(current, before))
+						brought.set(stopKey(stop), stop);
+					client.setQueryData(
+						seenStopsKey(season.sessionId),
+						marketStops(current),
+					);
 					if (!mounted.current) return [];
 					const day = current.day ?? toDay;
 					setRun((shown) => shown && { ...shown, day });
@@ -382,7 +445,7 @@ export function useSeasonAdvance(
 						break;
 					}
 					// So do the career's own news (A1).
-					const news = meeting || places || requests;
+					const news = meeting || places || requests || brought.size;
 					if (closed && news && mode === "stop") break;
 				}
 				if (known.size) {
@@ -402,11 +465,13 @@ export function useSeasonAdvance(
 					);
 					setDraws((queued) => [...queued, ...known.values()]);
 				}
+				setMarket([...brought.values()]);
 				const stops: AdvanceStop[] = [];
 				if (known.size) stops.push("draw");
 				if (meeting) stops.push("meeting");
 				if (places) stops.push("places");
 				if (requests) stops.push("requests");
+				if (brought.size) stops.push("market");
 				if (series) stops.push("series");
 				if (offers) stops.push("offers");
 				if (ended) stops.push("ended");
@@ -423,7 +488,16 @@ export function useSeasonAdvance(
 				}
 			}
 		},
-		[client, core, now, overview, season, setPending, waitingSeries],
+		[
+			client,
+			core,
+			holdMarket,
+			now,
+			overview,
+			season,
+			setPending,
+			waitingSeries,
+		],
 	);
 
 	const start = useCallback((mode: AdvanceMode) => play(mode), [play]);
@@ -464,5 +538,9 @@ export function useSeasonAdvance(
 		/** The draw whose ceremony the screen opens (plan 33, SV20). */
 		draw: draws[0] ?? null,
 		closeDraw,
+		/** What of the market is new where it stopped (plan 17, P8 and P9). */
+		market,
+		tellMarket,
+		closeMarket: useCallback(() => setMarket([]), []),
 	};
 }

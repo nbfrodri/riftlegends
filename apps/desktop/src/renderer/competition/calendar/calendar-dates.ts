@@ -50,9 +50,16 @@ export function monthWeeks(year: number, day: number): number[][] {
 	return weeks;
 }
 
-/** Clamps a day into the season year. */
-export const clampDay = (year: number, day: number) =>
-	Math.min(Math.max(day, 0), yearLength(year) - 1);
+/**
+ * The first day of the calendar: the 1st of January or, while the season is
+ * still in its offseason of the year before, the 1st of the month of `today`.
+ */
+export const firstDay = (year: number, today: number | null) =>
+	today !== null && today < 0 ? monthBounds(year, today).first : 0;
+
+/** Clamps a day into the season year, or from `from` on. */
+export const clampDay = (year: number, day: number, from = 0) =>
+	Math.min(Math.max(day, from), yearLength(year) - 1);
 
 /**
  * The day one period before (-1) or after (+1): a day, a week, or the same day
@@ -63,15 +70,17 @@ export function stepDay(
 	year: number,
 	day: number,
 	direction: -1 | 1,
+	from = 0,
 ) {
-	if (mode === "day") return clampDay(year, day + direction);
-	if (mode === "week") return clampDay(year, day + 7 * direction);
+	if (mode === "day") return clampDay(year, day + direction, from);
+	if (mode === "week") return clampDay(year, day + 7 * direction, from);
 	const date = dateOf(year, day);
 	const [y, m] = [date.getUTCFullYear(), date.getUTCMonth() + direction];
 	const length = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
 	return clampDay(
 		year,
 		dayOf(year, Date.UTC(y, m, Math.min(date.getUTCDate(), length))),
+		from,
 	);
 }
 
@@ -81,9 +90,10 @@ export function canStep(
 	year: number,
 	day: number,
 	direction: -1 | 1,
+	from = 0,
 ) {
 	const { first, last } = periodOf(mode, year, day);
-	return direction < 0 ? first > 0 : last < yearLength(year) - 1;
+	return direction < 0 ? first > from : last < yearLength(year) - 1;
 }
 
 const upperFirst = (text: string) =>

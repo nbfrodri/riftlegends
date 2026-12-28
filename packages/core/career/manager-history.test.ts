@@ -79,7 +79,7 @@ describe("the trajectory of an AI manager (V1)", () => {
 			{
 				year: 2026,
 				team: "ember",
-				from: 0,
+				from: null,
 				to: null,
 				results: [
 					{ competition: "lck", stage: "split", rank: 1 },
@@ -92,7 +92,7 @@ describe("the trajectory of an AI manager (V1)", () => {
 			{
 				year: 2027,
 				team: "ember",
-				from: 0,
+				from: null,
 				to: null,
 				results: [],
 				objectives: null,
@@ -132,7 +132,7 @@ describe("the trajectory of an AI manager (V1)", () => {
 			finished("playoffs", ["forge", "ember"]),
 		]);
 		expect(stints).toMatchObject([
-			{ team: "ember", from: 0, to: 10, sacked: null, results: [] },
+			{ team: "ember", from: null, to: 10, sacked: null, results: [] },
 			{
 				team: "forge",
 				from: 10,

@@ -213,15 +213,18 @@ const negotiation = z.strictObject({
 	asks: offerAsk.exactOptional(),
 	/** An `over` offer that was signed; without it, it was refused (#1881). */
 	signed: z.literal(true).exactOptional(),
+	/** An `over` offer of the user's for someone who signed for another club. */
+	lost: z.literal(true).exactOptional(),
 });
 
 type Deal = Pick<
 	z.infer<typeof negotiation>,
-	"from" | "to" | "kind" | "fee" | "status" | "signed"
+	"from" | "to" | "kind" | "fee" | "status" | "signed" | "lost"
 >;
 /** The clubs of each kind of offer, and who can be left to answer it. */
-function isDeal({ from, to, kind, fee, status, signed }: Deal) {
-	if (signed && status !== "over") return false;
+function isDeal({ from, to, kind, fee, status, signed, lost }: Deal) {
+	if ((signed || lost) && status !== "over") return false;
+	if (signed && lost) return false;
 	const free = fee === 0;
 	if (kind === "sign") return to === null && free && status !== "received";
 	const settled = status !== "interested";

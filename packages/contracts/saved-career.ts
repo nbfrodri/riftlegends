@@ -71,6 +71,8 @@ const runningSeason = z.looseObject({
 	outcomes: z.map(z.string(), z.unknown()),
 	qualifications: z.map(z.string(), z.unknown()),
 	playedDays: z.map(z.string(), count),
+	/** The last day without series it rested on; absent before #1741. */
+	reached: z.int().optional(),
 	/** The ids of its series records, in the order they were played. */
 	records: z.array(seriesId),
 	humanTeam: teamId.optional(),

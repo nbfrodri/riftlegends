@@ -6,16 +6,20 @@ import type { ManagerRow } from "./manager-history";
 // What Inicio tells of the AI managers (plan 52, V3; #1762): the sackings and
 // takeovers in the user's league or at a club they managed.
 
+/** Before every day of a season. */
+const OPENING = Number.MIN_SAFE_INTEGER;
+
 type Moved = Exclude<ManagerRow, { kind: "season" }>;
 
 /**
  * The season day the news starts at: the user's last series, so that it lasts
- * until the next one. A sacked user plays none, and it starts at the sacking.
+ * until the next one, or the opening of the season, which may be in November.
+ * A sacked user plays none, and it starts at the sacking.
  */
 function newsDay({ team, sacked, waitingSince, season }: Career) {
 	const { records, year } = season.season ?? {};
-	if (sacked) return sacked.season === year ? (waitingSince ?? 0) : 0;
-	let day = 0;
+	if (sacked) return (sacked.season === year ? waitingSince : null) ?? OPENING;
+	let day = OPENING;
 	for (const played of records?.values() ?? [])
 		if (played.teams.includes(team)) day = max(day, played.day);
 	return day;

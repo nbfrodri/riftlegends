@@ -81,6 +81,8 @@ export interface RunningSeason {
 	readonly outcomes: ReadonlyMap<string, StageOutcome>;
 	readonly qualifications: ReadonlyMap<string, Emitted>;
 	readonly playedDays: ReadonlyMap<string, number>;
+	/** The last day without series a career rested on (plan 17, W6). */
+	readonly reached?: number | undefined;
 	/** Every series played, by the id of its slot. */
 	readonly records: ReadonlyMap<string, SeriesRecord>;
 	readonly formats: Command<"season.create">["competitions"];

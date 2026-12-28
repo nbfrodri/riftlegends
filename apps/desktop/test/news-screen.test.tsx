@@ -273,6 +273,7 @@ describe("the notice of Inicio (U1)", () => {
 			transfer.id,
 		);
 		await goTo("Un día");
+		await goTo(es.home);
 		expect(await screen.findByText(es.signing)).toBeTruthy();
 	});
 

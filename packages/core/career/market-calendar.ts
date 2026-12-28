@@ -42,8 +42,21 @@ const previousFinal = ({ formats, year }: Season) =>
 		)
 		.reduce(max, 0);
 
-/** Every window of the season, of all its leagues. */
+const known = new WeakMap<
+	Season["formats"],
+	Map<number, readonly TransferWindow[]>
+>();
+
+/** Every window of the season, of all its leagues; read once per season. */
 export function seasonWindows(season: Season): readonly TransferWindow[] {
+	const byYear = known.get(season.formats) ?? new Map();
+	known.set(season.formats, byYear);
+	const windows = byYear.get(season.year) ?? windowsIn(season);
+	byYear.set(season.year, windows);
+	return windows;
+}
+
+function windowsIn(season: Season): readonly TransferWindow[] {
 	const previousFinalDay = previousFinal(season);
 	return season.formats
 		.filter(({ kind }) => kind === "league")
