@@ -1,5 +1,4 @@
 import { draftFacts, type Side } from "@rift-legends/contracts";
-import { Button } from "@rift-legends/ui-kit/components/button";
 import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,7 +11,6 @@ import {
 } from "../sound/countdown-ticks";
 import { aiTempo } from "./broadcast/ai-tempo";
 import { pacing } from "./broadcast/pacing";
-import { COMPACT } from "./coach-control";
 import { type AiDecided, aiPayload, useDraftSession } from "./session";
 
 // Full class names, so Tailwind finds them. The glow follows the side colour.
@@ -112,30 +110,25 @@ function Countdown(props: {
 
 /**
  * Lets the AI act on its own turns, and the coach on the user's while they
- * hold the draft (plan 59). It only shows a button, to try again a turn the
- * core rejected, for example with the disk full. At the fast pace, or to
+ * hold the draft (plan 59); renders nothing. A turn the core refuses waits for
+ * `retry`. At the fast pace, or to
  * choose a side or its roles, after a short pause. At the realistic pace
  * (#1010) the core decides its ban or pick at once and the board shows it as
  * `aiTempo` says: hovers first, the lock last.
  */
 export function TurnControls() {
-	const { t } = useTranslation();
 	const {
 		view,
 		send,
 		mine,
-		coachTurn,
+		acts,
+		attempt,
+		clearRejection,
 		present,
 		presentation,
 		decideAi,
 		options,
 	} = useDraftSession();
-	const team = view?.turn?.team;
-	// Handing the draft over during the rival's turn must not restart it.
-	const acts = Boolean(mine && team && (team !== mine || coachTurn));
-	const [rejected, setRejected] = useState<typeof view>(null);
-	const [attempt, setAttempt] = useState(0);
-	const place = useRef<HTMLDivElement>(null);
 	const reduced = useReducedMotion();
 	// Read when a turn starts: a new function must not restart it.
 	const latest = useRef({ send, present, decideAi, options, reduced });
@@ -144,9 +137,9 @@ export function TurnControls() {
 	// the view query keeps as the same object.
 	useEffect(() => {
 		void attempt;
-		setRejected(null);
 		const turn = view?.turn;
 		if (presentation || !acts || !turn) return;
+		clearRejection();
 		const { send, present, decideAi, options, reduced } = latest.current;
 		const timers: number[] = [];
 		const later = (ms: number, run: () => void) =>
@@ -161,8 +154,7 @@ export function TurnControls() {
 		) {
 			later(pacing.aiPauseMs, async () => {
 				const ok = await send("draft.ai", aiPayload(turn.team, mine));
-				if (!ok) setRejected(view);
-				else if (turn.action === "side" && turn.options.length === 2)
+				if (ok && turn.action === "side" && turn.options.length === 2)
 					present("side");
 			});
 			return stop;
@@ -173,7 +165,7 @@ export function TurnControls() {
 		later(0, async () => {
 			const made = await decideAi();
 			decided = made;
-			if (!made) return setRejected(view);
+			if (!made) return;
 			if (!live) return made.reveal();
 			const fact = made.facts.find((f) => f.type === "ai.decided");
 			const parsed = fact && draftFacts.schema.safeParse(fact);
@@ -199,30 +191,9 @@ export function TurnControls() {
 			// Leaving mid-turn shows the decision the core already made.
 			decided?.reveal();
 		};
-	}, [view, mine, acts, presentation, attempt]);
+	}, [view, mine, acts, presentation, attempt, clearRejection]);
 
-	const stuck = acts && rejected !== null && rejected === view;
-	return (
-		// It keeps the focus when the button goes; empty, it takes no room.
-		<div
-			ref={place}
-			tabIndex={-1}
-			className={stuck ? "outline-0" : "absolute outline-0"}
-		>
-			{stuck && (
-				<Button
-					variant="secondary"
-					className={COMPACT}
-					onClick={() => {
-						place.current?.focus();
-						setAttempt((made) => made + 1);
-					}}
-				>
-					{t("careers.retry")}
-				</Button>
-			)}
-		</div>
-	);
+	return null;
 }
 
 /** The turn timer above the board, on the user's own ban or pick (#419). */

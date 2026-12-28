@@ -18,6 +18,7 @@ import { useCoreQueries, useFacts } from "../core";
 import { ChampionPortrait } from "./champion-portrait";
 import { CoachControl, pressOnce } from "./coach-control";
 import { type GameResult, readGame } from "./result-data";
+import { RetryTurn } from "./retry-turn";
 import { championLabel, teamName, useDraftSession } from "./session";
 import { SideSeriesPanel } from "./side-series-panel";
 import { NamedCrest } from "./team-crest";
@@ -284,6 +285,7 @@ function SideFooter(props: {
 	return (
 		<footer className="mt-auto flex items-center justify-end gap-3 border-line border-t pt-2">
 			<CoachControl />
+			<RetryTurn />
 			{!props.waiting && (
 				<Button {...pressOnce(props.onNext)}>
 					{t(props.choosing ? "draft.side.confirm" : "draft.side.continue")}

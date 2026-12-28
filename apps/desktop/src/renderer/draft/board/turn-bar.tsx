@@ -4,6 +4,7 @@ import { Check, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { COMPACT, CoachControl } from "../coach-control";
+import { RejectedText, RetryButton } from "../retry-turn";
 import { teamName, useDraftSession } from "../session";
 import { CoachHelp, HELP_PANEL_ID } from "./coach-help";
 
@@ -16,7 +17,37 @@ export type Turn = Extract<
 export const stepOf = ({ blue, red }: DraftView) =>
 	blue.bans.length + blue.picks.length + red.bans.length + red.picks.length;
 
+/** The big text of the bar out of the user's turn. */
+const WAITING =
+	"truncate font-bold font-display text-[clamp(20px,2vw,30px)] leading-[1.15] tracking-champion";
+
 export const HELP_BUTTON = "[data-help-button]";
+
+/** The big text: the user's selection, whose turn it is or why it stopped. */
+function TurnText(props: {
+	team: string;
+	mine: boolean;
+	selected: { readonly name: string } | null;
+}) {
+	const { t } = useTranslation();
+	const { rejection } = useDraftSession();
+	return (
+		// The failed save's dialog, or an alert, has already said a refusal.
+		<div aria-live={rejection ? "off" : "polite"} className="min-w-0">
+			{props.mine ? (
+				<h2 className="truncate font-bold font-display text-[clamp(24px,2.5vw,38px)] leading-[1.15] tracking-champion">
+					{props.selected?.name ?? t("draft.board.choose")}
+				</h2>
+			) : rejection ? (
+				<RejectedText className={WAITING} />
+			) : (
+				<p role="status" className={`${WAITING} text-muted`}>
+					{t("draft.board.theirTurn", { team: props.team })}
+				</p>
+			)}
+		</div>
+	);
+}
 
 /**
  * The bar under the grid: whose turn it is, the selection and Confirm, the help
@@ -34,7 +65,7 @@ export function TurnBar(props: {
 	onHandOver: () => void;
 }) {
 	const { t } = useTranslation();
-	const { options, coached, inSeason } = useDraftSession();
+	const { options, coached, inSeason, rejection } = useDraftSession();
 	const { turn, view, mine, selected, helpOpen } = props;
 	const [confirmedView, setConfirmedView] = useState<DraftView | null>(null);
 	const busy = confirmedView === view;
@@ -63,21 +94,9 @@ export function TurnBar(props: {
 			{/* Confirm comes first by keyboard, right after the pool; second on screen. */}
 			{/* As tall with Confirm as without it: handing over moves nothing. */}
 			<div className="flex min-h-[37px] items-center justify-between gap-3.5">
-				<div aria-live="polite" className="min-w-0">
-					{mine ? (
-						<h2 className="truncate font-bold font-display text-[clamp(24px,2.5vw,38px)] leading-[1.15] tracking-champion">
-							{selected?.name ?? t("draft.board.choose")}
-						</h2>
-					) : (
-						<p
-							role="status"
-							className="truncate font-bold font-display text-[clamp(20px,2vw,30px)] text-muted leading-[1.15] tracking-champion"
-						>
-							{t("draft.board.theirTurn", { team })}
-						</p>
-					)}
-				</div>
-				{!coached && (
+				<TurnText team={team} mine={mine} selected={selected} />
+				{rejection && <RetryButton className="py-1" />}
+				{!coached && !rejection && (
 					<Button
 						data-silent-click
 						className="py-1"

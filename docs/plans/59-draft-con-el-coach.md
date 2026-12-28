@@ -89,7 +89,7 @@ En tu turno puedes pedir ayuda: salen tres campeones con sus motivos y tú decid
 - **También en los roles y entre mapas:** «Que draftee el coach» está además en el reparto de roles, y «Recuperar el control», en el resultado de cada mapa.
 - **En el turno del rival** también se puede ceder: su decisión se termina y el coach toma tu turno siguiente.
 - **Ceder y recuperar en el mismo turno** no cambia nada más: el reloj sigue donde estaba y los intercambios de roles se conservan. El segundo clic de un doble clic no cuenta.
-- **Si el núcleo rechaza el turno** del rival o del coach (disco lleno, por ejemplo), sale «Reintentar» arriba a la derecha. Antes, el turno del rival se quedaba parado.
+- **Si el núcleo rechaza el turno** del rival o del coach (disco lleno, por ejemplo), la barra del turno dice «No se pudo guardar» y ofrece «Reintentar» en el sitio de confirmar. En «Lado y orden» y los roles, en el pie. Antes, el turno del rival se quedaba parado.
 - **Tres motivos por opción**, decisión del usuario (28-12): los de más peso y todo lo que tiene en contra. El resto, en el tooltip de «+N», también con el teclado. También aprobó los dos botones de arriba, que no estaban en la tabla.
 - **Ayuda:** el panel sale sobre el pool, encima de la barra del turno, y no mueve el tablero. Se cierra con Escape, al pulsar fuera, al ceder el draft y al cambiar de turno. No enseña la respuesta que espera del rival (`reply`).
 - **«Lectura de la IA»:** en las decisiones de tu coach, `reply` se titula «Respuesta que espera del rival».

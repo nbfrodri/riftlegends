@@ -31,6 +31,7 @@ import {
 	usePickRecordSentence,
 	usePickRecords,
 } from "./pick-record";
+import { RetryTurn } from "./retry-turn";
 import { championLabel, teamName, useDraftSession } from "./session";
 
 /** Portraits cross to their new rows when two champions swap (#432). */
@@ -311,6 +312,7 @@ function LineupEditor({
 							onHandOver={() => setPending(null)}
 						/>
 					)}
+					<RetryTurn />
 					{!waitingFor && (
 						<Button disabled={sending} {...pressOnce(() => void confirm())}>
 							<Check aria-hidden="true" className="size-4" />

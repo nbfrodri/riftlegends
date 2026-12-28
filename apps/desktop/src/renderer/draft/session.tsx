@@ -2,6 +2,7 @@ import {
 	CONTRACT_VERSION,
 	type CommandRequest,
 	type ContentSet,
+	type CoreError,
 	type DraftView,
 	type SeriesOptions,
 	type Side,
@@ -119,6 +120,15 @@ interface DraftSession {
 	setCoached(coached: boolean): void;
 	/** The coach plays this turn of the user: handed over, or already decided. */
 	coachTurn: boolean;
+	/** The rival or the coach has the turn: the app sends its command. */
+	acts: boolean;
+	/** Why the core refused that command, until it is tried again. */
+	rejection: CoreError | null;
+	retry(): void;
+	/** Changes with each `retry`. */
+	attempt: number;
+	/** Forgets the last refusal, as a new try begins. */
+	clearRejection(): void;
 	/** False if the turn was already claimed or the core rejected the command. */
 	send(kind: DraftCommandKind, payload: unknown): Promise<boolean>;
 	/**
@@ -242,6 +252,29 @@ interface SeasonSeries {
 	onFacts(facts: readonly CoreFact[]): void;
 }
 
+/** The last command the core refused, and the turn it was for. */
+interface FailedCommand {
+	readonly error: CoreRequestError;
+	readonly kind: DraftCommandKind;
+	readonly turn: DraftView | null;
+}
+
+/** Why the turn of the rival or the coach in `view` waits to be tried again. */
+const refusalOf = (
+	failed: FailedCommand | null,
+	view: DraftView | null | undefined,
+) =>
+	failed?.kind === "draft.ai" && failed.turn && failed.turn === view
+		? failed.error.error
+		: null;
+
+/** Handing the draft over during the rival's turn does not change it. */
+const appActs = (
+	view: DraftView | null | undefined,
+	mine: string | null,
+	coachTurn: boolean,
+) => Boolean(mine && view?.turn && (view.turn.team !== mine || coachTurn));
+
 function LoadedSession(props: {
 	sessionId: number;
 	content: ContentSet;
@@ -266,7 +299,10 @@ function LoadedSession(props: {
 		applyFacts,
 	} = useSeriesFacts();
 	const claimedTurn = useRef<DraftView | null>(null);
-	const [error, setError] = useState<CoreRequestError | null>(null);
+	const [failed, setFailed] = useState<FailedCommand | null>(null);
+	const [attempt, setAttempt] = useState(0);
+	const retry = useCallback(() => setAttempt((made) => made + 1), []);
+	const clearRejection = useCallback(() => setFailed(null), []);
 	const [mine, setMine] = useState<string | null>(season?.mine ?? null);
 	const resumed = useRef(season?.facts);
 	useEffect(() => {
@@ -315,12 +351,12 @@ function LoadedSession(props: {
 				position.current = result.position;
 				if (!hold) applyFacts(result.facts);
 				onFacts?.(result.facts);
-				setError(null);
+				setFailed(null);
 				return result.facts;
 			} catch (caught) {
 				if (claimedTurn.current === turn) claimedTurn.current = null;
 				if (!(caught instanceof CoreRequestError)) throw caught;
-				setError(caught);
+				setFailed({ error: caught, kind, turn });
 				if (sessionLost(caught)) onLost();
 				return null;
 			}
@@ -367,6 +403,10 @@ function LoadedSession(props: {
 		mine !== null &&
 		shownView?.turn?.team === mine &&
 		(coached || held !== null);
+	const acts = appActs(shownView, mine, coachTurn);
+	const refusal = refusalOf(failed, view.data);
+	// Taken back, the refused turn is the user's: nothing to tell.
+	const rejection = acts ? refusal : null;
 
 	const value = useMemo(
 		() =>
@@ -390,6 +430,11 @@ function LoadedSession(props: {
 						coached,
 						setCoached,
 						coachTurn,
+						acts,
+						rejection,
+						retry,
+						attempt,
+						clearRejection,
 						strategy,
 						setStrategy,
 						planDraft,
@@ -412,6 +457,11 @@ function LoadedSession(props: {
 			mine,
 			coached,
 			coachTurn,
+			acts,
+			rejection,
+			retry,
+			attempt,
+			clearRejection,
 			strategy,
 			planDraft,
 			send,
@@ -428,7 +478,8 @@ function LoadedSession(props: {
 		],
 	);
 
-	const failure = options.error ?? view.error ?? error;
+	const failure =
+		options.error ?? view.error ?? (refusal ? null : failed?.error);
 	return (
 		<>
 			{value && (

@@ -7,6 +7,9 @@ import { useDraftSession } from "./session";
 /** The buttons of the board's turn bar, over the line with the selection. */
 export const COMPACT = "border px-2 py-[3px] text-[13px]";
 
+/** The button that hands the draft over or takes it back. */
+export const COACH_CONTROL = "[data-coach-control]";
+
 /**
  * For a button that others take the place of: the second click of a double
  * click and the repeats of a held Enter do nothing.
@@ -70,6 +73,7 @@ export function CoachControl({
 				</p>
 			)}
 			<Button
+				data-coach-control
 				variant="secondary"
 				className={compact ? COMPACT : undefined}
 				disabled={disabled && !coached}
