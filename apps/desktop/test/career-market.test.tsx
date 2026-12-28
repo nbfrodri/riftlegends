@@ -56,6 +56,7 @@ describe("the header (E1, E2)", () => {
 		const text = plain(header().textContent);
 		expect(text).toContain("Abierto");
 		expect(text).toContain("hasta el 20 de julio");
+		expect(text).toMatch(/Abierto ?\d+ días/);
 		expect(text).toMatch(/\d,\d\d M\$ ?para fichar/);
 		expect(text).toMatch(/\d,\d\d M\$ ?para sueldos/);
 		expect(text).toContain("7 jugadores");
@@ -239,6 +240,11 @@ describe("the header (E1, E2)", () => {
 			}),
 		});
 		expect(plain(header().textContent)).toContain("3 jugadores, faltan 2");
+	});
+
+	test("says which position has nobody (#1743)", async () => {
+		await open({ free: ["forge-mid"] });
+		expect(plain(header().textContent)).toContain("falta Mid");
 	});
 
 	test("a user without a club has no header, and the list stays", async () => {
