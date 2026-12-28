@@ -241,6 +241,7 @@ export function projectFacts(
 				waiting.add(fact as unknown as EndedGame);
 				break;
 			case "competition.seriesPending":
+			case "career.dayReached":
 				return { ...state, day: Number(fact.day) };
 			case "competition.seriesRecorded":
 				return record(state, year, fact as unknown as SeriesRecorded);

@@ -19,6 +19,9 @@ import {
 
 // Plan 17, R5 (#1618): the contracts that end as the preseason opens.
 
+/** The day 2027 opens, 17 November of the year before (W7). */
+const OPENS = -45;
+
 let over: ReturnType<MarketGame["session"]> | undefined;
 /**
  * A career at the final stop of 2026, everyone signed until 2028. The season
@@ -61,7 +64,7 @@ describe("a contract that ends (R5)", () => {
 		expect(facts).toContainEqual(
 			expect.objectContaining({
 				type: "contract.expired",
-				day: -1,
+				day: OPENS,
 				player: "forge-sub",
 				team: "forge",
 			}),
@@ -106,7 +109,7 @@ describe("a contract that ends (R5)", () => {
 		);
 		expect(others).toEqual([]);
 		expect(renewal).toMatchObject({
-			day: -1,
+			day: OPENS,
 			player: "shoal-top",
 			decision: { points: expect.objectContaining({ need: 10 }) },
 		});

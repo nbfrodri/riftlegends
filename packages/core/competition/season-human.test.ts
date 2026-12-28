@@ -90,6 +90,9 @@ test("Q8: the user's series is played with the draft flow and recorded like the 
 	expect(started.type).toBe("series.started");
 	expect([...ai].sort()).toEqual(["coach", null].sort());
 	expect(ai[(started.teams as string[]).indexOf("forge")]).toBeNull();
+	// Its rival's decisions stay in the log, unlike an AI series' (#1750).
+	expect(started.pool).not.toHaveLength(0);
+	expect(facts.map(({ type }) => type)).toContain("ai.decided");
 	const recorded = facts.find(
 		({ type }) => type === "competition.seriesRecorded",
 	) as Fact;
@@ -390,10 +393,12 @@ test("plan 59, N3: handing the series over to the coach records the one «Simula
 	const delegated = factsOf(simulated, "season.simulateSeries", { series });
 	const ofType = (all: Fact[], kind: string) =>
 		unplaced(all.filter(({ type }) => type === kind));
+	// Only the draft played on the board tells its reasons; «Simular» no longer
+	// keeps them (#1750).
+	for (const type of ["ai.sideDecided", "ai.decided"])
+		expect(ofType(facts, type).length, type).toBeGreaterThan(0);
 	for (const type of [
-		"ai.sideDecided",
 		"side.chosen",
-		"ai.decided",
 		"draft.banned",
 		"draft.picked",
 		"match.ended",

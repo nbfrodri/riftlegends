@@ -19,6 +19,12 @@ export const dayText = (season: number, day: number, language: string) =>
 export const isBefore = (season: number, day: number, date: string) =>
 	Date.UTC(season, 0, 1 + day) < Date.parse(date);
 
+const DAY_MS = 86_400_000;
+
+/** How many days there are from `date` to `day` of the season. */
+const daysTo = (season: number, day: number, date: string) =>
+	Math.round((Date.UTC(season, 0, 1 + day) - Date.parse(date)) / DAY_MS);
+
 /** Until when something waits for the user, of a day of the season. */
 export function useUntil(season: number) {
 	const { t, i18n } = useTranslation();
@@ -32,7 +38,8 @@ export function useUntil(season: number) {
 }
 
 /**
- * The market in two or three words and until when. The own day
+ * The market in two or three words, until when and, before the last day of an
+ * open one, how many days are left. The own day
  * of a window that opens or closes on going on would read as already past.
  */
 export function windowText(
@@ -40,10 +47,11 @@ export function windowText(
 	{ season, date }: { season: number; date: string },
 	t: Translate,
 	language: string,
-): { open: boolean; word: string; when: string | null } {
+): { open: boolean; word: string; when: string | null; left: number | null } {
 	if (lockedBy)
 		return {
 			open: false,
+			left: null,
 			word: t("market.window.locked"),
 			when: t("market.window.lockedUntil", {
 				event: competitionName(t, lockedBy),
@@ -53,6 +61,7 @@ export function windowText(
 	if (window.status === "closed")
 		return {
 			open: false,
+			left: null,
 			word: t("market.window.closed"),
 			when:
 				window.opens === null
@@ -61,11 +70,21 @@ export function windowText(
 						? t("market.window.opensNext")
 						: t("market.window.opens", on(window.opens)),
 		};
+	const left = daysTo(season, window.closes, date);
+	const word = t("market.window.open");
+	if (left > 0)
+		return {
+			open: true,
+			left,
+			word,
+			when: t("market.window.until", on(window.closes)),
+		};
 	return {
 		open: true,
-		word: t("market.window.open"),
-		when: isBefore(season, window.closes, date)
-			? t("market.window.closesNext")
-			: t("market.window.until", on(window.closes)),
+		left: null,
+		word,
+		when: t(
+			left < 0 ? "market.window.closesNext" : "market.window.closesToday",
+		),
 	};
 }

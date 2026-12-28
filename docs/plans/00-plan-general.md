@@ -115,7 +115,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 7, después de #2028 | #2073 | Interiores sin barón, cerrar la partida tras una pelea, primer barón por oro y jungla (una decisión por pelea o baja suelta), y los dos defectos de #2069 (barón y anciano). `SIM_VERSION` 87. |
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). Hecho. |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. Hecho. |
-| Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. Pendiente. |
+| Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Va con #1374 y #1332: `SIM_VERSION` 88. Un año real pasa de 59,2 a 30,9 MB. Hecho. |
 | 9 | #2069 | Quien tiene el primer barón se lleva el segundo tan a menudo como en el pro. `SIM_VERSION` 84. Hecho. |
 | 9, después de #2069 | #2028 | Las placas caen desde el 2:00 al ritmo de los pros, la quinta tira la torre y cada una paga su oro (decisión del 27-12). `SIM_VERSION` 86. Hecho. |
 | 9, después de #2028 | #2073 | Torres interiores sin barón y peleas ganadas con la base cerrada, al ritmo de los pros. Pendiente. |
@@ -183,14 +183,14 @@ Revisado el 27-12-2026, sin lo ya hecho. Cada oleada empieza cuando se libera lo
 | Oleada | Partida (`sim:`, en serie) | Carrera y datos | Pantallas |
 | --- | --- | --- | --- |
 | **0, ahora** | Cerrar la [3.5](#orden-de-trabajo) (#1381) | #1056, #1690 y #1708, #1230 y #1415 | #1782 |
-| **1, ya se puede empezar** | La 3.5, si sigue abierta | #1741, y después #1432 y #1433; #1763, #1711, #1621; #2087–#2089; correo (#2122); #1911 y #1800; #2116 | #1943, #1944 |
-| **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2139 y, después, #1625; #2117 (tras #1743) | #1743, #1434, #1712; correo (#2123) y #2090; #1276 y #2140 (tras #2139), #1626, #1783, #2080, #2081 |
+| **1, ya se puede empezar** | La 3.5, si sigue abierta | #1432 y #1433; #1763, #1711, #1621; #2087–#2089; correo (#2122); #1911 y #1800; #2116 | #1943, #1944 |
+| **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2139 y, después, #1625; #2117 | #1434, #1712; correo (#2123) y #2090; #1276 y #2140 (tras #2139), #1626, #1783, #2080, #2081 |
 | **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094 | #1706, #1234, #1805, #1695; #2118 y #2119 |
 | **4, cierre** | — | Calibraciones de diez temporadas: #1623, #1624, #1678, #1696, #1766, #2021, #2048 y #2096; #1382 | #2124 (correo) |
 
-- **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1741, #1432, #1444, #1710 y #1693, de uno en uno.
+- **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1432, #1444, #1710 y #1693, de uno en uno.
 - **Migraciones,** una cada vez: #1433, #1800, #1694, #1705 y #1233.
-- **Por decidir:** #1452 (compactar las temporadas cerradas), cuando se mida el fichero con #1750.
+- **Por decidir:** #1452 (compactar las temporadas cerradas). Con #1750, un año real ocupa [30,9 MB](13-persistencia.md#lo-que-nadie-lee-1332-1750).
 - **Van juntos en un PR:** #1432 + #1433, #1693 + #1694, #1690 + #1708, #1374 + #1332, #1625 + #1626, #1230 + #1415, #1623 + #1624 + #1678, y lo que queda de #1622 (instrucciones del director) con #1621. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
 
 ### Fase 7 — Profundidad de gestión
@@ -264,7 +264,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (hecho) | 5 |
 | 15 | [Plantilla](15-plantilla.md) (aprobado; hecho: #1889 y #1890) | 6 |
 | 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; hechos #1430, #1431 y #1435, siguen #1432–#1434); [regens y retiradas de jugadores y staff](16-regens-y-retiradas.md) (aprobado; hechos #1686, #1687 y #1688, siguen #1689–#1696) | 6 |
-| 17 | Mercado, contratos y offseason: [decisiones de los jugadores](17-decisiones-de-jugadores.md) (aprobado, #1062; hechos #1614–#1620, #1740 y #1742, siguen #1624, #1741 y #1743); [pantalla del Mercado y sus acciones](17-mercado.md) (hecho) | 6 |
+| 17 | Mercado, contratos y offseason: [decisiones de los jugadores](17-decisiones-de-jugadores.md) (aprobado, #1062; hechos #1614–#1620 y #1740–#1743, sigue #1624); [pantalla del Mercado y sus acciones](17-mercado.md) (hecho) | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
 | 19 | [Scouting, información imperfecta y SoloQ](19-scouting.md) (aprobado; troceado en #1056 y #1636–#1641; hecho #1636) | 6 y 7 |
 | 20 | [Entrenamiento, maestría y scrims](20-entrenamiento-y-scrims.md) (aprobado; troceado en #1642–#1648, #1096 y #1489) | 7 |

@@ -41,6 +41,7 @@ const CLOSENESS = ["own", "league", "world"];
 const FACTS = [
 	...new Set([
 		"competition.seriesRecorded",
+		"career.dayReached",
 		...Object.values(SOURCES).flatMap(({ facts }) => facts),
 	]),
 ];

@@ -15,7 +15,7 @@ import { type Asked, clubObjectives } from "./club-objectives";
 import { sponsorshipOf } from "./finances";
 import type { BoardSeason } from "./objectives";
 import type { CareerRows } from "./player-record";
-import { dayOf } from "./waiting";
+import { isPreseason } from "./season-days";
 
 // The `career.clubFans` query (plan 30, fans and prestige, U1; #2018): the
 // fans of a club against its league's and why they moved, with who is behind
@@ -172,7 +172,7 @@ export function clubFansView(
 	return {
 		season: season.year,
 		team,
-		preseason: dayOf(career.season) < 0,
+		preseason: isPreseason(career.season),
 		league: own.competition,
 		place: clubs.findIndex((club) => club.team === team) + 1,
 		share: roundHalfEven(fans * SCALE, all),

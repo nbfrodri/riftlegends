@@ -57,3 +57,15 @@ export function careerWith(
 	careers.edit(id, (state) => Object.assign(state.market, seed(state)));
 	return id;
 }
+
+/** A closed career in November 2026, on the day the season of 2027 opens. */
+export function inNovember(careers: ReturnType<typeof careersCore>) {
+	const [id = ""] = careers.create({ name: "Forge", bench: true });
+	careers.playSeason(id);
+	careers.edit(id, (state) => {
+		state.sacked = null;
+		state.offers = [];
+	});
+	careers.send(id, "career.nextSeason", {});
+	return id;
+}

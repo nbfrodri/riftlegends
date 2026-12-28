@@ -15,7 +15,12 @@ test("#1298: in a career, the age column sorts by the career's date, the one its
 	const careerDate = "2026-05-10";
 	const wrapper = ({ children }: { children: ReactNode }) => (
 		<I18nextProvider i18n={i18n}>
-			<CareerSessionProvider session={1} date={careerDate} content="fictional">
+			<CareerSessionProvider
+				session={1}
+				date={careerDate}
+				year={2026}
+				content="fictional"
+			>
 				{children}
 			</CareerSessionProvider>
 		</I18nextProvider>

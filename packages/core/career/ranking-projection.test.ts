@@ -11,8 +11,9 @@ import { projectFacts } from "./projections";
 
 type Game = ReturnType<typeof careerCore>;
 
-const overviewDay = (game: Game) =>
-	(game.query("season.overview", {}) as { day: number | null }).day;
+const overviewOf = (game: Game) =>
+	game.query("season.overview", {}) as { day: number | null; today?: number };
+const overviewDay = (game: Game) => overviewOf(game).day;
 
 /** The Monday that opens the week of `day` of `year`, as a season day. */
 function mondayOf(year: number, day: number) {
@@ -39,9 +40,8 @@ describe("the day a career has reached (P2)", () => {
 			seed: 3,
 		});
 		for (let commands = 0; commands < 12; commands++) {
-			expect(dayReached(game.session().state)).toBe(
-				overviewDay(game) ?? undefined,
-			);
+			const { today, day } = overviewOf(game);
+			expect(dayReached(game.session().state)).toBe(today ?? day ?? undefined);
 			step(game);
 		}
 	});

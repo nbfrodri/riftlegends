@@ -4,6 +4,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EstimatedMark } from "../estimated-mark";
 import { ATTRIBUTE_FLOOR } from "./card/chart";
 import { findLit, useLit } from "./card/lit";
 import { compareItem } from "./card/person-card";
@@ -269,7 +270,10 @@ function Comparison({
 													)}
 												>
 													<Tooltip content={cell.detail}>
-														<span>{cell.figure}</span>
+														<span className="relative">
+															{cell.figure}
+															{cell.estimated && <EstimatedMark />}
+														</span>
 													</Tooltip>
 													{cell.value !== null && (
 														<span

@@ -216,7 +216,7 @@ function clubsIn(
 	const stays = stints.map(({ team: club, year, from: after, to }) => ({
 		club,
 		year,
-		after,
+		after: after ?? OPENING,
 		until: to ?? CLOSING,
 	}));
 	const titles = stints.flatMap(({ team: club, year, trophies }) =>
