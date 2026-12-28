@@ -2,6 +2,7 @@ import type { ErrorCode, OpenDilemma as View } from "@rift-legends/contracts";
 import { projectSchedule } from "../../competition/season-views";
 import type { Outcome } from "../../server/dispatcher";
 import { reject } from "../../server/reject";
+import { userBoardView } from "../board-view";
 import type { Career, CareerState } from "../career";
 import { dayOf } from "../waiting";
 import { clubNow } from "./club-now";
@@ -49,6 +50,19 @@ function blockedBy(
 	const club = clubNow(career);
 	if (!club) return undefined;
 	return isLate(option, club) ? "window" : overLimit(option.effects, club);
+}
+
+/** What missing the objective that `option` changes can do (B3). */
+function missOf(
+	career: Career,
+	{ effects }: OfferedOption,
+): View["options"][number]["miss"] {
+	const target = effects.find(({ kind }) => kind === "target");
+	if (target?.kind !== "target") return undefined;
+	const board = userBoardView(career);
+	if (board?.nextMissSacks) return "sacking";
+	if (!target.harder) return undefined;
+	return board && !board.protected ? "trust" : "counts";
 }
 
 /** The user's `dilemma.answer`. It also takes one in the middle of a day. */
@@ -127,7 +141,12 @@ export function dilemmaView({ setup, career }: CareerState): View | null {
 		day: lastDay(career, open, row.until),
 		options: options.map((option) => {
 			const blocked = blockedBy(career, open, option);
-			return { ...option, ...(blocked && { blocked }) };
+			const miss = missOf(career, option);
+			return {
+				...option,
+				...(blocked && { blocked }),
+				...(miss && { miss }),
+			};
 		}) as View["options"],
 	};
 }

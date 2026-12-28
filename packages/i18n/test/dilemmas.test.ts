@@ -38,26 +38,19 @@ describe("the text of a decision", () => {
 		"reads in %s, whichever of its three (X2)",
 		async (locale) => {
 			const { t } = await createI18n(locale);
-			const told = DILEMMAS.flatMap(({ id: situation, options }) => {
-				const of = (text: number) =>
-					dilemmaText(
-						t,
-						{
-							...{ situation, text, figures },
-							options: options.map(({ id }, n) => {
-								const miss = MISSES[n];
-								return { id, ...(miss && { miss }) };
-							}),
-						},
-						money,
-					);
-				const { name, options: read } = of(0);
-				return [
-					name,
-					...TEXTS.map((text) => `  ${of(text).text}`),
-					...read.map(({ label, warning }) => `  [${label}] ${warning}`),
-				];
-			});
+			const read = (
+				situation: string,
+				text: number,
+				options: Parameters<typeof dilemmaText>[1]["options"],
+			) => dilemmaText(t, { situation, text, figures, options }, money);
+			const told = DILEMMAS.flatMap(({ id, options }) => [
+				read(id, 0, options).name,
+				...TEXTS.map((text) => `  ${read(id, text, options).text}`),
+				...read(id, 0, options).options.map(({ label }) => `  [${label}]`),
+			]);
+			const warned = MISSES.map((miss) => ({ id: "accept", miss }));
+			for (const { warning } of read("board-challenge", 0, warned).options)
+				told.push(`${warning}`);
 			expect(told.join("\n")).toMatchSnapshot();
 		},
 	);

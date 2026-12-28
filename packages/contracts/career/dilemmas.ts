@@ -64,12 +64,21 @@ const option = z.strictObject({
 });
 const options = z.array(option).min(2).max(3);
 
+/** What its text tells, as it was when it opened: it never changes. */
+const figures = z.union([
+	/** The place reached in a split, and the one the board asked for. */
+	z.strictObject({ place: z.int().min(1), asked: objectiveTarget }),
+	/** What the contracts cost this season and what they can, in dollars. */
+	z.strictObject({ wages: z.int().min(0), wageCap: z.int().min(0) }),
+]);
+
 /** What the state and the facts tell of a question. */
 const question = {
 	id: dilemmaId,
 	situation,
 	about,
 	text,
+	figures: figures.exactOptional(),
 	objective: objective.exactOptional(),
 	options,
 };
@@ -110,7 +119,10 @@ const asker = z.enum([
 ]);
 
 /** What a message of the mail says of a decision. */
-export const dilemmaAbout = { situation, asker, text, about };
+export const dilemmaAbout = {
+	...{ situation, asker, text, about },
+	figures: figures.exactOptional(),
+};
 
 /** What `career.dilemma` answers. */
 export const openDilemma = z.strictObject({
@@ -126,10 +138,17 @@ export const openDilemma = z.strictObject({
 			blocked: z
 				.enum(["transfers", "leagueCap", "objective", "window", "rounds"])
 				.exactOptional(),
+			/**
+			 * What missing the objective it changes can do, if it says so before
+			 * it is chosen (B3): it counts as a missed one, it also brings the
+			 * sacking closer, or it is the sacking.
+			 */
+			miss: z.enum(["counts", "trust", "sacking"]).exactOptional(),
 		}),
 	),
 });
 export type OpenDilemma = z.infer<typeof openDilemma>;
+export type DilemmaFigures = z.infer<typeof figures>;
 
 /** What `career.promises` tells of each promise or bet, the oldest first. */
 export const openPromise = z.strictObject({

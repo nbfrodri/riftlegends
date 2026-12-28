@@ -90,14 +90,16 @@ describe("D1, the challenge", () => {
 		expect(told(challenged(level), option, isOver)).toMatchSnapshot();
 	});
 
-	it("B3: warns that missing the harder objective costs trust", () => {
-		expect(missOf(challenged())).toEqual({
-			...{ accept: "trust", "no-advance": undefined, wages: undefined },
+	it.each([
+		["brings the sacking closer", true, sackable([]).history, "trust"],
+		["only counts in the year nobody is sacked", true, [], "counts"],
+		["only counts with the sacking off", false, [], "counts"],
+	] as const)("B3: warns that a miss %s", (_, sacking, history, miss) => {
+		const game = challenged(100, sacking);
+		change(game, { history });
+		expect(missOf(game)).toEqual({
+			...{ accept: miss, "no-advance": undefined, wages: undefined },
 		});
-	});
-
-	it("B2: with the sacking off, it only counts as missed", () => {
-		expect(missOf(challenged(100, false)).accept).toBe("counts");
 	});
 
 	it("names the place reached and the one asked for, here and in the mail", () => {

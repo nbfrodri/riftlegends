@@ -5,6 +5,10 @@ exports[`D1, the challenge > comes with the verdict of a split 1`] = `
   "about": [],
   "asker": "board",
   "day": null,
+  "figures": {
+    "asked": "notLast",
+    "place": 1,
+  },
   "id": "dilemma-2026-14-forge",
   "objective": "rift-league/summer",
   "options": [
@@ -23,6 +27,7 @@ exports[`D1, the challenge > comes with the verdict of a split 1`] = `
         },
       ],
       "id": "accept",
+      "miss": "counts",
     },
     {
       "effects": [],
@@ -264,6 +269,7 @@ exports[`D2, the last chance > comes with a missed split 1`] = `
         },
       ],
       "id": "stake-the-job",
+      "miss": "sacking",
     },
     {
       "effects": [
@@ -280,6 +286,7 @@ exports[`D2, the last chance > comes with a missed split 1`] = `
         },
       ],
       "id": "need-time",
+      "miss": "sacking",
     },
     {
       "effects": [
@@ -297,6 +304,7 @@ exports[`D2, the last chance > comes with a missed split 1`] = `
           "kind": "noSignings",
         },
       },
+      "miss": "sacking",
     },
   ],
   "situation": "last-chance",
@@ -415,6 +423,10 @@ exports[`D5, the wages that do not fit > comes in the preseason 1`] = `
   "about": [],
   "asker": "board",
   "day": 7,
+  "figures": {
+    "wageCap": 5004392,
+    "wages": 5914000,
+  },
   "id": "dilemma-2027--45-forge",
   "options": [
     {

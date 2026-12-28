@@ -47,6 +47,7 @@ describe("a decision in the mail", () => {
 			{
 				...{ kind: "dilemma", id, day, situation: "board-challenge" },
 				...{ asker: "board", text: 0, about: [] },
+				figures: { place: 1, asked: "notLast" },
 			},
 		]);
 		expect(kept(game)).toEqual([]);

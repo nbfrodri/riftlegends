@@ -1,0 +1,53 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the text of a decision > reads in en, whichever of its three (X2) 1`] = `
+"The challenge
+  You finished the split in place 3 and the board had asked you to reach the playoffs. For the next one it proposes a harder objective.
+  Place 3 in the split, when the objective was to reach the playoffs. The board puts a challenge on the table for the next one.
+  The objective of the split was to reach the playoffs and you finished in place 3. The board offers more money in return for more ambition.
+  [I accept]
+  [I accept, with no advance]
+  [I would rather have room for wages]
+The last chance
+  The club has missed its objective and your job is in danger. The board asks for an answer before the next split.
+  An objective missed, and another split ahead. The board gives you one last chance.
+  The board's trust is at its lowest after the missed objective. It is time to decide how to face the next split.
+  [I stake my job on it]
+  [I need time]
+  [With the squad we have]
+The wages do not fit
+  The contracts add up to $5100000 this season and the wage cap is $5000000. The board asks for a solution.
+  The club pays $5100000 in wages and only $5000000 fits. The accounts have to add up.
+  The wage cap of the season is $5000000 and the contracts reach $5100000. The board awaits your proposal.
+  [Move money]
+  [Promise to cut them]
+If you miss the new objective, it counts as a missed objective.
+If you miss the new objective, the board loses trust in you and the sack gets closer.
+If you miss the next objective, the board sacks you."
+`;
+
+exports[`the text of a decision > reads in es, whichever of its three (X2) 1`] = `
+"El reto
+  Habéis acabado el split en el puesto 3 y la directiva pedía llegar a los playoffs. Para el próximo propone un objetivo mayor.
+  Puesto 3 en el split, cuando el objetivo era llegar a los playoffs. La directiva pone un reto sobre la mesa para el siguiente.
+  El objetivo del split era llegar a los playoffs y habéis acabado en el puesto 3. La directiva ofrece más dinero a cambio de más ambición.
+  [Acepto]
+  [Acepto, sin adelanto]
+  [Prefiero sitio en los sueldos]
+La última oportunidad
+  El club ha fallado su objetivo y tu puesto está en peligro. La directiva pide una respuesta antes del próximo split.
+  Objetivo fallado, y otro split por delante. La directiva te da una última oportunidad.
+  La confianza de la directiva está bajo mínimos tras el objetivo fallado. Toca decidir cómo afrontar el próximo split.
+  [Me juego el puesto]
+  [Necesito tiempo]
+  [Con los que hay]
+Los sueldos no caben
+  Los contratos suman $5100000 esta temporada y el tope de sueldos es de $5000000. La directiva pide una solución.
+  El club paga $5100000 en sueldos y solo caben $5000000. Hay que cuadrar las cuentas.
+  El tope de sueldos de la temporada es de $5000000 y los contratos llegan a $5100000. La directiva espera tu propuesta.
+  [Mover dinero]
+  [Prometer bajarlos]
+Si falláis el objetivo nuevo, cuenta como un objetivo fallado.
+Si falláis el objetivo nuevo, la directiva pierde confianza en ti y el despido queda más cerca.
+Si falláis el próximo objetivo, la directiva te despide."
+`;
