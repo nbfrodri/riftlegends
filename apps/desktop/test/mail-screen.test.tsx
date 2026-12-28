@@ -8,7 +8,7 @@ import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore, type SavedState } from "./careers-core";
 import { kept, objective, waiting, withMail } from "./mail-kit";
 import { openCareer } from "./open-career";
-import { careerWith, offer, request } from "./seed-market";
+import { careerWith, inNovember, offer, request } from "./seed-market";
 import { withView } from "./with-view";
 
 // Plan 56, U1 to U4 (#2123): the message open, what waits for an answer and
@@ -253,6 +253,29 @@ test("a message of an earlier season says its year", async () => {
 	expect(said("To read")[0]).toMatch(/Jan 3, 2025$/);
 });
 
+test("the days of the offseason say their year only if it is another", async () => {
+	const ended = (change: object) =>
+		kept("bench", 9, { club: "nightjar", outcome: "declined", ...change });
+	// In January, a day of the November before, of the same season.
+	await openMail({ kept: [ended({ day: -30 })] });
+	expect(said("Para leer")[0]).toMatch(/2 dic 2025$/);
+	cleanup();
+	// In November, with the next season open: that day, and one of the last.
+	inNovember(careers);
+	const apis = careers.apis();
+	withMail(apis, {
+		kept: [
+			ended({ year: 2027, day: -44 }),
+			{ ...ended({ year: 2026, day: 199 }), id: "bench@8", position: 8 },
+		],
+	});
+	await goToMail(await openCareer({ ...careers, apis: () => apis }));
+	expect(said("Para leer")).toEqual([
+		expect.stringMatching(/18 nov$/),
+		expect.stringMatching(/19 jul$/),
+	]);
+});
+
 test("the older ones come a page at a time, with the focus on the first", async () => {
 	const page = (from: number) =>
 		Array.from({ length: 3 }, (_, at) => objective(from - at));
@@ -424,7 +447,7 @@ describe("a message opens where it is answered", () => {
 		}));
 		expect(title()).toBe("Shoal quiere a forge sub");
 		expect(plain(opened().textContent)).toContain("0,61 M$por el traspaso");
-		expect(plain(opened().textContent)).toContain("Antes de continuar");
+		expect(plain(opened().textContent)).toContain("Hasta el 5 ene");
 		for (const answer of ["Vender", "Rechazar", "Pedir más"])
 			expect(screen.queryByRole("button", { name: answer })).toBeNull();
 		await user.click(act("Ver la oferta"));
