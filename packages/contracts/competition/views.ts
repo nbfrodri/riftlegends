@@ -42,6 +42,8 @@ const seasonStop = z.discriminatedUnion("kind", [
 		kind: z.literal("lastDay"),
 		id,
 		missing: z.array(z.enum(ROLES)).exactOptional(),
+		/** Nobody the user is waiting for can fill one of them. */
+		blocked: z.literal(true).exactOptional(),
 	}),
 ]);
 export type SeasonStop = z.infer<typeof seasonStop>;

@@ -1,4 +1,8 @@
-import type { MarketNegotiation, SeasonStop } from "@rift-legends/contracts";
+import {
+	type MarketNegotiation,
+	playerId,
+	type SeasonStop,
+} from "@rift-legends/contracts";
 import type { TransferWindow } from "../market/windows";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
@@ -6,7 +10,7 @@ import { clubMarket } from "./market-appraisal";
 import { seasonWindows, windowsOf } from "./market-calendar";
 import { on } from "./market-free-agents";
 import { isTradedOn, openTalks } from "./market-negotiations";
-import type { MarketState } from "./market-people";
+import { everyone, type MarketState } from "./market-people";
 import { squadsOf, vacanciesOf } from "./market-squads";
 import { dayOf } from "./waiting";
 
@@ -68,11 +72,22 @@ const due = (id: string): SeasonStop => ({ kind: "due", id });
 function lastDayStop(state: MarketState, talks: Talks): SeasonStop[] {
 	const missing = missingIn(state);
 	if (!missing.length && !talks.some(({ day }) => day !== null)) return [];
+	const coming = new Set(
+		talks.flatMap(({ offer, status }) =>
+			status === "waiting" && "player" in offer ? [offer.player] : [],
+		),
+	);
+	const covered = new Set(
+		everyone(state.season)
+			.filter(({ id }) => coming.has(playerId.parse(id)))
+			.map(({ role }) => role),
+	);
 	return [
 		{
 			kind: "lastDay",
 			id: `${state.day}`,
 			...(missing.length && { missing }),
+			...(missing.some((role) => !covered.has(role)) && { blocked: true }),
 		},
 	];
 }
