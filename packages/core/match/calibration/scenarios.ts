@@ -13,11 +13,13 @@ import { SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { syntheticContent } from "../../test/synthetic-content";
+import { earlyMarks } from "../ended-marks";
 import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
 import { mentalEdge } from "../mental";
 import { playerStats } from "../player-stats";
 import type { MatchSetup } from "../state";
 import { championDeathsOf, picksOf } from "./champion-deaths";
+import { goldAhead } from "./gold-at-15";
 import { takersOf } from "./killer-fit";
 import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
@@ -184,7 +186,10 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 	return Array.from({ length: games }, (_, index) => {
 		const seed = from + index;
 		const setup = scenario(edge, seed, pool);
-		const { state, events, snapshots } = playMatch(setup, MATCH_CONTESTS);
+		const { state, events, snapshots, marked } = playMatch(
+			setup,
+			MATCH_CONTESTS,
+		);
 		const at20 = snapshots.find((s) => s.minute === 20);
 		const seconds = matchDuration(events.at(-1));
 		const stats = playerStats(
@@ -285,6 +290,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			variety: varietyOf(events, roleOfPlayer, sideOfPlayer),
 			championDeaths: championDeathsOf(events, picksOf(state)),
 			teams,
+			goldAhead: goldAhead(earlyMarks(events, marked, state.context.rules)),
 			soul: soulResult(state),
 			winner: state.winner as Side,
 			minutes: state.minute,
