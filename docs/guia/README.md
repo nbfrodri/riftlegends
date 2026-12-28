@@ -15,6 +15,7 @@ Al abrir el juego, ves los escudos, logos de liga y fotos que ya tienes guardado
 | [Ranking mundial](ranking.md) | Puntos, cambios semanales, forma, mejor puesto y la gráfica de cada equipo | [51](../plans/51-ranking-mundial.md) |
 | [Historial](historial.md) | Campeones de cada año, palmarés, equipos ideales y la carrera de cada jugador y club | [27](../plans/27-historial.md) |
 | [Noticias](noticias.md) | Lo que pasó cada semana, la línea de la temporada, los dibujos y el aviso de Inicio | [22](../plans/22-noticias-y-rumores.md) |
+| [Correo](correo.md) | Lo que espera tu respuesta, con sus días, y lo que ya acabó | [56](../plans/56-correo-del-manager.md) |
 | [Carrera y directiva](carrera.md) | Elegir equipo, objetivos, «Continuar» y la previa de cada serie | [14](../plans/14-carrera.md) |
 | [Finanzas](finanzas.md) | El presupuesto de fichajes, el tope de sueldos, pedir más a la directiva y la pantalla Finanzas | [30](../plans/30-finanzas.md) |
 | [Mercado](mercado.md) | Si puedes fichar y con qué, el valor y el contrato de cada jugador, tus negociaciones y los fichajes de los demás | [17](../plans/17-mercado.md) |

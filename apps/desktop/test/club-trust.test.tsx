@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { ClubTrust } from "../src/renderer/careers/club-trust";
 import { careersCore, type SavedState } from "./careers-core";
-import { openCareer } from "./open-career";
+import { openCareer, openMessage } from "./open-career";
 import { renderInLocale } from "./render-in-locale";
 import { withView } from "./with-view";
 
@@ -185,25 +185,23 @@ describe("the offers", () => {
 	test.each([
 		[
 			"es-ES",
-			"Ver ofertas",
 			"Su manager actual",
 			"En peligro",
 			/confía del todo en ti al llegar/,
 		],
 		[
 			"en-US",
-			"See offers",
 			"Its current manager",
 			"In danger",
 			/trusts you fully on arrival/,
 		],
 	] as const)(
 		"say how its manager stands, and that you start afresh (%s)",
-		async (locale, see, column, danger, fresh) => {
+		async (locale, column, danger, fresh) => {
 			const { user } = await open(inDanger, locale, (state) => {
 				state.offers = [offer("shoal")];
 			});
-			await user.click(await screen.findByRole("button", { name: see }));
+			await user.click(await openMessage(user));
 			const dialog = within(await screen.findByRole("dialog"));
 			expect(dialog.getByRole("columnheader", { name: column })).toBeTruthy();
 			expect(dialog.getByText(danger)).toBeTruthy();
@@ -233,9 +231,7 @@ describe("the offers", () => {
 				return vacant;
 			},
 		});
-		await user.click(
-			await screen.findByRole("button", { name: "Ver ofertas" }),
-		);
+		await user.click(await openMessage(user));
 		const dialog = within(await screen.findByRole("dialog"));
 		expect(dialog.getByText("Despidió a su manager")).toBeTruthy();
 	});

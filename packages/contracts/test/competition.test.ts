@@ -880,6 +880,7 @@ describe("kinds the season shares with the quick draft (plan 13, E4)", () => {
 	] as const;
 	const views = [
 		"draft.view",
+		"draft.advice",
 		"match.plan",
 		"match.view",
 		"series.summary",
