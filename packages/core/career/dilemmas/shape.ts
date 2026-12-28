@@ -44,7 +44,10 @@ export interface SplitObjective {
 /** What happened to the club. `day` is on the calendar of `ClubNow`. */
 export type ClubEvent = {
 	readonly day: number;
-	/** The people it is about: one with an open request keeps it quiet (S6). */
+	/**
+	 * The people it is about: one with an open request keeps it quiet (S6), and
+	 * one who leaves the club later takes it with them (R6).
+	 */
 	readonly about?: readonly string[];
 } & (
 	| {

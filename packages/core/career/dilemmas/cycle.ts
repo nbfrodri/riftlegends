@@ -1,9 +1,9 @@
 import type { RunningSeason } from "../../competition/handlers";
 import type { Emitted } from "../../server/dispatcher";
 import type { Career, CareerSetup } from "../career";
-import { clubContracts } from "../contracts";
+import { clubPeople } from "../contracts";
 import { following } from "../follow";
-import { inTurn, type MarketStep, personOf } from "../market-deals";
+import { inTurn, type MarketStep } from "../market-deals";
 import type { ObjectiveVerdict } from "../objectives";
 import { splitObjective, today } from "./club-now";
 import { ask, pass } from "./open";
@@ -91,22 +91,33 @@ function note(
 const verdictsSince = (before: Career, { verdicts }: Career) =>
 	verdicts === before.verdicts ? [] : verdicts.slice(before.verdicts.length);
 
-/** Whom it asks about has left the club since `before` (R6). */
+/**
+ * Whom a question or an event is about has left the club since `before`, with
+ * or without a contract (R6). What happens as they leave is noted later.
+ */
 const afterLeaving =
 	(before: Career): Step =>
 	(career) => {
-		const { open } = career.dilemmas;
-		if (!open?.about.length || before.contracts === career.contracts)
+		const { open, events } = career.dilemmas;
+		if (before.season.season?.content === career.season.season?.content)
 			return unchanged(career);
-		const peopleOf = (of: Career) =>
-			new Set(clubContracts(of, of.team).map(personOf));
+		const peopleOf = (of: Career) => {
+			const { players, staff } = clubPeople(of, career.team);
+			return new Set([...players, ...staff]);
+		};
 		const [had, has] = [peopleOf(before), peopleOf(career)];
-		return open.about.some((id) => had.has(id) && !has.has(id))
-			? {
-					career: withState(career, { open: null }),
-					facts: [voided(open.id, "personLeft")],
-				}
-			: unchanged(career);
+		const lost = (about: readonly string[] = []) =>
+			about.some((id) => had.has(id) && !has.has(id));
+		const isVoid = open !== null && lost(open.about);
+		const left = events.filter(({ about }) => !lost(about));
+		if (!isVoid && left.length === events.length) return unchanged(career);
+		return {
+			career: withState(career, {
+				open: isVoid ? null : open,
+				events: left,
+			}),
+			facts: isVoid ? [voided(open.id, "personLeft")] : [],
+		};
 	};
 
 /**
@@ -138,16 +149,24 @@ export function followDilemmas(
 	if (before.team !== after.team || before.sacked !== after.sacked)
 		return leaveClub(after);
 	if (!season || after.sacked) return unchanged(after);
-	const noted = note(
-		after,
-		situations,
-		verdictsSince(before, after).flatMap((verdict) =>
-			eventOf(after, season, verdict),
-		),
-	);
+	const noting: Step = (career) =>
+		unchanged(
+			note(
+				career,
+				situations,
+				verdictsSince(before, after).flatMap((verdict) =>
+					eventOf(after, season, verdict),
+				),
+			),
+		);
 	return inTurn<Step>(
-		noted,
-		[afterLeaving(before), afterStarting(before), pass(situations, before)],
+		after,
+		[
+			afterLeaving(before),
+			noting,
+			afterStarting(before),
+			pass(situations, before),
+		],
 		(career, step) => step(career),
 	);
 }
@@ -172,11 +191,12 @@ const turnSeason: Step = (career) => {
 };
 
 /**
- * The decisions as `career.nextSeason` opens the season of `career`: the one
+ * The decisions as `career.nextSeason` goes from `closed` to `career`: the one
  * nobody answered lapses, and the preseason brings its own.
  */
 export function openSeasonDilemmas(
 	{ dilemmas: situations = [] }: CareerSetup,
+	closed: Career,
 	career: Career,
 ): MarketStep {
 	const { season } = career.season;
@@ -188,7 +208,9 @@ export function openSeasonDilemmas(
 					]),
 				)
 			: unchanged(turned);
-	return inTurn<Step>(career, [lapse, turnSeason, preseason], (next, step) =>
-		step(next),
+	return inTurn<Step>(
+		career,
+		[lapse, afterLeaving(closed), turnSeason, preseason],
+		(next, step) => step(next),
 	);
 }

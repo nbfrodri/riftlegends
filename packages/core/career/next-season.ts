@@ -161,7 +161,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	});
 	const retired = retireIdle(hired.career);
 	const asked = askInPreseason(retired.career, closed);
-	const decided = openSeasonDilemmas(state.setup, asked.career);
+	const decided = openSeasonDilemmas(state.setup, career, asked.career);
 	return {
 		ok: true,
 		state: { ...state, career: decided.career },
