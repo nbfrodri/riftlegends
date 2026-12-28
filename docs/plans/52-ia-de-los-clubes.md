@@ -1,6 +1,6 @@
 # Plan 52: clubes de la IA que gestionan como el usuario
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-16-12-2026); troceado en [§5](#5-troceado). Hechos #1604, #1758, #1760–#1762 y #1764; siguen #1763 y #1765–#1769. Principio pedido por el usuario el 16-12.
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-16-12-2026); troceado en [§5](#5-troceado). Hechos #1604, #1758 y #1760–#1764; siguen #1765–#1769. Principio pedido por el usuario el 16-12.
 - **Fase:** 6 (manager de la IA, despidos, relevos, mercado, renovaciones, staff y presupuesto) y 7 (ojeadores, esconder pockets en los scrims y lo que recuerdan los jugadores). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
 - **Depende de:** carrera, despido y ofertas ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059), [#1101](https://github.com/nbfrodri/riftlegends/issues/1101), [#1604](https://github.com/nbfrodri/riftlegends/issues/1604)), decisiones de los jugadores y ventanas ([plan 17](17-decisiones-de-jugadores.md)), finanzas ([plan 30](30-finanzas.md)), staff ([plan 29](29-staff.md)), regens y staff nuevo ([#1685](https://github.com/nbfrodri/riftlegends/pull/1685)), personalidad ([#1697](https://github.com/nbfrodri/riftlegends/pull/1697)), roles ([#1699](https://github.com/nbfrodri/riftlegends/pull/1699)), scouting ([plan 19](19-scouting.md)), entrenamiento y scrims ([plan 20](20-entrenamiento-y-scrims.md)) y moral ([plan 21](21-moral-y-quimica.md)).
 - **Ya decidido y no se reabre:** la IA de draft de cada equipo sale de su head coach, sin dificultad que elegir (21-11, plan 29); mercado vivo en el que la IA ficha, vende, paga buyouts y renueva (23-11, plan 17); la IA cumple los mismos límites de dinero (plan 30, L5); los scrims entre clubes de la IA solo aplican sus efectos (plan 20, P3); las decisiones de la IA traen desglose (pilar 2, [AGENTS.md](../../AGENTS.md#reglas-del-núcleo-packagescore)).
@@ -21,11 +21,11 @@ Para eso cada club de la IA tiene un **manager de la IA** con un **perfil** prop
 
 ## Cómo se le explica al jugador
 
-Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóvenes y otros ahorran: lo ves en su ficha como un **perfil**, con una frase desde #1763. Los managers de la IA fichan, renuevan, contratan staff y piden dinero a su directiva con las mismas reglas que tú, y su directiva también los despide si fallan. Cuando un rival ficha a alguien, ves por qué («Necesitaba un ADC; su manager es Comprador»). Si dejas un club, otro manager ocupa tu sitio y lo ves en la ficha del club y en Inicio.
+Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóvenes y otros ahorran: lo ves en su ficha como un **perfil**, con una frase que lo explica. Los managers de la IA fichan, renuevan, contratan staff y piden dinero a su directiva con las mismas reglas que tú, y su directiva también los despide si fallan. Cuando un rival ficha a alguien, ves por qué («Necesitaba un ADC; su manager es Comprador»). Si dejas un club, otro manager ocupa tu sitio y lo ves en la ficha del club y en Inicio.
 
 | Dónde | Qué ve |
 | --- | --- |
-| Ficha de un club | «Manager»: nick, bandera, perfil (con su frase desde #1763), reputación y desde cuándo; enlace a su trayectoria |
+| Ficha de un club | «Manager»: nick, bandera, perfil con su frase, reputación y desde cuándo; enlace a su trayectoria |
 | Mercado | Movimientos de la IA con el club, el manager y el motivo en una línea (sale del desglose) |
 | Inicio | Avisos: despido o relevo en tu liga o en tu antiguo club; un rival que te gana un agente libre |
 | Parada del mercado (plan 17, P8) | Si un agente libre al que ofreciste elige otro club, qué club y por qué |
@@ -93,7 +93,7 @@ Cada club tiene su manager, como tú. Unos gastan mucho, otros apuestan por jóv
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| V1 | La ficha del club muestra manager, perfil (su frase, con #1763), reputación y desde cuándo; ES y EN | Club del usuario: el usuario |
+| V1 | La ficha del club muestra manager, perfil con su frase, reputación y desde cuándo; ES y EN | Club del usuario: el usuario |
 | V2 | El Mercado enseña los movimientos de la IA por club, con el motivo del elegido en una línea ([#1888](17-mercado.md#hecho-en-1887-y-1888)) | Ventana sin movimientos |
 | V3 | Inicio avisa del despido o relevo en tu liga o en tu antiguo club | Dos relevos el mismo día: un aviso |
 | V4 | Cabe a 1280×720; capturas visuales; E2E: cambiar de club y ver al manager nuevo en el antiguo | |
@@ -162,11 +162,11 @@ decide(club, opciones, perfil) = la opción con más puntos,
 
 - **Identidad generada** ([P1](#8-decisiones-del-usuario-16-12-2026)): nombre (nick) y nacionalidad con las reglas de los regens y del staff nuevo ([plan 16, regens](16-regens-y-retiradas.md), N1–N6: nunca uno real), con la nacionalidad de la región del club. Leaguepedia no lista managers de forma fiable (en `staff-roles.json` no hay ningún rol «Manager»).
 - **Reputación:** la misma función que la del usuario (`career/reputation.ts`) sobre la trayectoria de ese manager. Al crear la carrera, la del nivel de su club, marcada como estimada.
-- **Perfil:** un catálogo de cinco, como datos con pesos enteros (como las personalidades de draft y de los jugadores). Sale de la semilla con el flujo `managers` (P1), uno por manager, y no cambia. Se ve en la ficha del club; su frase llega con #1763.
+- **Perfil:** un catálogo de cinco, como datos con pesos enteros (como las personalidades de draft y de los jugadores). Sale de la semilla con el flujo `managers` (P1), uno por manager, y no cambia. Se ve en la ficha del club, con su frase.
 
 | Perfil | Qué pesa más |
 | --- | --- |
-| Comprador | Fichar aunque no haya hueco, pagar buyouts, gastar todo el presupuesto |
+| Comprador | Fichar aunque no haya hueco, pagar buyouts, mirar menos el precio |
 | Cantera | Jóvenes con margen y regens; renovar jóvenes pronto |
 | Ganar ya | Nivel actual y veteranos; contratos cortos |
 | Ahorrador | Renovar barato, dejar ir a los caros, guardar saldo; «Pedir más» |
@@ -179,7 +179,7 @@ decide(club, opciones, perfil) = la opción con más puntos,
 | --- | --- | --- | --- | --- |
 | 8, 9 | Mercado sin perfil | Los pesos del perfil entran en el orden de necesidades y en la oferta de M1 del plan 17 | 6 | No |
 | 15 | Renovar | En la última temporada de contrato, el club ofrece la renovación que daría el usuario (R1–R5) a quien está en su alineación o, según el perfil, a jóvenes; el jugador decide con sus funciones | 6 | No |
-| 16 | Rescindir | Solo dentro de una ventana y para bajar del máximo de plantilla o del tope (P6 del plan 30): primero el más barato fuera de la alineación | 6 | No |
+| 16 | Rescindir | Solo dentro de una ventana y para bajar del máximo de plantilla o del tope (P6 del plan 30): primero, de los suplentes, el que menos echa en falta según el desglose y el perfil | 6 | No |
 | 17 | Peticiones | Renovar: como 15. Salir: lo pone a la venta si no está en su alineación (Comprador, siempre). Jugar más: se responde con la alineación de C3; la moral hace el resto | 6 y 7 | No |
 | 18 | «Pedir más» | Una vez por pretemporada, con la función A1 del plan 30, si tiene una necesidad sin dinero (Ahorrador, nunca) | 6 | No |
 | 19 | Objetivos | `boardObjectives` para cada club al crear la temporada y `resolveObjectives` en cada veredicto, sin hechos nuevos: salen de la temporada | 6 | No |
@@ -230,7 +230,7 @@ La bolsa no crece sin límite: un manager sin club tres pretemporadas seguidas s
 **Hecho en #1762** (punto 6), sin migración.
 
 - **Ficha del club:** una franja con el manager (`career.manager`), en Plantilla y Staff y solo en una carrera. En tu club sales tú. Un club sin manager dice si busca uno o espera tu respuesta.
-- **Perfil, solo el nombre** (decisión del usuario, 22-12), porque el mercado de la IA estaba apagado; lo encendió #1886. La frase que lo explica vuelve con #1763, en la ficha, la trayectoria y la guía.
+- **Perfil, solo el nombre** (decisión del usuario, 22-12), porque el mercado de la IA estaba apagado; lo encendió #1886. La frase que lo explica volvió con #1763.
 - **Trayectoria:** la misma página que la tuya, sin objetivos, porque los veredictos de la IA no dejan hechos. Sale de `career.managerHired` y `career.managerLeft`, guardados en la caché `projections_managers` (`PROJECTIONS_VERSION` 7), con los puestos y títulos de sus clubes mientras los dirigía. En una carrera anterior a #1758 empieza en la temporada en que se generaron los managers.
 - **Avisos de Inicio** (`career.managerNews`): uno por club de tu liga o que hayas dirigido, en la lista de avisos ([plan 14](14-carrera.md#inicio)). Dura hasta tu siguiente serie o hasta el cambio de temporada, lo que llegue antes. Si te despidieron, desde ese día hasta el cambio de temporada. No avisa del manager al que tú sustituyes.
 
@@ -274,7 +274,19 @@ Medido el 14-12 en `bench.yml`: **un año IA contra IA gasta 36 s de CPU** (lím
 - **Estado:** `managers`, con el contrato `aiManager`: id `manager-<n>`, nick, nacionalidad, perfil, club, temporada en que lo cogió, club de partida (su reputación sin temporadas, R2) y sus 3 últimas temporadas cerradas, que `career.nextSeason` suma. `managerReputation` es `reputation` sobre ellas (G4).
 - **Generación:** flujo `managers` (ámbito 16) por semilla y año de la temporada, índice y club; perfil sin señal, nacionalidad de los jugadores de la liga del club y nick de `core/identity` (N1, N2), que reutilizarán los regens ([#1690](https://github.com/nbfrodri/riftlegends/issues/1690)). Hasta que #1690 fije el reparto local, la nacionalidad incluye a los importados de la liga.
 - **Migración:** el fichero solo sube de esquema; el núcleo genera los managers al abrir una carrera sin ellos, con la semilla de su temporada en curso, y los guarda con el siguiente comando. Los hechos no cambian.
-- **`club-ai/decide`:** factores del desglose, límites (F3) y pesos de cada perfil como datos; con Estable elige lo que el desglose pone primero (F1, F4). Lo usan los fichajes y las renovaciones de #1619, con su propio desglose (`club-ai/signing`); el resto llega con #1763 y #1765.
+- **`club-ai/decide`:** factores del desglose, límites (F3) y pesos de cada perfil como datos; con Estable elige lo que el desglose pone primero (F1, F4). Lo usan los fichajes y las renovaciones de #1619, con su propio desglose (`club-ai/signing`); desde #1763, también las rescisiones y las peticiones; el staff llega con #1765.
+
+**Hecho en #1763**, sin migración: `decision` es un campo opcional y los hechos antiguos se leen igual, con el motivo de antes.
+
+- **Fichar:** cada perfil ve floja una posición a una distancia distinta de la media de su plantilla (`weakPointsOf`): Comprador 3 puntos, Ahorrador 7 y el resto 5.
+- **Renovar (K1):** al acabar el contrato, el club también habla con los suplentes que su manager quiere. A quien no renueva, `contract.expired` le guarda el porqué.
+- **Rescindir (K2):** el desglose (nivel, margen, experiencia y lo que se le debe) y el perfil deciden qué suplente se va, y va en `contract.released`. Un club por encima de su plantilla o de su tope rescinde a suplentes; si no basta, a ninguno.
+- **Peticiones (K3, `club-requests.ts`):** los jugadores de la IA piden con las reglas de los del usuario, al abrirse la ventana de su liga, y su club contesta ese mismo día. Renovar: una oferta de las de siempre. Salir: a un suplente lo pone en venta; a un titular, solo Comprador. Jugar más: no, hasta que la IA elija alineación (#1705). Cómo le contestó pesa en lo que decide después, y se olvida si cambia de club.
+- **Sin hechos de las peticiones de la IA:** solo quedan la renovación o la puesta en venta, con su motivo.
+- **Medido** (contenido real, semillas 7, 11, 23 y 42, medias por año de 2027 a 2029, antes → después): fichajes 28 → 26, renovaciones 148 → 171, contratos que acaban 39 → 34, titulares que cambian de club o se quedan sin él 21 → 19,5. En 2026 aparecen 45 renovaciones pedidas entre splits. Ninguna rescisión ni club fuera de sus límites. Los 12 mejores clubes pierden entre 2 y 9 titulares al año entre todos.
+- **Por perfil** (por club y año): Comprador gasta el 24 % de su presupuesto; Ganar ya, el 19 %; Cantera, el 9 %; Estable, el 8 %, y Ahorrador, el 4 %. Cantera ficha a los 23,1 años de media y Ganar ya a los 26,3, con contratos de 1,4 años frente a 1,6–1,7. Las bandas son de #1624.
+- **Hechos del mercado:** de 67 a 74 KB al año de media (2027 a 2029), por encima del objetivo de 50 KB, que ya se pasaba antes.
+
 **Hecho en #1604.** El manager despedido queda en el catálogo con `team: null`. El esquema v16 ya admite managers sin club y ofertas de vacantes. No hace falta migración.
 
 ## 5. Troceado

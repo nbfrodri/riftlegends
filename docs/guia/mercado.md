@@ -153,6 +153,8 @@ En **Mercado > Negociaciones** están todas tus ofertas y las que te hacen, una 
 
 En **Mercado > Movimientos** ves quién se refuerza en cada liga durante su última ventana. En cada club, arriba, quien llega; debajo, en gris, quien se va; y al lado, lo que ha gastado.
 
-Elige una cara y abajo verás de dónde viene, a dónde va, cuándo, por cuánto y **por qué**: «Mejoran en ADC», «Necesitaban un Top» o «Acabó su contrato». Pulsa ese pie para abrir su ficha.
+Elige una cara y abajo verás de dónde viene, a dónde va, cuándo, por cuánto y **por qué**: «Mejoran en ADC», «Necesitaban un Top» o «No le renovaron, y cuidan el gasto». La segunda parte sale cuando el [perfil de su manager](carrera.md) inclinó la decisión. Pulsa ese pie para abrir su ficha.
+
+Sus jugadores también les piden renovar o salir, y cada club contesta el día en que se abre su mercado.
 
 **Ejemplo:** Hanwha Life Esports ficha a Aiming, de Kiwoom DRX, por 2,45 M$ porque mejora en ADC.
