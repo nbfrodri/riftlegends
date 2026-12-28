@@ -20,7 +20,10 @@ interface People {
 	readonly members: readonly Member[];
 }
 
-type Call = Omit<TalkCall, "fallback" | "offer"> & { readonly offer?: string };
+/** Whose card to open, and on which offer. */
+export type CardCall = Omit<TalkCall, "fallback" | "offer"> & {
+	readonly offer?: string;
+};
 
 /** A part of the dialog: its title and, beside it, what its people risk. */
 export function Part({
@@ -58,7 +61,7 @@ export function StopTalks({
 	fresh,
 	onOpen,
 	...people
-}: People & StopRows & { year: number; onOpen: (call: Call) => void }) {
+}: People & StopRows & { year: number; onOpen: (call: CardCall) => void }) {
 	const { t } = useTranslation();
 	const list = (rows: readonly TalkLine[]) =>
 		rows.length > 0 && (
@@ -121,7 +124,7 @@ function RequestRow({
 }: {
 	person: DatabasePlayer | undefined;
 	asks: AskedOf["asks"];
-	onOpen: (call: Call) => void;
+	onOpen: (call: CardCall) => void;
 }) {
 	const { t } = useTranslation();
 	if (!person) return null;

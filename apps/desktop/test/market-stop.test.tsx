@@ -82,9 +82,12 @@ describe("the market opens", () => {
 		expect(textOf(dialog)).toMatch(/\d M\$ para fichar/);
 		expect(textOf(dialog)).toMatch(/\$ para sueldos/);
 		const ends = await view.findByRole("list", { name: /^Acaban contrato/ });
-		const free = view.getByRole("list", { name: "Los mejores sin equipo" });
+		const free = view.getByRole("list", {
+			name: "Los mejores libres de tu región",
+		});
 		expect(within(free).getAllByRole("button").length).toBeGreaterThan(0);
-		expect(ends).toBeTruthy();
+		expect(within(ends).getAllByRole("button").length).toBeGreaterThan(0);
+		expect(textOf(dialog)).toMatch(/\d+ ?puestos de staff vacíos/);
 		// A face opens its card on the contract, over the stop.
 		const [first] = within(free).getAllByRole("button");
 		await user.click(first as HTMLElement);
@@ -95,6 +98,21 @@ describe("the market opens", () => {
 		);
 		expect(router.state.location.pathname).toBe("/carrera/mercado");
 		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	test("it leads to the contracts of the squad", async () => {
+		inNovember(careers);
+		const opened = await openCareer(careers);
+		await pastMeeting(opened);
+		await opened.next();
+		await opened.user.click(
+			await within(await stopOf(NAMES.opens)).findByRole("button", {
+				name: "Ver contratos",
+			}),
+		);
+		expect(
+			await screen.findByRole("radio", { name: "Contratos", checked: true }),
+		).toBeTruthy();
 	});
 
 	test("once: closed, «Continuar» goes on", async () => {

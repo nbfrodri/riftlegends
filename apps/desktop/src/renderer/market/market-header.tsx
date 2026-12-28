@@ -161,6 +161,31 @@ const Reserved = ({ children }: { children: ReactNode }) => (
 	</span>
 );
 
+/** How many posts of the staff are empty, and a mark for each. */
+export function Posts({
+	posts: { filled, total },
+}: Pick<MarketOverview, "posts">) {
+	const { t } = useTranslation();
+	const empty = total - filled;
+	return (
+		<div className={BOX}>
+			<p className="flex items-baseline gap-2">
+				<b className={BIG}>{empty}</b>{" "}
+				{t("market.posts.empty", { count: empty })}
+			</p>
+			<div aria-hidden="true" className={BAR}>
+				{Array.from({ length: total }, (_, post) => (
+					<span
+						// biome-ignore lint/suspicious/noArrayIndexKey: a post has no other name here.
+						key={post}
+						className={cn("flex-1", post < filled ? TONES.spent : "bg-line")}
+					/>
+				))}
+			</div>
+		</div>
+	);
+}
+
 /** Those signed, those with an offer, the ones missing and the rest. */
 const placeTone = (
 	place: number,

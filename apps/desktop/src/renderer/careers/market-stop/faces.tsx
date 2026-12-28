@@ -3,28 +3,29 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
+import type { CardKind, CardPerson } from "../../database/card/person-photo";
 import type { DatabasePlayer } from "../../database/database-filters";
 import { PersonCut } from "../../market/person-cut";
 
 // The faces of a stop of the market: who each one is, at a glance.
 
-const PHOTO = "h-[clamp(64px,11.5vh,92px)] w-full";
+const PHOTO = "h-[clamp(62px,9.6vh,84px)] w-full";
 const TILE = "grid w-full min-w-0 bg-surface text-center leading-none";
 
 /** The position and the name under a face, and a figure if there is one. */
 function Caption({
-	role,
+	icon,
 	name,
 	figure,
 }: {
-	role: Role;
+	icon: ReactNode;
 	name: string;
 	figure?: ReactNode;
 }) {
 	return (
 		<span className="grid justify-items-center gap-1.5 px-1.5 py-2">
-			<span className="flex max-w-full items-center gap-1 font-semibold text-[14px]">
-				<GameRoleIcon role={role} size={16} />
+			<span className="flex max-w-full items-center gap-1 font-semibold text-[13px]">
+				{icon}
 				<span className="truncate leading-tight">{name}</span>
 			</span>
 			{figure && (
@@ -35,14 +36,23 @@ function Caption({
 }
 
 export interface FaceDetail {
-	readonly player: DatabasePlayer;
+	readonly person: CardPerson;
+	readonly kind: CardKind;
+	/** What they play or do, as an icon and in words. */
+	readonly icon: ReactNode;
+	readonly post: string;
 	/** Under the name: a salary or a level. */
 	readonly figure: string;
 	/** What the figure is, in the tooltip and read out. */
 	readonly detail: string;
 }
 
-/** A row of faces that open their cards. */
+export type OpenFace = (
+	face: Pick<FaceDetail, "person" | "kind">,
+	trigger: HTMLElement,
+) => void;
+
+/** Rows of faces that open their cards. */
 export function Faces({
 	label,
 	faces,
@@ -50,33 +60,27 @@ export function Faces({
 }: {
 	label: string;
 	faces: readonly FaceDetail[];
-	onOpen: (player: string, trigger: HTMLElement) => void;
+	onOpen: OpenFace;
 }) {
-	const { t } = useTranslation();
 	return (
 		<ul
 			aria-label={label}
-			className="grid grid-cols-[repeat(8,minmax(0,1fr))] gap-1.5"
+			className="grid grid-cols-[repeat(10,minmax(0,1fr))] gap-1.5"
 		>
-			{faces.map(({ player, figure, detail }) => {
-				const about = `${t(`market.role.${player.role}`)}. ${detail}`;
+			{faces.map((face) => {
+				const { person, kind, icon, post, figure, detail } = face;
+				const about = `${post}. ${detail}`;
 				return (
-					<li key={player.id} className="flex">
-						<Tooltip heading={player.handle} content={about}>
+					<li key={person.id} className="flex">
+						<Tooltip heading={person.handle} content={about}>
 							<button
 								type="button"
-								aria-label={`${player.handle}. ${about}`}
-								onClick={({ currentTarget }) =>
-									onOpen(player.id, currentTarget)
-								}
+								aria-label={`${person.handle}. ${about}`}
+								onClick={({ currentTarget }) => onOpen(face, currentTarget)}
 								className={`${TILE} press cursor-pointer hover:bg-line`}
 							>
-								<PersonCut person={player} className={PHOTO} />
-								<Caption
-									role={player.role}
-									name={player.handle}
-									figure={figure}
-								/>
+								<PersonCut person={person} kind={kind} className={PHOTO} />
+								<Caption icon={icon} name={person.handle} figure={figure} />
 							</button>
 						</Tooltip>
 					</li>
@@ -99,7 +103,10 @@ export function Starter({
 		return (
 			<li className={TILE}>
 				<PersonCut person={player} className={PHOTO} />
-				<Caption role={role} name={player.handle} />
+				<Caption
+					icon={<GameRoleIcon role={role} size={16} />}
+					name={player.handle}
+				/>
 			</li>
 		);
 	return (

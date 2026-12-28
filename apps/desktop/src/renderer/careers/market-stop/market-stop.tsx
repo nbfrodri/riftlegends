@@ -22,7 +22,7 @@ import type { PlayerCall } from "../home/player-alerts";
 import { useWaitingMail } from "../offers";
 import { MarketOpening } from "./market-opening";
 import { stopRows } from "./stop-rows";
-import { LastDay, StopTalks } from "./stop-talks";
+import { type CardCall, LastDay, StopTalks } from "./stop-talks";
 
 // What of the market stops «Continuar» (plan 17, P8 and P9; #1743), all in one
 // dialog: how long is left, what waits for the user with what happens without
@@ -93,6 +93,11 @@ function StopDialog({
 		!rows.requests.length &&
 		!missing.length &&
 		!isOpening;
+	const openCard = ({ player, staff, offer, trigger }: CardCall) => {
+		if (player) setCall({ player, trigger, ...(offer && { offer }) });
+		const member = members.find(({ id }) => id === staff);
+		if (member) openStaff(member, trigger);
+	};
 	const toMarket = () => {
 		onClose();
 		const [role] = missing;
@@ -148,19 +153,21 @@ function StopDialog({
 						{...people}
 						{...rows}
 						year={season.year}
-						onOpen={({ player, staff, offer, trigger }) => {
-							if (player) setCall({ player, trigger, ...(offer && { offer }) });
-							const member = members.find(({ id }) => id === staff);
-							if (member) openStaff(member, trigger);
-						}}
+						onOpen={openCard}
 					/>
 				)}
 				{isOpening && (
 					<MarketOpening
 						session={session}
-						year={season.year}
+						teamName={teamName}
+						content={content}
 						players={players}
-						onOpen={(player, trigger) => setCall({ player, trigger })}
+						onOpen={({ person: { id }, kind }, trigger) =>
+							openCard({
+								...(kind === "player" ? { player: id } : { staff: id }),
+								trigger,
+							})
+						}
 					/>
 				)}
 			</div>
@@ -173,6 +180,20 @@ function StopDialog({
 				<Button ref={close} variant="secondary" onClick={onClose}>
 					{t("career.market.close")}
 				</Button>
+				{isOpening && (
+					<Button
+						variant="secondary"
+						onClick={() => {
+							onClose();
+							void navigate({
+								to: "/carrera/plantilla",
+								search: { view: "contracts" },
+							});
+						}}
+					>
+						{t("career.market.contracts")}
+					</Button>
+				)}
 				<Button onClick={toMarket}>
 					{t(missing.length ? "career.market.search" : "career.market.go")}
 				</Button>
