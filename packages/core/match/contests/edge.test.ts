@@ -1,7 +1,9 @@
 import { ROLES } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { withBaron } from "../fixtures/baron";
 import { withIdentities } from "../fixtures/identities";
 import { matchSetup } from "../fixtures/setup";
+import { gameSecond } from "../player-state";
 import { createMatch, type MatchState } from "../state";
 import { edge } from "./edge";
 
@@ -48,6 +50,21 @@ it("weighs the same lead by the kind of contest (#1926)", () => {
 	expect(points("fight")).toBe((lane * 570) / 100);
 	expect(points("objective")).toBe((lane * 619) / 100);
 	expect(points("siege")).toBe((lane * 493) / 100);
+});
+
+it("the baron helps the siege to its last second, not to the start of its last minute (#2073)", () => {
+	// Blue took it 26 s into minute 30.
+	const on = withBaron({ ...createMatch(matchSetup()), minute: 33 }, 33);
+	const baron = on.objectives.baron + 26;
+	const state = { ...on, objectives: { ...on.objectives, baron } };
+	const helps = (at: number) =>
+		edge(state, "siege", {}, undefined, at).causes.some(
+			({ key }) => key === "baron",
+		);
+	const ends = gameSecond(33, 26);
+	expect(helps(ends - 19)).toBe(true);
+	expect(helps(ends - 1)).toBe(true);
+	expect(helps(ends)).toBe(false);
 });
 
 describe("C7 · the composition's own causes in each contest (#350)", () => {

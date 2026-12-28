@@ -1,5 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
-import { SCALE } from "../../math";
+import { min, SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { int } from "../../rng/helpers";
 import { CONTEST_IDS } from "../../rng/scopes";
@@ -58,8 +58,8 @@ const VOIDMITES_TAKE = 150;
 
 /**
  * Chance, per 10,000, that a push won by `winner` takes a structure at second
- * `at` of the game. The baron's buff counts once its side is back from its
- * base (`baronPressure`, #1951).
+ * `at` of the game. The baron's buff counts from its side being back from
+ * its base to its last second (`baronPressure`, #1951, #2073).
  */
 export function takeChance(state: MatchState, winner: Side, at: number) {
 	const { buffs, grubs } = state[winner];
@@ -67,8 +67,9 @@ export function takeChance(state: MatchState, winner: Side, at: number) {
 	if (grubs >= GRUBS) chance += VOIDMITES_TAKE;
 	for (const buff of ["herald", "baron", "elder"] as const) {
 		const helps =
-			buffs[buff] > state.minute &&
-			(buff !== "baron" || baronPressure(state, winner, at));
+			buff === "baron"
+				? baronPressure(state, winner, at)
+				: buffs[buff] > state.minute;
 		if (helps) chance += BUFF_TAKE[buff];
 	}
 	return chance;
@@ -91,7 +92,8 @@ export function pushChance(
 	loser: Loss = state[other(winner)],
 ) {
 	const chance = takeChance(state, winner, at);
-	if (next.kind === "inhibitor") return (chance * INHIBITOR_PERCENT) / 100;
+	if (next.kind === "inhibitor")
+		return min(SCALE, (chance * INHIBITOR_PERCENT) / 100);
 	if (next.kind === "tower") {
 		const rebuilt =
 			next.tier === 4 && rebuiltNexusTower(nexusTowersAt(loser, at), at);
@@ -108,7 +110,7 @@ export function pushChance(
 	}
 	const late =
 		state.minute > NEXUS_RAMP_FROM ? state.minute - NEXUS_RAMP_FROM : 0;
-	return (chance * (NEXUS_PERCENT + NEXUS_RAMP * late)) / 100;
+	return min(SCALE, (chance * (NEXUS_PERCENT + NEXUS_RAMP * late)) / 100);
 }
 
 /** Whether `side` sieges with the baron's buff at second `at` and without the numbers. */

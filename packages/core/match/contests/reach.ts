@@ -14,6 +14,7 @@ import {
 } from "../state";
 import { fightWinner } from "./baron-choice";
 import { baronAge } from "./baron-hold";
+import { choseToClose } from "./closing";
 import { roll } from "./contest";
 import {
 	baronSiegeChance,
@@ -102,7 +103,12 @@ export const NEXUS_LINE = 14;
 export function reach(state: MatchState, side: Side, at: number): Reach {
 	const inner =
 		baronPressure(state, side, at) ||
-		goes(state, side, CONTEST_IDS.innerTower, innerTowerChance(state.minute));
+		goes(
+			state,
+			side,
+			CONTEST_IDS.innerTower,
+			innerTowerChance(at, hasNumbers(state, side, at)),
+		);
 	if (state.minute < state.context.rules.conversion.nexusFrom)
 		return { ...SHORT, inner };
 	return { ...reachPast(state, side, at), inner };
@@ -132,12 +138,16 @@ export function hasNumbers(state: MatchState, side: Side, at: number) {
 /**
  * The reach of a window of `side` at second `now`: its own, but it goes for
  * the nexus only if the rival is still nearly beaten when it would fall
- * (#1951), and with the baron for an inner tower only if it chose to
+ * (#1951) and he had not chosen as the fight ended (`closeGame`, #2073), and
+ * with the baron for an inner tower only if it chose to
  * (`innerAfterFight`).
  */
 export function windowReach(state: MatchState, side: Side, now: number): Reach {
 	const how = reach(state, side, now);
-	const closing = how.closing && hasNumbers(state, side, now + NEXUS_LINE);
+	const closing =
+		how.closing &&
+		!choseToClose(state, side) &&
+		hasNumbers(state, side, now + NEXUS_LINE);
 	const inner = baronPressure(state, side, now)
 		? innerAfterFight(state, side, now)
 		: how.inner;

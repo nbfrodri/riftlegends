@@ -116,6 +116,16 @@ test("the block of the calibration reports K1 in every pool", () => {
 	expect(script).toContain("favouriteRow(pool, sample(GAMES, 10, pool, FROM))");
 });
 
+test("the block of the calibration reports K31, on pairs no other block plays", () => {
+	const script = readFileSync(
+		join(import.meta.dirname, "calibrate-match.script.ts"),
+		"utf8",
+	);
+	expect(script).toContain(
+		"lanePressureRow(pairsOf(3 * FROM, 3 * (FROM + GAMES)))",
+	);
+});
+
 for (const pool of Object.keys(expected) as (keyof typeof expected)[]) {
 	test(`every band row has a verdict in ${pool}`, () => {
 		const report = formatPaceReport(pool, sample(6, 0, pool));

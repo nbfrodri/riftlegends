@@ -4,6 +4,8 @@ import { int } from "../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng, type Rng } from "../rng/streams";
+import { withChoices } from "./choices";
+import { closeGame } from "./contests/closing";
 import {
 	type Contest,
 	type ContestEvent,
@@ -17,8 +19,10 @@ import { withGankTrades } from "./contests/gank-trades";
 import { huntContest } from "./contests/hunt";
 import { INVADE_CONTEST } from "./contests/invade";
 import { LANE_CONTESTS, laneContests } from "./contests/lane";
+import { withDefence } from "./contests/nexus-defence";
 import { followSiege, withNexusSiege } from "./contests/nexus-siege";
 import { objectiveContests } from "./contests/objectives";
+import { pickBaron } from "./contests/pick-baron";
 import { withRoams } from "./contests/roam";
 import { SIEGE_CONTESTS } from "./contests/siege";
 import { STRUCTURE_CONTESTS } from "./contests/structures";
@@ -139,16 +143,20 @@ export function playMinute(
 		const step = queue.shift() as Step;
 		if (step.second >= end) continue;
 		let resolved: ContestEvent[];
-		let window = current.window;
+		let left = current.window;
 		if (step.contest) {
 			const rng = streams.get(step.contest) as Rng;
 			if (!step.contest.due(current)) continue;
 			resolved = step.contest.resolve(current, rng, step.second);
 		} else {
 			const rng = stream(CONVERSION_ID, step.second);
-			({ events: resolved, window } = stepWindow(current, rng, step.second));
+			({ events: resolved, window: left } = stepWindow(
+				current,
+				rng,
+				step.second,
+			));
 		}
-		const clipped: MatchEvent[] = resolved
+		const clipped: MatchEvent[] = withDefence(current, resolved)
 			.map((event) => ({ game, minute, ...event }))
 			.filter((event) => event.second < end);
 		const nexus = clipped.findIndex((e) => e.kind === "nexus");
@@ -160,10 +168,15 @@ export function playMinute(
 		if (current.winner !== null) {
 			end = told.events.find((e) => e.kind === "nexus")?.second ?? end;
 		}
-		if (!step.contest) current = { ...current, window };
-		// What a siege of the nexus ends in (#1951).
+		if (!step.contest) current = { ...current, window: left };
+		// What a siege of the nexus ends in (#1951), and the winner of a fight
+		// who ends the game or, after a lone kill, who goes for the baron (#2073).
+		current = withChoices(current, told.events);
 		const siege = followSiege(current, told.events);
 		current = { ...current, window: siege.window };
+		const window =
+			closeGame(current, told.events) ?? pickBaron(current, told.events);
+		current = { ...current, window };
 		if (siege.fight) {
 			const { contest, second } = siege.fight;
 			streams.set(contest, stream(contest.id, second));

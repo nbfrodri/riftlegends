@@ -1,9 +1,9 @@
 import siege from "../../content/real/pro-base.json";
+import leads from "../../content/real/pro-leads.json";
 import plays from "../../content/real/pro-plays.json";
 import towers from "../../content/real/pro-towers.json";
 import { max, min } from "../../math";
 import { idiv } from "../../math/int";
-import { gameSecond } from "../player-state";
 import { LANES } from "../state";
 
 // How often a side goes for each structure of a siege in a minute, from the
@@ -36,23 +36,27 @@ export const minuteDrawFor = ([taken = 0, seconds = 1]: Counts, got = SCALE) =>
 	drawFor([taken * 60, seconds], got);
 
 /**
- * Chance, per 10,000, that a side goes for its first inhibitor with `open`
- * of the rival's lanes opened, their inner tower down (#1848): the share of
- * the pros' big fights (three or more rivals dead) from 20:00 that ended in
- * their first inhibitor within 60 s with that many lanes open, over the share
- * with three (`pro-towers.json`, `bigFights`). With one lane open they went
- * in after 30 % of them, with three after 79 %. With none open no base
+ * First inhibitors with the numbers and without the baron's buff for each
+ * minute a side goes for one, per 10,000, with one, two and three lanes open
+ * (`drawFor`).
+ *
+ * Counted in 8,000 games of the real pool (seeds 404,000 to 411,999). Taken:
+ * 213, 238 and 252, and 258, 335 and 279 in the next 8,000: 1.07, 1.11 and 0.99
+ * times the pros'.
+ */
+export const NUMBERS_GOT = [4075, 5850, 7315] as const;
+
+/**
+ * Chance, per 10,000, that a side with the numbers goes for its first inhibitor
+ * with `open` of the rival's lanes opened, their inner tower down (#1848,
+ * #2073): the pros' first inhibitors per minute with them, 0.10, 0.27 and 0.48,
+ * out of the fights that end the game (`closing.ts`). With none open no base
  * turret is in reach.
  */
 export function firstInhibitorChance(open: number): number {
 	if (open <= 0) return 0;
-	const { fights, inhibitors } = towers.bigFights;
-	const last = LANES.length - 1;
 	const index = min(open, LANES.length) - 1;
-	return idiv(
-		(inhibitors[index] as number) * (fights[last] as number) * SCALE,
-		(fights[index] as number) * (inhibitors[last] as number),
-	);
+	return minuteDrawFor(leads.firstInhibitors[index] ?? [], NUMBERS_GOT[index]);
 }
 
 /**
@@ -120,17 +124,16 @@ const BARON_SPANS = [20 * 60, 25 * 60, 30 * 60];
  * (`drawFor`): with none, one and two lanes open, in each span. It is
  * measured: it falls as the game goes and rises with the lanes open.
  *
- * Counted in 16,000 games of the real pool (seeds 28,000 to 43,999) as the
- * pros' are (`tools/data-pipeline/timeline-baron-towers.ts`) with the pace of a
- * first count by lanes. Taken with these, 0.225, 0.418 and 0.468 a minute (some
- * 6100, 7600 and 4600 towers; the pros', 0.229, 0.420 and 0.477), and 0.304,
- * 0.338 and 0.368 by span (0.286, 0.350 and 0.356). Seeds 16,000 to 19,999,
- * which set none of them, check the result.
+ * Counted in 16,000 games of the real pool (seeds 404,000 to 419,999) as the
+ * pros' are (`tools/data-pipeline/timeline-baron-towers.ts`), again since the
+ * buff helps the pushes to its last second (#2073). In the next 16,000, 0.236,
+ * 0.420 and 0.465 a minute (some 6500, 8100 and 4700 towers; the pros', 0.229,
+ * 0.420 and 0.477), and 0.301, 0.348 and 0.382 by span (0.286, 0.350 and 0.356).
  */
 export const BARON_INNER_GOT = [
-	[4720, 3830, 2920],
-	[5060, 4480, 3570],
-	[8560, 6730, 5690],
+	[5110, 4515, 3375],
+	[6055, 5255, 4565],
+	[9050, 8090, 7130],
 ] as const;
 
 /** Lanes open as `baronTowers` counts them: none, one and two. */
@@ -156,11 +159,11 @@ export function baronInnerPace(open: number, at: number): number {
  * each one whose winner goes for it, per 10,000, with none, one and two lanes
  * open (`drawFor`): the window may close before, or the pushes be lost.
  *
- * Counted as `BARON_INNER_GOT`. With these, one follows 78.1 %, 50.1 % and
- * 15.9 % of some 1660, 2140 and 2960 fights; the pros', 78.7 %, 51.6 % and
- * 18.4 %.
+ * Counted in those next 16,000 games. In the first ones, with these, one follows
+ * 78.7 %, 51.7 % and 17.7 % of some 2030, 2470 and 3440 fights; the pros',
+ * 78.7 %, 51.6 % and 18.4 %.
  */
-export const AFTER_FIGHT_GOT = [8245, 8700, 10_270] as const;
+export const AFTER_FIGHT_GOT = [8485, 8075, 9040] as const;
 
 /** Chance, per 10,000, that the winner of a fight with the baron's buff goes for an inner tower after it, with `open` lanes open when it ended (#2027). */
 export function innerAfterFightChance(open: number): number {
@@ -175,29 +178,34 @@ export function innerAfterFightChance(open: number): number {
 export const nextInnerChance = (open: number) =>
 	drawFor(siege.baronTowers.second[open - 1] ?? []);
 
-/** Where the spans of `pro-towers.json` start: 15:00, then every 5 minutes; the last one is open. */
-const INNER_FROM = 15 * 60;
-const INNER_SPAN = 5 * 60;
+/** Where the spans of `innerTowers` start: 15:00, 20:00, 25:00 and 30:00; the last one is open. */
+const INNER_SPANS = [15 * 60, 20 * 60, 25 * 60, 30 * 60];
+/**
+ * Inner towers taken without the baron's buff for each minute one stands
+ * exposed to a side that goes for them, per 10,000, in each span (`drawFor`):
+ * a push has a pace of its own, slower without the numbers.
+ *
+ * Counted as `NUMBERS_GOT`, some 1360 to 3230 for each span without them and 360
+ * to 1220 with them; in the next 8,000 games, 0.98 to 1.04 times the pros'
+ * without them and 0.92 with them, which took that count, once.
+ */
+export const INNER_GOT = {
+	even: [880, 745, 615, 480],
+	numbers: [2390, 1895, 3035, 3335],
+} as const;
 
 /**
- * Chance, per 10,000, that a side goes for a lane's inner tower in minute
- * `minute` of the game (#1478): the pros' inner towers taken per second they
- * stood exposed over their outer towers' in the same span. A push with the
- * numbers takes both alike (`pushChance`), so the inner ones fall on the pros'
- * timing: about a fifth of the outer ones' pace from 15:00 to 19:59 and nearly
- * the same from 25:00. Before 15:00 the first span holds.
+ * Chance, per 10,000, that a side without the baron's buff goes for the lanes'
+ * inner towers in the minute of second `at` (#1478, #2073): the pros' ones
+ * taken for each minute one stands exposed, with the `numbers` and without
+ * them. Before 15:00 the first span holds.
  */
-export function innerTowerChance(minute: number): number {
-	const { outer, inner } = towers.laneTowers;
-	const span = min(
-		max(0, idiv(gameSecond(minute, 0) - INNER_FROM, INNER_SPAN)),
-		outer.length - 1,
-	);
-	const [outerFalls = 0, outerSeconds = 0] = outer[span] ?? [];
-	const [innerFalls = 0, innerSeconds = 0] = inner[span] ?? [];
-	return min(
-		SCALE,
-		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
+export function innerTowerChance(at: number, numbers: boolean): number {
+	const how = numbers ? "numbers" : "even";
+	const span = max(0, INNER_SPANS.filter((from) => at >= from).length - 1);
+	return minuteDrawFor(
+		leads.innerTowers[how][span] ?? [],
+		INNER_GOT[how][span],
 	);
 }
 

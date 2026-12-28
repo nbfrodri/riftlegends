@@ -80,8 +80,12 @@ function Play({
 }) {
 	const { t } = useTranslation();
 	const reduced = useReducedMotion();
-	const heading = t("draft.match.playMark", {
-		play: t(`draft.match.kind.${mark.kind}`),
+	const defence = mark.kind === "nexusDefence";
+	// «Fell defending the nexus» is the rival's: its detail says who did it.
+	const heading = t(`draft.match.${defence ? "playMarkDefence" : "playMark"}`, {
+		play: t(`draft.match.kind.${mark.kind}`, {
+			count: (mark.deaths?.more ?? 0) + 1,
+		}),
 		team: names[mark.side],
 		time: clockTime(mark.at),
 	});

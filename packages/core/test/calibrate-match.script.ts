@@ -1,6 +1,7 @@
 import { test } from "vitest";
 import { crossingGain, K9_ROWS } from "../match/calibration/crossings";
 import { favouriteRow } from "../match/calibration/favourite";
+import { lanePressureRow, pairsOf } from "../match/calibration/lane-pressure";
 import {
 	type Pairing,
 	pairingCurve,
@@ -41,12 +42,14 @@ test("report the match calibration bands and the pace against the pro", {
 	const favourites = POOLS.map((pool) =>
 		favouriteRow(pool, sample(GAMES, 10, pool, FROM)),
 	);
+	// K31 moves a few points: three pairs per game of the block tell it.
+	const lane = lanePressureRow(pairsOf(3 * FROM, 3 * (FROM + GAMES)));
 	const curves = powerBandRows({
 		"early against mid": curve("early against mid"),
 		"mid against late": curve("mid against late"),
 		"early against late": curve("early against late"),
 	});
-	const told = [...curves, ...favourites].map(
+	const told = [...curves, ...favourites, lane].map(
 		(r) =>
 			`| ${r.band} | ${r.measured} | ${r.limit} | ${r.holds ? "yes" : "NO"} |`,
 	);

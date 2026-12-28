@@ -33,10 +33,18 @@ export const playOpacity = (until: number, second: number) =>
 
 /** A play with its own mark, by the name it is told by. */
 export type PlayName =
-	"kill" | "plates" | "siege" | "dive" | "diveDenied" | "invade" | "roam";
+	| "kill"
+	| "nexusDefence"
+	| "plates"
+	| "siege"
+	| "dive"
+	| "diveDenied"
+	| "invade"
+	| "roam";
 
 const PLAY_NAMES: ReadonlySet<string> = new Set<PlayName>([
 	"kill",
+	"nexusDefence",
 	"plates",
 	"siege",
 	"dive",
@@ -73,6 +81,7 @@ export interface PlayMark {
 /** Plays whose mark shows the one who died. */
 const WITH_VICTIM: ReadonlySet<PlayName> = new Set<PlayName>([
 	"kill",
+	"nexusDefence",
 	"dive",
 	"diveDenied",
 	"invade",
