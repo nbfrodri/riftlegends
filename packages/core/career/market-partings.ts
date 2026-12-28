@@ -7,10 +7,11 @@ import { rankOptions, toldDecision } from "../club-ai/decide";
 import { partingLines } from "../club-ai/signing";
 import { limitsLeft } from "../finance/limits";
 import { min } from "../math/int";
+import type { Emitted } from "../server/dispatcher";
 import { clubFinances } from "./market-budget";
 import { inTurn, type MarketStep } from "./market-deals";
 import { contractOf, type MarketState } from "./market-people";
-import { owedOn, releaseFrom } from "./market-release";
+import { draftRelease, owedOn, releaseFrom } from "./market-release";
 import { profileOf, squadsOf } from "./market-squads";
 import { ageOf } from "./market-value";
 
@@ -58,25 +59,38 @@ export function partings(
 	});
 }
 
-/**
- * Releases `chosen`, except whoever cannot go. The profile is only told of
- * those a neutral manager, who would release `neutral`, would have kept.
- */
-export function releaseAll(
+/** Releases `chosen`, except whoever cannot go. */
+export const releaseAll = (
 	start: MarketState,
 	team: string,
 	chosen: readonly Parting[],
-	neutral: readonly Parting[],
-): MarketStep {
-	const anyway = new Set(neutral.map(({ player }) => player));
-	return inTurn(start.career, chosen, (career, { player, decision }) => {
-		const { points } = decision;
-		const released = releaseFrom(
-			{ ...start, career },
-			{ team, player, decision: anyway.has(player) ? { points } : decision },
-		);
+): MarketStep =>
+	inTurn(start.career, chosen, (career, { player, decision }) => {
+		const state = { ...start, career };
+		const released = releaseFrom(state, { team, player, decision });
 		return released.ok ? released : { career, facts: [] };
 	});
+
+/**
+ * `step` telling the profile only of those that a neutral manager, who would
+ * have done `neutral` instead, would not release.
+ */
+export function toldAgainst(
+	{ career, facts }: MarketStep,
+	neutral: MarketStep | null,
+): MarketStep {
+	const isRelease = ({ type }: Emitted) => type === "contract.released";
+	const anyway = new Set(
+		neutral?.facts.filter(isRelease).map(({ player }) => player),
+	);
+	return {
+		career,
+		facts: facts.map((fact) => {
+			if (!isRelease(fact) || !anyway.has(fact.player)) return fact;
+			const { points } = fact.decision as ClubDecision;
+			return { ...fact, decision: { points } };
+		}),
+	};
 }
 
 /** What the club can still commit; below zero, it is over that limit. */
@@ -93,36 +107,57 @@ function isOver(state: MarketState, team: string) {
 	return room !== null && min(room.rosterSpots, room.wages) < 0;
 }
 
-/** Every group of `size`, those with the first of the `order` before. */
+const owedTo = (group: readonly Parting[]) =>
+	group.reduce((sum, { owed }) => sum + owed, 0);
+
+/**
+ * Every group of `size` who are owed from `least` to `most`, those with the
+ * first of the `order` before. A squad has at most 20 players, so 15 of them
+ * substitutes: 32,767 groups if nobody were ruled out on the way.
+ */
 function* groupsOf(
 	order: readonly Parting[],
 	size: number,
+	least: number,
+	most: number,
 ): Generator<Parting[]> {
 	if (size === 0) yield [];
 	else
-		for (const [index, first] of order.entries())
-			for (const others of groupsOf(order.slice(index + 1), size - 1))
+		for (const [index, first] of order.entries()) {
+			const rest = order.slice(index + 1);
+			const dearest = [...rest]
+				.sort((a, b) => b.owed - a.owed)
+				.slice(0, size - 1);
+			const { owed } = first;
+			if (owed > most || owed + owedTo(dearest) < least) continue;
+			for (const others of groupsOf(rest, size - 1, least - owed, most - owed))
 				yield [first, ...others];
+		}
 }
 
 /**
- * The fewest substitutes, the first of the `order` among equals, whose going
- * leaves the club within its limits and whom it can pay; null if none do.
+ * Releases the fewest substitutes, the first of the `order` among equals, that
+ * leave the club within its limits and it can pay; null if none do.
  */
-function fewest(
+function releaseFewest(
 	state: MarketState,
 	team: string,
 	order: readonly Parting[],
-): readonly Parting[] | null {
+): MarketStep | null {
 	const room = roomOf(state, team);
 	if (!room) return null;
-	for (const index of order.keys())
-		for (const group of groupsOf(order, index + 1)) {
-			const owed = group.reduce((sum, parting) => sum + parting.owed, 0);
-			// Cheap to rule out: most groups do not even add up.
-			if (owed > room.transfers || room.wages + owed < 0) continue;
-			const { career } = releaseAll(state, team, group, []);
-			if (!isOver({ ...state, career }, team)) return group;
+	const free = order.filter(
+		({ player }) => !draftRelease(state, { team, player }).refusal,
+	);
+	for (const index of free.keys())
+		for (const group of groupsOf(
+			free,
+			index + 1,
+			-room.wages,
+			room.transfers,
+		)) {
+			const step = releaseAll(state, team, group);
+			if (!isOver({ ...state, career: step.career }, team)) return step;
 		}
 	return null;
 }
@@ -133,10 +168,10 @@ function fewest(
  * its starters stay whatever they cost.
  */
 export function trimSquad(state: MarketState, team: string): MarketStep {
-	const chosen = isOver(state, team)
-		? fewest(state, team, partings(state, team))
-		: null;
-	if (!chosen) return { career: state.career, facts: [] };
-	const neutral = fewest(state, team, partings(state, team, "steady"));
-	return releaseAll(state, team, chosen, neutral ?? []);
+	const release = (profile?: ManagerProfile) =>
+		releaseFewest(state, team, partings(state, team, profile));
+	const trimmed = isOver(state, team) ? release() : null;
+	return trimmed
+		? toldAgainst(trimmed, release("steady"))
+		: { career: state.career, facts: [] };
 }

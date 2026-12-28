@@ -12,6 +12,7 @@ import {
 	type Parting,
 	partings,
 	releaseAll,
+	toldAgainst,
 	trimSquad,
 } from "./market-partings";
 import { isUsers, type MarketState, playerIn } from "./market-people";
@@ -222,21 +223,19 @@ function fillReleasing(
 	const paid = fill(start, round, club, gap, others);
 	if (isFilled(paid.career)) return paid;
 	const state = on(start, round.day);
-	const ranked = partings(state, club);
-	const neutral = partings(state, club, "steady");
-	for (const index of ranked.keys()) {
-		const [first, plain] = [ranked, neutral].map((order) =>
-			order.slice(0, index + 1),
-		) as [Parting[], Parting[]];
-		const released = releaseAll(state, club, first, plain);
-		const signed = fill(released.career, round, club, gap, others);
-		if (isFilled(signed.career))
-			return {
-				career: signed.career,
-				facts: [...released.facts, ...signed.facts],
-			};
-	}
-	return paid;
+	const releasing = (order: readonly Parting[]): MarketStep | null => {
+		for (const index of order.keys()) {
+			const gone = releaseAll(state, club, order.slice(0, index + 1));
+			const signed = fill(gone.career, round, club, gap, others);
+			if (isFilled(signed.career))
+				return { ...signed, facts: [...gone.facts, ...signed.facts] };
+		}
+		return null;
+	};
+	const filled = releasing(partings(state, club));
+	return filled
+		? toldAgainst(filled, releasing(partings(state, club, "steady")))
+		: paid;
 }
 
 /**
