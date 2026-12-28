@@ -35,9 +35,31 @@ describe("the nicks of the regens (N1)", () => {
 		expect(taken.size).toBe(10_000);
 	});
 
-	it("run out with a RangeError, never with a repeated one", () => {
-		const taken = new Set(regenNicks("BR").map(nickKey));
-		expect(() => drawRegenNick(createRng(1), "BR", taken)).toThrow(RangeError);
+	it("take a numeral once the region has given them all, still their own", () => {
+		const taken = new Set(regenNicks("CN").map(nickKey));
+		const others = new Set(regenNicks("KR").map(nickKey));
+		const rng = createRng(1);
+		// More than the round of the 2: the next one takes the 3.
+		const drawn: string[] = [];
+		for (let n = 0; n < 4_000; n++) {
+			const nick = drawRegenNick(rng, "CN", taken);
+			expect(nick).toMatch(/^[A-Za-z]{3,11}[0-9]+$/);
+			expect(nick.length).toBeLessThanOrEqual(12);
+			expect(taken.has(nickKey(nick))).toBe(false);
+			expect(others.has(nickKey(nick.replace(/[0-9]+$/, "")))).toBe(false);
+			taken.add(nickKey(nick));
+			drawn.push(nick);
+		}
+		expect(drawn[0]).toMatch(/2$/);
+		expect(drawn.at(-1)).toMatch(/3$/);
+	});
+
+	it("give the same numeral for the same stream, and never a real one", () => {
+		const taken = new Set(regenNicks("CN").map(nickKey));
+		const nick = drawRegenNick(createRng(5), "CN", taken);
+		expect(drawRegenNick(createRng(5), "CN", taken)).toBe(nick);
+		const real = new Set([...taken, nickKey(nick)]);
+		expect(drawRegenNick(createRng(5), "CN", real)).not.toBe(nick);
 	});
 });
 
