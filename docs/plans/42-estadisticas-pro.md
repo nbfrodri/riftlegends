@@ -186,16 +186,18 @@ dragons: { blue, red }
 | ADC | 15,7 % | 11,5–20,2 % |
 | Support | 14,2 % | 9,1–19,3 % |
 
-**Coste** (JSON canónico, medido con una línea real de 207 bytes):
+**Coste** (JSON canónico, media de 100 games del pool real):
 
 | Pieza | Bytes por game |
 | --- | --- |
-| 8 campos fijos × 10 jugadores | 1.020 |
-| `firstBlood` (unos 3 jugadores) y `soloKills` (unas 0,6 por game) | ≈ 75 |
-| `firsts` y `dragons` | ≈ 112 |
-| **Total** | **≈ 1,2 KB** (hoy `match.ended` ocupa ≈ 1,9 KB por game) |
+| `cs` y las marcas de las 10:00 y las 15:00 | 820 |
+| Guardianes | 518 |
+| `damageTaken` | 200 |
+| `firsts` y `dragons` | 100 |
+| `firstBlood` y `soloKills` | 76 |
+| **Total** | **≈ 1,7 KB** |
 
-Con 2.700 games por año real, son unos **3,3 MB** de hechos (≈ 3,5 MB con lo que añade SQLite). El fichero pasaría de 53,9 MB (bench del 08-12) a **≈ 57,5 MB**, bajo el límite de 64 MB. Las proyecciones nuevas añaden unos 0,5 MB, que el bench no cuenta. E4 lanza `bench.yml` a mano y anota la medida en el plan 13.
+En un año real, `match.ended` pasa de 6,6 a 11,0 MB. El fichero habría llegado a 66,4 MB, por encima del límite de 64, así que en el mismo PR las filas de las series dejan de copiar la línea entera y las series de la IA dejan de guardar lo que nadie lee (#1750): queda en **30,9 MB** ([medidas](13-persistencia.md#lo-que-nadie-lee-1332-1750)).
 
 ### 3.3 Sumas y proyecciones (E2, E5)
 
@@ -212,7 +214,7 @@ Un solo tipo, `StatSums`, en `packages/contracts/stats.ts`, para las dos fuentes
 `TeamStatSums`: `games`, `wins`, `seconds`, `firstBloods`, `firstTowers`, `firstDragons`, `heralds`, `firstBarons`, `dragons`, `dragonsAgainst`, `dragonGames`, `detailedGames`.
 
 - **Pliegue:** `packages/core/stats/sums.ts` suma una línea de `match.ended` a `StatSums`; las filas y los games pendientes van en `packages/core/career/stat-rows.ts`, para que `projections.ts` no pase de 300 líneas.
-  - El pliegue no estima nada: los guardianes de un game simulado los estima la simulación desde la visión con el reparto pro del rol (D10) y los escribe en `match.ended` (#1374). Hasta entonces, WPM, WCPM y CWPM salen «—».
+  - El pliegue no estima nada: los guardianes de un game simulado los estima la simulación desde la visión con el reparto pro del rol (D10) y los escribe en `match.ended` (#1374). En las partidas anteriores a E4, WPM, WCPM y CWPM salen «—».
   - La competición sale del `competition.seriesRecorded` siguiente del mismo lote (J2).
 - **Tablas:**
   - `projections_players`: clave `(year, competition, player, role, champion)` y una columna por campo, `WITHOUT ROWID`.
@@ -379,7 +381,6 @@ Milestone «Fase 6 — Jugadores, mercado y temporadas». Cada issue con la plan
 
 ## 7. Riesgos
 
-- **Margen de tamaño:** tras E4 quedan unos 6,5 MB hasta 64 MB, y otros pasos de la cadena también añaden hechos. E4 mide con `bench.yml` antes de encolar.
 - **Competición de cada game:** J2 supone que los hechos de una serie (también la del usuario, por `recordSeries`) llegan en el mismo lote que su `competition.seriesRecorded`. Si no fuera así, el contexto del pliegue guarda la competición del `competition.seriesPending`.
 - **Volver a pedir las timelines** de 2026 alarga el workflow semanal la primera vez (como en #1113).
 - **Estimaciones:** el daño recibido y los guardianes simulados son estimaciones (como el daño). Se dice en su tooltip y, en los guardianes, con «*», como los atributos estimados.
