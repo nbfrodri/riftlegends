@@ -10,6 +10,9 @@ import { Factors, strongestOf } from "./factors";
 
 export const HELP_PANEL_ID = "coach-help";
 
+/** Reasons of each option in view (user decision, 28-12). */
+const REASONS = 3;
+
 const everyFact = () => true;
 
 function Option(props: {
@@ -34,19 +37,23 @@ function Option(props: {
 				aria-keyshortcuts="I"
 				aria-pressed={props.selected}
 				onClick={() => props.onSelect(champion)}
-				className="flex w-full cursor-pointer items-center gap-2.5 text-left after:absolute after:inset-0 after:rounded-control focus-visible:outline-0 focus-visible:after:outline-2 focus-visible:after:outline-action"
+				className="flex w-full cursor-pointer items-center gap-2.5 text-left @max-[260px]:gap-2 after:absolute after:inset-0 after:rounded-control focus-visible:outline-0 focus-visible:after:outline-2 focus-visible:after:outline-action"
 			>
-				<span className="font-bold font-display text-[22px] text-muted leading-none">
+				<span className="font-bold font-display text-[22px] text-muted leading-none @max-[260px]:text-[17px]">
 					{props.rank}
 				</span>
 				<ChampionPortrait id={champion} size="ban" />
 				<strong
-					className={`min-w-0 truncate font-display text-[17px] ${props.selected ? "text-action" : ""}`}
+					className={`min-w-0 font-display text-[17px] leading-tight @max-[260px]:text-[13px] ${props.selected ? "text-action" : ""}`}
 				>
 					{name}
 				</strong>
 			</button>
-			<Factors components={components} strongest={props.strongest} />
+			<Factors
+				components={components}
+				limit={REASONS}
+				strongest={props.strongest}
+			/>
 		</li>
 	);
 }

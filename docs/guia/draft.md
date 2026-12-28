@@ -126,7 +126,7 @@ En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas
 
 | Botón | Qué hace | Dónde está |
 | --- | --- | --- |
-| Pedir ayuda | Tres campeones ordenados, con sus «Motivos» y lo que tienen «En contra». El que pulses queda elegido, pero lo confirmas tú. Sin límite de usos | En tu turno de veto o pick, en draft rápido y Torneo |
+| Pedir ayuda | Tres campeones ordenados, con sus tres «Motivos» de más peso y todo lo que tienen «En contra». Los demás motivos salen al pasar por «+2». El que pulses queda elegido, pero lo confirmas tú. Sin límite de usos | En tu turno de veto o pick, en draft rápido y Torneo |
 | Que draftee el coach | Tu coach elige por ti: vetos, picks, lado, orden y roles. Lo ves en directo, al ritmo del rival | En «Lado y orden», el tablero y los roles, en los tres modos |
 
 Con el coach al mando ves «Draftea *nombre*» y no corre el tiempo. **«Recuperar el control»** te devuelve el turno siguiente: si ya estaba decidiendo, esa elección se queda. Si no lo recuperas, sigue también en los mapas siguientes. Si cierras el draft a medias, al volver el mando es tuyo.

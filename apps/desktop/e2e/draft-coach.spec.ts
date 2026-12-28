@@ -319,7 +319,7 @@ test("U7: the help and the coach fit at every size and never move the board, eve
 			await panel.evaluate((node) => node.scrollHeight - node.clientHeight),
 			size,
 		).toBe(0);
-		await panel.getByText("+2", { exact: true }).first().focus();
+		await panel.getByText("+2", { exact: true }).first().hover();
 		await expect(page.getByRole("tooltip")).toContainText(
 			"Fuerza en este parche y Dominio del jugador",
 		);

@@ -1,4 +1,5 @@
 import type { DraftAdvice } from "@rift-legends/contracts";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,38 +14,67 @@ const weightOf = (points: number, strongest: number) => {
 	return share >= 0.6 ? "high" : share >= 0.3 ? "medium" : "low";
 };
 
+/** A factor in words. */
+function useFactorName() {
+	const { t } = useTranslation();
+	return ({ key }: Component) =>
+		t(`draft.aiPanel.factor.${key}` as "draft.aiPanel.factor.meta", {
+			defaultValue: key,
+		});
+}
+
+/** How many factors are left out, and which ones in the tooltip. */
+function MoreFactors(props: { title: string; factors: readonly Component[] }) {
+	const { i18n } = useTranslation();
+	const nameOf = useFactorName();
+	if (props.factors.length === 0) return null;
+	const names = new Intl.ListFormat(i18n.language).format(
+		props.factors.map(nameOf),
+	);
+	return (
+		<Tooltip heading={props.title} content={names} focusable>
+			{/* Over the card's button, which covers it whole. */}
+			<span className="relative z-1 rounded-control border border-line px-1.5 font-semibold text-[11px] text-muted leading-4 hover:border-action focus-visible:outline-2 focus-visible:outline-action">
+				+{props.factors.length}
+			</span>
+		</Tooltip>
+	);
+}
+
 /** Factors as words with a short bar each; the weight is read out as a word. */
 function FactorList({
 	id,
 	title,
 	factors,
+	limit = factors.length,
 	strongest,
 	tone,
 }: {
 	id: string;
 	title: string;
 	factors: readonly Component[];
+	limit?: number | undefined;
 	strongest: number;
 	tone: "bg-good" | "bg-bad";
 }) {
 	const { t } = useTranslation();
+	const nameOf = useFactorName();
 	if (factors.length === 0) return null;
 	return (
 		<>
-			<h4 id={id} className={`mt-2 mb-1 ${FACTOR_LABEL}`}>
-				{title}
-			</h4>
+			<div className="mt-2 mb-1 flex items-center justify-between gap-2">
+				<h4 id={id} className={FACTOR_LABEL}>
+					{title}
+				</h4>
+				<MoreFactors title={title} factors={factors.slice(limit)} />
+			</div>
 			<ul aria-labelledby={id} className="grid gap-1">
-				{factors.map(({ key, points }) => (
+				{factors.slice(0, limit).map((factor) => (
 					<li
-						key={key}
+						key={factor.key}
 						className="grid grid-cols-[minmax(0,1fr)_64px] items-center gap-3 @max-[260px]:grid-cols-1 @max-[260px]:gap-1"
 					>
-						<span className="truncate">
-							{t(`draft.aiPanel.factor.${key}` as "draft.aiPanel.factor.meta", {
-								defaultValue: key,
-							})}
-						</span>
+						<span className="leading-tight">{nameOf(factor)}</span>
 						<span
 							aria-hidden="true"
 							className="h-1.5 overflow-hidden rounded-full bg-surface"
@@ -52,12 +82,12 @@ function FactorList({
 							<span
 								className={`block h-full rounded-full ${tone}`}
 								style={{
-									width: `${Math.max(10, Math.round((Math.abs(points) * 100) / strongest))}%`,
+									width: `${Math.max(10, Math.round((Math.abs(factor.points) * 100) / strongest))}%`,
 								}}
 							/>
 						</span>
 						<span className="sr-only">
-							{t(`draft.aiPanel.weight.${weightOf(points, strongest)}`)}
+							{t(`draft.aiPanel.weight.${weightOf(factor.points, strongest)}`)}
 						</span>
 					</li>
 				))}
@@ -73,9 +103,12 @@ export const strongestOf = (components: readonly Component[]) =>
 /** Why a champion, by weight: what speaks for it and what against it. */
 export function Factors({
 	components,
+	limit,
 	strongest = strongestOf(components),
 }: {
 	components: readonly Component[];
+	/** Reasons shown; the rest go in a tooltip. What is against it always shows. */
+	limit?: number;
 	strongest?: number;
 }) {
 	const { t } = useTranslation();
@@ -91,6 +124,7 @@ export function Factors({
 				id={`${id}-reasons`}
 				title={t("draft.aiPanel.reasons")}
 				factors={factors.filter((f) => f.points > 0)}
+				limit={limit}
 				strongest={strongest}
 				tone="bg-good"
 			/>
