@@ -18,8 +18,10 @@ import { careerOf, change } from "../prestige.fixtures";
 import { staffMarketContent } from "../staff-market.fixtures";
 import { dayOf } from "../waiting";
 import { calendarDay } from "../weeks";
+import { clubNow, nextObjective } from "./club-now";
 import { row } from "./dilemmas.fixtures";
-import type { ClubEvent, Situation } from "./shape";
+import { offerOption } from "./offer";
+import type { ClubEvent, ClubNow, Option, Situation } from "./shape";
 
 // Careers that ask their manager for decisions (plan 55; #2087): the league
 // has two splits, so the first verdict leaves an objective to play for.
@@ -156,6 +158,52 @@ export function noteEvent(game: AskedGame, about: readonly string[] = []) {
 		},
 	});
 }
+
+/** Asks Forge today for `options`, with the figures of its club. */
+export function askNow(
+	game: AskedGame,
+	options: readonly Option[],
+	about: readonly string[] = [],
+	odds: ClubNow["odds"] = {},
+) {
+	const { career, season } = careerOf(game);
+	const club = clubNow(career, odds);
+	const [row] = game.rows;
+	const objective = nextObjective(career)?.id;
+	if (!club || !row) throw new Error("nobody to ask");
+	const offered = options.map((option) => {
+		const figures = offerOption(option, club);
+		if (!figures) throw new Error(`${option.id} is not possible`);
+		return figures;
+	});
+	const open = {
+		...{ id: `dilemma-${season.year}-${dayOf(career.season)}-forge` },
+		...{ situation: row.id, about, text: 0, begun: false, options: offered },
+		...(objective !== undefined && { objective }),
+	};
+	change(game, { dilemmas: { ...career.dilemmas, events: [], open } });
+	return open.id;
+}
+
+/** Asks for `option` and chooses it. */
+export function take(
+	game: AskedGame,
+	option: Omit<Option, "id">,
+	about?: readonly string[],
+	odds?: ClubNow["odds"],
+) {
+	const nothing = { id: "nothing" };
+	const id = askNow(game, [{ ...option, id: "yes" }, nothing], about, odds);
+	return { id, facts: answer(game, "yes") };
+}
+
+export const settledIn = (facts: readonly Fact[]) =>
+	facts
+		.filter(({ type }) => type === "dilemma.settled")
+		.map(({ id, outcome, reason }) => ({
+			...{ id, outcome },
+			...(reason !== undefined && { reason }),
+		}));
 
 function inTwoSplits(game: AskedGame) {
 	const { career, season } = careerOf(game);
