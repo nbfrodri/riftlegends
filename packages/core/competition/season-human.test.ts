@@ -393,10 +393,12 @@ test("plan 59, N3: handing the series over to the coach records the one «Simula
 	const delegated = factsOf(simulated, "season.simulateSeries", { series });
 	const ofType = (all: Fact[], kind: string) =>
 		unplaced(all.filter(({ type }) => type === kind));
+	// Only the draft played on the board tells its reasons; «Simular» no longer
+	// keeps them (#1750).
+	for (const type of ["ai.sideDecided", "ai.decided"])
+		expect(ofType(facts, type).length, type).toBeGreaterThan(0);
 	for (const type of [
-		"ai.sideDecided",
 		"side.chosen",
-		"ai.decided",
 		"draft.banned",
 		"draft.picked",
 		"match.ended",
