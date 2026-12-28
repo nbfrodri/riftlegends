@@ -108,6 +108,8 @@ function whyNot(refusal: Refusal, words: Told): Said {
 			return { text: byRoster(refusal, words) };
 		case "negotiation-over":
 			return { text: t("contract.state.over") };
+		case "promised-no-signings":
+			return { text: t("errors.promised-no-signings") };
 		case "invalid-command":
 			return { text: t("contract.state.staff") };
 		default:

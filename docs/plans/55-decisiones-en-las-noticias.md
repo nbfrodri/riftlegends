@@ -1,6 +1,6 @@
 # Plan 55: decisiones en las noticias
 
-- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)). Hechos #2084–#2087.
+- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)). Hechos #2084–#2088.
 - **Fase:** por partes. De 48 situaciones, 21 caben en la Fase 6, 24 en la 7 y 3 en la 8 ([catálogo](#3-catálogo)).
 - **Espera a:** #2043 y #2044 (noticias y su pantalla, Fase 6) y #1886 (ofertas). Cada situación espera, además, a los sistemas que mueve ([troceado](#6-troceado)).
 - **Ya decidido por el usuario:** cuatro familias (prensa, rumores, afición y patrocinadores, directiva), ampliadas el 26-12 con vestuario, staff, veteranos y jóvenes, tu futuro, preparar torneos, proyecto del club, crisis con la afición, y exhibiciones y retos; solo si pasa algo grande, de 8 a 10 al año; no responder es «sin comentarios», sin castigo; «Continuar» nunca se para por una.
@@ -399,14 +399,39 @@ El lector da lo que había **al cerrar el día anterior.** Si leyera «hasta el 
 
 El núcleo abre, cierra y guarda la decisión: `packages/core/career/dilemmas` (`open.ts`, `cycle.ts` y `answer.ts`).
 
-- **Aún no sale ninguna en el juego.** La carrera recibe sus situaciones en `CareerSetup.dilemmas` y la app no se las pasa: hoy una promesa quedaría sin resolver (#2088) y la tarjeta no existe (#2090). El último de los pasos 5 a 7 pasa `DILEMMAS` desde `core-host/career.ts`. Hasta entonces una carrera no guarda nada de esto.
+- **Aún no sale ninguna en el juego.** La carrera recibe sus situaciones en `CareerSetup.dilemmas` y la app no se las pasa: la tarjeta no existe (#2090). El último de los pasos 5 a 7 pasa `DILEMMAS` desde `core-host/career.ts`. Hasta entonces una carrera no guarda nada de esto.
 - **Plazo:** la decisión caduca al empezar tu segunda serie desde que se abrió, o con la temporada. La primera es la parada en la que la ves.
 - **Responder** es el comando `dilemma.answer`. También vale con una serie tuya esperando. «Sin comentarios» y caducar dejan el mismo hecho.
-- **Consulta:** `career.dilemma` da las opciones, el último día si ya se sabe y, en cada opción, por qué ya no se puede elegir: el dinero para fichar, el tope de la liga o un objetivo ya resuelto.
+- **Consulta:** `career.dilemma` da las opciones, el último día si ya se sabe y, en cada opción, por qué ya no se puede elegir: el dinero para fichar, el tope de la liga, un objetivo ya resuelto o una ventana ya cerrada.
 - **Si alguien se va** (venta, despido o fin de contrato, tenga contrato o no), la decisión abierta sobre esa persona se cierra sin efecto y lo que aún no se había preguntado se olvida.
 - **Al irte del club** la abierta y las promesas acaban sin efecto (`clubLeft` o `sacked`). El dinero y los objetivos se quedan en el club.
-- **Falta para D5:** su tope «hasta cerrar la ventana entre splits» (`until: "splitWindow"`) sube al responder, pero nada lo devuelve aún. Va con su promesa, que se resuelve ese mismo día (#2088); sin eso, D5 no puede salir.
 - **Medido** en dos temporadas de la liga ficticia, con decisiones de prueba: unos 550 bytes de hechos por decisión respondida, 0,8 KB más en el estado como mucho y menos de 1 ms por comando. Sin situaciones, el estado no cambia ni un byte y mirarlo cuesta 0,02 ms.
+
+### Hecho en #2088
+
+Promesas y apuestas se resuelven solas al comparar la carrera antes y después de cada comando (`settle.ts`). Sale un solo `dilemma.settled`, y su dinero va en líneas de Finanzas con la decisión.
+
+| Promesa o apuesta | Cuándo se resuelve |
+| --- | --- |
+| Un puesto en el split | Con el veredicto del split |
+| No fichar en una ventana | Al cerrarse la que esté abierta o, si no, la próxima. Solo cuenta jugadores. La oferta se rechaza (`promised-no-signings`), salvo para una posición vacía. Al prometerlo se retiran las ofertas que un agente libre aún piensa |
+| Un titular de más nivel | El día que firma alguien mejor que quien era titular de su posición al prometerlo; si no llega, al cerrarse la ventana |
+| Sueldos bajo el tope (D5) | Al cerrarse la ventana entre splits, ya sin la subida |
+| Ofrecer la renovación | Con una oferta que llegue al sueldo de su valor ese día. Rota si lo vendes, lo rescindes o acaba la temporada. Sin efecto si se va por su cláusula o se retira |
+| Llegar a la final o a un internacional | Con el resultado; si la temporada acaba sin él, perdida |
+| Tu próxima serie | Al acabar esa serie |
+
+- **El tope de D5 vuelve solo:** otra línea, con el importe contrario, al cerrarse el primer día después de la ventana. También si ya no diriges ese club.
+- **Próxima serie:** solo se ofrece al cerrar el día de una serie tuya, que es la parada, y caduca al empezar la siguiente.
+- **Consulta:** `career.promises` da cada una con su último día y, si va de dinero, lo que llevas y lo que pide.
+- **Probabilidad de llegar,** por tu puesto en el ranking dentro de tu liga. Sale de 40 temporadas de contenido real sin decisiones (ocho semillas, cinco años cada una, las seis ligas juntas): 240 casos por puesto para clasificarse y 720 para la final, la mitad en los puestos 9 y 10. Redondeada al 1 % y sin que un puesto peor tenga más. Solo se ofrece entre el 15 y el 70 %.
+
+| Puesto | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Final del split | 68 % | 49 % | 35 % | 18 % | 15 % | 6 % | 5 % | 3 % | 3 % | 1 % |
+| Un internacional | 93 % | 84 % | 75 % | 47 % | 38 % | 23 % | 17 % | 14 % | 14 % | 6 % |
+
+Las demás promesas de [§4](#4-efectos) y el efecto «Su club» llegan con las filas que las usan (#2091–#2093).
 
 ### Los clubes de la IA
 

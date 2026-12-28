@@ -1306,6 +1306,7 @@
 	"errors.league-rule": "La oferta incumple una regla de la liga.",
 	"errors.negotiation-over": "La negociación ha terminado hasta la próxima ventana.",
 	"errors.roster-minimum": "Un equipo se quedaría sin nadie en una posición o con menos jugadores de los que pide su liga.",
+	"errors.promised-no-signings": "Has prometido no fichar a nadie hasta que cierre la ventana.",
 	"exportFailed.reason.disk-full": "El disco está lleno.",
 	"exportFailed.reason.read-only": "No se puede escribir en esa carpeta.",
 	"exportFailed.reason.disk-error": "El disco falló al escribir.",

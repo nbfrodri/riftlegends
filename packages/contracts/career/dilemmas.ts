@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ROLES } from "../roles";
 import { dilemmaId, objectiveTarget, teamId } from "./schemas";
 
 // The decisions the manager is asked for (plan 55): what each option gives and
@@ -31,16 +32,24 @@ const effect = z.union([
 	}),
 ]);
 
+/** Whom a promise is about. */
+const person = z.string().min(1).max(64);
+
 /** What an option leaves pending: a promise or a bet, and both its ends. */
 const pending = z.strictObject({
 	on: z.union([
 		z.strictObject({ kind: z.literal("place"), target: objectiveTarget }),
 		z.strictObject({
-			kind: z.enum(["noSignings", "signStarter", "wagesUnderCap"]),
+			kind: z.enum([
+				"noSignings",
+				"signStarter",
+				"wagesUnderCap",
+				"offerRenewal",
+			]),
 		}),
 		z.strictObject({
 			kind: z.literal("bet"),
-			on: z.enum(["qualify"]),
+			on: z.enum(["qualify", "final", "nextSeries"]),
 			odds: z.int().min(0).max(10_000),
 		}),
 	]),
@@ -108,17 +117,36 @@ export const openDilemma = z.strictObject({
 	...question,
 	team: teamId,
 	asker,
-	until: z.enum(["secondSeries", "windowClose"]),
+	until: z.enum(["secondSeries", "windowClose", "nextSeries"]),
 	/** The last season day to answer it; `null` while no date is known. */
 	day: z.int().nullable(),
 	options: z.array(
 		option.extend({
 			/** Why it can no longer be chosen (R5). */
-			blocked: z.enum(["transfers", "leagueCap", "objective"]).exactOptional(),
+			blocked: z
+				.enum(["transfers", "leagueCap", "objective", "window"])
+				.exactOptional(),
 		}),
 	),
 });
 export type OpenDilemma = z.infer<typeof openDilemma>;
+
+/** What `career.promises` tells of each promise or bet, the oldest first. */
+export const openPromise = z.strictObject({
+	dilemma: dilemmaId,
+	situation,
+	objective: objective.exactOptional(),
+	person: person.exactOptional(),
+	...pending.shape,
+	/**
+	 * The last day to keep it, in days of the season in play even if it is of
+	 * the next one; `null` if it ends with a result.
+	 */
+	day: z.int().nullable(),
+	/** What it has reached and what it has to, in dollars, if it is a figure. */
+	progress: z.strictObject({ value: z.int(), goal: z.int() }).nullable(),
+});
+export type OpenPromise = z.infer<typeof openPromise>;
 
 const range = z.strictObject({ low: z.int(), high: z.int() });
 const totals = z.strictObject({
@@ -167,6 +195,11 @@ export const savedDilemmas = z.strictObject({
 			situation,
 			season: z.int(),
 			objective: objective.exactOptional(),
+			person: person.exactOptional(),
+			/** The last day of its window. */
+			until: z.int().exactOptional(),
+			/** The level of each starter as it was given. */
+			bar: z.partialRecord(z.enum(ROLES), z.int()).exactOptional(),
 			...pending.shape,
 		}),
 	),

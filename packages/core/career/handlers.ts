@@ -15,6 +15,7 @@ import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
 import { answerDilemma, dilemmaView } from "./dilemmas/answer";
 import { withDilemmas } from "./dilemmas/cycle";
+import { promisesView } from "./dilemmas/promises-view";
 import { askMore } from "./finances";
 import { financesView } from "./finances-view";
 import { waitingMail } from "./mail/waiting";
@@ -152,7 +153,9 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"staff.assign": unlessEnded(assignStaff),
 			"finance.askMore": unlessEnded(withClub(askMore)),
 			"dilemma.answer": unlessEnded(withClub(answerDilemma)),
-			"market.offer": unlessEnded(withClub(withRequests(offerPlayer))),
+			"market.offer": unlessEnded(
+				withClub(withDilemmas(withRequests(offerPlayer))),
+			),
 			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
 			"market.answer": unlessEnded(
 				withClub(withDilemmas(withRequests(answerOffer))),
@@ -219,6 +222,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.offers": careerOffers,
 			"career.waitingMail": waitingMail,
 			"career.dilemma": dilemmaView,
+			"career.promises": promisesView,
 			"career.finances": financesView,
 			"career.clubFans": clubFansView,
 			"career.soloq": careerSoloqView,

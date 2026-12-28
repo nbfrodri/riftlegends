@@ -10,6 +10,7 @@ import { min } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career } from "./career";
+import { signingRefusal } from "./dilemmas/signings";
 import {
 	answered,
 	askPlayer,
@@ -178,7 +179,7 @@ function forbidden(
 	const action = kind;
 	const clubs = to === null ? [from] : [from, to];
 	return canTrade(season, action, clubs, day)
-		? lossRefusal(state, player, from)
+		? (signingRefusal(state, offer) ?? lossRefusal(state, player, from))
 		: reject("window-closed");
 }
 

@@ -26,6 +26,7 @@ const MOST_A_SEASON = 10;
 const TOP_WEIGHT = 3;
 const PATTERN_REST = 2;
 const FEWEST_OPTIONS = 2;
+const MOST_PROMISES = 2;
 
 /** A dilemma that already came up, whatever was answered. */
 export interface PastDilemma extends Pick<Situation, "family" | "pattern"> {
@@ -44,8 +45,8 @@ export interface DilemmaInput {
 	/** Whether one still waits for its answer. */
 	readonly open: boolean;
 	readonly reserved: Reserved;
-	/** The promises not yet kept or broken. */
-	readonly promises: readonly Commitment["kind"][];
+	/** The promises and bets not yet settled. */
+	readonly promises: readonly (Commitment["kind"] | "bet")[];
 	/** The people whose request waits for an answer. */
 	readonly requests: readonly string[];
 	/** The deadlines that leave the user a stop to see it before (S7). */
@@ -92,6 +93,14 @@ function rested(
 	);
 }
 
+/** Whether there is room for what one of its options leaves pending (P4). */
+const fitsPromise = ({ options }: Situation, { promises }: DilemmaInput) =>
+	promises.length < MOST_PROMISES || options.every(({ later }) => !later);
+
+/** A renewal is offered to one person, whom the event has to name. */
+const lacksPerson = ({ later }: OfferedOption, { about }: ClubEvent) =>
+	later?.on.kind === "offerRenewal" && about?.length !== 1;
+
 /** Whether something can still come from `event` on the calendar's `day`. */
 export function isRecent(event: ClubEvent, day: number) {
 	const age = day - event.day;
@@ -113,12 +122,14 @@ function brings(
 
 function optionsOf(
 	{ options }: Situation,
+	event: ClubEvent,
 	{ club, reserved, promises }: DilemmaInput,
 ) {
 	return options.flatMap((raw) => {
 		const option = offerOption(raw, club);
 		return option &&
 			!clashes(option, promises) &&
+			!lacksPerson(option, event) &&
 			withinCaps(reserve(reserved, option))
 			? [option]
 			: [];
@@ -144,7 +155,9 @@ export function pickDilemma(
 	const candidates = situations
 		.filter(
 			(situation) =>
-				input.reachable.includes(situation.until) && rested(situation, input),
+				input.reachable.includes(situation.until) &&
+				fitsPromise(situation, input) &&
+				rested(situation, input),
 		)
 		.flatMap((situation) =>
 			input.events
@@ -152,7 +165,7 @@ export function pickDilemma(
 				.map((event) => ({
 					situation,
 					event,
-					options: optionsOf(situation, input),
+					options: optionsOf(situation, event, input),
 				})),
 		)
 		.filter(({ options }) => options.length >= FEWEST_OPTIONS);

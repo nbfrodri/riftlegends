@@ -7,6 +7,7 @@ import { inTurn, type MarketStep } from "../market-deals";
 import type { ObjectiveVerdict } from "../objectives";
 import { splitObjective, today } from "./club-now";
 import { ask, pass } from "./open";
+import { giveBack, settle } from "./settle";
 import type { ClubEvent, Situation } from "./shape";
 import {
 	NO_DILEMMAS,
@@ -126,16 +127,18 @@ const afterLeaving =
 
 /**
  * A series of the user's starts: the first since the question opened is a stop
- * at which they see it, and with the second it lapses (S7).
+ * at which they see it, and with the second it lapses (S7). One that bets on
+ * the next series lapses with the first (P6).
  */
 const afterStarting =
-	(before: Career): Step =>
+	(situations: readonly Situation[], before: Career): Step =>
 	(career) => {
 		const { open } = career.dilemmas;
 		const pending = career.season.season?.pending;
 		if (!open || !pending || pending === before.season.season?.pending)
 			return unchanged(career);
-		return open.begun
+		const row = situations.find(({ id }) => id === open.situation);
+		return open.begun || row?.until === "nextSeries"
 			? lapse(career)
 			: {
 					career: withState(career, { open: { ...open, begun: true } }),
@@ -145,14 +148,17 @@ const afterStarting =
 
 /** The decisions after a command took the career from `before` to `after`. */
 function followDilemmas(
-	situations: readonly Situation[],
+	setup: CareerSetup,
 	before: Career,
 	after: Career,
 ): MarketStep {
+	const { dilemmas: situations = [] } = setup;
 	const { season } = after.season;
 	if (before.team !== after.team || before.sacked !== after.sacked)
-		return leaveClub(after);
-	if (!season || after.sacked) return unchanged(after);
+		return inTurn<Step>(after, [giveBack, leaveClub], (career, step) =>
+			step(career),
+		);
+	if (!season || after.sacked) return giveBack(after);
 	const noting: Step = (career) =>
 		unchanged(
 			note(
@@ -166,18 +172,20 @@ function followDilemmas(
 	return inTurn<Step>(
 		after,
 		[
+			giveBack,
 			afterLeaving(before),
+			settle(before),
 			noting,
-			afterStarting(before),
-			pass(situations, before),
+			afterStarting(situations, before),
+			pass(setup, before),
 		],
 		(career, step) => step(career),
 	);
 }
 
 /** A command after which the decisions are looked at, in its own block. */
-export const withDilemmas = following((before, after, { dilemmas = [] }) =>
-	followDilemmas(dilemmas, before, after),
+export const withDilemmas = following((before, after, setup) =>
+	followDilemmas(setup, before, after),
 );
 
 /** What carries over to the season that opens: the count starts again (K8). */
@@ -199,14 +207,15 @@ const turnSeason: Step = (career) => {
  * nobody answered lapses, and the preseason brings its own.
  */
 export function openSeasonDilemmas(
-	{ dilemmas: situations = [] }: CareerSetup,
+	setup: CareerSetup,
 	closed: Career,
 	career: Career,
 ): MarketStep {
+	const { dilemmas: situations = [] } = setup;
 	const { season } = career.season;
 	const preseason: Step = (turned) =>
 		season && !turned.sacked
-			? ask(situations)(
+			? ask(setup)(
 					note(turned, situations, [
 						{ kind: "preseason", day: today(turned, season) },
 					]),
@@ -214,7 +223,7 @@ export function openSeasonDilemmas(
 			: unchanged(turned);
 	return inTurn<Step>(
 		career,
-		[lapse, afterLeaving(closed), turnSeason, preseason],
+		[lapse, afterLeaving(closed), settle(closed), turnSeason, preseason],
 		(next, step) => step(next),
 	);
 }

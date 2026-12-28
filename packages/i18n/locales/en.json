@@ -1306,6 +1306,7 @@
 	"errors.league-rule": "The offer breaks a rule of the league.",
 	"errors.negotiation-over": "The negotiation is over until the next window.",
 	"errors.roster-minimum": "A team would have nobody in a position or fewer players than its league asks for.",
+	"errors.promised-no-signings": "You promised not to sign anyone until the window closes.",
 	"exportFailed.reason.disk-full": "The disk is full.",
 	"exportFailed.reason.read-only": "That folder cannot be written to.",
 	"exportFailed.reason.disk-error": "The disk failed while writing.",

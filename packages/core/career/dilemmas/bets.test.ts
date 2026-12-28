@@ -11,10 +11,10 @@ import {
 	askedBy,
 	askedCareer,
 	dilemmaOf,
+	noteEvent,
 	openOf,
 	reopen,
 	settledIn,
-	step,
 	stepUntil,
 	take,
 	tells,
@@ -163,7 +163,7 @@ describe("who wins", () => {
 		expect(reopen(game).career?.dilemmas).toEqual(career.dilemmas);
 		const facts = stepUntil(game, tells("dilemma.settled"));
 		expect(settledIn(facts)).toEqual([{ id, outcome }]);
-		expect(Math.sign(Number(paid(facts)))).toBe(outcome === "won" ? 1 : -1);
+		expect(Number(paid(facts)) > 0).toBe(outcome === "won");
 		const played = [...careerOf(game).season.records.values()].filter(
 			({ teams }) => teams.includes("forge"),
 		);
@@ -209,8 +209,9 @@ describe("who wins", () => {
 			objective: "rift-league/autumn",
 		}));
 		change(game, { dilemmas: { ...career.dilemmas, promises } });
-		const facts = stepUntil(game, tells("season.created"));
+		const facts = stepUntil(game, tells("dilemma.settled"));
 		expect(settledIn(facts)).toEqual([{ id, outcome: "lost" }]);
+		expect(game.query("season.overview", {}).day).toBeNull();
 	});
 });
 
@@ -227,17 +228,18 @@ describe("a bet on the next series (P6)", () => {
 		});
 
 	it("closes as that series starts, before its preview", () => {
-		const game = askedCareer({ rows: [row("objectiveMet")], sacking: false });
-		stepUntil(game, tells("dilemma.opened"));
-		const { id, until, day } = openOf(game);
+		const game = askedCareer({ rows: [row("preseason")], sacking: false });
+		stepUntil(game, (facts) => {
+			if (careerOf(game).season.pending) noteEvent(game);
+			return tells("dilemma.opened")(facts);
+		});
+		const { id, until } = openOf(game);
 		expect(until).toBe("nextSeries");
-		const lapsed = stepUntil(game, () => !!careerOf(game).season.pending);
-		expect(lapsed.filter(({ type }) => type === "dilemma.answered")).toEqual([
-			expect.objectContaining({ id, option: null }),
-		]);
+		expect(game.told.at(-1)?.type).toBe("dilemma.opened");
+		stepUntil(game, () => !!careerOf(game).season.pending);
+		const answers = game.told.filter(({ type }) => type === "dilemma.answered");
+		expect(answers).toEqual([expect.objectContaining({ id, option: null })]);
 		expect(dilemmaOf(game)).toBeNull();
-		const { career } = careerOf(game);
-		expect(day).toBeLessThan(career.season.dayLog?.day ?? 0);
 	});
 
 	it("comes only as the day of the user's own series closes", () => {

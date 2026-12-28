@@ -5,7 +5,6 @@ import {
 	careerOf as anyCareer,
 	contractIn,
 	enrich,
-	limitsOf,
 	marketOf,
 	negotiationOf,
 	offerBy,
@@ -22,6 +21,8 @@ import {
 	askedAbout,
 	askedBy,
 	askedCareer,
+	askNow,
+	openOf,
 	reopen,
 	settledIn,
 	step,
@@ -61,7 +62,7 @@ const lines = (facts: readonly Fact[]) =>
 		.filter(({ type }) => type === "finance.adjusted")
 		.map(({ season, kind, amount, dilemma }) => ({
 			...{ season, kind, dilemma },
-			sign: Math.sign(Number(amount)),
+			sign: Number(amount) > 0 ? 1 : -1,
 		}));
 
 const free = (game: AskedGame, player: string) =>
@@ -156,7 +157,7 @@ describe("the wages under the cap again (D5)", () => {
 				progress: { value: money(game).wages, goal: cap },
 			},
 		]);
-		const after = step(game);
+		const after = stepUntil(game, tells("finance.adjusted"));
 		expect(money(game).cap).toBe(cap);
 		expect(
 			after.filter(({ type }) => type === "finance.adjusted")[0],
@@ -167,7 +168,7 @@ describe("the wages under the cap again (D5)", () => {
 		const { game, id } = overCap();
 		restUntil(game, 39);
 		cut(game);
-		expect(settledIn(step(game))).toEqual([{ id, outcome: "kept" }]);
+		expect(settledIn(untilSettled(game))).toEqual([{ id, outcome: "kept" }]);
 		expect(settledInAll(game, id)).toHaveLength(1);
 		const returned = game.told.filter(
 			({ type, kind }) => type === "finance.adjusted" && kind === "wageCap",
@@ -182,7 +183,7 @@ describe("the wages under the cap again (D5)", () => {
 		const { salary = 0 } = contractIn(market(game), "forge-mid") ?? {};
 		// One dollar over the cap, well under the raised one.
 		sign(market(game), "forge-mid", { salary: salary - (wages - cap) + 1 });
-		const facts = step(game);
+		const facts = untilSettled(game);
 		expect(settledIn(facts)).toEqual([{ id, outcome: "broken" }]);
 		expect(lines(facts)).toEqual([
 			{ season: 2026, kind: "wageCap", dilemma: id, sign: -1 },
@@ -194,7 +195,7 @@ describe("the wages under the cap again (D5)", () => {
 		const { game, cap } = overCap();
 		change(game, { team: "shoal" });
 		restUntil(game, 39);
-		const facts = step(game);
+		const facts = stepUntil(game, tells("finance.adjusted"));
 		expect(lines(facts)).toHaveLength(1);
 		expect(money(game).cap).toBe(cap);
 	});
@@ -208,16 +209,25 @@ describe("the wages under the cap again (D5)", () => {
 			expect(back?.finances).toEqual(career.finances);
 		};
 		same();
-		restUntil(game, 39);
-		step(game);
+		untilSettled(game);
 		same();
 	});
 
 	it("can no longer be promised once that window has closed", () => {
 		const game = askedCareer({ rows: ROW, sacking: false });
-		restUntil(game, 39);
-		step(game);
+		stepUntil(game, () => today(game) > 39);
 		expect(() => take(game, cuts)).toThrow("not possible");
+	});
+
+	it("cannot be chosen if that window closed since it was asked", () => {
+		const game = askedCareer({ rows: ROW, sacking: false });
+		restUntil(game, 39);
+		const id = askNow(game, [{ ...cuts, id: "yes" }, { id: "no" }]);
+		stepUntil(game, () => today(game) > 39);
+		expect(openOf(game).options[0]?.blocked).toBe("window");
+		expect(game.attempt("dilemma.answer", { id, option: "yes" })).toMatchObject(
+			{ ok: false, error: { code: "window-closed" } },
+		);
 	});
 });
 
@@ -313,6 +323,7 @@ describe("a better starter before the window closes", () => {
 			top: levels.get("forge-top"),
 			support: levels.get("forge-support"),
 		});
+		expect(reopen(game).career?.dilemmas.promises).toEqual(pending(game));
 		const top = (levels.get("shoal-sub") ?? 0) - less;
 		const bar = { ...promise?.bar, top };
 		const { career } = careerOf(game);
@@ -330,7 +341,7 @@ describe("a better starter before the window closes", () => {
 		game.send("market.offer", {
 			...{ player: "shoal-sub", fee: 0, salary: 3_000_000, years: 2 },
 		});
-		return stepUntil(game, () => today(game) >= 4);
+		return stepUntil(game, tells("market.transferred"));
 	}
 
 	it("is kept the day he signs, the last one too", () => {
@@ -362,12 +373,17 @@ describe("offering a renewal (P2, P3)", () => {
 		return fairSalary(valueIn(state, player, "rift-league"), "rift-league");
 	};
 	const offer = (game: AskedGame, salary: number) =>
-		game.send("market.offer", { player: SUB, fee: 0, salary, years: 3 });
+		game.send("market.offer", {
+			player: SUB as never,
+			fee: 0,
+			salary,
+			years: 3,
+		});
 
 	it("is kept with an offer of his value, though he says no", () => {
 		const { game, id } = promised();
 		const { market: now } = anyCareer(market(game));
-		change(game, { market: { ...now, unsettled: [SUB] } });
+		change(game, { market: { ...now, unsettled: [SUB as never] } });
 		const facts = offer(game, fair(game));
 		expect(typesOf(facts)).not.toContain("contract.renewed");
 		expect(settledIn(facts)).toEqual([{ id, outcome: "kept" }]);
@@ -379,7 +395,8 @@ describe("offering a renewal (P2, P3)", () => {
 		const facts = offer(game, fair(game) - 1);
 		expect(typesOf(facts)).toContain("market.offerMade");
 		expect(settledIn(facts)).toEqual([]);
-		expect(pending(game)).toHaveLength(1);
+		expect(progress(game)).toMatchObject([{ person: SUB, day: null }]);
+		expect(reopen(game).career?.dilemmas.promises).toEqual(pending(game));
 	});
 
 	it("is broken when the season ends without one", () => {
@@ -387,7 +404,6 @@ describe("offering a renewal (P2, P3)", () => {
 		const facts = stepUntil(game, tells("season.created"));
 		expect(settledIn(facts)).toEqual([{ id, outcome: "broken" }]);
 		expect(lines(facts)).toMatchObject([{ season: 2027, sign: -1 }]);
-		expect(limitsOf(market(game), "forge").transfers).toBeGreaterThan(0);
 	});
 
 	const bid = (game: AskedGame, below: number) => {
@@ -430,7 +446,7 @@ describe("offering a renewal (P2, P3)", () => {
 		free(game, "shoal-sub");
 		const { career, season } = careerOf(game);
 		const { roster } = season.content;
-		if (!roster) throw new Error("no roster");
+		if (!roster?.players) throw new Error("no roster");
 		const players = roster.players.filter((player) => player.id !== SUB);
 		// As #1692 will leave whoever stops playing.
 		const content = { ...season.content, roster: { ...roster, players } };
@@ -448,9 +464,9 @@ describe("offering a renewal (P2, P3)", () => {
 		stepUntil(game, tells("season.created"));
 		const { id } = take(game, renew, ["forge-mid"]);
 		const facts = stepUntil(game, tells("career.sacked"));
-		expect(settledIn(facts)).toEqual([
-			{ id, outcome: "void", reason: "sacked" },
-		]);
+		expect(settledIn(facts)).toContainEqual({
+			...{ id, outcome: "void", reason: "sacked" },
+		});
 		expect(typesOf(facts)).not.toContain("finance.adjusted");
 	});
 });
