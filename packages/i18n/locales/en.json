@@ -1043,7 +1043,7 @@
 	"contract.why.money.offerUp": "The salary offered is more than their value.",
 	"contract.why.money.offerEven": "The salary offered is fair for their value.",
 	"contract.why.money.offerDown": "The salary offered is too little for their value.",
-	"contract.why.ambition.loyal": "A Loyal player disregards this setback.",
+	"contract.why.ambition.loyal": "The team is weak, but a Loyal player disregards it.",
 	"contract.why.ambition.own": "Already plays here: staying changes nothing.",
 	"contract.why.ambition.more": "{{better}} aims higher than {{worse}}.",
 	"contract.why.ambition.stronger": "{{better}} is stronger than {{worse}}.",

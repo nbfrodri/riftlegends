@@ -1043,7 +1043,7 @@
 	"contract.why.money.offerUp": "Lo que le ofrecen es más de lo que vale.",
 	"contract.why.money.offerEven": "Lo que le ofrecen es lo justo para lo que vale.",
 	"contract.why.money.offerDown": "Lo que le ofrecen es poco para lo que vale.",
-	"contract.why.ambition.loyal": "Como Leal, no lo tiene en cuenta.",
+	"contract.why.ambition.loyal": "El equipo tiene poco nivel, pero como Leal no lo tiene en cuenta.",
 	"contract.why.ambition.own": "Ya juega aquí: seguir no cambia nada.",
 	"contract.why.ambition.more": "{{better}} aspira a más que {{worse}}.",
 	"contract.why.ambition.stronger": "{{better}} tiene más nivel que {{worse}}.",
