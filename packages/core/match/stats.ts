@@ -5,16 +5,11 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import { SCALE } from "../math";
-import { clamp, idiv } from "../math/int";
 import type { ChampionKind } from "./champion-kind";
 import { damageWeights, performance, playerDamage, teamDamage } from "./damage";
 import { trackDown } from "./dead-passive";
 import { farmed, laneFarmByRole, paidByRole, type Slot } from "./economy";
 import type { Form } from "./form";
-import { per30, rate, share } from "./rating";
-import { minuteOf } from "./state";
-import { visionScore } from "./vision";
 
 export type { EventFact } from "./explain";
 
@@ -33,22 +28,6 @@ interface SideTeam {
 export interface Teams {
 	readonly blue: SideTeam;
 	readonly red: SideTeam;
-}
-
-/** One line of `match.ended`. `participation` is per 10,000. */
-export interface PlayerStats {
-	player: string;
-	team: string;
-	champion: string;
-	kills: number;
-	deaths: number;
-	assists: number;
-	gold: number;
-	damage: number;
-	participation: number;
-	/** Simulated vision score of the game (wards placed and cleared). */
-	vision: number;
-	rating: number;
 }
 
 const OBJECTIVES = new Set(["dragon", "herald", "baron", "elder"]);
@@ -220,74 +199,4 @@ export function trackPlayerStats(
 	};
 
 	return { record, at, teamKills, chances, farmPerMinute };
-}
-
-/** Per-player stats of a game, from its events (`match.ended`, plan 08). */
-export function playerStats(
-	events: readonly MatchEvent[],
-	teams: Teams,
-	rules: MatchContent["rules"],
-	duration: number,
-): PlayerStats[] {
-	const stats = trackPlayerStats(teams, rules);
-	for (const event of events) stats.record(event);
-	const minutes = minuteOf(duration);
-	// The damage of each team, for the share of every player (R3).
-	const teamDamage = { blue: 0, red: 0 };
-	for (const { side, damage } of stats.at(
-		minutes,
-		(slot, _l, _g, damage) => ({ side: slot.side, damage }),
-		duration,
-	))
-		teamDamage[side] += damage;
-	return stats.at(
-		minutes,
-		({ side, role, player }, line, gold, damage) => {
-			const { kills, deaths, assists } = line;
-			const teamKills = stats.teamKills[side];
-			const participation =
-				teamKills === 0
-					? 0
-					: clamp(idiv((kills + assists) * SCALE, teamKills), 0, SCALE);
-			const contested = share(
-				stats.chances[side].vision.won,
-				stats.chances[side].vision.total,
-			);
-			const vision = visionScore(
-				role,
-				teams[side].vision[role],
-				contested,
-				duration,
-			);
-			return {
-				player,
-				team: teams[side].team,
-				champion: teams[side].champions[role],
-				kills,
-				deaths,
-				assists,
-				gold,
-				damage,
-				participation,
-				vision,
-				rating: rate(role, {
-					damage: share(damage, teamDamage[side]),
-					kills: share(kills, teamKills),
-					kp: teamKills === 0 ? null : participation,
-					assists: per30(assists, duration),
-					deaths: per30(deaths, duration),
-					objectives: share(
-						stats.chances[side].objectives.won,
-						stats.chances[side].objectives.total,
-					),
-					pressure: share(
-						stats.chances[side].pressure.won,
-						stats.chances[side].pressure.total,
-					),
-					vision: duration <= 0 ? null : idiv(vision * 1800, duration),
-				}).rating,
-			};
-		},
-		duration,
-	);
 }

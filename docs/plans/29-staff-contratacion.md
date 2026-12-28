@@ -307,7 +307,7 @@ E4 lo cierra #1804; A1–A5, #1765; B2, #1623 y #1766. Las consultas de staff es
 | --- | --- |
 | Mucha gestión: hasta 12 contratos | Contratos de hasta tres años, un solo aviso en Inicio y el director deportivo |
 | Todos los clubes quieren a los mismos | Buyout, tope de sueldos y elección de la persona; B2 lo mide |
-| El fichero crece: un año ya ocupa 58 de 64 MB | Solo cierres en la IA, #1750 y el bench semanal |
+| El fichero crece: un año ocupa 31 de 64 MB desde #1750 | Solo cierres en la IA y el bench semanal |
 | La función compartida cambia las respuestas de los jugadores | R4 |
 | Sueldos y atributos estimados | Marcados como estimados, como hoy |
 
