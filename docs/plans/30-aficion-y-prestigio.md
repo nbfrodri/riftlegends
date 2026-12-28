@@ -1,6 +1,6 @@
 # Plan 30, ampliación: afición, prestigio y popularidad que suben y bajan
 
-- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-24-12-2026); troceado en [§7](#7-troceado). Issue [#2008](https://github.com/nbfrodri/riftlegends/issues/2008).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-24-12-2026); troceado en [§7](#7-troceado). Hechos #2013–#2020 y #2059; sigue #2021. Issue [#2008](https://github.com/nbfrodri/riftlegends/issues/2008).
 - **Fase:** 6. Amplía el [plan 30](30-finanzas.md) y cambia una regla del [plan 16](16-regens-y-retiradas.md#palmarés-y-popularidad-d11-d12) (D12).
 - **Depende de:** ingresos ([plan 30 §3](30-finanzas.md#ingresos-y-los-dos-números)), objetivos ([plan 14](14-carrera.md#directiva)), palmarés real (#1721) y mercado de la IA (#1619, para la calibración final).
 - **Ya decidido por el usuario (24-12) y no se reabre:** la afición cambia una vez al año, en pretemporada, poco a poco y con el motivo en Finanzas; el sitio del club en su liga también cambia, como mucho unos dos puestos al año; la popularidad de un jugador también baja y su legado se guarda aparte.

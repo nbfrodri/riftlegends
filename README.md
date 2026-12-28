@@ -20,7 +20,7 @@ Diriges un equipo profesional: preparas el draft, gestionas la plantilla y compi
 
 > **In English:** Rift Legends is a free, offline desktop management game about professional League of Legends esports (Windows and Linux). You run a team: draft with a broadcast-style presentation against an explainable AI, manage the roster and staff, and play whole seasons across the six top leagues. Spanish and English UI. Unofficial fan project.
 
-**Estado:** en desarrollo, con el draft rápido, el Torneo y una carrera v1 ya jugables; el avance de cada fase está en el [plan general](docs/plans/00-plan-general.md).
+**Estado:** en desarrollo, con el draft rápido, el Torneo y una carrera de varias temporadas [ya jugables](#qué-se-puede-jugar-hoy); el avance de cada fase está en el [plan general](docs/plans/00-plan-general.md).
 
 **Descarga:** aún no hay release. Aquí irá el botón de descarga cuando se publique la primera.
 
@@ -39,9 +39,11 @@ Diriges un equipo profesional: preparas el draft, gestionas la plantilla y compi
 </table>
 
 > [!NOTE]
-> Fan project gratuito y no oficial, sin afiliación con Riot Games ([aviso legal](NOTICE.md)). Se juega con contenido ficticio o con el **modo LoL real**; las capturas son del modo real.
+> Fan project gratuito y no oficial, sin afiliación con Riot Games ([aviso legal](NOTICE.md)). Se juega con equipos, jugadores y campeones reales. Las capturas son del 08-12-2026: desde entonces han cambiado sobre todo el Inicio de la carrera y la Base de datos.
 
 ## El juego
+
+La idea completa; lo que ya funciona, en [Qué se puede jugar hoy](#qué-se-puede-jugar-hoy).
 
 | | |
 | --- | --- |
@@ -53,6 +55,19 @@ Diriges un equipo profesional: preparas el draft, gestionas la plantilla y compi
 | **Respeto por tu tiempo** | Juegas el draft con sugerencias del assistant coach o lo delegas en el head coach, y avanzas rápido |
 
 La visión completa está en [IDEA.md](IDEA.md).
+
+## Qué se puede jugar hoy
+
+Aún no hay instalador: se juega [desde el código](#inicio-rápido).
+
+| Modo | Qué hay |
+| --- | --- |
+| **Draft rápido** | Una serie Bo1, Bo3 o Bo5 con fearless contra la IA: draft, roles, plan de partida, partida en directo y resultado |
+| **Torneo** | First Stand, MSI, Worlds o uno a tu medida |
+| **Carrera** | Temporadas de las seis ligas con internacionales; objetivos, despido y ofertas de otros clubes; mercado, contratos y finanzas; puestos del staff; ranking, noticias e historial |
+| **Sandbox** | Una temporada de la IA contra la IA para mirar |
+
+Aún faltan, entre otras cosas, el entrenamiento, los scrims, el scouting, los parches, la evolución por edad y los regens. La [guía del jugador](docs/guia/README.md) explica cada sistema y marca lo que está en camino.
 
 ## Stack
 
@@ -81,15 +96,14 @@ flowchart LR
 
 | Fase | Hito |
 | --- | --- |
-| 0 a 3: cimientos, spikes, draft rápido y datos reales | Hechas: monorepo y CI, stack validado, serie Bo5 fearless contra la IA, y equipos, jugadores y campeones reales de 2026 |
-| **3.5: simulación por composiciones** | **En curso:** estadísticas por rol, identidades de composición que deciden las jugadas, oro por jugador, nivel, objetos y ultis |
-| 4: competición | Hecha: formatos como datos, temporada de las seis ligas, internacionales y Torneo |
-| 5: carrera v1 | Hecha: menú principal, «Continuar», directiva, guardado con copias, exportar e importar |
-| 6: jugadores, mercado y temporadas | **En curso**, en paralelo a la 3.5 en lo que no toca la partida: segunda temporada, Plantilla, staff, ranking mundial, curvas de edad y estadísticas; siguen el mercado y las finanzas |
-| 7 y 8 | Meta por parches, scouting, entrenamiento, moral, táctica y narrativa (algunos planes ya aprobados) |
-| 9 a 11 | Minimapa, ligas menores, Sandbox y releases |
+| 0 a 3 | Cimientos, spikes, draft rápido y datos reales |
+| 3.5 | Simulación por composiciones, calibrada con partidas pro |
+| 4 y 5 | Competición, Torneo y carrera con guardado |
+| 6 | Jugadores, mercado y temporadas |
+| 7 y 8 | Meta por parches, scouting, entrenamiento, moral, táctica y narrativa |
+| 9 a 11 | Minimapa animado, ligas menores, edición en el Sandbox, tutorial y releases |
 
-El detalle está en el [plan general](docs/plans/00-plan-general.md), y el trabajo en curso en el [tablero](https://github.com/users/nbfrodri/projects/1).
+Qué está hecho y qué falta de cada fase, en el [plan general](docs/plans/00-plan-general.md#fases); el trabajo en curso en el [tablero](https://github.com/users/nbfrodri/projects/1).
 
 ## Cómo se trabaja
 
@@ -110,7 +124,7 @@ mise exec -- pnpm install --frozen-lockfile
 mise exec -- pnpm verify
 ```
 
-`pnpm verify` ejecuta el lint, la comprobación de tipos, los tests y Knip para detectar código sin uso. Para ejecutar solo los tests:
+`pnpm verify` ejecuta el lint, el tope de código duplicado, la comprobación de tipos, los tests y Knip para detectar código sin uso. Para ejecutar solo los tests:
 
 ```sh
 mise exec -- pnpm test
@@ -143,13 +157,14 @@ mise exec -- pnpm data:content    # genera jugadores y equipos (sin red)
 mise exec -- pnpm data:champions  # genera los campeones (roles, tier, counters y sinergias)
 ```
 
-El detalle está en [tools/data-pipeline](tools/data-pipeline/README.md).
+Los demás comandos `data:*` (staff, contratos, logos, fotos, palmarés…) y el detalle están en [tools/data-pipeline](tools/data-pipeline/README.md).
 
 ## Documentación
 
 | Documento | Para qué |
 | --- | --- |
 | [IDEA.md](IDEA.md) | Visión del juego, pilares, bucles y sistemas |
+| [docs/guia/](docs/guia/README.md) | Guía del jugador: cómo funciona cada sistema |
 | [docs/](docs/README.md) | Decisiones, planes, glosario, librerías e investigación |
 | [design/](design/README.md) | Estilo visual (Caja), app con barra lateral e icono |
 | [AGENTS.md](AGENTS.md) | Reglas y flujo de trabajo para agentes y personas |

@@ -10,8 +10,8 @@ Términos de Rift Legends y su vocabulario en inglés para el código. Los nombr
 | Elección (pick) | pick | Selección de un campeón para la composición del equipo. |
 | Bloqueo (ban) | ban | Exclusión de un campeón para ambos equipos durante la partida que se está preparando. |
 | Fearless | fearless draft | Regla de serie que impide a ambos equipos volver a elegir campeones que cualquiera de los dos ya haya jugado en esa serie. Los bans ordinarios se reinician en cada partida. |
-| Lado azul | blue side | Lado que hace la primera elección del draft. |
-| Lado rojo | red side | Lado que hace la última elección del draft. |
+| Lado azul | blue side | Equipo que juega desde la base de abajo a la izquierda del mapa. No decide quién elige primero: el orden del draft (primer o último pick) se escoge aparte. |
+| Lado rojo | red side | Equipo que juega desde la base de arriba a la derecha del mapa. Puede tener el primer o el último pick. |
 | Composición | team composition | Conjunto de campeones elegidos por un equipo y la forma en que encajan entre ellos. |
 | Meta | meta | Campeones, composiciones y estrategias que predominan en un parche o entorno competitivo. |
 | Tier | tier | Escalón de una clasificación, por ejemplo, la fuerza estimada de un campeón en el meta. |

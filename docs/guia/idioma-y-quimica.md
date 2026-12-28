@@ -1,6 +1,6 @@
 # Idioma y química
 
-Fuentes: [plan 08, atributos](../plans/08-simulacion-de-partida.md#atributos-de-jugador) (química y comunicación, hoy) e [IDEA §7, nacionalidad e idioma](../../IDEA.md#nacionalidad-e-idioma) (en camino, planes 11, 17 y 21 del [plan general](../plans/00-plan-general.md#índice-de-planes-específicos-docsplansnn-md)). Decisión: [índice](../decisions/README.md#producto-y-alcance).
+Fuentes: [plan 08, atributos](../plans/08-simulacion-de-partida.md#atributos-de-jugador) (química y comunicación, hoy) e [IDEA §7, nacionalidad e idioma](../../IDEA.md#nacionalidad-e-idioma) (en parte en camino, [plan 21](../plans/21-moral-y-quimica.md)). Decisión: [índice](../decisions/README.md#producto-y-alcance).
 
 **En resumen:** un equipo que se entiende juega mejor. Hoy cuentan la química de las parejas clave y la comunicación de cada jugador. Con la Fase 7 contarán también el idioma de trabajo y la nacionalidad.
 
@@ -24,9 +24,11 @@ Atributo de cada jugador (área Equipo). Cuenta en las peleas, objetivos y ganks
 - **Eslabón débil:** por debajo de 50, lo que falta cuenta el doble. Un 30 cuenta como 10; de 50 para arriba, tal cual.
 - Si un jugador coordina mal una jugada, el registro lo dice: «Su support coordinó mal la jugada».
 
-## Nacionalidad e idioma (en camino)
+## Nacionalidad e idioma
 
-Hoy cada jugador tiene su nacionalidad con su bandera en la ficha y en la Base de datos. Lo demás llega con los planes de mercado (17) y moral y química (21):
+Hoy, la nacionalidad de cada jugador se ve con su bandera en la ficha y en la Base de datos, y cuenta en el [mercado](mercado.md#el-contrato-de-un-jugador): decide si ocupa plaza de importado, y su región y su idioma pesan en si quiere venir.
+
+**En camino** (plan 21), su efecto en la partida:
 
 | Regla | Efecto |
 | --- | --- |
@@ -34,8 +36,7 @@ Hoy cada jugador tiene su nacionalidad con su bandera en la ficha y en la Base d
 | Quien no lo habla | Comunica peor: baja la química y el efecto de su Comunicación en las disputas |
 | Aprender el idioma | Con el tiempo en el equipo; más rápido con buena Comunicación y si comparte idioma con algún compañero |
 | Misma nacionalidad | Suma algo de química |
-| Plazas de importados | Cada liga limita cuántos importados puede tener un equipo; la residencia convierte a un importado en local |
 
-**Ejemplo:** un mid coreano en un equipo de la LEC rinde al principio por debajo de su nivel en peleas y objetivos. Si otro compañero habla coreano, aprende el idioma de trabajo antes.
+**Ejemplo, cuando llegue:** un mid coreano en un equipo de la LEC rendirá al principio por debajo de su nivel en peleas y objetivos. Si otro compañero habla coreano, aprenderá el idioma de trabajo antes.
 
 Siguiente: [cómo se decide una partida](partida.md).
