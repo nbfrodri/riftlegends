@@ -38,6 +38,7 @@ Fuera de una carrera solo está la **temporada real**, la de los datos de League
 | Visión | VSPM | Puntuación de visión por minuto |
 | Visión | WPM, WCPM, CWPM | Guardianes puestos, quitados y de control por minuto |
 
+- GD@15 y SOLO no cuentan para el MVP de la serie.
 - Solo las diferencias de línea llevan signo (+137 o -89).
 - Pasa el ratón por una cuña y verás su nombre completo, la fórmula, la muestra y dónde queda: «Mejor que el 72 % de los ADC de LCK (12 con 8 partidas o más)».
 - En las temporadas de la carrera, DTK%, WPM, WCPM y CWPM llevan «*»: la simulación los estima, como el daño.
@@ -80,7 +81,3 @@ En **Base de datos**, elige de dos a cuatro jugadores. También puedes empezar d
 - Cada columna ordena al pulsar su cabecera; un jugador sin esa cifra va al final.
 - Al empezar una temporada nadie tiene aún 8 partidas: la tabla lo dice y ofrece «Ver la temporada real».
 - **Equipos** mantiene la liga y la temporada. Compara victorias, duración media, primera sangre, primera torre, primer dragón, Heraldo, primer Barón y control de dragones.
-
-## En camino
-
-- **MVP y forma:** GD@15 y solo kills entrarán en el MVP de la serie y en la forma del jugador ([#1301](https://github.com/nbfrodri/riftlegends/issues/1301)). El resto de cifras solo se muestran.

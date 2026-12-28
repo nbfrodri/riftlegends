@@ -1,6 +1,6 @@
 # Plan 29, ampliación: contratar, despedir y pagar al staff
 
-- **Estado:** aprobado por el usuario (22-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-22-12-2026); troceado en [§5](#5-troceado). Issue [#1936](https://github.com/nbfrodri/riftlegends/issues/1936).
+- **Estado:** aprobado por el usuario (22-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-22-12-2026); troceado en [§5](#5-troceado). Hechos #1938–#1941; siguen #1942–#1945. Issue [#1936](https://github.com/nbfrodri/riftlegends/issues/1936).
 - **Fase:** 6. Es la ampliación de contratación que dejó pendiente el [plan 29](29-staff.md).
 - **Depende de:** puestos y nivel ([plan 29](29-staff.md)), ofertas y ventanas ([plan 17](17-decisiones-de-jugadores.md)), pantalla del Mercado ([ampliación del plan 17](17-mercado.md)), dinero, valor y buyout ([plan 30](30-finanzas.md)), staff nuevo y retiradas ([plan 16](16-regens-y-retiradas.md#6-staff-retiradas-exjugadores-y-staff-nuevo)) y clubes de la IA ([plan 52](52-ia-de-los-clubes.md)).
 - **Bloquea:** la contratación de la IA ([#1765](https://github.com/nbfrodri/riftlegends/issues/1765)) y la confianza del staff ([#1778](https://github.com/nbfrodri/riftlegends/issues/1778)).
