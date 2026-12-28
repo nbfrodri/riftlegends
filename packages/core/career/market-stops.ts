@@ -3,7 +3,6 @@ import {
 	playerId,
 	type SeasonStop,
 } from "@rift-legends/contracts";
-import type { TransferWindow } from "../market/windows";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
 import { clubMarket } from "./market-appraisal";
@@ -95,7 +94,7 @@ function lastDayStop(state: MarketState, talks: Talks): SeasonStop[] {
 /** What the day itself brings, once it is over: nobody can act before. */
 function dayStops(
 	state: MarketState,
-	windows: readonly TransferWindow[],
+	windows: ReturnType<typeof own>,
 	next: number | undefined,
 ) {
 	const { dayLog, season } = state.career.season;
