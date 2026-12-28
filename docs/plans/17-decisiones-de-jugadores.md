@@ -293,7 +293,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 **Hecho en #1619 y #1742.** El mercado de los clubes de la IA, en `market-ai.ts`, `market-shortlist.ts`, `market-talks.ts`, `market-squads.ts`, `market-renewals.ts` y `market-last-resort.ts` (`packages/core/career/`), con el desglose en `club-ai/signing.ts`.
 
 - **Orden de cada día de mercado:** ofertan los clubes de la IA, del que más lo necesita al que menos; después contestan los agentes libres y los jugadores con cláusula pagada; al final, quien no puede fichar mañana completa su plantilla. Sin azar: a igualdad, por nivel y nombre. Todo sale del estado, así que cerrar la app no cambia nada.
-- **A por quién va (M1):** primero, un hueco. Sin huecos y solo en la offseason, un titular 5 puntos o más por debajo del nivel del equipo, si llega alguien mejor por más de 2 que sería titular. Entre splits solo mueve un hueco (W4).
+- **A por quién va (M1):** primero, un hueco. Sin huecos y solo en la offseason, un titular por debajo del nivel del equipo (Comprador, 3 puntos o más; Ahorrador, 7; el resto, 5, desde #1763), si llega alguien mejor por más de 2 que sería titular. Entre splits solo mueve un hueco (W4).
 - **Desglose:** necesidad, nivel, potencial por edad, experiencia, coste, si está en venta y años de contrato, con los pesos del perfil de su manager. Va en el hecho, en `decision` (`market.offerMade`, también cuando el club sube su oferta, y `contract.renewed`), con los puntos por factor.
 - **Lo que sabe la IA:** valora a los jugadores de otros por el centro del rango que da su analista. Nunca por el valor exacto.
 - **Plantilla mínima (M2, N2, W5):** ningún club pierde, vendido o por cláusula, al único de una posición si mañana no puede fichar o no podría pagar a nadie. Tampoco se ficha a alguien si fuera del comprador quedarían menos jugadores de esa posición que clubes: con el contenido real, nadie puede juntar más de 17 tops. Quien trabaja como staff no cuenta. Las dos cosas se rechazan con `roster-minimum` y la posición, también en la previsión. Vale para todos, compre quien compre, y se mira otra vez al cerrar el trato. Quien se va por una cláusula ya pagada no cuenta (`market-cover.ts`).
@@ -359,7 +359,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | T1 deja de aspirar al título y a un internacional | 3, 3 y 5, solo por tres años |
 
   En cualquier otro club que lo fiche, algún otro lo ficharía después. Negarle peticiones pesa poco: hacen falta cinco.
-- **R3:** los años reales no hacen que nadie pida salir: solo suben el apego. Mirando los clubes uno a uno el primer día, querría irse una sola persona, un suplente, y le pasa igual sin contarlos. Solo piden los jugadores del usuario; los de la IA no hacen peticiones.
+- **R3:** los años reales no hacen que nadie pida salir: solo suben el apego. Mirando los clubes uno a uno el primer día, querría irse una sola persona, un suplente, y le pasa igual sin contarlos. Los de la IA piden con las mismas reglas desde #1763 ([plan 52](52-ia-de-los-clubes.md)).
 - **Carreras guardadas:** sin migración, porque no se guarda nada nuevo. Al abrir una anterior, quien no ha cambiado de club en la carrera (sin entrada en `market.joined`) gana sus años reales hasta la temporada anterior a la primera. Los hechos ya guardados no cambian; las respuestas siguientes sí los cuentan. El dato es el de la versión instalada: si una futura ya no tiene al jugador en ese club, vuelve a contar solo las temporadas de la carrera.
 
 ## 5. Riesgos
