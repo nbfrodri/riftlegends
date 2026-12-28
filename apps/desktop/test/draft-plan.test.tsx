@@ -401,3 +401,15 @@ test("U2: the chance before the draft shows while the other one is on its way", 
 	expect(screen.getByText("The draft favors you")).toBeTruthy();
 	expect(live?.textContent).toContain("60–75%");
 });
+
+test("the profile opens from the plan with the opponent coach and all eight comparisons", async () => {
+	const user = userEvent.setup();
+	await render();
+	const trigger = await screen.findByRole("button", { name: "Team profiles" });
+	await user.click(trigger);
+	const dialog = within(screen.getByRole("dialog", { name: "Team profiles" }));
+	expect(dialog.getAllByRole("img")).toHaveLength(8);
+	expect(dialog.getByText(en["draft.coach.label"] as string)).toBeTruthy();
+	await user.click(dialog.getByRole("button", { name: "Close" }));
+	expect(document.activeElement).toBe(trigger);
+});

@@ -120,6 +120,9 @@ export const draftQuerySchemas = {
 		content: contentSet.optional(),
 	}),
 	/** A strategy suggestion for the only human team in the current draft. */
+	"match.preview": z.strictObject({
+		series: z.string().min(1).max(256).optional(),
+	}),
 	"match.plan": z.strictObject({}),
 	/** The facts of a played game, to replay it without simulating again. */
 	"match.view": z.strictObject({ game: position }),

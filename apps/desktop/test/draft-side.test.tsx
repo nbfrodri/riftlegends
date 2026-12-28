@@ -89,6 +89,12 @@ describe("side choice (U2)", () => {
 		const card = (name: string) => label(name)?.className ?? "";
 		const icon = (name: string) =>
 			label(name)?.querySelector("svg")?.getAttribute("class") ?? "";
+		expect(
+			await screen.findByRole("radio", {
+				name: "Blue side",
+				description: "Blue side gives a small advantage",
+			}),
+		).toBeTruthy();
 		expect(icon("Blue side")).toMatch(/\btext-side-blue\b/);
 		expect(icon("Red side")).toMatch(/\btext-side-red\b/);
 		for (const choice of ["Blue side", "Red side", "First pick", "Last pick"])

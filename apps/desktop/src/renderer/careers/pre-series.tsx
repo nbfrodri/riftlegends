@@ -8,6 +8,11 @@ import { useSeasonOverview, useTeamNames } from "../competition/season";
 import { TeamForm } from "../competition/team/team-summary";
 import { whereText } from "../competition/team/team-text";
 import { CoreErrorMessage, type CoreRequestError, useCoreQuery } from "../core";
+import {
+	PreviewContext,
+	RivalCoach,
+	useMatchPreview,
+} from "../draft/match-preview";
 import { SeriesContentProvider } from "../draft/session";
 import { TeamCrest } from "../draft/team-crest";
 import { WinProbability } from "../draft/win-probability";
@@ -55,6 +60,7 @@ function Dialog({
 	const dialog = useRef<HTMLDialogElement>(null);
 	const play = useRef<HTMLButtonElement>(null);
 	const teamName = useTeamNames(session);
+	const preview = useMatchPreview(session, pending.series);
 	const rival = pending.teams.find((id) => id !== team) ?? pending.teams[1];
 	const overview = useSeasonOverview(session);
 	const career = useCoreQuery(
@@ -171,6 +177,14 @@ function Dialog({
 					</span>
 					{side(rival, theirs.data)}
 				</div>
+				{preview && (
+					<div className="grid gap-2 text-center">
+						<div>
+							<RivalCoach data={preview} />
+						</div>
+						<PreviewContext data={preview} />
+					</div>
+				)}
 				{record && (
 					<p className="text-center text-[15px]">
 						{met ? (

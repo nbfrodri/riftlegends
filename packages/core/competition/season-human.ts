@@ -7,6 +7,7 @@ import { viewAdvice } from "../draft/advice";
 import { aiTurn } from "../draft/ai-turn";
 import { viewChampion } from "../draft/champion-card";
 import { viewPlan } from "../draft/match-plan";
+import { viewPreview } from "../draft/match-preview";
 import { viewMatch } from "../draft/match-view";
 import { type SeriesState, seriesCommands } from "../draft/series";
 import { viewSummary } from "../draft/summary";
@@ -179,6 +180,16 @@ export const humanSeriesQueries = {
 			: viewChampion(state.browse, params),
 	"draft.advice": (state: SeasonSession) =>
 		state.human ? viewAdvice(state.human.state) : idle(),
+	"match.preview": (
+		state: SeasonSession,
+		{ series }: { series?: string | undefined },
+	) => {
+		if (!series) return state.human ? viewPreview(state.human.state) : idle();
+		const start = playSeries(state, { series, timer: false });
+		return start.ok && start.state.human
+			? viewPreview(start.state.human.state)
+			: idle();
+	},
 	"match.plan": (state: SeasonSession) =>
 		state.human ? viewPlan(state.human.state) : idle(),
 	"season.seriesInPlay": (state: SeasonSession) =>

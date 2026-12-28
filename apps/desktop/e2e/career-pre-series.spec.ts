@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 import { chooseLastSide, makeDraftMoves, recordCore } from "./quick-draft-flow";
@@ -10,6 +10,12 @@ import { chooseLastSide, makeDraftMoves, recordCore } from "./quick-draft-flow";
 // series the coach played, and «Volver» goes to Inicio (S3).
 
 test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
+
+const fits = (dialog: Locator) =>
+	dialog.evaluate(
+		(el) =>
+			el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+	);
 
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true });
@@ -42,6 +48,7 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	electronApp,
 }) => {
 	test.setTimeout(240_000);
+	await page.setViewportSize({ width: 1280, height: 720 });
 	const core = await recordCore(electronApp);
 	await page
 		.getByRole("navigation", { name: "Menú principal" })
@@ -55,6 +62,8 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 
 	// S1: the first meeting of the season, with both choices.
 	let dialog = await toPreSeries(page);
+	await expect(dialog.getByText("Cuerpo técnico rival")).toBeAttached();
+	expect(await fits(dialog)).toBe(true);
 	await expect(
 		dialog.getByText("Primer enfrentamiento de la temporada."),
 	).toBeVisible();
@@ -81,6 +90,12 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	await expect(heading(page, "Roles")).toBeVisible();
 	await button(page, "Confirmar reparto").click();
 	await expect(heading(page, "Plan de partida")).toBeVisible();
+	await button(page, "Perfil de los equipos").click();
+	const profile = page.getByRole("dialog", { name: "Perfil de los equipos" });
+	await expect(profile.getByRole("img")).toHaveCount(8);
+	expect(await fits(profile)).toBe(true);
+	await page.keyboard.press("Escape");
+	await expect(profile).toBeHidden();
 	await button(page, "Jugar").click();
 	await button(page, "Saltar al final").click();
 	await button(page, "Ver resultado").click();

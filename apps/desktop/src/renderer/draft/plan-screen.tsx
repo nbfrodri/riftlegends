@@ -29,6 +29,7 @@ import { useTranslation } from "react-i18next";
 import { MapIcon } from "../assets/map-icon";
 import { CoreErrorMessage, useCoreQuery } from "../core";
 import { CompositionPlans } from "./composition-plans";
+import { ProfileButton } from "./match-preview";
 import { useDraftSession } from "./session";
 import { WinProbability } from "./win-probability";
 
@@ -298,6 +299,7 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 				>
 					{t("draft.plan.back")}
 				</Button>
+				<ProfileButton sessionId={sessionId} />
 				<div className="min-w-0 text-center">
 					<WinProbability
 						sessionId={sessionId}

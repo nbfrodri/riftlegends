@@ -527,6 +527,7 @@ export function SeriesContentProvider({
 const SERIES_VIEWS = [
 	"draft.view",
 	"match.plan",
+	"match.preview",
 	"match.view",
 	"series.summary",
 ];

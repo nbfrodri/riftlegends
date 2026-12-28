@@ -213,6 +213,10 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.standings": careerFact,
 	"team.profile": profileFact,
 	// These keys also outlive the game or season shown by their last reader.
+	"match.preview": (fact) =>
+		newSeason(fact) ||
+		fact.type === "game.finished" ||
+		fact.type === "draft.rolesAssigned",
 	"match.plan": (fact) =>
 		fact.type === "game.started" || fact.type === "draft.rolesAssigned",
 	"competition.draw": newSeason,

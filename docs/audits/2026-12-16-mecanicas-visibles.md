@@ -65,6 +65,12 @@ Quedan fuera del recuento porque nada los lee aún: el estilo regional (`core/me
 | 21 ampliación (rama `docs/chemistry-staff`, #1759) | Confianza con el staff y el manager | Sí: palabra, tendencia, motivos y líneas en los desgloses | — |
 | #1453 (sin plan) | Forma persistente | El título dice «en la Plantilla»; falta el plan | Que el plan diga valor y desglose |
 
+## Previa de serie y mapa (#1783)
+
+El test compara la consulta con el coach, el lado y los ocho valores de `match.started` con la misma semilla. Los componentes cubren final, adaptación, dos derrotas y lectura de ambas barras.
+
+La [previa de carrera](../guia/carrera.md) y el [plan de partida](../guia/draft.md#plan-de-partida) comparten `match.preview`. El perfil se abre junto a la probabilidad para dejar espacio a las decisiones.
+
 ## Issues
 
 Aprobados por el usuario el 16-12.

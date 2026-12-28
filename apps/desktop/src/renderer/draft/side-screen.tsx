@@ -16,6 +16,7 @@ import { useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useCoreQueries, useFacts } from "../core";
 import { ChampionPortrait } from "./champion-portrait";
+import { PreviewContext, useMatchPreview } from "./match-preview";
 import { type GameResult, readGame } from "./result-data";
 import { championLabel, teamName, useDraftSession } from "./session";
 import { SideSeriesPanel } from "./side-series-panel";
@@ -32,12 +33,14 @@ const styles = {
 };
 
 function ChoiceCard({
+	blueEdge,
 	choice,
 	name,
 	checked,
 	select,
 }: {
 	choice: SideChoice;
+	blueEdge: boolean;
 	name: string;
 	checked: boolean;
 	select: () => void;
@@ -48,7 +51,7 @@ function ChoiceCard({
 	const Mark = checked ? CircleCheck : Circle;
 	// The map side needs no words; the pick order lists its picks.
 	const about = choice === "first" || choice === "last";
-	return (
+	const card = (
 		<label
 			className={`press relative cursor-pointer ${panel} h-full justify-center gap-[clamp(8px,1.6vh,20px)] px-[clamp(12px,1.6vw,32px)] hover:bg-surface has-[:checked]:bg-surface has-[:checked]:outline-2 has-[:checked]:outline-action has-[:focus-visible]:outline-3 outline-offset-[-2px]`}
 		>
@@ -59,7 +62,7 @@ function ChoiceCard({
 				onChange={select}
 				value={choice}
 				aria-labelledby={id}
-				aria-describedby={about ? `${id}-about` : undefined}
+				aria-describedby={about || blueEdge ? `${id}-about` : undefined}
 				className="absolute size-px opacity-0"
 			/>
 			<span className="flex items-center gap-[clamp(8px,0.8vw,16px)]">
@@ -78,6 +81,11 @@ function ChoiceCard({
 					className={`ml-auto size-[clamp(20px,2.4vh,36px)] ${checked ? "text-good" : "text-muted"}`}
 				/>
 			</span>
+			{blueEdge && (
+				<span className="sr-only" id={`${id}-about`}>
+					{t("draft.preview.blue")}
+				</span>
+			)}
 			{about && (
 				<span
 					id={`${id}-about`}
@@ -87,6 +95,11 @@ function ChoiceCard({
 				</span>
 			)}
 		</label>
+	);
+	return (
+		<Tooltip disabled={!blueEdge} content={t("draft.preview.blue")}>
+			{card}
+		</Tooltip>
 	);
 }
 
@@ -211,7 +224,9 @@ const PRIORITY_TEXT = {
 
 export function SideScreen() {
 	const { t, i18n } = useTranslation();
-	const { view, options, mine, rules, send, present } = useDraftSession();
+	const { view, options, mine, rules, send, present, sessionId } =
+		useDraftSession();
+	const preview = useMatchPreview(sessionId);
 	const [selected, select] = useState<SideChoice>("blue");
 	const [decision, setDecision] = useState<AiChoice | null>(null);
 	useFacts((facts) => {
@@ -258,6 +273,7 @@ export function SideScreen() {
 					}}
 				/>
 			</p>
+			<PreviewContext data={preview} />
 			{/* #876: like the draft board (#503), the screen fills the window. */}
 			<div className="grid min-h-0 flex-[1_1_0px] grid-cols-[2fr_1fr] gap-gap">
 				<div className="flex min-h-0 min-w-0 flex-col gap-3 short:gap-1">
@@ -320,6 +336,7 @@ export function SideScreen() {
 						>
 							{choices.map((option) => (
 								<ChoiceCard
+									blueEdge={option === "blue" && (preview?.blueSide ?? 0) > 0}
 									key={option}
 									choice={option}
 									name={name}

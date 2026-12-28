@@ -124,6 +124,10 @@ En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas
 
 ## Plan de partida
 
+En la elección de lado, pasa el ratón o enfoca el azul para ver su ventaja. Desde el segundo mapa ves la adaptación del coach rival y, si perdió, la disputa que ajusta. Tras dos derrotas seguidas cuenta la Resiliencia del equipo que las sufrió.
+
+En «Perfil de los equipos» compara tu composición a la izquierda con la rival a la derecha. Las barras comparten escala y el punto medio es neutro. Enfoca cada fila para ver las tres causas de mayor peso por equipo.
+
 Tras los roles puedes cambiar el plan de tu equipo para ese mapa. El juego sugiere uno y dice por qué («Tus campeones escalan al final de la partida, así que no hay prisa»). Con «Volver a roles» puedes cambiar el reparto de campeones antes de jugar; al volver al plan se conserva el que habías elegido.
 
 | Palanca | Opciones |
