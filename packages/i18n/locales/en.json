@@ -3436,7 +3436,7 @@
 	"career.mail.ended.objective.missed": "Missed",
 	"dilemma.miss.counts": "If you miss the new objective, it counts as a missed objective.",
 	"dilemma.miss.trust": "If you miss the new objective, the board loses trust in you and the sack gets closer.",
-	"dilemma.miss.sacking": "If you miss the next objective, the board sacks you.",
+	"dilemma.miss.sacking": "If you miss the next objective, the board can sack you.",
 	"dilemma.board-challenge.name": "The challenge",
 	"dilemma.board-challenge.0": "You finished the split in place {{place}} and the board had asked you to {{asked}}. For the next one it proposes a harder objective.",
 	"dilemma.board-challenge.1": "Place {{place}} in the split, when the objective was to {{asked}}. The board puts a challenge on the table for the next one.",

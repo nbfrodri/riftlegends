@@ -23,7 +23,7 @@ The wages do not fit
   [Promise to cut them]
 If you miss the new objective, it counts as a missed objective.
 If you miss the new objective, the board loses trust in you and the sack gets closer.
-If you miss the next objective, the board sacks you."
+If you miss the next objective, the board can sack you."
 `;
 
 exports[`the text of a decision > reads in es, whichever of its three (X2) 1`] = `
@@ -49,5 +49,5 @@ Los sueldos no caben
   [Prometer bajarlos]
 Si falláis el objetivo nuevo, cuenta como un objetivo fallado.
 Si falláis el objetivo nuevo, la directiva pierde confianza en ti y el despido queda más cerca.
-Si falláis el próximo objetivo, la directiva te despide."
+Si falláis el próximo objetivo, la directiva puede despedirte."
 `;

@@ -140,8 +140,8 @@ export const openDilemma = z.strictObject({
 				.exactOptional(),
 			/**
 			 * What missing the objective it changes can do, if it says so before
-			 * it is chosen (B3): it counts as a missed one, it also brings the
-			 * sacking closer, or it is the sacking.
+			 * it is chosen (B3): it counts as a missed one, it also takes
+			 * trust, or it can be the sacking.
 			 */
 			miss: z.enum(["counts", "trust", "sacking"]).exactOptional(),
 		}),

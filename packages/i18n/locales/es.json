@@ -3436,7 +3436,7 @@
 	"career.mail.ended.objective.missed": "Fallado",
 	"dilemma.miss.counts": "Si falláis el objetivo nuevo, cuenta como un objetivo fallado.",
 	"dilemma.miss.trust": "Si falláis el objetivo nuevo, la directiva pierde confianza en ti y el despido queda más cerca.",
-	"dilemma.miss.sacking": "Si falláis el próximo objetivo, la directiva te despide.",
+	"dilemma.miss.sacking": "Si falláis el próximo objetivo, la directiva puede despedirte.",
 	"dilemma.board-challenge.name": "El reto",
 	"dilemma.board-challenge.0": "Habéis acabado el split en el puesto {{place}} y la directiva pedía {{asked}}. Para el próximo propone un objetivo mayor.",
 	"dilemma.board-challenge.1": "Puesto {{place}} en el split, cuando el objetivo era {{asked}}. La directiva pone un reto sobre la mesa para el siguiente.",

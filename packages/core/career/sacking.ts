@@ -121,6 +121,29 @@ export const nextMissSacks = (
 		},
 	]) !== null;
 
+/**
+ * What missing one of the `pending` objectives can bring (plan 55, B3): the
+ * sacking, at once or with the rest missed too, which is its worst ending;
+ * less trust than now; or only a miss that counts.
+ */
+export function missRisk(
+	closed: readonly SeasonResult[],
+	current: SeasonResult,
+	pending: number,
+): "sacking" | "trust" | "counts" {
+	const missing = (misses: number) => {
+		const missed = Array.from({ length: misses }, (_, n) => ({
+			...{ id: `next-${n}`, met: false },
+		}));
+		const objectives = [...current.objectives, ...missed];
+		return [...closed, { ...current, objectives }];
+	};
+	if (sackingReason(missing(pending))) return "sacking";
+	return boardTrust(missing(1)).trust < boardTrust(missing(0)).trust
+		? "trust"
+		: "counts";
+}
+
 /** Any season of more than half missed, but not of everything. */
 const BAD_SEASON: SeasonResult = {
 	season: 0,

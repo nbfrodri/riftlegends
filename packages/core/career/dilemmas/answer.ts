@@ -2,7 +2,7 @@ import type { ErrorCode, OpenDilemma as View } from "@rift-legends/contracts";
 import { projectSchedule } from "../../competition/season-views";
 import type { Outcome } from "../../server/dispatcher";
 import { reject } from "../../server/reject";
-import { userBoardView } from "../board-view";
+import { userMissRisk } from "../board-view";
 import type { Career, CareerState } from "../career";
 import { dayOf } from "../waiting";
 import { clubNow } from "./club-now";
@@ -59,10 +59,9 @@ function missOf(
 ): View["options"][number]["miss"] {
 	const target = effects.find(({ kind }) => kind === "target");
 	if (target?.kind !== "target") return undefined;
-	const board = userBoardView(career);
-	if (board?.nextMissSacks) return "sacking";
-	if (!target.harder) return undefined;
-	return board && !board.protected ? "trust" : "counts";
+	const risk = userMissRisk(career);
+	// A sacking is told even by an option that asks for less.
+	return target.harder || risk === "sacking" ? risk : undefined;
 }
 
 /** The user's `dilemma.answer`. It also takes one in the middle of a day. */
