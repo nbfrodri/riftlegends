@@ -324,6 +324,16 @@ describe("a promise about somebody", () => {
 		expect(offered()).not.toContain("word");
 		expect(offered("top", "mid")).not.toContain("word");
 	});
+
+	it("needs a round left to offer it in", () => {
+		const offered = (...outOfRounds: string[]) =>
+			pickDilemma(
+				[renewal],
+				input({ events: [{ ...preseason(), about: ["top"] }], outOfRounds }),
+			)?.options.map(({ id }) => id);
+		expect(offered("mid")).toContain("word");
+		expect(offered("top")).not.toContain("word");
+	});
 });
 
 describe("bets", () => {

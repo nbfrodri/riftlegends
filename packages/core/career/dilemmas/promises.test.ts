@@ -278,6 +278,30 @@ describe("no signings in a window", () => {
 		expect(negotiationOf(market(game), "shoal-sub")?.status).toBe("open");
 	});
 
+	it.each(["before", "after"] as const)(
+		"covers an empty position once, with two offers made %s it",
+		(when) => {
+			const game = askedAbout([], ROW);
+			for (const player of ["forge-top", SUB, "shoal-sub", "breakwater-sub"])
+				free(game, player);
+			const offerBoth = () => {
+				for (const player of ["shoal-sub", "breakwater-sub"])
+					expect(offer(game, player).ok).toBe(true);
+			};
+			if (when === "before") offerBoth();
+			const { id } = take(game, quiet);
+			if (when === "after") offerBoth();
+			expect(settledIn(untilSettled(game))).toEqual([{ id, outcome: "kept" }]);
+			const signed = game.told.filter(
+				({ type, to }) => type === "market.transferred" && to === "forge",
+			);
+			expect(signed).toHaveLength(1);
+			expect(
+				game.told.filter(({ answer }) => answer === "withdrawn"),
+			).toHaveLength(1);
+		},
+	);
+
 	it("is kept when the window closes, not before", () => {
 		const game = askedAbout([], ROW);
 		const { id } = take(game, quiet);
@@ -302,6 +326,20 @@ describe("no signings in a window", () => {
 		expect(progress(game)).toMatchObject([{ day: 4 }]);
 		expect(settledIn(untilSettled(game))).toEqual([{ id, outcome: "kept" }]);
 		expect(careerOf(game).season.year).toBe(2027);
+	});
+
+	it("moves money of the season in which it is settled", () => {
+		const game = askedAbout([], ROW);
+		stepUntil(game, () => today(game) > 4);
+		take(game, {
+			later: {
+				promise: { kind: "noSignings" },
+				kept: [{ kind: "transfers", share: 200 }],
+			},
+		});
+		expect(lines(untilSettled(game))).toMatchObject([
+			{ season: 2027, sign: 1 },
+		]);
 	});
 });
 
@@ -366,15 +404,15 @@ describe("offering a renewal (P2, P3)", () => {
 		enrich(market(game), "forge");
 		return { game, ...take(game, renew, [SUB]) };
 	};
-	const fair = (game: AskedGame) => {
+	const fair = (game: AskedGame, id = SUB) => {
 		const state = marketOf(market(game));
-		const player = playerIn(state, SUB as never);
+		const player = playerIn(state, id as never);
 		if (!player) throw new Error("no player");
 		return fairSalary(valueIn(state, player, "rift-league"), "rift-league");
 	};
-	const offer = (game: AskedGame, salary: number) =>
+	const offer = (game: AskedGame, salary: number, player = SUB) =>
 		game.send("market.offer", {
-			player: SUB as never,
+			player,
 			fee: 0,
 			salary,
 			years: 3,
@@ -388,6 +426,58 @@ describe("offering a renewal (P2, P3)", () => {
 		expect(typesOf(facts)).not.toContain("contract.renewed");
 		expect(settledIn(facts)).toEqual([{ id, outcome: "kept" }]);
 		expect(settledIn(offer(game, fair(game)))).toEqual([]);
+	});
+
+	it("is kept by a fair offer in a later window than a low one", () => {
+		const TOP = "forge-top";
+		const game = askedCareer({ rows: ROW, sacking: false });
+		enrich(market(game), "forge");
+		change(game, {
+			contracts: careerOf(game).career.contracts.map((contract) =>
+				"player" in contract && contract.player === TOP
+					? { ...contract, untilSeason: 2027 }
+					: contract,
+			),
+		});
+		offer(game, fair(game, TOP) - 1, TOP);
+		const { id } = take(game, renew, [TOP]);
+		restUntil(game, 39);
+		expect(settledIn(offer(game, fair(game, TOP), TOP))).toEqual([
+			{ id, outcome: "kept" },
+		]);
+	});
+
+	const spendRounds = (game: AskedGame) => {
+		enrich(market(game), "forge");
+		for (let round = 1; round <= 3; round++) offer(game, 100_000);
+	};
+
+	it("is not offered once the rounds of the window are spent", () => {
+		const options = [
+			{ ...renew, id: "word" },
+			{ id: "save", effects: pay(200) },
+			{ id: "spend", effects: pay(-200) },
+		];
+		const optionsAsked = (prepare: (game: AskedGame) => void) => {
+			const row = askedBy("preseason", { options, neverRests: true });
+			const game = askedAbout([SUB], [row]);
+			prepare(game);
+			stepUntil(game, tells("dilemma.opened"));
+			return openOf(game).options.map(({ id }) => id);
+		};
+		expect(optionsAsked(() => {})).toContain("word");
+		expect(optionsAsked(spendRounds)).toEqual(["save", "spend"]);
+	});
+
+	it("cannot be chosen if they were spent since it was asked", () => {
+		const game = askedAbout([], ROW);
+		const id = askNow(game, [{ ...renew, id: "yes" }, { id: "no" }], [SUB]);
+		expect(openOf(game).options[0]?.blocked).toBeUndefined();
+		spendRounds(game);
+		expect(openOf(game).options[0]?.blocked).toBe("rounds");
+		expect(game.attempt("dilemma.answer", { id, option: "yes" })).toMatchObject(
+			{ ok: false, error: { code: "negotiation-over" } },
+		);
 	});
 
 	it("does not count an offer below his value", () => {
