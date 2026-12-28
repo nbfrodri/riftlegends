@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { sampleGames } from "../fixtures/sample-games";
 import { matchSetup } from "../fixtures/setup";
 import { MATCH_CONTESTS, matchDuration, playMatch } from "../loop";
-import { playerStats } from "../stats";
+import { playerStats } from "../player-stats";
 
 const teamsOf = (state: ReturnType<typeof playMatch>["state"]) => ({
 	blue: {

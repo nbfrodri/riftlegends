@@ -22,18 +22,18 @@ export function EstimatedText({
 	children,
 	hanging = false,
 	why,
+	focusable = why !== undefined,
 }: {
 	children: ReactNode;
 	hanging?: boolean;
 	/** Another reason than the source, which the keyboard can also reach. */
 	why?: string;
+	/** Not in a table, where a header says why instead of every cell. */
+	focusable?: boolean;
 }) {
 	const { t } = useTranslation();
 	return (
-		<Tooltip
-			content={why ?? t("staff.estimatedWhy")}
-			focusable={why !== undefined}
-		>
+		<Tooltip content={why ?? t("staff.estimatedWhy")} focusable={focusable}>
 			<span className={cn("relative inline-block", !hanging && "mr-2")}>
 				{children}
 				<EstimatedMark />

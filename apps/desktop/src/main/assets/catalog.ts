@@ -202,93 +202,6 @@ export function tilePath(champion: Pick<LocalizedChampionAsset, "id">) {
 	return `tiles/${champion.id}.jpg`;
 }
 
-// Upstream folder and file names vary in case and name (XinZhaoRework, Skin0),
-// so only their shape is fixed; the champion folder must be the champion's.
-const tilePattern =
-	/^\/lol-game-data\/assets\/assets\/characters\/([a-z0-9]{1,64})\/skins\/(base|skin0)\/images\/([a-z0-9]{1,64})_splash_tile_0\.jpg$/;
-
-/**
- * The base skin's square splash tile (380×380 JPEG) named by the champion's
- * untrusted game data, or undefined when the data does not match the shape
- * CommunityDragon serves.
- */
-export function tileFile(
-	version: string,
-	champion: Pick<LocalizedChampionAsset, "id" | "key">,
-	data: unknown,
-): AssetFile | undefined {
-	if (!isRecord(data) || data.id !== champion.key) return undefined;
-	const skin = Array.isArray(data.skins) ? data.skins[0] : undefined;
-	if (
-		!isRecord(skin) ||
-		skin.isBase !== true ||
-		skin.id !== champion.key * 1000 ||
-		typeof skin.tilePath !== "string" ||
-		skin.tilePath.length > 256
-	)
-		return undefined;
-	const match = tilePattern.exec(skin.tilePath.toLowerCase());
-	if (!match || match[1] !== champion.id.toLowerCase()) return undefined;
-	const [, folder, variant, name] = match;
-	return {
-		path: tilePath(champion),
-		url: new URL(
-			`/${version}/${gameData}/default/assets/characters/${folder}/skins/${variant}/images/${name}_splash_tile_0.jpg`,
-			communityDragon,
-		),
-		limit: maxImageBytes,
-		check: (bytes) => sniffImageMime(bytes) === "image/jpeg",
-	};
-}
-
-export function splashPath(champion: Pick<LocalizedChampionAsset, "id">) {
-	return `splashes/${champion.id}.jpg`;
-}
-
-const splashPattern =
-	/^\/lol-game-data\/assets\/assets\/characters\/([a-z0-9]{1,64})\/skins\/(base|skin0)\/images\/([a-z0-9]{1,64})_splash_centered_0\.jpg$/;
-
-/**
- * The base skin's centred landscape splash (1280×720 JPEG, #494) named by the
- * champion's untrusted game data, or undefined when the data does not match
- * the shape CommunityDragon serves. Same checks and size cap as the tile.
- */
-export function splashFile(
-	version: string,
-	champion: Pick<LocalizedChampionAsset, "id" | "key">,
-	data: unknown,
-): AssetFile | undefined {
-	if (!isRecord(data) || data.id !== champion.key) return undefined;
-	const skin = Array.isArray(data.skins) ? data.skins[0] : undefined;
-	if (
-		!isRecord(skin) ||
-		skin.isBase !== true ||
-		skin.id !== champion.key * 1000 ||
-		typeof skin.splashPath !== "string" ||
-		skin.splashPath.length > 256
-	)
-		return undefined;
-	const match = splashPattern.exec(skin.splashPath.toLowerCase());
-	if (!match || match[1] !== champion.id.toLowerCase()) return undefined;
-	const [, folder, variant, name] = match;
-	return {
-		path: splashPath(champion),
-		url: new URL(
-			`/${version}/${gameData}/default/assets/characters/${folder}/skins/${variant}/images/${name}_splash_centered_0.jpg`,
-			communityDragon,
-		),
-		limit: maxImageBytes,
-		check: (bytes) => sniffImageMime(bytes) === "image/jpeg",
-	};
-}
-
-export function ultPath(champion: Pick<LocalizedChampionAsset, "id">) {
-	return `ults/${champion.id}.png`;
-}
-
-const ultPattern =
-	/^\/lol-game-data\/assets\/assets\/characters\/([a-z0-9]{1,64})\/hud\/icons2d\/([a-z0-9_]{1,64})\.png$/;
-
 /** The champion's R in its untrusted game data, or undefined. */
 function rSpell(
 	champion: Pick<LocalizedChampionAsset, "key">,
@@ -300,35 +213,97 @@ function rSpell(
 		: undefined;
 }
 
-/**
- * The champion's R icon (64×64 PNG, #1183) named by its untrusted game data,
- * or undefined when the data does not match the shape CommunityDragon serves.
- * Same folder rule and size cap as the tile.
- */
-export function ultFile(
+export function splashPath(champion: Pick<LocalizedChampionAsset, "id">) {
+	return `splashes/${champion.id}.jpg`;
+}
+
+export function ultPath(champion: Pick<LocalizedChampionAsset, "id">) {
+	return `ults/${champion.id}.png`;
+}
+
+type ImageChampion = Pick<LocalizedChampionAsset, "id" | "key">;
+
+function baseSkin(champion: ImageChampion, data: unknown) {
+	if (!isRecord(data) || data.id !== champion.key) return undefined;
+	const skin = Array.isArray(data.skins) ? data.skins[0] : undefined;
+	return isRecord(skin) &&
+		skin.isBase === true &&
+		skin.id === champion.key * 1000
+		? skin
+		: undefined;
+}
+
+// Only the captured relative path can enter the URL. The folder must be the
+// champion's, but upstream file names can differ (e.g. XinZhaoRework).
+const skinPattern =
+	/^\/lol-game-data\/assets\/assets\/characters\/(([a-z0-9]{1,64})\/skins\/(?:base|skin0)\/images\/[a-z0-9]{1,64}_splash_(tile|centered)_0\.jpg)$/;
+const ultPattern =
+	/^\/lol-game-data\/assets\/assets\/characters\/(([a-z0-9]{1,64})\/hud\/icons2d\/[a-z0-9_]{1,64}\.png)$/;
+
+function championImage(
 	version: string,
-	champion: Pick<LocalizedChampionAsset, "id" | "key">,
-	data: unknown,
+	champion: ImageChampion,
+	path: unknown,
+	kind: "tile" | "centered" | "ult",
 ): AssetFile | undefined {
-	const spell = rSpell(champion, data);
-	if (
-		!isRecord(spell) ||
-		typeof spell.abilityIconPath !== "string" ||
-		spell.abilityIconPath.length > 256
-	)
-		return undefined;
-	const match = ultPattern.exec(spell.abilityIconPath.toLowerCase());
-	if (!match || match[1] !== champion.id.toLowerCase()) return undefined;
-	const [, folder, name] = match;
+	if (typeof path !== "string" || path.length > 256) return undefined;
+	const pattern = kind === "ult" ? ultPattern : skinPattern;
+	const match = pattern.exec(path.toLowerCase());
+	if (!match || match[2] !== champion.id.toLowerCase()) return undefined;
+	if (kind !== "ult" && match[3] !== kind) return undefined;
+	const local = { tile: tilePath, centered: splashPath, ult: ultPath };
 	return {
-		path: ultPath(champion),
+		path: local[kind](champion),
 		url: new URL(
-			`/${version}/${gameData}/default/assets/characters/${folder}/hud/icons2d/${name}.png`,
+			`/${version}/${gameData}/default/assets/characters/${match[1]}`,
 			communityDragon,
 		),
 		limit: maxImageBytes,
-		check: isPng,
+		check:
+			kind === "ult"
+				? isPng
+				: (bytes) => sniffImageMime(bytes) === "image/jpeg",
 	};
+}
+
+export function tileFile(
+	version: string,
+	champion: ImageChampion,
+	data: unknown,
+) {
+	return championImage(
+		version,
+		champion,
+		baseSkin(champion, data)?.tilePath,
+		"tile",
+	);
+}
+
+export function splashFile(
+	version: string,
+	champion: ImageChampion,
+	data: unknown,
+) {
+	return championImage(
+		version,
+		champion,
+		baseSkin(champion, data)?.splashPath,
+		"centered",
+	);
+}
+
+export function ultFile(
+	version: string,
+	champion: ImageChampion,
+	data: unknown,
+) {
+	const spell = rSpell(champion, data);
+	return championImage(
+		version,
+		champion,
+		isRecord(spell) ? spell.abilityIconPath : undefined,
+		"ult",
+	);
 }
 
 export function parseChampionSummary(

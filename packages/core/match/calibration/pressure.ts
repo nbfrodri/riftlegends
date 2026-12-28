@@ -2,8 +2,8 @@ import type { Role } from "@rift-legends/contracts";
 import { lazy } from "../../test/lazy";
 import { MATCH_CONTESTS, matchDuration, playEvents } from "../loop";
 import { mentalEdge, type SeriesContext } from "../mental";
+import { playerStats } from "../player-stats";
 import type { MatchSetup } from "../state";
-import { playerStats } from "../stats";
 import { partsOf } from "./parts";
 import { scenario } from "./scenarios";
 
