@@ -25,12 +25,14 @@ import {
 	createCareer,
 	openCareer,
 } from "../index";
+import { readProjections } from "../projection-reads";
 import { syncProjections } from "../projections";
 import {
 	content,
 	label,
 	meta,
 	peek,
+	projections,
 	snapshotTo,
 	storedFacts,
 	tempDir,
@@ -193,16 +195,6 @@ function folded(): Projections {
 	};
 }
 
-/** What the career's projections read, opening its file. */
-const projections = (path: string) => {
-	const store = openCareer(path);
-	try {
-		return store.projections();
-	} finally {
-		store.close();
-	}
-};
-
 /** Rosters with the splits of each competition added up. */
 function withoutSplits(rosters: Projections["rosters"]) {
 	const rows = new Map<
@@ -242,6 +234,15 @@ const edit = (path: string, sql: string) => {
 };
 
 describe("projections saved with each command (R1)", () => {
+	it("keeps the full projection scan off the store API", () => {
+		const store = openCareer(save(file(), []));
+		try {
+			expect(store).not.toHaveProperty("projections");
+		} finally {
+			store.close();
+		}
+	});
+
 	it("add up to one fold of every fact, whatever the commands and reopens", async () => {
 		const expected = folded();
 		expect(expected.honours.length).toBeGreaterThan(0);
@@ -658,6 +659,7 @@ it("P5 applies preseason once across a reopen and a two-season export/import", a
 	] as Fact[];
 	const teams = [...(game.season()?.season?.graph.teams.values() ?? [])];
 	const careers = careerLibrary(join(dir(), "careers"));
+	const firstPath = join(dir(), "careers", "first.sqlite");
 	const original = careers.create("first", {
 		label,
 		meta,
@@ -666,7 +668,7 @@ it("P5 applies preseason once across a reopen and a two-season export/import", a
 	});
 	let last: Projections["rankingWeeks"];
 	try {
-		last = original.projections().rankingWeeks.slice(-teams.length);
+		last = peek(firstPath, readProjections).rankingWeeks.slice(-teams.length);
 		original.save(record(game.send("career.nextSeason", {}) as Fact[]));
 	} finally {
 		original.close();
@@ -680,7 +682,7 @@ it("P5 applies preseason once across a reopen and a two-season export/import", a
 	let rows: Projections;
 	try {
 		reopened.save(record(playToTheEnd(game, "forge") as Fact[]));
-		rows = reopened.projections();
+		rows = peek(firstPath, readProjections);
 	} finally {
 		reopened.close();
 	}
@@ -695,7 +697,9 @@ it("P5 applies preseason once across a reopen and a two-season export/import", a
 	await careers.import("copy", file);
 	const copy = careers.open("copy");
 	try {
-		expect(copy.projections()).toEqual(rows);
+		expect(
+			peek(join(dir(), "careers", "copy.sqlite"), readProjections),
+		).toEqual(rows);
 	} finally {
 		copy.close();
 	}
