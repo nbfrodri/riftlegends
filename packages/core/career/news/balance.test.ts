@@ -17,9 +17,8 @@ import {
 
 const { season } = over.season;
 if (!season) throw new Error("no season");
-const windows = seasonWindows(season).filter(({ league }) => league === LEAGUE);
-const [offseason, later] = windows;
-if (!offseason || !later) throw new Error("no windows");
+const window = seasonWindows(season).find(({ league }) => league === LEAGUE);
+if (!window) throw new Error("no window");
 
 const reached = (day: number) => ({ type: "career.dayReached", day });
 /** What the week of `day` tells of the market once `told` happened. */
@@ -31,16 +30,16 @@ const balances = (told: readonly object[], day: number) =>
 		})?.items ?? []
 	).filter((item) => item.class === "balance");
 
-const { openDay, closeDay } = later;
+const { openDay, closeDay } = window;
 const market = [
-	reached(openDay - 1),
-	// Of the days before the window, so not of it.
-	moved("early", { day: openDay - 1, fee: 9_000 }),
+	reached(openDay),
 	moved("a", { day: openDay, to: "breakwater", fee: 300 }),
 	moved("b", { day: openDay, to: "forge", fee: 400 }),
 	moved("c", { day: closeDay, to: "breakwater", fee: 200 }),
 	moved("d", { day: closeDay, from: null, to: "sunspoke" }),
 	reached(closeDay),
+	// After the window, so not of it.
+	moved("late", { day: closeDay + 1, fee: 9_000 }),
 ];
 
 describe("the balance of a window that closes", () => {
@@ -54,7 +53,7 @@ describe("the balance of a window that closes", () => {
 			importance: 1,
 			values: {
 				...{ competition: LEAGUE, club: "breakwater", spent: 500 },
-				...{ player: "b", rival: "forge", fee: 400 },
+				...{ player: "b", fee: 400 },
 			},
 			link: { to: "competition", competition: LEAGUE },
 			figure: {
@@ -72,16 +71,5 @@ describe("the balance of a window that closes", () => {
 		const free = market.map((fact) => ({ ...fact, fee: 0 }));
 		expect(balances(free, closeDay)).toEqual([]);
 		expect(balances([reached(closeDay)], closeDay)).toEqual([]);
-	});
-
-	it("counts the offseason from its opening, the year before", () => {
-		const paid = [
-			reached(offseason.openDay),
-			moved("a", { day: offseason.openDay, to: "forge", fee: 700 }),
-			reached(offseason.closeDay),
-		];
-		expect(balances(paid, offseason.closeDay)[0]?.values).toMatchObject({
-			...{ club: "forge", spent: 700, fee: 700 },
-		});
 	});
 });

@@ -180,20 +180,21 @@ describe("a youngster who wins the place", () => {
 	const { content } = opened.content;
 	const [top] = content.players.filter(({ id }) => id === "shoal-top");
 	if (!top) throw new Error("no top");
-	const reserve = (birthDate: string | undefined) => ({
-		...{ ...top, id: "reserve", sub: true },
+	const reserve = (birthDate: string | undefined, team: string) => ({
+		...{ ...top, id: "reserve", sub: true, team },
 		birthDate: birthDate as string,
 	});
 	const withReserve = (
 		birthDate: string | undefined,
 		career: Career = opened,
+		team = "shoal",
 	): Career => ({
 		...career,
 		content: {
 			...career.content,
 			content: {
 				...content,
-				players: [...content.players, reserve(birthDate)],
+				players: [...content.players, reserve(birthDate, team)],
 			},
 		},
 	});
@@ -218,13 +219,21 @@ describe("a youngster who wins the place", () => {
 		]);
 	});
 
+	it("has the age of the day he played, as his card says", () => {
+		const born = (day: string) => told(withReserve(`${YEAR - 19}-${day}`));
+		expect(born("01-05")[0]?.values.age).toBe(19);
+		expect(born("12-31")[0]?.values.age).toBe(18);
+	});
+
 	it("is nobody older, of unknown age, just signed or who played already", () => {
 		expect(told(withReserve(String(YEAR - 21)))).toEqual([]);
 		expect(told(withReserve(undefined))).toEqual([]);
 		const signed = withMoves(
 			joined("reserve", "breakwater", "shoal", { day: 6 }),
 		);
-		expect(told(withReserve(String(YEAR - 19), signed))).toEqual([]);
+		expect(told(withReserve(String(YEAR - 19), signed, "breakwater"))).toEqual(
+			[],
+		);
 		expect(told(young, [game(FORGE, {}, now), ...before.slice(1)])).toEqual([]);
 		// Without an earlier series, nothing says he was a substitute.
 		expect(told(young, [])).toEqual([]);

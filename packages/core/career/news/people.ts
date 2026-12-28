@@ -3,14 +3,12 @@ import type { NewsWeek } from "./read";
 import {
 	eventOf,
 	type NewsSource,
-	type PlayerId,
 	type Story,
+	toPlayer,
 	toTeam,
 } from "./story";
 
 // The news of who comes and goes: players, head coaches and managers.
-
-const toPlayer = (player: PlayerId) => ({ to: "player", player }) as const;
 
 /** Where someone goes from and to, until the last season of the contract. */
 const moveFigure =
