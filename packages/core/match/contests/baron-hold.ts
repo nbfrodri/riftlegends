@@ -1,6 +1,7 @@
 import type { Side } from "@rift-legends/contracts";
 import pros from "../../content/real/pro-barons.json";
-import { SCALE } from "../../math";
+import leads from "../../content/real/pro-leads.json";
+import { max, SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import type { MatchCause } from "../cause-keys";
 import { BUFF_MINUTES } from "../objective-state";
@@ -38,6 +39,10 @@ const GOT = {
 	edge: { rest: 3006, perMillion: 2963 },
 } as const;
 
+/** The points that give the holder of a buff those log odds in a fight, on the line of the baron. */
+const pointsFor = (odds: number) =>
+	idiv((odds - GOT.edge.rest) * 1_000_000, GOT.edge.perMillion);
+
 /**
  * In a fight with a baron on (#2069), what the gold weighs, per 10,000 of any
  * other fight, and the points of who has it: with it on, the pros' gold tells
@@ -48,13 +53,24 @@ export const HELD = {
 		(pros.holder.perPercent - GOT.gold.rest) * SCALE,
 		GOT.gold.perWeight,
 	),
-	points: idiv(
-		(pros.holder.edge - GOT.edge.rest) * 1_000_000,
-		GOT.edge.perMillion,
-	),
+	points: pointsFor(pros.holder.edge),
 } as const;
 
-/** The gold and the baron of both teams in a contest at second `at`, seen from blue; `weight` as in `goldCauses`. */
+/**
+ * Points of the elder in a fight, on the baron's line (#2073): the pros' log
+ * odds of having it, 0.78 ± 0.31 against the baron's 0.93. A line of its own
+ * cannot be told: some 340 fights with it on in 8,000 games.
+ */
+export const ELDER_POINTS = pointsFor(leads.elder);
+
+const pointsOf = (causes: readonly MatchCause[]) =>
+	causes.reduce((sum, { points }) => sum + points, 0);
+
+/**
+ * The gold and the baron of both teams in a contest at second `at`, seen from blue;
+ * `weight` as in `goldCauses`. The baron adds no less than the gold it silences:
+ * far enough ahead, its holder would do better without it (#2073).
+ */
 export function goldAndBaron(
 	state: MatchState,
 	contest: Parameters<typeof goldCauses>[1],
@@ -65,6 +81,10 @@ export function goldAndBaron(
 		(side) => contest === "fight" && baronAge(state, side, at) !== undefined,
 	);
 	if (!holder) return goldCauses(state, contest, weight);
-	const points = holder === "blue" ? HELD.points : -HELD.points;
-	return [...goldCauses(state, contest, HELD.gold), { key: "baron", points }];
+	const sign = holder === "blue" ? 1 : -1;
+	const gold = goldCauses(state, contest, HELD.gold);
+	const silenced =
+		sign * (pointsOf(goldCauses(state, contest)) - pointsOf(gold));
+	const points = sign * max(HELD.points, silenced);
+	return [...gold, { key: "baron", points }];
 }

@@ -112,7 +112,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | 7, después de #2005 | #2027 + lo que queda de #1848 | Torres interiores con el barón al ritmo de los pros, peleas tras un inhibidor y fila de torres de base (K19) en el informe. `SIM_VERSION` 82. Las interiores sin barón van en #2073. |
 | 7, después de #2027 | #2069 | El oro en los barones y quién se lleva el segundo, como en el pro. `SIM_VERSION` 84. |
 | 7, después de #2143 | #2028 | Placas al ritmo de los pros del 2:00 al 15:00 y torres exteriores que caen con la quinta. `SIM_VERSION` 86. |
-| 7, después de #2028 | #2073 | Interiores sin barón, primer barón y los dos defectos de #2069. |
+| 7, después de #2028 | #2073 | Interiores sin barón, cerrar la partida tras una pelea, primer barón por oro y jungla (una decisión por pelea o baja suelta), y los dos defectos de #2069 (barón y anciano). `SIM_VERSION` 87. |
 | 8 | #352 | Usar los cruces de composiciones en las elecciones y bloqueos de la IA (C9). Hecho. |
 | Entre dos pasos | #1751 | Quitar trabajo por minuto que nadie lee en las partidas de la IA. Mismo resultado, sin `SIM_VERSION`. Hecho. |
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Cambia los hechos, así que sube `SIM_VERSION`. Pendiente. |

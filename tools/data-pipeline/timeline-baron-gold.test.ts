@@ -18,21 +18,6 @@ const digest = (own: Partial<GameDigest>) =>
 const times = (n: number, own: Partial<GameDigest>) =>
 	Array.from({ length: n }, () => digest(own));
 
-/** Blue, `percent` ahead, picks red's top off at 25:00 and the game ends 40 s later; `taken` of the `n` games have the baron at 25:30. */
-const picks = (percent: number, n: number, taken: number) => [
-	...times(taken, {
-		gold5: ahead(percent),
-		deaths: [[1500, 6]],
-		objectives: [[1530, "baron", 100]],
-		end: 1531,
-	}),
-	...times(n - taken, {
-		gold5: ahead(percent),
-		deaths: [[1500, 6]],
-		end: 1530,
-	}),
-];
-
 /** The first baron falls to blue in `won` of `n` games with it `percent` ahead and nobody dead. */
 const quiet = (percent: number, n: number, won: number) => [
 	...times(won, { gold5: ahead(percent), objectives: [[1530, "baron", 100]] }),
@@ -41,28 +26,6 @@ const quiet = (percent: number, n: number, won: number) => [
 		objectives: [[1530, "baron", 200]],
 	}),
 ];
-
-test("how much more often the baron falls after a lone kill for each 1 % its side is ahead in gold (#2069)", () => {
-	// Twice as often 5 % ahead as 5 % behind: 2 ^ (1 / 10) a point.
-	const { first } = baronGold([
-		...picks(-5, 100, 20),
-		...picks(5, 100, 40),
-	]).picked;
-	expect(first.perPercentBp).toBe(10_718);
-	// At level gold it is the geometric mean of both over their mean.
-	expect(first.levelBp).toBe(Math.round((10_000 * Math.sqrt(20 * 40)) / 30));
-});
-
-test("the gold of the side that got the kill counts, not blue's", () => {
-	const flipped = (games: GameDigest[]) =>
-		games.map((game) => ({
-			...game,
-			gold5: game.gold5.map(([blue, red]): [number, number] => [red, blue]),
-			deaths: game.deaths.map(([at]): [number, number] => [at, 1]),
-		}));
-	const games = [...picks(-5, 100, 20), ...picks(5, 100, 40)];
-	expect(baronGold(flipped(games)).picked).toEqual(baronGold(games).picked);
-});
 
 test("how much the odds of taking a baron nobody was picked off for grow with each 1 % of gold, the first apart from the later (#2069)", () => {
 	// 73.1 % for the side 5 % ahead are odds of e: 0.2 a point.

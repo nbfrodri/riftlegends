@@ -94,7 +94,8 @@ export function fullTeamsOf(state: MatchState, events: readonly MatchEvent[]) {
 /**
  * The fights won with the baron up, in order, and whether their winner took it
  * within 60 s, each baron once: `baron` for the last of the ones its side won,
- * and `chosen` for the last of either side, if it was that side's.
+ * and `chosen` for the choice it belongs to, if it was that side's, as in
+ * `choices.ts` and `timeline-baron-takes.ts` (#2073).
  */
 function fightsWithBaron(state: MatchState, events: readonly MatchEvent[]) {
 	const { first, respawn } = state.context.rules.objectives.baron;
@@ -125,11 +126,18 @@ function fightsWithBaron(state: MatchState, events: readonly MatchEvent[]) {
 			},
 		];
 	});
+	const holds = (fight: { last: number }, second: number) =>
+		fight.last < second && second <= fight.last + CONVERTED;
+	const left = won.filter((fight) => fight.up && fight.lead > 0);
+	const teams = left.filter(({ lone }) => !lone);
+	const choices = left.filter(
+		({ lone, last }) => !lone || !teams.some((team) => holds(team, last)),
+	);
 	for (const { at, side } of barons) {
 		const recent = won.filter((f) => f.last <= at && at <= f.last + CONVERTED);
 		const own = recent.filter(({ winner }) => winner === side).at(-1);
 		if (own) own.baron = true;
-		const last = recent.filter((f) => f.last < at).at(-1);
+		const last = choices.filter((choice) => holds(choice, at)).at(-1);
 		if (last?.winner === side) last.chosen = true;
 	}
 	return won.filter((fight) => fight.up);

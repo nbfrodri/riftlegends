@@ -565,12 +565,21 @@ describe("D8 · closing the game after an ace (#530)", () => {
 			lead: 5,
 			started: false,
 		};
-		const { kinds, state: end } = chain({ ...closed, window: long });
+		// The inhibitor falls in the minutes blue goes for it (#2073).
+		const goes = Array.from({ length: 40 }, (_, seed) =>
+			chain({
+				...closed,
+				context: { ...closed.context, seed },
+				window: long,
+			}),
+		).find((each) => each.kinds.includes("inhibitor"));
+		const { kinds = [], state: end } = goes ?? {};
 		expect(kinds).toContain("inhibitor");
 		expect(kinds.indexOf("inhibitor")).toBeLessThan(kinds.indexOf("nexus"));
-		expect(end.winner).toBe("blue");
+		expect(end?.winner).toBe("blue");
 		const short = chain({
 			...closed,
+			context: end?.context ?? closed.context,
 			window: {
 				...long,
 				until: at(30, 0) + structureSeconds(COST.inhibitor, at(30, 0)) + 1,

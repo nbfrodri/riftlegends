@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import towers from "../content/real/pro-towers.json";
-import { abs, min } from "../math";
+import leads from "../content/real/pro-leads.json";
+import { abs } from "../math";
 import { idiv } from "../math/int";
 import { createRng } from "../rng/streams";
 import { stepWindow } from "./contests/conversion";
 import { reach, SHORT } from "./contests/reach";
-import { innerTowerChance } from "./contests/siege-chances";
+import { INNER_GOT, innerTowerChance } from "./contests/siege-chances";
 import { type Loss, target } from "./contests/structure-fall";
 import { pushChance, STRUCTURE_CONTESTS } from "./contests/structures";
 import { defended } from "./fixtures/defended";
@@ -15,8 +15,8 @@ import { gameSecond } from "./player-state";
 import { createMatch, type MatchState } from "./state";
 
 // #1478: a lane's inner tower falls on the pros' timing. A push with the numbers
-// takes it as it takes the outer one, and a side goes for it in a minute as often, next
-// to the outer towers, as the pros take one per minute it stands exposed.
+// takes it as it takes the outer one, and a side goes for it in a minute as often as
+// the pros take one per minute it stands exposed.
 
 const SCALE = 10_000;
 const AT = gameSecond(17, 30);
@@ -47,31 +47,27 @@ const outerDown: Loss = {
 	plates: { top: 0, mid: 0, bot: 0 },
 };
 
-/** The pros' inner towers per exposed second over their outer ones', per 10,000, in span `i`. */
-function proRatio(i: number) {
-	const [outerFalls = 0, outerSeconds = 0] = towers.laneTowers.outer[i] ?? [];
-	const [innerFalls = 0, innerSeconds = 0] = towers.laneTowers.inner[i] ?? [];
-	return min(
-		SCALE,
-		idiv(innerFalls * outerSeconds * SCALE, innerSeconds * outerFalls),
-	);
-}
-
 describe("#1478 · inner towers on the pros' timing", () => {
-	it("a side goes for an inner tower as often, next to the outer ones, as the pros take one, by 5-minute span from 15:00", () => {
-		// Minute 16 is 15:00 to 15:59; minute 36 opens the last span.
-		const spans = [16, 21, 26, 31, 36];
-		spans.forEach((minute, i) => {
-			expect(innerTowerChance(minute)).toBe(proRatio(i));
-			expect(innerTowerChance(minute + 4)).toBe(proRatio(i));
-		});
-		expect(innerTowerChance(50)).toBe(proRatio(4));
-		// Before 15:00 the first span holds it back too.
-		expect(innerTowerChance(12)).toBe(proRatio(0));
-		// The pros' inner towers wait: about a fifth of the outer ones' pace
-		// from 15:00 to 19:59, nearly the same from 25:00.
-		expect(proRatio(0)).toBeLessThan(2500);
-		expect(proRatio(2)).toBeGreaterThan(7000);
+	it("a side goes for an inner tower as often as the pros take one, with the numbers and without, from 15:00, 20:00, 25:00 and 30:00 (#2073)", () => {
+		const starts = [15, 20, 25, 30].map((minute) => minute * 60);
+		for (const numbers of [false, true]) {
+			const how = numbers ? "numbers" : "even";
+			for (const [i, start] of starts.entries()) {
+				const [taken = 0, seconds = 1] = leads.innerTowers[how][i] ?? [];
+				const chance = innerTowerChance(start, numbers);
+				const got = INNER_GOT[how][i] ?? 0;
+				if (chance < SCALE)
+					expect((chance * got) / SCALE).toBeCloseTo(
+						(taken * 60 * SCALE) / seconds,
+						-1,
+					);
+				expect(innerTowerChance(start + 299, numbers)).toBe(chance);
+			}
+			// Before 15:00 the first span holds it back too, and the last one is open.
+			const at = (second: number) => innerTowerChance(second, numbers);
+			expect(at(gameSecond(12, 0))).toBe(at(starts[0] as number));
+			expect(at(gameSecond(50, 0))).toBe(at(starts[3] as number));
+		}
 	});
 
 	it("without going for it, a push or a window stops at the inner tower; the outer ones and the rest still fall", () => {
@@ -123,7 +119,7 @@ describe("#1478 · inner towers on the pros' timing", () => {
 			expect(reach(state, "blue", gameSecond(17, 50)).inner).toBe(first.inner);
 			if (first.inner) goes++;
 		}
-		const chance = innerTowerChance(17);
+		const chance = innerTowerChance(gameSecond(17, 0), false);
 		expect(abs(idiv(goes * SCALE, runs) - chance)).toBeLessThan(400);
 	});
 });
