@@ -605,6 +605,7 @@ describe("a request", () => {
 			/pide salir/,
 		);
 		expect(hub()).toBe("Pideirse");
+		expect(text()).toContain("forge sub pide salir");
 		expect(text()).toContain("Hasta el 29 ene");
 		expect(await noteOf("Negarse")).toBe("Se enfadará");
 		expect(await warns("Negarse")).toBe(true);

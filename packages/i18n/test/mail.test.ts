@@ -7,7 +7,6 @@ import es from "../locales/es.json";
 
 const PREFIXES = [
 	"career.mail.",
-	"career.requests.",
 	"career.deals.",
 	"career.extended.asks.",
 ];
