@@ -18,7 +18,7 @@ Hoy las torres caen el doble de rápido que en el pro y la base se abre hacia el
 
 ## Cómo se le explica al jugador
 
-Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: antes casi nunca caen, ni empujando ni tras ganar una pelea. Una pelea ganada solo tira una torre si al equipo le da tiempo antes de que vuelvan los rivales, y cada torre tarda según su vida; más tarde en la partida, con más daño, los asedios son más rápidos. Un inhibidor solo cae cuando el equipo está cerca de cerrar la partida, y cuando un equipo rompe la base, normalmente acaba enseguida. El oro sale sobre todo de farmear; una torre da menos que antes y todas dan lo mismo, y el inhibidor da mucho: lo cobra casi siempre quien acaba la partida.
+Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: antes casi nunca caen, ni empujando ni tras ganar una pelea. Una pelea ganada solo tira una torre si al equipo le da tiempo antes de que vuelvan los rivales, y cada torre tarda según su vida; más tarde en la partida, con más daño, los asedios son más rápidos. Un inhibidor solo cae cuando el equipo está cerca de cerrar la partida, y cuando un equipo rompe la base, normalmente acaba enseguida. El oro sale sobre todo de farmear; una torre exterior da bastante, casi todo por sus placas, y las demás torres y el inhibidor, poco (#1301).
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -27,7 +27,7 @@ Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: ante
 
 ## 2. Reglas del parche, con fuentes
 
-[Wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret), consultada el 06-12-2026 (V26.01).
+[Wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret), consultada el 06-12-2026 (V26.01). El oro, comprobado otra vez el 28-12 (#1301).
 
 | Regla | Valor |
 | --- | --- |
@@ -35,11 +35,11 @@ Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: ante
 | Resistencias | 60 de armadura y 60 de resistencia mágica |
 | Decadencia de la exterior | Del 11:00 al 15:00 pierde 10 de armadura y 15 de resistencia mágica por minuto (quedan 20 y 0) |
 | Bulwark (torres de calle) | Una pila al bajar al 90, 75, 55 y 30 % de vida, 20 s; cada pila da 30–50 de armadura y de resistencia mágica según los rivales cerca (hasta 200) |
-| Placas | 5 placas de 120 de oro local en las torres de calle; desde V26.01 ya no se quitan en el 14:00 |
+| Placas | 5 placas de 120 de oro local en las torres de calle (exterior, interior y de inhibidor); desde V26.01 ya no se quitan en el 14:00 |
 | Recompensa global | 50 de oro por jugador (exterior y del nexo), 25 (interior y de inhibidor) |
 | Torres del nexo | Vuelven a los 3 min con el 40 % de vida (ya en el sim: #883, #904) |
 
-**Dudas de la fuente:** la página da 0 de oro local en las cuatro y no dice si las torres interiores y de inhibidor tienen placas. El historial dice que V25.S1.1 quitó los 300 de oro de la primera torre, pero el texto aún los cita. Se resuelven con el [#1113](https://github.com/nbfrodri/riftlegends/issues/1113) (oro pro por minuto) y la [decisión 1](#8-decisiones-del-usuario-07-12-2026).
+**Dudas de la fuente, resueltas el 28-12:** el historial de V26.01 dice que el oro local de las torres pasa a 0, que las interiores y las de inhibidor «ahora tienen placas» y que la primera torre vuelve a dar 300.
 
 ## 3. Datos pro
 
@@ -147,6 +147,8 @@ Lo probado en #1109, con su razón de juego:
 
 ### Oro
 
+**Sustituido por el [oro real de 26.01](#oro-real-de-2601-1301-28-12-2026) (#1301).** Lo de abajo es lo que había hasta entonces; solo sigue el oro pasivo.
+
 - **Oro plano por torre** ([decisión 7](#8-decisiones-del-usuario-07-12-2026), que sustituye a la 1): `economy.tower` es el mismo para todas, 850 en vez de 1.500. Las proporciones de 26.01 (la exterior paga seis veces la interior) hacían que el oro siguiera a las torres exteriores y no al ganador: K16 no cerraba con ninguna escala.
 - `economy.inhibitor` sube a 1.300 (antes 500): lo cobra casi siempre el que cierra, así que asegura que el ganador acabe por delante. `economy.passive` sube a 1.520 para mantener el oro total (#1113) y el oro del equipo pesa más en las peleas (`goldLeadPoints` y `goldMaxPoints`). Los pesos de farmeo por rol (`FARM_SHARE`) se recalibran con K7.
 - `rebuiltNexusTower` (250) se queda. El reparto por rol (`farmed`) no cambia.
@@ -224,10 +226,11 @@ Plan aprobado con las recomendaciones.
 | 4 | **Dos bandas nuevas estimadas** tras calibrar las de hoy: K39 (primera torre, P50 a ≤ 2 min del pro) y K40 (del primer inhibidor del ganador al final, P50 ≤ 2 min) |
 | 5 | **Carreras guardadas:** la migración v5 las pasa siempre al oro nuevo |
 | 6 | **Se vuelven a pedir las 1.721 timelines** para guardar el oro por equipo y minuto |
-| 7 | **Oro plano por torre** (opción B, 07-12 tras la primera calibración): sustituye a la decisión 1; el peso del oro del equipo en las peleas y el oro del inhibidor se calibran con K16 |
+| 7 | **Oro plano por torre** (opción B, 07-12 tras la primera calibración): sustituye a la decisión 1; el peso del oro del equipo en las peleas y el oro del inhibidor se calibran con K16. Sustituida por la 11 |
 | 8 | **Cierre más rápido tras el primer inhibidor** (opción B): el inhibidor solo cae con el rival cerca de cerrar (E8) |
 | 9 | **Bandas en `test.fails`** (opción 1 del usuario, 07-12): K21 «3+ muertos» y el anciano de K35 hasta el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133); después (opción 2) se miden con 4.000 partidas ([plan 08](08-simulacion-de-partida.md#muestra-de-las-bandas-cercanas-al-límite-1133-07-12-2026)). Superada por la 10: K21 pasa a `test` en los cuatro pools |
-| 10 | **Recalibración de K21 y K16 (#1133)**, aprobada por el usuario el 08-12 tras medir con 4.000 partidas (recorta la decisión 2): barón solo con cinco contra tres, primer inhibidor con un defensor más solo con cinco contra tres, súbditos grandes con un inhibidor caído, ventana que sigue con la base abierta e inhibidor a 1.400 de oro |
+| 10 | **Recalibración de K21 y K16 (#1133)**, aprobada por el usuario el 08-12 tras medir con 4.000 partidas (recorta la decisión 2): barón solo con cinco contra tres, primer inhibidor con un defensor más solo con cinco contra tres, súbditos grandes con un inhibidor caído, ventana que sigue con la base abierta e inhibidor a 1.400 de oro. El oro del inhibidor lo sustituye la 11; el resto sigue |
+| 11 | **Oro real de 26.01** (#1301, 28-12): bajas, asistencias, torres por nivel e inhibidores pagan lo del parche; sustituye a la 7 y al oro de la 10. Las placas de las torres interiores y de inhibidor, en [#2186](https://github.com/nbfrodri/riftlegends/issues/2186) |
 
 ## Recalibración de #1133
 
@@ -246,6 +249,31 @@ Quitar C1 del todo arregla K21 (80 % de partidas con 3+ muertos) pero rompe otra
 Probado y descartado: exigir dos jugadores más para el barón (K2 49 min), más peleas con un inhibidor caído (K19 y K21 «ace» fuera), más letalidad al final (K16 P10 cae 500 en otros bloques), ir antes a la base que al objetivo (K21 «ace» sube a 79), la válvula del nexo con súbditos (K19 y K21 fuera), abrir la ventana con súbditos (K21 «3+ muertos» a 40 a 53 %) y un retraso mayor al abrir la ventana (K2 y anciano se disparan).
 
 `SIM_VERSION` 33 y migración v8 de la copia de las reglas de las carreras guardadas (solo `economy.inhibitor`, constante congelada). Resultados con 4.000 partidas en el [plan 08](08-simulacion-de-partida.md#recalibración-de-k21-y-k16-1133-08-12-2026).
+
+## Oro real de 26.01 (#1301, 28-12-2026)
+
+Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas al 15:00 eran la mitad de las de los pros ([plan 42 §10](42-estadisticas-pro.md#10-ampliación-26-12-gd15-y-solo-kills-1301)); las torres y el inhibidor pagaban de más para que el ganador acabase por delante.
+
+| Qué | Antes | Ahora | Fuente (consultada el 28-12-2026) |
+| --- | ---: | ---: | --- |
+| Baja | 100 | 300 | [Wiki «Champion gold bounties»](https://wiki.leagueoflegends.com/en-us/Champion_gold_bounties): 300 de base hasta el nivel 6 |
+| Asistencias, a repartir | 50 | 150 | La misma: la mitad de la baja, 150 como mucho con 300 de base |
+| Torre exterior | 850 | 850 | [Wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret): 50 a cada uno y 5 placas de 120 |
+| Torre interior | 850 | 125 | La misma: 25 a cada uno |
+| Torre de inhibidor | 850 | 125 | La misma: 25 a cada uno |
+| Torre del nexo | 850 (250 reconstruida) | 250 | La misma: 50 a cada uno, cada vez que cae |
+| Inhibidor | 1.400 | 50 | [Wiki «Inhibitor»](https://wiki.leagueoflegends.com/en-us/Inhibitor): 50 a quien da el último golpe |
+
+**Lo que no se copia, a propósito:**
+
+- **Las placas de las torres interiores y de inhibidor.** En 26.01 también tienen cinco de 120, así que con ellas darían 725. La torre no paga las que se lleva al caer: esos 600 quedan fuera hasta [#2186](https://github.com/nbfrodri/riftlegends/issues/2186), porque con 725 el ganador acaba con demasiada ventaja (K16: 13.515 de mediana, y el máximo es 13.000). Las que le quita un asedio suelto siguen pagando 120 cada una, como antes: sin ellas, una ventaja del 20:00 crece 927 de oro hasta el 25:00 y K74 pide 1.224.
+- **La subida con el nivel** (hasta 420 por baja en el 18) y la rebaja de las asistencias de los primeros minutos.
+
+**Regla.** `economy.tower` pasa a cuatro valores: exterior, interior, de inhibidor y del nexo. Solo la exterior resta las placas ya pagadas. `rebuiltNexusTower` desaparece: toda torre del nexo paga 250.
+
+**Carreras guardadas.** La migración pone siempre estos valores, con constantes congeladas.
+
+**Dónde lo ve el jugador.** En el oro de cada suceso del registro, en las ventajas de oro del resultado y en la [guía](../guia/partida.md#oro-objetivos-y-estructuras).
 
 ## Ampliación: torres interiores al ritmo pro (#1478)
 
