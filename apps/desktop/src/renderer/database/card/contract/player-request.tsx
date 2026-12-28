@@ -56,7 +56,7 @@ export function PlayerRequest({
 				<div className="grid gap-5">
 					<div className="grid gap-2">
 						<b className="text-[19px] leading-tight">
-							{t(`career.requests.${kind}`, { player: handle })}
+							{t(`career.mail.requests.${kind}`, { player: handle, count: 1 })}
 						</b>
 						<span className="text-[15px] text-warn">{untilText(until)}</span>
 						<p className="text-[15px] text-muted leading-snug">
