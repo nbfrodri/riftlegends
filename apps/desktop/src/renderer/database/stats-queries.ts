@@ -104,12 +104,13 @@ export function useStatLeaders(
 	season: StatSeason,
 	league: string,
 	role: Role | null,
+	view: "players" | "teams",
 ) {
 	const base = { v: CONTRACT_VERSION, sessionId: source.sessionId } as const;
 	const filter = {
 		league,
-		view: "players" as const,
-		...(role !== null && { role }),
+		view,
+		...(view === "players" && role !== null && { role }),
 	};
 	const inCareer = useCoreQuery(
 		{ ...base, kind: "career.leaders", params: { season, ...filter } },
@@ -128,6 +129,7 @@ export function useStatLeaders(
 				: leaders?.view === "players"
 					? leaders.lines
 					: [],
+		teams: leaders?.view === "teams" ? leaders.lines : undefined,
 		failure: failedQuery(query),
 	};
 }

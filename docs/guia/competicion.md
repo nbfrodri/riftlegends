@@ -63,6 +63,8 @@ Plazas de cada región en 2026:
 
 Cada liga reparte sus plazas por sus reglas: ganador de una fase, puesto en una clasificación o puntos. Si un equipo ya tiene plaza, la siguiente baja por la tabla. La columna **«Destino»** de la clasificación dice qué da cada puesto. En una fase que aún no ha empezado, una tabla dice qué puestos llevan a un internacional.
 
+**Con teclado**, entra en las filas con Tab y usa arriba y abajo para ver los motivos de desempate y de «Destino». Si hay dos en una fila, cambia entre ellos con izquierda y derecha. Tab sale de las filas.
+
 **La plaza extra en «Destino»,** en la última fase de tu liga. El motivo sale al pasar el ratón:
 
 | Cuándo | Qué dice el puesto |

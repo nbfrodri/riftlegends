@@ -118,7 +118,7 @@ function Row({
 	return (
 		<li
 			{...(onLight && {
-				onPointerEnter: () => onLight({ key: item.key, by: "list" }),
+				onPointerMove: () => onLight({ key: item.key, by: "list" }),
 				onPointerLeave: () => onLight(null),
 			})}
 			className="group/row grid gap-1.5 py-1.5 text-[14px] leading-none"
