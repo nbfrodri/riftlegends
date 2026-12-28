@@ -161,8 +161,15 @@ function useRows(mail: Mail, context: MailContext, home: CareerOverview) {
 	const until = useUntil(home.year);
 	const daysTo = (day: number) =>
 		Math.max(0, Math.round((Date.UTC(home.year, 0, 1 + day) - today) / DAY_MS));
+	// A season starts in November: the year is the calendar's, not its own.
+	const yearOf = (time: number) => new Date(time).getUTCFullYear();
 	const dateOf = (year: number, day: number) =>
-		dayDate(year, day, i18n.language, year !== home.year);
+		dayDate(
+			year,
+			day,
+			i18n.language,
+			yearOf(Date.UTC(year, 0, 1 + day)) !== yearOf(today),
+		);
 	return {
 		waiting: mail.waiting.map((message) => ({
 			id: message.id,
