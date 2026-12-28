@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { coherenceProblems, GOLDENS_DIR } from "./golden";
+import { yearsGoldenCase } from "./player-years-golden";
 import { proCrossingsGoldenCase } from "./pro-golden";
 import { seasonGoldenCase, yearGoldenCases } from "./season-golden";
 
@@ -11,6 +12,7 @@ test("committed goldens are coherent with SIM_VERSION and CONTENT_VERSION (D3)",
 			seasonGoldenCase,
 			...yearGoldenCases(),
 			proCrossingsGoldenCase,
+			yearsGoldenCase,
 		]),
 	).toEqual([]);
 });
