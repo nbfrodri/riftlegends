@@ -1,6 +1,6 @@
 # Plan 55: decisiones en las noticias
 
-- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)).
+- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)). Hechos #2084–#2086.
 - **Fase:** por partes. De 48 situaciones, 21 caben en la Fase 6, 24 en la 7 y 3 en la 8 ([catálogo](#3-catálogo)).
 - **Espera a:** #2043 y #2044 (noticias y su pantalla, Fase 6) y #1886 (ofertas). Cada situación espera, además, a los sistemas que mueve ([troceado](#6-troceado)).
 - **Ya decidido por el usuario:** cuatro familias (prensa, rumores, afición y patrocinadores, directiva), ampliadas el 26-12 con vestuario, staff, veteranos y jóvenes, tu futuro, preparar torneos, proyecto del club, crisis con la afición, y exhibiciones y retos; solo si pasa algo grande, de 8 a 10 al año; no responder es «sin comentarios», sin castigo; «Continuar» nunca se para por una.

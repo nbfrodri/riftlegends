@@ -112,7 +112,7 @@ Inventario basado en DraftSim, que ya validó que estos sistemas funcionan y apo
 - **Primera versión, sencilla** ([plan 30](docs/plans/30-finanzas.md)): la directiva fija el presupuesto de fichajes y el tope de sueldos. Patrocinadores y demás ingresos se calculan solos. Las primas, las instalaciones y el impuesto de lujo se pueden añadir después; por ahora los topes de cada liga son duros.
 - **Ingresos:** reparto de la liga, patrocinadores (según reputación, región y resultados), premios de torneos, afición y merchandising, y ventas de jugadores (traspasos y buyouts cobrados).
 - **Gastos:** sueldos de jugadores y staff, primas, academia, instalaciones y bootcamps, viajes a internacionales, y traspasos y buyouts pagados.
-- **Contratos:** duración (hasta un split o año concreto), sueldo, primas por títulos y **buyout**. Con contrato en vigor se negocia el traspaso con el club; si se paga el buyout, el club no puede negarse. Al acabar el contrato, agente libre.
+- **Contratos:** duración (hasta un split o año concreto), sueldo, primas por títulos y **buyout**. Con contrato en vigor se negocia el traspaso con el club; si se paga el buyout, el club no puede negarse, salvo que sea su único jugador de esa posición y no pueda sustituirlo a tiempo. Al acabar el contrato, agente libre.
 - **Reglas por liga como datos:** límite salarial e impuesto de lujo donde existan (p. ej. LCK), tamaño de plantilla y academia.
 - **Directiva:** fija el presupuesto de cada temporada y los objetivos. Con la opción de despido activa (por defecto), su confianza baja con los objetivos incumplidos y a cero te despide ([plan 14 §6](docs/plans/14-carrera.md)); si las cuentas van mal, limita fichajes u obliga a vender.
 - Dinero en enteros y como hechos append-only (cada movimiento queda en el historial y en un informe mensual).
@@ -187,7 +187,7 @@ Rift Legends es un **fan project no oficial y gratuito**, sin afiliación con Ri
 - Los datos de la comunidad (CommunityDragon, Meraki Analytics, Leaguepedia) se atribuyen según sus condiciones.
 - **Cláusula de juegos**: la política de Riot prohíbe expresamente usar su PI en juegos y apps, aunque sean gratuitos. Se usa contenido real de LoL **asumiendo ese riesgo** (Riot podría pedir la retirada).
 - **Nombre**: "Rift Legends" coincide con la European Regional League (ERL) oficial de Polonia y Europa del Este. Se mantiene igualmente, como riesgo asumido.
-- **Mitigaciones**: el repositorio y los binarios no contienen assets de Riot (el arte se descarga de Data Dragon en tiempo de ejecución a una caché local); los datos de esports proceden de un snapshot de Leaguepedia con atribución CC BY-SA; un dataset ficticio mínimo permite jugar sin red; el código se licencia por separado (MIT/Apache).
+- **Mitigaciones**: el repositorio y los binarios no contienen assets de Riot (el arte se descarga de Data Dragon, CommunityDragon y las webs de esports en tiempo de ejecución a una caché local); los datos de esports proceden de un snapshot de Leaguepedia con atribución CC BY-SA; sin esa descarga se juega igual, con iconos propios; el código se licencia por separado (MIT/Apache).
 
 ## 12. Preguntas abiertas
 

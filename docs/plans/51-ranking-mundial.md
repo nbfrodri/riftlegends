@@ -1,6 +1,6 @@
 # Plan 51: ranking mundial de equipos
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §4](#4-decisiones-del-usuario-16-12-2026); troceado en [§5](#5-troceado). Petición del usuario del 16-12: en la carrera, una sección con el ranking mundial de todos los equipos y las flechas de siempre, verde si sube y roja si baja.
+- **Estado:** hecho (#1731–#1736); aprobado por el usuario (16-12-2026), con las [decisiones de §4](#4-decisiones-del-usuario-16-12-2026); troceado en [§5](#5-troceado). Petición del usuario del 16-12: en la carrera, una sección con el ranking mundial de todos los equipos y las flechas de siempre, verde si sube y roja si baja.
 - **Fase:** 6. Solo lee resultados: no toca la partida, ni `SIM_VERSION`, ni los goldens de partida.
 - **Depende de:** proyecciones de la carrera ([plan 13](13-persistencia.md#persistencia-packagespersistence), #731), formatos y fases ([plan 12](12-formatos-de-competicion.md)), calendario y segunda temporada ([plan 14](14-carrera.md#7-segunda-temporada-1429)), perfil del equipo (`competition/team-profile.ts`) y las flechas de la tier list ([#1580](https://github.com/nbfrodri/riftlegends/issues/1580)).
 - **Ya decidido y no se reabre:** las proyecciones son una caché de los hechos que se rehace al abrir y no va en el `.rlcareer` (02-12, 08-12); flecha verde si sube y roja si baja, con tooltip, solo en lo que cambió (#1580, 15-12); lo elegido con logo va enmarcado (15-12); sin raya de color en un lado (02-12); sin signos ni «Δ» en la UI.

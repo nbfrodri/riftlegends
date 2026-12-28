@@ -1,6 +1,6 @@
 # Handoff: Fase 3.5 en serie y cierre de la Fase 5
 
-Estado: archivado (sustituido por [2026-12-21-cadena-tras-e19.md](../../handoffs/2026-12-21-cadena-tras-e19.md)). Sustituye a [2026-12-08-fase35-en-serie.md](./2026-12-08-fase35-en-serie.md).
+Estado: archivado (sustituido por [2026-12-21-cadena-tras-e19.md](./2026-12-21-cadena-tras-e19.md)). Sustituye a [2026-12-08-fase35-en-serie.md](./2026-12-08-fase35-en-serie.md).
 
 Decisiones en el [registro](../../decisions/README.md); estado de cada fase en el [plan general](../../plans/00-plan-general.md); último repaso en la [auditoría del turno 1](../../audits/2026-12-14-auditoria-turno-1.md). Cómo se fusiona: [scripts/README.md](../../../scripts/README.md).
 
