@@ -1,4 +1,3 @@
-import type { SeasonSession } from "../competition/handlers";
 import { max } from "../math/int";
 import { popularity, recordOf, wonIn } from "../players/popularity";
 import { popularityAt } from "../players/popularity-course";
@@ -13,17 +12,14 @@ import { homesOf } from "./squad-popularity";
 type Acclaim = "star" | "legend";
 
 /**
- * `career.playersAcclaimed` for the players of the season that `career` closes
- * as `opened` opens: what their card says now and did not when it started.
+ * `career.playersAcclaimed` as `career` opens a season, for the players of the
+ * one before: what their card says now and did not when that one started.
  */
-export function acclaimedPlayers(
-	career: Career,
-	opened: SeasonSession,
-	rows: CareerRows,
-): Emitted[] {
-	const closed = career.season.season?.year;
-	const known = careerRecords({ ...career, season: opened }, rows);
-	if (closed === undefined || !known) return [];
+export function acclaimedPlayers(career: Career, rows: CareerRows): Emitted[] {
+	const opened = career.season.season?.year;
+	const known = careerRecords(career, rows);
+	if (opened === undefined || !known) return [];
+	const closed = opened - 1;
 	const players = homesOf(
 		rows.rosters.filter(({ year }) => year === closed),
 	).flatMap(({ id: player, team }) => {

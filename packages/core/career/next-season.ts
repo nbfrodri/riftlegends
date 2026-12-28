@@ -65,13 +65,7 @@ const toldInNews = (
 	after: Career,
 	rows: ReturnType<NonNullable<CareerState["setup"]["recordRows"]>> | undefined,
 ) => [
-	...(rows
-		? acclaimedPlayers(
-				{ ...before, development: after.development },
-				after.season,
-				rows,
-			)
-		: []),
+	...(rows ? acclaimedPlayers(after, rows) : []),
 	...newlyInDanger(before, after),
 ];
 

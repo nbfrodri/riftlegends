@@ -7,6 +7,7 @@ import {
 	client,
 	type Point,
 	playCareer,
+	saved,
 } from "./career.fixtures";
 
 // #1429 (plan 14, P3; plan 13, «Ids de serie sin año»): a career plays its
@@ -20,6 +21,10 @@ const hosts = careerFolder();
 const forks = careerFolder();
 
 const never = () => false;
+
+/** The years of the players as the career's file holds them (#1433). */
+const yearsIn = ({ state }: ReturnType<typeof saved>): unknown[] =>
+	JSON.parse(state[0].state).development;
 
 /**
  * Shorter fictional leagues, so the seasons played in full stay quick: four
@@ -104,6 +109,19 @@ describe("a career that plays two seasons (#1429)", () => {
 		await library.export(both.id, file);
 		await library.import("rebuilt", file);
 		expect(read("rebuilt")).toEqual(after);
+		// Its players keep the years they have on them (#1433).
+		const aged = yearsIn(both.saved());
+		expect(aged.length).toBeGreaterThan(0);
+		expect(yearsIn(saved(hosts.folder(), "rebuilt"))).toEqual(aged);
+		const levels = (id: string) => {
+			const core = hosts.host();
+			const game = client(core);
+			game.send("career.load", { id });
+			const seen = game.query("content.database", {});
+			core.receive({ id: 900, op: "end", sessionId: game.sessionId });
+			return seen;
+		};
+		expect(levels("rebuilt")).toEqual(levels(both.id));
 		// #1835: without the closed season's rows it is not the career it was.
 		const db = new DatabaseSync(join(hosts.folder(), "rebuilt.sqlite"));
 		db.exec("DELETE FROM series WHERE id GLOB '2026:*'");
@@ -179,6 +197,8 @@ describe("a career that plays two seasons (#1429)", () => {
 		expect(closedAt.some(({ preseason }) => preseason)).toBe(true);
 		expect(closedAt.some(({ midDay }) => midDay)).toBe(true);
 		expect(closedAt.some(({ midSeries }) => midSeries)).toBe(true);
+		// It closed with its players a year older (#1433).
+		expect(yearsIn(reopened.saved()).length).toBeGreaterThan(0);
 		expect(reopened.facts).toEqual(reference.facts);
 		expect(reopened.saved()).toEqual(reference.saved());
 	});

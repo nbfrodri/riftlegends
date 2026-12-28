@@ -35,7 +35,9 @@ export function valuationIn(
 			role: player.role,
 			level: player.level,
 			attributes,
-			remainders: {},
+			// What his years have left between two points; no screen shows it, and
+			// the value itself is only seen as a range (plan 30, R5).
+			remainders: state.career.development.get(player.id)?.remainders ?? {},
 			age: ageOf(state, player),
 			league,
 			// The career has no form of its players in its state.
