@@ -17,6 +17,8 @@ const byMinute = z
 export const realProEarlySchema = z.strictObject({
 	provenance: timelineProvenance,
 	games: timelineGames,
+	/** Every death. */
+	deaths: byMinute,
 	/** The moments with a gank kill (K65). */
 	ganks: byMinute,
 	/** The fights of `earlyTrades` (K20): off the lanes and without a gank kill. */

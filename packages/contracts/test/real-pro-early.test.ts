@@ -12,6 +12,7 @@ const file = {
 		season: 2026,
 	},
 	games: { LCK: 3 },
+	deaths: minutes,
 	ganks: minutes,
 	skirmishes: minutes,
 	laneKills: minutes,
@@ -22,7 +23,7 @@ describe("realProEarlySchema (#1301)", () => {
 		expect(realProEarlySchema.parse(file)).toEqual(file);
 	});
 
-	it.each(["ganks", "skirmishes", "laneKills"] as const)(
+	it.each(["deaths", "ganks", "skirmishes", "laneKills"] as const)(
 		"wants the twelve minutes from 2:00 to 14:00 of the %s, with some play in them",
 		(play) => {
 			for (const wrong of [

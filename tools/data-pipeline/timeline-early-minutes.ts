@@ -38,10 +38,10 @@ const byMinute = (seconds: readonly number[]) =>
 		(_, i) => seconds.filter((second) => minuteAt(second) === i).length,
 	);
 
-/** The gank moments, skirmishes and lane kills by the minute they start in. */
+/** The deaths, gank moments, skirmishes and lane kills by the minute they start in. */
 export function earlyMinutes(
 	games: readonly GameDigest[],
-): Pick<RealProEarly, "ganks" | "skirmishes" | "laneKills"> {
+): Pick<RealProEarly, "deaths" | "ganks" | "skirmishes" | "laneKills"> {
 	const starts = (
 		counts: (game: GameDigest, deaths: GameDigest["deaths"]) => boolean,
 	) =>
@@ -53,6 +53,9 @@ export function earlyMinutes(
 			),
 		);
 	return {
+		deaths: byMinute(
+			games.flatMap((game) => game.deaths.map(([second]) => second)),
+		),
 		ganks: starts(hasGankKill),
 		skirmishes: starts(isEarlySkirmish),
 		laneKills: byMinute(

@@ -1540,6 +1540,10 @@ test("the real pro early plays file validates, comes from the same games as pro-
 	// The same plays pro-plays.json counts over the twelve minutes.
 	expect(sum(early.skirmishes)).toBe(sum(plays.earlyTrades.flat()));
 	expect(sum(early.laneKills)).toBe(sum(plays.laneKills));
+	// Each gank or skirmish has a death, and each lane kill is one.
+	expect(sum(early.deaths)).toBeGreaterThan(
+		sum(early.ganks) + sum(early.skirmishes) + sum(early.laneKills),
+	);
 });
 
 test("the real pro ganks file validates, comes from the same games as timelines.json and stays small (#1535)", async () => {

@@ -35,7 +35,7 @@ const at = (...minutes: number[]) =>
 	);
 
 // Participants 1-5 are blue's top, jungle, mid, bot and support; 6-10 red's.
-test("the ganks, skirmishes and lane kills by the minute they start in, from 2:00 to 14:00 (#1301)", () => {
+test("the deaths, ganks, skirmishes and lane kills by the minute they start in, from 2:00 to 14:00 (#1301)", () => {
 	expect(
 		earlyMinutes([
 			game([
@@ -57,5 +57,10 @@ test("the ganks, skirmishes and lane kills by the minute they start in, from 2:0
 			]),
 			game([kill([150, 1, 6, []], TOP)]),
 		]),
-	).toEqual({ ganks: at(4, 13), skirmishes: at(7), laneKills: at(2, 2) });
+	).toEqual({
+		deaths: at(2, 2, 4, 5, 7, 7, 9, 13),
+		ganks: at(4, 13),
+		skirmishes: at(7),
+		laneKills: at(2, 2),
+	});
 });
