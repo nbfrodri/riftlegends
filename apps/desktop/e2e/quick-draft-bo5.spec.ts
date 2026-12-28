@@ -1,6 +1,10 @@
-import type { Page } from "@playwright/test";
+import type { ElectronApplication, Page } from "@playwright/test";
+import type { MatchView } from "@rift-legends/contracts";
+import type { CoreBridge } from "../src/main/core-bridge";
 import { expect, test } from "./fixtures";
 import { playQuickDraftBo5 } from "./quick-draft-flow";
+
+declare const riftCore: CoreBridge;
 
 /**
  * #1273: «[logo][roles] 2 contra 3 [roles][logo]» stays on one line in the
@@ -106,9 +110,39 @@ async function expectKillsOnOneLine(page: Page) {
 }
 
 /**
- * #1275: with an active buff listed on one side (the seeded first map ends
- * with one), each objective row of the two team panels stays level with its
- * pair on the other side (±1 px).
+ * Every map ends with the baron active for blue and nothing for red, whatever
+ * the simulation gave. Only what the screen reads changes.
+ */
+async function endWithBlueBaron(app: ElectronApplication) {
+	await app.evaluate(() => {
+		const { query } = riftCore;
+		const none = { herald: null, baron: null, elder: null };
+		riftCore.query = async (body) => {
+			const result = await query(body);
+			if (
+				!result.ok ||
+				!("view" in result) ||
+				JSON.parse(body).kind !== "match.view"
+			)
+				return result;
+			const match = result.view as MatchView;
+			const snapshots = match.snapshots.map((map, i, all) =>
+				i < all.length - 1
+					? map
+					: {
+							...map,
+							blue: { ...map.blue, buffs: { ...none, baron: i + 3 } },
+							red: { ...map.red, buffs: none, soul: false },
+						},
+			);
+			return { ...result, view: { ...match, snapshots } };
+		};
+	});
+}
+
+/**
+ * #1275: with an active buff listed on one side, each objective row of the
+ * two team panels stays level with its pair on the other side (±1 px).
  */
 async function expectObjectivesAligned(page: Page) {
 	await expect(
@@ -142,6 +176,7 @@ test("E1: plays a Bo5 against the AI from setup to the series result", async ({
 }) => {
 	// A whole Bo5 with the AI pauses takes over a minute; leave room for slow CI.
 	test.setTimeout(240_000);
+	await endWithBlueBaron(electronApp);
 	await playQuickDraftBo5(electronApp, appWindow, async (screen) => {
 		const flags = appWindow.getByRole("img", { name: "Reino Unido" });
 		if (screen === "draft") {
