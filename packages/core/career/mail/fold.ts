@@ -19,6 +19,8 @@ import {
 /** The only facts it is folded from. */
 export const MAIL_FACTS = [
 	"season.created",
+	// Most of the others have no day of their own (#1741).
+	"career.dayReached",
 	"competition.seriesRecorded",
 	"market.offerMade",
 	"market.offerAnswered",

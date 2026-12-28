@@ -18,6 +18,7 @@ import { offersToAnswer, receivedFact } from "./offers";
 import { askInPreseason, closeRequests } from "./requests";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
+import { openOffseason } from "./season-days";
 import { squadPopularity } from "./squad-popularity";
 import { handOver, retireIdle } from "./succession";
 import { dayOf } from "./waiting";
@@ -70,7 +71,7 @@ const toldInNews = (
  * The `career.nextSeason` command: only at the final stop. A sacked user
  * answers every offer first (W2); without a club, the new season has no user
  * and no objectives, only the preseason's offers (W4).
- * Its facts are the new season's, every club's budget (plan 30), then
+ * Its facts are the new season's, the day it opens on, every club's budget (plan 30), then
  * `career.objectivesSet`, then the closed season's offers that lapse and the
  * preseason's (plan 14 §6, O7), then the market's and the players' requests
  * that nobody answered, the contracts that end (plan 17, R5), the managers
@@ -102,8 +103,11 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const { human: _human, dayLog: _dayLog, ...season } = career.season;
 	const created = createSeason(season, payload);
 	if (!created.ok) return created;
-	const opened = created.state.season;
-	if (!opened) return damaged;
+	if (!created.state.season) return damaged;
+	// It opens with its first window, in November of the closed year (W7).
+	const offseason = openOffseason(created.state.season);
+	const { season: opened } = offseason;
+	const session = { ...created.state, season: opened };
 	const result = closedResult(career, closed.year);
 	const records = withClosedSeason(career, closed);
 	const rows = state.setup.recordRows?.();
@@ -139,9 +143,9 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const requests = closeRequests(market.career, closed);
 	const contracts = settleContracts({
 		// The clubs renew with the money of the season that opens.
-		career: { ...requests.career, season: created.state, ...carried },
+		career: { ...requests.career, season: session, ...carried },
 		season: opened,
-		day: dayOf(created.state),
+		day: dayOf(session),
 	});
 	const hired = handOver({
 		...contracts.career,
@@ -160,6 +164,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		state: { ...state, career: asked.career },
 		facts: [
 			...created.facts,
+			...offseason.facts,
 			...money.facts,
 			...(board ? [{ type: "career.objectivesSet", ...board }] : []),
 			...career.offers.map(({ offerId }) => ({

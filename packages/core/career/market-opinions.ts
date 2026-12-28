@@ -165,6 +165,7 @@ export function marketOpinions(
 		(offer) =>
 			offer.from === team &&
 			!offer.signed &&
+			!offer.lost &&
 			(awaitsAnswer(offer) || isCurrent(state, offer)),
 	);
 	const open = openMarket(career);

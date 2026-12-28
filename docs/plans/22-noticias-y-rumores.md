@@ -111,7 +111,7 @@ Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar
 
 ### Leer una semana
 
-- La semana va de lunes a domingo, como el ranking, y se publica cuando la carrera pasa de su domingo o acaba la temporada. La pretemporada es la semana 0. Una semana ya publicada aún puede sumar lo que hagas en el mercado antes del siguiente día de juego.
+- La semana va de lunes a domingo, como el ranking, y se publica cuando la carrera pasa de su domingo o acaba la temporada. La pretemporada es la semana 0, desde la apertura del mercado en noviembre (#1741). Una semana ya publicada aún puede sumar lo que hagas en el mercado antes del siguiente día de juego.
 - Una tabla caché, `projections_weeks`, guarda el primer hecho de cada semana. Leer una es leer sus hechos por posición, más el ranking, los títulos y los premios de ese trozo: nunca la carrera entera. **Sin migración:** se rehace al abrir.
 - **Medido** en una carrera real de tres años (409.000 hechos): una semana, 2 ms de mediana y 18 ms la peor (fin de varias ligas, con sus premios). La línea de un año, unos 130 ms la primera vez; después solo se mira la última semana.
 - La noticia depende solo de lo que había esa semana, también tu club de entonces. Reabrir da lo mismo (C1).

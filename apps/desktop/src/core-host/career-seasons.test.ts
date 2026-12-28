@@ -108,6 +108,33 @@ describe("a career that plays two seasons (#1429)", () => {
 		).toMatchObject({ ok: false, error: { code: "career-damaged" } });
 	});
 
+	it("is saved with the date it rests on, before 1 January too (#1741)", () => {
+		const rests: { day: number; date: string }[] = [];
+		const { saved } = playCareer(hosts, {
+			seed: 5,
+			league,
+			seasons: 2,
+			close: never,
+			done: (game) => {
+				const { year, today } = game.query("season.overview", {}) as {
+					year: number;
+					today?: number;
+				};
+				if (year === 2027 && today !== undefined)
+					rests.push({
+						day: today,
+						date: new Date(Date.UTC(2027, 0, 1 + today))
+							.toISOString()
+							.slice(0, 10),
+					});
+				return rests.length === 3;
+			},
+		});
+		expect(rests[0]).toEqual({ day: -45, date: "2026-11-17" });
+		expect(saved().meta).toMatchObject([{ game_date: rests.at(-1)?.date }]);
+		expect(rests.at(-1)?.day).toBeLessThan(0);
+	});
+
 	it("closed in the preseason and halfway through the second season, plays as if it had never closed", () => {
 		// Neither career closes in the first season, so it is played once (#1737).
 		// The career that closes plays it in memory, rolls over and closes as

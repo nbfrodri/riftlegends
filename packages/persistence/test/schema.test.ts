@@ -68,9 +68,10 @@ describe("schema v1", () => {
 		// market in the state (#1617); v25, what the gold lead weighs in each kind
 		// of contest in them (#1926); v26, how often the baron is taken after
 		// picking off a rival in them (#1982); v27, without any of the baron's
-		// chances in them (#2005).
+		// chances in them (#2005); v28, the day without series the career rests
+		// on in the state (#1741).
 		// Older builds reject the new fields.
-		expect(SCHEMA_VERSION).toBe(27);
+		expect(SCHEMA_VERSION).toBe(28);
 		expect(loaded.meta).toEqual({
 			schemaVersion: SCHEMA_VERSION,
 			...meta,

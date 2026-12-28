@@ -35,7 +35,9 @@ function interested(game: MarketGame, team = "forge") {
 /** Plays days until a block has answers, and returns the block. */
 function untilAnswered(game: MarketGame) {
 	for (let days = 0; days < 30; days++) {
-		const facts = playDay(game);
+		const facts = playDay(game).filter(
+			({ type }) => type !== "career.dayReached",
+		);
 		if (answersIn(facts).length) return facts;
 	}
 	throw new Error("nobody answered");

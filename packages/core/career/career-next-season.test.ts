@@ -150,8 +150,8 @@ describe("career.nextSeason after the final stop", () => {
 		// then the players' contracts and what they ask for (plan 17, R1 and R5).
 		const set = facts.findIndex(({ type }) => type === "career.objectivesSet");
 		expect(
-			facts.slice(0, set).every(({ type }) => !type.startsWith("career.")),
-		).toBe(true);
+			facts.slice(0, set).filter(({ type }) => type.startsWith("career.")),
+		).toMatchObject([{ type: "career.dayReached", day: -45 }]);
 		const kinds = facts.slice(set + 1).map(({ type }) => type);
 		expect(kinds.filter((type, i) => type !== kinds[i - 1])).toEqual([
 			"career.offerReceived",

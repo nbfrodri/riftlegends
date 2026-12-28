@@ -17,6 +17,7 @@ import {
 	careerStateWith,
 	dayReached,
 	type Fact,
+	lastDayOf,
 	openSession,
 	parseCareer,
 	readCareer,
@@ -75,13 +76,11 @@ export interface CareerOptions {
 	readonly report: Report;
 }
 
-/** The day the career has reached, as a date: the last day it played. */
+/** The day the career has reached, as a date: 1 January until it has any. */
 function gameDate({ career }: CareerState) {
 	const season = career?.season.season;
 	if (!season) throw new Error("A saved career has a season");
-	const played = [...season.playedDays.values()];
-	const day =
-		career.season.dayLog?.day ?? (played.length ? Math.max(...played) : 0);
+	const day = lastDayOf(career.season) ?? 0;
 	return new Date(Date.UTC(season.year, 0, 1 + day)).toISOString().slice(0, 10);
 }
 

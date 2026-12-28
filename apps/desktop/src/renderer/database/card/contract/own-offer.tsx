@@ -1,7 +1,7 @@
 import { MAX_ROUNDS } from "@rift-legends/contracts";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useGameDate } from "../../../careers/career-session";
+import { useGameDate, useSeasonYear } from "../../../careers/career-session";
 import { dayDate } from "../../../competition/names";
 import { TeamCrest } from "../../../draft/team-crest";
 import { useQuote } from "../../../market/market-data";
@@ -128,7 +128,7 @@ function Answer({
 function Waits({ day }: { day: number }) {
 	const { t, i18n } = useTranslation();
 	const today = useGameDate();
-	const year = Number(today.slice(0, 4));
+	const year = useSeasonYear() ?? 0;
 	return (
 		<p className="text-[15px] leading-snug">
 			{isBefore(year, day, today)

@@ -11,7 +11,9 @@ import type { MarketState } from "./market-people";
 import { answerReceived } from "./market-received";
 import { releaseFrom } from "./market-release";
 import { playMarket } from "./market-rounds";
+import { closedShort } from "./market-stops";
 import { type MarketOutcome, sendOffer } from "./negotiation";
+import { nextDay } from "./season-days";
 import { offerStaffFrom } from "./staff-market";
 import { sackFrom } from "./staff-release";
 import { dayOf } from "./waiting";
@@ -113,7 +115,13 @@ export const afterMarket =
 	): CommandHandler<CareerState, Command<"season.playDay">> =>
 	(state, payload) => {
 		if (!state.career) return playDay(state, payload);
-		const { career, facts } = playMarket(state.career, payload.day);
+		const { day } = payload;
+		const next = nextDay(state.career.season);
+		if (next !== undefined && next !== day)
+			return reject("wrong-action", { expected: next });
+		const { career, facts } = playMarket(state.career, day);
+		const short = closedShort(state.career, career, day);
+		if (short) return short;
 		const played = playDay({ ...state, career }, payload);
 		return played.ok
 			? { ...played, facts: [...facts, ...played.facts] }

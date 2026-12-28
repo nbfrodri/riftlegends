@@ -21,10 +21,47 @@ const extraWinner = {
 	champion: z.boolean(),
 };
 
+/**
+ * Something of the market that stops a career's «Continuar» (plan 17, P8 and
+ * P9). It stops once for each kind and `id`.
+ */
+const seasonStop = z.discriminatedUnion("kind", [
+	/** The window of the user's league is open; `id` is the day it opened. */
+	z.strictObject({ kind: z.literal("opens"), id }),
+	/** An offer for a player of the user's, by its id and round. */
+	z.strictObject({ kind: z.literal("offer"), id: z.string() }),
+	/** An offer of the user's that is over, by its id and round. */
+	z.strictObject({ kind: z.literal("answer"), id: z.string() }),
+	/** What lapses before the next day: that offer, or a player's request. */
+	z.strictObject({ kind: z.literal("due"), id: z.string() }),
+	/**
+	 * The window closes today with a negotiation open or positions `missing`,
+	 * without which the season does not go on; `id` is the day.
+	 */
+	z.strictObject({
+		kind: z.literal("lastDay"),
+		id,
+		missing: z.array(z.enum(ROLES)).exactOptional(),
+		/** Nobody the user is waiting for can fill one of them. */
+		blocked: z.literal(true).exactOptional(),
+	}),
+]);
+export type SeasonStop = z.infer<typeof seasonStop>;
+
 const seasonOverview = z.strictObject({
 	year: z.int(),
-	/** The next day with a series to play, or `null` when the season is over. */
-	day: count.nullable(),
+	/**
+	 * The next day `season.playDay` plays, or `null` when the season is over.
+	 * In a career it can be a market day without series, before 1 January too.
+	 */
+	day: z.int().nullable(),
+	/**
+	 * The day a career is on if it has no series left to play, such as a market
+	 * day it rests on; if absent, it is at `day`.
+	 */
+	today: z.int().exactOptional(),
+	/** What of the market stops a career today; absent if nothing does. */
+	stops: z.array(seasonStop).exactOptional(),
 	competitions: z.array(
 		z.strictObject({
 			id,

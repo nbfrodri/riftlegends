@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { dayDate } from "../../competition/names";
-import { useSeasonOverview } from "../../competition/season";
+import { todayOf, useSeasonOverview } from "../../competition/season";
 import { CoreErrorMessage } from "../../core";
 import { type ChampionRow, ChampionRows } from "./champion-rows";
 import { EventLogo } from "./event-logo";
@@ -127,7 +127,8 @@ type Starts = (startDay: number) => string | undefined;
 /** «15 oct», of a competition that has not started. */
 function useStarts(sessionId: number, year: number): Starts {
 	const { i18n } = useTranslation();
-	const today = useSeasonOverview(sessionId).data?.day;
+	const { data } = useSeasonOverview(sessionId);
+	const today = data && todayOf(data);
 	return (startDay) =>
 		typeof today === "number" && today <= startDay
 			? dayDate(year, startDay, i18n.language)
