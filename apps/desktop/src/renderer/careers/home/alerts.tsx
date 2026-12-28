@@ -16,8 +16,6 @@ export interface HomeAlert {
 	readonly detail?: string | undefined;
 	/** Until when it waits for an answer. */
 	readonly until?: string | undefined;
-	/** That day of the season, for the order; without one, it goes last. */
-	readonly day?: number | null;
 	/** What answers it; without `run`, not now. */
 	readonly action?: {
 		readonly label: string;
