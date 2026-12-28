@@ -53,8 +53,9 @@ export function stillPreseason() {
 	const game = careerCore({ fictional: agedContent });
 	game.send("career.create", { team: "forge", content: "fictional", seed: 7 });
 	const { season: session, contracts } = careerOf(game);
+	if (!session.season) throw new Error("The career has no season");
 	let { season } = session;
-	for (let next = season && quickDay(season); next; next = quickDay(season))
+	for (let next = quickDay(season); next; next = quickDay(season))
 		season = next.season;
 	change(game, {
 		season: { ...session, season },
