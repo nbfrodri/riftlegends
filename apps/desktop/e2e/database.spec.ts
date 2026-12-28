@@ -1,4 +1,5 @@
 import type { Locator } from "@playwright/test";
+import { compareFour, teamLeaders } from "./database-stats-flow";
 import { expect, test } from "./fixtures";
 import { flagBaselineOffset } from "./flag-baseline";
 import { hoverTooltip } from "./hover";
@@ -644,6 +645,35 @@ test.describe("with the real content", () => {
 					);
 				}),
 			).toBeLessThanOrEqual(1000);
+		});
+
+		test(`the comparer and the team leaders fit at ${width}x${height}`, async ({
+			appWindow,
+		}) => {
+			await appWindow.setViewportSize({ width, height });
+			await appWindow
+				.getByRole("button", { name: "Continue", exact: true })
+				.click({ timeout: 15_000 });
+			await appWindow
+				.getByRole("navigation", { name: "Main menu" })
+				.getByRole("button", { name: "Database" })
+				.click();
+			for (const visit of [compareFour, teamLeaders]) {
+				const result = await visit(appWindow);
+				expect(
+					await result.evaluate((el) => {
+						const parent = el.parentElement;
+						const page = document.scrollingElement ?? document.documentElement;
+						return (
+							parent &&
+							parent.scrollWidth <= parent.clientWidth &&
+							el.scrollWidth <= el.clientWidth &&
+							page.scrollHeight <= page.clientHeight &&
+							page.scrollWidth <= page.clientWidth
+						);
+					}),
+				).toBe(true);
+			}
 			expect(
 				await appWindow.evaluate(() => {
 					const page = document.scrollingElement ?? document.documentElement;

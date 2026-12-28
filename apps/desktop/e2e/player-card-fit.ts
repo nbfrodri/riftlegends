@@ -131,7 +131,7 @@ const inPage = async (root: Element, round: boolean) => {
 	// Only the mouse lights a whole group, from its ring.
 	for (const group of round ? root.querySelectorAll("[data-group]") : []) {
 		do {
-			group.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+			group.dispatchEvent(new PointerEvent("pointermove", { bubbles: true }));
 			await new Promise(requestAnimationFrame);
 		} while (!group.hasAttribute("data-lit"));
 		fits.push({

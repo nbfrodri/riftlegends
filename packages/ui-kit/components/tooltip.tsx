@@ -93,6 +93,24 @@ const read = (anchor: HTMLElement): Shown => ({
 const triggerOf = (target: EventTarget | null) =>
 	target instanceof Element ? target.closest<HTMLElement>(TRIGGER) : null;
 
+// DataTable keeps focus on the row. Only explicitly marked explanations
+// share that stop, in cell order, even when the table is sorted.
+function rowTriggers(target: EventTarget | null) {
+	if (!(target instanceof HTMLTableRowElement)) return [];
+	return Array.from(
+		target.querySelectorAll<HTMLElement>("[data-row-tooltip][data-tooltip]"),
+	);
+}
+
+function nextRowTrigger(event: KeyboardEvent, current: HTMLElement | null) {
+	if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+	const triggers = rowTriggers(event.target);
+	const index = current ? triggers.indexOf(current) : -1;
+	if (index < 0) return triggers[0];
+	const step = event.key === "ArrowRight" ? 1 : -1;
+	return triggers[(index + step + triggers.length) % triggers.length];
+}
+
 /**
  * Mounts the one Caja tooltip of the window. It listens once at the document
  * for the `Tooltip` triggers below, so a dense grid of triggers costs nothing
@@ -176,17 +194,26 @@ export function TooltipProvider({
 		const key = (event: KeyboardEvent) => {
 			pointer = false;
 			if (event.key === "Escape") hide();
+			const anchor = nextRowTrigger(event, wanted);
+			if (!anchor) return;
+			event.preventDefault();
+			show(anchor, 0);
 		};
 		// Only keyboard focus opens it; a click already shows what it pressed.
 		const focus = (event: FocusEvent) => {
-			const anchor = triggerOf(event.target);
+			const anchor = triggerOf(event.target) ?? rowTriggers(event.target)[0];
 			if (anchor && !pointer) show(anchor, 0);
 		};
 		// Only focus leaving that trigger closes it. Focus also moves elsewhere
 		// while the pointer rests on a trigger, such as a list that closes and
 		// gives focus back to its button (#894).
 		const blur = (event: FocusEvent) => {
-			if (wanted && triggerOf(event.target) === wanted) hide();
+			if (!wanted) return;
+			if (
+				triggerOf(event.target) === wanted ||
+				rowTriggers(event.target).includes(wanted)
+			)
+				hide();
 		};
 		const options = { capture: true };
 		document.addEventListener("pointerover", over, options);

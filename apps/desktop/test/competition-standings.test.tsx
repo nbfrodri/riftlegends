@@ -361,6 +361,35 @@ describe.each([
 		won: { team: "forge", champion },
 	});
 
+	test("one tab stop for rows, with both explanations on a tied place", async () => {
+		const user = userEvent.setup();
+		await show({ ...league, destinations: worlds(won(false)) }, text.locale);
+		const rows = bodyRows(text.label);
+		expect(rows.filter((row) => row.tabIndex === 0)).toEqual([rows[0]]);
+		within(table(text.label)).getAllByRole("button").at(-1)?.focus();
+		await user.tab();
+		expect(document.activeElement).toBe(rows[0]);
+		await user.keyboard("{ArrowDown}");
+		expect(document.activeElement).toBe(rows[1]);
+		expect(await screen.findByRole("tooltip")).toBeTruthy();
+		await user.keyboard("{End}");
+		const tie = rows[3]
+			?.querySelector("[data-tooltip-heading]")
+			?.getAttribute("data-tooltip");
+		const read = (why: string) =>
+			waitFor(() =>
+				expect(screen.getByRole("tooltip").textContent).toContain(why),
+			);
+		await read(tie as string);
+		await user.keyboard("{ArrowRight}");
+		await read(text.second);
+		await user.keyboard("{ArrowLeft}");
+		await read(tie as string);
+		await user.tab();
+		expect(table(text.label).contains(document.activeElement)).toBe(false);
+		await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+	});
+
 	test.each<[string, Extra, string, string]>([
 		["at stake", { by: "msi" }, text.open, text.openWhy],
 		["won by the champion", won(true), "Worlds", text.champion],
