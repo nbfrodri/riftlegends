@@ -16,6 +16,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useCareerSession } from "../careers/career-session";
 import { useFinances } from "../careers/finances";
+import { useContentDatabase } from "../competition/season";
 import { EstimatedText } from "../estimated-mark";
 import { StaffValue } from "../market/value-in-card";
 import { type Cohort, staffGroups } from "./card/card-groups";
@@ -52,6 +53,8 @@ export function useStaffCard(data?: ContentDatabase) {
 		staffCard: open && data?.staff && (
 			<StaffDialog
 				{...open}
+				// What is done in the card can take them to another club.
+				member={members.find(({ id }) => id === open.member.id) ?? open.member}
 				members={members}
 				staff={data.staff}
 				onClose={() => setOpen(null)}
@@ -78,7 +81,7 @@ const cohortOf = (
 
 /** The card of someone of the staff (plan 29, #2002), as a modal. */
 export function StaffDialog({
-	member: opened,
+	member,
 	view: first = "profile",
 	post,
 	members,
@@ -99,8 +102,6 @@ export function StaffDialog({
 	const career = useCareerSession();
 	const [compareId, setCompareId] = useState("");
 	const [view, setView] = useState<PersonView>(career ? first : "profile");
-	// What is done in the card can take them to another club.
-	const member = members.find(({ id }) => id === opened.id) ?? opened;
 	const slot = staffSlots(
 		member.team === null ? undefined : staff.positions[member.team],
 		t,
@@ -179,8 +180,6 @@ export function StaffDialog({
 					<CareerContract
 						session={career.session}
 						member={member}
-						members={members}
-						positions={staff.positions}
 						wanted={post}
 						onLeave={onClose}
 					/>
@@ -223,16 +222,23 @@ export function StaffDialog({
 /** Their contract as the user's club sees it. */
 function CareerContract({
 	session,
+	member,
+	wanted,
 	onLeave,
-	...crew
-}: Omit<ComponentProps<typeof StaffContract>, "mine" | "toPosts"> & {
+}: Pick<ComponentProps<typeof StaffContract>, "member" | "wanted"> & {
 	session: number;
 	onLeave: () => void;
 }) {
 	const navigate = useNavigate();
+	const { data } = useContentDatabase(session);
+	const members = useMemo(() => staffRows(data), [data]);
 	return (
 		<StaffContract
-			{...crew}
+			// As they are now: the card can keep them as they were when opened.
+			member={members.find(({ id }) => id === member.id) ?? member}
+			members={members}
+			positions={data?.staff?.positions ?? {}}
+			wanted={wanted}
 			mine={useFinances(session).data?.team}
 			toPosts={() => {
 				onLeave();

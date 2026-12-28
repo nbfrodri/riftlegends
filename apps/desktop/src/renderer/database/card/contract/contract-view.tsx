@@ -2,7 +2,6 @@ import {
 	DECISION_FACTORS,
 	PLAYER_PERSONALITIES,
 } from "@rift-legends/contracts";
-import { useRef } from "react";
 import { useActiveSeason } from "../../../competition/active-season";
 import { CoreErrorMessage } from "../../../core";
 import type { DatabasePlayer } from "../../database-filters";
@@ -50,14 +49,9 @@ export function StaffContract({
 	member,
 	...crew
 }: { member: Member } & StaffCrew) {
-	const { file, error } = useStaffContract(member, crew);
-	// Hired, they have another post, which is another question: meanwhile the
-	// view stays, with what came of the offer.
-	const last = useRef(file);
-	if (file) last.current = file;
 	return (
 		<ContractView
-			contract={{ file: last.current, error }}
+			contract={useStaffContract(member, crew)}
 			under={useTalks({ staff: member.id })}
 		/>
 	);

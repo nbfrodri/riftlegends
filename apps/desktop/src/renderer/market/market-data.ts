@@ -23,20 +23,24 @@ const noFact = () => false;
 function useMarketQuery<K extends Extract<QueryKind, `market.${string}`>>(
 	kind: K,
 	params: QueryParams<K>,
+	keepPrevious = false,
 ) {
 	const sessionId = useCareerSession()?.session;
 	return useCoreQuery(
 		{ v: CONTRACT_VERSION, kind, sessionId: sessionId ?? 0, params },
-		{ affectedBy: noFact, enabled: sessionId !== undefined },
+		{ affectedBy: noFact, enabled: sessionId !== undefined, keepPrevious },
 	);
 }
 
 export const useMarketOverview = () => useMarketQuery("market.overview", {});
 export const useAppraisal = (person: QueryParams<"market.appraisal">) =>
 	useMarketQuery("market.appraisal", person);
-/** How a player sees the user's club; `null` for a user without one. */
+/**
+ * How someone sees the user's club; `null` for a user without one. Hired, the
+ * staff has another post, which is another question: meanwhile the view stays.
+ */
 export const useOutlook = (params: QueryParams<"market.outlook">) =>
-	useMarketQuery("market.outlook", params);
+	useMarketQuery("market.outlook", params, true);
 
 /** What a player says of the offers for him, and what he asks for (#1620). */
 export const useOpinions = (params: QueryParams<"market.opinions">) =>
