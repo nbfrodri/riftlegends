@@ -128,6 +128,14 @@ export function careersCore() {
 			while (step(game));
 			core.close();
 		},
+		/** Opens the next season of a closed career that played its own to the end. */
+		nextSeason(id: string) {
+			const core = host();
+			const game = client(core);
+			game.send("career.load", { id });
+			game.send("career.nextSeason", {});
+			core.close();
+		},
 		/** Plays the closed career until the user's series waits, not started. */
 		playToSeries(id: string) {
 			const core = host();
