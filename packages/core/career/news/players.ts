@@ -11,7 +11,7 @@ import {
 	recorded,
 } from "./games";
 import type { NewsWeek } from "./read";
-import { isBefore, stayOn, type When } from "./stays";
+import { isBefore, stayOn } from "./stays";
 import { type NewsSource, type Story, toCompetition, toPlayer } from "./story";
 
 // What the games of a week tell of their players (plan 22; #2081): the team of
@@ -87,64 +87,69 @@ const playersOf = ({ career }: NewsWeek) =>
 	new Map(career.content.content.players.map((player) => [player.id, player]));
 type Players = ReturnType<typeof playersOf>;
 
-/** Everyone who changed club lately, with the one they left, on `day`. */
-function movers({ career }: NewsWeek, players: Players, now: When) {
-	return [...career.clubMoves.keys()].flatMap((player) => {
-		const stay = stayOn(career, player, players.get(player)?.team ?? null, now);
-		if (!stay?.since || stay.from === null || stay.from === stay.club)
-			return [];
-		const { club, from: rival, since } = stay;
-		return since.year < now.year - LATELY
-			? []
-			: [{ player, club, rival, since }];
-	});
+/** A player who changed club lately, and every club he has been in. */
+interface Mover {
+	readonly player: string;
+	readonly home: string | null;
+	readonly clubs: ReadonlySet<string | null>;
 }
+
+const moversOf = ({ career, year }: NewsWeek, players: Players): Mover[] =>
+	[...career.clubMoves].flatMap(([player, moves]) => {
+		if (!moves.some((move) => move.year >= year - LATELY)) return [];
+		const home = players.get(player)?.team ?? null;
+		return [
+			{ player, home, clubs: new Set([home, ...moves.map((m) => m.to)]) },
+		];
+	});
 
 /** Who plays in `series` against the club they left, for the first time. */
 function reunionsIn(
 	week: NewsWeek,
-	players: Players,
+	movers: readonly Mover[],
 	series: Recorded,
 ): Story[] {
 	const { position, day, competition, teams, score } = series;
-	return movers(week, players, { year: week.year, day }).flatMap(
-		({ player: id, club, rival, since }): Story[] => {
-			const side = teams.indexOf(club);
-			if (side < 0 || teams[1 - side] !== rival) return [];
-			const line = appearancesIn(week, series).find(
-				(one) => one.player === id && one.club === club,
-			);
-			const met = week.lastSeries(club, position, rival);
-			if (!line || (met && !isBefore(met, since))) return [];
-			const { player } = line;
-			return [
-				{
-					class: "reunion",
-					template: "reunion",
-					position,
-					subject: player,
-					day,
-					event: seriesEvent(week, position),
-					values: {
-						...{ player, club, rival, competition },
-						score: side === 0 ? [...score] : [score[1], score[0]],
-					},
-					importance: 1,
-					link: toPlayer(player),
-					figure: () => ({ kind: "move", from: rival, to: club, until: null }),
+	const now = { year: week.year, day };
+	return movers.flatMap(({ player: id, home, clubs }): Story[] => {
+		if (!teams.every((team) => clubs.has(team))) return [];
+		const stay = stayOn(week.career, id, home, now);
+		if (!stay?.since || stay.since.year < week.year - LATELY) return [];
+		const { club, from: rival, since } = stay;
+		const side = teams.indexOf(club);
+		if (rival === null || side < 0 || teams[1 - side] !== rival) return [];
+		const line = appearancesIn(week, series).find(
+			(one) => one.player === id && one.club === club,
+		);
+		if (!line) return [];
+		const met = week.lastSeries(club, position, rival);
+		if (met && !isBefore(met, since)) return [];
+		const { player } = line;
+		return [
+			{
+				class: "reunion",
+				template: "reunion",
+				position,
+				subject: player,
+				day,
+				event: seriesEvent(week, position),
+				values: {
+					...{ player, club, rival, competition },
+					score: side === 0 ? [...score] : [score[1], score[0]],
 				},
-			];
-		},
-	);
+				importance: 1,
+				link: toPlayer(player),
+				figure: () => ({ kind: "move", from: rival, to: club, until: null }),
+			},
+		];
+	});
 }
 
 export const reunion: NewsSource = {
 	facts: ["competition.seriesRecorded"],
 	tell: (week) => {
-		const players = playersOf(week);
-		return recorded(week).flatMap((series) =>
-			reunionsIn(week, players, series),
-		);
+		const movers = moversOf(week, playersOf(week));
+		return recorded(week).flatMap((series) => reunionsIn(week, movers, series));
 	},
 };
 
