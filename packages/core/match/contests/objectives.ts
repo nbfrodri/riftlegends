@@ -1,8 +1,8 @@
 import type { Side } from "@rift-legends/contracts";
-import { SCALE } from "../../math";
+import { min, SCALE } from "../../math";
 import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
-import { withMarks } from "../attribution/champion-weights";
+import type { Rng } from "../../rng/streams";
 import type { MatchCause } from "../cause-keys";
 import { planCause } from "../initiative";
 import { chanceWithin } from "../minute-chance";
@@ -12,8 +12,8 @@ import { type Calendar, VARIABLE } from "../schedule";
 import { pitPriority } from "../siege-priority";
 import { GRUBS, type MatchState, soulTaken } from "../state";
 import { windowBoost } from "../ultimates";
-import { baronAlone, fightPresses, pickedOff } from "./baron-choice";
-import { baronOrder, goldInvites, LATER_GOLD } from "./baron-gold";
+import { baronAlone, fightPresses } from "./baron-choice";
+import { baronOrder, LATER_GOLD } from "./baron-gold";
 import { type Contest, roll, type Window } from "./contest";
 import { edge, outcome } from "./edge";
 import { pitCauses } from "./pit-side";
@@ -96,7 +96,7 @@ export const priorityOf = (kind: Pit) =>
  */
 export function pitChance(state: MatchState, at: number, base = UNFORCED_PIT) {
 	const boost = windowBoost(state, at);
-	return idiv(base * (100 + boost.blue + boost.red), 100);
+	return min(SCALE, idiv(base * (100 + boost.blue + boost.red), 100));
 }
 
 /**
@@ -164,25 +164,27 @@ export function objectiveBonuses(state: MatchState, kind: Pit, at: number) {
 	};
 }
 
-/** The mark of a baron taken after picking off a rival: it says why they went. */
-const PICKED: MatchCause = { key: "afterPick", points: 0 };
-/** As `PICKED`, that they were ahead in gold, which makes a side go more often (#2069). */
-const INVITED: MatchCause = { key: "pickGold", points: 0 };
-
-/** The marks, if the side that picked off a rival took the baron it went for. */
-function pickMarks(
+/** The contest of a pit at `second` of the minute, once somebody goes for it: it decides who controls it and starts the objective, which the rival jungler may steal. */
+export function contestPit(
 	state: MatchState,
 	kind: Objective,
-	{ side, steal }: { readonly side: Side; readonly steal?: unknown },
-	at: number,
+	rng: Rng,
+	second: number,
 ) {
-	if (kind !== "baron" || steal || pickedOff(state, at) !== side) return [];
-	return goldInvites(state, side) ? [PICKED, INVITED] : [PICKED];
+	const at = gameSecond(state.minute, second);
+	const bonuses = objectiveBonuses(state, kind, at);
+	const result = edge(state, "objective", bonuses, undefined, at);
+	const controlling: Side = roll(rng, result.blue) ? "blue" : "red";
+	const stolen =
+		kind === "elder"
+			? undefined
+			: trySteal(state, controlling, CONTEST_IDS[kind], at);
+	return pitTake(state, kind, second, result, controlling, stolen);
 }
 
-/** The opening contest decides who controls the pit and starts the objective. */
-const objective = (kind: Objective, id: number): Contest => ({
-	id,
+/** An objective nobody won a fight for. */
+const objective = (kind: Objective): Contest => ({
+	id: CONTEST_IDS[kind],
 	...inPit(kind),
 	resolve(state, rng, second) {
 		const at = gameSecond(state.minute, second);
@@ -191,18 +193,7 @@ const objective = (kind: Objective, id: number): Contest => ({
 		// is not always contested as it spawns (#1197).
 		if (kind !== "herald" && !roll(rng, contestChance(state, kind, at)))
 			return [];
-		const result = edge(
-			state,
-			"objective",
-			objectiveBonuses(state, kind, at),
-			undefined,
-			at,
-		);
-		const controlling: Side = roll(rng, result.blue) ? "blue" : "red";
-		const stolen =
-			kind === "elder" ? undefined : trySteal(state, controlling, id, at);
-		const taken = pitTake(state, kind, second, result, controlling, stolen);
-		return [withMarks(taken, pickMarks(state, kind, taken, at))];
+		return [contestPit(state, kind, rng, second)];
 	},
 });
 
@@ -248,10 +239,10 @@ const grub = (calendar: Calendar): Contest => ({
 /** The contests of the pits, with the grubs on `calendar`. */
 export const objectiveContests = (calendar: Calendar): readonly Contest[] => [
 	grub(calendar),
-	objective("dragon", CONTEST_IDS.dragon),
-	objective("herald", CONTEST_IDS.herald),
-	objective("baron", CONTEST_IDS.baron),
-	objective("elder", CONTEST_IDS.elder),
+	objective("dragon"),
+	objective("herald"),
+	objective("baron"),
+	objective("elder"),
 ];
 
 export const OBJECTIVE_CONTESTS: readonly Contest[] =

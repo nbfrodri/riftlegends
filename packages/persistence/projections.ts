@@ -8,6 +8,7 @@ import {
 	savedDayReached,
 } from "@rift-legends/core";
 import { addHistory, HISTORY_TABLES, readMoves } from "./history";
+import { MAIL_TABLE, saveMail } from "./mail";
 import { addWeeks, WEEKS_TABLE } from "./news";
 import { contextOf, metaRow } from "./projection-rows";
 import { addRanking, RANKING_TABLES, savedRatings } from "./ranking";
@@ -22,7 +23,7 @@ import { transaction } from "./transaction";
 // cache of the facts, so they never need a migration.
 
 /** Version of the fold and its tables; raising it rebuilds them on open. */
-const PROJECTIONS_VERSION = 9;
+const PROJECTIONS_VERSION = 10;
 
 /** The sums of a player row (plan 42, §3.3), plus those of #731. */
 const STATS = [...Object.keys(statSums.shape), "participation", "rating"];
@@ -81,7 +82,7 @@ CREATE TABLE projections_managers (
 	seq INTEGER PRIMARY KEY,
 	row TEXT NOT NULL
 ) STRICT;
-${RANKING_TABLES}${WEEKS_TABLE}`;
+${RANKING_TABLES}${WEEKS_TABLE}${MAIL_TABLE}`;
 
 /** Creates the empty tables of a career with no facts projected yet. */
 export function createProjections(db: DatabaseSync) {
@@ -116,10 +117,16 @@ export function project(
 		!before?.ranking && facts.some((f) => f.type === "season.created")
 			? readSaved(() => savedRatings(db))
 			: undefined;
-	const { context, rows } = projectFacts(before, facts, ratings, reached);
+	const { context, rows, mailGone } = projectFacts(
+		before,
+		facts,
+		ratings,
+		reached,
+	);
 	add(db, rows);
 	addRanking(db, rows);
 	addWeeks(db, rows.weeks);
+	saveMail(db, rows.mail, mailGone);
 	db.prepare(
 		"UPDATE projections_meta SET position = ?, context = ?, reached = ?",
 	).run(next, context && JSON.stringify(context), reached ?? null);

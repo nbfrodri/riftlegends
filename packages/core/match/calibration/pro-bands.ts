@@ -38,6 +38,13 @@ export const COMEBACKS = { min: 7, max: 15 } as const;
 export const FAVOURITE = { min: 60, max: 78, realMax: 75 } as const;
 
 /**
+ * K31: how many points more of its games a team wins with its mid's lane
+ * pressure at 80 instead of 40. A design range of plan 34, not a count of the
+ * pros: up to 5 until #2073 (user, 27-12).
+ */
+export const LANE_PRESSURE = { min: 1, max: 6 } as const;
+
+/**
  * K10 (#1898; user, 23-12): the fights of a game from 14:00 with both teams
  * full, of either one (`fullTeamsOf`), in the 1,721 timelines of
  * `timelines.json`. From the mean of the league with the fewest (LCS, 3.38) to

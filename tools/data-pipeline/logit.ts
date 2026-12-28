@@ -23,8 +23,12 @@ function solve(
 	return rows.map((row) => row.at(-1) ?? 0);
 }
 
-/** What was known of each case, always in the same order, and whether it came true. */
-export type Case = { readonly known: readonly number[]; readonly won: boolean };
+/** What was known of each case, always in the same order, the log odds it starts from (none) and whether it came true. */
+export type Case = {
+	readonly known: readonly number[];
+	readonly from?: number;
+	readonly won: boolean;
+};
 
 /**
  * What each thing known adds to the log odds of winning: the logistic
@@ -35,8 +39,11 @@ export function logit(cases: readonly Case[], terms: number) {
 	for (let round = 0; round < 50; round++) {
 		const rise = slopes.map(() => 0);
 		const bend = slopes.map(() => slopes.map(() => 0));
-		for (const { known, won } of cases) {
-			const odds = known.reduce((sum, v, i) => sum + v * (slopes[i] ?? 0), 0);
+		for (const { known, from = 0, won } of cases) {
+			const odds = known.reduce(
+				(sum, v, i) => sum + v * (slopes[i] ?? 0),
+				from,
+			);
 			const chance = 1 / (1 + Math.exp(-odds));
 			known.forEach((value, i) => {
 				rise[i] = (rise[i] ?? 0) + ((won ? 1 : 0) - chance) * value;

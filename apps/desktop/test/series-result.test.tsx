@@ -916,6 +916,26 @@ test("#1088: a steal names the jungler in the colour of their side", async () =>
 	expect(name.className).toMatch(/\btext-side-red\b/);
 });
 
+test("#2073: a key moment that breaks the nexus defence is not told as a hunt", async () => {
+	const base = game(1, "forge", "ahri");
+	const broken = {
+		...base.disputes[0],
+		kind: "kill",
+		zone: "base-red",
+		causes: [{ key: "nexusDefence", points: 0 }],
+	};
+	await renderInLocale(
+		<SeriesResult
+			games={[{ ...base, disputes: [broken] } as GameResult]}
+			summary={summary}
+			format="bo3"
+			teams={["forge", "shoal"]}
+		/>,
+	);
+	expect(screen.getByText(/Forge breaks the nexus defence/)).toBeTruthy();
+	expect(screen.queryByText(/Pick-off/)).toBeNull();
+});
+
 // #1088, #1499: on the series tab the MVP and the differences colour each team
 // with its side in the last map, whatever its place on the screen.
 test.each(["bo3", undefined] as const)(

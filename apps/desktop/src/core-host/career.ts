@@ -50,6 +50,7 @@ import {
 	headToHead,
 	playerHonours,
 	playerRecords,
+	readableMail,
 	seasonNews,
 	weekNews,
 	windowMoves,
@@ -378,6 +379,11 @@ export function careerModule(options: CareerOptions): HostModule & {
 							return { ok: true, view: careerManagerNews(open) };
 						case "career.news":
 							return { ok: true, view: weekNews(open, query.params.at) };
+						case "career.keptMail":
+							return {
+								ok: true,
+								view: readableMail(open, query.params.before),
+							};
 						case "career.newsSeason":
 							return { ok: true, view: seasonNews(open, query.params.year) };
 						case "career.ranking":

@@ -99,10 +99,13 @@ describe("the past a command reads", () => {
 			return { ...read, closes };
 		};
 		const whole = play(one, 50, () => false);
+		// One in three of the commands that leave a day halfway, from the first:
+		// counting every command, whether any fell on one hung on the games.
+		let halfway = 0;
 		const parts = play(
 			reopened,
 			1,
-			({ commands, midDay }) => midDay && commands % 3 === 0,
+			({ midDay }) => midDay && halfway++ % 3 === 0,
 		);
 		expect(parts.closes.midDay).toBeGreaterThan(0);
 		expect(parts.reads()).toBeGreaterThan(whole.reads());

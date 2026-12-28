@@ -1,0 +1,71 @@
+{
+	"provenance": {
+		"source": "Leaguepedia",
+		"domain": "lol.fandom.com",
+		"licence": "CC BY-SA 3.0",
+		"attribution": "Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+		"season": 2026
+	},
+	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
+	"closings": {
+		"shares": [
+			[
+				[141, 668, 1747, 3062],
+				[402, 1734, 3826, 5637],
+				[1498, 4688, 7228, 8446]
+			],
+			[
+				[269, 1218, 2907, 4607],
+				[750, 2888, 5454, 7144],
+				[2543, 6308, 8346, 9132]
+			]
+		],
+		"perSecondBp": 10650
+	},
+	"closingDefenders": [
+		[113, 147],
+		[25, 59, 88],
+		[6, 11, 23, 27],
+		[0, 0, 1, 2, 3]
+	],
+	"firstInhibitors": [
+		[48, 28368],
+		[77, 16966],
+		[74, 9191]
+	],
+	"innerTowers": {
+		"even": [
+			[265, 760038],
+			[502, 1411769],
+			[550, 1167733],
+			[577, 841831]
+		],
+		"numbers": [
+			[45, 34029],
+			[165, 101676],
+			[223, 92525],
+			[181, 67161]
+		]
+	},
+	"baronAfterFight": { "levelBp": 8531, "perPercentBp": 10685 },
+	"baronAfterPick": {
+		"first": [
+			[41, 367],
+			[82, 719],
+			[29, 151],
+			[106, 388],
+			[18, 54]
+		],
+		"later": [
+			[29, 77],
+			[87, 189]
+		],
+		"seconds": [21, 43, 108, 144, 57, 19],
+		"gold": {
+			"first": { "levelBp": 5055, "perPercentBp": 12009 },
+			"later": { "levelBp": 6137, "perPercentBp": 10907 }
+		},
+		"junglerBp": 27118
+	},
+	"elder": 7765
+}

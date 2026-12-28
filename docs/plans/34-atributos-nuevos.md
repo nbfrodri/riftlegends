@@ -86,7 +86,7 @@ K1 a K30 como están, **sin ensanchar ninguna banda**; las `test.fails` (K19 en 
 
 | Banda | Diferencia | Se espera |
 | --- | --- | --- |
-| K31 Presión de línea | Mid con 40 frente a 80 | El de 80 lleva **150–500** de oro más al minuto 14 y su equipo gana **1–5 pp** más; la primera disputa de mid da la misma probabilidad |
+| K31 Presión de línea | Mid con 40 frente a 80 | El de 80 lleva **150–500** de oro más al minuto 14 y su equipo gana **1–6 pp** más (hasta 5 antes de #2073); la primera disputa de mid da la misma probabilidad |
 | K32 Conocimiento de matchups | Mid con 40 frente a 80, matchup neto ±6 | El de 80 gana **3–10 pp** más disputas de mid; con matchup 0, diferencia 0 exacta |
 | K33 Escaramuzas | Jungla con 40 frente a 80 | Su equipo gana **2–8 pp** más ganks. Se informa qué parte de las peleas es pequeña |
 | K34 Trabajo en equipo | Los cinco con 40 frente a 80 | Tras una pelea ganada con más vivos, el de 80 toma objetivo **2–8 pp** más a menudo (K20) |
