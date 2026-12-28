@@ -483,7 +483,8 @@ describe("the moves of the window (V1)", () => {
 		["contract.expired", 0, "saver", -9, "letGo", null],
 		["contract.expired", -9, "youth", 4, "letGo", null],
 		["contract.released", -9, "winNow", 3, "room", "winNow"],
-		["contract.released", -9, "saver", -2, "room", null],
+		// A release keeps the profile only if it decided, whatever its sign.
+		["contract.released", -9, "saver", -2, "room", "saver"],
 	])(
 		"tells why an AI club did without him: %s at %i, %s %i",
 		(type, level, profile, points, kind, tips) => {
