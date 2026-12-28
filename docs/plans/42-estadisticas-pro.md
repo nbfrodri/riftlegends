@@ -178,6 +178,11 @@ dragons: { blue, red }
 
 **K60** compara el P10 y el P90 de la cuota de daño recibido con los del pro (`taken-bands.ts`). Por tipo, solo con campeones reales y 100 líneas o más. El top del pool de control se juzga contra los tops carry, como en K6.
 
+El reparto parte de la media pro de cada rol y tipo, así que K60 casi se cumple por construcción:
+
+- **Detecta** un reparto demasiado disperso o una media desplazada en un rol, por ejemplo si en la simulación un rol muere mucho más que en el pro.
+- **No detecta** que las muertes dejen de contar (sin su efecto, cada cuota se queda en la media y la banda pasa) ni un total del equipo mal calculado. De eso se ocupan los tests de `damage-taken.test.ts`.
+
 | Rol | Media pro | P10–P90 pro |
 | --- | --- | --- |
 | Top | 24,3 % | 17,3–31,6 % |
