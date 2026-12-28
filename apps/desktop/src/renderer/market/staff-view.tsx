@@ -112,6 +112,11 @@ export function StaffView({
 		// The levels are others: a range of them would not mean the same.
 		setFilters((f) => ({ ...f, rating: {} }));
 	};
+	// The card tells the level in the role they are known for, not in the post.
+	const openCard = ({ id }: Member, trigger: HTMLElement | null) => {
+		const member = members.find((one) => one.id === id);
+		if (member) onOpen(member, trigger);
+	};
 	if (!ready || !season.data) return <Pending error={error ?? season.error} />;
 	return (
 		<div className="flex min-h-0 flex-1 gap-[clamp(10px,1vw,16px)]">
@@ -136,7 +141,7 @@ export function StaffView({
 					rows={shown}
 					columns={columns}
 					total={members.length}
-					onOpen={onOpen}
+					onOpen={openCard}
 					staff
 				/>
 			</section>

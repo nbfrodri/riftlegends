@@ -77,7 +77,7 @@ function termsPass(
 	);
 }
 
-const isListed = (person: Listed, filters: MarketFilters, date?: string) =>
+const passes = (person: Listed, filters: MarketFilters, date?: string) =>
 	ageInRange(person, filters.age, date) &&
 	inRange(person.level, filters.rating) &&
 	(filters.league === null || person.league === filters.league) &&
@@ -89,7 +89,7 @@ export const filterStaff = <Member extends Listed>(
 	staff: readonly Member[],
 	filters: MarketFilters,
 	date?: string,
-) => staff.filter((member) => isListed(member, filters, date));
+) => staff.filter((member) => passes(member, filters, date));
 
 /** Ages count from `date`, the game date (plan 14, K3). */
 export function filterPlayers(
@@ -102,7 +102,7 @@ export function filterPlayers(
 	return players.filter(
 		(player) =>
 			playsRole(player, roles, filters.secondaryRoles) &&
-			isListed(player, filters, date),
+			passes(player, filters, date),
 	);
 }
 

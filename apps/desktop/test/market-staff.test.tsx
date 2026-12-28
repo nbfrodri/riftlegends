@@ -194,9 +194,9 @@ describe("the list", () => {
 		await waitFor(() => expect(people()).toEqual(["Boro"]));
 		rowOf("Boro").focus();
 		await user.keyboard("{Enter}");
-		expect(
-			screen.getByRole("dialog", { name: "Ficha de staff: Boro" }),
-		).toBeTruthy();
+		const card = screen.getByRole("dialog", { name: "Ficha de staff: Boro" });
+		// The card's own level is that of the role they are known for.
+		expect(card.textContent?.match(/Nivel (\d+)/)?.[1]).toBe("78");
 		await user.keyboard("{Escape}");
 		expect(document.activeElement).toBe(rowOf("Boro"));
 		await user.click(screen.getByRole("radio", { name: "Jugadores" }));
