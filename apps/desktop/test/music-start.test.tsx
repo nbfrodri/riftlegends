@@ -11,8 +11,17 @@ const ids = loadRealContent().draft.champions.map((c) => c.id);
 
 /** Every source a media element started playing. */
 let started: string[];
+let appModules: Awaited<ReturnType<typeof loadApp>>;
 
-beforeEach(() => {
+function loadApp() {
+	return Promise.all([
+		import("@tanstack/react-router"),
+		import("../src/renderer/router"),
+		import("./draft-core"),
+	]);
+}
+
+beforeEach(async () => {
 	started = [];
 	// The music player is one per page: each test gets a fresh one.
 	vi.resetModules();
@@ -30,6 +39,8 @@ beforeEach(() => {
 			addEventListener() {}
 		},
 	);
+	// Keep the cold router transform out of the first test after the reset.
+	appModules = await loadApp();
 });
 
 afterEach(async () => {
@@ -43,11 +54,7 @@ afterEach(async () => {
 /** Opens the app on its loading screen; `ready` finishes the download. */
 async function openOnLoadingScreen() {
 	const [{ RouterProvider }, { createAppRouter }, { renderWithDraftCore }] =
-		await Promise.all([
-			import("@tanstack/react-router"),
-			import("../src/renderer/router"),
-			import("./draft-core"),
-		]);
+		appModules;
 	const assets = fakeAssets({ state: "missing" }, testCatalog(ids));
 	await renderWithDraftCore(
 		<RouterProvider router={createAppRouter()} />,
