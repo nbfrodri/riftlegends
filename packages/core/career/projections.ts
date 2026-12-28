@@ -56,7 +56,6 @@ export const PROJECTED_FACTS = [
 		...MOVE_FACTS,
 		...MAIL_FACTS,
 		"career.created",
-		"career.dayReached",
 		"career.managerHired",
 		"career.managerLeft",
 		"match.ended",
