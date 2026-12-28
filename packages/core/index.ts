@@ -5,6 +5,7 @@ export {
 } from "./career/career";
 export type { CareerReads, PastRows, SeasonDay } from "./career/career-past";
 export * from "./career/day-reached";
+export { DILEMMAS } from "./career/dilemmas/catalogue";
 export { careerDispatcher } from "./career/handlers";
 export { careerTeamHistory } from "./career/history-club";
 export { careerPlayerCareer, realPlayerCareer } from "./career/history-player";
