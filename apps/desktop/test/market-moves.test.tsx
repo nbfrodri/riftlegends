@@ -124,7 +124,7 @@ describe("who gets stronger (V1)", () => {
 		[
 			"a contract not renewed",
 			move("shoal-top", "shoal", null, 0, "letGo", "saver"),
-			"No le renovaron, y cuidan el gasto",
+			"No le renovaron: su manager cuida el gasto",
 		],
 		[
 			"a release to make room",
