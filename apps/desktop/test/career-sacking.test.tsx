@@ -148,7 +148,9 @@ describe("U2: offers with a club", () => {
 		});
 		const { user, sidebar } = await openCareer(careers);
 		// Each club is a message of its own (plan 56).
-		expect(await screen.findAllByText(/ quiere ficharte$/)).toHaveLength(2);
+		expect(await screen.findAllByText(/ te ofrece su banquillo$/)).toHaveLength(
+			2,
+		);
 		// The same last day as in the dialog.
 		expect(screen.getAllByText("Hasta el 30 ene")).toHaveLength(2);
 		await user.click(await openMessage(user));
@@ -184,7 +186,7 @@ describe("U2: offers with a club", () => {
 		expect(within(meeting).getAllByRole("listitem").length).toBeGreaterThan(0);
 		await user.click(button("Cerrar", within(meeting)));
 		expect(await sidebar.findByText(club)).toBeTruthy();
-		expect(screen.queryByText(/quieren? ficharte$/)).toBeNull();
+		expect(screen.queryByText(/te ofrece su banquillo$/)).toBeNull();
 	});
 
 	test("C6: Continuar does not stop at them", async () => {
@@ -192,7 +194,7 @@ describe("U2: offers with a club", () => {
 			state.offers = [offer("shoal", 300)];
 		});
 		const { user, core, next } = await openCareer(careers);
-		await screen.findByText(/ quiere ficharte$/);
+		await screen.findByText(/ te ofrece su banquillo$/);
 		await next();
 		const meeting = await dialog("Reunión con la directiva");
 		await user.click(button("Cerrar", within(meeting)));
@@ -203,7 +205,7 @@ describe("U2: offers with a club", () => {
 			core.send.mock.calls.some(([{ kind }]) => kind === "season.playDay"),
 		).toBe(true);
 		expect(screen.queryByRole("dialog", { name: /^Ofertas/ })).toBeNull();
-		expect(screen.getByText(/ quiere ficharte$/)).toBeTruthy();
+		expect(screen.getByText(/ te ofrece su banquillo$/)).toBeTruthy();
 	});
 
 	test("declining the last one keeps the club and moves the focus to the mail", async () => {

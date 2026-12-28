@@ -391,7 +391,7 @@ describe("the alerts", () => {
 			.map(({ textContent }) => textContent ?? "");
 		expect(texts[0]).toMatch(/^No se pudo hacer la copia/);
 		expect(texts[1]).toMatch(/^Emberjaw quiere renovar.*Hasta el 28 ene/);
-		expect(texts[2]).toMatch(/^\w+ quiere ficharte.*Hasta el 31 ene/);
+		expect(texts[2]).toMatch(/^\w+ te ofrece su banquillo.*Hasta el 31 ene/);
 		expect(texts[3]).toMatch(/^Orbit es el nuevo manager.*Sustituye a Kestrel/);
 		await user.click(
 			within(list).getByRole("button", { name: /^Orbit es el nuevo manager/ }),
@@ -452,9 +452,9 @@ describe("the alerts", () => {
 			.getAllByRole("listitem")
 			.map(({ textContent }) => textContent ?? "");
 		expect(texts[0]).toMatch(/^No se pudo hacer la copia/);
-		expect(texts[1]).toMatch(/a quiere ficharte/);
-		expect(texts[2]).toMatch(/b quiere ficharte/);
-		expect(texts[3]).toMatch(/c quiere ficharte/);
+		expect(texts[1]).toMatch(/a te ofrece su banquillo/);
+		expect(texts[2]).toMatch(/b te ofrece su banquillo/);
+		expect(texts[3]).toMatch(/c te ofrece su banquillo/);
 	});
 
 	test("a notice of the mail opens its message there (#2123)", async () => {
@@ -464,7 +464,9 @@ describe("the alerts", () => {
 		);
 		const list = await screen.findByRole("list", { name: "Avisos" });
 		await user.click(
-			await within(list).findByRole("button", { name: /quiere ficharte/ }),
+			await within(list).findByRole("button", {
+				name: /te ofrece su banquillo/,
+			}),
 		);
 		await screen.findByRole("heading", { level: 1, name: "Correo" });
 		expect(router.state.location.search).toMatchObject({

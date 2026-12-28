@@ -106,7 +106,7 @@ test.each([
 		"2 waiting for your answer",
 		["Shoal wants Kilnara", "Emberjaw and Ruvo ask to renew"],
 		/objective met Met Jan 3$/,
-		"Nightjar offered you its manager job Expired Jan 3",
+		"Nightjar wanted you as manager Expired Jan 3",
 	],
 ] as const)(
 	"in %s, the most urgent is open and the rest go in two lists",
@@ -214,6 +214,21 @@ test("the club that was managed then goes with its messages", async () => {
 	expect(within(opened()).getByRole("img", { name: "Shoal" })).toBeTruthy();
 });
 
+test("the crest of that club is seen once in a row that it already draws", async () => {
+	await openMail({ kept: [{ ...objective(9), team: "shoal" }] });
+	const [row] = rows("Para leer") as [HTMLElement];
+	const own = within(row).getByRole("img", { name: "Shoal" });
+	expect(own.className).toContain("sr-only");
+});
+
+test("an objective shows the five of the club, whose names are not written", async () => {
+	await openMail({ kept: [objective(9)] });
+	const five = within(opened()).getAllByRole("img", { name: /^Retrato de / });
+	expect(five).toHaveLength(5);
+	expect(within(opened()).getByRole("img", { name: /Kilnara/ })).toBeTruthy();
+	expect(within(opened()).queryByText("Kilnara")).toBeNull();
+});
+
 test("a message of an earlier season says its year", async () => {
 	await openMail({
 		kept: [
@@ -221,6 +236,16 @@ test("a message of an earlier season says its year", async () => {
 		],
 	});
 	expect(said("Para leer")[0]).toMatch(/3 ene 2025$/);
+	cleanup();
+	await openMail(
+		{
+			kept: [
+				kept("bench", 9, { club: "nightjar", outcome: "declined", year: 2025 }),
+			],
+		},
+		{ locale: "en-US" },
+	);
+	expect(said("To read")[0]).toMatch(/Jan 3, 2025$/);
 });
 
 test("the older ones come a page at a time, with the focus on the first", async () => {

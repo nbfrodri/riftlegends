@@ -9,7 +9,6 @@ const PREFIXES = [
 	"career.mail.",
 	"career.requests.",
 	"career.deals.",
-	"career.offers.notice",
 	"career.extended.asks.",
 ];
 /** Clubs, people, posts, competitions, figures and dates. */

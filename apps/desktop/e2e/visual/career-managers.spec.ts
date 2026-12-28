@@ -41,7 +41,7 @@ test("AI managers after a change of club", async ({ playwright }, testInfo) => {
 				.getByRole("button", { name: "Continuar" })
 				.click(),
 		);
-		await page.getByRole("button", { name: / quiere ficharte/ }).click();
+		await page.getByRole("button", { name: / te ofrece su banquillo/ }).click();
 		await page.getByRole("button", { name: "Ver la oferta" }).click();
 		await page
 			.getByRole("button", { name: "Aceptar la oferta de Shoal" })

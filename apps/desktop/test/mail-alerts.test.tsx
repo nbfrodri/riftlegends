@@ -198,7 +198,7 @@ test.each([
 ])("of %i messages, the first %i", async (count, told) => {
 	expect(await show({ mail: benches(count) })).toEqual(
 		Array.from({ length: told }, (_, at) =>
-			expect.stringMatching(new RegExp(`club ${at} quiere ficharte`)),
+			expect.stringMatching(new RegExp(`club ${at} te ofrece su banquillo`)),
 		),
 	);
 });

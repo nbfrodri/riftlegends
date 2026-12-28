@@ -337,7 +337,7 @@ test("in Spanish, every club's offer and five clubs fit, and a failed save is to
 	app = await launch();
 	try {
 		const page = await openCareer(app, ES);
-		await expect(page.getByText(/ quiere ficharte$/)).toHaveCount(4);
+		await expect(page.getByText(/ te ofrece su banquillo$/)).toHaveCount(4);
 		await expect(
 			page.getByRole("list", { name: "Avisos" }).getByRole("listitem"),
 		).toHaveCount(4);
@@ -345,7 +345,7 @@ test("in Spanish, every club's offer and five clubs fit, and a failed save is to
 
 		// The rest is in the mail, and each message leads to the offers (#2123).
 		await page
-			.getByRole("button", { name: / quiere ficharte/ })
+			.getByRole("button", { name: / te ofrece su banquillo/ })
 			.first()
 			.click();
 		await page.getByRole("button", { name: "Ver la oferta" }).click();
