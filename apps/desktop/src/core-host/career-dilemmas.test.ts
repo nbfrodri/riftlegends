@@ -3,9 +3,9 @@ import * as core from "@rift-legends/core";
 import { expect, it, vi } from "vitest";
 import { careerFolder, careerId, client, forge } from "./career.fixtures";
 
-// Plan 55: no decision reaches the player until its card exists (#2090). The
-// host gives a career no situations, and without them the core asks nothing
-// and saves nothing (`dilemmas/cycle.test.ts`).
+// Plan 55 (#2090): every career of the app can be asked for a decision, also
+// one saved before they existed. The core does the rest: when they come, never
+// with a day half played, is in `dilemmas/cycle.test.ts`.
 
 vi.mock("@rift-legends/core", async (original) => {
 	const actual = await original<typeof core>();
@@ -15,7 +15,7 @@ vi.mock("@rift-legends/core", async (original) => {
 const hosts = careerFolder();
 const outside = careerFolder();
 
-it("gives no career any decision, new, loaded or imported", async () => {
+it("gives every career its decisions, new, loaded or imported", async () => {
 	const host = hosts.host({ league: 4 });
 	const game = client(host);
 	const id = careerId(game.send("career.create", forge));
@@ -28,5 +28,6 @@ it("gives no career any decision, new, loaded or imported", async () => {
 	// It is read as a career before it is let in.
 	expect(setups.length).toBeGreaterThan(before);
 	client(hosts.host({ packaged: false })).send("career.load", { id });
-	for (const [setup] of setups) expect(setup).not.toHaveProperty("dilemmas");
+	for (const [setup] of setups) expect(setup.dilemmas).toBe(core.DILEMMAS);
+	expect(core.DILEMMAS.length).toBeGreaterThan(0);
 });
