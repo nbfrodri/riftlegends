@@ -99,7 +99,11 @@ const afterLeaving =
 	(before: Career): Step =>
 	(career) => {
 		const { open, events } = career.dilemmas;
-		if (before.season.season?.content === career.season.season?.content)
+		const isAbout = open?.about.length || events.some(({ about }) => about);
+		if (
+			!isAbout ||
+			before.season.season?.content === career.season.season?.content
+		)
 			return unchanged(career);
 		const peopleOf = (of: Career) => {
 			const { players, staff } = clubPeople(of, career.team);
