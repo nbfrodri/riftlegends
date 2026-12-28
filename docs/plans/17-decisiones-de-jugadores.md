@@ -1,6 +1,6 @@
 # Plan 17: decisiones de los jugadores ante ofertas, peticiones y contratos
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hechos #1614, #1615, #1617, #1618, #1741 y #1980. El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7 y su troceado en #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hechos #1614, #1615, #1617, #1618, #1741, #1743 y #1980. El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7 y su troceado en #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
 - **Fase:** 6.
 - **Depende de:** finanzas ([plan 30](30-finanzas.md): contratos, presupuesto, tope de sueldos y reglas de la liga), carrera ([plan 14](14-carrera.md): pretemporada y «Continuar»), segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** mercado vivo: la IA ficha, hace ofertas por tus jugadores, paga buyouts y renueva; las ofertas que te llegan se aceptan, rechazan o contraofertan; pagar el buyout fuerza la salida; los movimientos de la IA salen en noticias y mercado (23-11, [plan general](00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). Al acabar el contrato, agente libre ([IDEA §7](../../IDEA.md#finanzas)). Plazas de importados por liga e idioma de trabajo ([IDEA §7](../../IDEA.md#nacionalidad-e-idioma), 22-11). Las decisiones de la IA se explican con un desglose (pilar 2).
@@ -273,7 +273,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Oferta por un jugador tuyo:** al negociar, el club de la IA paga hasta el precio del jugador o lo que ya ofrecía, lo que sea mayor; si no le llega el presupuesto, vuelve con todo lo que tiene. En la tercera ronda solo queda vender o rechazar. Una cláusula pagada no se rechaza ni se evita renovando; sin respuesta, el jugador decide el siguiente día de mercado o, si llega antes, el día en que cierra la ventana de uno de los dos clubes.
 - **N4:** el jugador al que le niegas una salida que quería, o cuya oferta dejas caducar, pide más por renovar (+10 en el listón, a calibrar en #1624), hasta que renueva o se va.
 - **Estado:** `market`, con las negociaciones de la temporada, los jugadores a disgusto y la temporada en que llegó cada fichaje. Una carrera anterior abre con el mercado vacío. Las negociaciones terminan con la temporada.
-- **Pendiente:** el club del usuario puede quedarse sin una posición durante la ventana; hasta #1743, el día no se puede jugar así. Los de la IA se completan solos (#1742).
+- **El club del usuario** puede quedarse sin una posición durante la ventana, pero no pasar así de su último día (#1743). Los de la IA se completan solos (#1742).
 
 **Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts` y `contract-end.ts` (`packages/core/career/`).
 
@@ -320,7 +320,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
   | `offer` | Un club hace una oferta por uno de los tuyos |
   | `answer` | Te contestan a una oferta tuya, también si un agente libre elige otro club (`lost`) |
   | `due` | Hoy es el último día para contestar una oferta, una petición o lo que te piden en una negociación tuya. Cuenta también que cierre antes la ventana del otro club |
-  | `lastDay` | Cierra tu ventana y te quedan negociaciones que acaban con ella o una posición sin nadie, que va en `missing` |
+  | `lastDay` | Cierra tu ventana y te quedan negociaciones que acaban con ella o una posición sin nadie, que va en `missing`; con `blocked` si no esperas a nadie que la cubra |
 
   Las del propio día (`opens`, `due` y `lastDay`) solo salen cuando el día se ha jugado entero, así que parar a mitad no las da por vistas. «Continuar» para en lo que no estaba al pulsarlo y nunca pasa de una de ellas sin haber parado antes.
 - **Último día (P9):** si tras él queda una posición sin nadie, `season.playDay` se rechaza con `roster-minimum`. Rescindir y vender ya lo impiden antes.

@@ -8,14 +8,28 @@ Plan: [17, mercado](../plans/17-mercado.md). Decisiones: [índice](../decisions/
 
 | Parte | Qué dice |
 | --- | --- |
-| **Abierto o Cerrado** | Si se puede fichar ahora, y hasta qué día o desde cuál. «Cierra al continuar» avisa de que la ventana acaba antes del siguiente día que se juega, y «Abre al continuar», de que empieza antes |
+| **Abierto o Cerrado** | Si se puede fichar ahora, cuántos días quedan y hasta cuál, o desde cuándo. «Cierra hoy» es el último día para fichar. «Cierra al continuar» avisa de que la ventana acaba antes del siguiente día que se juega, y «Abre al continuar», de que empieza antes |
 | **Para fichar** | Lo que queda del presupuesto de fichajes. En blanco con el mercado cerrado: el dinero está, pero no se puede usar |
 | **Para sueldos** | El margen hasta el tope. Si lo pasas, dice por cuánto y sale en rojo |
-| **Jugadores** | Los que tienes, con una marca por plaza, y cuántos de tus titulares son importados. El reloj de arena avisa de que a uno le falta una temporada para dejar libre su plaza; el tooltip dice a quién |
+| **Jugadores** | Los que tienes, con una marca por plaza, qué posición falta si no tienes a nadie en ella, y cuántos de tus titulares son importados. El reloj de arena avisa de que a uno le falta una temporada para dejar libre su plaza; el tooltip dice a quién |
 
 - **Con ofertas sin respuesta:** en morado, junto a la barra, lo que reservan, y entre las plazas, las que ocuparían. Se libera si las retiras o te dicen que no.
 - Los dos números son los de [Finanzas](finanzas.md#la-pantalla-finanzas), con el mismo desglose al pasar el ratón.
 - **Plantilla fija:** mientras juegas un internacional no puedes fichar, aunque la ventana esté abierta.
+
+## Cuando para «Continuar»
+
+«Continuar» para en Inicio con un diálogo que junta todo lo del mercado de ese día. Arriba, cuántos días quedan para el cierre.
+
+| Cuándo | Qué enseña |
+| --- | --- |
+| **Se abre el mercado** | Lo que tienes para fichar y para sueldos, tus puestos de staff vacíos, a quién se le acaba el contrato este año y los mejores libres de tu región |
+| **Novedades del mercado** | Las ofertas que te llegan y lo que te contestan |
+| **Algo acaba hoy** | Las ofertas y peticiones que no puedes dejar para mañana. Una oferta sin respuesta se pierde; una petición cuenta como un no |
+| **Último día de mercado** | Lo que sigue a medias, que se pierde si no se cierra, y si te falta alguien |
+
+- Pulsa una fila o una cara para abrir su ficha y responder ahí.
+- **Si el último día no tienes a nadie en una posición,** «Continuar» se desactiva hasta que fiches. «Buscar en el mercado» te lleva a los jugadores de esa posición. Ejemplo: aceptas un club sin Mid el día en que cierra su mercado; antes de seguir tienes que fichar uno.
 
 ## La lista
 

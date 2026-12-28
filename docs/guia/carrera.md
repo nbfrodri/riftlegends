@@ -54,7 +54,7 @@ El botón está bajo la fecha, en la barra lateral, y se ve en toda la carrera. 
 | Sorteo | La ceremonia del sorteo |
 | Reunión de la directiva | Los objetivos y el [presupuesto](finanzas.md) (al empezar la temporada o llegar a un club) o el veredicto («Objetivo cumplido: top 4 en la LCK Cup. Acabasteis terceros»), con si sigues en el cargo |
 | Plaza en Worlds para tu liga | Al acabar el MSI, las dos ligas que ganan [una plaza más](competicion.md#plazas-internacionales) |
-| Mercado | Para en Inicio cuando abre tu ventana, te llega una oferta o una respuesta, es el último día para contestar o el [mercado](mercado.md) cierra con algo a medias |
+| Mercado | [Lo que hay que saber ese día](mercado.md#cuando-para-continuar): abre tu ventana, te llega una oferta o una respuesta, es el último día para contestar o cierra con algo a medias |
 | Tu serie | La previa, con la forma de los dos equipos y el cara a cara |
 | Ofertas, solo sin equipo | La lista de ofertas; hay que responder a todas para seguir |
 | Fin de la temporada | El resumen: «Objetivos cumplidos: 2 de 4» |
