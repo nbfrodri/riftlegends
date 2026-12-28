@@ -1,6 +1,6 @@
 # Plan 42: estadísticas de pro play y comparador de jugadores
 
-- **Estado:** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331), E5 (#1333), E6 (#1334), E7 (#1335), E8 (#1336), E9 (#1337) y E10 (#1338); sigue E4 (#1332 y #1374). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
+- **Estado:** aprobado por el usuario (10-12-2026), con las respuestas del [§8](#8-decisiones-del-usuario-10-12-2026). Hechos E1 (#1329), E2 (#1330), E3 (#1331), E4 (#1332 y #1374), E5 (#1333), E6 (#1334), E7 (#1335), E8 (#1336), E9 (#1337) y E10 (#1338). La copia de contenido de la carrera guarda la temporada anterior desde el esquema v12. Las carreras anteriores conservan su copia sin estadísticas.
 - **Ampliación (26-12):** [GD@15 y solo kills](#10-ampliación-26-12-gd15-y-solo-kills-1301) (#1301).
 - **Issue:** #1318. Absorbe la parte de temporada de #1300 y da los datos a #1301.
 - **Fase:** 6. E4 entra en la cadena `sim:` de la Fase 3.5 cuando toque. El resto va en paralelo.
@@ -66,7 +66,7 @@ El jugador ve las estadísticas que se usan en pro play y compara jugadores con 
 | S4 | `firstBlood` marca al autor (`kill`) y a sus asistentes (`assist`) de la primera baja con `firstBlood` | Un mapa sin bajas no tiene ninguno | R1 |
 | S5 | `firsts` da el lado de la primera torre, el primer dragón, el heraldo y el primer Barón, y `null` si nadie lo tomó | Un mapa sin Barón | R1 |
 | S6 | `dragons` por lado cuenta los dragones elementales tomados, sin el anciano | Alma y anciano en el mismo mapa | R1 |
-| S7 | El daño recibido es entero y determinista y sale de muertes, peleas y tipo de campeón; la primera línea recibe más | Un mapa sin peleas | R1 |
+| S7 | El daño recibido es entero y determinista y sale de la duración, el daño del rival, el rol, el tipo de campeón y las muertes; la primera línea recibe más | Un equipo sin muertes | R1 |
 | S8 | Golden: con la misma semilla, los mismos bytes; sube `SIM_VERSION` | — | R1 |
 | K60 | La cuota de daño recibido por rol (y por tipo con muestra suficiente) cae en P10–P90 del pro (timelines de 2026), con 4.000 partidas por pool | El top del pool de control, como en K6 | R1 |
 
@@ -149,7 +149,7 @@ Las series de la IA guardan solo hechos compactos: `match.ended` sí; `match.eve
 | GD, CSD y XPD a 10 y 15 | No: solo en las instantáneas | `gold10`, `cs10`, `xp10`, `gold15`, `cs15`, `xp15` |
 | Solo kills, participación en primera sangre | No: solo en los eventos | `soloKills`, `firstBlood` |
 | Daño recibido % | No: la simulación no lo calcula | `damageTaken` (estimado, P2) |
-| Guardianes puestos, quitados y de control | No: la simulación solo da la puntuación de visión | Nada que guardar: se estiman desde la visión (P1) |
+| Guardianes puestos, quitados y de control | No: la simulación solo da la puntuación de visión | `wardsPlaced`, `wardsCleared`, `controlWards` (estimados desde la visión, P1; #1374) |
 | Primera torre, dragón, heraldo y Barón; control de dragones | No: solo en los eventos | `firsts`, `dragons` |
 
 ### 3.2 Campos nuevos de `match.ended` (E4, sube `SIM_VERSION`)
@@ -161,7 +161,8 @@ players[i]: {
   …,
   cs, gold10?, cs10?, xp10?, gold15?, cs15?, xp15?,
   damageTaken,
-  soloKills?,                    // solo si > 0
+  wardsPlaced, wardsCleared, controlWards,
+  soloKills?,                    // bajas sin asistencias, solo si > 0
   firstBlood?: "kill" | "assist",
 }
 firsts: { tower, dragon, herald, baron }   // "blue" | "red" | null
@@ -170,7 +171,20 @@ dragons: { blue, red }
 
 - Se guardan valores absolutos, no diferencias: la diferencia sale del rival de rol del mismo hecho, igual que en #1300.
 - La experiencia en un minuto se lee del estado al tomar la instantánea de ese minuto. La instantánea `minute: 15` es la de las 15:00, como el frame 15 de Riot.
-- `damageTaken` se calcula en `stats.ts` como el daño: muertes, peleas y asedios en los que estuvo y una base por minuto, con el peso de su tipo de campeón. Las cuotas por rol y tipo salen de las timelines (K60).
+- **Guardianes** (`wardsOf`, en `vision.ts`): la visión de la partida por el reparto pro del rol (D10), en enteros con redondeo mitad hacia par.
+- **Daño recibido** (`damage-taken.ts`): el equipo recibe 16,69 por segundo (súbditos, monstruos y torres) más el 93,2 % del daño que hace el rival. Ese ajuste explica el 95 % de las diferencias entre los 3.406 equipos de las 1.703 partidas de 2026 con timeline y marcador. El total se reparte por la cuota pro del rol y del tipo de campeón, y sube para quien se lleva más muertes de su equipo que la media de su rol. Haber participado en más peleas no añadía nada, así que no cuenta.
+- Nada de esto decide un resultado ni gasta azar: con las mismas semillas, 400 partidas (100 por pool) dan los mismos hechos salvo los campos nuevos.
+- Las proyecciones ya sumaban estos campos (E5), así que `PROJECTIONS_VERSION` no sube. Las partidas anteriores siguen en «—».
+
+**K60** compara el P10 y el P90 de la cuota de daño recibido con los del pro (`taken-bands.ts`). Por tipo, solo con campeones reales y 100 líneas o más. El top del pool de control se juzga contra los tops carry, como en K6.
+
+| Rol | Media pro | P10–P90 pro |
+| --- | --- | --- |
+| Top | 24,3 % | 17,3–31,6 % |
+| Jungla | 27,8 % | 21,9–34,1 % |
+| Mid | 18,1 % | 12,7–23,9 % |
+| ADC | 15,7 % | 11,5–20,2 % |
+| Support | 14,2 % | 9,1–19,3 % |
 
 **Coste** (JSON canónico, medido con una línea real de 207 bytes):
 
@@ -444,6 +458,18 @@ Lo más probable es que en un mapa suelto el oro al minuto 15 dependa también d
 ### Dónde lo ve el jugador
 
 Nada nuevo: GD@15 y Solo ya salen por mapa en el resultado (#1300) y por temporada en la ficha y en Líderes (E7 y E9), que dejan de estar vacíos en lo simulado con E4. Al no cambiar el rendimiento, no llevan línea en ningún desglose. La guía dirá que son información y no cuentan para el MVP.
+
+### Qué puede leer #1301 desde E4
+
+En cada línea de `match.ended`, también en las series de la IA, sin instantáneas ni eventos:
+
+| Campo | Qué es |
+| --- | --- |
+| `gold15`, `cs15`, `xp15` | Valores absolutos a las 15:00, los de la instantánea 15. La ventaja sale de restar los del rival: la línea `i` contra la `i + 5` (los cinco azules y los cinco rojos van en el orden de los roles). Lo mismo a las 10:00 |
+| `soloKills` | Bajas sin asistencias; ausente es 0 si la línea tiene `damageTaken`, y «sin dato» si no |
+
+- Un mapa que acaba antes de las 15:00 no tiene campos de 15: G1 sale de su ausencia.
+- K61 puede leerlos de los hechos de `playGameFacts`, sin construir el mapa. Las bandas pro por rol están en `timelines.json`.
 
 ### Troceado (#1301)
 
