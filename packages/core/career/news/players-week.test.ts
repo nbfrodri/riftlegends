@@ -88,6 +88,21 @@ describe("the team of the week", () => {
 		).toMatchObject({ player: "forge-top", rating: 70 });
 	});
 
+	it("keeps who swept his only series, but not who shone in one game", () => {
+		const stars = { swept: 90, once: 99 };
+		const five = (player: string) =>
+			game(FORGE, stars, { "forge-top": player });
+		// The rival plays the five games: two are fewer than half of them.
+		const { items } = week([
+			...[five("swept"), five("swept"), series([...FORGE], [2, 0], 10)],
+			...[five("once"), game(FORGE), game(FORGE)],
+			series([...FORGE], [2, 1]),
+		]);
+		expect(of(items, "weekly")[0]?.values).toMatchObject({
+			...{ player: "swept", rating: 90 },
+		});
+	});
+
 	it("is not told if someone would be in it twice", () => {
 		const swapped = { "forge-top": "forge-mid", "forge-mid": "forge-top" };
 		const games = [
