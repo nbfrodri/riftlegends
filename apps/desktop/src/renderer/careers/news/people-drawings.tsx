@@ -1,4 +1,5 @@
 import type { Role } from "@rift-legends/contracts";
+import { ratingText } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Crown, Star } from "lucide-react";
@@ -149,7 +150,10 @@ export function Move({
 	);
 }
 
-/** Up to five players of a lineup, each with their club (once if they share it) and position. */
+/**
+ * Up to five players of a lineup, each with their club (once if they share it),
+ * position and rating, if it has one.
+ */
 export function Five({
 	players,
 	mvp,
@@ -158,10 +162,11 @@ export function Five({
 		readonly player: string;
 		readonly club: string;
 		readonly role: Role;
+		readonly rating?: number | undefined;
 	}[];
 	mvp?: string | undefined;
 }) {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const cast = useCast();
 	const clubs = new Set(players.map(({ club }) => club));
 	const [shared] = clubs.size === 1 ? clubs : [];
@@ -172,7 +177,7 @@ export function Five({
 					<Crest club={shared} className="h-[17cqh] w-[24cqw]" />
 				</span>
 			)}
-			{players.map(({ player: id, club, role }) => {
+			{players.map(({ player: id, club, role, rating }) => {
 				const person = cast.person(id, club);
 				return (
 					<span key={id} className="relative min-w-0">
@@ -192,6 +197,16 @@ export function Five({
 								<GameRoleIcon role={role} size={16} />
 								<b className="min-w-0 break-words">{person.handle}</b>
 							</span>
+							{rating !== undefined && (
+								<b
+									className={cn(
+										"block pb-2 text-center text-[max(16px,2.4cqw)]",
+										display,
+									)}
+								>
+									{ratingText(rating, i18n.language)}
+								</b>
+							)}
 							{id === mvp && (
 								<b
 									className={cn(
@@ -210,13 +225,22 @@ export function Five({
 	);
 }
 
-/** The five of the season; in small, or if they left the MVP out, the MVP and where. */
+/**
+ * The five of the season or the week; in small, or if they left the MVP out,
+ * the best one and where.
+ */
 export function Lineup({ figure, item, isLarge }: Drawn<"lineup">) {
 	const cast = useCast();
-	const { player, club, competition } = item.values;
-	const isInFive = figure.players.some((one) => one.player === player);
-	if (player === undefined || (isLarge && isInFive))
-		return <Five players={figure.players} mvp={player} />;
+	const { player, competition } = item.values;
+	const inFive = figure.players.find((one) => one.player === player);
+	const club = item.values.club ?? inFive?.club;
+	if (player === undefined || (isLarge && inFive))
+		return (
+			<Five
+				players={figure.players}
+				mvp={item.class === "awards" ? player : undefined}
+			/>
+		);
 	return (
 		<>
 			<Person

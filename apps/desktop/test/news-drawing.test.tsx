@@ -262,8 +262,8 @@ describe("the drawing of", () => {
 				],
 			},
 		});
-		expect(lead.getByText("3,2 M$")).toBeTruthy();
-		expect(lead.getByText("900 k$")).toBeTruthy();
+		expect(lead.getByText("3,20 M$")).toBeTruthy();
+		expect(lead.getByText("0,90 M$")).toBeTruthy();
 		expect(images(lead)).toEqual(expect.arrayContaining(["Shoal", "Forge"]));
 	});
 

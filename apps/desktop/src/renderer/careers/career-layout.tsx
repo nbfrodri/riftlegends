@@ -1,4 +1,5 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { seasonDate } from "@rift-legends/contracts/age";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -95,9 +96,7 @@ function careerDate(overview: SeasonOverview) {
 		0,
 		...competitions.flatMap(({ stages }) => stages.map((s) => s.endDay)),
 	);
-	return new Date(Date.UTC(year, 0, 1 + (todayOf(overview) ?? last)))
-		.toISOString()
-		.slice(0, 10);
+	return seasonDate(year, todayOf(overview) ?? last);
 }
 
 export function CareerLayout({ session }: { session: number }) {
