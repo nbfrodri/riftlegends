@@ -192,7 +192,7 @@ function StopDialog({
 							});
 						}}
 					>
-						{t("career.market.contracts")}
+						{t("career.mail.open.contracts")}
 					</Button>
 				)}
 				<Button onClick={toMarket}>
