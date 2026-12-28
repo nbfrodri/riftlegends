@@ -18,10 +18,10 @@ type PlayerLine = Ended["players"][number] & {
 	side: "blue" | "red";
 	role: Role;
 	/** CS at the nexus' second, from the map's last snapshot (#1174). */
-	cs?: number;
+	cs?: number | undefined;
 	/** Gold over the rival in the same role at 15:00; none if the map ended before (#1300). */
 	gd15?: number;
-	/** Lane kills in top or mid without assists, as the core flags them (#1300). */
+	/** Kills without assists (#1300; plan 42, G2). */
 	soloKills?: number;
 };
 
@@ -109,16 +109,21 @@ export function goldDiffAt15(
 	return diffs;
 }
 
-/** How many solo kills each player scored, from the map's events (#1300). */
+/**
+ * How many kills each player scored without assists, from the map's events: as
+ * the pros' data and the season count them (#1300; plan 42, G2). The event's
+ * own `soloKill` mark is only for the duels of the lanes.
+ */
 export function soloKillsOf(
 	events: readonly {
-		kills: readonly { killer: string; soloKill?: boolean | undefined }[];
+		kills: readonly { killer: string; assists: readonly string[] }[];
 	}[],
 ): Map<string, number> {
 	const counts = new Map<string, number>();
 	for (const { kills } of events)
-		for (const { killer, soloKill } of kills)
-			if (soloKill) counts.set(killer, (counts.get(killer) ?? 0) + 1);
+		for (const { killer, assists } of kills)
+			if (assists.length === 0)
+				counts.set(killer, (counts.get(killer) ?? 0) + 1);
 	return counts;
 }
 

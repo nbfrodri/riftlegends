@@ -170,7 +170,7 @@ describe("game result (U9)", () => {
 		const csOf = new Map(
 			match.snapshots.at(-1)?.players.map((p) => [p.player, p.cs]),
 		);
-		// #1300: the same role on the other team at 15:00, and the solo kills.
+		// #1300: the same role on the other team at 15:00, and the kills without assists.
 		const at15 = new Map(
 			match.snapshots
 				.find(({ minute }) => minute === 15)
@@ -194,7 +194,7 @@ describe("game result (U9)", () => {
 			String(
 				match.facts
 					.flatMap((f) => (f.type === "match.event" ? f.kills : []))
-					.filter((k) => k.killer === player && k.soloKill).length,
+					.filter((k) => k.killer === player && k.assists.length === 0).length,
 			);
 		ended.players.forEach((p, i) => {
 			const row = rows[i] as HTMLElement;
