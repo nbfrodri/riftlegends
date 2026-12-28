@@ -7,6 +7,7 @@ import {
 	marketOf,
 	negotiationOf,
 } from "./market.fixtures";
+import { everyone } from "./market-people";
 import { playYear, realMarket } from "./market-years.fixtures";
 
 // The real offseason of a second season, seed 7 (plan 17, W6 and W7; #1741).
@@ -54,7 +55,7 @@ describe("the offseason, with «Continuar»", () => {
 	}, () => {
 		const { game } = offseason("G2 Esports");
 		enrich(game, "G2 Esports");
-		const player = marketOf(game).season.content.roster?.players.find(
+		const player = everyone(marketOf(game).season).find(
 			({ handle }) => handle === "Kiin",
 		);
 		if (!player) throw new Error("no Kiin");

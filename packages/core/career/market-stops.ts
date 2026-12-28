@@ -1,18 +1,18 @@
-import type { SeasonStop } from "@rift-legends/contracts";
+import type { MarketNegotiation, SeasonStop } from "@rift-legends/contracts";
+import type { TransferWindow } from "../market/windows";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
 import { clubMarket } from "./market-appraisal";
-import { awaitsAnswer } from "./market-budget";
-import { canTrade, seasonWindows, windowsOf } from "./market-calendar";
+import { seasonWindows, windowsOf } from "./market-calendar";
 import { on } from "./market-free-agents";
+import { isTradedOn, openTalks } from "./market-negotiations";
 import type { MarketState } from "./market-people";
 import { squadsOf, vacanciesOf } from "./market-squads";
-import { nextDay } from "./season-days";
 import { dayOf } from "./waiting";
 
 // What of the market stops «Continuar» (plan 17, P8 and P9; #1741). It is read
 // from the state each day, so nothing is saved: whoever drives the season
-// stops at what was not there before.
+// stops at what it has not told yet.
 
 const own = ({ career, season }: MarketState) =>
 	windowsOf(seasonWindows(season), season, career.team);
@@ -23,60 +23,92 @@ function missingIn(state: MarketState) {
 	return squad ? vacanciesOf(squad).map(({ role }) => role) : [];
 }
 
-/** The offers the user makes and gets: what is news, and what lapses. */
-function offerStops({ career, season }: MarketState, next: number | undefined) {
+const idOf = ({ offerId, round, lost }: MarketNegotiation) =>
+	lost ? `${offerId}/lost` : `${offerId}/${round}`;
+
+type Talks = ReturnType<typeof openTalks>;
+
+/** What is news of the offers the user makes and gets. */
+function offerStops({ career }: MarketState): SeasonStop[] {
 	const { team, market } = career;
-	return market.negotiations.flatMap(
-		({ offerId, round, from, to, status }): SeasonStop[] => {
-			const id = `${offerId}/${round}`;
-			if (from === team)
-				return status === "over" ? [{ kind: "answer", id }] : [];
-			if (status !== "received" || to !== team) return [];
-			const lapses =
-				next !== undefined && !canTrade(season, "transfer", [from, to], next);
-			return [{ kind: "offer", id }, ...(lapses ? [due(id)] : [])];
-		},
-	);
+	return market.negotiations.flatMap((offer): SeasonStop[] => {
+		const id = idOf(offer);
+		if (offer.from === team)
+			return offer.status === "over" || offer.asks
+				? [{ kind: "answer", id }]
+				: [];
+		return offer.status === "received" && offer.to === team
+			? [{ kind: "offer", id }]
+			: [];
+	});
 }
+
+/** What waits for the user today and can no longer be answered on `next`. */
+const lapsing = (
+	{ career, season }: MarketState,
+	talks: Talks,
+	next: number,
+): SeasonStop[] => [
+	...talks.flatMap(({ offer, status }) =>
+		status === "your-turn" && !isTradedOn(season, offer, next)
+			? [due(idOf(offer))]
+			: [],
+	),
+	...career.market.requests.flatMap(({ player, status, until }) =>
+		status === "open" && until < next ? [due(player)] : [],
+	),
+];
 
 const due = (id: string): SeasonStop => ({ kind: "due", id });
 
-/** The last day of a window, if there is something left to do in it (P9). */
-function lastDayStop(state: MarketState): SeasonStop[] {
-	const { career, day } = state;
-	if (!own(state).some(({ closeDay }) => closeDay === day)) return [];
+/**
+ * The last day of a window, if there is something left to do in it (P9): talks
+ * it ends or a position with nobody.
+ */
+function lastDayStop(state: MarketState, talks: Talks): SeasonStop[] {
 	const missing = missingIn(state);
-	const talks = career.market.negotiations.some(
-		(offer) =>
-			(offer.from === career.team && offer.status === "open") ||
-			((offer.from === career.team || offer.to === career.team) &&
-				awaitsAnswer(offer)),
-	);
-	if (!missing.length && !talks) return [];
+	if (!missing.length && !talks.some(({ day }) => day !== null)) return [];
 	return [
-		{ kind: "lastDay", id: `${day}`, ...(missing.length && { missing }) },
+		{
+			kind: "lastDay",
+			id: `${state.day}`,
+			...(missing.length && { missing }),
+		},
 	];
 }
 
-/** Every stop of the user's today; none for whoever has no club. */
-export function marketStops(state: CareerState): SeasonStop[] {
+/** What the day itself brings, once it is over: nobody can act before. */
+function dayStops(
+	state: MarketState,
+	windows: readonly TransferWindow[],
+	next: number | undefined,
+) {
+	const { dayLog, season } = state.career.season;
+	if (dayLog || season?.pending) return [];
+	const { day } = state;
+	const talks = openTalks(state);
+	return [
+		...(windows.some(({ openDay }) => openDay === day)
+			? [{ kind: "opens" as const, id: `${day}` }]
+			: []),
+		...(next === undefined ? [] : lapsing(state, talks, next)),
+		...(windows.some(({ closeDay }) => closeDay === day)
+			? lastDayStop(state, talks)
+			: []),
+	];
+}
+
+/**
+ * Every stop of the user's today, with `next` the next day of the season; none
+ * for whoever has no club.
+ */
+export function marketStops(
+	state: CareerState,
+	next: number | undefined,
+): SeasonStop[] {
 	const market = clubMarket(state);
 	if (!market) return [];
-	const { career, day } = market;
-	const next = nextDay(career.season);
-	const open = own(market).find(
-		({ openDay, closeDay }) => openDay <= day && day <= closeDay,
-	);
-	return [
-		...(open ? [{ kind: "opens" as const, id: `${open.openDay}` }] : []),
-		...offerStops(market, next),
-		...career.market.requests.flatMap(({ player, status, until }) =>
-			status === "open" && next !== undefined && until < next
-				? [due(player)]
-				: [],
-		),
-		...lastDayStop(market),
-	];
+	return [...offerStops(market), ...dayStops(market, own(market), next)];
 }
 
 /**

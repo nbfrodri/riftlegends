@@ -52,9 +52,8 @@ export function nextDay(session: Days) {
  * or, with a market day next, the last it played. None while the next series
  * gives the date.
  */
-export function idleOn(session: Days) {
+export function idleOn(session: Days, next = nextDay(session)) {
 	const { season, dayLog } = session;
-	const next = nextDay(session);
 	if (!season || dayLog || season.pending || next === undefined)
 		return undefined;
 	const last = lastDayOf(session);

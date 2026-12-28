@@ -173,9 +173,9 @@ const hasPlace = (overview: SeasonOverview) =>
 const marketStops = ({ stops = [] }: SeasonOverview) =>
 	stops.map(({ kind, id }) => `${kind}/${id}`);
 
-/** What lapses today and the last run did not stop at. */
-const isUnseenDue = (stop: string, seen: ReadonlySet<string>) =>
-	/^(due|lastDay)\//.test(stop) && !seen.has(stop);
+/** What only today brings and the last run did not stop at. */
+const isUntold = (stop: string, told: ReadonlySet<string>) =>
+	/^(opens|due|lastDay)\//.test(stop) && !told.has(stop);
 
 /** The career is over: its season plays no more (plan 14 §6, W3). */
 const isCareerEnd = ({ type }: { type: string }) => type === "career.ended";
@@ -277,8 +277,9 @@ export function useSeasonAdvance(
 				let current = await overview();
 				const fromDay = current.day;
 				if (fromDay === null) return ["end"];
-				// Nothing lapses before a run has stopped at it: the user's own
-				// series can close the day that brings it to its last (P8).
+				// The market opens and lapses under the user's eyes: a new season
+				// starts on the day it opens, and their own series can close the
+				// day that brings something to its last (P8).
 				const stopsKey = seenStopsKey(season.sessionId);
 				const told =
 					client.getQueryData<ReadonlySet<string>>(stopsKey) ?? new Set();
@@ -286,7 +287,7 @@ export function useSeasonAdvance(
 				client.setQueryData(stopsKey, before);
 				if (
 					(mode === "stop" || mode === "step") &&
-					[...before].some((stop) => isUnseenDue(stop, told))
+					[...before].some((stop) => isUntold(stop, told))
 				)
 					return ["market"];
 				let market = false;

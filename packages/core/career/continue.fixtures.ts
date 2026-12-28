@@ -3,7 +3,8 @@ import { nextSlot } from "../competition/season-views";
 import type { careerCore, Fact } from "./career.fixtures";
 
 // «Continuar» as the app drives it (plan 14, A1; plan 17, P8): one command a
-// day until a stop that was not there when it was pressed.
+// day until a stop that was not there when it was pressed. The app also holds
+// at what its day brings before the first command (`advance-stop.test.tsx`).
 
 type Game = Pick<
 	ReturnType<typeof careerCore>,

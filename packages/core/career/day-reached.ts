@@ -10,8 +10,11 @@ type WithSeason = { readonly season: CareerSeason };
  * is idle on or that of its next series. None before the career or after its
  * last day.
  */
-export const dayReached = ({ career }: { career?: WithSeason }) =>
-	career && (idleOn(career.season) ?? nextDay(career.season));
+export function dayReached({ career }: { career?: WithSeason }) {
+	if (!career) return undefined;
+	const next = nextDay(career.season);
+	return idleOn(career.season, next) ?? next;
+}
 
 /**
  * Exports and pre-v5 projections have no cached day. The saved season

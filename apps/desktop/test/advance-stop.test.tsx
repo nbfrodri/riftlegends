@@ -303,10 +303,40 @@ describe("A1: «Continuar» plays until the next stop", () => {
 		});
 
 		test("what does not lapse yet does not hold it where it starts", async () => {
-			const { api } = scriptedCore({
-				market: { 0: [{ kind: "opens", id: "0" }, offer] },
-			});
+			const { api } = scriptedCore({ market: { 0: [offer] } });
 			expect(await next(advance(api))).toEqual(["end"]);
+		});
+
+		test("the market that opens where it starts holds it once", async () => {
+			const { api, played } = scriptedCore({
+				market: { 0: [{ kind: "opens", id: "0" }] },
+			});
+			const hook = advance(api);
+			expect(await next(hook)).toEqual(["market"]);
+			expect(played()).toEqual([]);
+			expect(await next(hook)).toEqual(["end"]);
+		});
+
+		test("«Parar» halfway through a day does not take its last day as told", async () => {
+			const lastDay = { kind: "lastDay", id: "1" } as const;
+			// The core tells it once the day is over, not while it is played.
+			const { api, played } = scriptedCore({
+				market: { 1: [offer], 2: [offer, lastDay], 3: [offer] },
+			});
+			const hook = advance(api);
+			await next(hook);
+			expect(played()).toEqual([0, 0]);
+			let stops: unknown;
+			await act(async () => {
+				const run = hook.result.current.start("stop");
+				await new Promise((resolve) => setTimeout(resolve, 0));
+				hook.result.current.stop();
+				stops = await run;
+			});
+			expect(stops).toEqual([]);
+			expect(played()).toEqual([0, 0, 1]);
+			expect(await next(hook)).toEqual(["market"]);
+			expect(played()).toEqual([0, 0, 1, 1]);
 		});
 	});
 

@@ -144,10 +144,9 @@ describe("what waits for the user's answer (P8)", () => {
 		expect(teamOf(game, "shoal-sub")).toBe(RIVAL);
 		expect(kinds(stops)).toContain("answer");
 		// It is over for the user, who can still buy him from his new club.
-		const [row] = game.query("market.negotiations", {}) as {
-			status: string;
-		}[];
-		expect(row?.status).toBe("closed");
+		expect(game.query("market.negotiations", {})).toMatchObject([
+			{ player: "shoal-sub", status: "closed" },
+		]);
 		expect(talksIn(marketOf(game), "forge", "shoal-sub").previous).toBe(
 			undefined,
 		);

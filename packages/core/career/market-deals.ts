@@ -11,7 +11,7 @@ import type { Career } from "./career";
 import { type Move, movements } from "./history";
 import { awaitsAnswer } from "./market-budget";
 import { NO_MARKET } from "./market-empty";
-import type { MarketState } from "./market-people";
+import { isUsers, type MarketState } from "./market-people";
 import { withRosterMoves } from "./rosters";
 import { foldTenures } from "./staff-tenure";
 
@@ -223,7 +223,8 @@ export function expireOffers(
 /**
  * The career once `facts` closed `deal`: `contract` replaces the one the
  * person had, and any other offer for them ends. The club has nothing more to
- * negotiate with them until the next window (P3).
+ * negotiate with them until the next window (P3). One of the user's leaves
+ * its mark, or they would never hear the no (P8).
  */
 export function settleDeal(
 	state: MarketState,
@@ -234,6 +235,19 @@ export function settleDeal(
 	const person = personOf(deal);
 	const next = withMarketFacts(state, facts);
 	const { asks: _, ...agreed } = deal;
+	const missed = next.market.negotiations
+		.filter(
+			(offer) =>
+				personOf(offer) === person &&
+				offer.offerId !== deal.offerId &&
+				isUsers(next, offer.from) &&
+				offer.status !== "over",
+		)
+		.map(({ asks: _, ...offer }) => ({
+			...offer,
+			status: "over" as const,
+			lost: true as const,
+		}));
 	const others = expireOffers(
 		{
 			...next,
@@ -253,7 +267,14 @@ export function settleDeal(
 		},
 		(offer) => personOf(offer) === person && offer.offerId !== deal.offerId,
 	);
-	return { career: others.career, facts: [...facts, ...others.facts] };
+	const { market } = others.career;
+	const negotiations = [...market.negotiations, ...missed];
+	return {
+		career: missed.length
+			? { ...others.career, market: { ...market, negotiations } }
+			: others.career,
+		facts: [...facts, ...others.facts],
+	};
 }
 
 /** Closes a deal for a player that fits the club's limits. */

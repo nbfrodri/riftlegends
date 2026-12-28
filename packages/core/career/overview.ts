@@ -103,11 +103,12 @@ export function careerSeasonOverview(state: CareerState) {
 	const { season = undefined } = state.career ?? {};
 	const overview = seasonOverview(season?.season);
 	if (!season?.season) return overview;
-	const today = idleOn(season);
-	const stops = marketStops(state);
+	const next = nextDay(season);
+	const today = idleOn(season, next);
+	const stops = marketStops(state, next);
 	return {
 		...overview,
-		day: nextDay(season) ?? null,
+		day: next ?? null,
 		...(today !== undefined && { today }),
 		...(stops.length && { stops }),
 	};
