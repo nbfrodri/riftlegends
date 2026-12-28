@@ -1,3 +1,4 @@
+import { ROLES, type Role } from "@rift-legends/contracts";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useMemo, useState } from "react";
@@ -19,29 +20,34 @@ import { type TalkCall, TalksView } from "./market/talks-view";
 
 // The market (#385) lists the players of the content (#719). In a career it
 // also has the header, the value and the contracts (plan 17, #1884), its staff
-// (plan 29, #1943), and the
-// views of the negotiations (#1887) and of the moves (#1888). Nothing is
-// negotiated in them: a row opens the card.
+// (plan 29, #1943) and the views of the negotiations (#1887) and of the moves
+// (#1888). Nothing is negotiated in them: a row opens the card.
 
 type View = "players" | "staff" | "talks" | "moves";
 
-/** The view another screen opens it on; without one, the players. */
+/**
+ * What another screen opens it on: a view, or the players of a position;
+ * without either, all of them.
+ */
 interface MarketSearch {
 	readonly view?: "talks" | undefined;
+	readonly role?: Role | undefined;
 }
 export const parseMarketSearch = ({
 	view,
+	role,
 }: Record<string, unknown>): MarketSearch => ({
 	view: view === "talks" ? view : undefined,
+	role: ROLES.find((one) => one === role),
 });
 
 /** The `/mercado` screen: the career's session inside one, its own outside. */
-export function MarketScreen({ view }: MarketSearch) {
+export function MarketScreen({ view, role }: MarketSearch) {
 	const career = useCareerSession();
 	return (
 		<BrowseSessionProvider>
 			{career ? (
-				<CareerMarket session={career.session} first={view} />
+				<CareerMarket session={career.session} first={view} role={role} />
 			) : (
 				<Market />
 			)}
@@ -73,9 +79,11 @@ function Market() {
 function CareerMarket({
 	session,
 	first = "players",
+	role,
 }: {
 	session: number;
 	first?: View | undefined;
+	role: Role | undefined;
 }) {
 	const { t } = useTranslation();
 	const { mine } = useActiveSeason();
@@ -95,6 +103,10 @@ function CareerMarket({
 		[teams],
 	);
 	const teamName = (id: string) => names.get(id) ?? id;
+	const own = new Set(
+		players.filter(({ team }) => team === mine).map(({ role }) => role),
+	);
+	const vacant = own.size ? ROLES.filter((role) => !own.has(role)) : [];
 	const openContract = (player: DatabasePlayer, trigger: HTMLElement) =>
 		setOpen({ player, trigger, view: "contract" });
 	const openTalk = ({ player: id, staff, ...call }: TalkCall) => {
@@ -112,10 +124,10 @@ function CareerMarket({
 				</h1>
 				<ViewSwitch view={view} onChange={show} hasClub={mine !== undefined} />
 			</header>
-			<MarketHeader session={session} />
+			<MarketHeader session={session} vacant={vacant} />
 			{/* Kept in place, with its filters, sort, search and row (J3). */}
 			<div hidden={view !== "players"} className="flex min-h-0 flex-1">
-				<PlayersView content={content} onOpen={setOpen} />
+				<PlayersView content={content} role={role} onOpen={setOpen} />
 			</div>
 			{data?.staff && staffSeen && (
 				<div hidden={view !== "staff"} className="flex min-h-0 flex-1">

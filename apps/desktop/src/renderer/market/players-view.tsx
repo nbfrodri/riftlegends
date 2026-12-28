@@ -1,7 +1,8 @@
+import type { Role } from "@rift-legends/contracts";
 import { DataTable } from "@rift-legends/ui-kit/components/data-table";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCareerSession, useGameDate } from "../careers/career-session";
+import { useGameDate, useSeasonYear } from "../careers/career-session";
 import { CoreErrorMessage } from "../core";
 import type { useContentDatabase } from "../database/content-database";
 import type { DatabasePlayer } from "../database/database-filters";
@@ -57,19 +58,23 @@ export const clubOptions = (
 
 export function PlayersView({
 	content: { block, blocked, data, teams, players },
+	role,
 	onOpen,
 }: {
 	content: ReturnType<typeof useContentDatabase>;
+	/** The only position it starts with. */
+	role?: Role | undefined;
 	onOpen: (open: OpenPlayer) => void;
 }) {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 	const tableFilter = usePlayerTableFilter(players.length);
-	const [filters, setFilters] = useState<MarketFilters>(EMPTY_FILTERS);
+	const [filters, setFilters] = useState<MarketFilters>({
+		...EMPTY_FILTERS,
+		...(role && { roles: [role] }),
+	});
 	const date = useGameDate();
-	const career = useCareerSession();
-	// The career's date is in the year of the season it plays.
-	const season = career ? Number(date.slice(0, 4)) : undefined;
+	const season = useSeasonYear();
 	const market = useMarketRows(players);
 	const { rows } = market;
 	const shown = useMemo(
@@ -127,7 +132,7 @@ export function PlayersView({
 					onChange={setFilters}
 					teamName={teamName}
 				/>
-				{career && !market.ready ? (
+				{season !== undefined && !market.ready ? (
 					<Pending error={market.error} />
 				) : (
 					<WantedRoles value={wantedRoles(filters)}>

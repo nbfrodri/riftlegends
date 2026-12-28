@@ -667,6 +667,7 @@ describe.each([
 	["schema-v24.sql", "v24"],
 	["schema-v25.sql", "v25"],
 	["schema-v26.sql", "v26"],
+	["schema-v27.sql", "v27"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);

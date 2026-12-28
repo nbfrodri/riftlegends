@@ -16,7 +16,7 @@ function openingWeekday(year: number) {
  * The preseason, whose days are negative, goes with the opening week.
  */
 export const weekOf = (year: number, day: number) =>
-	idiv(day + openingWeekday(year), DAYS_PER_WEEK);
+	max(0, idiv(day + openingWeekday(year), DAYS_PER_WEEK));
 
 /** The Monday a week starts on, as a day of the season. */
 export const mondayOf = (year: number, week: number) =>

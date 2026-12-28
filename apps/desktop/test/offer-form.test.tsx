@@ -653,8 +653,8 @@ describe("what else can be done with him", () => {
 		);
 		await card.press("Ofrecer");
 		await card.view.findByRole("button", { name: "Cambiar la oferta" });
-		// His day is before the next one played, the one of the sidebar (#1887).
-		expect(card.text()).toContain("Se lo piensa: elige al continuar.");
+		// His day is the next one of the market, the one of the sidebar (#1887).
+		expect(card.text()).toContain("Se lo piensa: elige el 5 ene.");
 		await card.press("Retirar la oferta");
 		await waitFor(() =>
 			expect(card.text()).toContain("Has retirado tu oferta"),

@@ -12,7 +12,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { client } from "../src/core-host/career.fixtures";
+import { client, restUntilSeries } from "../src/core-host/career.fixtures";
 import { AssetsProvider } from "../src/renderer/assets";
 import { createAppRouter } from "../src/renderer/router";
 import { careersCore } from "./careers-core";
@@ -200,12 +200,12 @@ test("M3: Ajustes comes back to the same career screen with Volver", async () =>
 test("M4: the header shows the team's crest and name and the career's date", async () => {
 	careers.create({ name: "Forge 2026" });
 	const { sidebar, core, session } = await openCareer();
-	const { year, day } = await ask(core, session, "season.overview");
+	const { year, today } = await ask(core, session, "season.overview");
 	const { teams } = await ask(core, session, "content.database");
 	const forge = (teams as { id: string; name: string }[]).find(
 		({ id }) => id === "forge",
 	);
-	const iso = new Date(Date.UTC(year, 0, 1 + day)).toISOString().slice(0, 10);
+	const iso = new Date(Date.UTC(year, 0, 1 + today)).toISOString().slice(0, 10);
 	const date = await sidebar.findByText(
 		new Intl.DateTimeFormat("es-ES", {
 			day: "numeric",
@@ -343,6 +343,7 @@ test("K1: an AI series of the career that cannot be replayed says so in text", a
 	// An AI series played before this version of the game (plan 13, D4).
 	const game = client(apis.host);
 	game.send("career.load", { id: id as string });
+	restUntilSeries(game);
 	const { day } = game.query("season.overview", {}) as { day: number };
 	// Forge's series opens the day (#1035): the coach plays it, then the rest.
 	const pending = game

@@ -5,7 +5,7 @@ import {
 	marketFacts,
 } from "@rift-legends/contracts";
 import type { z } from "zod";
-import { max } from "../../math/int";
+import { max, min } from "../../math/int";
 import type { Fact } from "../../server/dispatcher";
 import type { AwardRows } from "../awards";
 import type { Career } from "../career";
@@ -79,7 +79,14 @@ function known(fact: Fact): NewsFact | undefined {
 	return undefined;
 }
 
-/** The facts with their day: their own, or that of the last series before. */
+/** The day `week` starts for its facts: the opening one, as its season opens. */
+function firstDay({ year, week }: CareerWeek, facts: readonly Fact[]) {
+	if (week > 0) return max(0, mondayOf(year, week));
+	const opened = facts.find(({ type }) => type === "career.dayReached")?.day;
+	return typeof opened === "number" ? min(0, opened) : 0;
+}
+
+/** The facts with their day: their own, or the last one told before them. */
 function dated(facts: readonly Fact[], first: number) {
 	let last = first;
 	return facts.flatMap((row) => {
@@ -101,7 +108,7 @@ export function readWeek(
 	if (!season) throw new RangeError("No season has no news");
 	const { facts, ...rows } = file.newsRows(week, end, types);
 	const { trajectory, honours } = file.trajectoryRows();
-	const all = dated(facts, max(0, mondayOf(week.year, week.week)));
+	const all = dated(facts, firstDay(week, facts));
 	return {
 		...week,
 		career,

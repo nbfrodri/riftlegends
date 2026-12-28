@@ -8,6 +8,7 @@ import { expect, it } from "vitest";
 import { packagedDraftContent, packagedMatchContent } from "../content";
 import { CONTENT_VERSION } from "../version";
 import { careerCore, draftTurn } from "./career.fixtures";
+import { toNextSeries } from "./continue.fixtures";
 import { careerContent } from "./saved-career";
 
 const swap = [
@@ -168,9 +169,18 @@ it("uses only the lineup's chemistry and restores the original pairs on a return
 
 it("does not simulate a vacant role with a released starter", () => {
 	const game = start();
+	const untilMine = () => {
+		toNextSeries(game);
+		while (!game.season()?.season?.pending)
+			game.send("season.playDay", {
+				day: game.query("season.overview", {}).day,
+			});
+		return { series: game.season()?.season?.pending };
+	};
+	// Past the last day of the market, which no club ends a player short (P9).
+	game.send("season.simulateSeries", untilMine());
 	game.move(expired);
-	while (!game.season()?.season?.pending)
-		game.send("season.playDay", { day: game.query("season.overview", {}).day });
+	untilMine();
 	expect(
 		game.attempt("season.simulateSeries", {
 			series: game.season()?.season?.pending,

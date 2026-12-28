@@ -57,16 +57,19 @@ export function useTrajectory(
 const verdicts = ({ objectives }: Stint) =>
 	objectives ? objectives.met + objectives.missed : 0;
 
+const leftUnplayed = ({ from, to }: Stint) =>
+	to !== null && (from === to || (from === null && to <= 0));
+
 /**
- * The stretches worth a row, the latest first. A club left on the day its
- * season opened, by an offer of the preseason, played nothing in it.
+ * The stretches worth a row, the latest first. A club left before 1 January,
+ * by an offer of the preseason, played nothing in that season.
  */
 const shownStints = (stints: readonly Stint[]) =>
 	[...stints]
 		.reverse()
 		.filter(
 			(stint) =>
-				stint.from !== stint.to || stint.results.length + verdicts(stint) > 0,
+				!leftUnplayed(stint) || stint.results.length + verdicts(stint) > 0,
 		);
 
 /** The last stage the club finished of each competition and split. */
@@ -161,7 +164,7 @@ function StintRow({
 					</span>
 					<span className="min-w-0 leading-tight">
 						<span className="block font-semibold">{club}</span>
-						{from > 0 && (
+						{from !== null && (
 							<span className="block text-[12px] text-muted">
 								{moved("arrived", from)}
 							</span>

@@ -20,6 +20,7 @@ import {
 	client,
 	forge,
 	playFirstDay,
+	restUntilSeries,
 } from "./career.fixtures";
 
 // Plan 28, #810: main asks the core to export a career to the path of its
@@ -57,6 +58,7 @@ const played = () => {
 	const core = host();
 	const game = client(core);
 	const id = careerId(game.send("career.create", forge));
+	restUntilSeries(game);
 	const { day } = game.query("season.overview", {}) as { day: number };
 	game.send("season.playDay", { day, maxSeries: 1 });
 	return { core, game, id };

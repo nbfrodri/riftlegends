@@ -78,6 +78,7 @@ it("leaves a borrowed career session open when browsing unmounts", async () => {
 		<CareerSessionProvider
 			session={opened.sessionId}
 			date="2026-01-01"
+			year={2026}
 			content="fictional"
 		>
 			<BrowseSessionProvider>

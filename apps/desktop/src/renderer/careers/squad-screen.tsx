@@ -10,10 +10,16 @@ import { SquadContracts } from "./squad-contracts";
 
 type View = "team" | "contracts";
 
-export function SquadScreen() {
+export const parseSquadSearch = ({
+	view,
+}: Record<string, unknown>): { view?: View | undefined } => ({
+	view: view === "contracts" ? view : undefined,
+});
+
+export function SquadScreen({ first = "team" }: { first?: View | undefined }) {
 	const { t } = useTranslation();
 	const { mine, data } = useActiveSeason();
-	const [view, setView] = useState<View>("team");
+	const [view, setView] = useState<View>(first);
 	const title = useRef<HTMLHeadingElement>(null);
 	return (
 		<section className="flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(14px,2.1vh,24px)]">

@@ -23,7 +23,7 @@ import {
 	withTitles,
 	YEAR,
 } from "./news.fixtures";
-import type { NewsFile } from "./read";
+import { type NewsFile, readWeek } from "./read";
 
 // Plan 22 (#2043), N1 to N3: what each class tells, over facts written by hand.
 
@@ -371,6 +371,33 @@ describe("each class of news, from its fact (N1)", () => {
 			["star", 2],
 			["transferFree", 1],
 		]);
+	});
+
+	it("dates what opens a season on the day it opens, before 1 January", () => {
+		const rested = { type: "career.dayReached", day: -45 };
+		const dates = (...told: readonly object[]) => {
+			const rows = { series: [], ranking: [], leaderBefore: null };
+			const file = fileOf(inPositions(opening));
+			return readWeek(
+				opened,
+				{
+					...file,
+					newsRows: () => ({ ...rows, facts: inPositions(told as never) }),
+				},
+				{ year: YEAR, week: 0, position: 0, end: undefined },
+				[],
+			)
+				.facts("career.playersAcclaimed", "career.dayReached")
+				.map(({ day }) => day);
+		};
+		const star = { player: "forge-mid", team: "forge", level: "star" };
+		const acclaimed = { type: "career.playersAcclaimed", players: [star] };
+		expect(dates(rested, acclaimed)).toEqual([-45, -45]);
+		expect(dates(rested, { ...rested, day: -1 }, acclaimed)).toEqual([
+			-45, -1, -1,
+		]);
+		// The first season has no offseason: it opens on 1 January.
+		expect(dates(acclaimed)).toEqual([0]);
 	});
 
 	it("tells the leagues the MSI gives one more place at Worlds", () => {

@@ -22,6 +22,7 @@ export * from "./career/projections";
 export { openingRanking } from "./career/ranking-projection";
 export * from "./career/saved-career";
 export * from "./career/saved-season";
+export { lastDayOf } from "./career/season-days";
 export * from "./career/trajectory";
 export { upgradeCareer } from "./career/upgrade";
 export type { CareerWeek } from "./career/weeks";

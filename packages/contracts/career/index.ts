@@ -93,6 +93,13 @@ export const careerCommands = defineCommands({
 	"finance.askMore": z.strictObject({}),
 	...marketCommands,
 	...seasonCommands,
+	/**
+	 * As in any season, and also the market's days without series, which before
+	 * 1 January are below 0 (plan 17, W6 and W7).
+	 */
+	"season.playDay": seasonCommands["season.playDay"].extend({
+		day: z.int().min(-366).max(1000),
+	}),
 });
 
 // Queries that only make sense outside a career.

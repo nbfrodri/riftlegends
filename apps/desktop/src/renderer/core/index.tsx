@@ -162,9 +162,12 @@ const pastFact = (fact: CoreFact) =>
 const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.bracket": seasonFact,
 	"competition.schedule": seasonFact,
-	// It says which places are of the league of the user's club.
+	// It says which places are of the league of the user's club, and what of the
+	// market stops it.
 	"season.overview": (fact) =>
 		seasonFact(fact) ||
+		/^(market|contract|player)\./.test(fact.type) ||
+		fact.type === "career.dayReached" ||
 		fact.type === "career.offerAccepted" ||
 		fact.type === "career.sacked",
 	"career.overview": (fact) =>

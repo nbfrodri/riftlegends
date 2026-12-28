@@ -6,6 +6,7 @@ import {
 import * as fc from "fast-check";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type Fact, reread } from "./career.fixtures";
+import { toNextSeries } from "./continue.fixtures";
 import {
 	buy,
 	careerOf,
@@ -79,8 +80,9 @@ function marketThrough(day: number): readonly Fact[] {
 	change(game, career);
 	return facts;
 }
-/** Plays the next day of the season, whose games need every club's five. */
+/** Plays the next day with series, whose games need every club's five. */
 const playNext = () => {
+	toNextSeries(game);
 	const { day } = game.query("season.overview", {});
 	return game.attempt("season.playDay", { day: day as number });
 };
