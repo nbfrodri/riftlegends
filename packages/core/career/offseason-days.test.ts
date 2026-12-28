@@ -1,4 +1,4 @@
-import { careerFacts, encodeFact } from "@rift-legends/contracts";
+import { careerFacts, careerViews, encodeFact } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
@@ -12,6 +12,8 @@ import { clubFansView } from "./club-fans-view";
 import { pressContinue } from "./continue.fixtures";
 import { dayReached } from "./day-reached";
 import { askableBase } from "./finances";
+import { managerTrajectory } from "./manager-history";
+import { managerNews } from "./manager-news";
 import {
 	careerOf,
 	change,
@@ -24,6 +26,7 @@ import {
 import { seasonWindows } from "./market-calendar";
 import { projectFacts } from "./projections";
 import { isPreseason, lastDayOf, nextDay } from "./season-days";
+import { trajectory } from "./trajectory";
 import { dayOf } from "./waiting";
 import { mondayOf, weekOf } from "./weeks";
 
@@ -176,8 +179,8 @@ describe("the market's days without series (W6)", () => {
 
 	it("goes on the same after closing the career on any of them", () => {
 		const { game } = offseason();
-		const again = offseason().game;
-		const facts = [...closed.facts];
+		const { game: again, facts: opened } = offseason();
+		const facts = [...closed.facts, ...opened];
 		for (let days = 0; days < 9; days++) {
 			const { setup } = again.session().state;
 			const state = { ...reread(again.session().state, facts), setup };
@@ -185,12 +188,14 @@ describe("the market's days without series (W6)", () => {
 			expect(overview(again)).toEqual(overview(game));
 			const day = overview(game).day as number;
 			const told = game.send("season.playDay", { day });
-			expect(again.send("season.playDay", { day })).toEqual(told);
 			const pending = sessionOf(game).season?.pending;
 			if (pending)
-				expect(
-					again.send("season.simulateSeries", { series: pending }),
-				).toEqual(game.send("season.simulateSeries", { series: pending }));
+				told.push(...game.send("season.simulateSeries", { series: pending }));
+			const same = again.send("season.playDay", { day });
+			if (pending)
+				same.push(...again.send("season.simulateSeries", { series: pending }));
+			expect(same).toEqual(told);
+			facts.push(...told);
 		}
 	});
 });
@@ -262,6 +267,36 @@ describe("weeks, ranking and projections before 1 January", () => {
 		const day = dayReached(game.session().state);
 		const { rankingWeeks } = projectFacts(null, all as never, [], day).rows;
 		expect(rankingWeeks.filter(({ year }) => year === 2027)).toEqual([]);
+	});
+});
+
+describe("a change of club as the season opens (Y1)", () => {
+	it("ends one stretch and starts the other on its November day", () => {
+		const { game, facts } = offseason();
+		const offer = { offerId: "o1", team: "shoal", expires: 0 };
+		change(game, { offers: [{ ...offer, kind: "preseason" } as never] });
+		facts.push(...game.send("career.acceptOffer", { offerId: "o1" }));
+		const { rows } = projectFacts(null, [...closed.facts, ...facts] as never);
+		const told = careerViews.trajectory.parse(trajectory(rows));
+		expect(told.stints).toMatchObject([
+			{ year: 2026, team: "forge", from: null, to: null },
+			{ year: 2027, team: "forge", from: null, to: OPENS },
+			{ year: 2027, team: "shoal", from: OPENS, to: null },
+		]);
+		// Whoever takes the club the user left starts there that same day.
+		const career = careerOf(game);
+		const next = career.managers.find(({ team }) => team === "forge");
+		if (!next) throw new Error("nobody took over");
+		const ai = managerTrajectory(next, career.managers, rows);
+		expect(careerViews.trajectory.parse(ai).stints.at(-1)).toMatchObject({
+			year: 2027,
+			team: "forge",
+			from: OPENS,
+			to: null,
+		});
+		expect(managerNews(career, rows.managers, ["forge"])).toMatchObject([
+			{ team: "forge", former: true, hired: { id: next.id } },
+		]);
 	});
 });
 

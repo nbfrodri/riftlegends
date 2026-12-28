@@ -20,15 +20,21 @@ beforeEach(() => {
 
 const careers = careersCore();
 
-/** The Market in November 2026, with an offer of Shoal's to answer. */
-async function openNovember() {
+/** A closed career in November 2026, on the day the season of 2027 opens. */
+function inNovember() {
 	const [id = ""] = careers.create({ name: "Forge", bench: true });
 	careers.playSeason(id);
 	careers.edit(id, (state) => {
 		state.sacked = null;
 		state.offers = [];
 	});
-	careers.nextSeason(id);
+	careers.send(id, "career.nextSeason", {});
+	return id;
+}
+
+/** Its Market, with an offer of Shoal's to answer. */
+async function openMarket() {
+	const id = inNovember();
 	careers.edit(id, ({ market }) => {
 		market.negotiations = [offer({ season: 2027, player: "forge-top" })];
 	});
@@ -41,7 +47,7 @@ async function openNovember() {
 }
 
 test("the Market counts from the season in play, not from the date", async () => {
-	const { user, sidebar } = await openNovember();
+	const { user, sidebar } = await openMarket();
 	expect(sidebar.getByText(/2026/)).toBeTruthy();
 	await user.click(rowOf("breakwater sub"));
 	const card = within(await screen.findByRole("dialog"));
@@ -56,8 +62,25 @@ test("the Market counts from the season in play, not from the date", async () =>
 });
 
 test("a deadline of January is still to come in November", async () => {
-	const { user } = await openNovember();
+	const { user } = await openMarket();
 	await user.click(screen.getByRole("radio", { name: /Negociaciones/ }));
 	const turn = await screen.findByRole("region", { name: "Te toca responder" });
 	expect(plain(turn.textContent)).toMatch(/\d+ ene/);
+});
+
+test("a club taken as the season opens is reached in November, and the other is left with no row", async () => {
+	const id = inNovember();
+	const taken = { offerId: "o1", team: "shoal", expires: 0 };
+	careers.edit(id, (state) => {
+		state.offers = [{ ...taken, kind: "preseason" }];
+	});
+	careers.send(id, "career.acceptOffer", { offerId: "o1" });
+	const { user, sidebar } = await openCareer(careers);
+	await user.click(sidebar.getByRole("button", { name: "Tu trayectoria" }));
+	const clubs = within(await screen.findByRole("region", { name: "Clubes" }));
+	const rows = clubs.getAllByRole("row").slice(1);
+	expect(rows.map((row) => plain(row.textContent).slice(0, 60))).toEqual([
+		expect.stringMatching(/^2027Shoal.*Llegaste el .*17 nov/),
+		expect.stringMatching(/^2026Forge/),
+	]);
 });

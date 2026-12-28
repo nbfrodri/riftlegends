@@ -12,6 +12,7 @@ import { vi } from "vitest";
 import { forgeAt } from "../../../packages/core/career/career.fixtures";
 import { marketContent } from "../../../packages/core/career/market.fixtures";
 import {
+	type Client,
 	careerFolder,
 	careerId,
 	client,
@@ -128,12 +129,12 @@ export function careersCore() {
 			while (step(game));
 			core.close();
 		},
-		/** Opens the next season of a closed career that played its own to the end. */
-		nextSeason(id: string) {
+		/** Sends a command to a closed career, which is saved and closed again. */
+		send(id: string, ...command: Parameters<Client["send"]>) {
 			const core = host();
 			const game = client(core);
 			game.send("career.load", { id });
-			game.send("career.nextSeason", {});
+			game.send(...command);
 			core.close();
 		},
 		/** Plays the closed career until the user's series waits, not started. */
