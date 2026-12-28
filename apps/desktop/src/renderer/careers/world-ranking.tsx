@@ -32,14 +32,13 @@ const affectedBy = (fact: CoreFact) =>
 	fact.type.startsWith("career.") ||
 	fact.type.startsWith("competition.") ||
 	fact.type === "season.created";
-/** The whole ranking or, with `limit`, its leaders and the user's club. */
-export function useRanking(sessionId: number, limit?: number) {
+function useRanking(sessionId: number) {
 	return useCoreQuery(
 		{
 			v: CONTRACT_VERSION,
 			kind: "career.ranking",
 			sessionId,
-			params: limit === undefined ? {} : { limit },
+			params: {},
 		},
 		{ affectedBy },
 	);
@@ -127,7 +126,7 @@ export function PointsMove({ direction, value }: Row["pointsChange"]) {
 	);
 }
 
-export function Movement({ row }: { row: Row }) {
+export function Movement({ row }: { row: Pick<Row, "place" | "placeChange"> }) {
 	const { t } = useTranslation();
 	const { direction, value } = row.placeChange;
 	if (direction === "new")
