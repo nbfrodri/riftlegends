@@ -51,6 +51,7 @@ const Tile = memo(function Tile(props: {
 	index: number;
 	selected: boolean;
 	tabbable: boolean;
+	locked: boolean;
 	onSelect: (id: string) => void;
 }) {
 	const { t } = useTranslation();
@@ -70,13 +71,13 @@ const Tile = memo(function Tile(props: {
 				aria-keyshortcuts="I"
 				tabIndex={props.tabbable ? 0 : -1}
 				aria-pressed={props.selected}
-				aria-disabled={unavailable ? true : undefined}
+				aria-disabled={unavailable || props.locked ? true : undefined}
 				aria-label={reason ? `${name}. ${reason}` : name}
 				aria-description={
 					props.tier ? t("draft.card.tier", { tier: props.tier }) : undefined
 				}
 				onClick={() => !unavailable && props.onSelect(id)}
-				className={`press group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[4px] bg-surface outline-offset-[-3px] focus-visible:z-1 focus-visible:outline-3 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
+				className={`press group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[4px] bg-surface outline-offset-[-3px] focus-visible:z-1 focus-visible:outline-3 focus-visible:outline-action ${unavailable || props.locked ? "cursor-default" : "cursor-pointer"}`}
 			>
 				<ChampionPortrait
 					id={id}
@@ -157,6 +158,8 @@ export const ChampionPool = memo(function ChampionPool(props: {
 	champions: readonly PoolChampion[];
 	selected: string | null;
 	onSelect: (id: string) => void;
+	/** Only to look at: the coach chooses (plan 59). The cards still open. */
+	locked?: boolean;
 }) {
 	const { t } = useTranslation();
 	const [query, setQuery] = useState("");
@@ -239,6 +242,7 @@ export const ChampionPool = memo(function ChampionPool(props: {
 						index={index}
 						selected={champion.id === props.selected}
 						tabbable={index === focusable}
+						locked={props.locked ?? false}
 						onSelect={props.onSelect}
 					/>
 				))}

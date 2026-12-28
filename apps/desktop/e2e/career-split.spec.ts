@@ -2,6 +2,7 @@ import type { ElectronApplication, Page } from "@playwright/test";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { enterCareer } from "./career-entry-flow";
 import { expect, launchApp, test } from "./fixtures";
+import { toPreSeries } from "./pre-series-flow";
 import { chooseLastSide, makeDraftMoves, recordCore } from "./quick-draft-flow";
 
 // Plan 14, X2 (#818), with the real core at 1280×720: a fictional career with
@@ -39,23 +40,6 @@ const careerTile = (page: Page) =>
 	page
 		.getByRole("navigation", { name: "Menú principal" })
 		.getByRole("region", { name: "Carrera" });
-
-/** «Continuar» past the opening meeting to the user's pre-series. */
-async function toPreSeries(page: Page) {
-	const sidebar = sidebarOf(page);
-	const dialog = page.getByRole("dialog", { name: /^Tu serie contra / });
-	const meeting = page.getByRole("dialog", {
-		name: "Reunión con la directiva",
-	});
-	await sidebar.getByRole("button", { name: "Continuar" }).click();
-	await expect(dialog.or(meeting)).toBeVisible({ timeout: 60_000 });
-	if (await meeting.isVisible()) {
-		await meeting.getByRole("button", { name: "Cerrar" }).click();
-		await sidebar.getByRole("button", { name: "Continuar" }).click();
-	}
-	await expect(dialog).toBeVisible({ timeout: 60_000 });
-	return dialog;
-}
 
 /** Plays the user's series from its pre-series with the draft flow. */
 async function playTheDraft(

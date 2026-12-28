@@ -10,6 +10,7 @@ import {
 	useCoreQuery,
 } from "../core";
 import { teamsInOrder } from "../series-order";
+import { CoachControl } from "./coach-control";
 import { ResultCrest } from "./result-crest";
 import { type GameResult, readGame } from "./result-data";
 import { GameReport, Victory } from "./result-game";
@@ -139,7 +140,7 @@ function GameResultScreen(props: {
 	teams: readonly [string, string];
 }) {
 	const { t } = useTranslation();
-	const { present } = useDraftSession();
+	const { present, coached } = useDraftSession();
 	const options = useSeriesOptions();
 	const { game } = props;
 	const victory = t("draft.result.victory", {
@@ -162,9 +163,12 @@ function GameResultScreen(props: {
 				}
 				side={game.winner === game.blue ? "blue" : "red"}
 			>
-				<Button onClick={() => present(null)}>
-					{t("draft.result.nextGame")}
-				</Button>
+				<div className="flex items-center gap-3">
+					{coached && <CoachControl />}
+					<Button onClick={() => present(null)}>
+						{t("draft.result.nextGame")}
+					</Button>
+				</div>
 			</Victory>
 			<GameReport
 				game={game}

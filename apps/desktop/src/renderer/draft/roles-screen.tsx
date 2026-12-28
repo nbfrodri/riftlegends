@@ -21,6 +21,7 @@ import { GameRoleIcon } from "../assets/game-role-icon";
 import { playSound } from "../sound";
 import { PlayerPortrait } from "./board/player-card";
 import { ChampionPortrait } from "./champion-portrait";
+import { CoachControl } from "./coach-control";
 import { CountryFlag } from "./country-flag";
 import {
 	careerOf,
@@ -282,10 +283,13 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 				<p role="status" className="text-sm text-muted">
 					{status}
 				</p>
-				<Button disabled={sending} onClick={() => void confirm()}>
-					<Check aria-hidden="true" className="size-4" />
-					{t("draft.roles.confirm")}
-				</Button>
+				<div className="flex items-center gap-3">
+					{!again && <CoachControl disabled={sending} />}
+					<Button disabled={sending} onClick={() => void confirm()}>
+						<Check aria-hidden="true" className="size-4" />
+						{t("draft.roles.confirm")}
+					</Button>
+				</div>
 			</footer>
 		</>
 	);
@@ -293,16 +297,21 @@ function LineupEditor({ view, side }: { view: DraftView; side: Side }) {
 
 export function RolesScreen() {
 	const { t } = useTranslation();
-	const { view, options, mine, presentation } = useDraftSession();
+	const { view, options, mine, coachTurn, presentation } = useDraftSession();
 	const again = presentation === "roles" && view?.phase === "result";
 	if ((view?.phase !== "roles" && !again) || !view || !mine) return null;
 	const side = view.blue.team === mine ? "blue" : "red";
-	if (!again && view.turn?.team !== mine) {
-		const rival = view[side === "blue" ? "red" : "blue"].team;
+	if (!again && (view.turn?.team !== mine || coachTurn)) {
+		const team = coachTurn ? mine : view[side === "blue" ? "red" : "blue"].team;
 		return (
-			<p role="status" className="text-muted">
-				{t("draft.roles.rivalAssigning", { team: teamName(options, rival) })}
-			</p>
+			<>
+				<p role="status" className="text-muted">
+					{t("draft.roles.assigning", { team: teamName(options, team) })}
+				</p>
+				<footer className="mt-auto flex justify-end border-line border-t pt-3">
+					<CoachControl />
+				</footer>
+			</>
 		);
 	}
 	return <LineupEditor key={view.game} side={side} view={view} />;

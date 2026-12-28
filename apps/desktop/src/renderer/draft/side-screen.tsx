@@ -16,6 +16,7 @@ import { useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useCoreQueries, useFacts } from "../core";
 import { ChampionPortrait } from "./champion-portrait";
+import { CoachControl } from "./coach-control";
 import { type GameResult, readGame } from "./result-data";
 import { championLabel, teamName, useDraftSession } from "./session";
 import { SideSeriesPanel } from "./side-series-panel";
@@ -90,7 +91,7 @@ function ChoiceCard({
 	);
 }
 
-type AiChoice = Extract<
+type SideDecided = Extract<
 	ReturnType<typeof draftFacts.schema.parse>,
 	{ type: "ai.sideDecided" }
 >;
@@ -209,20 +210,96 @@ const PRIORITY_TEXT = {
 	loss: "draft.side.byLoss",
 } as const;
 
-export function SideScreen() {
-	const { t, i18n } = useTranslation();
-	const { view, options, mine, rules, send, present } = useDraftSession();
-	const [selected, select] = useState<SideChoice>("blue");
-	const [decision, setDecision] = useState<AiChoice | null>(null);
+/** Why each team's coach or AI chose in `game`; with the coach drafting, both. */
+function useReasons(
+	game: number | undefined,
+): ReadonlyMap<string, SideDecided> {
+	const [decided, setDecided] = useState<readonly SideDecided[]>([]);
 	useFacts((facts) => {
 		for (const fact of facts) {
 			if (fact.type !== "ai.sideDecided") continue;
 			const parsed = draftFacts.schema.safeParse(fact);
-			if (parsed.success && parsed.data.type === "ai.sideDecided")
-				setDecision(parsed.data);
+			if (!parsed.success || parsed.data.type !== "ai.sideDecided") continue;
+			const decision = parsed.data;
+			setDecided((made) => [...made, decision]);
 		}
 	});
+	return new Map(
+		decided.filter((d) => d.game === game).map((d) => [d.team, d]),
+	);
+}
+
+/** One of the two choices before the draft, with the reason of a coach. */
+function Decision(props: {
+	team: string;
+	first: boolean;
+	taken: SideChoice | undefined;
+	reason: SideDecided | undefined;
+}) {
+	const { t, i18n } = useTranslation();
+	const { options } = useDraftSession();
+	const { team, taken, reason } = props;
+	return (
+		<li className="flex min-w-0 flex-col justify-center gap-[clamp(2px,0.6vh,10px)] bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-[clamp(14px,1vw,20px)] short:py-1">
+			<p className="text-[0.9em] text-muted">
+				{t(props.first ? "draft.side.priority" : "draft.side.reply")}
+			</p>
+			<span className="flex min-w-0 items-center gap-[0.5em]">
+				<NamedCrest
+					id={team}
+					name={teamName(options, team)}
+					className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
+				/>
+			</span>
+			<p className="font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
+				{t(taken ? `draft.side.${taken}` : "draft.side.awaiting")}
+			</p>
+			{reason && taken && (
+				<small className="text-muted">
+					{t("draft.side.reason", {
+						reason: reason.components.length
+							? new Intl.ListFormat(i18n.language).format(
+									reason.components.map(({ key }) =>
+										t(
+											`draft.aiPanel.factor.${key}` as "draft.aiPanel.factor.meta",
+										),
+									),
+								)
+							: t("draft.side.variation"),
+					})}
+				</small>
+			)}
+		</li>
+	);
+}
+
+/** Who drafts, and the user's next step when there is one. */
+function SideFooter(props: {
+	choosing: boolean;
+	/** A coach or the AI is choosing now. */
+	waiting: boolean;
+	onNext: () => void;
+}) {
+	const { t } = useTranslation();
+	return (
+		<footer className="mt-auto flex items-center justify-end gap-3 border-line border-t pt-2">
+			<CoachControl />
+			{!props.waiting && (
+				<Button onClick={props.onNext}>
+					{t(props.choosing ? "draft.side.confirm" : "draft.side.continue")}
+				</Button>
+			)}
+		</footer>
+	);
+}
+
+export function SideScreen() {
+	const { t } = useTranslation();
+	const { view, options, mine, coachTurn, rules, send, present } =
+		useDraftSession();
+	const [selected, select] = useState<SideChoice>("blue");
 	const name = useId();
+	const reasons = useReasons(view?.game);
 	const games = usePlayedGames((view?.game ?? 1) - 1);
 	if (!view) return null;
 
@@ -231,6 +308,7 @@ export function SideScreen() {
 	if (!priority) return null;
 	const teams = [view.blue.team, view.red.team];
 	const rival = priority === view.blue.team ? view.red.team : view.blue.team;
+	const myTurn = turn?.team === mine && !coachTurn;
 	const choices = turn?.options ?? [];
 	const choice = choices.includes(selected) ? selected : choices[0];
 	const confirm = async () => {
@@ -265,52 +343,17 @@ export function SideScreen() {
 						aria-label={t("draft.side.decisions")}
 						className="grid min-h-0 flex-1 grid-cols-2 gap-gap"
 					>
-						{[priority, rival].map((team, index) => {
-							const taken = view.choices[index]?.choice;
-							return (
-								<li
-									key={team}
-									className="flex min-w-0 flex-col justify-center gap-[clamp(2px,0.6vh,10px)] bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-[clamp(14px,1vw,20px)] short:py-1"
-								>
-									<p className="text-[0.9em] text-muted">
-										{t(
-											index === 0 ? "draft.side.priority" : "draft.side.reply",
-										)}
-									</p>
-									<span className="flex min-w-0 items-center gap-[0.5em]">
-										<NamedCrest
-											id={team}
-											name={teamName(options, team)}
-											className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
-										/>
-									</span>
-									<p className="font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
-										{taken
-											? t(`draft.side.${taken}`)
-											: t("draft.side.awaiting")}
-									</p>
-									{decision?.game === view.game &&
-										decision.team === team &&
-										taken && (
-											<small className="text-muted">
-												{t("draft.side.reason", {
-													reason: decision.components.length
-														? new Intl.ListFormat(i18n.language).format(
-																decision.components.map(({ key }) =>
-																	t(
-																		`draft.aiPanel.factor.${key}` as "draft.aiPanel.factor.meta",
-																	),
-																),
-															)
-														: t("draft.side.variation"),
-												})}
-											</small>
-										)}
-								</li>
-							);
-						})}
+						{[priority, rival].map((team, index) => (
+							<Decision
+								key={team}
+								team={team}
+								first={index === 0}
+								taken={view.choices[index]?.choice}
+								reason={reasons.get(team)}
+							/>
+						))}
 					</ol>
-					{turn?.team === mine && (
+					{turn && myTurn && (
 						<div
 							role="radiogroup"
 							aria-label={t("draft.side.label", {
@@ -338,13 +381,11 @@ export function SideScreen() {
 				</div>
 				{rules && <SideSeriesPanel rules={rules} games={games} />}
 			</div>
-			{(!turn || turn.team === mine) && (
-				<footer className="mt-auto flex justify-end border-line border-t pt-2">
-					<Button onClick={() => (turn ? void confirm() : present(null))}>
-						{t(turn ? "draft.side.confirm" : "draft.side.continue")}
-					</Button>
-				</footer>
-			)}
+			<SideFooter
+				choosing={turn !== null}
+				waiting={turn !== null && !myTurn}
+				onNext={() => (turn ? void confirm() : present(null))}
+			/>
 		</>
 	);
 }

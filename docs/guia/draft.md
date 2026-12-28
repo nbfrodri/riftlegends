@@ -2,7 +2,7 @@
 
 Planes: [06, reglas](../archive/plans/06-reglas-de-draft.md), [07, IA de draft](../archive/plans/07-ia-de-draft.md) y [09, draft en la app](../archive/plans/09-draft-rapido-en-la-app.md). Decisiones: [draft.md](../decisions/draft.md).
 
-**En resumen:** cada equipo veta 5 campeones y elige 5, por turnos y en el orden profesional. Quién elige primero, el lado del mapa y el fearless cambian lo que conviene. La IA rival decide con puntos que puedes leer en «Lectura de la IA».
+**En resumen:** cada equipo veta 5 campeones y elige 5, por turnos y en el orden profesional. Quién elige primero, el lado del mapa y el fearless cambian lo que conviene. La IA decide con puntos que puedes leer en «Lectura de la IA». Puedes pedir ayuda a tu coach o dejarle el draft.
 
 ## Probabilidad de victoria
 
@@ -115,12 +115,25 @@ En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas
 
 ### Cómo leerla
 
-- **Lectura de la IA:** una entrada por decisión, la última arriba. «Motivos» y «En contra» con una barra de peso (alto, medio o bajo), sin cifras.
+- **Lectura de la IA:** una entrada por decisión, la última arriba, con el logo del equipo que la tomó. Salen las del rival y, si draftea por ti, las de tu coach. «Motivos» y «En contra» con una barra de peso (alto, medio o bajo), sin cifras.
 - **Otras opciones:** lo que casi eligió («Casi empatado: pudo haberlo elegido», «Quedó fuera de su lista corta»).
 - **Respuesta que espera de ti:** el pick tuyo que intenta evitar o castigar. Si no lo haces, su cálculo falla.
 - Antes del draft, «Lado y orden» muestra el motivo de su elección («Motivo del coach: …»). Un coach con plan de objetivos prefiere el lado que lo favorece: el de su estrategia o, si no tiene, el de su personalidad (Inicio fuerte, dragones y lado rojo; Escalado y Líneas laterales, barón y lado azul).
 
 **Ejemplo:** el rival tiene personalidad «Veto a la estrella» y tu mid es el mejor jugador de la partida. Espera vetos a sus mains. Si su pool es corto, en fearless hard se queda sin opciones en el mapa 3: ese es el momento de elegir primer pick y asegurarle su campeón.
+
+## Tu coach: ayuda o draft en sus manos
+
+| Botón | Qué hace | Dónde está |
+| --- | --- | --- |
+| Pedir ayuda | Tres campeones ordenados, con sus «Motivos» y lo que tienen «En contra». El que pulses queda elegido, pero lo confirmas tú. Sin límite de usos | En tu turno de veto o pick, en draft rápido y Torneo |
+| Que draftee el coach | Tu coach elige por ti: vetos, picks, lado, orden y roles. Lo ves en directo, al ritmo del rival | En «Lado y orden», el tablero y los roles, en los tres modos |
+
+Con el coach al mando ves «Draftea *nombre*» y no corre el tiempo. **«Recuperar el control»** te devuelve el turno siguiente: si ya estaba decidiendo, esa elección se queda. Si no lo recuperas, sigue también en los mapas siguientes. Si cierras el draft a medias, al volver el mando es tuyo.
+
+Tu coach acierta y falla como el de cualquier equipo: su nivel cuenta igual cuando aconseja y cuando draftea. La partida se juega igual, drafteara quien drafteara.
+
+**Ejemplo:** te toca el tercer veto y dudas. «Pedir ayuda» propone a Bardo, Ezreal y Gnar. Pulsas Ezreal, ves cómo queda y confirmas, o eliges otro del tablero.
 
 ## Plan de partida
 

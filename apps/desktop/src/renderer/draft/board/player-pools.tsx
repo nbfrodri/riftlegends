@@ -31,6 +31,7 @@ const PoolEntry = memo(function PoolEntry(props: {
 	mastery: number;
 	unavailable: PoolChampion["unavailable"];
 	selected: boolean;
+	locked: boolean;
 	onSelect: (id: string) => void;
 }) {
 	const { t } = useTranslation();
@@ -48,10 +49,10 @@ const PoolEntry = memo(function PoolEntry(props: {
 				data-card-champion={id}
 				aria-keyshortcuts="I"
 				aria-pressed={props.selected}
-				aria-disabled={unavailable ? true : undefined}
+				aria-disabled={unavailable || props.locked ? true : undefined}
 				aria-label={reason ? `${label}. ${reason}` : label}
 				onClick={() => !unavailable && props.onSelect(id)}
-				className={`press group relative flex size-(--pool-tile) shrink-0 [&_[role=img]]:text-[clamp(11px,calc(var(--pool-tile)*0.42),20px)] overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
+				className={`press group relative flex size-(--pool-tile) shrink-0 [&_[role=img]]:text-[clamp(11px,calc(var(--pool-tile)*0.42),20px)] overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable || props.locked ? "cursor-default" : "cursor-pointer"}`}
 			>
 				<ChampionPortrait
 					id={id}
@@ -89,6 +90,8 @@ export const PlayerPools = memo(function PlayerPools(props: {
 	champions: readonly PoolChampion[];
 	selected: string | null;
 	onSelect: (id: string) => void;
+	/** Only to look at, as in the champion pool. */
+	locked?: boolean;
 }) {
 	const { t } = useTranslation();
 	const byId = useMemo(
@@ -189,6 +192,7 @@ export const PlayerPools = memo(function PlayerPools(props: {
 																			mastery={mastery}
 																			unavailable={known.unavailable}
 																			selected={champion === props.selected}
+																			locked={props.locked ?? false}
 																			onSelect={props.onSelect}
 																		/>
 																	)
