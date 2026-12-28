@@ -1,6 +1,6 @@
 # Plan 17, ampliación: pantalla del Mercado y sus acciones
 
-- **Estado:** aprobado por el usuario (21-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-21-12-2026); troceado en [§4](#4-troceado).
+- **Estado:** hecho (#1880–#1888); aprobado por el usuario (21-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-21-12-2026); troceado en [§4](#4-troceado).
 - **Fase:** 6. Es la segunda parte del [plan 17](17-decisiones-de-jugadores.md), la que su cabecera deja «en otra sección»; va en fichero propio, como las ampliaciones de los planes 16, 21 y 29.
 - **Depende de:** decisiones de los jugadores y ventanas ([plan 17](17-decisiones-de-jugadores.md)), dinero, valor y precio ([plan 30](30-finanzas.md)), paradas ([plan 14](14-carrera.md#avance-continuar-y-sus-paradas)) y Plantilla ([plan 15](15-plantilla.md)).
 - **Bloquea:** [#1620](https://github.com/nbfrodri/riftlegends/issues/1620), [#1622](https://github.com/nbfrodri/riftlegends/issues/1622) y [#1743](https://github.com/nbfrodri/riftlegends/issues/1743).

@@ -1,6 +1,6 @@
 # Meta y parches
 
-Plan: [18, meta y parches](../plans/18-meta-y-parches.md) (aprobado, en el PR [#991](https://github.com/nbfrodri/riftlegends/pull/991)). Datos de los tiers: [plan 11](../plans/11-datos-reales.md).
+Plan: [18, meta y parches](../plans/18-meta-y-parches.md). Datos de los tiers: [plan 11](../plans/11-datos-reales.md).
 
 **En resumen:** cada campeón tiene un tier por posición. Hoy es fijo y sale de lo que juegan los pros. Con el plan 18, en la carrera cada parche cambia la fuerza real y nadie la ve: cada equipo draftea con su **lectura**, que depende de su región y de su staff.
 

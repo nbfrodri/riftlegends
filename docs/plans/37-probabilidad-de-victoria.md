@@ -1,6 +1,6 @@
 # Plan 37: probabilidad de victoria
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado).
+- **Estado:** hecho (#1656–#1658) salvo la gráfica en directo, de la Fase 9; aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado).
 - **Fase:** 7 (antes de la serie y tras el draft); la gráfica en directo, en la Fase 9.
 - **Depende de:** simulación ([plan 08](08-simulacion-de-partida.md)), IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)), RNG ([plan 05](05-rng-determinismo.md)), staff ([plan 29](29-staff.md): el analista) y la previa de la serie ([plan 14](14-carrera.md)).
 - **Ya decidido y no se reabre:** estimación Monte Carlo con semillas distintas de la real, para no adelantar el resultado; antes de la serie, un **rango del analista**, más estrecho cuanto mejor es, y sin analista solo «favorito» o «igualado»; **nunca una cifra exacta**; tras el draft, cuánto lo movió el draft; en la Fase 9, gráfica en directo y en el resultado (03-12, [simulacion.md](../decisions/simulacion.md)).

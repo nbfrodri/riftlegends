@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { access, mkdir, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
@@ -146,7 +146,8 @@ test("README screenshots with the real content", async ({ playwright }) => {
 		});
 		const latest = page
 			.getByRole("main")
-			.getByRole("region", { name: "Últimas series", exact: true })
+			.getByRole("region", { name: /^Últimas series de/ })
+			.first()
 			.getByRole("button");
 		for (let day = 0; day < 20 && (await latest.count()) < 3; day++) {
 			if (await meeting.isVisible())
@@ -193,6 +194,11 @@ async function waitForAssets(page: Page) {
 			{ timeout: 300_000, intervals: [2_000] },
 		)
 		.toBe("ready");
+	// Crests and photos never hold the app back: each list is written at the end.
+	for (const kind of ["logos", "leagues", "photos"])
+		await expect(async () => {
+			await access(join(profileDir, "assets", kind, "manifest.json"));
+		}).toPass({ timeout: 300_000, intervals: [2_000] });
 }
 
 const maxBytes = 400_000;
