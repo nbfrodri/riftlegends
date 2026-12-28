@@ -10,6 +10,7 @@ import type { Emitted } from "../server/dispatcher";
 import type { Career } from "./career";
 import { type Move, movements } from "./history";
 import { awaitsAnswer } from "./market-budget";
+import { NO_MARKET } from "./market-empty";
 import type { MarketState } from "./market-people";
 import { withRosterMoves } from "./rosters";
 import { foldTenures } from "./staff-tenure";
@@ -17,17 +18,6 @@ import { foldTenures } from "./staff-tenure";
 // What a deal of the market changes in a career (#1617). Rosters and money
 // follow the facts, as they do when the career is read back (plan 30, H1);
 // contracts and offers are in the state.
-
-export const NO_MARKET: Career["market"] = {
-	negotiations: [],
-	unsettled: [],
-	joined: {},
-	requests: [],
-	askedWindow: 0,
-	listed: [],
-	treatment: {},
-	extended: [],
-};
 
 /** A saved market with every field: those of the requests came later (#1618). */
 export const readMarket = (

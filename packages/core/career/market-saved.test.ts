@@ -2,7 +2,7 @@ import { checkSavedCareer } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import { noPackagedContent } from "./career.fixtures";
 import { careerOf, marketCareer } from "./market.fixtures";
-import { NO_MARKET } from "./market-deals";
+import { NO_MARKET } from "./market-empty";
 import {
 	careerContent,
 	parseCareer,
