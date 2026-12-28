@@ -75,11 +75,12 @@ describe("the team of the week", () => {
 		const five = (...games: ReturnType<typeof game>[]) =>
 			of(week([...games, series([...FORGE], [2, 1])]).items, "weekly")[0]
 				?.values;
-		// One game of two against two of three: a mean of 80 with more games.
-		const once = { another: 80, "forge-top": 80, "shoal-top": 50 };
-		expect(
-			five(game(FORGE, once, other), game(FORGE, once), game(FORGE, once)),
-		).toMatchObject({ player: "forge-top", rating: 80 });
+		// Of a tie, who played more, whatever their ids.
+		const tie = { another: 80, "shoal-top": 80 };
+		const two = [game(FORGE, tie, other), game(FORGE, tie), played];
+		expect(of(week(two).items, "weekly")[0]?.values).toMatchObject({
+			...{ player: "shoal-top", rating: 80 },
+		});
 		// A game of three is not enough, however good; the mean is no sum.
 		const star = { another: 99, "forge-top": 70, "shoal-top": 65 };
 		expect(
@@ -340,6 +341,14 @@ describe("a youngster who wins the place", () => {
 		];
 		expect(told(young, [...before, ...others])).toHaveLength(1);
 		expect(told(young, others)).toEqual([]);
+		// He played against it, for another one, before he joined.
+		const rival = [
+			game(FORGE, {}, { "forge-top": "reserve" }),
+			series([...FORGE], [1, 0], 3),
+		];
+		const joins = withMoves(joined("reserve", "forge", "shoal", { day: 4 }));
+		const late = withReserve(String(YEAR - 19), joins, "forge");
+		expect(told(late, [...rival, ...before])).toHaveLength(1);
 	});
 
 	it("is told once, though he plays on (N3)", () => {
