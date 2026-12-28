@@ -653,7 +653,7 @@ describe("a request", () => {
 				return openCareer({ ...careers, apis: () => apis });
 			},
 		);
-		expect(text()).toContain("Como Leal, no lo tiene en cuenta.");
+		expect(text()).toContain("pero como Leal no lo tiene en cuenta.");
 	});
 
 	test("to leave is met by putting him up for sale", async () => {
