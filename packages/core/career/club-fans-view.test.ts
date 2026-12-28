@@ -5,7 +5,9 @@ import {
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { leagueFinances } from "../content/league-finances";
-import { roundHalfEven } from "../math/int";
+import { YEARLY_FANS_CAP, yearlyFans } from "../finance/fans";
+import { type Fixed, SCALE } from "../math/fixed";
+import { ceilDiv, idiv, roundHalfEven } from "../math/int";
 import type { Career } from "./career";
 import { careerCore } from "./career.fixtures";
 import type { CareerRows } from "./player-record";
@@ -161,6 +163,28 @@ describe("the fans of a club in its first season", () => {
 });
 
 describe("why the fans of a club moved", () => {
+	it("uses the yearly gain limit for both reason weights and trends", () => {
+		const clubs = tariffs.map((fans, index) => ({
+			team: bySeed[index] ?? "",
+			fans,
+			placement: tariffs.length - index,
+			honours: (index === tariffs.length - 1 ? 23 * SCALE : 0) as Fixed,
+			squad: 0 as Fixed,
+		}));
+		const winner = yearlyFans(tariffs, clubs).at(-1);
+		const cap = (winner?.fans ?? 0) - (tariffs.at(-1) ?? 0);
+		expect(cap).toBe(idiv(first * YEARLY_FANS_CAP, SCALE));
+
+		const explain = (result: number) =>
+			nextYear({ [seed3]: { result } })(seed3).moved;
+		const heavy = ceilDiv(cap, 2);
+		expect(explain(heavy - 1)?.main?.weight).toBe(2);
+		expect(explain(heavy)?.main?.weight).toBe(3);
+		const notable = idiv(cap * 9, 100);
+		expect(explain(notable - 1)?.trend).toBe("steady");
+		expect(explain(notable)?.trend).toBe("grows");
+	});
+
 	it("U1: every reason in dollars adds up to the change, the first counts most", () => {
 		const parts = { result: 30_000, rivals: -9_000, squad: 2_000, balance: 1 };
 		const { moved, place } = nextYear({
