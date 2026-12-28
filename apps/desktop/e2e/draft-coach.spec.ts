@@ -326,12 +326,47 @@ test("U7: the help and the coach fit at every size and never move the board, eve
 		await help(page).click();
 		await expect(panel).toHaveCount(0);
 	}
+	// The coach never decides, so the board stays in its hands at every size.
+	await electronApp.evaluate(() => {
+		riftCore.send = () => new Promise(() => {});
+	});
 	await handOver(page).click();
 	for (const viewport of sizes) {
 		const size = `${viewport.width}x${viewport.height}`;
 		await page.setViewportSize(viewport);
-		if (!(await takeBack(page).isVisible())) break;
+		await expect(takeBack(page), size).toBeVisible();
 		expect(await layout(page), size).toMatchObject({ page: 0, main: 0 });
 		expect(await barFits(page), size).toBe(true);
 	}
+});
+
+test.describe("at the realistic pace", () => {
+	test.use({ appEnv: { RIFT_E2E_CORE: "1", RIFT_E2E_AI_PACE: "realistic" } });
+
+	test("a double click or a held Enter hands the draft over once, and the coach's turn goes on", async ({
+		appWindow: page,
+		electronApp,
+	}) => {
+		test.setTimeout(180_000);
+		await startQuickDraft(page, electronApp);
+		await expect(heading(page, "Lado y orden")).toBeVisible();
+		// The choice that comes back under the pointer is not confirmed.
+		await handOver(page).dblclick();
+		await takeBack(page).dblclick();
+		await expect(page.getByRole("radiogroup")).toBeVisible();
+		await toFirstBan(page);
+
+		await handOver(page).dblclick();
+		await expect(takeBack(page)).toBeVisible();
+		await expect(page.locator('[data-ban-slot="banned"]')).not.toHaveCount(0);
+		await expect(takeBack(page)).toBeVisible();
+
+		await takeBack(page).click();
+		await expect(ownTurn(page)).toBeVisible({ timeout: 60_000 });
+		await handOver(page).focus();
+		// Down three times without going up: the last two are repeats.
+		for (let press = 0; press < 3; press++) await page.keyboard.down("Enter");
+		await page.keyboard.up("Enter");
+		await expect(takeBack(page)).toBeFocused();
+	});
 });
