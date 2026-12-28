@@ -58,20 +58,20 @@ export function TurnBar(props: {
 		<div
 			data-keep-selection
 			data-turn-bar
-			className="relative -mx-[15px] mt-auto flex flex-col-reverse border-line border-t bg-surface px-[15px] pt-[7px] pb-[9px]"
+			className="relative -mx-[15px] mt-auto flex flex-col-reverse border-line border-t bg-surface px-[15px] pt-[4px] pb-[5px]"
 		>
 			{/* Confirm comes first by keyboard, right after the pool; second on screen. */}
 			{/* As tall with Confirm as without it: handing over moves nothing. */}
-			<div className="flex min-h-[46px] items-center justify-between gap-3.5">
+			<div className="flex min-h-[37px] items-center justify-between gap-3.5">
 				<div aria-live="polite" className="min-w-0">
 					{mine ? (
-						<h2 className="truncate font-bold font-display text-[clamp(24px,2.5vw,38px)] leading-tight tracking-champion">
+						<h2 className="truncate font-bold font-display text-[clamp(24px,2.5vw,38px)] leading-[1.15] tracking-champion">
 							{selected?.name ?? t("draft.board.choose")}
 						</h2>
 					) : (
 						<p
 							role="status"
-							className="truncate font-bold font-display text-[clamp(20px,2vw,30px)] text-muted leading-tight tracking-champion"
+							className="truncate font-bold font-display text-[clamp(20px,2vw,30px)] text-muted leading-[1.15] tracking-champion"
 						>
 							{t("draft.board.theirTurn", { team })}
 						</p>
@@ -80,6 +80,7 @@ export function TurnBar(props: {
 				{!coached && (
 					<Button
 						data-silent-click
+						className="py-1"
 						disabled={!mine || !selected || busy}
 						onClick={() => void confirm()}
 					>
@@ -88,7 +89,7 @@ export function TurnBar(props: {
 					</Button>
 				)}
 			</div>
-			<div className="mb-1 flex items-center justify-between gap-2">
+			<div className="mb-px flex items-center justify-between gap-2">
 				<p
 					aria-live="polite"
 					className="min-w-0 truncate font-semibold text-[11px] text-action uppercase tracking-[0.055em]"
