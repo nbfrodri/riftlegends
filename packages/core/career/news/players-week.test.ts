@@ -94,9 +94,9 @@ describe("the team of the week", () => {
 			game(FORGE, stars, { "forge-top": player });
 		// The rival plays the five games: two are fewer than half of them.
 		const { items } = week([
-			...[five("swept"), five("swept"), series([...FORGE], [2, 0], 10)],
+			...[five("swept"), five("swept"), played],
 			...[five("once"), game(FORGE), game(FORGE)],
-			series([...FORGE], [2, 1]),
+			series([...FORGE], [2, 1], 12),
 		]);
 		expect(of(items, "weekly")[0]?.values).toMatchObject({
 			...{ player: "swept", rating: 90 },
