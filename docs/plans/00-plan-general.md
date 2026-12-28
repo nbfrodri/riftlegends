@@ -304,7 +304,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; troceado en #1796–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
 | 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; troceado en #2084–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
-| 56 | [Correo del mánager](56-correo-del-manager.md) (aprobado; #2121–#2124) | 6 |
+| 56 | [Correo del mánager](56-correo-del-manager.md) (aprobado; #2121–#2124; paso 1 hecho) | 6 |
 | 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; troceado en #2112–#2115) | 7 |
 | 58 | [Búsqueda de candidatos](58-busqueda-de-candidatos.md) (aprobado; troceado en #2116–#2119 para la Fase 6, #1638 y #2120 para la 7) | 6 y 7 |
 | 59 | [Ayuda del coach y draft en sus manos](59-draft-con-el-coach.md) (aprobado; troceado en #2139, #1276 y #2140, antes que #1625 y #1626) | 6 |

@@ -11,7 +11,7 @@ import { clubMarket } from "./market-appraisal";
 import { everyone, hasPlayed, isUsers } from "./market-people";
 import { marketStops } from "./market-stops";
 import { standingOf } from "./offer-flow";
-import { workingLanguage } from "./offers";
+import { lastDayOf, workingLanguage } from "./offers";
 import { type Reputation, reputationOf } from "./reputation";
 import { newResidents } from "./residency-news";
 import { idleOn, nextDay } from "./season-days";
@@ -67,7 +67,7 @@ export function reputationView({ value, seasons, parts }: Reputation) {
 }
 
 /** What the user's players ask for and nobody has answered. */
-function openRequests({ season: { season }, market }: Career) {
+export function openRequests({ season: { season }, market }: Career) {
 	if (!season) return [];
 	const handles = new Map<string, string>(
 		everyone(season).map(({ id, handle }) => [id, handle]),
@@ -164,7 +164,7 @@ export function careerOffers({ career }: CareerState): CareerOffers {
 	const objectivesOf = clubObjectives(season, career);
 	const { finances } = career;
 	const home = teams.get(career.team)?.region ?? null;
-	return career.offers.flatMap((offer) => {
+	return career.offers.flatMap(({ expires, ...offer }) => {
 		const club = teams.get(offer.team);
 		if (!club) return [];
 		const { competition, region } = club;
@@ -179,6 +179,7 @@ export function careerOffers({ career }: CareerState): CareerOffers {
 		return [
 			{
 				...offer,
+				until: lastDayOf({ expires }),
 				competition,
 				leagueRank,
 				leagueSize,

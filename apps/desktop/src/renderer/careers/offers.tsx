@@ -2,6 +2,7 @@ import {
 	type CareerOffers,
 	type CareerOverview,
 	CONTRACT_VERSION,
+	type WaitingMail,
 } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
@@ -46,6 +47,18 @@ const offersQuery = (sessionId: number) =>
 		params: {},
 	}) as const;
 
+const waitingMailQuery = (sessionId: number) =>
+	({
+		v: CONTRACT_VERSION,
+		kind: "career.waitingMail",
+		sessionId,
+		params: {},
+	}) as const;
+
+/** What waits for the user's answer; its shared rule says what changes it. */
+export const useWaitingMail = (sessionId: number) =>
+	useCoreQuery(waitingMailQuery(sessionId), { affectedBy: () => false });
+
 export function useOffers(sessionId: number) {
 	return useCoreQuery(offersQuery(sessionId), { affectedBy: careerFact });
 }
@@ -56,14 +69,19 @@ export function useOffers(sessionId: number) {
  */
 function useCloseOffers(sessionId: number) {
 	const client = useQueryClient();
-	return ({ offer, answer }: { offer: Offer; answer: Answer }) =>
+	return ({ offer, answer }: { offer: Offer; answer: Answer }) => {
+		const isOpen = ({ offerId }: { offerId: string }) =>
+			answer !== "accept" && offerId !== offer.offerId;
 		client.setQueryData<CareerOffers>(
 			queryKeyOf(offersQuery(sessionId)),
-			(open) =>
-				answer === "accept"
-					? []
-					: open?.filter(({ offerId }) => offerId !== offer.offerId),
+			(open) => open?.filter(isOpen),
 		);
+		client.setQueryData<WaitingMail>(
+			queryKeyOf(waitingMailQuery(sessionId)),
+			(mail) =>
+				mail?.filter((message) => message.kind !== "bench" || isOpen(message)),
+		);
+	};
 }
 
 /** Opens the dialog from the career's home; `null` while the career plays. */
@@ -250,7 +268,7 @@ function OfferTable({
 						{t("career.offers.language")}
 					</th>
 					<th scope="col" className="px-3 pb-1.5 font-semibold">
-						{t("career.offers.expires")}
+						{t("career.offers.lastDay")}
 					</th>
 					<th scope="col">
 						<span className="sr-only">{t("career.offers.answer")}</span>
@@ -312,7 +330,7 @@ function OfferTable({
 									: t("career.offers.sameLanguage")}
 							</td>
 							<td className="whitespace-nowrap px-3 py-2 tabular-nums">
-								{dayDate(career.year, offer.expires, i18n.language)}
+								{dayDate(career.year, offer.until, i18n.language)}
 							</td>
 							<td className="px-3 py-2">
 								<span className="flex justify-end gap-2">

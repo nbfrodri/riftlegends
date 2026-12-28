@@ -71,7 +71,7 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
 | I1 | `career.overview` da fecha, próxima serie del equipo (rival, competición, fase, Bo y día), objetivos con su estado y las 5 últimas series | Sin próxima serie (eliminado o fin de temporada): `next: null` |
-| I2 | Inicio lo muestra con el partido primero; un clic en el rival abre su página y uno en una serie jugada (tuya o del rival), su resultado. Todos los avisos van en una lista: primero lo que espera respuesta, luego lo que falló y luego las novedades | Sin próxima serie o rival por decidir: lo dice en texto. Más de cuatro avisos: tres y «N avisos más», que abre la lista entera |
+| I2 | Inicio lo muestra con el partido primero; un clic en el rival abre su página y uno en una serie jugada (tuya o del rival), su resultado. Todos los avisos van en una lista: primero lo que falló, luego lo que espera respuesta ([plan 56](56-correo-del-manager.md#hecho-en-2121)) y luego las novedades | Sin próxima serie o rival por decidir: lo dice en texto. Más de cuatro avisos: tres y «N avisos más», que abre la lista entera |
 | I3 | Inicio cabe en 1280×720 y 1366×768 sin scroll de página | En inglés |
 
 ### Previa de la serie
@@ -452,7 +452,7 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 
 **Hecho en #1104 (U1 a U4, T4, Y4 y la pantalla de W5):** en `renderer/careers/`.
 
-- **Inicio con club.** `board-trust.tsx`: la confianza con palabra (alta desde el 80 %, baja hasta el 50 %), porcentaje y lo que la movió cada temporada. En una carrera anterior a la opción, en su sitio va el control para activarla, con aviso. Con ofertas abiertas, uno de los [avisos](#inicio).
+- **Inicio con club.** `board-trust.tsx`: la confianza con palabra (alta desde el 80 %, baja hasta el 50 %), porcentaje y lo que la movió cada temporada. En una carrera anterior a la opción, en su sitio va el control para activarla, con aviso. Con ofertas abiertas, uno de los [avisos](#inicio) por club.
 - **Reunión.** Tras el veredicto, «Seguirás en el cargo.» o el despido con su motivo. La directiva de un club nuevo se presenta al llegar, también a mitad de temporada.
 - **Ofertas.** `offers.tsx`: diálogo modal con la reputación y su desglose. Aceptar y rechazar piden confirmación en el mismo diálogo, con sus consecuencias. El idioma se nombra por la región, porque el núcleo no tiene nombres de idiomas.
 - **Sin club.** `no-club-home.tsx`: la espera o el fin de la carrera, con la reputación y los clubes. «Continuar» gana las paradas `offers` y `ended`.

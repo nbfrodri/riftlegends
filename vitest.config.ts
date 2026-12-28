@@ -171,6 +171,8 @@ const slow: Record<string, string[]> = {
 		// 240 random markets, each offer quoted and sent (#1881).
 		"packages/core/career/market-quote-invariants.test.ts",
 		"packages/core/career/market-saves.test.ts",
+		// A season played to its end twice, with and without reading the mail (#2121).
+		"packages/core/career/mail/mail-season.test.ts",
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
 		"packages/core/career/contract-end-real.test.ts",

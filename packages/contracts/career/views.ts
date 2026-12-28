@@ -158,8 +158,8 @@ export const careerViews = {
 		z.strictObject({
 			offerId,
 			team: teamId,
-			/** The day it lapses, counted from the season start. */
-			expires: count,
+			/** The last season day to answer it. */
+			until: z.int(),
 			kind: offerKind,
 			/** The club's league, and its place there by strength. */
 			competition: competitionId,

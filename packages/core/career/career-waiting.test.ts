@@ -411,9 +411,12 @@ describe("the open offers (#1104)", () => {
 		const view = game.query("career.offers", {});
 		expect(careerViews.offers.safeParse(view).success).toBe(true);
 		const team = game.season()?.season?.graph.teams.get("shoal");
+		const { expires, ...offered } = vacancy;
 		expect(view).toEqual([
 			{
-				...vacancy,
+				...offered,
+				// It lapses as the day it expires comes.
+				until: expires - 1,
 				competition: "rift-league",
 				region: team?.region,
 				language: team?.region,

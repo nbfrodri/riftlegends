@@ -32,6 +32,7 @@ import type {
 	MarketPlayers,
 	MarketQuote,
 	MarketStaff,
+	WaitingMail,
 } from "./career/index";
 import type {
 	BracketView,
@@ -115,6 +116,8 @@ export interface QueryViews {
 	/** `null` before `career.create`. */
 	"career.overview": CareerOverview | null;
 	"career.offers": CareerOffers;
+	/** Empty before `career.create`. */
+	"career.waitingMail": WaitingMail;
 	/** `null` before `career.create` and for a user without a club. */
 	"career.finances": CareerFinances | null;
 	/** `null` before `career.create` and for a club out of the leagues. */

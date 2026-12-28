@@ -23,12 +23,26 @@ import { type TalkCall, TalksView } from "./market/talks-view";
 
 type View = "players" | "talks" | "moves";
 
+/** The view another screen opens it on; without one, the players. */
+interface MarketSearch {
+	readonly view?: "talks" | undefined;
+}
+export const parseMarketSearch = ({
+	view,
+}: Record<string, unknown>): MarketSearch => ({
+	view: view === "talks" ? view : undefined,
+});
+
 /** The `/mercado` screen: the career's session inside one, its own outside. */
-export function MarketScreen() {
+export function MarketScreen({ view }: MarketSearch) {
 	const career = useCareerSession();
 	return (
 		<BrowseSessionProvider>
-			{career ? <CareerMarket session={career.session} /> : <Market />}
+			{career ? (
+				<CareerMarket session={career.session} first={view} />
+			) : (
+				<Market />
+			)}
 		</BrowseSessionProvider>
 	);
 }
@@ -54,14 +68,20 @@ function Market() {
 	);
 }
 
-function CareerMarket({ session }: { session: number }) {
+function CareerMarket({
+	session,
+	first = "players",
+}: {
+	session: number;
+	first?: View | undefined;
+}) {
 	const { t } = useTranslation();
 	const { mine } = useActiveSeason();
 	const content = useContentDatabase();
 	const { setOpen, card } = usePlayerCard(content);
 	const { data, teams, players } = content;
 	const { members, openStaff, staffCard } = useStaffCard(data);
-	const [view, setView] = useState<View>("players");
+	const [view, setView] = useState<View>(first);
 	const names = useMemo(
 		() => new Map(teams.map(({ id, name }) => [id, name])),
 		[teams],

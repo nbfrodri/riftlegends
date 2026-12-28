@@ -223,12 +223,12 @@ describe("Inicio", () => {
 
 	test("from «N avisos más», the focus goes back to that button", async () => {
 		const { user } = await open(() => ({
-			negotiations: ["shoal", "breakwater", "sunspoke"].map((from) =>
-				offer({ from }),
+			negotiations: [PLAYER, "forge-bot", "forge-support"].map((player) =>
+				offer({ player }),
 			),
 			requests: [
 				request({ player: "forge-mid" }),
-				request({ player: "forge-top" }),
+				request({ player: "forge-top", kind: "minutes" }),
 			],
 		}));
 		const more = await notice("2 avisos más");
