@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import {
 	baseTurretChain,
-	bigFightInhibitors,
 	laneTowers,
 	outerWithoutReach,
 } from "./timeline-lane-towers.ts";
@@ -59,49 +58,6 @@ test("each outer and inner tower counts its fall and the seconds it stood expose
 		[0, 200],
 		[0, 0],
 	]);
-});
-
-test("a fight from 20:00 that kills 3 or more of a team counts by the lanes its rival had opened, and converts when the rival takes its first inhibitor within 60 s (#1848)", () => {
-	const { fights, inhibitors } = bigFightInhibitors([
-		game({
-			end: 2400,
-			// Blue opens red's top at 19:00 and red's mid at 23:20.
-			turrets: [
-				[1140, 200, "top", 2],
-				[1400, 200, "mid", 2],
-			],
-			deaths: [
-				// Before 20:00: no count.
-				[1100, 6],
-				[1105, 7],
-				[1110, 8],
-				// Three of red's at 21:40 with one lane open; blue takes no
-				// inhibitor within 60 s.
-				[1300, 6],
-				[1310, 7],
-				[1320, 8],
-				// Two of red's and one of blue's: not big for either.
-				[1500, 6],
-				[1505, 1],
-				[1510, 7],
-				// Three of red's with two open: blue takes its first inhibitor
-				// 30 s after the last one.
-				[1600, 6],
-				[1605, 7],
-				[1610, 9],
-				// After blue's first inhibitor: no count.
-				[1800, 6],
-				[1805, 7],
-				[1810, 8],
-			],
-			objectives: [
-				[1640, "inhibitor", 100],
-				[1700, "inhibitor", 100],
-			],
-		}),
-	]);
-	expect(fights).toEqual([1, 1, 0]);
-	expect(inhibitors).toEqual([0, 1, 0]);
 });
 
 test("a base turret is followed when its taker takes an inhibitor within 15 s, each inhibitor following one turret, and counts apart in the 60 s after a fight its taker won (#1848)", () => {

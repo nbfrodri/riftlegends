@@ -39,20 +39,25 @@ const baron = (side: Side, second: number) =>
 	event({ ...at(second), side, kind: "baron" });
 const two = ["top", "mid"] as const;
 
-// As `timeline-baron-takes.ts` counts the pros (#2005): "a baron in the minute
-// of two won fights is of the last of them" of `timeline-baron-takes.test.ts`.
+// As `timeline-baron-takes.ts` counts the pros (#2005, #2073): "a later team
+// fight won by the rival takes the baron from the one before it, and a lone kill
+// is part of its minute" of `timeline-baron-takes.test.ts`.
 it("a baron after two won fights is the last one's choice, whoever won it", () => {
 	const barons = (events: readonly MatchEvent[]) =>
 		baronChoicesOf(state, events).map((choice) => choice.baron);
 	const first = won("blue", 1300, two);
 	expect(barons([first, baron("blue", 1340)])).toEqual([true]);
 	expect(
-		barons([first, won("blue", 1320, ["bot"]), baron("blue", 1340)]),
-	).toEqual([false]);
+		barons([first, won("blue", 1320, ["bot", "support"]), baron("blue", 1340)]),
+	).toEqual([false, true]);
+	// A lone kill in its minute is part of it, whoever gets it.
+	for (const side of ["blue", "red"] as const)
+		expect(
+			barons([first, won(side, 1320, ["bot"]), baron("blue", 1340)]),
+		).toEqual([true]);
 	// The last one is the rival's: blue's baron is no take of either.
-	expect(
-		barons([first, won("red", 1320, ["bot"]), baron("blue", 1340)]),
-	).toEqual([false]);
+	const back = won("red", 1320, ["top", "jungle", "bot"]);
+	expect(barons([first, back, baron("blue", 1340)])).toEqual([false, false]);
 	// A baron at the second a fight ends comes before it.
 	expect(
 		barons([first, won("red", 1340, ["bot"]), baron("blue", 1340)]),

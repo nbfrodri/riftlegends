@@ -20,20 +20,15 @@ const rates = z.strictObject({
 });
 
 /** Barons a team took and the times it could: the fights it won, or the games with a second one. */
-const taken = z
+export const takenOf = z
 	.tuple([count, count])
 	.refine(
 		([barons, times]) => times > 0 && barons <= times,
 		"The core divides by the times, and each gives one baron at most",
 	);
 /** By the players the winner has up over the rival: 1, 2 and 3 or more. */
-const byLead = z.tuple([taken, taken, taken]);
+const byLead = z.tuple([takenOf, takenOf, takenOf]);
 
-/** Per 10,000: the rate with level gold over that of any, and what each 1 % of gold ahead multiplies it by. */
-const rateByGold = z.strictObject({
-	levelBp: count.min(1).max(20_000),
-	perPercentBp: count.min(10_000).max(20_000),
-});
 /** What each 1 % of gold ahead adds to the log odds, per 10,000. */
 const slope = count.min(1).max(10_000);
 /** Log odds, per 10,000. */
@@ -48,13 +43,8 @@ const logOdds = count.min(1).max(50_000);
 export const realProBaronsSchema = z.strictObject({
 	provenance: timelineProvenance,
 	games: timelineGames,
-	/** Away from a won fight. */
+	/** Away from the 60 s after a won fight or a lone kill (`realProLeadsSchema`) that left its side with more players up. */
 	quiet: rates,
-	/**
-	 * In the 60 s after a lone kill, while its side has more players up
-	 * (#1982).
-	 */
-	picked: rates,
 	/**
 	 * The team fights won with the baron up and the rival's base shut that leave
 	 * the winner with more players up, and those after which he takes it within
@@ -66,16 +56,13 @@ export const realProBaronsSchema = z.strictObject({
 		later: byLead,
 	}),
 	/** The second barons that go to the team of the first, and the games with a second (#2069). */
-	sameTeam: taken,
+	sameTeam: takenOf,
 	/**
-	 * What the gold does away from a won fight (#2069), the first baron apart
-	 * from the later ones. The gold is both teams' total at the last
+	 * What the gold does to who takes one of `quiet` (#2069), the first baron
+	 * apart from the later ones. The gold is both teams' total at the last
 	 * five-minute mark.
 	 */
 	gold: z.strictObject({
-		/** To the rate of `picked`, by the lead of the side that got the kill. */
-		picked: z.strictObject({ first: rateByGold, later: rateByGold }),
-		/** To who takes one of `quiet`. */
 		quiet: z.strictObject({ first: slope, later: slope }),
 	}),
 	/**

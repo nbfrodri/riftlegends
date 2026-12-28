@@ -2,7 +2,10 @@ import { awayOf } from "../dead-passive";
 import { MATCH_CONTESTS, playMatch } from "../loop";
 import { gameSecond } from "../player-state";
 import type { MatchSetup } from "../state";
+import { between } from "./band-math";
+import type { BandRow } from "./bands";
 import { partsOf } from "./parts";
+import { LANE_PRESSURE } from "./pro-bands";
 import { probed } from "./probed";
 import { scenario } from "./scenarios";
 
@@ -41,7 +44,7 @@ interface Pair {
 }
 
 /** The pairs of seeds `from` (included) to `to` (excluded). */
-function pairsOf(from: number, to: number, low: number, high: number) {
+export function pairsOf(from: number, to: number, low = 40, high = 80) {
 	return Array.from({ length: to - from }, (_, i): Pair => {
 		const seed = from + i;
 		const base = scenario(0, seed, "control");
@@ -75,6 +78,15 @@ export function lanePressureOf(pairs: readonly Pair[]) {
 		sameFirst: pairs.filter(({ sameFirst }) => sameFirst).length,
 	};
 }
+
+/** K31's wins over `pairs`. */
+export const lanePressureRow = (pairs: readonly Pair[]): BandRow =>
+	between(
+		"K31 the mid with lane pressure 80 instead of 40, pp more games won",
+		lanePressureOf(pairs).gain,
+		LANE_PRESSURE.min,
+		LANE_PRESSURE.max,
+	);
 
 /**
  * Paired games of two equal control teams (K31, plan 34 #907): with the same
