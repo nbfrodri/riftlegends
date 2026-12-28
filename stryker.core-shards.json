@@ -131,7 +131,11 @@
 		"packages/core/identity/**/*.ts"
 	],
 	"odds": ["packages/core/odds/**/*.ts"],
-	"match-a-c": ["packages/core/match/[a-c]*.ts"],
+	"match-a-ch": [
+		"packages/core/match/[a-b]*.ts",
+		"packages/core/match/c[a-h]*.ts"
+	],
+	"match-ci-cz": ["packages/core/match/c[i-z]*.ts"],
 	"match-d": ["packages/core/match/d*.ts"],
 	"match-economy": ["packages/core/match/e!([v-z]*).ts"],
 	"match-ev-ew": ["packages/core/match/e[v-w]*.ts"],
@@ -153,7 +157,8 @@
 		"packages/core/match/attribution/a*.ts",
 		"packages/core/match/attribution/p*.ts"
 	],
-	"match-attribution-b-o": ["packages/core/match/attribution/[b-o]*.ts"],
+	"match-attribution-b-e": ["packages/core/match/attribution/[b-e]*.ts"],
+	"match-attribution-f-o": ["packages/core/match/attribution/[f-o]*.ts"],
 	"match-attribution-q-z": ["packages/core/match/attribution/[q-z]*.ts"],
 	"match-q-r": ["packages/core/match/[q-r]*.ts"],
 	"match-sa-so": ["packages/core/match/s!([p-z]*).ts"],
@@ -163,10 +168,14 @@
 		"packages/core/match/[v-z]*.ts"
 	],
 	"match-t-u": ["packages/core/match/[t-u]*.ts"],
-	"match-contests-a-ck": [
-		"packages/core/match/contests/[a-b]*.ts",
-		"packages/core/match/contests/c!([l-z]*).ts"
+	"match-contests-baron-choice": [
+		"packages/core/match/contests/baron-choice.ts"
 	],
+	"match-contests-a-b": [
+		"packages/core/match/contests/a*.ts",
+		"packages/core/match/contests/b!(aron-choice).ts"
+	],
+	"match-contests-ca-ck": ["packages/core/match/contests/c!([l-z]*).ts"],
 	"match-contests-cl-cz": ["packages/core/match/contests/c[l-z]*.ts"],
 	"match-contests-d": ["packages/core/match/contests/d*.ts"],
 	"match-contests-e": ["packages/core/match/contests/e*.ts"],
