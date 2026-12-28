@@ -311,8 +311,18 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 
 **Hecho en #1741.** La offseason en días negativos y las paradas del mercado como datos. En `season-days.ts` y `market-stops.ts` (`packages/core/career/`).
 
-- **El día de la carrera:** `season.playDay` con un día de mercado sin series no juega nada: hace la ronda anterior y deja la carrera en ese día. `season.overview` da en `day` el siguiente día y en `today` el día en el que está, si no le queda ninguna serie por jugar en él: el que se ve en la barra lateral. Jugar por lotes o día a día da los mismos hechos.
-- **Paradas:** `season.overview.stops` dice qué espera al usuario hoy, calculado del estado y sin guardar nada: `opens` (abre la ventana), `offer` (oferta recibida), `answer` (respuesta a una tuya), `due` (hoy es el último día para contestar una oferta o una petición) y `lastDay` (último día, con negociaciones o sin alguna posición, que va en `missing`). «Continuar» para en lo que no estaba al pulsarlo, y nunca pasa de un `due` o un `lastDay` sin haber parado antes. Las pantallas de esas paradas llegan con #1743.
+- **El día de la carrera:** `season.playDay` con un día de mercado sin series no juega nada: hace la ronda anterior y deja la carrera en ese día. `season.overview` da en `day` el siguiente día y en `today` el día en el que está, si no le queda ninguna serie por jugar en él: el que se ve en la barra lateral. En noviembre de 2026 se juega ya la temporada de 2027: los contratos y los plazos cuentan desde la temporada, no desde el año de la fecha. Jugar por lotes o día a día da los mismos hechos.
+- **Paradas:** `season.overview.stops` dice qué espera al usuario hoy, calculado del estado y sin guardar nada:
+
+  | Parada | Cuándo |
+  | --- | --- |
+  | `opens` | El día en que abre la ventana de tu liga |
+  | `offer` | Un club hace una oferta por uno de los tuyos |
+  | `answer` | Te contestan a una oferta tuya, también si un agente libre elige otro club (`lost`) |
+  | `due` | Hoy es el último día para contestar una oferta, una petición o lo que te piden en una negociación tuya. Cuenta también que cierre antes la ventana del otro club |
+  | `lastDay` | Cierra tu ventana y te quedan negociaciones que acaban con ella o una posición sin nadie, que va en `missing` |
+
+  Las del propio día (`opens`, `due` y `lastDay`) solo salen cuando el día se ha jugado entero, así que parar a mitad no las da por vistas. «Continuar» para en lo que no estaba al pulsarlo y nunca pasa de una de ellas sin haber parado antes.
 - **Último día (P9):** si tras él queda una posición sin nadie, `season.playDay` se rechaza con `roster-minimum`. Rescindir y vender ya lo impiden antes.
 - **Ofertas de la IA al usuario:** la regla no cambia (solo las que tendrá un día para contestar), pero ahora mira el siguiente día en el que para la carrera, no la siguiente serie.
 - **Peticiones:** se piden el mismo día en que abre la ventana, así que sus 28 días cuentan desde ahí, no desde la siguiente serie.
