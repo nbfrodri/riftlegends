@@ -4,6 +4,7 @@ import {
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import type { windowText } from "../../../market/window-text";
+import type { wordsFor } from "./commands";
 import type { ContractFile } from "./contract-data";
 
 // Where each thing the user can do with him stands (plan 17, F2 and F3;
@@ -26,16 +27,23 @@ export interface Words {
 	readonly t: Translate;
 	readonly short: (dollars: number) => string;
 	readonly window: ReturnType<typeof windowText>;
+	/** Whether it is open for who signs with the roster locked too. */
+	readonly isOpen: boolean;
 	readonly lockedBy: string | null;
 	readonly teamName: ContractFile["teamName"];
+	readonly who: ReturnType<typeof wordsFor>;
 }
+
+/** Whether their club could be paid for them on some day. */
+const hasPrice = ({ kind, market }: ContractFile["person"]) =>
+	kind === "player" ? market.price !== null : !!market.contract?.buyout;
 
 /**
  * Whether a day is half played, which stops everything at once: a refusal of
  * one thing alone with that code is about him.
  */
-const isMidDay = (actions: Actions, { player, whose }: ContractFile) =>
-	(whose !== "other" || player.market.price !== null) &&
+const isMidDay = (actions: Actions, { person, whose }: ContractFile) =>
+	(whose !== "other" || hasPrice(person)) &&
 	Object.values(actions).every(
 		(action) => !action || action.refusal?.code === "wrong-action",
 	);
@@ -48,10 +56,14 @@ type Told = Words & {
 
 type Said = Omit<ActionState, "key" | "off">;
 
-/** With the market closed, ending the day changes nothing but a renewal. */
-function closedToo(actions: Actions): Actions {
+/**
+ * With the market closed, ending the day changes nothing but a renewal and what
+ * can always be done with the staff: hiring who is free and sacking.
+ */
+function closedToo(actions: Actions, isStaff: boolean): Actions {
 	const refusal: Refusal = { code: "window-closed", params: {} };
 	const { offer, clause, sell, release } = actions;
+	if (isStaff) return { ...actions, clause: clause && { refusal } };
 	return {
 		...actions,
 		offer: offer && { refusal },
@@ -68,6 +80,14 @@ const marketNow = ({ t, window, lockedBy }: Told): Said => ({
 		: t(window.open ? "contract.state.open" : "contract.state.closed"),
 	note: window.when,
 });
+
+/** When someone free answers: with the market open, they wait for more offers. */
+export const whenSigned = ({ t, isOpen, who }: Words) =>
+	t(
+		isOpen || !who.context
+			? "contract.answer.choosesLater"
+			: "contract.form.heAnswers",
+	);
 
 /** What a limit of the league forbids: a place, an import or the wage. */
 function byRule({ params }: Refusal, { t, isOwn }: Told) {
@@ -111,7 +131,10 @@ function whyNot(refusal: Refusal, words: Told): Said {
 		case "promised-no-signings":
 			return { text: t("errors.promised-no-signings") };
 		case "invalid-command":
-			return { text: t("contract.state.staff") };
+			// Under contract at the other job.
+			return ["player", "staff"].includes(String(refusal.params.path))
+				? { text: t("contract.state.staff", words.who) }
+				: { text: words.notNow };
 		default:
 			return { text: words.notNow };
 	}
@@ -162,10 +185,10 @@ const release = (
  */
 const sell = (
 	{ refusal, breaks }: NonNullable<Actions["sell"]>,
-	{ player }: ContractFile,
+	{ person }: ContractFile,
 	words: Told,
 ): Said => {
-	if (player.market.status === "listed")
+	if (person.market.status === "listed")
 		return breaks
 			? { text: words.t(`contract.state.breaks.${breaks}`), warn: true }
 			: { text: words.t("contract.state.unlist") };
@@ -177,7 +200,7 @@ const sell = (
 
 const renew = (
 	{ refusal }: NonNullable<Actions["renew"]>,
-	{ player, season }: ContractFile,
+	{ person, season }: ContractFile,
 	words: Told,
 ): Said => {
 	const { t } = words;
@@ -190,7 +213,7 @@ const renew = (
 	return refusal.code === "invalid-command" && refusal.params.path === "years"
 		? {
 				text: t("contract.state.signedUntil", {
-					year: player.market.contract?.untilSeason,
+					year: person.market.contract?.untilSeason,
 				}),
 			}
 		: whyNot(refusal, words);
@@ -202,8 +225,10 @@ export function actionStates(
 	given: Actions,
 	texts: Words,
 ): ActionState[] {
+	const isStaff = file.person.kind === "staff";
 	const midDay = isMidDay(given, file);
-	const actions = midDay && !texts.window.open ? closedToo(given) : given;
+	const actions =
+		midDay && !texts.window.open ? closedToo(given, isStaff) : given;
 	const { offer, clause } = actions;
 	const words: Told = {
 		...texts,
@@ -236,7 +261,11 @@ export function actionStates(
 		offer && {
 			key: "sign" as const,
 			off: offer.refusal !== null,
-			...(offer.refusal ? whyNot(offer.refusal, words) : marketNow(words)),
+			...(offer.refusal
+				? whyNot(offer.refusal, words)
+				: isStaff
+					? { text: whenSigned(words) }
+					: marketNow(words)),
 		},
 	].filter((state) => state !== null);
 }

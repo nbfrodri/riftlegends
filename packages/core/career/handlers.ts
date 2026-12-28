@@ -45,6 +45,8 @@ import { enableSacking } from "./sacking-state";
 import { orRest } from "./season-days";
 import { careerSoloqView } from "./soloq";
 import { assignStaff } from "./staff";
+import { staffOpinions } from "./staff-opinions";
+import { staffOpening, staffOutlook } from "./staff-outlook";
 import { handOver } from "./succession";
 import { userBoard } from "./user-board";
 import { orWait } from "./waiting";
@@ -204,6 +206,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"season.matchView": fromSeason(queries["season.matchView"]),
 			"season.seriesInPlay": fromSeason(queries["season.seriesInPlay"]),
 			"draft.view": fromSeason(queries["draft.view"]),
+			"draft.advice": fromSeason(queries["draft.advice"]),
 			"match.plan": fromSeason(queries["match.plan"]),
 			"match.view": fromSeason(queries["match.view"]),
 			"series.summary": fromSeason(queries["series.summary"]),
@@ -230,9 +233,18 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"market.players": marketPlayers,
 			"market.staff": marketStaff,
 			"market.appraisal": marketAppraisal,
-			"market.outlook": marketOutlook,
-			"market.opinions": marketOpinions,
-			"market.opening": marketOpening,
+			"market.outlook": (state, asked) =>
+				"staff" in asked
+					? staffOutlook(state, asked)
+					: marketOutlook(state, asked),
+			"market.opinions": (state, asked) =>
+				"staff" in asked
+					? staffOpinions(state, asked)
+					: marketOpinions(state, asked),
+			"market.opening": (state, asked) =>
+				"staff" in asked
+					? staffOpening(state, asked)
+					: marketOpening(state, asked),
 			"market.quote": marketQuote,
 			"market.negotiations": marketNegotiations,
 			"career.manager": clubManager,

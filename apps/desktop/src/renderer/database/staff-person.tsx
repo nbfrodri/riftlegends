@@ -63,15 +63,17 @@ const POST_ICONS = {
 export function PostIcon({
 	post,
 	position,
+	size = 16,
 }: {
 	/** Without one, the icon of a person. */
 	post: StaffRole | undefined;
 	position?: Role | undefined;
+	size?: 16 | 24;
 }) {
 	if (post === "positionalCoach")
-		return <GameRoleIcon role={position ?? "top"} size={16} />;
+		return <GameRoleIcon role={position ?? "top"} size={size} />;
 	const Icon = post ? POST_ICONS[post] : UserRound;
-	return <Icon size={16} aria-hidden="true" className="shrink-0" />;
+	return <Icon size={size} aria-hidden="true" className="shrink-0" />;
 }
 
 export function Level({

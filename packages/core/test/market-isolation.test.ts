@@ -49,7 +49,10 @@ const SIGNERS = [
 	"career/request-wishes.ts",
 	"career/saved-career-real.test.ts",
 	"career/staff-market.ts",
+	"career/staff-outlook.test.ts",
+	"career/staff-outlook.ts",
 	"career/staff-people.ts",
+	"career/staff-seen.ts",
 ];
 
 // V10 (plan 30 §8): the value is read on request and nothing the match or the
