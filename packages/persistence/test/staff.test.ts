@@ -9,6 +9,7 @@ import {
 	withGoldWeights,
 	withLaneKills,
 	withObjectiveRules,
+	withPatchGold,
 	withPlayChances,
 	withSideAndNoBaronPlays,
 } from "../rules";
@@ -106,15 +107,17 @@ describe("a saved career of schema v14", () => {
 		// (#911), the objectives of v21 (#893, #1254), the lane kills of v22
 		// (#540), the gold weights of v25 (#1926) are added to it, and the
 		// baron after a pick of v26 (#1982) goes with the rest of its chances in
-		// v27 (#2005).
+		// v27 (#2005), and the gold of v29 (#1301) replaces the old one.
 		expect(after.content).toBe(
-			withSideAndNoBaronPlays(
-				withBaronAfterPick(
-					withGoldWeights(
-						withLaneKills(
-							withObjectiveRules(
-								withDrakeEffects(
-									withPlayChances(withEarlyFade(String(before.content))),
+			withPatchGold(
+				withSideAndNoBaronPlays(
+					withBaronAfterPick(
+						withGoldWeights(
+							withLaneKills(
+								withObjectiveRules(
+									withDrakeEffects(
+										withPlayChances(withEarlyFade(String(before.content))),
+									),
 								),
 							),
 						),

@@ -14,6 +14,7 @@ import {
 	withLaneKills,
 	withLevelsAndItems,
 	withObjectiveRules,
+	withPatchGold,
 	withPlayChances,
 	withRebuildingNexusTowers,
 	withSideAndNoBaronPlays,
@@ -634,7 +635,37 @@ describe("the rules of schema v27, with the new blue side and without the baron 
 	});
 });
 
-describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25, 26])(
+describe("the rules of schema v29, with the gold of patch 26.01 (plan 38, #1301)", () => {
+	it("pays the kills, assists, towers by level and inhibitors of this build, and keeps the rest", () => {
+		const economy = {
+			passive: 7,
+			kill: 100,
+			assist: 50,
+			tower: 850,
+			rebuiltNexusTower: 250,
+			inhibitor: 1400,
+			firstTower: 9,
+		};
+		const { kill, assist, tower, inhibitor } =
+			packagedMatchContent.rules.economy;
+		expect(rulesOf(withPatchGold(copy({ ...V4_RULES, economy })))).toEqual({
+			...V4_RULES,
+			economy: { passive: 7, firstTower: 9, kill, assist, tower, inhibitor },
+		});
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withPatchGold(copy(V4_RULES));
+		expect(withPatchGold(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withPatchGold(json)).toBe(json);
+	});
+});
+
+describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28])(
 	"a saved career of schema v%i",
 	(version) => {
 		it("opens with the rules of this build in a copy the match accepts", () => {
@@ -668,6 +699,7 @@ describe.each([
 	["schema-v25.sql", "v25"],
 	["schema-v26.sql", "v26"],
 	["schema-v27.sql", "v27"],
+	["schema-v28.sql", "v28"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);
