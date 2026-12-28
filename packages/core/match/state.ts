@@ -141,6 +141,8 @@ export interface MatchState {
 	readonly sieges: SiegePriority;
 	/** Who had converted its early game, settled once (plan 08, V2). */
 	readonly converted: EarlyConversion;
+	/** What each player had at the last five-minute mark, as the pros' gold is kept (#1301). */
+	readonly goldMark: Readonly<Record<Side, readonly number[]>>;
 }
 
 export const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
@@ -216,6 +218,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		laneSeen: NEVER_SEEN,
 		sieges: NO_SIEGES,
 		converted: NOT_CONVERTED,
+		goldMark: { blue: start.paid, red: start.paid },
 	};
 }
 

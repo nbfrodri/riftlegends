@@ -14,7 +14,7 @@ import { createMatch, type MatchState } from "../state";
 import { LANE_CONTESTS, laneContests } from "./lane";
 
 const base = lazy(() => ({ ...createMatch(matchSetup()), minute: 3 }));
-const SEEDS = 4000;
+const SEEDS = 4800;
 
 /** Both sides with `kind` in every role, so the winner does not matter. */
 function withKind(kind: ChampionKind | null): MatchState {
@@ -33,14 +33,18 @@ function withKind(kind: ChampionKind | null): MatchState {
 	};
 }
 
-/** Plays a lane contest over many seeds: the share of won lanes with a kill. */
+/** The minutes from 2:00 to 14:00, each with its own chance of a kill (#1301). */
+const MINUTES = 12;
+
+/** Plays a lane contest over many seeds, in each minute alike: the share of won lanes with a kill. */
 function killRate(state: MatchState, id: number) {
 	const contest = LANE_CONTESTS.find((c) => c.id === id);
 	let kills = 0;
 	let next = 0;
 	for (let seed = 0; seed < SEEDS; seed++) {
+		const minute = 3 + (seed % MINUTES);
 		const rng = createRng(deriveSeed(seed, SCOPES.match, 1, 3, id));
-		const events = contest?.resolve(state, rng, 30) ?? [];
+		const events = contest?.resolve({ ...state, minute }, rng, 30) ?? [];
 		kills += events[0]?.kills.length ?? 0;
 		next += int(rng, 0, 9999);
 	}

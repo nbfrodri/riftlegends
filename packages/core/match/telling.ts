@@ -46,6 +46,9 @@ export function tell(
 	return { state: applyEvents({ ...state, plays }, events), events };
 }
 
+/** Minutes between two marks of the gold in the pros' timelines. */
+const GOLD_MARK = 5;
+
 /**
  * What is known only as the minute that began in `before` ends, at second
  * `end`, with `told` as its events left it.
@@ -72,6 +75,10 @@ export function closeMinute(
 		blue: { ...current.blue, banked: current.blue.paid },
 		red: { ...current.red, banked: current.red.paid },
 	};
+	if (current.minute % GOLD_MARK === 0) {
+		const goldMark = { blue: current.blue.paid, red: current.red.paid };
+		current = { ...current, goldMark };
+	}
 	// Stable: events of the same second keep the order they resolved in.
 	const ordered = [...events].sort((a, b) => a.second - b.second);
 	return { state: markConversion(current), events: markAces(before, ordered) };
