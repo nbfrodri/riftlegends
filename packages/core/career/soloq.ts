@@ -1,24 +1,8 @@
 import type { CareerSoloq, SoloqParams } from "@rift-legends/contracts";
-import { domesticLeagues } from "../content/league-rules";
-import { leagueOfCountry } from "../content/region-countries";
 import { ladder, type SoloqPlayer } from "../soloq/ladder";
+import { soloqRegion } from "../soloq/region";
 import type { CareerState } from "./career";
 import { everyone } from "./market-people";
-
-const regions: Readonly<Record<string, SoloqParams["region"]>> = {
-	LCK: "KR",
-	LPL: "CN",
-	LEC: "EUW",
-	LCS: "NA",
-	CBLOL: "BR",
-	LCP: "LCP",
-};
-
-export function soloqRegion(league: string | undefined, nationality?: string) {
-	const home = league ?? (nationality && leagueOfCountry(nationality));
-	const top = home && domesticLeagues.get(home);
-	return top ? regions[top] : undefined;
-}
 
 export function careerSoloqView(
 	{ career }: CareerState,

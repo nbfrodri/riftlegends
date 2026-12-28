@@ -308,6 +308,22 @@ describe("their champions (G8)", () => {
 		expect(times(3)).toBeGreaterThan(times(5) * 1.3);
 	});
 
+	it("are more often the ones of a high tier", () => {
+		const champions = championsOf(12).map((champion) => ({
+			...champion,
+			positions: champion.positions.map(({ role }) => ({
+				role,
+				tier: champion.id.endsWith("-3") ? ("S+" as const) : ("D" as const),
+			})),
+		}));
+		const born = pool(regenRegion("KR", { champions, active: evenly(0) }));
+		const played = born.filter(({ player }) =>
+			[...player.mains, ...player.secondary].includes(`${player.role}-3`),
+		);
+		// Five of twelve in a pool by chance alone: under a half.
+		expect(played.length).toBeGreaterThan(born.length * 0.7);
+	});
+
 	it("are the ones there are when the position has few", () => {
 		for (const { player } of pool(
 			regenRegion("KR", { champions: championsOf(2) }),
