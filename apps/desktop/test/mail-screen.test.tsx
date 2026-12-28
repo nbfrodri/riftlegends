@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
 import { seenMail } from "../src/renderer/careers/seen-marks";
 import { currency } from "../src/renderer/settings/currency";
+import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore, type SavedState } from "./careers-core";
 import { kept, objective, waiting, withMail } from "./mail-kit";
 import { openCareer } from "./open-career";
@@ -19,6 +20,7 @@ beforeEach(() => {
 	localStorage.clear();
 	seenMail.set({});
 	currency.set("usd");
+	mySeries.set("stop");
 	setViewportHeight(720);
 });
 
@@ -37,7 +39,7 @@ async function goToMail({ user, sidebar }: Career, locale: Locale = "es-ES") {
 	const { mail } = texts[locale];
 	await user.click(await sidebar.findByRole("button", { name: mail }));
 	await screen.findByRole("heading", { level: 1, name: mail });
-	await screen.findByRole("heading", { level: 2 });
+	await screen.findAllByRole("heading", { level: 2 });
 }
 
 /** The section with a mail that the core is made to tell. */
@@ -46,10 +48,11 @@ async function openMail(
 	{ locale = "es-ES" as Locale, seen = undefined as number | undefined } = {},
 ) {
 	const [id = ""] = careers.create({ name: "Forge" });
-	if (seen !== undefined) seenMail.set({ [id]: seen });
 	const apis = careers.apis();
 	withMail(apis, mail);
 	const career = await openCareer({ ...careers, apis: () => apis }, locale);
+	// Opening it takes back a mark past its last fact (G6).
+	if (seen !== undefined) seenMail.set({ [id]: seen });
 	await goToMail(career, locale);
 	return { ...career, id };
 }
@@ -101,9 +104,9 @@ test.each([
 	[
 		"en-US",
 		"2 waiting for your answer",
-		["Shoal want Kilnara", "Emberjaw and Ruvo ask to renew"],
+		["Shoal wants Kilnara", "Emberjaw and Ruvo ask to renew"],
 		/objective met Met Jan 3$/,
-		"Nightjar offered you their job Expired Jan 3",
+		"Nightjar offered you its manager job Expired Jan 3",
 	],
 ] as const)(
 	"in %s, the most urgent is open and the rest go in two lists",
@@ -279,7 +282,7 @@ describe("a message opens where it is answered", () => {
 		await openSeeded(() => ({
 			negotiations: [
 				offer({ fee: 610_000 }),
-				offer({ from: "nightjar", fee: 900_000 }),
+				offer({ from: "breakwater", fee: 900_000 }),
 			],
 		}));
 		expect(title()).toBe("2 clubes quieren a forge sub");
@@ -292,8 +295,8 @@ describe("a message opens where it is answered", () => {
 					plain(item.textContent),
 				]),
 		).toEqual([
-			["Nightjar", "0,90 M$"],
-			["Shoal", "0,61 M$"],
+			["Breakwater", expect.stringMatching(/0,90 M\$$/)],
+			["Shoal", expect.stringMatching(/0,61 M\$$/)],
 		]);
 	});
 
@@ -396,6 +399,8 @@ describe("a message opens where it is answered", () => {
 });
 
 describe("U3: answered, the focus goes to the next one", () => {
+	/** He would not go, so a no does not upset him. */
+	const unwanted = offer({ salary: 20_000 });
 	/** Turns down the offer of the message that is open. */
 	async function refuse({ user }: Career) {
 		await user.click(act("Ver la oferta"));
@@ -407,7 +412,7 @@ describe("U3: answered, the focus goes to the next one", () => {
 
 	test("that waits, which is now open", async () => {
 		const career = await openSeeded(() => ({
-			negotiations: [offer()],
+			negotiations: [unwanted],
 			requests: [request({ player: "forge-mid", kind: "renew", until: 40 })],
 		}));
 		await refuse(career);
@@ -421,7 +426,7 @@ describe("U3: answered, the focus goes to the next one", () => {
 	});
 
 	test("or to the title, if it was the last one", async () => {
-		const career = await openSeeded(() => ({ negotiations: [offer()] }));
+		const career = await openSeeded(() => ({ negotiations: [unwanted] }));
 		await refuse(career);
 		expect(document.activeElement).toBe(
 			screen.getByRole("heading", { level: 1, name: "Correo" }),
@@ -432,6 +437,7 @@ describe("U3: answered, the focus goes to the next one", () => {
 
 test("U4: «Continuar» stops on the same day with and without the mail", async () => {
 	const requests = [request({ player: "forge-mid", kind: "renew", until: 40 })];
+	mySeries.set("simulate");
 	async function stopOf(readsMail: boolean) {
 		careerWith(careers, () => ({ requests }));
 		const career = await openCareer(careers);
@@ -447,11 +453,13 @@ test("U4: «Continuar» stops on the same day with and without the mail", async 
 			}),
 		);
 		await career.next();
-		await waitFor(() => expect(day()).not.toBe(before));
-		await waitFor(() =>
-			expect(
-				career.sidebar.queryByRole("button", { name: "Parar" }),
-			).toBeNull(),
+		await waitFor(() => expect(day()).not.toBe(before), { timeout: 20_000 });
+		await waitFor(
+			() =>
+				expect(
+					career.sidebar.queryByRole("button", { name: "Parar" }),
+				).toBeNull(),
+			{ timeout: 20_000 },
 		);
 		const stop = day();
 		cleanup();

@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore, type SavedState } from "./careers-core";
-import { openCareer } from "./open-career";
+import { openCareer, openMessage } from "./open-career";
 import { hold } from "./with-view";
 
 // Plan 14 §6 (#1104), with the real core and a fictional career whose saved
@@ -151,8 +151,7 @@ describe("U2: offers with a club", () => {
 		expect(await screen.findAllByText(/ quiere ficharte$/)).toHaveLength(2);
 		// The same last day as in the dialog.
 		expect(screen.getAllByText("Hasta el 30 ene")).toHaveLength(2);
-		const [see] = screen.getAllByRole("button", { name: "Ver ofertas" });
-		await user.click(see as HTMLElement);
+		await user.click(await openMessage(user));
 		const offers = within(await dialog("Ofertas de otros clubes"));
 		expect(offers.getAllByRole("row")).toHaveLength(3);
 		expect(
@@ -207,20 +206,18 @@ describe("U2: offers with a club", () => {
 		expect(screen.getByText(/ quiere ficharte$/)).toBeTruthy();
 	});
 
-	test("declining the last one keeps the club and moves the focus to Continuar", async () => {
+	test("declining the last one keeps the club and moves the focus to the mail", async () => {
 		saved((state) => {
 			state.offers = [offer("shoal")];
 		});
-		const { user, sidebar } = await openCareer(careers);
-		await user.click(
-			await screen.findByRole("button", { name: "Ver ofertas" }),
-		);
+		const { user } = await openCareer(careers);
+		await user.click(await openMessage(user));
 		await user.click(button(/^Rechazar la oferta de/));
 		expect(screen.getByText(/^Sigues en /)).toBeTruthy();
 		await user.click(button("Rechazar oferta"));
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		await waitFor(() =>
-			expect(document.activeElement).toBe(button("Continuar", sidebar)),
+		expect(document.activeElement).toBe(
+			screen.getByRole("heading", { level: 1, name: "Correo" }),
 		);
 	});
 
@@ -229,7 +226,7 @@ describe("U2: offers with a club", () => {
 			state.offers = [offer("shoal")];
 		});
 		const { user, sidebar, core, next } = await openCareer(careers);
-		const open = await screen.findByRole("button", { name: "Ver ofertas" });
+		const open = await openMessage(user);
 		const release = hold(core, "career.overview");
 		const asked = () =>
 			core.query.mock.calls.filter(([{ kind }]) => kind === "career.overview")
@@ -252,9 +249,7 @@ describe("U2: offers with a club", () => {
 			state.offers = [offer("shoal", 300)];
 		});
 		const { user } = await openCareer(careers);
-		await user.click(
-			await screen.findByRole("button", { name: "Ver ofertas" }),
-		);
+		await user.click(await openMessage(user));
 		const offers = within(await dialog(/^Ofertas/));
 		expect(
 			button(/^Aceptar la oferta de/, offers).hasAttribute("disabled"),
@@ -267,9 +262,7 @@ describe("U2: offers with a club", () => {
 			state.offers = [offer("shoal")];
 		});
 		const { user, core } = await openCareer(careers);
-		await user.click(
-			await screen.findByRole("button", { name: "Ver ofertas" }),
-		);
+		await user.click(await openMessage(user));
 		core.send.mockResolvedValueOnce({
 			ok: false,
 			error: { code: "wrong-action", params: {} },
@@ -293,9 +286,7 @@ describe("U2: offers with a club", () => {
 			state.offers = [offer("shoal", 400)];
 		});
 		const { user, sidebar } = await openCareer(careers);
-		await user.click(
-			await screen.findByRole("button", { name: "Ver ofertas" }),
-		);
+		await user.click(await openMessage(user));
 		await user.click(button(/^Aceptar la oferta de/));
 		await user.click(button("Aceptar oferta"));
 		const none =
@@ -303,6 +294,7 @@ describe("U2: offers with a club", () => {
 		const meeting = within(await dialog("Reunión con la directiva"));
 		expect(meeting.getByText(none)).toBeTruthy();
 		await user.click(button("Cerrar", meeting));
+		await user.click(button("Inicio", sidebar));
 		expect(within(await region("Objetivos")).getByText(none)).toBeTruthy();
 		expect(screen.getAllByText(none)).toHaveLength(1);
 		expect(screen.queryByText(/0 de 0/)).toBeNull();

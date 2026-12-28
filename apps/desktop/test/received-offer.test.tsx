@@ -223,7 +223,8 @@ describe("Inicio", () => {
 	});
 
 	test("the focus goes to the heading if nothing else waits", async () => {
-		const { user, press, text } = await openCard(offers({}));
+		// He would not go, so a no does not upset him.
+		const { user, press, text } = await openCard(offers({ salary: 20_000 }));
 		await press("Rechazar");
 		await waitFor(() => expect(text()).toContain("Has rechazado"));
 		await user.keyboard("{Escape}");
@@ -505,7 +506,9 @@ describe("the answer to an offer of the user's", () => {
 			own({}),
 			/^shoal sub pide/,
 		);
-		const asked = / ([\d.]+ \$)/.exec(plain(trigger.textContent))?.[1];
+		const asked = /([\d.]+ \$)al año/.exec(
+			plain(trigger.closest("article")?.textContent),
+		)?.[1];
 		expect(asked).toBeTruthy();
 		expect(asked).not.toBe("32.000 $");
 		expect(hub()).toBe(`Pide${asked}al año`);

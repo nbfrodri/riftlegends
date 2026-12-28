@@ -1,0 +1,46 @@
+import type { MoneyRange } from "@rift-legends/contracts";
+import type { CardKind, CardPerson } from "../../database/card/person-photo";
+import type { Cast } from "../news/news-data";
+
+// What the screen of the mail draws of a message, whatever its kind (#2123):
+// faces, crests, one figure and where it is answered.
+
+export interface Someone {
+	readonly person: CardPerson;
+	readonly kind: CardKind;
+}
+
+export interface Letter {
+	readonly title: string;
+	readonly detail?: string | undefined;
+	/** The club the user managed; none if they had no club. */
+	readonly team: string | null;
+	/** Whom it is about. */
+	readonly people: readonly Someone[];
+	/** The clubs on the other side; with several, what each one pays. */
+	readonly clubs: readonly {
+		readonly club: string;
+		readonly amount?: string;
+	}[];
+	readonly figure?: { readonly value: string; readonly what: string };
+	/** What is normal for that figure. */
+	readonly normal?: { readonly range: MoneyRange; readonly amount: number };
+	/** How it ended: well, badly or by itself. */
+	readonly outcome?: { readonly ok: boolean | null; readonly text: string };
+	/** What answers it or tells more; without `open`, not now. */
+	readonly action?: {
+		readonly label: string;
+		readonly open: ((trigger: HTMLElement) => void) | undefined;
+	};
+}
+
+/** Someone in the jersey of `team`, or of their club of today. */
+export const someone =
+	(cast: Cast, team?: string | null) =>
+	(id: string): Someone => ({
+		person: cast.person(id, team),
+		kind: cast.isStaff(id) ? "staff" : "player",
+	});
+
+/** Two names say who; more of them go under a title with how many they are. */
+export const isCrowd = (people: readonly unknown[]) => people.length > 2;

@@ -12,6 +12,7 @@ import {
 	History,
 	House,
 	type LucideIcon,
+	Mail,
 	Newspaper,
 	PanelLeftClose,
 	PanelLeftOpen,
@@ -37,6 +38,7 @@ import { storedSetting } from "../settings/stored-setting";
 
 type SectionPath =
 	| "/carrera"
+	| "/carrera/correo"
 	| "/carrera/calendario"
 	| "/carrera/plantilla"
 	| "/carrera/staff"
@@ -53,6 +55,7 @@ type SectionPath =
 interface Section {
 	label:
 		| "shell.nav.home"
+		| "shell.nav.mail"
 		| "shell.nav.calendar"
 		| "shell.nav.roster"
 		| "shell.nav.staff"
@@ -73,6 +76,7 @@ interface Section {
 
 const sections: readonly Section[] = [
 	{ label: "shell.nav.home", icon: House, to: "/carrera" },
+	{ label: "shell.nav.mail", icon: Mail, to: "/carrera/correo" },
 	{
 		label: "shell.nav.calendar",
 		icon: CalendarDays,
@@ -147,9 +151,9 @@ export interface CareerContinue {
 	readonly onStop: () => void;
 }
 
-// At 720 px of height the fourteen sections fit without scrolling.
+// At 720 px of height the fifteen sections fit without scrolling.
 const row =
-	"flex h-[clamp(31px,4.4vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
+	"flex h-[clamp(29px,4.03vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
 
 function itemAvailability(
 	onClick: (() => void) | undefined,
@@ -174,6 +178,7 @@ export function CareerSidebar({
 	team,
 	date,
 	advance,
+	mail,
 	locked = null,
 	onMainMenu,
 }: {
@@ -181,6 +186,8 @@ export function CareerSidebar({
 	team: { id: string; name: string } | null | undefined;
 	/** The career's date, `YYYY-MM-DD`. */
 	date: string | undefined;
+	/** How many messages wait for the user's answer. */
+	mail: number;
 	/** Absent until the career's season is known. */
 	advance?: CareerContinue | undefined;
 	/** Why the sections are off: the user's series is being played (#816). */
@@ -210,15 +217,21 @@ export function CareerSidebar({
 		{
 			onClick,
 			current = false,
+			count = 0,
+			name = label,
 			note = { id: comingSoonId, text: comingSoon },
 		}: {
 			onClick?: (() => void) | undefined;
 			current?: boolean;
+			/** What waits in it, next to its name. */
+			count?: number;
+			/** What is said of it: its label and what waits. */
+			name?: string;
 			/** Why it is off. */
 			note?: { id: string; text: string };
 		},
 	) => {
-		const { heading, content, button } = itemAvailability(onClick, label, note);
+		const { heading, content, button } = itemAvailability(onClick, name, note);
 		const showComingSoon = !onClick && note.id === comingSoonId;
 		return (
 			<Tooltip
@@ -230,7 +243,7 @@ export function CareerSidebar({
 			>
 				<button
 					type="button"
-					aria-label={label}
+					aria-label={name}
 					aria-current={current ? "page" : undefined}
 					{...button}
 					onClick={onClick}
@@ -243,16 +256,21 @@ export function CareerSidebar({
 						current && "bg-surface text-action",
 					)}
 				>
-					<Icon {...icon} className="shrink-0" />
+					<SectionIcon Icon={Icon} count={expanded ? 0 : count} />
 					{expanded && (
-						<span className="min-w-0">
-							<span className="block text-[14px] leading-[1.15]">{label}</span>
-							{showComingSoon && (
-								<span className="mt-0.5 block font-normal text-[11px] leading-[1.15]">
-									{comingSoon}
+						<>
+							<span className="min-w-0">
+								<span className="block text-[14px] leading-[1.15]">
+									{label}
 								</span>
-							)}
-						</span>
+								{showComingSoon && (
+									<span className="mt-0.5 block font-normal text-[11px] leading-[1.15]">
+										{comingSoon}
+									</span>
+								)}
+							</span>
+							<Count count={count} className="ml-auto text-[13px]" />
+						</>
 					)}
 				</button>
 			</Tooltip>
@@ -262,6 +280,11 @@ export function CareerSidebar({
 	const section = ({ label, icon: Icon, to }: Section) =>
 		item(label, t(label), Icon, {
 			onClick: to && !locked ? () => void navigate({ to }) : undefined,
+			...(label === "shell.nav.mail" &&
+				mail > 0 && {
+					count: mail,
+					name: `${t(label)}, ${t("career.mail.waiting", { count: mail })}`,
+				}),
 			...(to && locked && { note: { id: lockedId, text: locked } }),
 			current:
 				to !== undefined &&
@@ -382,6 +405,27 @@ export function CareerSidebar({
 		</aside>
 	);
 }
+
+/** How many messages wait; nothing without any. */
+const Count = ({ count, className }: { count: number; className: string }) =>
+	count > 0 && (
+		<span
+			className={cn(
+				"min-w-[22px] bg-warn px-1 py-[3px] text-center font-semibold text-on-action tabular-nums leading-none",
+				className,
+			)}
+		>
+			{count}
+		</span>
+	);
+
+/** With the sidebar collapsed, its count goes on the corner of the icon. */
+const SectionIcon = ({ Icon, count }: { Icon: LucideIcon; count: number }) => (
+	<span className="relative shrink-0">
+		<Icon {...icon} />
+		<Count count={count} className="absolute -top-2 left-2.5 text-[11px]" />
+	</span>
+);
 
 function AdvanceAction({
 	label,
