@@ -278,20 +278,23 @@ const flat = <P extends { attributes: Record<string, number> }>(
 });
 
 /**
- * A league of four teams, Forge's players at `forge` and the rest at `rivals`
- * (as they are, if absent): Forge at 0 misses every objective, and at 100
+ * A league of `teams`, Forge's players at `forge` and the rest at `rivals`
+ * (each by its club, or as they are if absent): Forge at 0 misses every objective, and at 100
  * against 0 meets them all. The content, not a seed, sets the verdicts.
  */
 export const forgeAt =
-	(forge?: number, rivals?: number) => (): SeasonContent => {
-		const match = shortLeague(4);
+	(forge?: number, rivals?: number | ((team: string) => number), teams = 4) =>
+	(): SeasonContent => {
+		const match = shortLeague(teams);
 		const forgeOf = (id: string) => id.startsWith("forge-");
 		return {
 			content: packagedDraftContent,
 			match: {
 				...match,
 				players: match.players.map((player) => {
-					const level = forgeOf(player.id) ? forge : rivals;
+					const rival =
+						typeof rivals === "function" ? rivals(teamOf(player.id)) : rivals;
+					const level = forgeOf(player.id) ? forge : rival;
 					return level === undefined ? player : flat(player, level);
 				}),
 			},

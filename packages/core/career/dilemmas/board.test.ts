@@ -1,0 +1,208 @@
+import { describe, expect, it } from "vitest";
+import { type Fact, sackable } from "../career.fixtures";
+import { keptOf, mailOf } from "../mail/mail.fixtures";
+import { sign, spend } from "../market.fixtures";
+import { clubFinances, seasonWages } from "../market-budget";
+import { careerOf, change } from "../prestige.fixtures";
+import { DILEMMAS } from "./catalogue";
+import {
+	type AskedGame,
+	answer,
+	askedCareer,
+	askFor,
+	happens,
+	openOf,
+	stepUntil,
+	tells,
+	untilAsked,
+} from "./cycle.fixtures";
+import { split } from "./dilemmas.fixtures";
+
+// The golden of the decisions (plan 55, §6 step 6; #2089): a career for each
+// row of the board, with when it comes, the figures of each option and how it
+// ends. It is a snapshot apart from the goldens of the simulation, because a
+// figure of the plan can change without another `SIM_VERSION`.
+
+const rowsOf = (id: string) => DILEMMAS.filter((row) => row.id === id);
+
+/** What a decision moves or ends, among all that a command tells. */
+const OF_DECISIONS = [
+	"dilemma.answered",
+	"dilemma.settled",
+	"finance.adjusted",
+	"career.objectiveChanged",
+	"career.objectiveResolved",
+	"career.sacked",
+];
+const ofDecisions = (facts: readonly Fact[]) =>
+	facts
+		.filter(({ type }) => OF_DECISIONS.includes(type))
+		.map(({ position: _, ...fact }) => fact);
+
+const settled = tells("dilemma.settled");
+const judged = tells("career.objectiveResolved");
+
+/** What answering `option` does, and what comes until `isOver`, if it ends. */
+function told(
+	game: AskedGame,
+	option: string,
+	isOver?: (facts: readonly Fact[]) => boolean,
+	before: (game: AskedGame) => void = () => {},
+) {
+	const answered = ofDecisions(answer(game, option));
+	if (!isOver) return { answered };
+	before(game);
+	const from = game.told.length;
+	stepUntil(game, isOver);
+	return { answered, later: ofDecisions(game.told.slice(from)) };
+}
+
+const missOf = (game: AskedGame) =>
+	Object.fromEntries(openOf(game).options.map(({ id, miss }) => [id, miss]));
+
+describe("D1, the challenge", () => {
+	/** Asked not to be last, Forge wins the first split, or is said to. */
+	function challenged(level = 100, sacking = true) {
+		const game = askedCareer({
+			...{ rows: rowsOf("board-challenge"), level, sacking },
+		});
+		askFor(game, "notLast", "notLast");
+		if (level === 0)
+			happens(game, {
+				...{ kind: "objectiveMet", placement: 1 },
+				asked: split("notLast"),
+			});
+		untilAsked(game);
+		return game;
+	}
+
+	it("comes with the verdict of a split", () => {
+		expect(openOf(challenged())).toMatchSnapshot();
+	});
+
+	it.each([
+		["accept", "met", 100, judged],
+		["accept", "missed", 0, judged],
+		["no-advance", "kept", 100, settled],
+		["no-advance", "broken", 0, settled],
+		["wages", "at once", 100, undefined],
+	] as const)("ends as %s says, %s", (option, _, level, isOver) => {
+		expect(told(challenged(level), option, isOver)).toMatchSnapshot();
+	});
+
+	it("B3: warns that missing the harder objective costs trust", () => {
+		expect(missOf(challenged())).toEqual({
+			...{ accept: "trust", "no-advance": undefined, wages: undefined },
+		});
+	});
+
+	it("B2: with the sacking off, it only counts as missed", () => {
+		expect(missOf(challenged(100, false)).accept).toBe("counts");
+	});
+
+	it("names the place reached and the one asked for, here and in the mail", () => {
+		const game = challenged();
+		const figures = { place: 1, asked: "notLast" };
+		expect(openOf(game).figures).toEqual(figures);
+		const letter = ({ kind }: { kind: string }) => kind === "dilemma";
+		const waiting = mailOf(game as never).filter(letter);
+		answer(game, "wages");
+		const kept = keptOf(game as never, game.told).messages.filter(letter);
+		expect([...waiting, ...kept]).toMatchObject([{ figures }, { figures }]);
+	});
+});
+
+describe("D2, the last chance", () => {
+	/**
+	 * Forge is always the third of six: it misses the final of the first split
+	 * and would reach the top four of the second one.
+	 */
+	function inDanger(sacking = true) {
+		const best = ["shoal", "breakwater"];
+		const game = askedCareer({
+			...{ rows: rowsOf("last-chance"), sacking },
+			...{ level: 50, teams: 6 },
+			rivals: (team) => (best.includes(team) ? 100 : 0),
+		});
+		// Its board can already sack: this is not the first year of its manager.
+		change(game, { history: sackable([]).history });
+		askFor(game, "final", "top4");
+		if (sacking) untilAsked(game);
+		return game;
+	}
+
+	it("comes with a missed split", () => {
+		expect(openOf(inDanger())).toMatchSnapshot();
+	});
+
+	it.each([
+		["stake-the-job", judged],
+		["need-time", judged],
+		["same-squad", settled],
+	] as const)("ends as %s says", (option, isOver) => {
+		expect(told(inDanger(), option, isOver)).toMatchSnapshot();
+	});
+
+	it("B3: after an objective missed, says that the next one sacks", () => {
+		const game = inDanger();
+		expect(missOf(game)).toEqual({
+			"stake-the-job": "sacking",
+			"need-time": "sacking",
+			"same-squad": "sacking",
+		});
+		answer(game, "stake-the-job");
+		expect(tells("career.sacked")(stepUntil(game, judged))).toBe(true);
+	});
+
+	it("never comes with the sacking off", () => {
+		const game = inDanger(false);
+		stepUntil(game, tells("season.created"));
+		expect(tells("dilemma.opened")(game.told)).toBe(false);
+	});
+});
+
+describe("D5, the wages that do not fit", () => {
+	const money = (game: AskedGame) => {
+		const { career, season } = careerOf(game);
+		const club = clubFinances({ career, season }, "forge");
+		if (!club) throw new Error("no budget");
+		return { wages: seasonWages(club).value, wageCap: club.wageCap };
+	};
+	/** Forge starts its second season with more wages than cap. */
+	function overCap() {
+		const game = askedCareer({
+			...{ rows: rowsOf("wages-over-cap"), sacking: false },
+		});
+		const { wages, wageCap } = money(game);
+		spend(game as never, "forge", wageCap - wages + 1_000_000);
+		untilAsked(game);
+		return game;
+	}
+	const cut = (game: AskedGame) =>
+		sign(game as never, "forge-mid", { salary: 60_000 });
+
+	it("comes in the preseason", () => {
+		expect(openOf(overCap())).toMatchSnapshot();
+	});
+
+	it.each([
+		["move-money", "at once", undefined, undefined],
+		["promise-cuts", "kept", settled, cut],
+		["promise-cuts", "broken", settled, undefined],
+	] as const)("ends as %s says, %s", (option, _, isOver, before) => {
+		expect(told(overCap(), option, isOver, before)).toMatchSnapshot();
+	});
+
+	it("names the wages and the cap, whatever they are when it is read", () => {
+		const game = overCap();
+		const figures = money(game);
+		expect(figures.wages).toBeGreaterThan(figures.wageCap);
+		expect(openOf(game).figures).toEqual(figures);
+		cut(game);
+		expect(openOf(game).figures).toEqual(figures);
+	});
+
+	it("B3: warns of nothing, because no option changes an objective", () => {
+		expect(Object.values(missOf(overCap()))).toEqual([undefined, undefined]);
+	});
+});

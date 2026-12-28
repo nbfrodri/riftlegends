@@ -21,7 +21,7 @@ import { calendarDay } from "../weeks";
 import { clubNow, nextObjective } from "./club-now";
 import { row } from "./dilemmas.fixtures";
 import { offerOption } from "./offer";
-import type { ClubEvent, ClubNow, Option, Situation } from "./shape";
+import type { ClubEvent, ClubNow, Option, Situation, Target } from "./shape";
 
 // Careers that ask their manager for decisions (plan 55; #2087): the league
 // has two splits, so the first verdict leaves an objective to play for.
@@ -123,10 +123,17 @@ function askingCareer(
 /** Forge's career, whose level sets if it meets its objectives. */
 export function askedCareer({
 	level = 100,
+	rivals = 100 - level,
+	teams,
 	weeks,
 	...setup
-}: Setup & { readonly level?: number; readonly weeks?: Weeks } = {}) {
-	const game = askingCareer(forgeAt(level, 100 - level), setup);
+}: Setup & {
+	readonly level?: number;
+	readonly rivals?: Parameters<typeof forgeAt>[1];
+	readonly teams?: number;
+	readonly weeks?: Weeks;
+} = {}) {
+	const game = askingCareer(forgeAt(level, rivals, teams), setup);
 	inTwoSplits(game);
 	// The windows of the first season are laid out, so these come in the next.
 	if (weeks) layOut(game, weeks);
@@ -147,15 +154,38 @@ export function askedAbout(
 }
 
 /** Something happens today that the preseason's questions come from. */
-export function noteEvent(game: AskedGame, about: readonly string[] = []) {
+export const noteEvent = (game: AskedGame, about: readonly string[] = []) =>
+	happens(game, { kind: "preseason", about });
+
+type Happening = ClubEvent extends infer Event
+	? Event extends ClubEvent
+		? Omit<Event, "day">
+		: never
+	: never;
+
+/** `happening` is noted today. */
+export function happens(game: AskedGame, happening: Happening) {
 	const { career, season } = careerOf(game);
 	const day = calendarDay(season.year, dayOf(career.season));
-	const event = { kind: "preseason" as const, day, about };
+	const event = { ...happening, day };
 	change(game, {
 		dilemmas: {
 			...career.dilemmas,
 			events: [...career.dilemmas.events, event],
 		},
+	});
+}
+
+/** Forge's board asks for each of `targets` in its split of this season. */
+export function askFor(game: AskedGame, ...targets: readonly Target[]) {
+	const { career } = careerOf(game);
+	change(game, {
+		objectives: career.objectives.map((objective, split) => {
+			const target = targets[split];
+			return objective.kind === "placement" && target
+				? { ...objective, target }
+				: objective;
+		}),
 	});
 }
 
