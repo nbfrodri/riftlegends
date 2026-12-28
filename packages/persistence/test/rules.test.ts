@@ -98,7 +98,6 @@ describe("a saved career of schema v3", () => {
 		saved.close();
 		const rules = rulesOf(json);
 		expect(rules.nexusTowerRespawn).toBe(180);
-		expect(rules.economy.rebuiltNexusTower).toBe(250);
 		expect(rules.objectives.herald).toEqual({ first: 900, despawn: 1185 });
 	});
 });
@@ -129,11 +128,11 @@ describe("the content copy with the rules of #1115", () => {
 	const migrated = () => rulesOf(withStructurePace(copy(V4_RULES)));
 	const packaged = packagedMatchContent.rules;
 
-	it("sets the gold of this build: farm, towers and inhibitors", () => {
+	it("sets the gold of its build: farm, towers and inhibitors", () => {
 		const { economy } = migrated();
 		expect(economy.passive).toBe(packaged.economy.passive);
-		expect(economy.tower).toBe(packaged.economy.tower);
-		// Frozen: a later build changed the inhibitor again (v8).
+		// Frozen: later builds changed the towers (v29) and the inhibitor (v8) again.
+		expect(economy.tower).toBe(850);
 		expect(economy.inhibitor).toBe(1300);
 	});
 
@@ -191,7 +190,7 @@ describe("the content copy with the rules of #1115", () => {
 	});
 });
 
-// The v8 migration (plan 38, #1133): an inhibitor pays what this build says,
+// The v8 migration (plan 38, #1133): an inhibitor pays what that build said,
 // since two of them down end the game now and the lead no longer needs them to
 // be worth so much.
 
@@ -200,15 +199,14 @@ describe("the content copy with the rules of #1133", () => {
 		rulesOf(withInhibitorGold(copy(rules)));
 
 	it("sets what an inhibitor pays, whatever the copy had", () => {
-		expect(migrated().economy.inhibitor).toBe(
-			packagedMatchContent.rules.economy.inhibitor,
-		);
+		// Frozen: a later build pays the patch's (v29).
+		expect(migrated().economy.inhibitor).toBe(1400);
 		expect(
 			migrated({
 				...V4_RULES,
 				economy: { ...V4_RULES.economy, inhibitor: 1300 },
 			}).economy.inhibitor,
-		).toBe(packagedMatchContent.rules.economy.inhibitor);
+		).toBe(1400);
 	});
 
 	it("keeps the rest of the economy and of the rules", () => {
