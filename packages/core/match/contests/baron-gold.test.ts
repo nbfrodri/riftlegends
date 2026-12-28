@@ -98,10 +98,12 @@ describe("going for the baron after a won fight, by the gold (#2073)", () => {
 	it("says that their gold invited them, with a mark of no points, only with the first one and when they were ahead as they chose", () => {
 		/** The marks of the barons blue goes for `percent` ahead, and `later` so as they fall. */
 		const told = (percent: number, later: number, taken = 0) => {
+			const chosen = pressing(won(percent, taken));
+			const falls = won(later, taken);
 			const barons = Array.from({ length: 400 }, (_, seed) => {
-				const { window } = step(pressing(won(percent, taken)), seed);
+				const { window } = step(chosen, seed);
 				if (!window?.pit) return [];
-				return step({ ...won(later, taken), window }, seed).events;
+				return step({ ...falls, window }, seed).events;
 			})
 				.flat()
 				.filter(({ kind, side, steal }) => {
@@ -122,11 +124,13 @@ describe("going for the baron after a won fight, by the gold (#2073)", () => {
 
 	it("who leaves it at first does not come back for it, whatever gold he makes on the way", () => {
 		let left = 0;
+		const chosen = pressing(won(-10));
+		const richer = won(10);
 		for (let seed = 0; seed < 600; seed++) {
-			const { window } = step(pressing(won(-10)), seed);
+			const { window } = step(chosen, seed);
 			if (!window || window.pit) continue;
 			left++;
-			const next = { ...won(10), window: { ...window, at: at + 2 } };
+			const next = { ...richer, window: { ...window, at: at + 2 } };
 			expect(step(next, seed).window?.pit).toBeUndefined();
 		}
 		expect(left).toBeGreaterThan(50);
