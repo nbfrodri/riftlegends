@@ -183,7 +183,7 @@ Revisado el 27-12-2026, sin lo ya hecho. Cada oleada empieza cuando se libera lo
 | Oleada | Partida (`sim:`, en serie) | Carrera y datos | Pantallas |
 | --- | --- | --- | --- |
 | **0, ahora** | Cerrar la [3.5](#orden-de-trabajo) (#1381) | #1056, #1690 y #1708, #1230 y #1415 | #1782 |
-| **1, ya se puede empezar** | La 3.5, si sigue abierta | #1432 y #1433; #1763, #1711, #1621; #2087–#2089; correo (#2122); #1911 y #1800; #2116 | #1943, #1944 |
+| **1, ya se puede empezar** | La 3.5, si sigue abierta | #1432 y #1433; #1763, #1711, #1621; #2088 y #2089; correo (#2122); #1911 y #1800; #2116 | #1943, #1944 |
 | **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2139 y, después, #1625; #2117 | #1434, #1712; correo (#2123) y #2090; #1276 y #2140 (tras #2139), #1626, #1783, #2080, #2081 |
 | **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094 | #1706, #1234, #1805, #1695; #2118 y #2119 |
 | **4, cierre** | — | Calibraciones de diez temporadas: #1623, #1624, #1678, #1696, #1766, #2021, #2048 y #2096; #1382 | #2124 (correo) |
@@ -302,7 +302,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; hechos #1604, #1758, #1760–#1762 y #1764, siguen #1763 y #1765–#1769); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; hechos #2045–#2047, sigue #2048) | 6 y 7 |
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; hechos #1796–#1799, siguen #1800–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
-| 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; hechos #2084–#2086, siguen #2087–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
+| 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; hechos #2084–#2087, siguen #2088–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
 | 56 | [Correo del mánager](56-correo-del-manager.md) (aprobado; #2121–#2124; pasos 1 y 2 hechos) | 6 |
 | 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; troceado en #2112–#2115) | 7 |
 | 58 | [Búsqueda de candidatos](58-busqueda-de-candidatos.md) (aprobado; troceado en #2116–#2119 para la Fase 6, #1638 y #2120 para la 7) | 6 y 7 |
