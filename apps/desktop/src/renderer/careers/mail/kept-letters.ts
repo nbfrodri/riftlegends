@@ -236,6 +236,17 @@ export function useKeptLetters({ cast, links, club: today }: MailContext) {
 		};
 	}
 
+	/** What was asked and chosen come with its card (#2090). */
+	const dilemma = ({ about, outcome, team }: MessageOf<"dilemma">): Said => ({
+		title: t("career.mail.decided"),
+		people: about.map(someone(cast, team)),
+		clubs: [],
+		outcome: {
+			end: outcome === "silent" ? "late" : "other",
+			text: t(`career.mail.ended.dilemma.${outcome}`),
+		},
+	});
+
 	const said = (message: KeptMessage): Said => {
 		switch (message.kind) {
 			case "offers":
@@ -252,6 +263,8 @@ export function useKeptLetters({ cast, links, club: today }: MailContext) {
 				return poached(message);
 			case "ending":
 				return ending(message);
+			case "dilemma":
+				return dilemma(message);
 		}
 	};
 	return (message: KeptMessage): Letter => ({

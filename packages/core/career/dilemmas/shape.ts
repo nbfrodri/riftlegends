@@ -19,8 +19,11 @@ export type Family =
  * Who asks, in the inbox or in the news (plan 56). Read from the catalogue, never
  * saved.
  */
-type Asker =
+export type Asker =
 	"board" | "sponsor" | "staff" | "player" | "club" | "press" | "fans";
+
+/** Whether it is answered in the manager's mail; if not, in the news. */
+export const isMail = (asker: Asker) => asker !== "press" && asker !== "fans";
 
 /** What two dilemmas may ask alike. Each rests for two decisions, a season at most (S2). */
 export type Pattern = "bet" | "goal" | "fanTime" | "money" | "training";
