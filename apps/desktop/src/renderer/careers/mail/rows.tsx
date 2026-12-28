@@ -46,12 +46,12 @@ function useOpenInView(
 		const list = box.current;
 		const item = list?.querySelectorAll("li")[at];
 		if (!list || !item) return;
-		// Their edges fall between pixels: rounded out, no border is cut.
+		// Their edges fall between pixels: one to spare, and no border is cut.
 		const [row, view] = [item, list].map((el) => el.getBoundingClientRect());
 		if (!row || !view) return;
 		if (row.top < view.top) list.scrollTop -= Math.ceil(view.top - row.top);
 		else if (row.bottom > view.bottom)
-			list.scrollTop += Math.ceil(row.bottom - view.bottom);
+			list.scrollTop += Math.ceil(row.bottom - view.bottom) + 1;
 	}, [box, at]);
 }
 
@@ -100,7 +100,8 @@ export function WaitingList({
 			aria-label={t("career.mail.waits")}
 			className={cn(
 				"grid shrink-0 gap-1",
-				isCrowd && "relative max-h-[56%] scroll-edge-[8px] overflow-y-auto",
+				isCrowd &&
+					"relative max-h-[56%] pb-px scroll-edge-[8px] overflow-y-auto",
 			)}
 		>
 			{rows.map(({ id, letter, days, isNew }) => (
@@ -164,7 +165,7 @@ export function KeptList({
 	return (
 		<div
 			ref={box}
-			className="relative flex min-h-0 flex-1 scroll-edge-[8px] flex-col gap-[2px] overflow-y-auto"
+			className="relative flex min-h-0 flex-1 pb-px scroll-edge-[8px] flex-col gap-[2px] overflow-y-auto"
 		>
 			<ul ref={list} aria-labelledby={label} className="grid gap-[2px]">
 				{rows.map(({ id, letter, date, isNew, oldTeam }) => (
