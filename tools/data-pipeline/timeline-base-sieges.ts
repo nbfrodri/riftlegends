@@ -68,13 +68,13 @@ function count(rate: Rate, part: boolean) {
 }
 
 /** When `team` took its first inhibitor, if it took one. */
-const firstInhibitor = (game: GameDigest, team: Team) =>
+export const firstInhibitor = (game: GameDigest, team: Team) =>
 	game.objectives.find(
 		([, kind, by]) => kind === "inhibitor" && by === team,
 	)?.[0];
 
 /** How many lanes of its rival `team` has open at a second: their inner tower down. */
-function lanesOpen(game: GameDigest, team: Team) {
+export function lanesOpen(game: GameDigest, team: Team) {
 	const falls = game.turrets
 		.filter(([, owner, , tier]) => owner !== team && tier === innerTier)
 		.map(([second]) => second);
@@ -82,7 +82,7 @@ function lanesOpen(game: GameDigest, team: Team) {
 }
 
 /** Every game with each team of it. */
-const sides = (games: readonly GameDigest[]) =>
+export const sides = (games: readonly GameDigest[]) =>
 	games.flatMap((game) => {
 		const up = playersUp(game);
 		return teams.map((team) => ({ game, up, team }));

@@ -10,12 +10,15 @@ const LANES: Partial<Record<MatchEvent["zone"], string>> = {
 
 /**
  * The kind an event is named by: a dive the defender denied has its own
- * (plan 45, E4), and so have the plates taken before the sieges (#2028).
+ * (plan 45, E4), and so have the plates taken before the sieges (#2028) and the
+ * defenders killed at the nexus (#2073).
  */
 export function namedKind(
-	event: Pick<MatchEvent, "kind" | "minute" | "side" | "initiator">,
+	event: Pick<MatchEvent, "kind" | "minute" | "side" | "initiator" | "causes">,
 ) {
 	if (isLanePlates(event)) return "plates";
+	if (event.causes.some(({ key }) => key === "nexusDefence"))
+		return "nexusDefence";
 	return event.kind === "dive" &&
 		event.initiator &&
 		event.initiator !== event.side
@@ -25,7 +28,15 @@ export function namedKind(
 
 type Titled = Pick<
 	MatchEvent,
-	"kind" | "minute" | "zone" | "tier" | "side" | "initiator" | "drake"
+	| "kind"
+	| "minute"
+	| "zone"
+	| "tier"
+	| "side"
+	| "initiator"
+	| "drake"
+	| "causes"
+	| "kills"
 >;
 
 /**
@@ -46,7 +57,9 @@ export function eventTitle(event: Titled, t: Translate): string {
 		return t("draft.match.structure.inhibitor", { lane });
 	if (event.kind === "dragon" && event.drake)
 		return t(`draft.match.drake.title.${event.drake}`);
-	return t(`draft.match.kind.${namedKind(event)}`);
+	return t(`draft.match.kind.${namedKind(event)}`, {
+		count: event.kills.length,
+	});
 }
 
 export function EventTitle({ event }: { event: Titled }) {

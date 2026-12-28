@@ -167,7 +167,11 @@ describe("E6 · the window goes to the nexus towers only if it can close", () =>
 				inhibitors: { top: 0, mid: 0, bot: 0 },
 			},
 		};
-		expect(taken(inhibitor)).toContain("inhibitor");
+		// The first inhibitor waits for the side's own draw too (#2073).
+		const goes = Array.from({ length: 20 }, (_, seed) =>
+			taken({ ...inhibitor, context: { ...state.context, seed } }),
+		).flat();
+		expect(goes).toContain("inhibitor");
 	});
 });
 
@@ -322,8 +326,16 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		);
 		return outnumbered(sieged, blueDown, start + length);
 	};
+	/** `state` as the match of `seed` would have it. */
+	const seeded = (state: MatchState, seed: number): MatchState => ({
+		...state,
+		context: { ...state.context, seed },
+	});
+	/** What it takes in 60 matches: with an inhibitor up it goes in some of the minutes (#2073). */
 	const kinds = (state: MatchState) =>
-		Array.from({ length: 60 }, (_, i) => stepWindow(state, createRng(i + 1)))
+		Array.from({ length: 60 }, (_, i) =>
+			stepWindow(seeded(state, i + 1), createRng(i + 1)),
+		)
 			.flatMap(({ events }) => events)
 			.map((e) => e.kind);
 
@@ -351,11 +363,6 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		},
 	});
 
-	/** `state` as the match of `seed` would have it. */
-	const seeded = (state: MatchState, seed: number): MatchState => ({
-		...state,
-		context: { ...state.context, seed },
-	});
 	const presses = (state: MatchState) =>
 		reach(state, "blue", state.window?.at ?? at(30, 5)).pressing;
 
@@ -460,7 +467,12 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 	it("without the reach, takes the next one only in the minutes it goes for it (#1474)", () => {
 		const goes = Array.from({ length: 30 }, (_, seed) => {
 			const state = seeded(topDown(open(ROLES.length)), seed + 1);
-			expect(kinds(state).includes("inhibitor")).toBe(presses(state));
+			const taken = Array.from({ length: 60 }, (_, i) =>
+				stepWindow(state, createRng(i + 1)),
+			).flatMap(({ events }) => events);
+			expect(taken.some(({ kind }) => kind === "inhibitor")).toBe(
+				presses(state),
+			);
 			return presses(state);
 		});
 		expect(goes).toContain(true);
@@ -485,13 +497,13 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		expect(kinds(topDown(never))).toContain("inhibitor");
 	});
 
-	it("takes none before the nexus can fall, with nobody defending; from then on, with three lanes open, presses at once (#1848)", () => {
+	it("takes none before the nexus can fall, with nobody defending; from then on it may (#1848)", () => {
 		const { nexusFrom } = content.conversion;
 		expect(kinds(open(0, nexusFrom - 1))).toEqual([]);
 		const pressed = Array.from({ length: 40 }, (_, seed) =>
 			presses(seeded(open(0, nexusFrom), seed + 1)),
 		);
-		expect(pressed.every(Boolean)).toBe(true);
+		expect(pressed).toContain(true);
 	});
 
 	/** `state` with red's lanes down to `towers`: two down opens a lane, its inner tower fallen. */
@@ -500,10 +512,10 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		towers: MatchState["red"]["towers"],
 	): MatchState => ({ ...state, red: { ...state.red, towers } });
 
-	// #1848: after a big fight the pros take their first inhibitor within a
-	// minute in 30 % of them with one lane open, 60 % with two and 79 % with
-	// three; the sim went in alike with one.
-	it("with fewer lanes open, presses for its first inhibitor as often, next to three, as the pros take one after a big fight (#1848)", () => {
+	// #2073: with the numbers the pros take their first inhibitor 0.10 times a
+	// minute with one lane open, 0.27 with two and 0.48 with three, out of the
+	// fights that end the game; the sim went in at once with three.
+	it("presses for its first inhibitor in as many minutes as its lanes open give it (#1848, #2073)", () => {
 		const seeds = 600;
 		const share = (towers: MatchState["red"]["towers"]) =>
 			Array.from({ length: seeds }, (_, seed) =>
@@ -512,6 +524,7 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 		for (const [open, towers] of [
 			[1, { top: 2, mid: 1, bot: 0 }],
 			[2, { top: 2, mid: 0, bot: 2 }],
+			[3, { top: 2, mid: 2, bot: 2 }],
 		] as const) {
 			const pro = firstInhibitorChance(open) / 10_000;
 			const mine = share(towers);
@@ -520,7 +533,6 @@ describe("E8 · the window takes the first inhibitor only when it nearly closes 
 				`${open}: ${mine} against ${pro}`,
 			).toBeLessThanOrEqual((16 * pro * (1 - pro)) / seeds);
 		}
-		expect(share({ top: 2, mid: 2, bot: 2 })).toBe(1);
 	});
 });
 

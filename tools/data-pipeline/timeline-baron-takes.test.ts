@@ -1,10 +1,14 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
 	respawnTime,
 	coreRules as rules,
 } from "../../packages/core/pipeline.ts";
 import { emptyDigest } from "./digest.fixtures.ts";
-import { baronTakes, sameTeamBarons } from "./timeline-baron-takes.ts";
+import {
+	baronTakes,
+	pickChoices,
+	sameTeamBarons,
+} from "./timeline-baron-takes.ts";
 import type { GameDigest } from "./timelines.ts";
 
 /** Everyone at level 18 from the first minute: a death at 20:00 lasts 55 s. */
@@ -16,8 +20,8 @@ const digest = (own: Partial<GameDigest>) =>
 const idle = { taken: 0, upSeconds: 0, perMinuteBp: 0 };
 
 /** The takes a minute of one game, the first baron's by span. */
-const first = (kind: "quiet" | "picked", own: Partial<GameDigest>) =>
-	baronTakes([digest(own)])[kind].first;
+const first = (own: Partial<GameDigest>) =>
+	baronTakes([digest(own)]).quiet.first;
 
 // The packaged rules: the baron spawns at 20:00 and 6:00 after each take.
 test("the takes and seconds up away from a won fight, by span, the first apart from the rest (#2005)", () => {
@@ -40,9 +44,7 @@ test("the takes and seconds up away from a won fight, by span, the first apart f
 
 test("a take at the second a span starts is of that span, as in the simulation", () => {
 	const at = (second: number) =>
-		first("quiet", { objectives: [[second, "baron", 100]] }).map(
-			({ taken }) => taken,
-		);
+		first({ objectives: [[second, "baron", 100]] }).map(({ taken }) => taken);
 	expect(at(21 * 60 - 1)).toEqual([1, 0, 0, 0, 0]);
 	expect(at(21 * 60)).toEqual([0, 1, 0, 0, 0]);
 	expect(at(24 * 60)).toEqual([0, 0, 1, 0, 0]);
@@ -51,8 +53,7 @@ test("a take at the second a span starts is of that span, as in the simulation",
 });
 
 test("the 60 s after a team fight are its winner's, level again or not, if it left him with more players up", () => {
-	const quiet = (own: Partial<GameDigest>) =>
-		first("quiet", { end: 1259, ...own })[0];
+	const quiet = (own: Partial<GameDigest>) => first({ end: 1259, ...own })[0];
 	const fight: GameDigest["deaths"] = [
 		[1210, 6],
 		[1211, 7],
@@ -78,44 +79,89 @@ test("the 60 s after a team fight are its winner's, level again or not, if it le
 		})?.upSeconds,
 	).toBe(59);
 	// Nor does a fight won by one with three of his own down from the last one,
-	// which was the rival's up to 1211.
+	// won by the rival before the baron was up: a choice of nobody's.
 	expect(
 		quiet({
 			deaths: [[1190, 1], [1190, 2], [1190, 3], ...fight],
 		})?.upSeconds,
-	).toBe(48);
+	).toBe(59);
 });
 
-test("the minute after a lone kill, while its side has more players up, is apart: takes and seconds, whoever takes it (#1982)", () => {
-	const lone: GameDigest["deaths"] = [[1220, 6]];
-	const picked = (own: Partial<GameDigest>) =>
-		first("picked", { end: 1259, ...own })[0];
-	expect(picked({ deaths: lone, objectives: [[1250, "baron", 100]] })).toEqual({
-		taken: 1,
-		upSeconds: 30,
-		perMinuteBp: 8647,
+test("the 60 s after a lone kill are its side's too, level again or not, if it left it with more players up (#2073)", () => {
+	const quiet = (own: Partial<GameDigest>) =>
+		first({ end: 1259, deaths: [[1220, 6]], ...own })[0];
+	// Up from 1201 to 1220.
+	expect(quiet({})?.upSeconds).toBe(20);
+	expect(quiet({ objectives: [[1250, "baron", 200]] })?.taken).toBe(0);
+	// At level 1 he is back in a few seconds, and they are still its own.
+	const levels = Array.from({ length: 10 }, () => []);
+	expect(quiet({ levels })?.upSeconds).toBe(20);
+	// With one of his own already down the kill leaves nobody ahead.
+	const down: GameDigest["deaths"] = [
+		[1190, 1],
+		[1220, 6],
+	];
+	expect(quiet({ deaths: down })?.upSeconds).toBe(59);
+	// Nor does it end the minute of the rival, if he chose with the baron up.
+	const chose: GameDigest["deaths"] = [
+		[1201, 1],
+		[1220, 6],
+	];
+	expect(quiet({ deaths: chose })?.upSeconds).toBe(1);
+});
+
+describe("the choice of the baron after a lone kill (#2073)", () => {
+	const kill: GameDigest["deaths"] = [[1500, 6]];
+	const chosen = (own: Partial<GameDigest> = {}) =>
+		pickChoices(digest({ deaths: kill, ...own }));
+	const baron = (at: number, team: 100 | 200 = 100) => ({
+		objectives: [[at, "baron", team]] as GameDigest["objectives"],
 	});
-	expect(
-		picked({ deaths: lone, objectives: [[1250, "baron", 200]] }),
-	).toMatchObject({ taken: 1 });
-	// Two deaths are a fight.
-	expect(
-		picked({
-			deaths: [...lone, [1221, 7]],
-			objectives: [[1250, "baron", 100]],
-		}),
-	).toEqual(idle);
-	// The rest of the minute, once he is back, is quiet.
-	const both = baronTakes([
-		digest({
-			end: 1259,
-			deaths: lone,
-			levels: Array.from({ length: 10 }, () => []),
-		}),
-	]);
-	const back = respawnTime(rules.deathTimer, 1, 1220) - 1220;
-	expect(both.picked.first[0].upSeconds).toBe(back - 1);
-	expect(both.quiet.first[0].upSeconds).toBe(59 - (back - 1));
+
+	test("one for each kill with the baron up that leaves its side with more players up, by its second", () => {
+		expect(chosen()).toEqual([
+			{ order: "first", span: 3, winner: 100, last: 1500, after: undefined },
+		]);
+		// Before the baron, and with nobody more up.
+		expect(chosen({ deaths: [[1199, 6]] })).toEqual([]);
+		expect(chosen({ deaths: [[1470, 1], ...kill] })).toMatchObject([
+			{ winner: 200, last: 1470 },
+		]);
+		const later = chosen({ deaths: [[1900, 1]], ...baron(1500) });
+		expect(later).toMatchObject([{ order: "later", span: 1, winner: 200 }]);
+	});
+
+	test("is taken if its side has it within 60 s, level again by then or not", () => {
+		const secondsTo = (own: Partial<GameDigest>) => chosen(own)[0]?.after;
+		expect(secondsTo(baron(1560))).toBe(60);
+		expect(secondsTo(baron(1561))).toBeUndefined();
+		expect(secondsTo(baron(1530, 200))).toBeUndefined();
+		const levels = Array.from({ length: 10 }, () => []);
+		expect(secondsTo({ ...baron(1550), levels })).toBe(50);
+	});
+
+	test("the rival killing one back leaves it his; winning again himself, it is of the last one", () => {
+		const takes = (at: number, player: number) =>
+			chosen({ ...baron(1550), deaths: [...kill, [at, player]] }).map(
+				({ last, after }) => [last, after],
+			);
+		// Level then: red has nothing to choose.
+		expect(takes(1520, 1)).toEqual([[1500, 50]]);
+		expect(takes(1520, 7)).toEqual([
+			[1500, undefined],
+			[1520, 30],
+		]);
+	});
+
+	test("two deaths are a fight, and a kill in the minute after one is not a choice: its winner has chosen", () => {
+		const fight: GameDigest["deaths"] = [
+			[1500, 6],
+			[1510, 7],
+		];
+		expect(chosen({ deaths: fight })).toEqual([]);
+		expect(chosen({ deaths: [...fight, [1570, 8]] })).toEqual([]);
+		expect(chosen({ deaths: [...fight, [1571, 8]] })).toHaveLength(1);
+	});
 });
 
 test("the team fights won with the baron up, by the players up over the rival at its last death, and the barons their winner takes in 60 s (#2005)", () => {
@@ -208,7 +254,7 @@ test("a baron in the minute of two won fights is of the last of them", () => {
 	]);
 });
 
-test("a later fight won by the rival, a lone kill or more, takes the baron from the one before it", () => {
+test("a later team fight won by the rival takes the baron from the one before it, and a lone kill is part of its minute (#2073)", () => {
 	const takes = (later: GameDigest["deaths"]) =>
 		baronTakes([
 			digest({
@@ -221,11 +267,12 @@ test("a later fight won by the rival, a lone kill or more, takes the baron from 
 		[1, 1],
 		[0, 0],
 	]);
-	expect(takes([[1320, 1]])).toEqual([
-		[0, 0],
-		[0, 1],
-		[0, 0],
-	]);
+	for (const player of [1, 8])
+		expect(takes([[1320, player]])).toEqual([
+			[0, 0],
+			[1, 1],
+			[0, 0],
+		]);
 	// Three for two: red chooses too, with one more player up.
 	expect(
 		takes([
@@ -254,4 +301,31 @@ test("the second barons that go to the team of the first, of the games that have
 			barons(200, 100, 200),
 		]),
 	).toEqual([2, 3]);
+});
+
+test("every baron counts once: after a team fight, after a lone kill or away from them (#2073)", () => {
+	const counts = (...deaths: GameDigest["deaths"]) => {
+		const game = digest({ deaths, objectives: [[1550, "baron", 100]] });
+		const { quiet, fights } = baronTakes([game]);
+		return {
+			fight: fights.first.flat().reduce((sum, [taken]) => sum + taken, 0),
+			pick: pickChoices(game).filter(({ after }) => after).length,
+			quiet: quiet.first.reduce((sum, { taken }) => sum + taken, 0),
+		};
+	};
+	const [fight, pick, quiet] = ["fight", "pick", "quiet"].map((own) => ({
+		...{ fight: 0, pick: 0, quiet: 0 },
+		[own]: 1,
+	}));
+	expect(counts()).toEqual(quiet);
+	expect(counts([1489, 6])).toEqual(quiet);
+	expect(counts([1500, 6])).toEqual(pick);
+	// The rival kills one back, and it is still of the first kill.
+	expect(counts([1517, 6], [1548, 1])).toEqual(pick);
+	expect(counts([1500, 6], [1530, 7])).toEqual(pick);
+	// Nobody won the fight before the kill: it does not choose for it.
+	expect(counts([1470, 1], [1471, 6], [1520, 7])).toEqual(pick);
+	expect(counts([1500, 6], [1501, 7])).toEqual(fight);
+	expect(counts([1500, 6], [1501, 7], [1530, 8])).toEqual(fight);
+	expect(counts([1500, 6], [1530, 7], [1531, 8])).toEqual(fight);
 });
