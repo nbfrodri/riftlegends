@@ -25,6 +25,7 @@ describe("schema v1", () => {
 			"meta",
 			"projections_head_to_head",
 			"projections_honours",
+			"projections_mail",
 			"projections_managers",
 			"projections_meta",
 			"projections_moves",

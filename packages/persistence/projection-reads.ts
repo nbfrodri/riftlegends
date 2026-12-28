@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Projections } from "@rift-legends/core";
 import { readHistory, readHonours, readPlacings } from "./history";
+import { readMail } from "./mail";
 import { readWeeks } from "./news";
 import {
 	managerOf,
@@ -105,6 +106,7 @@ export function readProjections(db: DatabaseSync): Projections {
 		...readHistory(db),
 		...readRanking(db),
 		weeks: readWeeks(db),
+		mail: readMail(db),
 		players: db
 			.prepare(`SELECT * FROM projections_players ORDER BY ${PLAYER_ORDER}`)
 			.all()
