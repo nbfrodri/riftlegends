@@ -57,7 +57,7 @@ interface Setup {
 	/** Sacked by the user before the career is opened. */
 	sacked?: string;
 	/** Sent next, before it is opened too. */
-	sent?: Parameters<typeof careers.send>[1][];
+	sent?: (readonly [kind: string, payload: object])[];
 	/** The international that locks the user's roster. */
 	lockedBy?: string;
 	edit?: (state: SavedState) => void;
@@ -71,8 +71,8 @@ const lockedIn = (lockedBy: string | undefined): typeof careers => ({
 		if (!lockedBy) return apis;
 		const { query } = apis.core;
 		const locked = async (asked: Parameters<typeof query>[0]) => {
-			const answer = await query(asked);
-			return asked.kind === "market.overview" && answer.ok && answer.view
+			const answer: { ok: boolean; view?: object } = await query(asked);
+			return asked.kind === "market.overview" && answer.ok
 				? { ...answer, view: { ...answer.view, lockedBy } }
 				: answer;
 		};
@@ -288,7 +288,10 @@ describe("the offer (U3)", () => {
 	});
 
 	test("«Normal» is what is usual in the post chosen", async () => {
-		const card = await openForm("Boro", "Pagar la cláusula");
+		// Assistant coach at their club: as head coach they would earn more.
+		const card = await openForm("Kai", "Pagar la cláusula", {
+			staff: [...STAFF, member("Kai", { role: "assistantCoach" }, 75, "shoal")],
+		});
 		const normal = () => /Normal ?([^A-Z]+)/.exec(card.text())?.[1];
 		const asHead = normal();
 		expect(asHead).toMatch(/\d/);
@@ -306,9 +309,7 @@ describe("the offer (U3)", () => {
 		await card.press("Ofrecer");
 		await card.view.findByText("Ana se lo piensa");
 		await card.view.findByRole("button", { name: "Retirar la oferta" });
-		const terms = card.view.getByRole("region", { name: /^Ana/ }).textContent;
-		expect(terms).toContain("Psicólogo");
-		expect(terms).not.toContain("Head coach");
+		expect(card.text()).toMatch(/Psicólogo ?50 Medio ?Puesto vacío/);
 	});
 
 	test("with the roster locked by an international, someone free still waits", async () => {
