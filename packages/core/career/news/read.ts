@@ -71,7 +71,7 @@ export interface NewsWeek
 }
 
 /** `fact` as this build writes it; one of other times that differs is no news. */
-function known(fact: Fact): NewsFact | undefined {
+export function knownFact(fact: Fact): NewsFact | undefined {
 	for (const { schema } of CATALOGS) {
 		const parsed = schema.safeParse(fact);
 		if (parsed.success) return parsed.data;
@@ -83,7 +83,7 @@ function known(fact: Fact): NewsFact | undefined {
 function dated(facts: readonly Fact[], first: number) {
 	let last = first;
 	return facts.flatMap((row) => {
-		const fact = known(row);
+		const fact = knownFact(row);
 		if (!fact) return [];
 		const day = "day" in fact && fact.day !== undefined ? fact.day : last;
 		last = max(last, day);
