@@ -595,7 +595,14 @@ Por eso `season-size.bench` y `backups.bench` miden el disco en la misma ejecuci
 
 ### CPU del año de competición (#2178)
 
-`season-year.bench` mide en el mismo proceso, antes y después del año, 160 000 rondas idénticas de cálculo con enteros, objetos y mapas. Ninguna entra en el tiempo del año. La referencia inicial es **3 s de CPU**. Sale de la mediana local de tres pasadas de 400 000 rondas (7,59 s), ajustada al número de rondas. Queda fija en el código, pendiente de contrastarla con runners normales del CI. No se recalibra con el tiempo del juego.
+`season-year.bench` mide en el mismo proceso, antes y después del año, 160 000 rondas idénticas de cálculo con enteros, objetos y mapas. Ninguna entra en el tiempo del año. La referencia normal es **1,2 s de CPU**, fija en el código y medida en el CI el 28-12:
+
+| Runner | Referencia, antes y después | Año |
+| --- | --- | --- |
+| Normal | 1,15 y 1,18 s | 33,3 s |
+| Lento | 1,77 y 1,79 s | 57,3 s |
+
+No se recalibra con el tiempo del juego.
 
 - Solo cumple un año por debajo de **60 s de CPU**. Los 35,7 y 58,9 s de #2178 cumplen directamente.
 - Si llega al límite, se toma la referencia más rápida para descartar un pico aislado. Solo queda «no juzgado» si supera la base en más de un 25 % (margen para la variación local) y ese factor explica todo el exceso. Se repite como con [el disco](#el-disco-del-runner-2050), con dos intentos más como máximo.

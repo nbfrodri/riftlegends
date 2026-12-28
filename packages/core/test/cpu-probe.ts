@@ -1,6 +1,7 @@
 import { cpuUsage } from "node:process";
 
-export const NORMAL_CPU_MS = 3000;
+/** The reference on a normal runner of the CI: 1.15 to 1.18 s (#2178). */
+export const NORMAL_CPU_MS = 1200;
 
 // Fixed work, independent of the simulator and of the runner's speed.
 export function referenceWork(rounds: number): number {
