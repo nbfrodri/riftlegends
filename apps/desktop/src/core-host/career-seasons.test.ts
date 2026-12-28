@@ -119,7 +119,7 @@ describe("a career that plays two seasons (#1429)", () => {
 		};
 		const restored = contentDatabase.parse(levels("rebuilt"));
 		expect(restored).toEqual(levels(both.id));
-		const changed = restored.players.filter((p) => p.development?.changes);
+		const changed = restored.players.filter((p) => p.development?.last);
 		expect(changed.length).toBeGreaterThan(0);
 		for (const player of changed) {
 			const peak = player.development?.peak;

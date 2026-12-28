@@ -5,7 +5,7 @@ export * from "./careers";
 export * from "./competition/index";
 export * from "./debug";
 export * from "./draft/database";
-export { developedPlayers } from "./draft/developed";
+export { type AnnualChanges, developedPlayers } from "./draft/developed";
 export * from "./draft/index";
 export * from "./draft/real-logos";
 export * from "./envelope";

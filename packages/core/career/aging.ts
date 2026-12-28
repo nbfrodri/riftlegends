@@ -1,5 +1,6 @@
 import {
 	AGE_ROLE_SHIFT,
+	type AnnualChanges,
 	type ContentDatabase,
 	developedPlayers,
 } from "@rift-legends/contracts";
@@ -49,16 +50,40 @@ type Player = Pick<
 	"id" | "team" | "role" | "birthDate"
 >;
 
+type Changes = ReadonlyMap<string, AnnualChanges>;
+const NO_CHANGES: Changes = new Map();
+/** What each preseason changed, read once: the fact is in the career's file. */
+const knownChanges = new WeakMap<Career["development"], Changes>();
+
+/** What the preseason of `year` changed, by player; nothing in the first. */
+function lastChanges({ career, setup }: CareerState, year: number): Changes {
+	if (!career?.development.size) return NO_CHANGES;
+	const known = knownChanges.get(career.development);
+	if (known) return known;
+	const told = setup.developed?.(year);
+	const rows = told ? developedPlayers.parse(told) : [];
+	const changes = new Map<string, AnnualChanges>(
+		rows.map(({ player, attributes }) => [player, attributes]),
+	);
+	knownChanges.set(career.development, changes);
+	return changes;
+}
+
+/** The players with their age, their peak as the user knows it and their last year. */
 export function withDevelopment<P extends Player>(
-	{ career, setup }: CareerState,
+	state: CareerState,
 	players: readonly P[],
 ) {
+	const { career } = state;
 	const year = career?.season.season?.year;
 	if (!career || !year) return players;
-	const rows = career.development.size ? setup.developed?.(year) : undefined;
-	const changes = new Map(
-		rows ? developedPlayers.parse(rows).map((p) => [String(p.player), p]) : [],
+	const changes = lastChanges(state, year);
+	const opening = new Map(
+		career.content.content.players.map(({ id, level }) => [id, level]),
 	);
+	/** His level in the season before, or the one he started the career with. */
+	const levelBefore = (id: string) =>
+		career.development.get(id)?.levels.at(-2) ?? opening.get(id);
 	return players.map((player) => {
 		const own = !career.sacked && player.team === career.team;
 		const report = {
@@ -69,12 +94,15 @@ export function withDevelopment<P extends Player>(
 			// Only top leagues are in the database until plan 11.
 			knowledge: own ? 100 : initialKnowledge(1),
 		};
-		const row = changes.get(player.id);
+		const changed = changes.get(player.id);
+		const before = levelBefore(player.id);
 		const development = {
-			...(row
-				? { age: row.age, estimated: !!row.estimated, changes: row.attributes }
-				: agingIn(career, year, player)),
+			...agingIn(career, year, player),
 			peak: peakRange(report, BASE_PEAK + AGE_ROLE_SHIFT[player.role]),
+			...(changed &&
+				before !== undefined && {
+					last: { levelBefore: before, changes: changed },
+				}),
 		};
 		return { ...player, development };
 	});

@@ -67,12 +67,18 @@ export const contentDatabase = z.strictObject({
 			positions: z.array(positionMastery).min(1),
 			/** A bench player rather than the starter of the role. */
 			sub: z.boolean(),
+			/** What his age makes of him; only in a career (plan 16, #1434). */
 			development: z
 				.strictObject({
 					age: z.int(),
+					/** Nobody knows when he was born: the median of his role. */
 					estimated: z.boolean(),
+					/** One age when it is known, and otherwise a range. */
 					peak: z.strictObject({ min: z.int(), max: z.int() }),
-					changes: annualChanges.optional(),
+					/** What the last preseason changed, if anything that is seen. */
+					last: z
+						.strictObject({ levelBefore: z.int(), changes: annualChanges })
+						.optional(),
 				})
 				.optional(),
 		}),

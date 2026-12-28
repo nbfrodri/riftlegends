@@ -10,6 +10,8 @@ export const annualChanges = z.partialRecord(
 	z.tuple([rating, z.int(), z.int(), z.int(), z.int()]),
 );
 
+export type AnnualChanges = z.infer<typeof annualChanges>;
+
 export const developedPlayers = z
 	.array(
 		z.strictObject({
