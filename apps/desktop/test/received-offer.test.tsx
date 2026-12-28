@@ -629,12 +629,40 @@ describe("a request", () => {
 		},
 	);
 
+	test("explains a departure decided by the missed season", async () => {
+		const { text } = await openCard(
+			() => ({ requests: [request({ missedSeason: true })] }),
+			/quiere irse/,
+		);
+		expect(text()).toContain("Como Ambicioso, pide irse porque");
+	});
+
+	test("explains why loyalty cancels the ambition penalty", async () => {
+		const { text } = await openCard(
+			asks("renew"),
+			/quiere renovar/,
+			undefined,
+			(seed) => {
+				careerWith(careers, seed);
+				const apis = careers.apis();
+				withView(apis, "market.opinions", (view) =>
+					view?.request
+						? { ...view, request: { ...view.request, ignoredAmbition: true } }
+						: view,
+				);
+				return openCareer({ ...careers, apis: () => apis });
+			},
+		);
+		expect(text()).toContain("Como Leal, no lo tiene en cuenta.");
+	});
+
 	test("to leave is met by putting him up for sale", async () => {
 		const { press, text, hub, noteOf, warns } = await openCard(
 			asks("leave"),
 			/quiere irse/,
 		);
 		expect(hub()).toBe("Pideirse");
+		expect(text()).not.toContain("Como Ambicioso");
 		expect(text()).toContain("Hasta el 29 ene");
 		expect(await noteOf("Negarse")).toBe("Se enfadará");
 		expect(await warns("Negarse")).toBe(true);
