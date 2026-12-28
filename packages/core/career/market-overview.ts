@@ -5,12 +5,8 @@ import { postCount } from "../staff/positions";
 import type { CareerState } from "./career";
 import { clubMarket, limitsView } from "./market-appraisal";
 import { clubFinances } from "./market-budget";
-import {
-	internationalsOf,
-	nextOpening,
-	seasonWindows,
-	windowsOf,
-} from "./market-calendar";
+import { nextOpening, seasonWindows, windowsOf } from "./market-calendar";
+import { internationalsOf } from "./market-internationals";
 import { importsIn, leagueOf, type MarketState } from "./market-people";
 import { importPlayers } from "./residency-news";
 import { teamPositions } from "./staff";

@@ -221,9 +221,10 @@ export function ask(state: MarketState, opening: Opening): MarketStep {
 	const { window } = windowOf(state);
 	const until = day + REQUEST_DAYS;
 	const asking = everyone(season)
+		.filter(({ team }) => isUsers(career, team))
 		.map(({ id }) => playerIn(state, id as PlayerId))
 		.filter((player) => player !== undefined)
-		.filter((player) => isMine(career, player) && !waiting.has(player.id))
+		.filter((player) => !waiting.has(player.id))
 		.flatMap((player) => {
 			const request = requestOf(state, player, { opening, window });
 			return request ? [{ player: player.id, ...request }] : [];
