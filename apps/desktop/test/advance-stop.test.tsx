@@ -335,13 +335,14 @@ describe("A1: «Continuar» plays until the next stop", () => {
 
 		test("what a command brings to the day is told without going on", async () => {
 			const lastDay = { kind: "lastDay", id: "0" } as const;
+			const today = { year: 2026, day: 0, stops: [lastDay], competitions: [] };
 			const { api, played } = scriptedCore({ market: { 0: [lastDay] } });
 			const hook = advance(api);
-			await act(() => hook.result.current.tellMarket());
+			act(() => hook.result.current.tellMarket(today));
 			expect(hook.result.current.market).toEqual([lastDay]);
 			act(() => hook.result.current.closeMarket());
 			// Told: it neither comes again nor holds the next run.
-			await act(() => hook.result.current.tellMarket());
+			act(() => hook.result.current.tellMarket(today));
 			expect(hook.result.current.market).toEqual([]);
 			expect(played()).toEqual([]);
 			expect(await next(hook)).toEqual(["end"]);

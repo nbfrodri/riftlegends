@@ -5,7 +5,7 @@ import { currency } from "../src/renderer/settings/currency";
 import { careersCore } from "./careers-core";
 import { openCareer } from "./open-career";
 import { plain, rowOf } from "./open-market";
-import { offer } from "./seed-market";
+import { inNovember, offer } from "./seed-market";
 
 // The offseason before 1 January (#1741), with the real core: in November 2026
 // the career plays the season of 2027, whose years and days its screens tell.
@@ -20,21 +20,9 @@ beforeEach(() => {
 
 const careers = careersCore();
 
-/** A closed career in November 2026, on the day the season of 2027 opens. */
-function inNovember() {
-	const [id = ""] = careers.create({ name: "Forge", bench: true });
-	careers.playSeason(id);
-	careers.edit(id, (state) => {
-		state.sacked = null;
-		state.offers = [];
-	});
-	careers.send(id, "career.nextSeason", {});
-	return id;
-}
-
 /** Its Market, with an offer of Shoal's to answer. */
 async function openMarket() {
-	const id = inNovember();
+	const id = inNovember(careers);
 	careers.edit(id, ({ market }) => {
 		market.negotiations = [offer({ season: 2027, player: "forge-top" })];
 	});
@@ -69,7 +57,7 @@ test("a deadline of January is still to come in November", async () => {
 });
 
 test("a club taken as the season opens is reached in November, and the other is left with no row", async () => {
-	const id = inNovember();
+	const id = inNovember(careers);
 	const taken = { offerId: "o1", team: "shoal", expires: 0 };
 	careers.edit(id, (state) => {
 		state.offers = [{ ...taken, kind: "preseason" }];
