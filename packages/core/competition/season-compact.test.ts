@@ -6,6 +6,7 @@ import { summarizeGames, summarizeSeries } from "../draft/summary";
 import { QueryRejection } from "../server/dispatcher";
 import { lazy } from "../test/lazy";
 import { SIM_VERSION } from "../version";
+import { pickRecords } from "./pick-records";
 import { accepted, client, season, teams, window } from "./season.fixtures";
 import { gamesOf, seriesMatch, seriesSummary } from "./season-records";
 import {
@@ -13,6 +14,7 @@ import {
 	type SeasonFixture,
 	simulateSeasonSeries,
 } from "./season-series";
+import { teamProfile } from "./team-profile";
 
 // Plan 13, decision P3 (#726): an AI series leaves only its compact facts and
 // its timeline is played again, only with the versions it was played with.
@@ -140,6 +142,59 @@ test("D1: a season day emits no timeline of the AI series, and their summary is 
 		if (!whole.ok) throw new Error("replay");
 		expect(seriesSummary(state, { series: record.id })).toEqual(
 			summarizeSeries(whole.state.matches),
+		);
+	}
+});
+
+test("a record keeps of each line only what its readers use, and a row saved with the whole line reads the same (#1332)", () => {
+	const { facts, state, records } = playedSeason();
+	for (const { lines } of records.flatMap(({ games }) => games))
+		for (const line of lines)
+			expect(Object.keys(line).sort()).toEqual([
+				"assists",
+				"champion",
+				"damage",
+				"deaths",
+				"gold",
+				"kills",
+				"participation",
+				"player",
+				"rating",
+				"team",
+			]);
+	// The rows of before: every game with its `match.ended` lines as they are.
+	const ended = facts.filter(({ type }) => type === "match.ended");
+	let next = 0;
+	const whole = records.map((record) => ({
+		...record,
+		games: record.games.map((game) => ({
+			...game,
+			lines: ended[next++]?.players as typeof game.lines,
+		})),
+	}));
+	expect(next).toBe(ended.length);
+	const season = state.season;
+	if (!season) throw new Error("season");
+	const before = {
+		...state,
+		season: {
+			...season,
+			records: new Map(whole.map((record) => [record.id, record])),
+		},
+	};
+	for (const { id } of teams)
+		expect(teamProfile(state, { team: id })).toEqual(
+			teamProfile(before, { team: id }),
+		);
+	for (const { id: series } of records) {
+		expect(seriesSummary(state, { series })).toEqual(
+			seriesSummary(before, { series }),
+		);
+		expect(seriesMatch(state, { series, game: 1 })).toEqual(
+			seriesMatch(before, { series, game: 1 }),
+		);
+		expect(pickRecords(state, { series })).toEqual(
+			pickRecords(before, { series }),
 		);
 	}
 });
