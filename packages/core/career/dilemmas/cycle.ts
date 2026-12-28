@@ -140,7 +140,7 @@ const afterStarting =
 	};
 
 /** The decisions after a command took the career from `before` to `after`. */
-export function followDilemmas(
+function followDilemmas(
 	situations: readonly Situation[],
 	before: Career,
 	after: Career,
