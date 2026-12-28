@@ -1,5 +1,6 @@
 import type { CoreError, Role, Side } from "@rift-legends/contracts";
 import { DRAFT_ORDER, type DraftAction } from "../draft-rules/order";
+import { reject } from "../server/reject";
 
 export type Roles = Readonly<Record<Role, string>>;
 
@@ -26,11 +27,6 @@ export type Turn = {
 	side: Side;
 	action: DraftAction | "roles";
 };
-
-const fail = (
-	code: CoreError["code"],
-	params: CoreError["params"] = {},
-): { ok: false; error: CoreError } => ({ ok: false, error: { code, params } });
 
 export const newGame = (
 	blue: string,
@@ -71,9 +67,9 @@ const check = (
 ): Result<Turn> => {
 	const next = turn(game);
 	if (!next || next.action !== action) {
-		return fail("wrong-action", { expected: next?.action ?? "none" });
+		return reject("wrong-action", { expected: next?.action ?? "none" });
 	}
-	if (next.team !== team) return fail("not-your-turn", { team });
+	if (next.team !== team) return reject("not-your-turn", { team });
 	return { ok: true, value: next };
 };
 
@@ -100,7 +96,7 @@ export const act = (
 			},
 		};
 	}
-	if (champion === null) return fail("invalid-command", { path: "champion" });
+	if (champion === null) return reject("invalid-command", { path: "champion" });
 	return {
 		ok: true,
 		value: {
@@ -131,9 +127,9 @@ export const reassignRoles = (
 	team: string,
 	roles: Roles,
 ): Result<GameDraft> => {
-	if (turn(game)) return fail("wrong-action", { expected: "roles" });
+	if (turn(game)) return reject("wrong-action", { expected: "roles" });
 	const side = game.blue === team ? "blue" : game.red === team ? "red" : null;
-	if (!side) return fail("not-your-turn", { team });
+	if (!side) return reject("not-your-turn", { team });
 	return setRoles(game, side, roles);
 };
 
@@ -145,7 +141,7 @@ const setRoles = (
 	const assigned = new Set(Object.values(roles));
 	const picks = game.picks[side];
 	if (assigned.size !== picks.length || !picks.every((c) => assigned.has(c))) {
-		return fail("invalid-roles");
+		return reject("invalid-roles");
 	}
 	return {
 		ok: true,

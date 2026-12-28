@@ -1,5 +1,6 @@
 import { type Stage, splitsOf } from "../competition/stage-model";
 import type { CoachPost, Honour, Title } from "./history";
+import type { MailContext } from "./mail/threads";
 import type { RankingContext } from "./ranking-projection";
 import type { PendingGames } from "./stat-rows";
 
@@ -59,6 +60,8 @@ export interface ProjectionContext {
 	readonly ranking?: RankingContext | undefined;
 	/** The week of the season the last fact kept is in (plan 22). */
 	readonly week?: number | undefined;
+	/** The manager's mail that may go on (plan 56). */
+	readonly mail?: MailContext | undefined;
 }
 
 /** Whether a final decides the stage, and not a table. */

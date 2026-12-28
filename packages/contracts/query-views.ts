@@ -18,9 +18,11 @@ import type {
 	CareerOverview,
 	CareerPlayerRecords,
 	CareerRanking,
+	CareerSoloq,
 	CareerTeamRanking,
 	CareerTeams,
 	CareerTrajectory,
+	KeptMail,
 	MarketAppraisal,
 	MarketClosed,
 	MarketMoves,
@@ -122,6 +124,7 @@ export interface QueryViews {
 	"career.finances": CareerFinances | null;
 	/** `null` before `career.create` and for a club out of the leagues. */
 	"career.clubFans": CareerClubFans | null;
+	"career.soloq": CareerSoloq | null;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.overview": MarketOverview | null;
 	/** Empty before `career.create`. */
@@ -162,6 +165,8 @@ export interface QueryViews {
 	"career.news": CareerNews | null;
 	/** `null` before `career.create` and for a season it has not played. */
 	"career.newsSeason": CareerNewsSeason | null;
+	/** Answered by the host, from the career's file; `null` without a career. */
+	"career.keptMail": KeptMail | null;
 	/** `null` before `career.create`, or for a manager that retired. */
 	"career.trajectory": CareerTrajectory | null;
 	"career.ranking": CareerRanking | null;

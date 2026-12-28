@@ -11,7 +11,8 @@ import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { careerCore } from "../../core/career/career.fixtures";
 import { careerLibrary, createCareer, openCareer } from "../index";
-import { label, meta, storedFacts, tempDir } from "./toy";
+import { readProjections } from "../projection-reads";
+import { label, meta, peek, storedFacts, tempDir } from "./toy";
 
 const dir = tempDir();
 const teams = ["a", "b", "c", "d"].map((id, i) => ({
@@ -84,7 +85,7 @@ it("P1 records both perspectives from the content copy and only career competiti
 		record: record(log.slice(0, 3)),
 	});
 	try {
-		const { rankingSeries, rankingWeeks } = store.projections();
+		const { rankingSeries, rankingWeeks } = peek(path, readProjections);
 		const weights = {
 			year: 2026,
 			position: 2,
@@ -213,14 +214,14 @@ it("P3/P4 reopens midweek and rebuilds v4 from the saved ratings and facts", () 
 	}).close();
 	const store = openCareer(path);
 	store.save(record(log.slice(3)));
-	const rows = store.projections();
+	const rows = peek(path, readProjections);
 	store.close();
 	expect(rows.rankingWeeks).toHaveLength(12);
 	const facts = storedFacts(path);
 	revertToV4(path);
 	const rebuilt = openCareer(path);
 	try {
-		expect(rebuilt.projections()).toEqual(rows);
+		expect(peek(path, readProjections)).toEqual(rows);
 	} finally {
 		rebuilt.close();
 	}
@@ -269,7 +270,7 @@ function pausedOnMonday() {
 		},
 	});
 	try {
-		const rows = store.projections();
+		const rows = peek(join(dir(), "careers", "first.sqlite"), readProjections);
 		expect(rows.rankingWeeks).toHaveLength(running.graph.teams.size);
 		return { careers, rows };
 	} finally {
@@ -282,7 +283,9 @@ it("P2/P4 keeps the closed week on Monday when rebuilding v4 without reached", (
 	revertToV4(join(dir(), "careers", "first.sqlite"));
 	const rebuilt = careers.open("first");
 	try {
-		expect(rebuilt.projections()).toEqual(rows);
+		expect(
+			peek(join(dir(), "careers", "first.sqlite"), readProjections),
+		).toEqual(rows);
 	} finally {
 		rebuilt.close();
 	}
@@ -295,7 +298,9 @@ it("P2/P4 keeps the closed week on Monday immediately after export and import", 
 	await careers.import("copy", file);
 	const copy = careers.open("copy");
 	try {
-		expect(copy.projections()).toEqual(rows);
+		expect(
+			peek(join(dir(), "careers", "copy.sqlite"), readProjections),
+		).toEqual(rows);
 	} finally {
 		copy.close();
 	}
@@ -319,9 +324,9 @@ it("P4 rebuilds a current version that lost a table, so the next save works", ()
 		}
 		const store = openCareer(path);
 		try {
-			expect(store.projections().rankingWeeks).toHaveLength(4);
+			expect(peek(path, readProjections).rankingWeeks).toHaveLength(4);
 			store.save(record(log.slice(4)));
-			return store.projections();
+			return peek(path, readProjections);
 		} finally {
 			store.close();
 		}
@@ -352,7 +357,7 @@ it("P2 closes the same weeks when an open rebuilds them from several batches", (
 		content,
 		record: { ...record(facts), reached },
 	});
-	const whole = store.projections();
+	const whole = peek(path, readProjections);
 	store.close();
 	// The day reached closes a week that no series after it does.
 	const unreached = projectFacts(null, facts).rows.rankingWeeks;
@@ -377,7 +382,7 @@ it("P2 closes the same weeks when an open rebuilds them from several batches", (
 	spy.mockRestore();
 	try {
 		expect(read).toEqual([1_000, 1_000, SERIES + 2 - 2_000]);
-		expect(reopened.projections()).toEqual(whole);
+		expect(peek(path, readProjections)).toEqual(whole);
 	} finally {
 		reopened.close();
 	}
