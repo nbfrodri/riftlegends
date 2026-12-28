@@ -1,4 +1,4 @@
-import { encodeFact } from "@rift-legends/contracts";
+import { draftFacts, encodeFact } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { packagedDraftContent, packagedMatchContent } from "../content";
@@ -198,6 +198,28 @@ test("a record keeps of each line only what its readers use, and a row saved wit
 			pickRecords(before, { series }),
 		);
 	}
+});
+
+test("an AI series leaves out what its AI read and thought, which no one reads again (#1750)", () => {
+	const { facts, records } = playedSeason();
+	const types = new Set(facts.map(({ type }) => type));
+	expect(types).not.toContain("ai.decided");
+	expect(types).not.toContain("ai.sideDecided");
+	const started = facts.filter(({ type }) => type === "series.started");
+	expect(started).toHaveLength(records.length);
+	for (const { position: _, ...fact } of started) {
+		expect(fact).not.toHaveProperty("pool");
+		expect(draftFacts.schema.safeParse(fact).success).toBe(true);
+	}
+	// What it decided stays: its sides, bans, picks and roles.
+	for (const type of [
+		"side.chosen",
+		"game.started",
+		"draft.banned",
+		"draft.picked",
+		"draft.rolesAssigned",
+	])
+		expect(types).toContain(type);
 });
 
 test("D3: with the same versions an AI series replays to the same timeline, byte for byte", () => {
