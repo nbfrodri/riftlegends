@@ -98,6 +98,7 @@ describe("SCOPES", () => {
 			matchDrakes: 19,
 			market: 20,
 			valuation: 21,
+			soloq: 22,
 			metaReading: 23,
 			metaPatch: 24,
 			odds: 25,
