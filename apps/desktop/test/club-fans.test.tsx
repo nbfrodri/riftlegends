@@ -250,7 +250,11 @@ describe("on Inicio", () => {
 	const alert = () => screen.queryByRole("button", { name: /afición de la/ });
 
 	test("one line when the place changed, which opens the fans", async () => {
-		const { user } = await open({});
+		const { user, core } = await open({});
+		await screen.findByRole("button", { name: /afición de la/ });
+		expect(
+			core.query.mock.calls.filter(([q]) => q.kind === "career.clubFans"),
+		).toHaveLength(1);
 		await screen.findByText("Bajáis a la 3.ª afición de la Liga Rift");
 		expect(plain(alert())).toContain("8.º en la liga");
 		await user.click(alert() as Element);
