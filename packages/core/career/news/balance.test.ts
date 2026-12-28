@@ -32,7 +32,11 @@ const balances = (told: readonly object[], day: number) =>
 
 const { openDay, closeDay } = window;
 const market = [
+	// Before the window, so not of it.
+	moved("early", { day: openDay - 1, fee: 9_000 }),
 	reached(openDay),
+	// The dearest one, but of another league.
+	moved("abroad", { day: openDay, to: "abroad", fee: 9_000 }),
 	moved("a", { day: openDay, to: "breakwater", fee: 300 }),
 	moved("b", { day: openDay, to: "forge", fee: 400 }),
 	moved("c", { day: closeDay, to: "breakwater", fee: 200 }),
@@ -63,6 +67,25 @@ describe("the balance of a window that closes", () => {
 					{ club: "forge", place: 2, value: 400, own: true },
 				],
 			},
+		});
+	});
+
+	it("draws the user's club too, however little it spent", () => {
+		const [balance] = balances(
+			[
+				...market,
+				moved("e", { day: closeDay, to: "sunspoke", fee: 450 }),
+				moved("f", { day: closeDay, to: "shoal", fee: 420 }),
+			],
+			closeDay,
+		);
+		expect(balance?.figure).toMatchObject({
+			rows: [
+				{ club: "breakwater", place: 1 },
+				{ club: "sunspoke", place: 2 },
+				{ club: "shoal", place: 3 },
+				{ club: "forge", place: 4, value: 400, own: true },
+			],
 		});
 	});
 

@@ -15,6 +15,7 @@ import {
 	withTitles,
 	YEAR,
 } from "./news.fixtures";
+import type { NewsFile } from "./read";
 
 // Plan 22 (#2081), N1 to N3: what the games of a week tell of their players.
 
@@ -67,6 +68,32 @@ describe("the team of the week", () => {
 			link: { to: "competition", competition: LEAGUE },
 			figure: { kind: "lineup", players },
 		});
+	});
+
+	it("compares those who played at least half as many games as who played most", () => {
+		const other = { "forge-top": "another" };
+		const five = (...games: ReturnType<typeof game>[]) =>
+			of(week([...games, series([...FORGE], [2, 1])]).items, "weekly")[0]
+				?.values;
+		// One game of two against two of three: a mean of 80 with more games.
+		const once = { another: 80, "forge-top": 80, "shoal-top": 50 };
+		expect(
+			five(game(FORGE, once, other), game(FORGE, once), game(FORGE, once)),
+		).toMatchObject({ player: "forge-top", rating: 80 });
+		// A game of three is not enough, however good; the mean is no sum.
+		const star = { another: 99, "forge-top": 70, "shoal-top": 65 };
+		expect(
+			five(game(FORGE, star, other), game(FORGE, star), game(FORGE, star)),
+		).toMatchObject({ player: "forge-top", rating: 70 });
+	});
+
+	it("is not told if someone would be in it twice", () => {
+		const swapped = { "forge-top": "forge-mid", "forge-mid": "forge-top" };
+		const games = [
+			game(FORGE, { "forge-mid": 90 }),
+			game(FORGE, { "forge-mid": 90 }, swapped),
+		];
+		expect(of(week([...games, played]).items, "weekly")).toEqual([]);
 	});
 
 	it("is not told without a club, nor with a game missing", () => {
@@ -161,6 +188,49 @@ describe("a player against the club he left", () => {
 		expect(reunions([game(FORGE), played], { career: back })).toEqual([]);
 	});
 
+	it("counts from when he left, not from when he signed again", () => {
+		const signs = (left: number) =>
+			withMoves(
+				joined("shoal-top", "shoal", null as never, { year: left, day: 200 }),
+				joined("shoal-top", null as never, "forge", { day: 3 }),
+			);
+		const told = (left: number) =>
+			reunions([game(FORGE, {}, lines), played], { career: signs(left) });
+		expect(told(YEAR - 1)).toHaveLength(1);
+		expect(told(YEAR - 3)).toEqual([]);
+	});
+
+	it("is told if they met another year, though later in it", () => {
+		const before = [game(FORGE), series([...FORGE], [1, 0], 4)];
+		const facts = [game(FORGE, {}, lines), played];
+		const file = (read: NewsFile): NewsFile => ({
+			...read,
+			newsLastSeries: (...args) => {
+				const last = read.newsLastSeries(...args);
+				return last && { ...last, year: YEAR - 1, day: 200 };
+			},
+		});
+		const career = withMoves(joined("shoal-top", "shoal", "forge", { day: 3 }));
+		const told = reunions(facts, { career, before, file });
+		expect(told).toHaveLength(1);
+	});
+
+	it("leaves the upset of its series, and what else happened (N3)", () => {
+		const file = (read: NewsFile): NewsFile => ({
+			...read,
+			newsRows: (...args) => {
+				const rows = read.newsRows(...args);
+				return {
+					...rows,
+					series: rows.series.map((row) => ({ ...row, expected: 1_900 })),
+				};
+			},
+		});
+		const { items } = week([game(FORGE, {}, lines), played], { career, file });
+		expect(of(items, "upset")).toHaveLength(1);
+		expect(of(items, "reunion")).toEqual([]);
+	});
+
 	it("is one story of a series, and none of a final that gives a title (N3)", () => {
 		const swap = withMoves(
 			joined("shoal-top", "shoal", "forge"),
@@ -188,13 +258,14 @@ describe("a youngster who wins the place", () => {
 		birthDate: string | undefined,
 		career: Career = opened,
 		team = "shoal",
+		sub = true,
 	): Career => ({
 		...career,
 		content: {
 			...career.content,
 			content: {
 				...content,
-				players: [...content.players, reserve(birthDate, team)],
+				players: [...content.players, { ...reserve(birthDate, team), sub }],
 			},
 		},
 	});
@@ -237,6 +308,38 @@ describe("a youngster who wins the place", () => {
 		expect(told(young, [game(FORGE, {}, now), ...before.slice(1)])).toEqual([]);
 		// Without an earlier series, nothing says he was a substitute.
 		expect(told(young, [])).toEqual([]);
+	});
+
+	it("is no starter who rested, sat a game out or played just one", () => {
+		const rested = [
+			...[game(FORGE, {}, now), series([...FORGE], [1, 0], 3)],
+			...before,
+		];
+		expect(told(young, rested)).toEqual([]);
+		const satOut = [
+			...[game(FORGE, {}, now), game(FORGE)],
+			series([...FORGE], [2, 0], 4),
+		];
+		expect(told(young, satOut)).toEqual([]);
+		const once = [
+			...[game(FORGE, {}, now), game(FORGE)],
+			series([...FORGE], [2, 0]),
+		];
+		expect(
+			of(week(once, { career: young, before }).items, "youngster"),
+		).toEqual([]);
+		// Who started the career as a starter had won the place already.
+		const starter = withReserve(String(YEAR - 19), opened, "shoal", false);
+		expect(told(starter)).toEqual([]);
+	});
+
+	it("looks at the last series of his club, not of any other", () => {
+		const others = [
+			game(["breakwater", "sunspoke"]),
+			series(["breakwater", "sunspoke"], [1, 0], 5),
+		];
+		expect(told(young, [...before, ...others])).toHaveLength(1);
+		expect(told(young, others)).toEqual([]);
 	});
 
 	it("is told once, though he plays on (N3)", () => {
