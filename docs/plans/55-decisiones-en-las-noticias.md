@@ -443,9 +443,9 @@ D1, D2 y D5 salen, se responden y acaban en una carrera del núcleo. Siguen apag
 
 | `miss` | Cuándo |
 | --- | --- |
-| `sacking` | El próximo fallo te despide. Sale en las tres opciones de D2, también en las que bajan el objetivo |
-| `trust` | La opción sube el objetivo y fallarlo te acerca al despido |
-| `counts` | La opción sube el objetivo, pero no te pueden despedir: despido desactivado o primer año |
+| `sacking` | Fallar puede despedirte, ya o si después fallas también lo que quede. Sale en las tres opciones de D2, también en las que bajan el objetivo |
+| `trust` | La opción sube el objetivo y fallarlo baja la confianza de la directiva |
+| `counts` | La opción sube el objetivo, pero fallarlo no baja la confianza: vas sobrado, el despido está desactivado o es tu primer año |
 
 - **Golden de las decisiones:** `dilemmas/board.test.ts`, con capturas de Vitest: cuándo sale cada una, sus opciones con cifras y cómo acaba. Va aparte de los goldens de la simulación, para que retocar una cifra no obligue a subir `SIM_VERSION`.
 
