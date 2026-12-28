@@ -53,6 +53,7 @@ import { skirmishingOf, skirmishingParts } from "./skirmishing";
 import { snowball } from "./snowball";
 import { soulRates } from "./souls";
 import { flashProbes, usesPer30 } from "./spells";
+import { takenRows } from "./taken-bands";
 import { ultimateProbes } from "./ultimates";
 
 // Monte Carlo bands of plan 08. Seeds are fixed, so each run is the
@@ -1563,6 +1564,12 @@ describe.each(POOLS)(
 					teams.every((t) => t.line.support.goldShare < t.line.bot.goldShare),
 				).toBe(true);
 			});
+		});
+
+		it("K60 · damage taken by role and kind: P10–P90 inside the pro range (4,000 games)", () => {
+			const rows = takenRows(pool, big());
+			expect(rows.length).toBeGreaterThanOrEqual(ROLES.length);
+			expect(rows.filter((row) => !row.holds)).toEqual([]);
 		});
 
 		describe("K6–K7 · kills and damage by champion kind (#326)", () => {

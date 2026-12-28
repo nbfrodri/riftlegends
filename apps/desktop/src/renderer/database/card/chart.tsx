@@ -112,7 +112,7 @@ export function StatsChart({
 	return children({
 		...base,
 		summary,
-		groups: statGroups(line, otherLine, season, text, t),
+		groups: statGroups(line, otherLine, text, t),
 		against: isRanked(line)
 			? t("card.median", {
 					who: t(`market.role.${line.role}`),

@@ -115,14 +115,24 @@ export function seriesResult(
 }
 
 /**
- * The timeline of a game: one `match.event` per event. An AI series leaves it
- * out of its facts and plays it again on demand (plan 13, P3).
+ * What an AI series leaves out of its facts: the timeline, one `match.event`
+ * per event, which is played again on demand (plan 13, P3), and the breakdown
+ * of each decision of its AI, which nobody reads. The seed gives both again.
  */
-const isTimeline = (fact: Emitted) => fact.type === "match.event";
+const LEFT_OUT = new Set(["match.event", "ai.decided", "ai.sideDecided"]);
+
+/** The facts an AI series keeps, without the pool it starts from (#1750). */
+const compact = (facts: readonly Emitted[]) =>
+	facts.flatMap((fact): Emitted[] => {
+		if (LEFT_OUT.has(fact.type)) return [];
+		if (fact.type !== "series.started") return [fact];
+		const { pool: _, ...started } = fact;
+		return [started];
+	});
 
 /**
  * Plays a started series to its end, one `step` at a time. Its facts are the
- * compact ones: draft, `match.started` and `match.ended`, without the timeline.
+ * compact ones: the draft, `match.started` and `match.ended`.
  */
 function playToEnd<S extends MaplessSeries>(
 	fixture: SeasonFixture,
@@ -131,11 +141,11 @@ function playToEnd<S extends MaplessSeries>(
 ) {
 	if (!started.ok) return started;
 	let state = started.state;
-	const facts: Emitted[] = [...started.facts];
+	const facts = compact(started.facts);
 	while (state.phase !== "over") {
 		const next = step(state);
 		if (!next.ok) return next;
-		facts.push(...next.facts.filter((fact) => !isTimeline(fact)));
+		facts.push(...compact(next.facts));
 		state = next.state;
 	}
 	return {

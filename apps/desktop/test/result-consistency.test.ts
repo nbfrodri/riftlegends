@@ -53,9 +53,20 @@ function checkGame(view: MatchView, winner: unknown) {
 			role: ROLES[i % ROLES.length],
 			cs: last?.players.find((p) => p.player === line.player)?.cs,
 		});
+		// The columns of the map are what the season adds up (plan 42, S2, G2).
+		const own = ended.players[i];
+		const rival = ended.players[(i + ROLES.length) % (2 * ROLES.length)];
+		expect(line.soloKills).toBe(own?.soloKills ?? 0);
+		expect(line.gd15).toBe(
+			own?.gold15 === undefined || rival?.gold15 === undefined
+				? undefined
+				: own.gold15 - rival.gold15,
+		);
 	});
 	const sum = (side: "blue" | "red", key: "kills" | "deaths") =>
 		game.lines.filter((l) => l.side === side).reduce((n, l) => n + l[key], 0);
+	if (ended.duration >= 15 * 60)
+		expect(ended.players.every((line) => line.gold15 !== undefined)).toBe(true);
 	expect(game.kills).toEqual({
 		blue: sum("blue", "kills"),
 		red: sum("red", "kills"),

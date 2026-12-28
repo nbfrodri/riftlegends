@@ -1,14 +1,10 @@
-import type { CoreError } from "@rift-legends/contracts";
 import type { Format } from "../draft-rules/availability";
 import type { Emitted, Outcome } from "../server/dispatcher";
 import type { SeriesConfig, SeriesState } from "./series";
 
 export const WINS_NEEDED: Record<Format, number> = { bo1: 1, bo3: 2, bo5: 3 };
 
-export const fail = (
-	code: CoreError["code"],
-	params: CoreError["params"] = {},
-): Outcome<SeriesState> => ({ ok: false, error: { code, params } });
+export { reject as fail } from "../server/reject";
 
 export const done = (
 	state: SeriesState,

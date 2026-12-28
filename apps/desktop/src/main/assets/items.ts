@@ -1,4 +1,3 @@
-import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import {
 	type CachedItems,
@@ -12,7 +11,6 @@ import {
 	type AssetFile,
 	communityDragon,
 	isRecord,
-	manifestLimit,
 	maxCatalogBytes,
 	maxImageBytes,
 } from "./catalog";
@@ -21,7 +19,9 @@ import {
 	type Digest,
 	isDigest,
 	matches,
+	publishDownloads,
 	readJson,
+	readManifestFile,
 	syncDirectory,
 	writeJson,
 } from "./disk";
@@ -294,9 +294,9 @@ export async function addItems(
 	ids: readonly number[],
 	transport: AssetTransport,
 ) {
-	const path = await cachePath(target, "manifest.json");
-	const manifest = await readJson(path, manifestLimit);
-	if (!isRecord(manifest) || !isRecord(manifest.files)) return;
+	const current = await readManifestFile(target);
+	if (!current) return;
+	const { path, manifest, files: previous } = current;
 	const { names, icons, tried, listed } = await downloadItems(
 		target,
 		version,
@@ -304,7 +304,7 @@ export async function addItems(
 		transport,
 	);
 	const again = new Set(ids);
-	const kept = Object.entries(manifest.files).filter(([file]) => {
+	const kept = Object.entries(previous).filter(([file]) => {
 		const id = itemOfIcon(file);
 		return id === undefined || !again.has(id);
 	});
@@ -318,13 +318,11 @@ export async function addItems(
 		...names,
 	});
 	await syncDirectory(join(target, "catalog"));
-	await writeJson(path, {
+	await publishDownloads(target, path, {
 		...manifest,
 		items: [...new Set([...known.tried, ...tried])].sort((a, b) => a - b),
 		files: { ...Object.fromEntries(kept), ...icons, [itemNamesPath]: digest },
 	});
-	await syncDirectory(target);
-	await rm(join(target, "upstream"), { recursive: true, force: true });
 }
 
 /**
@@ -333,13 +331,10 @@ export async function addItems(
  */
 export async function cachedItems(folder: string): Promise<CachedItems> {
 	try {
-		const manifest = await readJson(
-			await cachePath(folder, "manifest.json"),
-			manifestLimit,
-		);
-		if (!isRecord(manifest) || !isRecord(manifest.files)) return {};
-		const names = (await readItemNames(folder, manifest.files)) ?? {};
-		const files = manifest.files;
+		const current = await readManifestFile(folder);
+		if (!current) return {};
+		const { files } = current;
+		const names = (await readItemNames(folder, files)) ?? {};
 		const intact = async (id: string) => {
 			const path = itemIconPath(Number(id));
 			const digest = files[path];
