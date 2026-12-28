@@ -98,11 +98,11 @@ const OUTER_SPANS = [15 * 60, 20 * 60, 25 * 60];
  * often a push is won and takes one, less than in proportion to its pace, for
  * the ones left are the best defended.
  *
- * Taken with a first count of these (809, 480 and 287), 0.104, 0.107 and 0.070
- * a minute (some 8900, 4800 and 1900 towers), which measure 802, 479 and 272.
- * Seeds 16,000 to 19,999, which set none of them, check the result.
+ * Counted again with the gold of #1301 in 16,000 games (850,000 to 865,999),
+ * since a side further ahead wins more pushes and has fewer towers left to take:
+ * with 802, 479 and 272, 0.101, 0.089 and 0.057 a minute.
  */
-const OUTER_GOT = [802, 479, 272] as const;
+const OUTER_GOT = [771, 401, 208] as const;
 
 /**
  * Pace, per 10,000, of the pushes at an outer tower at second `at` of the game
