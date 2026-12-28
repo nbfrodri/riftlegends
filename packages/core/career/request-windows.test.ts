@@ -26,7 +26,7 @@ const requested = (facts: readonly Fact[]) =>
 		.filter(({ type }) => type === "player.requested")
 		.map(({ position: _, ...fact }) => fact);
 
-/** The league in two splits: a window opens on 35, between days 14 and 42. */
+/** The league in two splits: a window opens on 35, a day without series between 14 and 42. */
 function twoSplits(game: MarketGame) {
 	const { season } = careerOf(game);
 	if (!season.season) throw new Error("no season");
@@ -40,7 +40,7 @@ const dayIn = (game: MarketGame) =>
 	game.query("season.overview", {}).day as number;
 
 const eves = new Map<string, ReturnType<MarketGame["session"]>>();
-/** `team`'s career with the first split over and the second to start. */
+/** `team`'s career with the first split over, before the window opens. */
 function betweenSplits(team = "forge") {
 	const game = marketCareer({ team });
 	const eve = eves.get(team);
@@ -51,7 +51,7 @@ function betweenSplits(team = "forge") {
 			game,
 			team,
 			() => 100,
-			() => dayIn(game) === 42,
+			() => dayIn(game) === 35,
 		);
 		eves.set(team, game.session());
 	}
@@ -77,7 +77,7 @@ describe("a window that opens on a day without series", () => {
 					game,
 					team,
 					() => batch,
-					() => dayIn(game) !== 42,
+					() => dayIn(game) > 42,
 				);
 				return requested(facts);
 			};
@@ -86,7 +86,8 @@ describe("a window that opens on a day without series", () => {
 				expect.objectContaining({
 					player: `${team}-sub`,
 					kind: "renew",
-					until: 70,
+					// Four weeks from the opening, not from the next series.
+					until: 63,
 				}),
 			);
 			expect(askedWith(1)).toEqual(whole);
@@ -96,19 +97,19 @@ describe("a window that opens on a day without series", () => {
 
 	it("is not asked again after opening the career", () => {
 		const game = betweenSplits();
-		const play = (day: number) =>
+		const playPast = (day: number) =>
 			playToTheEnd(
 				game,
 				"forge",
 				() => 100,
-				() => dayIn(game) !== day,
+				() => dayIn(game) > day,
 			);
-		expect(requested(play(42))).not.toEqual([]);
+		expect(requested(playPast(35))).not.toEqual([]);
 		const session = game.session();
 		const { setup } = session.state;
 		game.restore({ ...session, state: { ...reread(session.state), setup } });
 		change(game, { market: { ...careerOf(game).market, requests: [] } });
-		expect(play(43)).not.toEqual([]);
+		expect(playPast(42)).not.toEqual([]);
 		expect(careerOf(game).market.requests).toEqual([]);
 	});
 
@@ -126,7 +127,7 @@ describe("a window that opens on a day without series", () => {
 			game,
 			"forge",
 			() => 100,
-			() => dayIn(game) !== 42,
+			() => dayIn(game) > 42,
 		);
 		const offer = { offerId: "o1", team: "shoal", expires: 90 };
 		change(game, {

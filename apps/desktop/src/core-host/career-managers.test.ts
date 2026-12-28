@@ -69,7 +69,7 @@ describe("the AI managers of a career (V1, V3)", () => {
 		const replaced = managerOf(game, "shoal");
 		if (replaced?.kind !== "ai") throw new Error("no manager");
 		expect(trajectoryOf(game, replaced.id).stints).toMatchObject([
-			{ year: 2026, team: "shoal", from: 0, to: null, objectives: null },
+			{ year: 2026, team: "shoal", from: null, to: null, objectives: null },
 		]);
 		game.send("career.acceptOffer", { offerId: "offer-1" });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { max, min } from "../math/int";
 import type { Fact } from "./career.fixtures";
+import { toNextSeries } from "./continue.fixtures";
 import {
 	answersIn,
 	careerOf,
@@ -111,12 +112,10 @@ describe("F1 hiring someone without a club", () => {
 		expect(staffIn(game, "kit")).toBeNull();
 		const { salary = 0 } = negotiation(game, "kit") ?? {};
 		expect(limitsOf(game, "forge").wages).toBe(before - salary);
-		const day = playDay(game);
-		expect(types(day).slice(0, 3)).toEqual([
-			"market.offerAnswered",
-			"staff.signed",
-			"staff.assigned",
-		]);
+		const day = types(playDay(game));
+		expect(
+			day.filter((type) => type !== "career.dayReached").slice(0, 3),
+		).toEqual(["market.offerAnswered", "staff.signed", "staff.assigned"]);
 		expect(postsIn(game, "forge").psychologist).toBe("kit");
 		expect(limitsOf(game, "forge").wages).toBe(before - salary);
 	});
@@ -125,8 +124,10 @@ describe("F1 hiring someone without a club", () => {
 		const game = staffMarket();
 		agree(game, { staff: "kit", post: PSYCHOLOGIST });
 		hireAs(game, "sunspoke", "kit", PSYCHOLOGIST);
-		const facts = playDay(game);
-		expect(facts.slice(0, 2)).toMatchObject([
+		const answers = playDay(game).filter(
+			({ type }) => type === "market.offerAnswered",
+		);
+		expect(answers.slice(0, 2)).toMatchObject([
 			{ by: "staff", answer: "reject", components: expect.any(Array) },
 			{ by: "staff", answer: "accept" },
 		]);
@@ -578,6 +579,7 @@ describe("the day of each move", () => {
 
 	it("is the series' own while the user's waits", () => {
 		const game = staffMarket();
+		toNextSeries(game);
 		const { day } = game.query("season.overview", {});
 		game.send("season.playDay", { day: day as number });
 		expect(game.season()?.season?.pending).toBeDefined();
@@ -862,6 +864,7 @@ describe("someone who plays and is staff", () => {
 
 it("no staff market in the middle of a day", () => {
 	const game = staffMarket();
+	toNextSeries(game);
 	const { day } = game.query("season.overview", {});
 	game.send("season.playDay", { day: day as number });
 	expect(game.season()?.season?.pending).toBeDefined();

@@ -1,6 +1,6 @@
 # Plan 17: decisiones de los jugadores ante ofertas, peticiones y contratos
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hechos #1614–#1620, #1980 y #2052; sigue #1624. El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7; hechos #1740 y #1742, siguen #1741 y #1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hechos #1614–#1620, #1980 y #2052; sigue #1624. El [calendario de las ventanas](#calendario-de-las-ventanas) (petición del usuario del 16-12) tiene sus decisiones P7–P9 en §7; hechos #1740–#1743. Issue [#1062](https://github.com/nbfrodri/riftlegends/issues/1062). Es la primera parte del plan 17 (mercado, contratos y offseason); la pantalla del Mercado y sus acciones van en su [ampliación](17-mercado.md).
 - **Fase:** 6.
 - **Depende de:** finanzas ([plan 30](30-finanzas.md): contratos, presupuesto, tope de sueldos y reglas de la liga), carrera ([plan 14](14-carrera.md): pretemporada y «Continuar»), segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** mercado vivo: la IA ficha, hace ofertas por tus jugadores, paga buyouts y renueva; las ofertas que te llegan se aceptan, rechazan o contraofertan; pagar el buyout fuerza la salida; los movimientos de la IA salen en noticias y mercado (23-11, [plan general](00-plan-general.md#fase-6--jugadores-mercado-y-temporadas)). Al acabar el contrato, agente libre ([IDEA §7](../../IDEA.md#finanzas)). Plazas de importados por liga e idioma de trabajo ([IDEA §7](../../IDEA.md#nacionalidad-e-idioma), 22-11). Las decisiones de la IA se explican con un desglose (pilar 2).
@@ -203,10 +203,10 @@ La offseason dura de 7 a 9 semanas, como la real (el 17-11 se retrasa si la fina
 | Elegir titulares dentro de la plantilla | Siempre: no es un fichaje | Siempre |
 
 - **Datos:** `rosterLockDays` (3 por defecto) va con las reglas de cada liga del [plan 30](30-finanzas.md) (C2). La apertura de noviembre es una regla común: el tercer martes de noviembre, y los contratos acaban el día antes.
-- **Pretemporada antes del 1 de enero:** `career.nextSeason` sigue en la parada final, y la temporada nueva empieza en la apertura de la ventana con días negativos (−45 es el 17-11). Respeta el orden H1 del plan de regens y retiradas ([#1685](https://github.com/nbfrodri/riftlegends/pull/1685)): retiradas y regens, después la apertura (los contratos acaban, R5) y la evolución (plan 16).
-- **Días sin series:** hoy «Continuar» salta de un día con series al siguiente. Antes de jugar un día, la carrera procesa en orden los días de mercado anteriores (apertura, rondas semanales y cierre), como hará el entrenamiento semanal ([plan 20](20-entrenamiento-y-scrims.md)).
+- **Pretemporada antes del 1 de enero:** `career.nextSeason` sigue en la parada final, y la temporada nueva empieza en la apertura de la ventana con días negativos (−45 es el 17-11). **La primera temporada empieza el día −1:** su contenido ya trae las plantillas firmadas para ese año, así que abrirla en noviembre repetiría una offseason que ya pasó. Respeta el orden H1 del plan de regens y retiradas ([#1685](https://github.com/nbfrodri/riftlegends/pull/1685)): retiradas y regens, después la apertura (los contratos acaban, R5) y la evolución (plan 16).
+- **Días sin series:** la carrera se detiene en cada día de mercado sin series (apertura, rondas semanales y cierre) antes de su ronda, así que el usuario puede actuar en él. «Continuar» los pasa solo mientras no haya una parada.
 - **IA:** el día de apertura, primero los contratos acaban (R5), después la parada «Mercado» deja ofrecer al usuario, luego ofertan los clubes de la IA y al final los agentes libres eligen (P7), [por este orden](17-mercado.md#cuándo-responden); después, una ronda cada 7 días y otra el día del cierre, que completa las plantillas cortas (W5). Entre splits solo ficha con un hueco real, para quedar en las bandas de M4.
-- **Hechos:** abrir y cerrar no dejan hechos: se calculan desde los formatos y el día. Una oferta sin responder al cerrar deja `market.offerAnswered` con `answer: "expired"`.
+- **Hechos:** abrir y cerrar no dejan hechos propios: se calculan desde los formatos y el día. Lo que se guarda es el día sin series al que llega la carrera, `career.dayReached { day }`; sin él, al reabrir volvería a la última serie. Una oferta sin responder al cerrar deja `market.offerAnswered` con `answer: "expired"`.
 - **Paradas** ([plan 14](14-carrera.md#avance-continuar-y-sus-paradas)): una parada nueva, «Mercado», al abrir cada ventana, con quién queda libre, tus contratos que acaban y tu presupuesto; después solo para cuando algo te toca (P8). «Último día del mercado» solo con negociaciones abiertas o la plantilla bajo el mínimo, y con menos del mínimo «Continuar» no pasa del cierre y dice el motivo (P9).
 
 ### Hechos y estado
@@ -273,7 +273,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Oferta por un jugador tuyo:** al negociar, el club de la IA paga hasta el precio del jugador o lo que ya ofrecía, lo que sea mayor; si no le llega el presupuesto, vuelve con todo lo que tiene. En la tercera ronda solo queda vender o rechazar. Una cláusula pagada no se rechaza ni se evita renovando; sin respuesta, el jugador decide el siguiente día de mercado o, si llega antes, el día en que cierra la ventana de uno de los dos clubes.
 - **N4:** el jugador al que le niegas una salida que quería, o cuya oferta dejas caducar, pide más por renovar (+10 en el listón, a calibrar en #1624), hasta que renueva o se va.
 - **Estado:** `market`, con las negociaciones de la temporada, los jugadores a disgusto y la temporada en que llegó cada fichaje. Una carrera anterior abre con el mercado vacío. Las negociaciones terminan con la temporada.
-- **Pendiente:** el club del usuario puede quedarse sin una posición durante la ventana; hasta #1743, el día no se puede jugar así. Los de la IA se completan solos (#1742).
+- **El club del usuario** puede quedarse sin una posición durante la ventana, pero no pasar así de su último día (#1743). Los de la IA se completan solos (#1742).
 
 **Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts` y `contract-end.ts` (`packages/core/career/`).
 
@@ -305,9 +305,31 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Jugadores del usuario:** solo recibe ofertas que tendrá un día para contestar. Nadie paga la cláusula del único que tiene en una posición.
 - **Fin de contrato:** al abrir la temporada, cada club de la IA renueva a los titulares que quiere y que aceptan; el resto queda libre. Donde no hay más jugadores que clubes, el titular sigue un año.
 - **Hechos:** entre clubes de la IA solo quedan los de los fichajes hechos: unos 44 KB nuevos al año de media. En 28 años medidos, 6 pasan de los 50 KB del plan 52, con un máximo de 62 KB. Sin migración.
-- **Offseason real:** entre 21 y 42 fichajes el segundo año, nunca más de dos titulares importados por club y como mucho 1,2 s de CPU. Hasta #1741 solo se juegan las rondas desde el día −1.
+- **Offseason real:** entre 21 y 42 fichajes el segundo año con las rondas solo desde el día −1, nunca más de dos titulares importados por club y como mucho 1,2 s de CPU. Con la offseason desde noviembre, las cifras de «Hecho en #1741».
 - **En venta y rescindir** ([plan 17, pantalla](17-mercado.md), K2 y K5): estar en venta suma 3 puntos. Un club de la IA pone en venta a sus suplentes si tras ofertar sigue con un hueco. El último día, si no puede pagar a nadie, rescinde a los suplentes necesarios, del peor al mejor, y solo si así ficha. Nunca a un titular.
 - **Queda para #1763:** contestar las peticiones, los pesos del perfil al rescindir y la frase del motivo. Una rescisión aún no lleva desglose.
+
+**Hecho en #1741.** La offseason en días negativos y las paradas del mercado como datos. En `season-days.ts` y `market-stops.ts` (`packages/core/career/`).
+
+- **El día de la carrera:** `season.playDay` con un día de mercado sin series no juega nada: hace la ronda anterior y deja la carrera en ese día. `season.overview` da en `day` el siguiente día y en `today` el día en el que está, si no le queda ninguna serie por jugar en él: el que se ve en la barra lateral. En noviembre de 2026 se juega ya la temporada de 2027: los contratos y los plazos cuentan desde la temporada, no desde el año de la fecha. Jugar por lotes o día a día da los mismos hechos.
+- **Paradas:** `season.overview.stops` dice qué espera al usuario hoy, calculado del estado y sin guardar nada:
+
+  | Parada | Cuándo |
+  | --- | --- |
+  | `opens` | El día en que abre la ventana de tu liga |
+  | `offer` | Un club hace una oferta por uno de los tuyos |
+  | `answer` | Te contestan a una oferta tuya, también si un agente libre elige otro club (`lost`) |
+  | `due` | Hoy es el último día para contestar una oferta, una petición o lo que te piden en una negociación tuya. Cuenta también que cierre antes la ventana del otro club |
+  | `lastDay` | Cierra tu ventana y te quedan negociaciones que acaban con ella o una posición sin nadie, que va en `missing`; con `blocked` si no esperas a nadie que la cubra |
+
+  Las del propio día (`opens`, `due` y `lastDay`) solo salen cuando el día se ha jugado entero, así que parar a mitad no las da por vistas. «Continuar» para en lo que no estaba al pulsarlo y nunca pasa de una de ellas sin haber parado antes.
+- **Último día (P9):** si tras él queda una posición sin nadie, `season.playDay` se rechaza con `roster-minimum`. Rescindir y vender ya lo impiden antes.
+- **Ofertas de la IA al usuario:** la regla no cambia (solo las que tendrá un día para contestar), pero ahora mira el siguiente día en el que para la carrera, no la siguiente serie.
+- **Peticiones:** se piden el mismo día en que abre la ventana, así que sus 28 días cuentan desde ahí, no desde la siguiente serie.
+- **Sin club:** el mercado no para a nadie; siguen parando las ofertas de banquillo, que se sortean el día 0 como antes. Si llega sin club a la primera serie, la carrera acaba ahí, no al abrir la offseason.
+- **Semanas:** los días de noviembre y diciembre van en la semana 0 de la temporada nueva, para las noticias y el ranking.
+- **Medido** (contenido real, cuatro semillas): entre 30 y 52 fichajes el segundo año y entre 11 y 38 los dos siguientes, con dos titulares importados como mucho por club. Hay más que antes porque hay siete rondas más; las bandas las fija #1624. El mercado de la offseason cuesta entre 1,3 y 3 s de CPU, con la máquina cargada. Son 9 hechos `career.dayReached` hasta la primera serie.
+- **Esquema v28** (carrera congelada `schema-v27.sql`): el fichero no cambia, pero una versión anterior ignoraría el día guardado y devolvería la carrera atrás en el tiempo, así que la rechaza.
 
 **Hecho en #2052.** El apego cuenta los años reales de un jugador en su club, no solo los de la carrera (decisión del usuario, 24-12). En `club-years.ts` (`packages/core/career/`).
 

@@ -18,6 +18,7 @@ import {
 	playToTheEnd,
 	reread,
 } from "./career.fixtures";
+import { toNextSeries } from "./continue.fixtures";
 
 // Plan 30, #1612: the board of every club sets its two limits in each
 // preseason, the user may ask for more once, and the money of the season is
@@ -229,8 +230,9 @@ describe("the budgets of the preseason (B2, H1)", { timeout: 60_000 }, () => {
 	});
 });
 
-/** Plays the day the season is at, the user's series too. */
+/** Plays the next day with series, the user's series too. */
 function playDay(game: Game) {
+	toNextSeries(game);
 	const { day } = game.query("season.overview", {}) as { day: number };
 	game.send("season.playDay", { day });
 	const pending = game.season()?.season?.pending;

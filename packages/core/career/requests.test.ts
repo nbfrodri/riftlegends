@@ -83,6 +83,8 @@ const met = (game: MarketGame, player: string) => {
 	const found = playerIn(state, player as Id);
 	return found && situationOf(state, found, "forge", 0).current?.requestsMet;
 };
+/** Four weeks after 2027 opens, on 17 November. */
+const LAPSES = -45 + 28;
 /** The preseason of 2027 with the contract of the top in its last season. */
 function lastYear(personality?: PlayerPersonality) {
 	const game = atTheEnd(personality);
@@ -111,12 +113,12 @@ describe("asking to renew (R1)", () => {
 		);
 		expect(marketFacts.schema.safeParse(fact).error).toBeUndefined();
 		expect(fact?.components).toHaveLength(6);
-		expect(fact?.until).toBe(27);
+		expect(fact?.until).toBe(LAPSES);
 		expect(marketNow(game).requests).toContainEqual({
 			player: TOP,
 			kind: "renew",
 			window: 0,
-			until: 27,
+			until: LAPSES,
 			status: "open",
 		});
 	});
@@ -133,7 +135,7 @@ describe("asking to renew (R1)", () => {
 			player: TOP,
 			handle: "Emberjaw",
 			kind: "renew",
-			until: 27,
+			until: LAPSES,
 		});
 		answer(game, TOP, "reject");
 		expect(shown().map(({ player }) => player)).not.toContain(TOP);
@@ -182,7 +184,8 @@ describe("asking to renew (R1)", () => {
 	it("waits for its answer before asking for anything else", () => {
 		const { game } = lastYear();
 		change(game, { market: { ...marketNow(game), unsettled: [TOP] } });
-		expect(asked(playDay(game))).toEqual([]);
+		const { day } = game.query("season.overview", {});
+		expect(asked(game.send("season.playDay", { day }))).toEqual([]);
 	});
 
 	it("comes back the next season, whatever was said in the last", () => {
@@ -461,9 +464,9 @@ describe("a request refused (R4)", () => {
 		const { game } = unhappy();
 		change(game, { market: { ...marketNow(game), unsettled: [] } });
 		const before = careerOf(game);
-		onDay(game, 27);
+		onDay(game, LAPSES);
 		expect(followRequests(before, careerOf(game)).facts).toEqual([]);
-		onDay(game, 28);
+		onDay(game, LAPSES + 1);
 		const { career, facts } = followRequests(before, careerOf(game));
 		expect(ended(facts as Fact[])).toContainEqual([TOP, "leave", "expired"]);
 		change(game, { market: career.market });

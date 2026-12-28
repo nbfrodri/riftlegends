@@ -14,6 +14,7 @@ import { StageDrawCeremony } from "./draw/stage-draw-ceremony";
 import { dayDate, isInternational } from "./names";
 import {
 	type SeasonHandle,
+	todayOf,
 	useSeasonOverview,
 	useSeasonSchedule,
 	useTeamNames,
@@ -110,6 +111,7 @@ function Season({
 		);
 	}
 
+	const today = todayOf(view);
 	const leagues = view.competitions.filter(({ id }) => !isInternational(id));
 	const events = view.competitions.filter(({ id }) => isInternational(id));
 	const groups = (
@@ -135,14 +137,16 @@ function Season({
 								{ year: view.year },
 							)}
 						</span>
-						{view.day === null ? (
+						{today === null ? (
 							<b className="font-semibold">{t("competition.over")}</b>
 						) : (
 							<span className="font-semibold">
-								{t("competition.today", {
-									day: view.day,
-									date: dayDate(view.year, view.day, i18n.language),
-								})}
+								{today < 0
+									? dayDate(view.year, today, i18n.language)
+									: t("competition.today", {
+											day: today,
+											date: dayDate(view.year, today, i18n.language),
+										})}
 							</span>
 						)}
 					</p>
@@ -196,7 +200,7 @@ function Season({
 									key={competition.id}
 									competition={competition}
 									year={view.year}
-									today={view.day}
+									today={today}
 									nextDay={schedule.nextDay.get(competition.id)}
 									matchdays={schedule.matchdays}
 									teamName={teamName}

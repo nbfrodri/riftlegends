@@ -283,9 +283,11 @@ it("marks as new what comes of a clause paid (G6)", () => {
 	const seen = kept(game).end;
 	onDay(game, 0);
 	expect(contractIn(game, "forge-sub")).toBeDefined();
-	game.send("season.playDay", {
-		day: Number(game.query("season.overview", {}).day),
-	});
+	// The career rests on the next day of the market, which answers as it ends.
+	for (const _ of ["rests", "answers"])
+		game.send("season.playDay", {
+			day: Number(game.query("season.overview", {}).day),
+		});
 	const [message] = of(kept(game).messages, "offers");
 	expect(message).toMatchObject({ offers: [{ clause: true }] });
 	expect(message && isNewMail(message, seen)).toBe(true);

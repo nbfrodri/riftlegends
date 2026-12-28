@@ -93,7 +93,8 @@ function kindOf(
 
 /**
  * The negotiation of `from` with a person in its window: its id and how it
- * stands. They have only one, as a player or as staff.
+ * stands. They have only one, as a player or as staff. If they signed for
+ * another club, it starts again with that one.
  */
 export function talksIn(state: MarketState, from: string, person: string) {
 	const { season, career, day } = state;
@@ -104,7 +105,7 @@ export function talksIn(state: MarketState, from: string, person: string) {
 	);
 	const offerId = offerIdOf(season.year, window, from, person);
 	const previous = career.market.negotiations.find(
-		(offer) => offer.offerId === offerId,
+		(offer) => offer.offerId === offerId && !offer.lost,
 	);
 	return { offerId, window, previous };
 }

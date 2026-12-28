@@ -125,12 +125,10 @@ describe("Inicio", () => {
 				return plain(read.textContent);
 			});
 		expect(lines).toEqual([
-			"Shoal ofrece 0,61 M$ por forge sub Antes de continuar",
+			"Shoal ofrece 0,61 M$ por forge sub Hasta el 5 ene",
+			expect.stringMatching(/^shoal sub pide [\d.]+ \$ al año Hasta el 5 ene$/),
 			expect.stringMatching(
-				/^shoal sub pide [\d.]+ \$ al año Antes de continuar$/,
-			),
-			expect.stringMatching(
-				/^Breakwater pide [\d,]+ M\$ por breakwater sub Antes de continuar$/,
+				/^Breakwater pide [\d,]+ M\$ por breakwater sub Hasta el 5 ene$/,
 			),
 			"Kilnara quiere renovar su contrato Hasta el 10 feb",
 		]);
@@ -621,13 +619,12 @@ describe("a request", () => {
 		await waitFor(() => expect(text()).toContain("forge sub está en venta"));
 	});
 
-	test("that ends before the next day played says so, not a past day", async () => {
+	test("that ends before the next day played says its day, still to come (#1741)", async () => {
 		const { text } = await openCard(
 			() => ({ requests: [request({ kind: "leave", until: 1 })] }),
 			/quiere irse/,
 		);
-		expect(text()).toContain("Antes de continuar");
-		expect(text()).not.toContain("2 ene");
+		expect(text()).toContain("Hasta el 2 ene");
 	});
 
 	test.each([
