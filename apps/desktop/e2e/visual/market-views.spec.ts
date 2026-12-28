@@ -4,16 +4,21 @@ import { editedCareer } from "../team-staff-flow";
 import { captureScreen } from "./capture";
 
 // Plan 17, G1 and V1 (#1887, #1888): the negotiations and the moves of a busy
-// window.
+// window, and the staff (plan 29, U6; #1943).
 
 test.skip(
 	process.platform !== "linux",
 	"Baselines are only valid on the Linux CI image (font rasterisation)",
 );
 
-for (const [view, region, file] of [
-	["Negociaciones", "Te toca responder", "market-talks.png"],
-	["Movimientos", null, "market-moves.png"],
+for (const [view, [role, name], file] of [
+	[
+		"Negociaciones",
+		["region", { name: "Te toca responder" }],
+		"market-talks.png",
+	],
+	["Movimientos", ["list", { name: "Llegan" }], "market-moves.png"],
+	["Staff", ["table", { name: "Todo el staff" }], "market-staff.png"],
 ] as const)
 	test(`the view ${view}`, async ({ playwright }, testInfo) => {
 		test.setTimeout(120_000);
@@ -31,11 +36,7 @@ for (const [view, region, file] of [
 				.click();
 			const main = page.getByRole("main");
 			await main.getByRole("radio", { name: view }).check({ force: true });
-			await expect(
-				region
-					? main.getByRole("region", { name: region })
-					: main.getByRole("list", { name: "Llegan" }).first(),
-			).toBeVisible();
+			await expect(main.getByRole(role, name).first()).toBeVisible();
 			await page.mouse.move(0, 0);
 			await captureScreen(page, file);
 		} finally {

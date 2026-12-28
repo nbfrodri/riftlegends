@@ -8,17 +8,26 @@ import { EstimatedText } from "../../../estimated-mark";
 import { neighbours } from "../../../market/rivals";
 import type { MarketRow } from "../../../market-rows";
 import { useMoney } from "../../../money";
+import { Photo, PostIcon } from "../../staff-person";
 import { sentences } from "../card-groups";
 import { PersonFace } from "../person-photo";
 import { Amounts } from "./amounts";
-import type { Club, ContractFile, Factor, Reason } from "./contract-data";
+import type {
+	Club,
+	ContractFile,
+	Factor,
+	Reason,
+	StaffSubject,
+} from "./contract-data";
 import {
 	aheadOf,
 	doubleText,
+	factorName,
 	guessTexts,
 	isGuessed,
 	whyText,
 } from "./factor-text";
+import { holderOf, postIn, postName } from "./posts";
 
 // Beside the wheel of the contract, what is lit (plan 17, F1; #1885): why it
 // is for or against, and the two things it compares.
@@ -45,7 +54,7 @@ export function FactorDetail({
 		>
 			<div className="grid gap-2">
 				<h3 id={id} className="font-bold text-[19px] leading-none">
-					{t(`contract.factor.${reason.factor}`)}
+					{factorName(reason, file, t)}
 				</h3>
 				<p className="text-[15px] text-muted leading-snug">
 					{whyText(reason, file, t)}
@@ -70,23 +79,23 @@ export function FactorDetail({
 type Compare = (props: { file: ContractFile; club: Club }) => ReactNode;
 
 /** Both clubs, or the user's when he has no other. */
-const Clubs: Compare = ({ file: { player, whose }, club }) => {
+const Clubs: Compare = ({ file: { person, whose }, club }) => {
 	const { outlook } = club;
 	const { t } = useTranslation();
 	const goal = (view: typeof outlook.here) =>
 		view.goal && t(`contract.goal.${view.goal}`);
 	return (
 		<>
-			{whose === "other" && player.team && outlook.now && (
+			{whose === "other" && person.team && outlook.now && (
 				<Bar
 					icon={
 						<TeamCrest
-							id={player.team}
-							name={player.teamName}
+							id={person.team}
+							name={person.teamName}
 							className="size-6"
 						/>
 					}
-					name={player.teamName}
+					name={person.teamName}
 					value={outlook.now.teamLevel}
 					note={goal(outlook.now)}
 				/>
@@ -102,10 +111,47 @@ const Clubs: Compare = ({ file: { player, whose }, club }) => {
 	);
 };
 
+/** Their level in the post offered and that of who has it now. */
+function Holders({
+	file,
+	person,
+}: {
+	file: ContractFile;
+	person: StaffSubject;
+}) {
+	const { t } = useTranslation();
+	const post = postIn(file, person);
+	const holder = file.club ? holderOf(person, post) : undefined;
+	return (
+		<>
+			<b className="flex items-center gap-2 text-[15px]">
+				<PostIcon
+					post={post.role}
+					position={"position" in post ? post.position : undefined}
+				/>
+				{postName(post, t)}
+			</b>
+			{[person, ...(holder && holder.id !== person.id ? [holder] : [])].map(
+				(one, index) => (
+					<Bar
+						key={one.id}
+						icon={<Photo person={one} size="h-10 w-8" />}
+						name={one.name}
+						value={one.levels[post.role]}
+						own={index === 0}
+					/>
+				),
+			)}
+		</>
+	);
+}
+
 /** Him and the best of the others of his position. */
 const Players: Compare = ({ file, club }) => {
+	const { person: own } = file;
 	const { rival } = aheadOf(file, club);
-	return [file.player, ...(rival ? [rival] : [])].map((person, index) => (
+	if (own.kind === "staff") return <Holders file={file} person={own} />;
+	return [own, ...(rival ? [rival] : [])].map((person, index) => (
 		<Bar
 			key={person.id}
 			icon={
@@ -123,20 +169,19 @@ const Players: Compare = ({ file, club }) => {
 	));
 };
 
-const Home: Compare = ({ file: { player, rows }, club }) => {
-	const league = rows.find(({ team }) => team === club.id)?.league;
+const Home: Compare = ({ file: { person }, club: { league } }) => {
 	return (
 		<span aria-hidden="true" className="flex items-center gap-3">
 			{league && <LeagueLogo id={league} name={league} className="size-9" />}
-			<CountryFlag country={player.nationality} className="h-6 w-9" />
+			<CountryFlag country={person.nationality} className="h-6 w-9" />
 		</span>
 	);
 };
 
 /** His salary now and the one offered, in full: they can be close. */
-const Salaries: Compare = ({ file: { player, matter } }) => {
+const Salaries: Compare = ({ file: { person, matter } }) => {
 	if (matter?.kind !== "offer") return null;
-	const now = player.market.contract?.salary;
+	const now = person.market.contract?.salary;
 	return (
 		<Amounts
 			lines={[
@@ -152,10 +197,12 @@ const Salaries: Compare = ({ file: { player, matter } }) => {
 };
 
 /** Who earns the most like him, in his position and league. */
-const Pay: Compare = ({ file: { player, rows } }) => {
+const Pay: Compare = ({ file: { person, rows } }) => {
 	const { t } = useTranslation();
 	const { short } = useMoney();
-	const { league, role } = player;
+	// Of the staff, only what they are worth can be compared.
+	if (person.kind === "staff") return null;
+	const { league, role } = person;
 	const paid = rows
 		.flatMap((row) => {
 			const contract = row.market?.contract;
@@ -164,7 +211,7 @@ const Pay: Compare = ({ file: { player, rows } }) => {
 				: [];
 		})
 		.sort((a, b) => b.contract.salary - a.contract.salary);
-	const isOwn = ({ row }: { row: MarketRow }) => row.id === player.id;
+	const isOwn = ({ row }: { row: MarketRow }) => row.id === person.id;
 	if (!league || paid.length < 2 || !paid.some(isOwn)) return null;
 	return (
 		<ol

@@ -1,4 +1,3 @@
-import { playerId } from "@rift-legends/contracts";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { MessageCircle } from "lucide-react";
 import {
@@ -19,6 +18,7 @@ import type { SeasonHandle } from "../../../competition/season";
 import { CoreErrorMessage } from "../../../core";
 import { TeamCrest } from "../../../draft/team-crest";
 import { useMoney } from "../../../money";
+import { offerCommand, offerOf } from "./commands";
 import type { Club, ContractFile } from "./contract-data";
 import { OfferForm } from "./offer-form";
 import type { OptionsProps } from "./options";
@@ -30,7 +30,7 @@ import type { FormStart, TalkProps } from "./talk-props";
 import { offeredText } from "./talk-text";
 import { type AnyTalk, fileOf, type OwnOffer as Own } from "./talks";
 
-// What waits for the user with a player, one at a time, and what came of the
+// What waits for the user with someone, one at a time, and what came of the
 // last answer (#1620).
 
 export function ContractTalks({
@@ -168,24 +168,19 @@ function FormOf({ answer, ...form }: FormOfProps) {
 	const { file, club } = form;
 	const { t } = useTranslation();
 	const money = useMoney();
-	const { player, teamName } = file;
+	const { person, teamName } = file;
 	return (
 		<OfferForm
 			{...form}
 			stateWords={useStateWords(file, club)}
 			onSend={(terms) =>
-				answer(
-					{
-						kind: "market.offer",
-						payload: { player: playerId.parse(player.id), ...terms },
-					},
-					(facts) =>
-						offeredText(facts, {
-							t,
-							...money,
-							handle: player.handle,
-							club: player.team ? teamName(player.team) : "",
-						}),
+				answer(offerCommand(offerOf(file, terms)), (facts) =>
+					offeredText(facts, {
+						t,
+						...money,
+						handle: person.handle,
+						club: person.team ? teamName(person.team) : "",
+					}),
 				)
 			}
 		/>
@@ -260,7 +255,7 @@ function Talk({ talk, club, ...given }: Given & { club: Club }) {
 			t,
 			money,
 			short,
-			handle: own.player.handle,
+			handle: own.person.handle,
 			club: other ? own.teamName(other) : "",
 		},
 	};

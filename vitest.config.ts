@@ -205,6 +205,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/requests.test.ts",
 		"packages/core/career/request-windows.test.ts",
 		"packages/core/career/staff-invariants.test.ts",
+		"packages/core/career/staff-outlook-invariants.test.ts",
 		"packages/core/career/staff-leagues.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
 		"packages/core/career/managers-real.test.ts",
