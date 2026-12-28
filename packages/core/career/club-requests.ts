@@ -18,8 +18,8 @@ import type { Round } from "./market-shortlist";
 import { profileOf, type Squad, squadsOf, vacanciesOf } from "./market-squads";
 import { pursue } from "./market-talks";
 import { meet, refuse } from "./request-ends";
-import { benchedIn } from "./request-thresholds";
-import { ask, isStarter, withMarket } from "./request-wishes";
+import { benchedIn, missedPostseason } from "./request-thresholds";
+import { ask, isStarter, type Opening, withMarket } from "./request-wishes";
 
 // What the players of the AI clubs ask for and how each club answers (plan 52,
 // K3; #1763). They ask by the rules of the user's, as a window of their league
@@ -105,18 +105,16 @@ function answer(
 	return { career: met.career, facts: granted.facts };
 }
 
-type Benched = ReturnType<typeof benchedIn>;
-
 /** What the players of `squad` ask for today, all of it answered. */
 function hear(
 	start: MarketState,
 	squad: Squad,
 	{
-		benched,
+		opening,
 		renewed,
 		values,
 	}: {
-		readonly benched: Benched;
+		readonly opening: Opening;
 		/** Those who have just signed ask for nothing. */
 		readonly renewed: ReadonlySet<string>;
 		readonly values: Values;
@@ -124,7 +122,7 @@ function hear(
 ): MarketStep {
 	const state = asManagerOf(start, squad.team);
 	const known = new Set(state.career.market.requests);
-	const { career: asking } = ask(state, { benched });
+	const { career: asking } = ask(state, opening);
 	const requests = asking.market.requests.filter(
 		(request) => known.has(request) || !renewed.has(request.player),
 	);
@@ -143,7 +141,7 @@ const NOBODY: ReadonlySet<PlayerContract["player"]> = new Set();
 function hearClubs(
 	state: MarketState,
 	asks: (team: string) => boolean,
-	benchedOf: (team: string) => Benched,
+	openingOf: (team: string) => Opening,
 	renewed: ReadonlySet<string> = NOBODY,
 ): MarketStep {
 	const { career } = state;
@@ -153,7 +151,7 @@ function hearClubs(
 	);
 	const heard = inTurn(career, clubs, (now, squad) =>
 		hear({ ...state, career: now }, squad, {
-			benched: benchedOf(squad.team),
+			opening: openingOf(squad.team),
 			renewed,
 			values,
 		}),
@@ -171,7 +169,10 @@ export const hearInPreseason = (
 	hearClubs(
 		state,
 		() => true,
-		(team) => benchedIn(closed, team, Number.MAX_SAFE_INTEGER),
+		(team) => ({
+			benched: benchedIn(closed, team, Number.MAX_SAFE_INTEGER),
+			missedSeason: missedPostseason(closed, team),
+		}),
 		renewed,
 	);
 
@@ -185,7 +186,7 @@ export function hearBetweenSplits(
 		windowsOf(windows, season, team).some(
 			({ kind, openDay }) => kind === "between-splits" && openDay === day,
 		);
-	return hearClubs({ career, season, day }, opens, (team) =>
-		benchedIn(season, team, day),
-	);
+	return hearClubs({ career, season, day }, opens, (team) => ({
+		benched: benchedIn(season, team, day),
+	}));
 }

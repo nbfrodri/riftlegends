@@ -17,7 +17,7 @@ import { outlook, withMarket } from "./request-wishes";
 
 const TOP = "shoal-top" as PlayerRequest["player"];
 const SUB = "shoal-sub";
-const MID = "shoal-mid";
+const MID = "shoal-mid" as PlayerRequest["player"];
 const NOBODY: ReadonlySet<string> = new Set();
 
 /** An AI club whose players all have contracts for years. */

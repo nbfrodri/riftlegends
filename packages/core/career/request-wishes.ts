@@ -134,10 +134,10 @@ export function outlook(
 }
 
 /** What is asked as a window opens; `null` between openings. */
-type Opening = {
+export type Opening = {
 	readonly benched: ReturnType<typeof benchedIn>;
 	readonly missedSeason?: boolean;
-} | null;
+};
 
 /** What he asks for: to leave first, and then what he minds more (R4). */
 function wish(
@@ -149,7 +149,7 @@ function wish(
 		wantsOut,
 		fairSalary,
 	}: {
-		opening: Opening;
+		opening: Opening | null;
 		window: number;
 		wantsOut: boolean;
 		fairSalary: number;
@@ -193,7 +193,7 @@ function wish(
 function requestOf(
 	state: MarketState,
 	player: MarketPlayer,
-	{ opening, window }: { opening: Opening; window: number },
+	{ opening, window }: { opening: Opening | null; window: number },
 ) {
 	const upset = state.career.market.unsettled.includes(player.id);
 	if (!opening && !upset) return null;
@@ -216,7 +216,7 @@ function requestOf(
 }
 
 /** What the user's players ask for on the day of `state`. */
-export function ask(state: MarketState, opening: Opening): MarketStep {
+export function ask(state: MarketState, opening: Opening | null): MarketStep {
 	const { career, season, day } = state;
 	const { requests, unsettled } = career.market;
 	if (!opening && !unsettled.length) return { career, facts: [] };
