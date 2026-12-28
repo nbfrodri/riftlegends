@@ -130,23 +130,27 @@ export function NoNews({
 
 /** From this many on, they go in rows and not one over the other. */
 const ROWS = 3;
+const NARROW_ROWS = 5;
 
 /** The stories that do not lead; `onPick` puts one in the lead. */
 export function Others({
 	items,
 	text,
+	isNarrow = false,
 	onPick,
 }: {
 	items: readonly NewsItem[];
 	text: NewsText;
+	/** Next to a decision, which needs more room than a story. */
+	isNarrow?: boolean;
 	onPick: (item: NewsItem) => void;
 }) {
 	const { t } = useTranslation();
-	const isRow = items.length >= ROWS;
+	const isRow = items.length >= (isNarrow ? NARROW_ROWS : ROWS);
 	return (
 		<ul
 			aria-label={t("career.news.more")}
-			className="grid min-h-0 min-w-0 auto-rows-fr gap-2"
+			className="grid min-h-0 min-w-0 flex-1 auto-rows-fr gap-2"
 		>
 			{items.map((item, slot) => {
 				const { title, detail } = text(item);
@@ -186,10 +190,24 @@ export function Others({
 								</span>
 							) : (
 								<span className="grid w-full shrink-0 gap-1.5 p-[clamp(12px,1.2vw,22px)] leading-tight">
-									<b className="font-semibold text-[clamp(18px,1.45vw,26px)]">
+									<b
+										className={cn(
+											"font-semibold",
+											isNarrow
+												? "text-[clamp(14px,1.1vw,19px)]"
+												: "text-[clamp(18px,1.45vw,26px)]",
+										)}
+									>
 										{title}
 									</b>{" "}
-									<span className="text-[clamp(14px,1.1vw,19px)] text-muted">
+									<span
+										className={cn(
+											"text-muted",
+											isNarrow
+												? "text-[13px]"
+												: "text-[clamp(14px,1.1vw,19px)]",
+										)}
+									>
 										{detail}
 									</span>
 								</span>
