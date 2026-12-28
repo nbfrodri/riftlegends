@@ -149,6 +149,10 @@ it.each(["career.overview", "career.leaders"] as const)(
 		const session = await opened;
 		if (!session.ok) throw new Error(session.error.code);
 		let attempts = 0;
+		let signalFailure!: () => void;
+		const failedRequest = new Promise<void>((resolve) => {
+			signalFailure = resolve;
+		});
 		await renderWithCore(
 			<CareerSessionProvider
 				session={session.sessionId}
@@ -174,8 +178,10 @@ it.each(["career.overview", "career.leaders"] as const)(
 						(request.kind === "career.overview" ||
 							(request.params as { season: unknown }).season === 2027) &&
 						attempts++ === 0
-					)
+					) {
+						signalFailure();
 						return { ok: false, error: { code: "internal-error", params: {} } };
+					}
 					if (request.kind === "career.overview")
 						return { ok: true, view: { team: "T1" } };
 					if (request.kind === "career.leaders")
@@ -189,6 +195,8 @@ it.each(["career.overview", "career.leaders"] as const)(
 			"en-US",
 			"real",
 		);
+		// The browse session loads real series options before mounting the leaders.
+		await failedRequest;
 		expect((await screen.findByRole("alert")).textContent).toContain(
 			"The core failed",
 		);
