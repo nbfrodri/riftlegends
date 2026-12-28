@@ -14,6 +14,7 @@ import {
 } from "./market.fixtures";
 import { leagueOf } from "./market-people";
 import {
+	negotiationsOf,
 	quoteOf,
 	type StaffAsked,
 	staffOpeningOf,
@@ -23,12 +24,14 @@ import {
 } from "./market-views.fixtures";
 import {
 	agree,
+	asClub,
 	closeWindows,
 	type StaffGame,
 	signStaff,
 	staffContractIn,
 	staffMarket,
 } from "./staff-market.fixtures";
+import { sackFrom } from "./staff-release";
 
 // Plan 29, hiring, U2 to U4 and U6 (#1944): what someone of the staff minds of
 // the user's club, what can be done with them and what the form opens on.
@@ -441,6 +444,37 @@ describe("the form of an offer", () => {
 			round: 2,
 			post: ASSISTANT,
 			terms: { salary: asks?.amount, years: 3 },
+		});
+	});
+
+	it("the analyst's place offered is today's, once the others have moved", () => {
+		const game = staffMarket();
+		closeWindows(game);
+		const offered = (staff: string) => ({
+			view: negotiationsOf(game).find(
+				(offer) => "staff" in offer && offer.staff === staff,
+			),
+			form: opened(game, { staff }).post,
+		});
+		const low = { salary: 1, years: 3 };
+		agree(game, { staff: "kit", post: { role: "analyst", slot: 1 } });
+		// Lou would replace Kit, and Max nobody.
+		game.send("staff.offer", { staff: "lou", post: analyst(1), ...low });
+		asClub(game, sackFrom, { team: "sunspoke", staff: "max" });
+		game.send("staff.offer", { staff: "max", post: analyst(2), ...low });
+		game.send("staff.release", { staff: "cy" });
+		expect(offered("lou")).toMatchObject({
+			view: { post: analyst(0) },
+			form: analyst(0),
+		});
+		expect(offered("max")).toMatchObject({
+			view: { post: analyst(1) },
+			form: analyst(1),
+		});
+		game.send("staff.release", { staff: "kit" });
+		expect(offered("max")).toMatchObject({
+			view: { post: analyst(0) },
+			form: analyst(0),
 		});
 	});
 
