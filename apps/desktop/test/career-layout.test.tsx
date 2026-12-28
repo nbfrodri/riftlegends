@@ -32,6 +32,7 @@ const careers = careersCore();
 const sections = {
 	es: [
 		"Inicio",
+		"Correo",
 		"Calendario",
 		"Plantilla",
 		"Staff",
@@ -50,6 +51,7 @@ const sections = {
 	],
 	en: [
 		"Home",
+		"Mail",
 		"Calendar",
 		"Roster",
 		"Staff",
@@ -130,7 +132,7 @@ test.each([
 		const disabled = buttons
 			.filter((b) => b.getAttribute("aria-disabled") === "true")
 			.map((b) => b.getAttribute("aria-label"));
-		expect(disabled).toEqual([names[11]]);
+		expect(disabled).toEqual([names[12]]);
 		for (const name of disabled)
 			expect(
 				sidebar.getByRole("button", {
@@ -145,7 +147,7 @@ test.each([
 		).toBe("page");
 		// The sidebar's «Menú principal» is the only one: the title bar has none.
 		expect(
-			screen.getAllByRole("button", { name: names[14] as string }),
+			screen.getAllByRole("button", { name: names[16] as string }),
 		).toHaveLength(1);
 	},
 );

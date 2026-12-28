@@ -6,6 +6,7 @@ import es from "../locales/es.json";
 // speaks of real people, so it quotes nobody and gives no reasons.
 
 const PREFIXES = [
+	"career.mail.",
 	"career.requests.",
 	"career.deals.",
 	"career.offers.notice",

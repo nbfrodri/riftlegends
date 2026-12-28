@@ -48,7 +48,7 @@ const alerts = () => screen.findByRole("list", { name: /Avisos|Alerts/ });
 const notice = async (name: string | RegExp) =>
 	within(await alerts()).findByRole("button", { name });
 
-/** Opens the card from its notice in Inicio. */
+/** Opens the card from its notice in Inicio, through its message (#2123). */
 async function openCard(
 	seed: Seed,
 	name: string | RegExp = /ofrece/,
@@ -56,7 +56,9 @@ async function openCard(
 	enter: (seed: Seed, locale?: string) => ReturnType<typeof open> = open,
 ) {
 	const opened = await enter(seed, locale);
-	const trigger = await notice(name);
+	await opened.user.click(await notice(name));
+	const message = within(await screen.findByRole("article"));
+	const trigger = message.getByRole("button");
 	await opened.user.click(trigger);
 	const dialog = await screen.findByRole("dialog");
 	const view = await within(dialog).findByRole("region", {
@@ -200,49 +202,35 @@ describe("Inicio", () => {
 					}
 				: home,
 		);
-		const { user } = await openCareer({ ...careers, apis: () => apis });
+		const { user, sidebar } = await openCareer({
+			...careers,
+			apis: () => apis,
+		});
 		await notice(/^forge sub ya es residente/);
 		await user.click(await notice(/ofrece/));
+		await user.click(
+			await screen.findByRole("button", { name: "Ver la oferta" }),
+		);
 		await user.click(await screen.findByRole("button", { name: "Vender" }));
 		await waitFor(() => expect(isOwn).toBe(false));
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await user.click(sidebar.getByRole("button", { name: "Inicio" }));
+		await screen.findByRole("heading", { level: 1, name: "Inicio" });
 		await waitFor(() =>
 			expect(screen.queryByText(/ya es residente/)).toBeNull(),
 		);
 	});
 
-	test("the focus goes to the heading if the notice is gone", async () => {
+	test("the focus goes to the heading if nothing else waits", async () => {
 		const { user, press, text } = await openCard(offers({}));
 		await press("Rechazar");
 		await waitFor(() => expect(text()).toContain("Has rechazado"));
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(document.activeElement).toBe(
-			screen.getByRole("heading", { level: 1, name: "Inicio" }),
+			screen.getByRole("heading", { level: 1, name: "Correo" }),
 		);
-	});
-
-	test("from «N avisos más», the focus goes back to that button", async () => {
-		const { user } = await open(() => ({
-			negotiations: [PLAYER, "forge-bot", "forge-support"].map((player) =>
-				offer({ player }),
-			),
-			requests: [
-				request({ player: "forge-mid" }),
-				request({ player: "forge-top", kind: "minutes" }),
-			],
-		}));
-		const more = await notice("2 avisos más");
-		await user.click(more);
-		const all = within(await screen.findByRole("dialog", { name: "Avisos" }));
-		await user.click(
-			all.getAllByRole("button", { name: /quiere/ })[0] as Element,
-		);
-		await screen.findByRole("region", { name: / y / });
-		await user.keyboard("{Escape}");
-		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		expect(document.activeElement).toBe(more);
 	});
 
 	test("without offers nor requests, nothing", async () => {
