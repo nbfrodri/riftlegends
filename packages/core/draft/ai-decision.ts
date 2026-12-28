@@ -26,7 +26,7 @@ import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import type { GameDraft, Turn } from "./game";
 import { openTo } from "./open-to";
-import { other, WINS_NEEDED } from "./outcome";
+import { humanTeam, other, WINS_NEEDED } from "./outcome";
 import {
 	availabilityInput,
 	type SeriesConfig,
@@ -60,6 +60,14 @@ export const settingsOf = (
 	const settings = config.ai?.[config.teams.indexOf(team)] ?? null;
 	return settings === "coach" ? coachSettings(state, team) : settings;
 };
+
+/** The coach of the user's team, for its turn; `null` when `team` is not the only user's. */
+export const userCoachSettings = (
+	state: SeriesState,
+	config: SeriesConfig,
+	team: string,
+): AiSettings | null =>
+	humanTeam(config) === team ? coachSettings(state, team) : null;
 
 /** The team's own objective plan: its coach's priority, or its personality's (#364). */
 export const planFor = (

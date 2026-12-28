@@ -7,12 +7,13 @@ import { indexContent } from "../content/content-index";
 import { type Fixed, mul, SCALE } from "../math/fixed";
 import { createRng } from "../rng/streams";
 import type { Outcome } from "../server/dispatcher";
+import { reject } from "../server/reject";
 import {
 	type ChampionTurn,
-	coachSettings,
 	decideTurn,
 	planFor,
 	settingsOf,
+	userCoachSettings,
 } from "./ai-decision";
 import { type GameDraft, turn } from "./game";
 import {
@@ -141,6 +142,23 @@ interface AiTurnOptions {
 	readonly coach?: true | undefined;
 }
 
+/** Whose turn it is, or why it is nobody's; `next` is `null` when a side is chosen. */
+function openTurn(
+	{ phase, draft, chooser }: SeriesState,
+	config: SeriesConfig,
+) {
+	if (phase === "side")
+		return chooser && config.teams.includes(chooser)
+			? { ok: true as const, team: chooser, next: null }
+			: reject("wrong-action", { expected: "start" });
+	if (phase !== "draft") return reject("wrong-action", { expected: phase });
+	if (!draft) return reject("wrong-action", { expected: "start" });
+	const next = turn(draft);
+	return next
+		? { ok: true as const, team: next.team, next }
+		: reject("wrong-action", { expected: "result" });
+}
+
 /**
  * `draft.ai` (plan 07): the AI of the team whose turn it is acts, or with
  * `coach` the coach of the user's team, with the same streams as if the team
@@ -150,21 +168,18 @@ export function aiTurn(
 	state: SeriesState,
 	{ coach }: AiTurnOptions,
 ): Outcome<SeriesState> {
-	const { config, phase } = state;
-	if (phase === "over") return fail("series-over");
+	const { config } = state;
+	if (state.phase === "over") return fail("series-over");
 	if (!config || !state.content)
 		return fail("wrong-action", { expected: "start" });
-	if (phase !== "side" && phase !== "draft")
-		return fail("wrong-action", { expected: phase });
-
-	const next = phase === "draft" ? turn(state.draft as GameDraft) : null;
-	if (phase === "draft" && !next)
-		return fail("wrong-action", { expected: "result" });
-	const team = next?.team ?? (state.chooser as string);
-	const own = settingsOf(state, config, team);
-	if (coach && own) return fail("wrong-action", { expected: "ai" });
-	const settings = coach ? coachSettings(state, team) : own;
-	if (!settings) return fail("wrong-action", { expected: "human" });
+	const open = openTurn(state, config);
+	if (!open.ok) return open;
+	const { team, next } = open;
+	const settings = coach
+		? userCoachSettings(state, config, team)
+		: settingsOf(state, config, team);
+	if (!settings)
+		return fail("wrong-action", { expected: coach ? "ai" : "human" });
 
 	if (!next) return takeSide(state, config, team, settings);
 	const { side, action } = next;

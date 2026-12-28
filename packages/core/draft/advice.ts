@@ -1,6 +1,6 @@
 import type { DraftAdvice } from "@rift-legends/contracts";
 import { QueryRejection } from "../server/dispatcher";
-import { coachSettings, decideTurn, settingsOf } from "./ai-decision";
+import { decideTurn, userCoachSettings } from "./ai-decision";
 import { turn } from "./game";
 import type { SeriesState } from "./series";
 
@@ -15,14 +15,9 @@ const OPTIONS = 3;
 export function viewAdvice(state: SeriesState): DraftAdvice | QueryRejection {
 	const { config, draft } = state;
 	const next = state.phase === "draft" && draft ? turn(draft) : null;
-	if (
-		!config ||
-		!draft ||
-		!state.content ||
-		!next ||
-		next.action === "roles" ||
-		settingsOf(state, config, next.team)
-	)
+	const settings =
+		config && next && userCoachSettings(state, config, next.team);
+	if (!draft || !state.content || !settings || next.action === "roles")
 		return new QueryRejection({
 			code: "wrong-action",
 			params: { expected: "human" },
@@ -32,7 +27,7 @@ export function viewAdvice(state: SeriesState): DraftAdvice | QueryRejection {
 		state,
 		config,
 		{ ...next, action },
-		coachSettings(state, team),
+		settings,
 		"assist",
 	);
 	const advice = { game: state.game, step: draft.step, team, action };
