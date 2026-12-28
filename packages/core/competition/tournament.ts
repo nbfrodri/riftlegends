@@ -11,6 +11,7 @@ import firstStand from "../content/real/formats/first-stand.json";
 import msi from "../content/real/formats/msi.json";
 import worlds from "../content/real/formats/worlds.json";
 import { clamp } from "../math/int";
+import { reject } from "../server/reject";
 import { sourcesOf } from "./stage-model";
 
 // Tournament mode (plan 31, Q9 and Q10): a preset or the simple editor
@@ -48,11 +49,7 @@ const TIEBREAK = [
 	"draw",
 ] as const;
 
-const fail = (
-	code: CoreError["code"],
-	params: CoreError["params"] = {},
-): Failure => ({ ok: false, error: { code, params } });
-const invalid = (path: string) => fail("invalid-format", { path });
+const invalid = (path: string) => reject("invalid-format", { path });
 
 /** Every place a preset takes from the leagues, in stage and seed order. */
 function presetPlaces(format: Competition) {
@@ -85,7 +82,7 @@ export function presetSlots(
 		if (slots.length === places.length)
 			return { ok: true, view: { preset, slots } };
 	}
-	return fail("not-enough-teams", {
+	return reject("not-enough-teams", {
 		competition: preset,
 		needed: places.length,
 		available: 0,
@@ -264,7 +261,7 @@ export function tournamentSeason(
 		if (count > teams.filter((id) => known.has(id)).length) known = set;
 	}
 	const unknown = teams.find((id) => !known.has(id));
-	if (unknown !== undefined) return fail("unknown-team", { team: unknown });
+	if (unknown !== undefined) return reject("unknown-team", { team: unknown });
 
 	const raw =
 		format.kind === "preset"

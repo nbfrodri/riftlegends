@@ -25,6 +25,7 @@ import { GameRoleIcon } from "../assets/game-role-icon";
 import { LeagueLogo } from "../assets/league-logo";
 import { competitionLogoId } from "../competition/names";
 import { LEAGUES } from "../draft/setup-screen";
+import { EstimatedText } from "../estimated-mark";
 import type { DatabasePlayer } from "./database-filters";
 import { TeamCell } from "./player-columns";
 import { type ShownStat, STAT_GROUPS, type StatGroup } from "./stat-format";
@@ -327,18 +328,33 @@ function useLeaderColumns(
 				descFirst: true,
 				width: "4.5rem",
 			},
-			...stats.map(
-				(stat): DataTableColumn<PlayerStatLine> => ({
+			...stats.map((stat): DataTableColumn<PlayerStatLine> => {
+				const why = text.estimated(stat);
+				const note = why && `* ${t("draft.board.estimated")}: ${why}`;
+				return {
 					id: stat,
 					header: text.abbreviation(stat),
-					headerHelp: { heading: text.name(stat), content: text.formula(stat) },
+					headerHelp: {
+						heading: text.name(stat),
+						content: [text.formula(stat), note].filter(Boolean).join(" "),
+					},
 					value: (line) => line.stats[stat].value,
-					cell: (line) => text.format(stat, line.stats[stat].value),
+					cell: (line) => {
+						const { value } = line.stats[stat];
+						const figure = text.format(stat, value);
+						return note && value !== null ? (
+							<EstimatedText hanging why={note} focusable={false}>
+								{figure}
+							</EstimatedText>
+						) : (
+							figure
+						);
+					},
 					numeric: true,
 					descFirst: PLAYER_STATS[stat].better !== "low",
 					width: "5.25rem",
-				}),
-			),
+				};
+			}),
 		];
 	}, [t, text, group, withRole, players]);
 }

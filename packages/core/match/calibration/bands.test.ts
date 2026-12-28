@@ -19,6 +19,7 @@ const line = (over: Partial<Line> = {}): Line => ({
 	laneWins: 0,
 	goldShare: 0,
 	damageShare: 0,
+	takenShare: 0,
 	dpm: 0,
 	rating: 0,
 	vision: 0,

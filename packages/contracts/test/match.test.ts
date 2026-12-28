@@ -433,6 +433,45 @@ describe("match.ended", () => {
 	it("round-trips with player stats and the decisive contests", () =>
 		roundTrips(fact));
 
+	it("round-trips with and without the marks of plan 42 (C1, #1332, #1374)", () => {
+		roundTrips({
+			...fact,
+			players: [
+				{
+					...line,
+					cs: 301,
+					gold10: 3900,
+					cs10: 92,
+					xp10: 4800,
+					gold15: 6100,
+					cs15: 141,
+					xp15: 8200,
+					damageTaken: 21400,
+					soloKills: 1,
+					firstBlood: "kill",
+					wardsPlaced: 12,
+					wardsCleared: 5,
+					controlWards: 4,
+				},
+				// A game that ended before 10:00 has no marks.
+				{ ...line, cs: 60, damageTaken: 900, firstBlood: "assist" },
+			],
+			firsts: { tower: "blue", dragon: "red", herald: null, baron: null },
+			dragons: { blue: 3, red: 1 },
+		});
+	});
+
+	it.each([
+		["a first blood that is neither kill nor assist", { firstBlood: "death" }],
+		["no solo kill written as 0", { soloKills: 0 }],
+		["a CS that is not whole", { cs: 10.5 }],
+	])("rejects %s", (_, change) =>
+		rejects({ ...fact, players: [{ ...line, ...change }] }),
+	);
+
+	it("rejects firsts without every objective", () =>
+		rejects({ ...fact, firsts: { tower: "blue" } }));
+
 	it("stores each player's final level and items, and reads logs without them (#338)", () => {
 		roundTrips({
 			...fact,

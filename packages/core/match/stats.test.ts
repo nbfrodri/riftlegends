@@ -18,7 +18,8 @@ import { decisive } from "./explain";
 import { fictionalMatchContent } from "./fixtures/content";
 import { PLAYER_FORM } from "./form";
 import { type Contest, LANE_CONTESTS, playMatch } from "./loop";
-import { type EventFact, playerStats, type Teams } from "./stats";
+import { playerStats } from "./player-stats";
+import type { EventFact, Teams } from "./stats";
 
 const rules = fictionalMatchContent.rules;
 const ids = (prefix: string) =>
