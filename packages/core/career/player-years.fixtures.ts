@@ -5,7 +5,7 @@ import { playYear } from "./market-years.fixtures";
 // A short league whose players have every age, for their years (plan 16, §5).
 
 /** Born from 1991 to 2010, in turn; the first of them, nobody knows when. */
-export const agedContent = () => {
+const agedContent = () => {
 	const set = marketContent()();
 	return {
 		...set,
