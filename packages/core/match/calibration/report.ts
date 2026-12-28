@@ -7,6 +7,7 @@ import { killerFit } from "./killer-fit";
 import { kindBandRows } from "./kind-bands";
 import { paceAggregate } from "./pace";
 import { roleBandRows } from "./role-bands";
+import { takenRows } from "./taken-bands";
 import { varietyLines } from "./variety";
 import { varietyBandRows } from "./variety-bands";
 
@@ -49,6 +50,7 @@ export function reportBandRows(pool: string, games: readonly Game[]) {
 		...bandRows(games, pool),
 		...gameBandRows(pool, games),
 		...roleBandRows(games),
+		...takenRows(pool, games),
 		...kindBandRows(pool, games),
 		...varietyBandRows(pool, games),
 	];

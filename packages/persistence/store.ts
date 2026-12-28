@@ -37,7 +37,6 @@ import {
 	readManagerRows,
 	readManagers,
 	readPlayerStats,
-	readProjections,
 	readTrajectoryRows,
 } from "./projection-reads";
 import { createProjections, project, syncProjections } from "./projections";
@@ -146,8 +145,6 @@ export interface CareerStore extends NewsFile, MailFile {
 	factsSince(start: LogStart, types: readonly string[]): readonly Fact[];
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
-	/** Honours, player stats and head-to-head of every fact saved (#731). */
-	projections(): Projections;
 	/** The head-to-head of `year` between two teams, from its own row (#1166). */
 	headToHead(
 		year: number,
@@ -584,7 +581,6 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 			transaction(db, () => apply(db));
 			if (record.last.facts.some(endsStage)) everyRecord = undefined;
 		},
-		projections: () => readProjections(db),
 		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 		playerStats: (players) => readPlayerStats(db, players),
 		recordRows: (player) => {

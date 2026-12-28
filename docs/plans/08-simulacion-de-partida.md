@@ -84,7 +84,7 @@ Guía: [cómo se decide una partida](../guia/partida.md) y [composiciones](../gu
 | --- | --- |
 | `match.started` | game, lados, perfil resumido por equipo |
 | `match.event` | minuto y segundo, tipo (`kill`, `tower`, `dragon`, `herald`, `baron`, `elder`, `fight`, `inhibitor`, `nexus`…), lado, **zona del mapa** (línea, cuadrante de jungla, foso de dragón o barón, base), jugadores implicados y causas (`[{ key, points }]`) |
-| `match.ended` | ganador, duración, estadísticas por jugador (K/D/A, oro, daño, participación y nota) y las 3 disputas que más pesaron |
+| `match.ended` | ganador, duración, estadísticas por jugador (K/D/A, oro, daño, participación y nota), las 3 disputas que más pesaron y, desde `SIM_VERSION` 88, las [marcas de las 10:00 y las 15:00, el daño recibido, los guardianes y los primeros objetivos](42-estadisticas-pro.md#32-campos-nuevos-de-matchended-e4-sube-sim_version) (banda K60) |
 
 Estadísticas (`stats.ts`) y «por qué ganó» (`explain.ts`), funciones puras sobre los hechos:
 

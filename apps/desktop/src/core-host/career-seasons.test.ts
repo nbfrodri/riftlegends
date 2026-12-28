@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { careerLibrary, openCareer } from "@rift-legends/persistence";
 import { describe, expect, it } from "vitest";
+import { projections } from "../../../../packages/persistence/test/toy";
 import {
 	careerFolder,
 	client,
@@ -89,14 +90,8 @@ describe("a career that plays two seasons (#1429)", () => {
 			),
 		]);
 		expect(both.closes.all).toBeGreaterThan(0);
-		const read = (id: string) => {
-			const store = openCareer(join(hosts.folder(), `${id}.sqlite`));
-			try {
-				return store.projections();
-			} finally {
-				store.close();
-			}
-		};
+		const read = (id: string) =>
+			projections(join(hosts.folder(), `${id}.sqlite`));
 		const before = read(first.id);
 		const after = read(both.id);
 		for (const key of ["honours", "placings", "rosters", "moves"] as const) {

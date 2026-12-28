@@ -130,16 +130,16 @@ it("pairs players by role whatever order the lines and the snapshot have", async
 });
 
 describe("soloKillsOf", () => {
-	it("counts each player's solo kills only", () => {
-		const kill = (killer: string, soloKill?: true) => ({
+	it("counts every kill without assists, as the season does (plan 42, G2)", () => {
+		const kill = (killer: string, assists: string[], soloKill?: true) => ({
 			killer,
 			victim: "x",
-			assists: [],
+			assists,
 			...(soloKill && { soloKill }),
 		});
 		const solo = soloKillsOf([
-			{ kills: [kill("b-mid", true), kill("b-mid")] },
-			{ kills: [kill("b-mid", true), kill("r-top", true)] },
+			{ kills: [kill("b-mid", [], true), kill("b-mid", ["b-top"])] },
+			{ kills: [kill("b-mid", []), kill("r-top", [])] },
 			{ kills: [] },
 		]);
 		expect(solo.get("b-mid")).toBe(2);

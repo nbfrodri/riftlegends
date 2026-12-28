@@ -90,6 +90,9 @@ test("Q8: the user's series is played with the draft flow and recorded like the 
 	expect(started.type).toBe("series.started");
 	expect([...ai].sort()).toEqual(["coach", null].sort());
 	expect(ai[(started.teams as string[]).indexOf("forge")]).toBeNull();
+	// Its rival's decisions stay in the log, unlike an AI series' (#1750).
+	expect(started.pool).not.toHaveLength(0);
+	expect(facts.map(({ type }) => type)).toContain("ai.decided");
 	const recorded = facts.find(
 		({ type }) => type === "competition.seriesRecorded",
 	) as Fact;
