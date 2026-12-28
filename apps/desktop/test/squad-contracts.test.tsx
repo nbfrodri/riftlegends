@@ -289,12 +289,12 @@ describe("the table (N1, N3)", () => {
 			"Podrán ofrecer por él",
 		);
 		const asking = within(await rowOf("forge sub")).getByRole("img", {
-			name: /quiere irse del club/,
+			name: /pide salir/,
 		});
 		await user.hover(asking);
 		await waitFor(() =>
 			expect(screen.getByRole("tooltip").textContent).toMatch(
-				/quiere irse del club.*(Hasta el|Antes de continuar)/,
+				/pide salir.*(Hasta el|Antes de continuar)/,
 			),
 		);
 		expect(

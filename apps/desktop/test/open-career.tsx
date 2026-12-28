@@ -48,3 +48,11 @@ export async function openCareer(
 		);
 	return { user, router, sidebar, next, ...apis };
 }
+
+/** The button of the message that is open in «Correo», the most urgent. */
+export async function openMessage(user: ReturnType<typeof userEvent.setup>) {
+	await user.click(
+		await screen.findByRole("button", { name: /^(Correo|Mail), / }),
+	);
+	return within(await screen.findByRole("article")).getByRole("button");
+}
