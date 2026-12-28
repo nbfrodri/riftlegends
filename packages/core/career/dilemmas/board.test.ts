@@ -1,22 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { type Fact, sackable } from "../career.fixtures";
+import { type Fact, forgeAt, sackable } from "../career.fixtures";
 import { keptOf, mailOf } from "../mail/mail.fixtures";
 import { sign, spend } from "../market.fixtures";
 import { clubFinances, seasonWages } from "../market-budget";
 import { careerOf, change } from "../prestige.fixtures";
+import { dayOf } from "../waiting";
+import { calendarDay } from "../weeks";
 import { DILEMMAS } from "./catalogue";
 import {
 	type AskedGame,
 	answer,
 	askedCareer,
-	askFor,
-	happens,
 	openOf,
 	stepUntil,
 	tells,
 	untilAsked,
 } from "./cycle.fixtures";
 import { split } from "./dilemmas.fixtures";
+import type { Target } from "./shape";
 
 // The golden of the decisions (plan 55, §6 step 6; #2089): a career for each
 // row of the board, with when it comes, the figures of each option and how it
@@ -24,6 +25,28 @@ import { split } from "./dilemmas.fixtures";
 // figure of the plan can change without another `SIM_VERSION`.
 
 const rowsOf = (id: string) => DILEMMAS.filter((row) => row.id === id);
+
+/** Forge's board asks for each of `targets` in its split of this season. */
+function askFor(game: AskedGame, ...targets: readonly Target[]) {
+	const { career } = careerOf(game);
+	change(game, {
+		objectives: career.objectives.map((objective, split) => {
+			const target = targets[split];
+			return objective.kind === "placement" && target
+				? { ...objective, target }
+				: objective;
+		}),
+	});
+}
+
+/** Forge is said to have won today a split where it had not to be last. */
+function winsSplit(game: AskedGame) {
+	const { career, season } = careerOf(game);
+	const day = calendarDay(season.year, dayOf(career.season));
+	const event = { kind: "objectiveMet" as const, day, placement: 1 };
+	const events = [{ ...event, asked: split("notLast") }];
+	change(game, { dilemmas: { ...career.dilemmas, events } });
+}
 
 /** What a decision moves or ends, among all that a command tells. */
 const OF_DECISIONS = [
@@ -67,11 +90,7 @@ describe("D1, the challenge", () => {
 			...{ rows: rowsOf("board-challenge"), level, sacking },
 		});
 		askFor(game, "notLast", "notLast");
-		if (level === 0)
-			happens(game, {
-				...{ kind: "objectiveMet", placement: 1 },
-				asked: split("notLast"),
-			});
+		if (level === 0) winsSplit(game);
 		untilAsked(game);
 		return game;
 	}
@@ -123,8 +142,7 @@ describe("D2, the last chance", () => {
 		const best = ["shoal", "breakwater"];
 		const game = askedCareer({
 			...{ rows: rowsOf("last-chance"), sacking },
-			...{ level: 50, teams: 6 },
-			rivals: (team) => (best.includes(team) ? 100 : 0),
+			content: forgeAt(50, (team) => (best.includes(team) ? 100 : 0), 6),
 		});
 		// Its board can already sack: this is not the first year of its manager.
 		change(game, { history: sackable([]).history });
