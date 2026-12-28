@@ -18,7 +18,7 @@ export interface Appearance {
 }
 
 /** Everyone in a game, both clubs in lineup order. */
-export const playedIn = ({ players }: Fact): Appearance[] =>
+const playedIn = ({ players }: Fact): Appearance[] =>
 	(players as readonly MatchEndedLine[]).flatMap(
 		({ player, team: club, rating }, index) => {
 			const role = ROLES[index % ROLES.length];
