@@ -8,6 +8,8 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalMatchContent } from "../match/fixtures/content";
 import type { Fact } from "../server/dispatcher";
+import { sideChoices } from "../test/take-sides";
+import { aiTurn } from "./ai-turn";
 import {
 	coachActs,
 	draftGame,
@@ -118,6 +120,34 @@ describe("draft.ai with the user's coach (plan 59)", () => {
 				error: { code: "wrong-action", params: { expected: "ai" } },
 			});
 		}
+	});
+
+	it.each([
+		["without AI", "absent"],
+		["with two users", [null, null]],
+	] as const)("N2: no coach takes a turn in a series %s", (_, ai) => {
+		const series = userSeries({ ai });
+		const refused = {
+			ok: false,
+			error: { code: "wrong-action", params: { expected: "ai" } },
+		};
+		expect(series.attempt("draft.ai", { coach: true })).toEqual(refused);
+		for (const { team, choice } of sideChoices(series.state(), USER))
+			series.send("side.choose", { team, choice });
+		expect(series.attempt("draft.ai", { coach: true })).toEqual(refused);
+	});
+
+	it.each([
+		["nobody to choose the side", { chooser: null }],
+		["an unknown team to choose the side", { chooser: "nobody" }],
+		["no draft in the draft", { phase: "draft", draft: null }],
+	] as const)("N2: refuses a state with %s", (_, broken) => {
+		const state = { ...userSeries().state(), ...broken };
+		for (const options of [{}, { coach: true }] as const)
+			expect(aiTurn(state, options)).toEqual({
+				ok: false,
+				error: { code: "wrong-action", params: { expected: "start" } },
+			});
 	});
 
 	it("N2: a retry at the same position does not choose twice", () => {

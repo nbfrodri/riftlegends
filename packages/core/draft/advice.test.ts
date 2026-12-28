@@ -2,6 +2,9 @@ import { type DraftView, draftAdvice } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { min } from "../math/int";
+import { sideChoices } from "../test/take-sides";
+import { coachSettings, decideTurn } from "./ai-decision";
+import { turn as turnOf } from "./game";
 import {
 	coachActs,
 	draftGame,
@@ -118,6 +121,55 @@ describe("draft.advice (plan 59)", () => {
 		const played = (asks: boolean) =>
 			playOut(userSeries({ format: "bo3" }), coached(asks));
 		expect(played(true)).toEqual(played(false));
+	});
+
+	/** What the user's coach decides in this turn with the stream of `scope`. */
+	const decidedWith = (series: UserSeries, scope: "ai" | "assist") => {
+		const state = series.state();
+		const { config, draft } = state;
+		const next = draft && turnOf(draft);
+		if (!config || !next || next.action === "roles") throw new Error("turn");
+		const { action } = next;
+		const settings = coachSettings(state, USER);
+		const decided = decideTurn(
+			state,
+			config,
+			{ ...next, action },
+			settings,
+			scope,
+		);
+		return decided?.decision.champion;
+	};
+
+	it("N6: draws from its own stream and puts the coach's choice first, then the best", () => {
+		let otherThanTheAi = 0;
+		let notTheBest = 0;
+		for (const seed of [1, 2, 3, 4]) {
+			draftGame(userSeries({ seed }), (series, { turn }) => {
+				if (turn?.action === "ban" || turn?.action === "pick") {
+					const [choice, ...others] = series.advice().options;
+					expect(choice?.champion).toBe(decidedWith(series, "assist"));
+					if (choice?.champion !== decidedWith(series, "ai")) otherThanTheAi++;
+					const totals = others.map(({ total }) => total);
+					expect(totals).toEqual([...totals].sort((a, b) => b - a));
+					if ((totals[0] as number) > (choice?.total as number)) notTheBest++;
+				}
+				coachActs(series);
+			});
+		}
+		expect(otherThanTheAi).toBeGreaterThan(0);
+		expect(notTheBest).toBeGreaterThan(0);
+	});
+
+	it.each([
+		["without AI", "absent"],
+		["with two users", [null, null]],
+	] as const)("N7: has nobody to advise in a series %s", (_, ai) => {
+		const series = userSeries({ ai });
+		for (const { team, choice } of sideChoices(series.state(), USER))
+			series.send("side.choose", { team, choice });
+		expect(series.view().turn).toMatchObject({ team: USER, action: "ban" });
+		expect(series.query("draft.advice")).toEqual(rejected);
 	});
 
 	it("N7: only answers in a ban or pick of the user", () => {

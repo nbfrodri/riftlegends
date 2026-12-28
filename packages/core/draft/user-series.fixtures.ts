@@ -22,6 +22,8 @@ export interface SeriesOptions {
 	readonly fearless?: "hard" | "soft" | "off";
 	readonly pool?: readonly string[];
 	readonly match?: MatchContent;
+	/** Who drafts each team; the user against a coach when absent. */
+	readonly ai?: readonly ["coach" | null, "coach" | null] | "absent";
 	/** `delegated` gives the user's team to its coach from the start. */
 	readonly delegated?: boolean;
 }
@@ -73,7 +75,9 @@ export function userSeries(options: SeriesOptions = {}) {
 		timer: false,
 		pool: options.pool ?? POOL,
 		seed: options.seed ?? 7,
-		ai: [options.delegated ? "coach" : null, "coach"],
+		...(options.ai === "absent"
+			? {}
+			: { ai: options.ai ?? [options.delegated ? "coach" : null, "coach"] }),
 	});
 	return {
 		attempt,
@@ -81,6 +85,7 @@ export function userSeries(options: SeriesOptions = {}) {
 		query,
 		facts: facts as readonly Fact[],
 		position: () => session.position,
+		state: () => session.state,
 		view: () => answered<DraftView>("draft.view"),
 		advice: () => answered<DraftAdvice>("draft.advice"),
 	};
