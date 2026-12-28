@@ -25,7 +25,7 @@ import { SIM_VERSION } from "../version";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
 import type { CareerReads } from "./career-past";
 import { initialManagers } from "./managers";
-import { NO_MARKET } from "./market-deals";
+import { NO_MARKET } from "./market-empty";
 import { boardObjectives, type ObjectiveVerdict } from "./objectives";
 import type { OpenOffer } from "./offers";
 import { openingMoney } from "./opening-money";

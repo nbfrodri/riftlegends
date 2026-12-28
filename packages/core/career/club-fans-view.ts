@@ -5,6 +5,7 @@ import type {
 	Money,
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
+import { YEARLY_FANS_CAP } from "../finance/fans";
 import type { SeasonFinances } from "../finance/season-finances";
 import { SCALE } from "../math/fixed";
 import { abs, idiv, roundHalfEven } from "../math/int";
@@ -24,8 +25,6 @@ type Moved = NonNullable<CareerClubFans["moved"]>;
 type Reason = Moved["reasons"][number];
 type Trend = Moved["trend"];
 
-/** What a club can move in a year, of the first tariff (`PACE` of its rule). */
-const MOST_A_YEAR = 800;
 /** Shares of the most a club moves in a year from which a reason counts so much. */
 const WEIGHTS = [
 	[3, 5000],
@@ -83,8 +82,7 @@ function sponsorsChange(league: League, team: string) {
 	);
 }
 
-function reasonsOf(parts: ClubFans["parts"], first: Money): Reason[] {
-	const cap = idiv(first * MOST_A_YEAR, SCALE);
+function reasonsOf(parts: ClubFans["parts"], cap: Money): Reason[] {
 	return Object.entries(parts)
 		.filter(([, amount]) => amount)
 		.map(([part, amount]) => {
@@ -129,13 +127,14 @@ function movedOf(
 	const [first = 0] = league.tariffs;
 	const { previousPlace, place, parts } = fans;
 	const change = total(Object.values(parts));
-	const reasons = reasonsOf(parts, first);
+	const cap = idiv(first * YEARLY_FANS_CAP, SCALE);
+	const reasons = reasonsOf(parts, cap);
 	const counted = reasons.filter(({ weight }) => weight > 0);
 	const climbed = sign(previousPlace - place);
 	const way = sign(change) || climbed;
 	// Up while losing fans, or down while gaining them: another club moved more.
 	const opposite = climbed !== 0 && climbed !== way;
-	const notable = idiv(idiv(first * MOST_A_YEAR, SCALE) * NOTABLE, SCALE);
+	const notable = idiv(cap * NOTABLE, SCALE);
 	const trend: Trend =
 		abs(change) < notable ? "steady" : change > 0 ? "grows" : "falls";
 	return {
