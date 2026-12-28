@@ -781,12 +781,11 @@ export const matchContent = z
 				passive: position,
 				kill: position,
 				assist: position,
-				tower: position,
 				/**
-				 * A nexus tower that has rebuilt and falls again pays the bounty of
-				 * a nexus turret: 50 gold to each player (#904).
+				 * Outer with its plates, inner, inhibitor's and nexus tower, the
+				 * last one each time it falls (#1301).
 				 */
-				rebuiltNexusTower: position,
+				tower: z.tuple([position, position, position, position]),
 				inhibitor: position,
 				/** What the first tower of the game pays over any other (#893). */
 				firstTower: z.int().positive(),

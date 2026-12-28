@@ -426,3 +426,22 @@ export const withSideAndNoBaronPlays = (json: string): string =>
 		const { baron: _, ...others } = own.parse(plays) ?? {};
 		return { blueSide: BLUE_SIDE, plays: others };
 	});
+
+// The v29 migration (plan 38, #1301): the gold of patch 26.01 for the kills,
+// the assists, the towers by level and the inhibitors. The rebuilt nexus tower
+// loses its own: every nexus tower pays that. Frozen like the migration.
+
+const PATCH_GOLD = {
+	kill: 300,
+	assist: 150,
+	/** Outer with its plates, inner, inhibitor's and nexus. */
+	tower: [850, 125, 125, 250],
+	inhibitor: 50,
+};
+
+/** The content copy with the gold of #1301, whatever it had. */
+export const withPatchGold = (json: string): string =>
+	withRules(json, ({ economy }) => {
+		const { rebuiltNexusTower: _, ...rest } = own.parse(economy) ?? {};
+		return { economy: { ...rest, ...PATCH_GOLD } };
+	});

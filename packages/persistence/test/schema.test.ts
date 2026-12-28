@@ -69,7 +69,8 @@ describe("schema v1", () => {
 		// of contest in them (#1926); v26, how often the baron is taken after
 		// picking off a rival in them (#1982); v27, without any of the baron's
 		// chances in them (#2005); v28, the day without series the career rests
-		// on in the state (#1741).
+		// on in the state (#1741); v29, the gold of patch 26.01 in the rules
+		// (#1301).
 		// Older builds reject the new fields.
 		expect(SCHEMA_VERSION).toBe(29);
 		expect(loaded.meta).toEqual({
