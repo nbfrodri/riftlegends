@@ -369,16 +369,17 @@ describe("E8 · a push takes the first inhibitor only when it nearly closes (#11
 		(_, until) => {
 			let turrets = 0;
 			let goesOn = 0;
+			const base = open(1, 0, 30);
+			const state = withBaron(
+				{
+					...base,
+					red: { ...base.red, towers: { top: 2, mid: 2, bot: 2 } },
+				},
+				until,
+			);
 			for (let seed = 1; seed <= 1200; seed++) {
-				const state = open(seed, 0, 30);
 				const { events } = playMinute(
-					withBaron(
-						{
-							...state,
-							red: { ...state.red, towers: { top: 2, mid: 2, bot: 2 } },
-						},
-						until,
-					),
+					{ ...state, context: { ...state.context, seed } },
 					STRUCTURE_CONTESTS,
 				);
 				events.forEach((e, i) => {

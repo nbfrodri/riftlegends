@@ -81,16 +81,15 @@ const falls = (up: number, over = {}) => {
 };
 
 describe("the defenders killed by the winner who ends the game (#2073)", () => {
-	it("as many as with the pros, by how many were there as the first nexus tower fell", () => {
-		for (const [i, deaths] of pros.closingDefenders.entries()) {
+	it.each(pros.closingDefenders.map((deaths, i) => ({ up: i + 1, deaths })))(
+		"as many as with the pros, with $up there as the first nexus tower fell",
+		({ up, deaths }) => {
 			const all = deaths.reduce((sum, n) => sum + n, 0);
-			const found = falls(i + 1);
+			const found = falls(up);
 			for (const [n, times] of deaths.entries())
-				expect(gap(found[n] ?? 0, times / all), `${i + 1} up`).toBeLessThan(
-					0.05,
-				);
-		}
-	});
+				expect(gap(found[n] ?? 0, times / all)).toBeLessThan(0.05);
+		},
+	);
 
 	it("those already killed on the way count among them", () => {
 		const [none = 0, one = 0, both = 0] = pros.closingDefenders[1] ?? [];
