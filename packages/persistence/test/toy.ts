@@ -19,9 +19,11 @@ import { z } from "zod";
 import {
 	type CareerMeta,
 	createCareer,
+	openCareer,
 	recordOf,
 	type Snapshot,
 } from "../index";
+import { readProjections } from "../projection-reads";
 import { snapshot as readSnapshot } from "../snapshot";
 
 /** Materializes a snapshot for tests that inspect its contents. */
@@ -243,4 +245,14 @@ export const writeFrozen = (path: string, name: string): string => {
 	db.exec(readFileSync(join(import.meta.dirname, "fixtures", name), "utf8"));
 	db.close();
 	return path;
+};
+
+/** What the career's projections read, opening its file. */
+export const projections = (path: string) => {
+	const store = openCareer(path);
+	try {
+		return peek(path, readProjections);
+	} finally {
+		store.close();
+	}
 };

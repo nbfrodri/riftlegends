@@ -9,6 +9,7 @@ import {
 	takeStep,
 } from "../../core/career/market-steps.fixtures";
 import { type CommandRecord, createCareer, openCareer } from "../index";
+import { readProjections } from "../projection-reads";
 import { content, meta, peek, tempDir } from "./toy";
 
 // Plan 56, G2 and G5 (#2122) with a real file: the messages each save writes
@@ -74,7 +75,7 @@ function save(size: number) {
 const read = (path: string) => {
 	const store = openCareer(path);
 	try {
-		const { mail } = store.projections();
+		const { mail } = peek(path, readProjections);
 		return {
 			mail,
 			threads: store.mailThreads(),

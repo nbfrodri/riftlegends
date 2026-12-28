@@ -1,4 +1,4 @@
-import type { MapSnapshot } from "@rift-legends/contracts";
+import type { MapSnapshot, MatchEndedLine } from "@rift-legends/contracts";
 import { viewMatch } from "../draft/match-view";
 import { summarizeGames } from "../draft/summary";
 import type { SeriesStage } from "../match/mental";
@@ -14,20 +14,6 @@ import {
 	playSeasonSeries,
 	type SeasonFixture,
 } from "./season-series";
-
-/** A player's line in a game, as `match.ended` writes it. */
-interface GameLine {
-	readonly player: string;
-	readonly team: string;
-	readonly champion: string;
-	readonly kills: number;
-	readonly deaths: number;
-	readonly assists: number;
-	readonly gold: number;
-	readonly damage: number;
-	readonly participation: number;
-	readonly rating: number;
-}
 
 /** What `match.view` reads of a series: the facts and the map of each game. */
 export interface SeriesTimeline {
@@ -74,7 +60,7 @@ export interface SeriesRecord {
 	readonly games: readonly {
 		readonly winner: string;
 		readonly duration: number;
-		readonly lines: readonly GameLine[];
+		readonly lines: readonly MatchEndedLine[];
 	}[];
 }
 
@@ -85,7 +71,7 @@ export function gamesOf(facts: readonly Emitted[]): SeriesRecord["games"] {
 					{
 						winner: fact.winner as string,
 						duration: fact.duration as number,
-						lines: fact.players as readonly GameLine[],
+						lines: fact.players as readonly MatchEndedLine[],
 					},
 				]
 			: [],
