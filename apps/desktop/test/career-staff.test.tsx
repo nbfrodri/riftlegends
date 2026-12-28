@@ -332,3 +332,38 @@ it("claims no improvement the game does not have yet", async () => {
 	await screen.findByRole("combobox", { name: "Head coach" });
 	expect(screen.queryByText(/mejora|aporta|sube|bonus/i)).toBeNull();
 });
+
+describe("contracts and candidates (plan 29, hiring, U5; #1944)", () => {
+	it("tells when the contract of each one ends", async () => {
+		await openStaff();
+		await waitFor(() =>
+			expect(
+				screen.getAllByText(/^(Hasta 20\d\d|Acaba este año)/, {
+					selector: ".sr-only",
+				}),
+			).toHaveLength(4),
+		);
+	});
+
+	it("an empty post leads to the candidates for it in the Market", async () => {
+		const { user } = await openStaff();
+		// One for each post without anybody, and none for those taken.
+		expect(
+			screen.queryByRole("button", { name: "Ver candidatos a Head coach" }),
+		).toBeNull();
+		await user.click(
+			screen.getByRole("button", { name: "Ver candidatos a Psicólogo" }),
+		);
+		const chosen = (await screen.findByRole("radio", {
+			name: "Psicólogo",
+		})) as HTMLInputElement;
+		expect(chosen.checked).toBe(true);
+	});
+
+	it("says it in English too", async () => {
+		await openStaff(STAFF, "en-US");
+		expect(
+			screen.getByRole("button", { name: "See candidates for Psychologist" }),
+		).toBeTruthy();
+	});
+});
