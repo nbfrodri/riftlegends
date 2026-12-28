@@ -1,6 +1,6 @@
 # Plan 16 (ampliación): regens y retiradas de jugadores y staff
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1686–#1688; siguen #1689–#1696. Petición del usuario del 16-12: jugadores y staff se retiran, y un jugador sin equipo puede seguir unos años como agente libre, jugando SoloQ y haciendo streaming, antes de retirarse. El palmarés frena la retirada y la popularidad se ve en la ficha (D11 y D12).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1686–#1688 y #1690; siguen el #1689 y #1691–#1696. Petición del usuario del 16-12: jugadores y staff se retiran, y un jugador sin equipo puede seguir unos años como agente libre, jugando SoloQ y haciendo streaming, antes de retirarse. El palmarés frena la retirada y la popularidad se ve en la ficha (D11 y D12).
 - **Fase:** 6. Segunda parte del plan 16 (jugadores, evolución y regens); la primera son las [curvas de edad](16-curvas-de-edad.md).
 - **Depende de:** curvas de edad y pico propio ([plan 16](16-curvas-de-edad.md)), segunda temporada ([plan 14 §7](14-carrera.md#7-segunda-temporada-1429)), contratos, agentes libres y personalidad ([plan 17](17-decisiones-de-jugadores.md)), SoloQ y ojeadores ([plan 19](19-scouting.md)), staff ([plan 29](29-staff.md)), finanzas ([plan 30](30-finanzas.md); el valor de mercado de su ampliación §8, #1670, en revisión), naturalezas ([plan 40](40-naturalezas-de-jugador.md)), estadísticas pro ([plan 42](42-estadisticas-pro.md)), meta y estilos regionales ([plan 18](18-meta-y-parches.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** jugadores reales al inicio y regens después (19-11); regens del SoloQ con potencial oculto, y solo los ojeadores los descubren ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim), 23-11; [plan 19](19-scouting.md#7-decisiones-del-usuario-16-12-2026)); sin potencial oculto ni retiradas hasta los regens ([plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026), D6); el pico propio sale de la semilla y está oculto (D3, D4); el staff no decae por físico y su retirada llega con la contratación ([plan 29 §5](29-staff.md#5-edad)); al acabar el contrato, agente libre ([plan 17](17-decisiones-de-jugadores.md), R5); regens y ficticios con silueta en vez de foto ([plan 11](11-datos-reales.md), «Ficha de jugador»); naturaleza de los regens por sorteo según su rol ([plan 40](40-naturalezas-de-jugador.md)); los regens no tienen estadísticas pro hasta que juegan ([plan 42](42-estadisticas-pro.md), «Sin datos»).
@@ -262,6 +262,26 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 - **Identidad:** nick generado (N1, N2), sin nombre real (N3), nacionalidad local e idiomas (N4), fecha de nacimiento con día por semilla, silueta (N5).
 - **SoloQ ([D8](#9-decisiones-del-usuario-16-12-2026)):** rango, LP y campeones más jugados, del ladder del plan 19; se ven según el conocimiento. Estadísticas pro solo tras jugar partidas oficiales ([plan 42](42-estadisticas-pro.md), «Sin datos»).
 - **La IA** descubre a los regens de su región cuando llegan a Challenger, o antes según su analista (Detectar talento). El usuario solo con ojeadores (plan 19, G4).
+
+**Hecho en #1690** (`players/regens.ts`, `regen-birth.ts` y `regen-traits.ts`, puros; los llama #1693). `regenBatch` recibe la semilla de la carrera, la temporada, los nicks ocupados y su región: las plantillas de la liga **al empezar la carrera** (plazas, mediana y perfil de cada rol), los activos por posición, los campeones y el estilo. Con el contenido real, la primera hornada son 99:
+
+| | KR | CN | EUW | NA | BR | LCP |
+| --- | --- | --- | --- | --- | --- | --- |
+| Regens | 17 | 23 | 15 | 13 | 17 | 14 |
+| Nivel al nacer, mediana y P90 | 65 y 73 | 62 y 70 | 59 y 67 | 55 y 64 | 50 y 58 | 56 y 65 |
+| Potencial, mediana y P90 | 79 y 86 | 77 y 84 | 74 y 83 | 70 y 78 | 64 y 72 | 71 y 78 |
+
+- **Independencia:** una hornada solo depende de su región. Cada región tiene sus propios nicks (3.240), distintos de los de las demás y de los managers de la IA. Un nick ocupado solo cambia el nick.
+- **Ámbitos:** `regen` = 29 (temporada, número y región; el número 0 reparte las posiciones) y `regenRoles` = 30 (segunda posición, [plan 50](50-roles-del-jugador.md#25-regens-con-la-ampliación-del-plan-16)).
+- **Atributos:** pesan lo que dice su nivel en la escala de los titulares de su rol. La experiencia sale 12 puntos por debajo del perfil, porque en los titulares es el atributo más alto y un novato no la tiene.
+- **Pool:** además del sesgo de la región cuenta el tier del campeón en el contenido; sin él, medio pool eran campeones que nadie juega.
+- **Naturaleza:** el reparto por rol del [plan 40](40-naturalezas-de-jugador.md#3-las-10-naturalezas-con-datos), inclinado por los atributos con que nace. El 20 % tiene secundaria. La partida aún no la lee.
+- **Personalidad:** se sortea entre las de los jugadores de su liga. El pico propio es `agePeak`, sin guardar nada.
+- **Nacionalidad (N4):** la de los jugadores de su liga cuyo país es de esa región. En BR entran Argentina, Chile y Perú, por su segunda división. Los **idiomas** no se guardan: el contenido no los tiene en ningún jugador; saldrán del país con el [plan 21](21-moral-y-quimica.md).
+- **Edad (G4):** 16–18 años el 1 de enero de su primera temporada. `meetsLeagueAge` da el mínimo de 17; que la alineación lo rechace queda para #1693.
+- **SoloQ (D8):** sin datos propios. El rango y los LP salen de `ladder` con su nivel, y sus campeones más jugados son su pool.
+- **Nicks reales (N2):** quien llama pasa los ocupados con `nickKey`. La carrera solo carga los de sus jugadores, staff y coaches; #1693 debe sumar leyendas, agentes libres y segundas divisiones. Hoy ningún nick posible coincide con uno de ellos.
+- **Guardado, para #1693:** `player` y `match` van con los jugadores del estado y `potential` aparte, por id, para que ninguna vista lo lea por error. Lo verá el jugador solo como rango (#1695).
 
 ### Crecimiento hacia el potencial
 
