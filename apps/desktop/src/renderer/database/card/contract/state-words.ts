@@ -20,6 +20,7 @@ export function useStateWords(
 		teamName,
 		who: wordsFor(person),
 		lockedBy: overview.lockedBy,
+		isOpen: overview.window.status === "open",
 		window: windowText(overview, { season, date }, t, i18n.language),
 	};
 }

@@ -276,13 +276,13 @@ const NOTE = {
 function Asks({ asks: { by, amount } }: { asks: AskedFor }) {
 	const { t } = useTranslation();
 	const { money, short } = useMoney();
-	return by === "player" ? (
+	return by === "club" ? (
+		<HubSays says={t("contract.form.clubAsks")} figure={short(amount)} />
+	) : (
 		<HubSays
 			says={t("contract.answer.asksFor")}
 			figure={money(amount)}
 			after={t("contract.answer.perYear")}
 		/>
-	) : (
-		<HubSays says={t("contract.form.clubAsks")} figure={short(amount)} />
 	);
 }

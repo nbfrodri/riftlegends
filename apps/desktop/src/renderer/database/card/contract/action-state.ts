@@ -27,6 +27,8 @@ export interface Words {
 	readonly t: Translate;
 	readonly short: (dollars: number) => string;
 	readonly window: ReturnType<typeof windowText>;
+	/** Whether it is open for who signs with the roster locked too. */
+	readonly isOpen: boolean;
 	readonly lockedBy: string | null;
 	readonly teamName: ContractFile["teamName"];
 	readonly who: ReturnType<typeof wordsFor>;
@@ -80,9 +82,9 @@ const marketNow = ({ t, window, lockedBy }: Told): Said => ({
 });
 
 /** When someone free answers: with the market open, they wait for more offers. */
-export const whenSigned = ({ t, window, who }: Words) =>
+export const whenSigned = ({ t, isOpen, who }: Words) =>
 	t(
-		window.open || !who.context
+		isOpen || !who.context
 			? "contract.answer.choosesLater"
 			: "contract.form.heAnswers",
 	);
@@ -127,7 +129,10 @@ function whyNot(refusal: Refusal, words: Told): Said {
 		case "negotiation-over":
 			return { text: t("contract.state.over") };
 		case "invalid-command":
-			return { text: t("contract.state.staff", words.who) };
+			// Under contract at the other job.
+			return ["player", "staff"].includes(String(refusal.params.path))
+				? { text: t("contract.state.staff", words.who) }
+				: { text: words.notNow };
 		default:
 			return { text: words.notNow };
 	}

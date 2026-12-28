@@ -25,7 +25,7 @@ import type { OwnOffer as Own } from "./talks";
 // his club ask for, and giving it or changing the offer (#1886).
 
 export function OwnOffer(props: TalkProps<Own>) {
-	const { talk, file, own, titleId } = props;
+	const { talk, file, titleId } = props;
 	const isMine = talk.offer.status === "your-turn";
 	return (
 		<>
@@ -42,7 +42,7 @@ export function OwnOffer(props: TalkProps<Own>) {
 				) : (
 					<div className="grid gap-5">
 						{talk.offer.day !== null && <Waits day={talk.offer.day} />}
-						<ContractTerms file={own} />
+						<ContractTerms file={file} />
 					</div>
 				)}
 			</Scene>
@@ -164,7 +164,7 @@ function OnTheTable({ talk, own }: TalkProps<Own>) {
 			<hr className="border-line" />
 			<Amounts
 				lines={[
-					...(asks?.by === "player"
+					...(asks && asks.by !== "club"
 						? [{ of: "asks" as const, dollars: asks.amount, main: true }]
 						: []),
 					{ of: "youOffered", dollars: salary },

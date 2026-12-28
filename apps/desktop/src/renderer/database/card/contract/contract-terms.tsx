@@ -19,6 +19,7 @@ import { Money } from "./factor-detail";
 import { Big, Label } from "./figures";
 import { MoneyAfter } from "./money-after";
 import { PostLine } from "./post-lane";
+import { postIn } from "./posts";
 import { ResidencyLine } from "./residency-line";
 
 // Beside the wheel with nothing lit: their contract, what they cost and what the
@@ -33,7 +34,9 @@ export function ContractTerms({ file }: { file: ContractFile }) {
 	return (
 		<div className="grid gap-5">
 			{whose === "free" ? <Free /> : <Signed file={file} />}
-			{person.kind === "staff" && <PostLine file={file} post={person.post} />}
+			{person.kind === "staff" && (
+				<PostLine file={file} post={postIn(file, person)} />
+			)}
 			{club?.outlook.extended && person.kind === "player" && (
 				<p className="text-[14px] leading-snug">
 					{t("contract.extended", {

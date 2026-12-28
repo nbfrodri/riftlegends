@@ -3,12 +3,13 @@ import {
 	type MarketOpening,
 } from "@rift-legends/contracts";
 import { Check } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../../../draft/team-crest";
+import { useOpening } from "../../../market/market-data";
 import { useClause } from "../../../market/usual-range";
 import { useMoney } from "../../../money";
-import type { Terms } from "./commands";
+import { idOf, type Terms } from "./commands";
 import type { Club, ContractFile } from "./contract-data";
 import { Clause } from "./contract-terms";
 import { MoneyLane } from "./money-lane";
@@ -20,8 +21,21 @@ import { clauseOf, isGuess, type OwnOffer } from "./talks";
 
 export type AskedFor = NonNullable<OwnOffer["offer"]["asks"]>;
 
-const askedBy = (who: AskedFor["by"], asks: AskedFor | null | undefined) =>
-	asks?.by === who ? asks.amount : null;
+/** Their club asks for a fee; they, for a salary. */
+const askedFor = (what: "fee" | "salary", asks: AskedFor | null | undefined) =>
+	asks && (asks.by === "club") === (what === "fee") ? asks.amount : null;
+
+/** What is usual in the post offered; that of the one before while it comes. */
+function useUsual(
+	person: ContractFile["person"],
+	{ usualSalary }: MarketOpening,
+	post: Terms["post"],
+) {
+	const { data } = useOpening({ ...idOf(person), ...(post && { post }) });
+	const last = useRef(usualSalary);
+	if (data) last.current = data.usualSalary;
+	return last.current;
+}
 
 /** What goes to their club, or the post offered, and what goes to them. */
 export function Lanes({
@@ -52,11 +66,14 @@ export function Lanes({
 	const buyout = clauseOf(file);
 	const clause = useClause(contract);
 	const now = contract?.salary;
-	const { usualSalary } = opening;
+	const usualSalary = useUsual(person, opening, terms.post);
 	/** Room past everything it is compared with; it does not move with it. */
 	const reach = Math.round(
 		1.15 * Math.max(usualSalary.max, now ?? 0, opening.terms.salary),
 	);
+	// Another post can lengthen the bar, never leave the figure out of it.
+	const longest = useRef(reach);
+	longest.current = Math.max(longest.current, reach);
 	return (
 		<>
 			{person.kind === "staff" && file.whose !== "own" && terms.post && (
@@ -86,7 +103,7 @@ export function Lanes({
 					bounds={{ min: 0, max: buyout || MAX_CONTRACT_MONEY }}
 					normal={price && { ...price, of: "price" }}
 					mark={clause}
-					asked={askedBy("club", asks)}
+					asked={askedFor("fee", asks)}
 					limit={most?.fee ?? null}
 					settles={settles}
 					disabled={disabled}
@@ -99,7 +116,7 @@ export function Lanes({
 				value={terms.salary}
 				format={money}
 				step={1_000}
-				top={reach}
+				top={longest.current}
 				bounds={{
 					// No league says the least its staff earns.
 					min: person.kind === "staff" ? 0 : club.overview.limits.minimumSalary,
@@ -115,7 +132,7 @@ export function Lanes({
 								isGuess: isGuess(file, "salary"),
 							}
 				}
-				asked={askedBy("player", asks)}
+				asked={askedFor("salary", asks)}
 				limit={most?.salary ?? null}
 				disabled={disabled}
 				onChange={(salary) => onChange({ salary })}
