@@ -6,20 +6,17 @@ import type { Career, CareerState } from "./career";
 import { inMarket } from "./market-commands";
 import { inTurn, type MarketStep } from "./market-deals";
 import { isListed, markListed } from "./market-listing";
+import { contractOf, type MarketState, playerIn } from "./market-people";
 import {
-	contractOf,
-	everyone,
-	isUsers,
-	type MarketState,
-	playerIn,
-} from "./market-people";
-import {
-	ask,
 	benchedIn,
-	isMine,
-	isStarter,
 	latestRequestedEnd,
 	missedPostseason,
+} from "./request-thresholds";
+import {
+	ask,
+	forgetOthers,
+	isMine,
+	isStarter,
 	refusalUpsets,
 	windowOf,
 	withMarket,
@@ -168,21 +165,6 @@ function renewedSince(before: Career, career: Career): ReadonlySet<string> {
 			.filter((contract) => !known.has(contract))
 			.flatMap((contract) => ("player" in contract ? [contract.player] : [])),
 	);
-}
-
-/** Only the club's own remember how it treated them. */
-function forgetOthers(state: MarketState): Career {
-	const { career } = state;
-	const treated = Object.entries(career.market.treatment);
-	if (!treated.length) return career;
-	const mine = new Set<string>(
-		everyone(state.season)
-			.filter(({ team }) => isUsers(career, team))
-			.map(({ id }) => id),
-	);
-	return withMarket(career, {
-		treatment: Object.fromEntries(treated.filter(([id]) => mine.has(id))),
-	});
 }
 
 function settleAll(state: MarketState, renewed: ReadonlySet<string>) {

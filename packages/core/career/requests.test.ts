@@ -29,7 +29,7 @@ import {
 } from "./market.fixtures";
 import { playerIn, situationOf } from "./market-people";
 import { outlookOf } from "./market-views.fixtures";
-import { benchedIn } from "./request-wishes";
+import { benchedIn } from "./request-thresholds";
 import { askInPreseason, followRequests } from "./requests";
 
 // Plan 17, R1 to R4 (#1618): what the players of the user's club ask for.

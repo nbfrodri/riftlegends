@@ -8,14 +8,11 @@ import { decidePlayerOffer } from "../market/decision";
 import { marketCareer, marketOf, sign } from "./market.fixtures";
 import { offerFrom, playerIn, situationOf } from "./market-people";
 import {
-	ask,
 	benchedIn,
 	missedPostseason,
-	outlook,
 	wantsRenewal,
-	windowOf,
-	withMarket,
-} from "./request-wishes";
+} from "./request-thresholds";
+import { ask, outlook, windowOf, withMarket } from "./request-wishes";
 import { closeRequests, followRequests } from "./requests";
 
 const id = "forge-top" as PlayerRequest["player"];

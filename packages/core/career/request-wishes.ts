@@ -1,13 +1,9 @@
 import {
 	PLAYER_PERSONALITIES,
 	type PlayerContract,
-	type PlayerPersonality,
 	type PlayerRequest,
 	type PlayerRequestKind,
 } from "@rift-legends/contracts";
-import { stageDays } from "../competition/calendar-windows";
-import type { RunningSeason } from "../competition/handlers";
-import { splitsOf } from "../competition/stage-model";
 import { indexContent } from "../content/content-index";
 import { decidePlayerOffer } from "../market/decision";
 import { max } from "../math/int";
@@ -24,15 +20,13 @@ import {
 	playerIn,
 	situationOf,
 } from "./market-people";
+import { type benchedIn, rulesFor, wantsRenewal } from "./request-thresholds";
 
 // Who asks the user's club for something, and for what (plan 17, R1 to R3;
 // #1618): to renew, to play more or to leave.
 
 /** The days the user has to answer. */
 const REQUEST_DAYS = 28;
-
-const rulesFor = (personality: PlayerPersonality) =>
-	PLAYER_PERSONALITIES[personality].effects.requests;
 
 type Market = Career["market"];
 type PlayerId = PlayerContract["player"];
@@ -44,6 +38,21 @@ export const withMarket = (
 	...career,
 	market: { ...career.market, ...market },
 });
+
+/** Only the club's own remember how it treated them. */
+export function forgetOthers(state: MarketState): Career {
+	const { career } = state;
+	const treated = Object.entries(career.market.treatment);
+	if (!treated.length) return career;
+	const mine = new Set<string>(
+		everyone(state.season)
+			.filter(({ team }) => isUsers(career, team))
+			.map(({ id }) => id),
+	);
+	return withMarket(career, {
+		treatment: Object.fromEntries(treated.filter(([id]) => mine.has(id))),
+	});
+}
 
 /** Whether a no to a request unsettles him: he wants to leave (R3). */
 export const refusalUpsets = (
@@ -90,57 +99,6 @@ export function promiseTo(state: MarketState, player: string) {
 }
 
 /**
- * Whether he sat out enough series of the club's last split to
- * end by `day` (R2). Nobody joins between a split's end and the next window.
- */
-export function benchedIn(season: RunningSeason, team: string, day: number) {
-	const league = season.formats.find(
-		({ id }) => id === season.graph.teams.get(team)?.competition,
-	);
-	const splits = (league ? splitsOf(league) : [])
-		.map(([, stages]) => ({
-			ids: new Set(stages.map(({ id }) => id)),
-			end: stages
-				.map((stage) => stageDays(stage.window, season.year).endDay)
-				.reduce(max, 0),
-		}))
-		.filter(({ end }) => end <= day)
-		.sort((a, b) => a.end - b.end);
-	const last = splits.at(-1);
-	const series = [...season.records.values()].filter(
-		({ competition, stage, teams }) =>
-			competition === league?.id &&
-			last?.ids.has(stage) &&
-			teams.includes(team),
-	);
-	return (player: string, personality: PlayerPersonality = "balanced") => {
-		const played = series.filter(({ games }) =>
-			games.some(({ lines }) => lines.some((line) => line.player === player)),
-		);
-		const missed = series.length - played.length;
-		return missed * rulesFor(personality).benchDivisor > series.length;
-	};
-}
-
-/** As for board objectives, the last stage of each split is its playoff. */
-export function missedPostseason(season: RunningSeason, team: string) {
-	const league = season.formats.find(
-		({ id }) => id === season.graph.teams.get(team)?.competition,
-	);
-	if (!league) return false;
-	const finals = new Set(
-		splitsOf(league).map(([, stages]) => stages.at(-1)?.id),
-	);
-	let played = false;
-	for (const { competition, stage, teams } of season.records.values()) {
-		if (!teams.includes(team)) continue;
-		if (competition !== league.id || finals.has(stage)) return false;
-		played = true;
-	}
-	return played;
-}
-
-/**
  * How he sees his club: its place and his salary as if he were free to choose
  * them, plus what ties him to it. Below his threshold, he wants out (R3).
  */
@@ -184,26 +142,6 @@ export function outlook(
 		components,
 		fairSalary: situation.fairSalary,
 	};
-}
-
-/** Longest contract that could have prompted the request before a renewal. */
-export function latestRequestedEnd(player: MarketPlayer, year: number) {
-	return rulesFor(player.personality).earlyWagePercent === null
-		? year
-		: year + 1;
-}
-
-export function wantsRenewal(
-	personality: PlayerPersonality,
-	years: number,
-	salary: number,
-	fairSalary: number,
-) {
-	const percent = rulesFor(personality).earlyWagePercent;
-	return (
-		years <= 1 ||
-		(years === 2 && percent !== null && fairSalary * 100 > salary * percent)
-	);
 }
 
 /** What is asked as a window opens; `null` between openings. */

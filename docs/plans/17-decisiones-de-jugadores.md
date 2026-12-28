@@ -275,7 +275,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Estado:** `market`, con las negociaciones de la temporada, los jugadores a disgusto y la temporada en que llegó cada fichaje. Una carrera anterior abre con el mercado vacío. Las negociaciones terminan con la temporada.
 - **El club del usuario** puede quedarse sin una posición durante la ventana, pero no pasar así de su último día (#1743). Los de la IA se completan solos (#1742).
 
-**Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts` y `contract-end.ts` (`packages/core/career/`).
+**Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts`, `request-thresholds.ts` y `contract-end.ts` (`packages/core/career/`).
 
 - **En pantalla:** «Continuar» para el día en que alguien pide algo e Inicio dice quién, qué y hasta cuándo.
 - **Cuándo piden:** al abrir cada ventana de la liga del usuario y, tras N4, en el acto. Tienen 28 días de plazo. En la primera pretemporada de la carrera no pide nadie.

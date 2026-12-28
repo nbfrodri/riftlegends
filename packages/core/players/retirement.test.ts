@@ -171,7 +171,7 @@ describe("R3: personality", () => {
 							...PLAYER_PERSONALITIES,
 							loyal: {
 								weights: { ...weights, money },
-								effects: { ...PLAYER_PERSONALITIES.loyal.effects, retirement },
+								effects: { retirement },
 							},
 						},
 					);

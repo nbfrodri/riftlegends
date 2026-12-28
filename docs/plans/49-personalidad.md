@@ -43,7 +43,7 @@ Cada jugador tiene una personalidad que dice qué le importa: ganar, su club, el
 | X2 | Cada sistema lee solo su fila: cambiar en el catálogo el efecto de un sistema no cambia el resultado de otro (fast-check) | Personalidad sin la fila de un sistema: el esquema la rechaza |
 | X3 | Dos jugadores iguales con distinta personalidad solo difieren en las líneas «Personalidad» de cada desglose (amplía P6 del plan 17) | Equilibrado frente a Equilibrado: idénticos |
 | X4 | Toda línea «Personalidad» dice la personalidad y el efecto en palabras, y el desglose sigue sumando el resultado (como P5 del plan 17) | Efecto ×1: no sale línea |
-| X5 | Añadir las filas fuera de la partida no cambia ninguna partida: goldens de la semilla 42 y de la temporada real iguales; solo cambia `content_version` | Antes de que la moral entre en la partida (#1652) |
+| X5 | Añadir las filas fuera de la partida no cambia ninguna partida: goldens de la semilla 42 y de la temporada real iguales; las peticiones tampoco cambian `content_version` | Antes de que la moral entre en la partida (#1652) |
 
 ### Cambios de personalidad (`packages/core/players`, `career`)
 
@@ -66,7 +66,7 @@ Cada jugador tiene una personalidad que dice qué le importa: ganar, su club, el
 | D4 | El Casero importado que no habla el idioma de trabajo pide volver a su región al acabar su primera temporada | Aprende el idioma antes: no la pide |
 | D5 | El Mercenario pide renovar si le quedan esta temporada y la siguiente y el sueldo anual correspondiente a su valor (#1671) supera el 125 % del suyo | Sin valor de mercado todavía: no la pide |
 
-**Alcance de #1711.** La fila `effects.requests` solo cambia umbrales. Salir sigue teniendo prioridad y se conserva la protección de la primera temporada.
+**Alcance de #1711.** `PLAYER_REQUEST_RULES` define los umbrales por personalidad junto a `PLAYER_PERSONALITIES`, fuera del cálculo de `content_version`. Salir sigue teniendo prioridad y se conserva la protección de la primera temporada.
 
 - D2 conserva los puntos favorables de `ambition` (nivel y objetivos del club). N4 sigue exento para el Leal porque las negociaciones no guardan cuántas ofertas quería aceptar y le negaron en el club. La moral de D2 y los idiomas de D4 (#1651) quedan para la Fase 7.
 - D3 suma 10 puntos al listón en noviembre, lo que pierde el Ambicioso cuando su club deja de aspirar al título (5 puntos de `ambition` con peso 2). Con contenido real y semilla 7, tras el primer año los dos candidatos superaban el listón en 36 y 63 puntos. Ninguno pidió salir por el ajuste, que solo decide si el jugador ya está cerca del listón. Se comprueba la última fase de cada split, como en los objetivos, y cualquier participación internacional.
@@ -134,7 +134,7 @@ Solo la personalidad del **jugador** (plan 17). Las de draft (coaches y equipos,
 `PLAYER_PERSONALITIES` (plan 17, C2) pasa de «pesos de decisión» a **pesos más una fila por sistema**. Cada sistema lee su fila y nunca pregunta por el nombre de la personalidad. Una fila entra en el catálogo en el mismo PR que el sistema que la usa: nada de campos previstos para más adelante.
 
 ```
-personalidad = { pesos: por factor (plan 17), efectos: { moral, charla, peticiones, química, entrenamiento, retirada, momentoClave, liderazgo } }
+personalidad = { pesos: por factor (plan 17), efectos: { moral, charla, química, entrenamiento, retirada, momentoClave, liderazgo } }
 ```
 
 - **Origen:** sin cambios. Reales, por la regla C3 del plan 17; regens, por el reparto real (#1685, G7); ficticios, por semilla.
@@ -200,7 +200,7 @@ Equilibrado: todo ×1, la base de cada plan. «—» es ×1.
 ### Hechos y versiones
 
 - **Un hecho nuevo**, `player.personalityChanged`. El resto de efectos va en el `reason` o los `components` del hecho que ya existe (`morale.changed`, `player.requested`, `market.offerAnswered`).
-- **`SIM_VERSION`:** sube solo con M1–M4, por la cadena `sim:`. **`content_version`:** sube al añadir cada fila.
+- **`SIM_VERSION`:** sube solo con M1–M4, por la cadena `sim:`. **`content_version`:** cambia al modificar `PLAYER_PERSONALITIES`. Los umbrales de peticiones quedan fuera.
 - **Carreras guardadas:** la personalidad sale del contenido (#1615); sin cambios previos, nada que migrar.
 
 ## 5. Riesgos
@@ -216,7 +216,7 @@ Equilibrado: todo ×1, la base de cada plan. «—» es ×1.
 
 ## 6. Qué cambia en otros planes
 
-- [Plan 17](17-decisiones-de-jugadores.md): el catálogo gana la fila de peticiones (D1–D5).
+- [Plan 17](17-decisiones-de-jugadores.md): umbrales de peticiones por personalidad (D1–D5).
 - [Plan 21](21-moral-y-quimica.md): O4 con los números de §4, motivos nuevos (O3, O4), charla (K1), referente (K2) y química (Q1).
 - [Plan 20](20-entrenamiento-y-scrims.md): T1 se suma a T2.
 - Regens (#1685): sus multiplicadores de retirada pasan a la fila `retirada` del catálogo, sin cambiar sus valores.

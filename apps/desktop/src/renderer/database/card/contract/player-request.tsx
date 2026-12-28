@@ -1,4 +1,4 @@
-import { PLAYER_PERSONALITIES } from "@rift-legends/contracts";
+import { PLAYER_REQUEST_RULES } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
 import { useUntil } from "../../../market/window-text";
 import { actionStates, whyNotSold } from "./action-state";
@@ -26,8 +26,8 @@ export function PlayerRequest({
 	const untilText = useUntil(own.season);
 	const { kind, until, upsets, refusal } = request;
 	const { personality, contract } = file.player.market;
-	const rules = PLAYER_PERSONALITIES[personality].effects.requests;
-	const balanced = PLAYER_PERSONALITIES.balanced.effects.requests;
+	const rules = PLAYER_REQUEST_RULES[personality];
+	const balanced = PLAYER_REQUEST_RULES.balanced;
 	function explanation() {
 		if (kind === "minutes" && rules.benchDivisor !== balanced.benchDivisor)
 			return t("contract.request.competitor");
