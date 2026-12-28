@@ -247,7 +247,16 @@ Los comandos y hechos del usuario. Las mismas funciones (`offerStaffFrom`, en `s
 - **Día:** `staff.signed`, `staff.assigned`, `staff.promoted`, `contract.renewed` y `contract.released` llevan su `day`, como `market.transferred`, porque el mercado también se mueve entre dos días con series.
 - **Quien juega y es staff a la vez:** con contrato de jugador en vigor no se le ofrece, renueva ni despide como staff (`invalid-command`, `staff`). Si se va como staff, sale también de la plantilla.
 
-Falta: la bolsa inicial (#1942), las pantallas (#1943 y #1944) y el fin de contrato (#1945).
+Falta: la bolsa inicial (#1942), la vista «Contrato» de la ficha (#1944) y el fin de contrato (#1945).
+
+### Hecho en #1943
+
+- **El puesto se elige encima de la tabla,** no en los filtros: cinco opciones con las caras de quien lo ocupa en tu club y un hueco por cada plaza vacía. Por eso la cabecera del Mercado no cambia ni cuenta los puestos.
+- **Nivel** es el del puesto elegido, con la diferencia frente a quien lo perdería: el más flojo, o nadie si queda una plaza libre.
+- **Orden al abrir:** nivel y, a igual nivel, el más barato. El del desglose de la IA llega con #1765.
+- **Cláusula** tiene su columna: gris con el mercado cerrado y roja si no te llega, con lo que falta en el tooltip.
+- **Equipo y liga** son sus logos, y el rol conocido, su icono, con el nombre en el tooltip.
+- **Filtros:** los de los jugadores sin posición, «En venta», «Jóvenes» ni «Top nivel». Tu staff también sale en la lista.
 
 ### Orden de entrega
 

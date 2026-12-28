@@ -6,7 +6,12 @@ import {
 	type Range,
 	type RoleFilter,
 } from "./filters";
-import { type MarketRow, type MarketTerms, valueCentre } from "./market-rows";
+import {
+	type ListedTerms,
+	type MarketRow,
+	type MarketTerms,
+	valueCentre,
+} from "./market-rows";
 import { playerAge } from "./player-age";
 
 // Market filters (#385) over the players of the content (#719). They all
@@ -46,7 +51,13 @@ export const EMPTY_FILTERS: MarketFilters = {
 
 const isOpen = ({ min, max }: Range) => min === undefined && max === undefined;
 
-const ageInRange = (player: DatabasePlayer, range: Range, date?: string) => {
+/** Whom the filters both lists have can tell apart. */
+type Listed = Pick<
+	DatabasePlayer,
+	"birthDate" | "level" | "team" | "league"
+> & { readonly market?: ListedTerms };
+
+const ageInRange = (player: Listed, range: Range, date?: string) => {
 	if (isOpen(range)) return true;
 	const age = playerAge(player.birthDate, date);
 	return age !== undefined && inRange(age, range);
@@ -54,7 +65,7 @@ const ageInRange = (player: DatabasePlayer, range: Range, date?: string) => {
 
 /** Whether the market's terms pass; without terms, only with no such filter. */
 function termsPass(
-	{ market }: MarketRow,
+	{ market }: Listed,
 	{ status, value, until }: MarketFilters,
 ) {
 	if (status === null && until === null && isOpen(value)) return true;
@@ -66,6 +77,20 @@ function termsPass(
 	);
 }
 
+const isListed = (person: Listed, filters: MarketFilters, date?: string) =>
+	ageInRange(person, filters.age, date) &&
+	inRange(person.level, filters.rating) &&
+	(filters.league === null || person.league === filters.league) &&
+	(filters.team === null || person.team === filters.team) &&
+	termsPass(person, filters);
+
+/** The staff has no positions: its post is not a filter (plan 29, U1). */
+export const filterStaff = <Member extends Listed>(
+	staff: readonly Member[],
+	filters: MarketFilters,
+	date?: string,
+) => staff.filter((member) => isListed(member, filters, date));
+
 /** Ages count from `date`, the game date (plan 14, K3). */
 export function filterPlayers(
 	players: readonly MarketRow[],
@@ -74,15 +99,10 @@ export function filterPlayers(
 ): readonly MarketRow[] {
 	if (activeFilterKeys(filters).length === 0) return players;
 	const roles = new Set(filters.roles);
-	const { league, team } = filters;
 	return players.filter(
 		(player) =>
 			playsRole(player, roles, filters.secondaryRoles) &&
-			ageInRange(player, filters.age, date) &&
-			inRange(player.level, filters.rating) &&
-			(league === null || player.league === league) &&
-			(team === null || player.team === team) &&
-			termsPass(player, filters),
+			isListed(player, filters, date),
 	);
 }
 
@@ -106,6 +126,8 @@ function withEnd(range: Range, end: keyof Range, value?: number): Range {
 // Presets: one click sets a filter, a second click removes it.
 
 const CAREER_PRESETS = ["free", "expiring", "listed"] as const;
+/** Nobody puts their staff up for sale. */
+export const STAFF_PRESETS = ["free", "expiring"] as const;
 const CONTENT_PRESETS = ["young", "top"] as const;
 export type Preset =
 	(typeof CAREER_PRESETS)[number] | (typeof CONTENT_PRESETS)[number];

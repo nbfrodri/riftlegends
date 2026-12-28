@@ -125,9 +125,11 @@ function useShownValues<T extends { readonly value: MoneyRange }>(
 	);
 }
 
-/** What each one of the staff is worth. */
-export const useMarketStaff = () =>
-	useShownValues(useMarketQuery("market.staff", {}).data);
+/** What the market says of each one of the staff, once it answers. */
+export function useStaffTerms() {
+	const { data, error } = useMarketQuery("market.staff", {});
+	return { terms: useShownValues(data), ready: data !== undefined, error };
+}
 
 /**
  * The players with what the market says of each, once it answers.

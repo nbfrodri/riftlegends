@@ -14,14 +14,16 @@ import { useNegotiations } from "./market/market-data";
 import { MarketHeader } from "./market/market-header";
 import { MovesView } from "./market/moves-view";
 import { PlayersView } from "./market/players-view";
+import { StaffView } from "./market/staff-view";
 import { type TalkCall, TalksView } from "./market/talks-view";
 
 // The market (#385) lists the players of the content (#719). In a career it
-// also has the header, the value and the contracts (plan 17, #1884), and the
+// also has the header, the value and the contracts (plan 17, #1884), its staff
+// (plan 29, #1943), and the
 // views of the negotiations (#1887) and of the moves (#1888). Nothing is
 // negotiated in them: a row opens the card.
 
-type View = "players" | "talks" | "moves";
+type View = "players" | "staff" | "talks" | "moves";
 
 /** The view another screen opens it on; without one, the players. */
 interface MarketSearch {
@@ -82,6 +84,12 @@ function CareerMarket({
 	const { data, teams, players } = content;
 	const { members, openStaff, staffCard } = useStaffCard(data);
 	const [view, setView] = useState<View>(first);
+	// Nobody pays for the staff's list until it is seen.
+	const [staffSeen, setStaffSeen] = useState(view === "staff");
+	const show = (next: View) => {
+		setView(next);
+		if (next === "staff") setStaffSeen(true);
+	};
 	const names = useMemo(
 		() => new Map(teams.map(({ id, name }) => [id, name])),
 		[teams],
@@ -102,17 +110,25 @@ function CareerMarket({
 				<h1 className={cn(TITLE, "text-[clamp(24px,2.1vw,40px)]")}>
 					{t("shell.nav.market")}
 				</h1>
-				<ViewSwitch
-					view={view}
-					onChange={setView}
-					hasClub={mine !== undefined}
-				/>
+				<ViewSwitch view={view} onChange={show} hasClub={mine !== undefined} />
 			</header>
 			<MarketHeader session={session} />
 			{/* Kept in place, with its filters, sort, search and row (J3). */}
 			<div hidden={view !== "players"} className="flex min-h-0 flex-1">
 				<PlayersView content={content} onOpen={setOpen} />
 			</div>
+			{data?.staff && staffSeen && (
+				<div hidden={view !== "staff"} className="flex min-h-0 flex-1">
+					<StaffView
+						session={session}
+						staff={data.staff}
+						members={members}
+						teams={teams}
+						mine={mine}
+						onOpen={openStaff}
+					/>
+				</div>
+			)}
 			{data && view === "talks" && mine !== undefined && (
 				<TalksView
 					team={mine}
@@ -175,6 +191,7 @@ function ViewSwitch({
 			className="text-[14px]"
 			options={[
 				{ value: "players", label: t("market.view.players") },
+				{ value: "staff", label: t("market.view.staff") },
 				...(hasClub
 					? [
 							{

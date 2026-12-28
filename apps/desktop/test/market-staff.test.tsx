@@ -31,14 +31,15 @@ const crew: Setup = {
 		Lume: { headCoach: 65, psychologist: 80 },
 	},
 };
-const open = (setup: Setup["overview"]): Setup => ({ overview: setup });
 const window = (status: "open" | "closed", transfers = 1_000_000) =>
-	open((view) => ({
-		...view,
-		window:
-			status === "open" ? { status, closes: 200 } : { status, opens: 200 },
-		limits: { ...view.limits, transfers },
-	}));
+	({
+		overview: (view) => ({
+			...view,
+			window:
+				status === "open" ? { status, closes: 200 } : { status, opens: 200 },
+			limits: { ...view.limits, transfers },
+		}),
+	}) satisfies Setup;
 
 async function openStaff(setup: Setup = {}) {
 	const opened = await openMarket({ ...crew, ...setup });
@@ -189,7 +190,7 @@ describe("the list", () => {
 	test("a row opens the card; post, filter and row are kept", async () => {
 		const { user } = await openStaff();
 		await user.click(post("Psicólogo"));
-		await user.type(screen.getByRole("searchbox"), "o");
+		await user.type(screen.getByRole("searchbox"), "bor");
 		await waitFor(() => expect(people()).toEqual(["Boro"]));
 		rowOf("Boro").focus();
 		await user.keyboard("{Enter}");

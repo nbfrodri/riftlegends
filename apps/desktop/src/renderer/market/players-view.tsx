@@ -21,7 +21,7 @@ import {
 	filterPlayers,
 	type MarketFilters,
 } from "../market-filters";
-import type { MarketRow } from "../market-rows";
+import type { ListedTerms } from "../market-rows";
 import { playerAge } from "../player-age";
 import { useMarketColumns } from "./market-columns";
 import { useMarketRows } from "./market-data";
@@ -29,11 +29,11 @@ import { useMarketRows } from "./market-data";
 // The players of the market and their filters (#385, #719, #1884). A row opens
 // the player card.
 
-const bounds = (values: readonly number[]): Bounds | null =>
+export const bounds = (values: readonly number[]): Bounds | null =>
 	values.length > 0 ? [Math.min(...values), Math.max(...values)] : null;
 
 /** What the filters of a career offer: up to which value, and which ends. */
-function termBounds(rows: readonly MarketRow[]) {
+export function termBounds(rows: readonly { market?: ListedTerms }[]) {
 	const terms = rows.flatMap(({ market }) => market ?? []);
 	const top = Math.max(0, ...terms.map(({ value }) => value.max));
 	return {
@@ -43,6 +43,17 @@ function termBounds(rows: readonly MarketRow[]) {
 		].sort((a, b) => a - b),
 	};
 }
+
+/** The leagues, and the clubs of the chosen one. */
+export const clubOptions = (
+	teams: ReturnType<typeof useContentDatabase>["teams"],
+	league: string | null,
+) => ({
+	leagues: [...new Set(teams.flatMap((team) => team.league ?? []))],
+	teams: teams
+		.filter((team) => !league || team.league === league)
+		.map((team) => ({ value: team.id, label: team.name })),
+});
 
 export function PlayersView({
 	content: { block, blocked, data, teams, players },
@@ -71,10 +82,7 @@ export function PlayersView({
 	);
 	const ranges = useMemo(
 		() => ({
-			leagues: [...new Set(teams.flatMap((team) => team.league ?? []))],
-			teams: teams
-				.filter((team) => !filters.league || team.league === filters.league)
-				.map((team) => ({ value: team.id, label: team.name })),
+			...clubOptions(teams, filters.league),
 			age: bounds(players.flatMap((p) => playerAge(p.birthDate, date) ?? [])),
 			rating: bounds(players.map((p) => p.level)) ?? ([0, 100] as const),
 		}),
@@ -150,7 +158,7 @@ export function PlayersView({
 }
 
 /** In place of the table until the core says what everybody is worth. */
-function Pending({ error }: { error: Error | null }) {
+export function Pending({ error }: { error: Error | null }) {
 	const { t } = useTranslation();
 	return (
 		<div className="flex-1 bg-panel px-3.5 py-3">
