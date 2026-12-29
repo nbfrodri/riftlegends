@@ -45,7 +45,9 @@ test("every line of the mutated core belongs to exactly one mutation shard", () 
 	}
 	// Each part starts after the one before, and the last ends with the file.
 	const broken = all.filter((path) => {
-		const parts = (owned.get(path) ?? []).toSorted(([a = 0], [b = 0]) => a - b);
+		const parts = [...(owned.get(path) ?? [])].sort(
+			([a = 0], [b = 0]) => a - b,
+		);
 		const end = parts.reduce(
 			(last, [from, to = 0]) => (from === last + 1 ? to : Number.NaN),
 			0,
