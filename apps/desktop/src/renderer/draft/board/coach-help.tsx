@@ -104,24 +104,26 @@ export function CoachHelp(props: {
 					<TeamCrest
 						id={mine}
 						name={teamName(options, mine)}
-						className="size-6 shrink-0"
+						className={`${assistant ? "size-8" : "size-6"} shrink-0`}
 					/>
 				)}
-				<span className="truncate">
-					{assistant
-						? t("draft.help.assistant", { name: assistant.name })
-						: inSeason?.career
-							? t("staff.role.assistantCoach")
-							: fallback}
-				</span>
-				{assistant && (
-					<>
-						<span className="sr-only">{t("draft.coach.level")}</span>
-						<Level value={assistant.level} className="shrink-0" />
-						<span className="ml-auto text-[13px] font-normal font-sans text-muted tracking-normal">
-							{t("draft.help.meta")}
+				{assistant ? (
+					<span className="min-w-0 flex-1">
+						{/* The name has its own line: a long one is never cut. */}
+						<span className="flex justify-between gap-2 font-normal font-sans text-[13px] text-muted leading-tight tracking-normal">
+							<span>{t("draft.help.assistant")}</span>{" "}
+							<span>{t("draft.help.meta")}</span>
+						</span>{" "}
+						<span className="flex items-baseline gap-2 leading-tight">
+							<span className="min-w-0 truncate">{assistant.name}</span>{" "}
+							<span className="sr-only">{t("draft.coach.level")}</span>
+							<Level value={assistant.level} className="shrink-0" />
 						</span>
-					</>
+					</span>
+				) : (
+					<span className="truncate">
+						{inSeason?.career ? t("staff.role.assistantCoach") : fallback}
+					</span>
 				)}
 			</h3>
 			{current && (

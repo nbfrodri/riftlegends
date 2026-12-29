@@ -856,14 +856,14 @@ describe("asking for help (#2140)", () => {
 			"en-US",
 			"Ask for help",
 			"Choose a champion",
-			"Your assistant coach, Bo",
+			"Your assistant coach",
 			"Uses your staff’s read of the meta",
 		],
 		[
 			"es-ES",
 			"Pedir ayuda",
 			"Elige un campeón",
-			"Tu assistant coach, Bo",
+			"Tu assistant coach",
 			"Lee el meta según tu staff",
 		],
 	] as const)(
@@ -876,7 +876,7 @@ describe("asking for help (#2140)", () => {
 			expect(
 				core.api.query.mock.calls.some(([q]) => q.kind === "draft.advice"),
 			).toBe(false);
-			const name = new RegExp(title + ".*82");
+			const name = new RegExp(`^${title}.* Bo .*82`);
 			const open = async () => {
 				await user.click(button);
 				const panel = within(await screen.findByRole("region", { name }));

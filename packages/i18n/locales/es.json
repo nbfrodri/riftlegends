@@ -2002,7 +2002,7 @@
 	"draft.coach.drafts": "<label>Draftea</label> <name>{{coach}}</name>",
 	"draft.coach.draftsUnnamed": "<label>Draftea</label> <name>tu coach</name>",
 	"draft.help.ask": "Pedir ayuda",
-	"draft.help.assistant": "Tu assistant coach, {{name}}",
+	"draft.help.assistant": "Tu assistant coach",
 	"draft.help.meta": "Lee el meta según tu staff",
 	"draft.help.missing": "Sin assistant coach",
 	"draft.help.title": "{{coach}} recomienda",

@@ -3,17 +3,26 @@ import type {
 	DraftAdvice,
 	DraftView,
 } from "@rift-legends/contracts";
+import type { CoreBridge } from "../src/main/core-bridge";
 import { enterCareer } from "./career-entry-flow";
 import { careerSession } from "./career-session";
 import { layout, sizes } from "./draft-layout";
 import { expect, test } from "./fixtures";
 
-test.use({ appEnv: { RIFT_E2E_CORE: "1", RIFT_E2E_CONTENT: "real" } });
+declare const riftCore: CoreBridge;
+
+test.use({
+	seedAssetCache: true,
+	appEnv: { RIFT_E2E_CORE: "1", RIFT_E2E_CONTENT: "real" },
+});
 
 test("T1, T8, U4: the career keeps the assistant after promotion and shows their advice on demand", async ({
 	electronApp,
 	appWindow: page,
 }) => {
+	// The seeded cache lacks the official sounds and the network is off (#555).
+	const resume = page.getByRole("button", { name: "Continue", exact: true });
+	await resume.click();
 	await expect(
 		page.getByRole("navigation", { name: "Main menu" }),
 	).toBeVisible();
@@ -57,7 +66,21 @@ test("T1, T8, U4: the career keeps the assistant after promotion and shows their
 	expect(await game.query<DraftAdvice>("draft.advice")).toEqual(advice);
 	await game.end();
 
+	// The longest name in the header, which must be whole.
+	await electronApp.evaluate(() => {
+		const { query } = riftCore;
+		riftCore.query = async (body) => {
+			const answer = (await query(body)) as {
+				view?: { assistant?: { name: string } };
+			};
+			const { kind } = JSON.parse(body) as { kind: string };
+			if (kind === "draft.advice" && answer.view?.assistant)
+				answer.view.assistant.name = "Maximiliano Fernández de Córdoba";
+			return answer as never;
+		};
+	});
 	await page.reload();
+	await resume.click();
 	await enterCareer(electronApp, () =>
 		page
 			.getByRole("region", { name: "Career" })
@@ -66,16 +89,18 @@ test("T1, T8, U4: the career keeps the assistant after promotion and shows their
 	);
 	const ask = page.getByRole("button", { name: "Ask for help" });
 	await expect(ask).toBeEnabled();
-	const panel = page.getByRole("region", { name: /Your assistant coach,/ });
+	const panel = page.getByRole("region", { name: /^Your assistant coach/ });
 	const options = panel.getByRole("button");
 	for (const viewport of sizes) {
 		await page.setViewportSize(viewport);
 		const before = await layout(page);
 		await ask.click();
 		await expect(options).toHaveCount(3);
-		await expect(panel.getByRole("heading", { level: 3 })).toContainText(
-			helper.name,
-		);
+		const name = panel.getByText("Maximiliano Fernández de Córdoba");
+		await expect(name).toBeVisible();
+		expect(
+			await name.evaluate((node) => node.scrollWidth <= node.clientWidth),
+		).toBe(true);
 		await expect(panel).toBeInViewport({ ratio: 1 });
 		expect(await layout(page)).toEqual(before);
 		expect(
