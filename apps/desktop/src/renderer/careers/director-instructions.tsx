@@ -11,7 +11,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { withdrawnText } from "../database/card/contract/director-text";
-import { instructCommand, useDirector, useStaffName } from "../market/director";
+import { sameLimits, useDirector, useStaffName } from "../market/director";
 import {
 	DirectorBrief,
 	DirectorLine,
@@ -19,8 +19,8 @@ import {
 } from "../market/director-brief";
 import type { SeasonCommand } from "./season-command";
 
-// Staff > Director deportivo (plan 30, U4; #1621): the instructions of whoever
-// has the post, the same ones as beside an offer.
+// Staff > Director deportivo (plan 30, U4; #1621): the general instructions of
+// whoever has the post, for every operation without its own.
 
 export function DirectorInstructions({
 	person,
@@ -41,8 +41,10 @@ export function DirectorInstructions({
 	const [draft, setDraft] = useState<DirectorLimits | null>(null);
 	if (!view) return null;
 	const save = async () => {
-		const [command] = instructCommand(view, draft ?? {});
-		const facts = command ? await send(command) : [];
+		const next = draft ?? {};
+		const facts = sameLimits(view.limits, next)
+			? []
+			: await send({ kind: "market.instruct", payload: next });
 		setDraft(null);
 		if (facts) onSaved(withdrawnText(facts, t) ?? t("contract.director.saved"));
 	};
@@ -60,9 +62,16 @@ export function DirectorInstructions({
 			/>
 			<AlertDialogContent
 				title={t("contract.director.title", { name: nameOf(person) })}
-				description={t(
-					view.away ? "contract.director.away" : "contract.director.all",
-				)}
+				description={
+					<>
+						{view.away && (
+							<span className="mb-1 block text-warn">
+								{t("contract.director.away")}
+							</span>
+						)}
+						{t("contract.director.all")}
+					</>
+				}
 				initialFocus={() => firstLimit(brief.current)}
 				body={
 					<div ref={brief} className="mt-5 grid gap-5">

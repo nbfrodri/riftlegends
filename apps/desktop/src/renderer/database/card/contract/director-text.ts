@@ -38,7 +38,7 @@ function closedText(
 	return t("contract.director.closed", { name });
 }
 
-/** After handing an operation over, with the instructions it changed. */
+/** After handing an operation over. */
 export const delegatedText = (
 	facts: readonly CoreFact[],
 	name: string,
@@ -46,8 +46,5 @@ export const delegatedText = (
 ) =>
 	[
 		offeredText(facts, words),
-		isDone(facts) && closedText(facts, name, words),
-		withdrawnText(facts, words.t),
-	]
-		.filter(Boolean)
-		.join(". ");
+		...(isDone(facts) ? [closedText(facts, name, words)] : []),
+	].join(". ");

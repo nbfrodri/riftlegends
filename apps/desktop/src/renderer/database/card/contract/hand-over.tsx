@@ -1,8 +1,12 @@
-import type { MarketNegotiations, StaffPost } from "@rift-legends/contracts";
+import type {
+	DirectorLimits,
+	MarketNegotiations,
+	StaffPost,
+} from "@rift-legends/contracts";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SeasonCommand } from "../../../careers/season-command";
-import { instructCommand, useDirector } from "../../../market/director";
+import { sameLimits, useDirector } from "../../../market/director";
 import {
 	DirectorBrief,
 	DirectorLine,
@@ -15,7 +19,7 @@ import { PostLine } from "./post-lane";
 import { Scene } from "./scene";
 
 // Handing an operation to the sporting director (plan 30, D3 and U4; #1621):
-// beside the user's own offer, with what they can agree in any of them.
+// beside the user's own offer, with what they can agree in it.
 
 type Offer = MarketNegotiations[number];
 
@@ -55,17 +59,20 @@ export function DirectorAct({
 const commandOf = (
 	{ person, whose }: ContractFile,
 	post: StaffPost | undefined,
+	instructions: DirectorLimits | null,
 ): SeasonCommand => ({
 	kind: "market.delegate",
 	payload: {
 		...idOf(person),
 		...(person.kind === "staff" && whose !== "own" && post && { post }),
+		...(instructions && { instructions }),
 	},
 });
 
 export function HandOver({
 	file,
 	post,
+	last,
 	titleId,
 	off,
 	onBack,
@@ -75,22 +82,26 @@ export function HandOver({
 	file: ContractFile;
 	/** The one offered to someone of the staff. */
 	post: StaffPost | undefined;
+	/** The offer they would go on from. */
+	last: Offer | undefined;
 	titleId: string;
 	off: boolean;
 	onBack: () => void;
 	onChange: () => void;
-	/** The new instructions, if any, and the operation. */
-	onSend: (commands: readonly SeasonCommand[], director: string) => void;
+	/** The operation, with its own limits if they are not the ones it had. */
+	onSend: (command: SeasonCommand, director: string) => void;
 }) {
 	const { t } = useTranslation();
 	const { view, director, most } = useDirector();
-	const [draft, setDraft] = useState(view?.limits);
+	const [draft, setDraft] = useState<DirectorLimits | null>(null);
 	const brief = useRef<HTMLDivElement>(null);
 	useEffect(
 		() => firstLimit(brief.current)?.focus({ preventScroll: true }),
 		[],
 	);
-	const limits = draft ?? view?.limits ?? {};
+	const own = last?.director?.own && last.director.limits;
+	const first = own ?? view?.limits ?? {};
+	const limits = draft ?? first;
 	return (
 		<form
 			// A figure written between two stops of its bar is as good as any.
@@ -98,10 +109,8 @@ export function HandOver({
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (off || !view || !director) return;
-				onSend(
-					[...instructCommand(view, limits), commandOf(file, post)],
-					director.name,
-				);
+				const instructions = sameLimits(first, limits) ? null : limits;
+				onSend(commandOf(file, post, instructions), director.name);
 			}}
 			className="flex min-h-0 flex-1 flex-col gap-4"
 		>
@@ -117,6 +126,9 @@ export function HandOver({
 					)}
 					{post && file.whose !== "own" && <PostLine file={file} post={post} />}
 					<hr className="border-line" />
+					<p className="font-semibold text-[14px] leading-tight">
+						{t("contract.director.one")}
+					</p>
 					<DirectorBrief
 						value={limits}
 						most={most}
@@ -133,7 +145,7 @@ export function HandOver({
 				<Act off={off} onClick={onBack}>
 					{t("contract.answer.back")}
 				</Act>
-				<Act main off={off || !director} note={t("contract.director.all")}>
+				<Act main off={off || !director}>
 					{t("contract.director.start")}
 				</Act>
 			</Acts>

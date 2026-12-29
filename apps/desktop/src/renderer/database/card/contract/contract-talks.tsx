@@ -20,7 +20,7 @@ import { TeamCrest } from "../../../draft/team-crest";
 import { useMoney } from "../../../money";
 import { offerCommand, offerOf } from "./commands";
 import type { Club, ContractFile } from "./contract-data";
-import { delegatedText, withdrawnText } from "./director-text";
+import { delegatedText } from "./director-text";
 import { HandOver } from "./hand-over";
 import { OfferForm } from "./offer-form";
 import type { OptionsProps } from "./options";
@@ -51,7 +51,6 @@ export function ContractTalks({
 		props: Pick<OptionsProps, "off" | "offer" | "answer"> & { titleId: string },
 	) => ReactNode;
 }) {
-	const { t } = useTranslation();
 	const titleId = useId();
 	const [chosen, setChosen] = useState(first);
 	const [told, setTold] = useState("");
@@ -65,19 +64,11 @@ export function ContractTalks({
 	const talk = talks.find(({ id }) => id === chosen) ?? talks[0];
 	const { club } = file;
 	const answer = async (
-		commands: SeasonCommand | readonly SeasonCommand[],
+		command: SeasonCommand,
 		say: (facts: readonly CoreFact[]) => string,
 	) => {
-		const facts: CoreFact[] = [];
-		for (const command of [commands].flat()) {
-			const told = await send(command);
-			if (!told) {
-				// What was refused is the operation: the instructions did change.
-				setTold(withdrawnText(facts, t) ?? "");
-				return;
-			}
-			facts.push(...told);
-		}
+		const facts = await send(command);
+		if (!facts) return;
 		setAnswered(talk?.step);
 		setTold(say(facts));
 		setForm(null);
@@ -135,6 +126,7 @@ export function ContractTalks({
 				<HandOverOf
 					file={file}
 					post={form.post}
+					last={own?.offer}
 					titleId={titleId}
 					off={sending}
 					onChange={clear}
@@ -216,12 +208,8 @@ function FormOf({ answer, ...form }: FormOfProps) {
 	);
 }
 
-type HandOverOfProps = Omit<ComponentProps<typeof HandOver>, "onSend"> & {
-	readonly answer: (
-		commands: readonly SeasonCommand[],
-		say: (facts: readonly CoreFact[]) => string,
-	) => void;
-};
+type HandOverOfProps = Omit<ComponentProps<typeof HandOver>, "onSend"> &
+	Pick<OptionsProps, "answer">;
 
 function HandOverOf({ answer, ...props }: HandOverOfProps) {
 	const { t } = useTranslation();
@@ -230,8 +218,8 @@ function HandOverOf({ answer, ...props }: HandOverOfProps) {
 	return (
 		<HandOver
 			{...props}
-			onSend={(commands, director) =>
-				answer(commands, (facts) =>
+			onSend={(command, director) =>
+				answer(command, (facts) =>
 					delegatedText(facts, director, {
 						t,
 						...money,

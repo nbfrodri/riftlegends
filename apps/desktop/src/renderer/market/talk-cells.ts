@@ -1,4 +1,5 @@
 import type {
+	DirectorWork,
 	MarketClosed,
 	MarketNegotiations,
 	MarketOpinions,
@@ -95,6 +96,12 @@ function receivedCells(
 	};
 }
 
+/** What a director who has stopped waits for, if anything still stops them. */
+function directorNow(stopped: DirectorWork["stopped"] | undefined) {
+	if (!stopped) return "directorCanGoOn";
+	return stopped === "clubLimits" ? "directorHeld" : "directorWaits";
+}
+
 /** An offer of the user's club. */
 function ownCells(talk: OpenTalk, words: CellWords): TalkCells {
 	const { t, short } = words;
@@ -122,7 +129,7 @@ function ownCells(talk: OpenTalk, words: CellWords): TalkCells {
 			? {
 					state: "turn",
 					text: name
-						? t("market.talk.directorStopped", { name })
+						? t(`market.talk.${directorNow(director?.stopped)}`, { name })
 						: t("market.talk.youOffered", { amount: offered }),
 				}
 			: {

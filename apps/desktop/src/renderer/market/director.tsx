@@ -1,10 +1,5 @@
-import type {
-	DirectorLimits,
-	MarketDirector,
-	StaffId,
-} from "@rift-legends/contracts";
+import type { DirectorLimits, StaffId } from "@rift-legends/contracts";
 import { useCareerSession } from "../careers/career-session";
-import type { SeasonCommand } from "../careers/season-command";
 import { useContentDatabase } from "../competition/season";
 import { useMarketDirector, useMarketOverview } from "./market-data";
 
@@ -33,13 +28,7 @@ export function useDirector() {
 	};
 }
 
-/** The command that changes the instructions; none if they are the same. */
-export function instructCommand(
-	{ limits }: MarketDirector,
-	next: DirectorLimits,
-): SeasonCommand[] {
-	const isSame = (["maxSalary", "maxFee", "years"] as const).every(
-		(key) => limits[key] === next[key],
+export const sameLimits = (one: DirectorLimits, other: DirectorLimits) =>
+	(["maxSalary", "maxFee", "years"] as const).every(
+		(key) => one[key] === other[key],
 	);
-	return isSame ? [] : [{ kind: "market.instruct", payload: next }];
-}
