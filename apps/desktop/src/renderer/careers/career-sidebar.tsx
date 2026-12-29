@@ -404,7 +404,8 @@ export function CareerSidebar({
 
 /** How many messages wait, on the corner of the icon; nothing without any. */
 const SectionIcon = ({ Icon, count }: { Icon: LucideIcon; count: number }) => (
-	<span className="relative shrink-0">
+	// The room on the right is the count's: it takes none from the row.
+	<span className="relative -mr-3 shrink-0 pr-3">
 		<Icon {...icon} />
 		{count > 0 && (
 			<span className="absolute -top-1.5 left-[11px] h-[15px] min-w-[15px] rounded-full bg-warn px-[3px] text-center font-bold text-[10.5px] text-on-action tabular-nums leading-[15px] ring-2 ring-panel group-hover/item:ring-surface group-aria-[current=page]/item:ring-surface">
