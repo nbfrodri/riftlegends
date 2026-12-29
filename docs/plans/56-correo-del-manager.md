@@ -13,7 +13,7 @@ En «Correo» te llega lo que necesita algo de ti: otro club quiere a tu jugador
 
 | Dónde | Qué ve |
 | --- | --- |
-| Barra lateral | «Correo» debajo de «Inicio», con el número de mensajes que esperan respuesta. Sin ninguno, sin número |
+| Barra lateral | «Correo» debajo de «Inicio», con el número de mensajes que esperan respuesta en un círculo sobre el icono. Sin ninguno, sin número |
 | Correo, lo que espera | De menos a más días: quién, qué quiere, la cifra y hasta cuándo |
 | Correo, para leer | Lo informativo y lo ya cerrado, con cómo acabó: «Vendido», «Lo atendiste», «Caducó». Lo que no has visto lleva «Nuevo» |
 | Mensaje abierto | Quién escribe, la cifra grande, lo justo para decidir y el botón. Si es una decisión, sus tarjetas con cifras |
