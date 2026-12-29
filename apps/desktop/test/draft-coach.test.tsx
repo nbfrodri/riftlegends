@@ -876,7 +876,8 @@ describe("asking for help (#2140)", () => {
 			expect(
 				core.api.query.mock.calls.some(([q]) => q.kind === "draft.advice"),
 			).toBe(false);
-			const name = new RegExp(`^${title}.* Bo .*82`);
+			// The note on the meta is not part of the name: it would be read twice.
+			const name = new RegExp(`^${title} Bo .*82$`);
 			const open = async () => {
 				await user.click(button);
 				const panel = within(await screen.findByRole("region", { name }));
@@ -896,6 +897,24 @@ describe("asking for help (#2140)", () => {
 			expect(screen.queryByRole("region", { name })).toBeNull();
 		},
 	);
+
+	test("#1626: the career's header is whole before the answer, without its name", async () => {
+		const user = userEvent.setup();
+		const core = await season(true);
+		await screen.findByRole("heading", { name: "Choose a champion" });
+		const query = core.api.query.getMockImplementation();
+		core.api.query.mockImplementation((asked) =>
+			asked.kind === "draft.advice"
+				? new Promise(() => {})
+				: (query as NonNullable<typeof query>)(asked),
+		);
+		await user.click(ask());
+		const panel = screen.getByRole("region", { name: "Your assistant coach" });
+		expect(
+			within(panel).getByText("Uses your staff’s read of the meta"),
+		).toBeTruthy();
+		expect(within(panel).queryByRole("list")).toBeNull();
+	});
 
 	test("#1626: an empty assistant post explains why help is disabled on focus", async () => {
 		const core = await season(true, false);
