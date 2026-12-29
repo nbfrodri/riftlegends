@@ -183,7 +183,7 @@ Revisado el 27-12-2026, sin lo ya hecho. Cada oleada empieza cuando se libera lo
 | Oleada | Partida (`sim:`, en serie) | Carrera y datos | Pantallas |
 | --- | --- | --- | --- |
 | **0, ahora** | Cerrar la [3.5](#orden-de-trabajo) (#1381) | #1056, #1690 y #1708, #1230 y #1415 | #1782 |
-| **1, ya se puede empezar** | La 3.5, si sigue abierta | #1432 y #1433; #1711, #1621; #2088 y #2089; correo (#2122); #1911 y #1800; #2116 | #1943, #1944 |
+| **1, ya se puede empezar** | La 3.5, si sigue abierta | #1432 y #1433; #1763, #1711, #1621; #2088 y #2089; correo (#2122); #1911 y #1800; #2116 | #1943, #1944 |
 | **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2139 y, después, #1625; #2117 | #1434, #1712; correo (#2123) y #2090; #1276 y #2140 (tras #2139), #1626, #1783, #2080, #2081 |
 | **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094 | #1706, #1234, #1805, #1695; #2118 y #2119 |
 | **4, cierre** | — | Calibraciones de diez temporadas: #1623, #1624, #1678, #1696, #1766, #2021, #2048 y #2096; #1382 | #2124 (correo) |
@@ -191,7 +191,7 @@ Revisado el 27-12-2026, sin lo ya hecho. Cada oleada empieza cuando se libera lo
 - **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1432, #1444, #1710 y #1693, de uno en uno.
 - **Migraciones,** una cada vez: #1433, #1800, #1694, #1705 y #1233.
 - **Por decidir:** #1452 (compactar las temporadas cerradas). Con #1750, un año real ocupa [30,9 MB](13-persistencia.md#lo-que-nadie-lee-1332-1750).
-- **Van juntos en un PR:** #1432 + #1433, #1693 + #1694, #1690 + #1708, #1374 + #1332, #1625 + #1626, #1230 + #1415 y #1623 + #1624 + #1678. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
+- **Van juntos en un PR:** #1432 + #1433, #1693 + #1694, #1690 + #1708, #1374 + #1332, #1625 + #1626, #1230 + #1415, #1623 + #1624 + #1678, y lo que queda de #1622 (instrucciones del director) con #1621. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
 
 ### Fase 7 — Profundidad de gestión
 - **Estado (27-12-2026):** sin empezar, salvo la probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)), hecha, y los datos y la lógica del meta. Planes aprobados por el usuario el 16-12 y troceados: scouting ([plan 19](19-scouting.md); el SoloQ, #1056, va en la Fase 6), entrenamiento, maestría y scrims ([plan 20](20-entrenamiento-y-scrims.md), #1096, #1489), moral y química ([plan 21](21-moral-y-quimica.md), #1055), táctica ([plan 47](47-tactica.md), #1048, #1307–#1309) y hechizos por enfrentamiento ([plan 48](48-hechizos-por-enfrentamiento.md), #1267); sus issues, en la sección de troceado de cada plan. Aprobados antes: meta ([plan 18](18-meta-y-parches.md), hechos #992–#994, #996 y #997; siguen #995 y #999–#1002, y #998 en la Fase 6; #1455), backdoor ([plan 36](36-backdoor.md), #917–#919), trabajo en equipo ([plan 34](34-atributos-nuevos.md), #909) y buffs de objetivos ([plan 08](08-simulacion-de-partida.md), #362). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
