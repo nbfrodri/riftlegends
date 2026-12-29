@@ -47,6 +47,7 @@ const ambition: Why = (
 	t,
 ) => {
 	const asks = matter?.kind === "request";
+	if (asks && matter.ignoredAmbition) return t("contract.why.ambition.loyal");
 	if (whose === "own" && !asks)
 		return t("contract.why.ambition.own", wordsFor(person));
 	if (whose === "free" || asks)

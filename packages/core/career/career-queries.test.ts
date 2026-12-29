@@ -113,6 +113,7 @@ describe("career.overview (I1)", () => {
 			.sort((a, b) => a.day - b.day);
 		expect(view).toMatchObject({
 			team: "forge",
+			preseason: true,
 			// The set the career copied, which its screens name (plan 14, K2).
 			content: "fictional",
 			year: season.year,
@@ -151,6 +152,7 @@ describe("career.overview (I1)", () => {
 			recent: unknown[];
 		};
 		expect(view.day).toBeNull();
+		expect(view.preseason).toBe(false);
 		expect(view.next).toBeNull();
 		expect(view.recent).toEqual(profile.recent);
 		expect(view.recent).toHaveLength(5);

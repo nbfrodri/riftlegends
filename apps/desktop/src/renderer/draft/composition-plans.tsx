@@ -1,6 +1,7 @@
 import type { CompositionPlan, MatchPlan } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { TrendingDown, TrendingUp } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 /** The plays shown of each team: the ones its plan moves the most. */
@@ -50,6 +51,8 @@ function TeamPlan({
 		t(`draft.plan.composition.identity.${id}` as never),
 	);
 	const label = t(`draft.plan.composition.${side}`);
+	// The rival's side mirrors the user's.
+	const end = side === "rival" ? "justify-end" : "";
 	const name = !primary
 		? t("draft.plan.composition.none")
 		: secondary
@@ -57,12 +60,14 @@ function TeamPlan({
 			: primary;
 	return (
 		<fieldset aria-label={label} className="m-0 min-w-0 border-0 p-0">
-			<p className="flex flex-wrap items-baseline gap-x-2 text-[clamp(14px,0.95vw,20px)]">
+			<p
+				className={`flex flex-wrap items-baseline gap-x-2 text-[clamp(14px,0.95vw,20px)] ${end}`}
+			>
 				<span className="text-muted">{label}</span>
 				<strong>{name}</strong>
 			</p>
 			{plan.plays.length > 0 && (
-				<ul className="mt-1.5 flex flex-wrap gap-1.5">
+				<ul className={`mt-1.5 flex flex-wrap gap-1.5 ${end}`}>
 					{plan.plays.slice(0, SHOWN).map((entry) => (
 						<PlayChip key={`${entry.play}-${entry.when}`} {...entry} />
 					))}
@@ -74,14 +79,17 @@ function TeamPlan({
 
 /**
  * What both compositions go for and avoid in the game, from their identities
- * (plan 08, #355): it decides which plays come and who starts them.
+ * (plan 08, #355): it decides which plays come and who starts them. Between
+ * them, `children` compares both teams.
  */
 export function CompositionPlans({
 	compositions,
-}: Pick<MatchPlan, "compositions">) {
+	children,
+}: Pick<MatchPlan, "compositions"> & { children: ReactNode }) {
 	return (
-		<div className="grid grid-cols-2 gap-6 border-line border-t pt-[14px]">
+		<div className="grid grid-cols-[1fr_1.2fr_1fr] gap-6 border-line border-t pt-[14px]">
 			<TeamPlan side="own" plan={compositions.own} />
+			{children}
 			<TeamPlan side="rival" plan={compositions.rival} />
 		</div>
 	);

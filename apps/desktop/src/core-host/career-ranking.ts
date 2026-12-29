@@ -1,4 +1,5 @@
 import type {
+	CareerHomeRanking,
 	CareerRanking,
 	CareerTeamRanking,
 	QueryParams,
@@ -45,7 +46,31 @@ function initial(season: Season) {
 	}));
 }
 
-/** The table and home card share the same world places, even with a region filter. */
+export function homeRanking(
+	{ session, store }: OpenCareer,
+	{ limit, rival }: QueryParams<"career.homeRanking">,
+): CareerHomeRanking | null {
+	const career = session.state.career;
+	const season = career?.season.season;
+	if (!career || !store || !season) return null;
+	const managed = career.sacked ? null : career.team;
+	const latest = store.homeRanking(limit, managed, rival ?? null);
+	const standings = latest.length ? latest : initial(season);
+	return {
+		rival: standings.find(({ team }) => team === rival)?.place ?? null,
+		rows: standings
+			.filter(({ team, place }) => place <= limit || team === managed)
+			.map(({ team, place, previousPlace }) => ({
+				team,
+				place,
+				placeChange: change(
+					previousPlace === null ? null : previousPlace - place,
+				),
+			})),
+	};
+}
+
+/** The table keeps world places even with a region filter. */
 export function careerRanking(
 	{ session, store }: OpenCareer,
 	{ region, limit }: QueryParams<"career.ranking">,

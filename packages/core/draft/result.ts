@@ -11,7 +11,7 @@ import type { MaplessSeries, SeriesConfig, SeriesState } from "./series";
 import { priorityTeam } from "./sides";
 
 /** What the mental layer reads about the series, seen from `team`. */
-function seriesContext(
+export function seriesContext(
 	state: SeriesState,
 	config: SeriesConfig,
 	team: string,
@@ -95,7 +95,7 @@ interface PlayOptions {
 }
 
 /** The drafted game as the match plays it, or why it cannot be played. */
-function draftedGame(
+export function draftedGame(
 	state: SeriesState,
 	config: SeriesConfig,
 	{ strategy }: PlayOptions,

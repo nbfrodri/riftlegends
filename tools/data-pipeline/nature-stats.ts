@@ -1,6 +1,7 @@
+import { championSides } from "@rift-legends/contracts/player-natures";
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import type { Role } from "./attributes.ts";
-import { type ChampionTraits, PEEL_KINDS, PLAY_KINDS } from "./natures.ts";
+import type { ChampionTraits } from "./natures.ts";
 import { groupBy } from "./normalization.ts";
 
 // Plan 40 §3, «Datos y método»: each game's figures of a player as shares of
@@ -79,11 +80,7 @@ export function scoreboardRows(
 				const team = teams.get(line.team) ?? [];
 				const total = (key: "gold" | "kills" | "deaths" | "cs" | "damage") =>
 					team.reduce((sum, mate) => sum + mate[key], 0);
-				const champion = champions.get(line.champion);
-				const kinds = [
-					...(champion?.archetypes ?? []),
-					...(champion?.kit ?? []),
-				];
+				const { plays, protects } = championSides(champions.get(line.champion));
 				const goldShare = share(line.gold, total("gold"));
 				const damageShare = share(line.damage, total("damage"));
 				const metrics: ScoreboardRow["metrics"] = {
@@ -96,8 +93,8 @@ export function scoreboardRows(
 						damageShare !== undefined && goldShare
 							? damageShare / goldShare
 							: undefined,
-					playChampions: Number(kinds.some((kind) => PLAY_KINDS.has(kind))),
-					peelChampions: Number(kinds.some((kind) => PEEL_KINDS.has(kind))),
+					playChampions: Number(plays),
+					peelChampions: Number(protects),
 				};
 				return {
 					game: game.id,
