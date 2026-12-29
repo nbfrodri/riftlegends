@@ -287,7 +287,7 @@ Todos en el milestone de la Fase 7.
 | 5 | [#2214](https://github.com/nbfrodri/riftlegends/issues/2214). `ui`: what is at stake in the series preview and Home | `area:ui` | S13 | No |
 | 6 | [#2215](https://github.com/nbfrodri/riftlegends/issues/2215). `draft`: retry a quick draft against the same rival | `area:draft` | G1–G4, G7 | No |
 | 7 | [#2216](https://github.com/nbfrodri/riftlegends/issues/2216). `ui`: compare both draft attempts | `area:ui` | G5, G6, G8 | No |
-| 8 | [#1664](https://github.com/nbfrodri/riftlegends/issues/1664). `sim`: three tactical calls at each pause, for the user and the AI | `area:match` | P8–P15 | Sí |
+| 8 | [#1664](https://github.com/nbfrodri/riftlegends/issues/1664). `sim`: three tactical calls at each pause, for the user and the AI | `area:match` | P8–P15, P17 | Sí |
 | 9 | [#1666](https://github.com/nbfrodri/riftlegends/issues/1666). `ui`: the three calls in the pause screen | `area:ui` | P16, P17 y V3 del plan 47 | No |
 
 ## 6. Orden en la Fase 7
