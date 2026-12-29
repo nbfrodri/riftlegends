@@ -6,7 +6,7 @@ import type { Outcome } from "../server/dispatcher";
 import { acclaimedPlayers } from "./acclaimed";
 import { reviewAiBoards } from "./ai-boards";
 import { impatientClubs, newlyInDanger } from "./board-view";
-import type { Career, CareerState } from "./career";
+import { type Career, type CareerState, seasonOf } from "./career";
 import { movedFans } from "./club-fans";
 import { clubObjectives } from "./club-objectives";
 import { hearInPreseason } from "./club-requests";
@@ -17,6 +17,7 @@ import { closeManagerSeasons } from "./managers";
 import { expireOffers } from "./market-deals";
 import { preseasonDraw, withClosedSeason } from "./offer-flow";
 import { offersToAnswer, receivedFact } from "./offers";
+import { developSquads } from "./player-years";
 import { askInPreseason, closeRequests } from "./requests";
 import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
@@ -28,7 +29,8 @@ import { dayOf } from "./waiting";
 // The preseason (plan 14, P3; #1429): after the final stop, the career opens
 // the next year with the formats and teams of the season it closes. The
 // contracts that end are settled here (plan 17), and the user signs in the
-// preseason before the free agents choose; the age curves (plan 16) hook in here.
+// preseason before the free agents choose. Its players are a year older before
+// anything reads their level (plan 16, §5).
 
 const damaged = {
 	ok: false as const,
@@ -65,7 +67,7 @@ const toldInNews = (
 	after: Career,
 	rows: ReturnType<NonNullable<CareerState["setup"]["recordRows"]>> | undefined,
 ) => [
-	...(rows ? acclaimedPlayers(before, after.season, rows) : []),
+	...(rows ? acclaimedPlayers(after, rows) : []),
 	...newlyInDanger(before, after),
 ];
 
@@ -73,7 +75,8 @@ const toldInNews = (
  * The `career.nextSeason` command: only at the final stop. A sacked user
  * answers every offer first (W2); without a club, the new season has no user
  * and no objectives, only the preseason's offers (W4).
- * Its facts are the new season's, the day it opens on, every club's budget (plan 30), then
+ * Its facts are the new season's, the day it opens on, what the year makes
+ * of the players (plan 16), every club's budget (plan 30), then
  * `career.objectivesSet`, then the closed season's offers that lapse and the
  * preseason's (plan 14 §6, O7), then the market's and the players' requests
  * that nobody answered, the contracts that end (plan 17, R5), the managers
@@ -110,8 +113,13 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	if (!created.state.season) return damaged;
 	// It opens with its first window, in November of the closed year (W7).
 	const offseason = openOffseason(created.state.season);
-	const { season: opened } = offseason;
-	const session = { ...created.state, season: opened };
+	const aged = developSquads(career, offseason.season);
+	const opened = { ...offseason.season, content: aged.content };
+	const session = {
+		...created.state,
+		...seasonOf(career.set, aged.content),
+		season: opened,
+	};
 	const result = closedResult(career, closed.year);
 	const records = withClosedSeason(career, closed);
 	const rows = state.setup.recordRows?.();
@@ -128,7 +136,8 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const objectiveChanges = career.objectiveChanges.filter(
 		({ season: changed }) => changed >= closed.year,
 	);
-	const carried = { finances, objectiveChanges };
+	const { development } = aged;
+	const carried = { finances, objectiveChanges, development };
 	const board = career.sacked
 		? null
 		: clubObjectives(opened, carried)(career.team);
@@ -171,6 +180,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		facts: [
 			...created.facts,
 			...offseason.facts,
+			...aged.facts,
 			...money.facts,
 			...(board ? [{ type: "career.objectivesSet", ...board }] : []),
 			...career.offers.map(({ offerId }) => ({

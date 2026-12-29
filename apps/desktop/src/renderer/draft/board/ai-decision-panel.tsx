@@ -11,21 +11,20 @@ import { GameRoleIcon } from "../../assets/game-role-icon";
 import { useFacts } from "../../core";
 import { ChampionPortrait } from "../champion-portrait";
 import { championLabel, teamName } from "../session";
+import { NamedCrest } from "../team-crest";
+import { FACTOR_LABEL, Factors } from "./factors";
 import { InspectionPanel } from "./player-card";
 
 type Decision = Extract<
 	ReturnType<typeof draftFacts.schema.parse>,
 	{ type: "ai.decided" }
 >;
-type Component = Decision["components"][number];
 type Alternative = Decision["alternatives"][number];
 
 export const AI_PANEL_ID = "ai-read";
 const OPEN_PREFERENCE = "riftlegends.draft.aiPanel.open";
 // Scores are fixed point per 10,000: half a point apart is a close call.
 const CLOSE_GAP = 5_000;
-const LABEL =
-	"font-semibold text-[11px] text-muted uppercase tracking-[0.055em]";
 
 function storedOpen() {
 	try {
@@ -47,12 +46,6 @@ export function useAiPanelOpen() {
 	return [open, setOpen] as const;
 }
 
-/** Weight of a factor relative to the strongest one of its decision. */
-const weightOf = (points: number, strongest: number) => {
-	const share = Math.abs(points) / strongest;
-	return share >= 0.6 ? "high" : share >= 0.3 ? "medium" : "low";
-};
-
 /** Why an option the AI weighed ranked behind its choice, in words. */
 const behindOf = (alternative: Alternative, chosen: Decision) => {
 	if (alternative.total >= chosen.total) return "higher";
@@ -60,77 +53,23 @@ const behindOf = (alternative: Alternative, chosen: Decision) => {
 	return chosen.total - alternative.total <= CLOSE_GAP ? "close" : "some";
 };
 
-/** Factors as words with a short bar each; the weight is read out as a word. */
-function Factors({
-	id,
-	title,
-	factors,
-	strongest,
-	tone,
-}: {
-	id: string;
-	title: string;
-	factors: readonly Component[];
-	strongest: number;
-	tone: "bg-good" | "bg-bad";
-}) {
-	const { t } = useTranslation();
-	if (factors.length === 0) return null;
-	return (
-		<>
-			<h4 id={id} className={`mt-2 mb-1 ${LABEL}`}>
-				{title}
-			</h4>
-			<ul aria-labelledby={id} className="grid gap-1">
-				{factors.map(({ key, points }) => (
-					<li
-						key={key}
-						className="grid grid-cols-[minmax(0,1fr)_64px] items-center gap-3"
-					>
-						<span className="truncate">
-							{t(`draft.aiPanel.factor.${key}` as "draft.aiPanel.factor.meta", {
-								defaultValue: key,
-							})}
-						</span>
-						<span
-							aria-hidden="true"
-							className="h-1.5 overflow-hidden rounded-full bg-surface"
-						>
-							<span
-								className={`block h-full rounded-full ${tone}`}
-								style={{
-									width: `${Math.max(10, Math.round((Math.abs(points) * 100) / strongest))}%`,
-								}}
-							/>
-						</span>
-						<span className="sr-only">
-							{t(`draft.aiPanel.weight.${weightOf(points, strongest)}`)}
-						</span>
-					</li>
-				))}
-			</ul>
-		</>
-	);
-}
-
 function DecisionEntry({
 	decision,
 	open,
 	options,
 	role,
+	own,
 }: {
 	decision: Decision;
 	open: boolean;
 	options: SeriesOptions;
 	role: Role | null;
+	/** Made by the user's own coach (plan 59): the reply is the rival's. */
+	own: boolean;
 }) {
 	const { t } = useTranslation();
 	const id = useId();
 	const { champion, reply } = decision;
-	const factors = [...decision.components].sort(
-		(a, b) => Math.abs(b.points) - Math.abs(a.points),
-	);
-	const strongest = Math.max(1, ...factors.map((f) => Math.abs(f.points)));
 	const handle =
 		role &&
 		options.teams
@@ -139,6 +78,11 @@ function DecisionEntry({
 	return (
 		<details open={open} className="group/decision">
 			<summary className="flex cursor-pointer list-none items-center gap-2.5 py-2 outline-offset-2 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-action [&::-webkit-details-marker]:hidden">
+				<NamedCrest
+					id={decision.team}
+					name={teamName(options, decision.team)}
+					className="size-6"
+				/>
 				{champion ? (
 					<ChampionPortrait
 						id={champion}
@@ -151,7 +95,7 @@ function DecisionEntry({
 					</span>
 				)}
 				<span className="min-w-0 flex-1">
-					<span className={`block ${LABEL}`}>
+					<span className={`block ${FACTOR_LABEL}`}>
 						{t(`draft.aiPanel.action.${decision.action}`)}
 					</span>
 					<strong className="block truncate">
@@ -175,30 +119,13 @@ function DecisionEntry({
 					className="hidden size-3.5 shrink-0 text-muted group-open/decision:block"
 				/>
 			</summary>
-			<div className="pb-3 pl-[42px]">
-				{factors.length === 0 ? (
-					<p className="mt-1 text-muted">{t("draft.aiPanel.noFactors")}</p>
-				) : (
-					<>
-						<Factors
-							id={`${id}-reasons`}
-							title={t("draft.aiPanel.reasons")}
-							factors={factors.filter((f) => f.points > 0)}
-							strongest={strongest}
-							tone="bg-good"
-						/>
-						<Factors
-							id={`${id}-against`}
-							title={t("draft.aiPanel.against")}
-							factors={factors.filter((f) => f.points < 0)}
-							strongest={strongest}
-							tone="bg-bad"
-						/>
-					</>
-				)}
+			<div className="pb-3 pl-[76px]">
+				<Factors components={decision.components} />
 				{reply && (
 					<>
-						<h4 className={`mt-3 mb-1 ${LABEL}`}>{t("draft.aiPanel.reply")}</h4>
+						<h4 className={`mt-3 mb-1 ${FACTOR_LABEL}`}>
+							{t(own ? "draft.aiPanel.rivalReply" : "draft.aiPanel.reply")}
+						</h4>
 						<p className="flex items-center gap-2">
 							<ChampionPortrait
 								id={reply.champion}
@@ -213,7 +140,10 @@ function DecisionEntry({
 				)}
 				{decision.alternatives.length > 0 && (
 					<>
-						<h4 id={`${id}-alternatives`} className={`mt-3 mb-1 ${LABEL}`}>
+						<h4
+							id={`${id}-alternatives`}
+							className={`mt-3 mb-1 ${FACTOR_LABEL}`}
+						>
 							{t("draft.aiPanel.alternatives")}
 						</h4>
 						<ul aria-labelledby={`${id}-alternatives`} className="grid gap-1.5">
@@ -252,17 +182,20 @@ function DecisionEntry({
 export const AiDecisionPanel = memo(function AiDecisionPanel({
 	game,
 	options,
-	rival,
-	picks,
+	mine,
+	teams,
 	open,
 	onOpenChange,
 	shownBefore = null,
 }: {
 	game: number;
 	options: SeriesOptions;
-	rival: string | null;
-	/** The rival's picks in player-row order: a pick's row is its player's role. */
-	picks: readonly string[];
+	mine: string | null;
+	/** Picks in player-row order: a pick's row is its player's role. */
+	teams: readonly {
+		readonly team: string;
+		readonly picks: readonly string[];
+	}[];
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	/** Decisions from this position on are still being shown on the board (#1010). */
@@ -275,14 +208,9 @@ export const AiDecisionPanel = memo(function AiDecisionPanel({
 			? made
 			: made.filter((decision) => decision.position < shownBefore);
 	useFacts((facts) => {
-		if (!rival) return;
+		if (!mine) return;
 		for (const fact of facts) {
-			if (
-				fact.type !== "ai.decided" ||
-				fact.team !== rival ||
-				fact.game !== game
-			)
-				continue;
+			if (fact.type !== "ai.decided" || fact.game !== game) continue;
 			const parsed = draftFacts.schema.safeParse(fact);
 			if (!parsed.success || parsed.data.type !== "ai.decided") continue;
 			const decision = parsed.data;
@@ -294,12 +222,23 @@ export const AiDecisionPanel = memo(function AiDecisionPanel({
 		}
 	});
 
-	// Until the board's view catches up, the order of the AI's picks gives the row.
-	const pickOrder = decisions.filter((d) => d.action === "pick").reverse();
 	const roleOf = (decision: Decision): Role | null => {
-		if (decision.action !== "pick" || !decision.champion) return null;
-		const row = picks.indexOf(decision.champion);
-		return ROLES[row >= 0 ? row : pickOrder.indexOf(decision)] ?? null;
+		const { team, action, champion } = decision;
+		if (action !== "pick" || !champion) return null;
+		const picks = teams.find((side) => side.team === team)?.picks ?? [];
+		const row = picks.indexOf(champion);
+		if (row >= 0) return ROLES[row] ?? null;
+		// Until the board's view catches up, its new picks take the next rows.
+		const coming = decisions
+			.filter(
+				(d) =>
+					d.team === team &&
+					d.action === "pick" &&
+					d.champion &&
+					!picks.includes(d.champion),
+			)
+			.reverse();
+		return ROLES[picks.length + coming.indexOf(decision)] ?? null;
 	};
 
 	return (
@@ -325,6 +264,7 @@ export const AiDecisionPanel = memo(function AiDecisionPanel({
 								open={index === 0}
 								options={options}
 								role={roleOf(decision)}
+								own={decision.team === mine}
 							/>
 						</li>
 					))}
