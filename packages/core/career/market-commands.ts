@@ -13,6 +13,7 @@ import { releaseFrom } from "./market-release";
 import { playMarket } from "./market-rounds";
 import { closedShort } from "./market-stops";
 import { type MarketOutcome, sendOffer } from "./negotiation";
+import { deliverSearches } from "./search/delivery";
 import { nextDay } from "./season-days";
 import { offerStaffFrom } from "./staff-market";
 import { sackFrom } from "./staff-release";
@@ -116,14 +117,15 @@ export const afterMarket =
 	(state, payload) => {
 		if (!state.career) return playDay(state, payload);
 		const { day } = payload;
-		const next = nextDay(state.career.season);
+		const next = nextDay(state.career.season, state.career.searches);
 		if (next !== undefined && next !== day)
 			return reject("wrong-action", { expected: next });
 		const { career, facts } = playMarket(state.career, day);
 		const short = closedShort(state.career, career, day);
 		if (short) return short;
-		const played = playDay({ ...state, career }, payload);
+		const delivered = deliverSearches(career, day);
+		const played = playDay({ ...state, career: delivered.career }, payload);
 		return played.ok
-			? { ...played, facts: [...facts, ...played.facts] }
+			? { ...played, facts: [...facts, ...delivered.facts, ...played.facts] }
 			: played;
 	};

@@ -28,6 +28,8 @@ const extraWinner = {
 const seasonStop = z.discriminatedUnion("kind", [
 	/** The window of the user's league is open; `id` is the day it opened. */
 	z.strictObject({ kind: z.literal("opens"), id }),
+	/** A search delivered while the user's window is open. */
+	z.strictObject({ kind: z.literal("search"), id: z.string() }),
 	/** An offer for a player of the user's, by its id and round. */
 	z.strictObject({ kind: z.literal("offer"), id: z.string() }),
 	/** An offer of the user's that is over, by its id and round. */

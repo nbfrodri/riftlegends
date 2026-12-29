@@ -4,6 +4,7 @@ import {
 	aiManager,
 	boardObjective,
 	careerId,
+	savedSearches,
 	seasonRecordSchema,
 	teamId,
 } from "./career/index";
@@ -165,6 +166,7 @@ const savedCareerState = z.strictObject({
 	 * #1617). A career saved before them has none.
 	 */
 	market: savedMarket.optional(),
+	searches: savedSearches.exactOptional(),
 	/** Absent until something of plan 55 happens in the career (#2087). */
 	dilemmas: savedDilemmas.optional(),
 	season: z.strictObject({
@@ -295,6 +297,24 @@ function agreeOnPeople(
 	);
 }
 
+function agreeOnSearches(
+	{ searches }: SavedCareerState,
+	{ content, match }: ContentCopy,
+) {
+	if (!searches) return true;
+	const staff = new Set(match.staff?.map(({ id }) => id));
+	const players = new Set(content.players.map(({ id }) => id));
+	return (
+		searches.running.every(({ person }) => staff.has(person)) &&
+		searches.lists.every(
+			({ person, found }) =>
+				staff.has(person) &&
+				("limit" in found ||
+					found.candidates.every((c) => players.has(c.player))),
+		)
+	);
+}
+
 /** Whether the market only names clubs of the season and people of the copy. */
 function agreeOnMarket(
 	{ season: { season }, market }: SavedCareerState,
@@ -344,6 +364,7 @@ export function checkSavedCareer({
 	if (!isSavedCareerState(state)) return undefined;
 	if (!isContent(content) || !agreeOnPeople(state, content)) return undefined;
 	if (!agreeOnMarket(state, content)) return undefined;
+	if (!agreeOnSearches(state, content)) return undefined;
 	const year = state.season.season?.year;
 	const teams = state.season.season?.graph.teams;
 	if (!state.offers.every(({ team }) => teams?.has(team))) return undefined;
