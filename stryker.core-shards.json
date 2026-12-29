@@ -135,8 +135,11 @@
 	"odds": ["packages/core/odds/**/*.ts"],
 	"match-a-ch": [
 		"packages/core/match/[a-b]*.ts",
-		"packages/core/match/c[a-h]*.ts"
+		"packages/core/match/ch!(ampion-kind).ts"
 	],
+	"match-cause-keys": ["packages/core/match/ca*.ts"],
+	"match-kind-table": ["packages/core/match/champion-kind.ts:1-94"],
+	"match-kind": ["packages/core/match/champion-kind.ts:95-158"],
 	"match-ci-cz": ["packages/core/match/c[i-z]*.ts"],
 	"match-d": ["packages/core/match/d*.ts"],
 	"match-economy": ["packages/core/match/e!([v-z]*).ts"],
