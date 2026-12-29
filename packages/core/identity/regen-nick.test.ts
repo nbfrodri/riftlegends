@@ -12,9 +12,9 @@ const seeds = fc.integer({ min: 0, max: 0xffffffff });
 const regions = fc.constantFrom(...SOLOQ_REGIONS);
 
 describe("the nicks of the regens (N1)", () => {
-	it("are 3 to 12 ASCII letters, each of one region and none of a manager", () => {
+	it("are 3 to 9 ASCII letters, with room for a numeral, each of one region and none of a manager", () => {
 		const nicks = SOLOQ_REGIONS.flatMap((region) => regenNicks(region));
-		for (const nick of nicks) expect(nick).toMatch(/^[A-Za-z]{3,12}$/);
+		for (const nick of nicks) expect(nick).toMatch(/^[A-Za-z]{3,9}$/);
 		const keys = new Set([...nicks, ...allNicks()].map(nickKey));
 		expect(keys.size).toBe(nicks.length + allNicks().length);
 	});

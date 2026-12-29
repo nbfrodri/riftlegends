@@ -51,20 +51,33 @@ const pairNickAt = (region: Region) => (n: number) => {
 const listed = (count: number, at: (n: number) => string) =>
 	Array.from({ length: count }, (_, n) => at(n));
 
+const MANAGER_NICKS = listed(NICK_COUNT, nickAt);
 /** Every nick `drawNick` can give. */
-export const allNicks = () => listed(NICK_COUNT, nickAt);
+export const allNicks = () => MANAGER_NICKS;
+
+const REGEN_NICKS = new Map(
+	SOLOQ_REGIONS.map((region) => {
+		const short = listed(SHORT_COUNT, shortNickAt(region));
+		const pairs = listed(PAIR_COUNT, pairNickAt(region));
+		return [region, { short, pairs, all: [...short, ...pairs] }] as const;
+	}),
+);
+function nicksOf(region: Region) {
+	const nicks = REGEN_NICKS.get(region);
+	if (!nicks) throw new RangeError(`${region} has no nicks`);
+	return nicks;
+}
 /** Every nick of the regens of a region, before any takes a numeral. */
-export const regenNicks = (region: Region) => [
-	...listed(SHORT_COUNT, shortNickAt(region)),
-	...listed(PAIR_COUNT, pairNickAt(region)),
-];
+export const regenNicks = (region: Region) => nicksOf(region).all;
 
 function drawFrom(
 	rng: Rng,
 	taken: ReadonlySet<string>,
-	count: number,
-	at: (n: number) => string,
+	nicks: readonly string[],
+	numeral = "",
 ): string | undefined {
+	const count = nicks.length;
+	const at = (n: number) => `${nicks[n]}${numeral}`;
 	// Letters and digits only (N1), so its key is its lower case.
 	const isFree = (nick: string) => !taken.has(nick.toLowerCase());
 	let n = 0;
@@ -85,12 +98,13 @@ function drawFrom(
  * caller adds it when it keeps the nick. A `RangeError` if every nick is taken.
  */
 export function drawNick(rng: Rng, taken: ReadonlySet<string>): string {
-	const nick = drawFrom(rng, taken, NICK_COUNT, nickAt);
+	const nick = drawFrom(rng, taken, MANAGER_NICKS);
 	if (nick === undefined) throw new RangeError("Every generated nick is taken");
 	return nick;
 }
 
-const LONGEST_NICK = 12;
+/** The last one that leaves every nick, of nine letters at most, within twelve. */
+const LAST_NUMERAL = 999;
 
 /**
  * As `drawNick`, among the nicks of the regens of `region`: half of them short,
@@ -102,23 +116,16 @@ export function drawRegenNick(
 	region: Region,
 	taken: ReadonlySet<string>,
 ): string {
-	const short = () => drawFrom(rng, taken, SHORT_COUNT, shortNickAt(region));
-	const pair = () => drawFrom(rng, taken, PAIR_COUNT, pairNickAt(region));
-	const nick =
-		int(rng, 0, 99) < SHORT_PERCENT ? (short() ?? pair()) : (pair() ?? short());
-	if (nick !== undefined) return nick;
-	const nicks = regenNicks(region);
-	for (let numeral = 2; ; numeral++) {
-		const numbered = nicks
-			.map((base) => `${base}${numeral}`)
-			.filter(({ length }) => length <= LONGEST_NICK);
-		if (!numbered.length) throw new RangeError("Every generated nick is taken");
-		const again = drawFrom(
-			rng,
-			taken,
-			numbered.length,
-			(n) => numbered[n] as string,
-		);
-		if (again !== undefined) return again;
+	const { short, pairs, all } = nicksOf(region);
+	const kinds =
+		int(rng, 0, 99) < SHORT_PERCENT ? [short, pairs] : [pairs, short];
+	for (const kind of kinds) {
+		const nick = drawFrom(rng, taken, kind);
+		if (nick !== undefined) return nick;
 	}
+	for (let numeral = 2; numeral <= LAST_NUMERAL; numeral++) {
+		const nick = drawFrom(rng, taken, all, String(numeral));
+		if (nick !== undefined) return nick;
+	}
+	throw new RangeError("Every generated nick is taken");
 }
