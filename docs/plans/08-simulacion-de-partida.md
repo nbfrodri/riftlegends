@@ -3376,6 +3376,23 @@ En los datos de los pros, seis barones contaban en dos ritmos y 276 en ninguno; 
 
 **Queda lejos del pro:** las partidas sin barón (7,6 %; pros, 4,1) y las muertes del que cierra (0,01 por cierre; pros, 0,17). El peso del alma en las peleas va en [#2155](https://github.com/nbfrodri/riftlegends/issues/2155).
 
+### El oro pesa menos antes del 20:00 (#1301)
+
+Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este paso. Con el oro real, los cinco roles iban por delante a la vez demasiado a menudo, y el equipo que iba ganando sacaba 2.302 de mediana (pros, 1.611).
+
+**La causa.** #1926 midió cuánto pesa el oro en los pros **desde el 15:00** y la simulación lo aplicaba desde el primer minuto. Medido por tramos con el mismo método (oro de la última marca de cinco minutos, sin el nivel de los equipos; 1.579 partidas), antes del 20:00 pesa más o menos la mitad:
+
+| Disputa, en millones de puntos | En uso (desde el 15:00) | Del 5:00 al 15:00 | Del 15:00 al 20:00 | Desde el 20:00 |
+| --- | ---: | ---: | ---: | ---: |
+| Pelea | 57,0 | 24,9 ± 3,2 | 33,2 ± 4,3 | 62,3 ± 2,2 |
+| Asedio y estructuras | 49,3 | 25,9 ± 1,0 | 31,8 ± 1,3 | 56,0 ± 1,2 |
+| Objetivo | 61,9 | 24,4 ± 2,2 | 49,6 ± 4,5 | 65,2 ± 2,2 |
+| Baja suelta (línea y jungla usan 10) | 10 | 13,6 ± 2,7 | 12,7 ± 2,6 | 26,1 ± 1,8 |
+
+**La regla.** `EARLY_WEIGHT` (`contests/gold.ts`) da a la pelea, al asedio y al objetivo la parte que toca de su peso: hasta el 15:00, el 43,7, el 52,5 y el 39,4 %; hasta el 20:00, el 58,2, el 64,5 y el 80,1 %. Desde el 20:00, la línea y la jungla siguen igual. Las cifras salen de los pros, no de una banda. Lo de después del 20:00, algo corto, no se toca: es lo que aprobó el usuario en #1926.
+
+**Lo que no lo causa.** El nivel de los equipos explica el 12 % de la ventaja en la simulación con equipos de la misma liga y del 9 al 12 % en los pros. Ir con uno más en pie, la forma y la presión de línea mueven cada una un 2 % o menos.
+
 ### Oro real de 26.01: K15 y el barón tras una baja suelta (#1301)
 
 `SIM_VERSION` 89. Bajas, asistencias, torres e inhibidores pagan lo del parche ([plan 38](38-estructuras-economia-y-cierre.md#oro-real-de-2601-1301-28-12-2026)) y las primeras bajas llegan en los minutos de los pros ([plan 45](45-variedad-de-eventos.md#cuándo-llegan-las-primeras-bajas-1301)). Las ventajas al 15:00 pasan de la mitad de las de los pros a las suyas ([plan 42 §10](42-estadisticas-pro.md#resultado-1301)). Aquí, las dos cosas que hubo que volver a ajustar.
