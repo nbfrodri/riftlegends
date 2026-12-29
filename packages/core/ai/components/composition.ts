@@ -16,6 +16,7 @@ function supplies(champion: Champion, type: "physical" | "magic") {
 }
 
 const JOBS = ["tank", "engage", "carry", "peel"] as const;
+const DAMAGE = ["physical", "magic"] as const;
 
 interface Traits {
 	readonly jobs: readonly boolean[];
@@ -36,6 +37,12 @@ function traits(champion: Champion): Traits {
 	return known;
 }
 
+/** Units for a damage type that `same` allies supply already. */
+function damageUnits(same: number, hasOpposite: boolean, only: boolean) {
+	if (same === 0) return hasOpposite ? 3 : 0;
+	return same >= 2 && only ? -5 : 0;
+}
+
 /** Scores candidates against fixed allies; the allies are inspected once. */
 export function compositionFor(allies: readonly Champion[]) {
 	const known = allies.map(traits);
@@ -46,19 +53,19 @@ export function compositionFor(allies: readonly Champion[]) {
 		known.some((t) => t.supply[1]),
 		known.some((t) => t.supply[0]),
 	];
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return (candidate: Champion) => {
 		const { jobs, supply } = traits(candidate);
 		let units = 0;
 		for (let i = 0; i < JOBS.length; i++) {
 			if (jobs[i] && !covered[i]) units += 2;
 		}
-		for (let i = 0; i < 2; i++) {
+		for (let i = 0; i < DAMAGE.length; i++) {
 			if (!supply[i]) continue;
-			const same = sharing[i] as number;
-			if (same === 0 && hasOpposite[i]) units += 3;
-			if (same >= 2 && candidate.damage === (i === 0 ? "physical" : "magic"))
-				units -= 5;
+			units += damageUnits(
+				sharing[i] as number,
+				hasOpposite[i] as boolean,
+				candidate.damage === DAMAGE[i],
+			);
 		}
 		return units * SCALE;
 	};

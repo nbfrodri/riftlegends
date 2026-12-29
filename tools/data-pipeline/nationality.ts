@@ -134,7 +134,6 @@ interface PlayerNationality {
  * the country of residence-style `Country`; players without a known country
  * are left out. Ids outside `ids` are dropped.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function buildNationalities(
 	rows: readonly CargoRow[],
 	ids: Iterable<string>,
@@ -142,23 +141,28 @@ export function buildNationalities(
 	const resolve = idResolver(ids);
 	const found = new Map<string, { country: string; primary: boolean }>();
 	const unmapped = new Set<string>();
-	for (const row of rows) {
+	function playerId(row: CargoRow) {
 		// The player's id comes from the link the games use, or from the page
 		// that link redirects to (the snapshot keeps whichever had more games).
-		const id =
+		return (
 			(row.Link ? resolve(row.Link) : undefined) ??
-			(row.Page ? resolve(row.Page) : undefined);
+			(row.Page ? resolve(row.Page) : undefined)
+		);
+	}
+
+	for (const row of rows) {
+		const id = playerId(row);
 		if (!id) continue;
 		const primary = countryCode(row.NationalityPrimary);
 		const country = primary ?? countryCode(row.Country);
-		if (country) {
-			const previous = found.get(id);
-			if (!previous || (primary && !previous.primary))
-				found.set(id, { country, primary: primary !== undefined });
-		} else {
+		if (!country) {
 			const name = row.NationalityPrimary?.trim() || row.Country?.trim();
 			if (name) unmapped.add(name);
+			continue;
 		}
+		const previous = found.get(id);
+		if (!previous || (primary && !previous.primary))
+			found.set(id, { country, primary: primary !== undefined });
 	}
 	return {
 		players: [...found]

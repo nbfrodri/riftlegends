@@ -124,7 +124,7 @@ function RosterViews({ sessionId }: { sessionId: number }) {
 	return null;
 }
 
-test("only career roster views refresh on player moves, including signings and releases", async () => {
+test("only career roster views refresh as players move or get a year older", async () => {
 	const { api, emit } = fakeCore();
 	await renderWithCore(
 		<>
@@ -150,6 +150,7 @@ test("only career roster views refresh on player moves, including signings and r
 		{ type: "market.transferred", from: null, to: "forge" },
 		{ type: "contract.expired", team: "forge" },
 		{ type: "players.retired", players: [{ player: "forge-top" }] },
+		{ type: "players.developed", players: [{ player: "forge-top" }] },
 	]) {
 		api.query.mockClear();
 		await act(async () =>

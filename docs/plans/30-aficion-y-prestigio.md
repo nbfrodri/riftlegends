@@ -267,7 +267,7 @@ En orden; cada uno cierra con sus tests. Hechos: del #2013 al #2020, y #2059. Lo
 - **«Reparto de la liga»** (tope, límites y ajuste) no tiene casilla: va en el tooltip del dinero, con los demás motivos, para que sumen el cambio.
 - `career.playerHonours` añade `course`: la popularidad de cada año, lo que se olvidará y lo que falta para cada nivel.
 - **Años anteriores a la carrera, estimados:** usan el nivel con el que empezó la carrera, como ya hace la afición del club. Se marcan con un trazo más fino y en el tooltip.
-- **Al conectar las curvas de edad ([#1432](https://github.com/nbfrodri/riftlegends/issues/1432))** hay que conservar el nivel de cada temporada pasada. Si no, esta curva usaría el nivel de hoy en años que ya se jugaron.
+- **Años ya jugados en la carrera:** usan el nivel que el jugador tenía en cada temporada, que la carrera guarda desde las curvas de edad ([#1432](https://github.com/nbfrodri/riftlegends/issues/1432)).
 
 **Qué cambia en otros planes al implementarlo:** plan 30 §3 (tamaño y patrocinio), plan 14 (los objetivos leen el puesto nuevo), plan 16 §5 y D12 (popularidad que baja) y plan 51 §3.6 (los objetivos, la ambición y el patrocinio ya no esperan al ranking mundial).
 

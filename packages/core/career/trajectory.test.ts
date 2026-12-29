@@ -277,3 +277,50 @@ describe("on a played career", () => {
 		expect(met + missed).toBeGreaterThan(0);
 	}, 60_000);
 });
+
+describe("career.trajectory rows", () => {
+	const arrived = (position: number, year: number, team: string, day = 0) => ({
+		kind: "arrived" as const,
+		position,
+		year,
+		team,
+		day,
+	});
+	const title = (team: string, position: number) => ({
+		year: 2026,
+		competition: `cup-${position}`,
+		team,
+		position,
+		mvp: null,
+	});
+
+	it("a new season leaves the last stretch of the one before open", () => {
+		const { stints } = trajectory({
+			trajectory: [arrived(0, 2026, "forge"), arrived(5, 2027, "ember")],
+			honours: [],
+		});
+		expect(stints.map(({ to }) => to)).toEqual([null, null]);
+	});
+
+	it("a title won after the sacking and before the next club is nobody's", () => {
+		const { stints } = trajectory({
+			trajectory: [
+				arrived(0, 2026, "forge"),
+				{
+					kind: "sacked",
+					position: 4,
+					year: 2026,
+					team: "forge",
+					day: 9,
+					reason: "trust",
+				},
+				arrived(8, 2026, "ember", 12),
+			],
+			honours: [title("forge", 2), title("forge", 6), title("ember", 9)],
+		});
+		expect(stints.map(({ to, trophies }) => [to, trophies])).toEqual([
+			[9, ["cup-2"]],
+			[null, ["cup-9"]],
+		]);
+	});
+});

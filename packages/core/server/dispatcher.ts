@@ -108,6 +108,21 @@ export interface Dispatcher<
 	): { ok: true; view: ViewOf<V, keyof QC> } | { ok: false; error: CoreError };
 }
 
+/** The answer to a retry or to a command for another position. */
+function answerWithoutRunning<S>(
+	{ last, position }: Session<S>,
+	expectedPosition: number,
+	key: string,
+): Response<Fact> | undefined {
+	const isLast = expectedPosition === last?.expectedPosition;
+	// A retry after a lost response: answer it, do not apply it again.
+	if (isLast && last.key === key)
+		return { ok: true, position, facts: [...last.facts] };
+	if (isLast || expectedPosition !== position)
+		return fail({ code: "stale-position", params: { expected: position } });
+	return undefined;
+}
+
 /**
  * Runs commands and queries against a session. It is pure: it never mutates
  * the session it gets, and a rejected command returns that same session.
@@ -140,13 +155,11 @@ export const createDispatcher =
 		const queries: Readonly<Record<string, QueryHandler<S, never>>> =
 			handlers.queries;
 
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		const handle: Dispatcher<S, CC, QC, V>["handle"] = (session, command) => {
 			const reject = (error: CoreError) => ({
 				session,
 				response: fail(error),
 			});
-
 			if (command.sessionId !== session.id) {
 				return reject({
 					code: "unknown-session",
@@ -154,29 +167,12 @@ export const createDispatcher =
 				});
 			}
 			const key = encodeFact({ kind: command.kind, payload: command.payload });
-			const { last } = session;
-			if (last && command.expectedPosition === last.expectedPosition) {
-				// A retry after a lost response: answer it, do not apply it again.
-				return last.key === key
-					? {
-							session,
-							response: {
-								ok: true,
-								position: session.position,
-								facts: [...last.facts],
-							},
-						}
-					: reject({
-							code: "stale-position",
-							params: { expected: session.position },
-						});
-			}
-			if (command.expectedPosition !== session.position) {
-				return reject({
-					code: "stale-position",
-					params: { expected: session.position },
-				});
-			}
+			const answer = answerWithoutRunning(
+				session,
+				command.expectedPosition,
+				key,
+			);
+			if (answer) return { session, response: answer };
 
 			const handler = commands[command.kind] as CommandHandler<S, unknown>;
 			const outcome = handler(session.state, command.payload);

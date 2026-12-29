@@ -94,7 +94,6 @@ function markAt(frames: readonly Frame[], second: number): Mark[] | null {
 }
 
 /** Reduces the frames of a Riot v5 timeline to its per-participant detail. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function digestPlayers(frames: readonly Frame[]): PlayerDetail {
 	const detail = emptyPlayers();
 	detail.at10 = markAt(frames, 10 * 60);
@@ -117,25 +116,21 @@ export function digestPlayers(frames: readonly Frame[]): PlayerDetail {
 			? undefined
 			: minions + jungle;
 	});
+	function readWard(event: RawEvent) {
+		if (typeof event.wardType !== "string" || !wardTypes.has(event.wardType))
+			return;
+		if (event.type === "WARD_PLACED" && isParticipant(event.creatorId)) {
+			countWard(event.creatorId, 0);
+			if (event.wardType === "CONTROL_WARD") countWard(event.creatorId, 2);
+		} else if (event.type === "WARD_KILL" && isParticipant(event.killerId)) {
+			countWard(event.killerId, 1);
+		}
+	}
+
 	for (const frame of frames) {
 		const events = Array.isArray(frame?.events) ? frame.events : [];
 		for (const event of events as RawEvent[]) {
-			const ward =
-				typeof event.wardType === "string" && wardTypes.has(event.wardType);
-			if (
-				event.type === "WARD_PLACED" &&
-				ward &&
-				isParticipant(event.creatorId)
-			) {
-				countWard(event.creatorId, 0);
-				if (event.wardType === "CONTROL_WARD") countWard(event.creatorId, 2);
-			} else if (
-				event.type === "WARD_KILL" &&
-				ward &&
-				isParticipant(event.killerId)
-			) {
-				countWard(event.killerId, 1);
-			}
+			readWard(event);
 		}
 	}
 	return detail;

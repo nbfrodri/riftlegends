@@ -36,36 +36,46 @@ interface ShownTables {
 	readonly groups?: GroupTables;
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+/** Each end of the places the next stages take from the table of `node`. */
+function standingCuts(
+	graph: StageGraph,
+	node: StageNode,
+	group?: "winner" | "loser",
+) {
+	return [...graph.nodes.values()].flatMap((next) =>
+		sourcesOf(next.stage).flatMap((source) =>
+			source.kind === "standing" &&
+			source.group === group &&
+			stageKey(sourceRef(source, next)) === stageKey(node.ref)
+				? [source.from - 1, source.to]
+				: [],
+		),
+	);
+}
+
+/** The places the events give by the table of `node`. */
+function awardCuts(
+	graph: StageGraph,
+	{ ref: { competition, stage } }: StageNode,
+	outcomes: StageOutcomes,
+) {
+	return [...graph.awards.keys()].flatMap((event) =>
+		leagueRules(graph, event, competition, outcomes)
+			.filter(
+				(rule) => rule.stage.stage === stage && rule.slot.rule !== "points",
+			)
+			.map((rule) => rule.slot.count),
+	);
+}
+
 function cutsFor(
 	graph: StageGraph,
 	node: StageNode,
 	outcomes: StageOutcomes,
 	group?: "winner" | "loser",
 ) {
-	const cuts = new Set<number>();
-	for (const next of graph.nodes.values()) {
-		for (const source of sourcesOf(next.stage)) {
-			if (
-				source.kind !== "standing" ||
-				source.group !== group ||
-				stageKey(sourceRef(source, next)) !== stageKey(node.ref)
-			)
-				continue;
-			cuts.add(source.from - 1);
-			cuts.add(source.to);
-		}
-	}
-	if (!group) {
-		const { competition } = node.ref;
-		for (const event of graph.awards.keys()) {
-			for (const rule of leagueRules(graph, event, competition, outcomes)) {
-				if (rule.stage.stage === node.ref.stage && rule.slot.rule !== "points")
-					cuts.add(rule.slot.count);
-			}
-		}
-	}
-	return [...cuts];
+	const awarded = group ? [] : awardCuts(graph, node, outcomes);
+	return [...new Set([...standingCuts(graph, node, group), ...awarded])];
 }
 
 export function stageTables(
