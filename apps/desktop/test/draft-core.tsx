@@ -4,6 +4,7 @@ import {
 	draftCommands,
 	type OddsView,
 	parseCommand,
+	ROLES,
 	type Side,
 	staffId,
 	type WinChance,
@@ -78,6 +79,35 @@ export function nextDraftStep(
 			}
 		: { kind: "draft.ai", payload: {} };
 }
+
+/**
+ * The next step of a series of Forge's user against a coach: Forge takes blue
+ * if it can, skips its bans, picks the first free champion and keeps the pick order as
+ * roles.
+ */
+export const forgeDraftStep: AdvanceDraft = (view) => {
+	if (view.turn?.team !== "forge") return { kind: "draft.ai", payload: {} };
+	const team = "forge";
+	if (view.turn.action === "side") {
+		const { options } = view.turn;
+		const choice = options.includes("blue") ? "blue" : options[0];
+		return { kind: "side.choose", payload: { team, choice } };
+	}
+	if (view.phase === "roles") {
+		const { picks } = view.blue.team === team ? view.blue : view.red;
+		return {
+			kind: "draft.roles",
+			payload: {
+				team,
+				roles: Object.fromEntries(ROLES.map((role, i) => [role, picks[i]])),
+			},
+		};
+	}
+	if (view.turn.action === "ban")
+		return { kind: "draft.ban", payload: { team, champion: null } };
+	const free = view.availability.find((a) => a.status === "free");
+	return { kind: "draft.pick", payload: { team, champion: free?.champion } };
+};
 
 /** A range of the analyst Ana, as `odds.view` gives it. */
 export const oddsRange = (

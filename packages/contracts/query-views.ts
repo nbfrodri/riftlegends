@@ -55,6 +55,7 @@ import type {
 	DraftAdvice,
 	DraftView,
 	MatchPlan,
+	MatchPreview,
 	MatchView,
 	SeriesOptions,
 	SeriesSummary,
@@ -82,6 +83,7 @@ export interface QueryViews {
 	"draft.view": DraftView | null;
 	"draft.advice": DraftAdvice;
 	"draft.champion": ChampionCardView | null;
+	"match.preview": MatchPreview | null;
 	"match.plan": MatchPlan;
 	"match.view": MatchView;
 	"series.summary": SeriesSummary;

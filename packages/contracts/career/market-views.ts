@@ -382,6 +382,8 @@ export const marketOpinions = z.strictObject({
 	request: openRequest
 		.pick({ kind: true, until: true })
 		.extend({
+			missedSeason: z.literal(true).optional(),
+			ignoredAmbition: z.literal(true).optional(),
 			/** Why nothing can be answered now, such as a day half played. */
 			refusal: coreErrorSchema.nullable(),
 			/** Whether a no unsettles him. */

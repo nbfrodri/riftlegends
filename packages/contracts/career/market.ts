@@ -131,6 +131,7 @@ const marketCatalog = defineFacts({
 	 * sees his club. He waits up to and including the season day `until`.
 	 */
 	"player.requested": {
+		missedSeason: z.literal(true).optional(),
 		player: playerId,
 		kind: requestKind,
 		until: z.int(),
@@ -258,6 +259,8 @@ export const openRequest = z.strictObject({
 
 /** A request of the season. Answered ones stay, so nobody asks twice. */
 const playerRequest = z.strictObject({
+	/** Only when missing playoffs and internationals tipped the decision. */
+	missedSeason: z.literal(true).optional(),
 	player: playerId,
 	kind: requestKind,
 	/**
