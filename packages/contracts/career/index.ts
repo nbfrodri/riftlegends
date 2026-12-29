@@ -214,6 +214,10 @@ export const careerSessionQueries = defineQueries({
 		region: competitionId.optional(),
 		limit: z.int().positive().optional(),
 	}),
+	"career.homeRanking": z.strictObject({
+		limit: z.int().positive(),
+		rival: teamId.optional(),
+	}),
 	"career.teamRanking": z.strictObject({ team: teamId }),
 	/** Whether a monthly copy is being written and why the last one failed (#1367). */
 	"career.copyStatus": z.strictObject({}),

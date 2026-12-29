@@ -1,4 +1,4 @@
-import type { CareerRanking } from "@rift-legends/contracts";
+import type { CareerHomeRanking } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../../draft/team-crest";
@@ -18,7 +18,7 @@ export function RankingCard({
 	teamName,
 	open,
 }: {
-	rows: CareerRanking["rows"];
+	rows: CareerHomeRanking["rows"];
 	mine: string;
 	teamName: (team: string) => string;
 	open: () => void;

@@ -21,6 +21,7 @@ Queda fuera: ligas menores (plan 24), regens y evolución (plan 16), meta por pa
 | P4 | Jugadores con varios equipos en la temporada quedan en el último; suplentes marcados | Jugador sin partidas: atributos por defecto de su rol y liga, marcados como estimados |
 | P5 | El workflow semanal (y manual) descubre la temporada, regenera el contenido y resume el cambio de año en el PR | Sin cambios, no abre PR. Excluye exhibiciones, ascensos, descensos y clasificatorios. Espera a que jueguen las seis ligas |
 | P5a | Al inicio de temporada, las partidas previas completan la muestra de atributos | A partir de 150 partidas de liga o 30 por jugador termina el refuerzo |
+| P5b | Si el snapshot falla, se cancela o agota sus 45 min, el workflow intenta guardar cada caché que ganó respuestas completas (#2181) | Cada intento puede guardar más. Solo se reutilizan respuestas crudas del mismo día UTC y el historial de cualquier día. El guardado no oculta el fallo |
 
 ### Campeones reales
 
