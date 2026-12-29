@@ -271,10 +271,11 @@ const recordPlayerRow = z.object({
 const recordTeamRow = z.object({ ...entry, games: z.int() });
 
 /** Which records to read: of a player, a season or, for him, before a fact. */
-type RecordsOf =
+type RecordsOf = (
 	| { readonly player: string; readonly end?: number; readonly year?: never }
 	| { readonly year: number; readonly player?: never; readonly end?: never }
-	| { readonly [none in "player" | "end" | "year"]?: never };
+	| { readonly [none in "player" | "end" | "year"]?: never }
+) & { readonly fromYear?: number | undefined };
 
 /**
  * Every row of the competitions `player` played, which decide their titles and
@@ -287,7 +288,7 @@ type RecordsOf =
  */
 export function readRecordRows(
 	db: DatabaseSync,
-	{ player, year, end }: RecordsOf = {},
+	{ player, year, end, fromYear }: RecordsOf = {},
 ) {
 	const played =
 		player === undefined
@@ -295,13 +296,19 @@ export function readRecordRows(
 			: `(SELECT DISTINCT year, competition FROM projections_rosters WHERE player = ?
 				${end === undefined ? "" : "INTERSECT SELECT year, competition FROM projections_honours WHERE position < ?"})
 				CROSS JOIN `;
-	const values = [player, end, year].filter((given) => given !== undefined);
+	const conditions = [];
+	if (year !== undefined) conditions.push("year = ?");
+	if (fromYear !== undefined) conditions.push("year >= ?");
+	const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+	const values = [player, end, year, fromYear].filter(
+		(given) => given !== undefined,
+	);
 	const select = (columns: string, table: string, order: string) =>
 		db
 			.prepare(
 				`SELECT ${columns} FROM ${played}projections_${table}
 				${player === undefined ? "" : "USING (year, competition)"}
-				${year === undefined ? "" : "WHERE year = ?"} ${order}`,
+				${where} ${order}`,
 			)
 			.all(...values);
 	return {

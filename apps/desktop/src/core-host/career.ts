@@ -22,7 +22,6 @@ import {
 	parseCareer,
 	readCareer,
 	readRecords,
-	type SeasonDay,
 	type Session,
 	saveCareer,
 	upgradeCareer,
@@ -337,9 +336,9 @@ export function careerModule(options: CareerOptions): HostModule & {
 						if (!open.store) throw new Error("The career has no file yet");
 						return open.store;
 					};
-					const reads = {
-						recordRows: () => file().recordRows(),
-						past: (before: SeasonDay) => file().past(before),
+					const reads: CareerReads = {
+						recordRows: (fromYear) => file().recordRows(undefined, fromYear),
+						past: (before) => file().past(before),
 					};
 					const open: CareerSession = {
 						session: openSession(sessionId, careerStateWith(setup(reads))),

@@ -156,10 +156,13 @@ export interface CareerStore extends NewsFile, MailFile {
 	playerStats(players: readonly string[]): ReturnType<typeof readPlayerStats>;
 	/**
 	 * The rows what `player`, or everyone, won in the career is told from (plan
-	 * 27). Those of everyone are the same object until another competition ends:
-	 * whatever values a player reads them (#2020).
+	 * 27). For everyone, each starting year keeps the same object until another
+	 * competition ends (#2020, #2158). Omit the year for the full history.
 	 */
-	recordRows(player?: string): ReturnType<typeof readRecordRows>;
+	recordRows(
+		player?: string,
+		fromYear?: number,
+	): ReturnType<typeof readRecordRows>;
 	/** Every split won in the career, oldest first (plan 27, #1722). */
 	titles(): Projections["titles"];
 	/** The rows the history of a year, a club or a player is told from (H4). */
@@ -559,7 +562,10 @@ const endsStage = ({ type }: Fact) => type === "competition.stageFinished";
 export const storeOf = (db: DatabaseSync): CareerStore => {
 	/** The closed seasons of the last load, if any is still to remember. */
 	let toRemember: ReadonlyMap<number, string> = new Map();
-	let everyRecord: ReturnType<typeof readRecordRows> | undefined;
+	const records = new Map<
+		number | undefined,
+		ReturnType<typeof readRecordRows>
+	>();
 	return {
 		load: () => {
 			const { closed, ...loaded } = readSaved(() => load(db));
@@ -585,14 +591,17 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		save: (record) => {
 			const apply = writes(record);
 			transaction(db, () => apply(db));
-			if (record.last.facts.some(endsStage)) everyRecord = undefined;
+			if (record.last.facts.some(endsStage)) records.clear();
 		},
 		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 		playerStats: (players) => readPlayerStats(db, players),
-		recordRows: (player) => {
-			if (player !== undefined) return readRecordRows(db, { player });
-			everyRecord ??= readRecordRows(db);
-			return everyRecord;
+		recordRows: (player, fromYear) => {
+			if (player !== undefined) return readRecordRows(db, { player, fromYear });
+			const cached = records.get(fromYear);
+			if (cached) return cached;
+			const rows = readRecordRows(db, { fromYear });
+			records.set(fromYear, rows);
+			return rows;
 		},
 		titles: () => readTitles(db),
 		historyRows: (of) => readHistoryRows(db, of),
