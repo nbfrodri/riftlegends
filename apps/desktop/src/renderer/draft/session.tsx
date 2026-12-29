@@ -601,6 +601,7 @@ const SERIES_VIEWS = [
 	"draft.view",
 	"draft.advice",
 	"match.plan",
+	"match.preview",
 	"match.view",
 	"series.summary",
 ];

@@ -1,44 +1,44 @@
-# sim_version=88 content_version=901067537
-{"place":1,"points":1866,"team":"Gen.G","week":44,"year":2026}
-{"place":2,"points":1864,"team":"Bilibili Gaming","week":44,"year":2026}
-{"place":3,"points":1763,"team":"Hanwha Life Esports","week":44,"year":2026}
-{"place":4,"points":1728,"team":"Dplus Kia","week":44,"year":2026}
-{"place":5,"points":1720,"team":"T1","week":44,"year":2026}
-{"place":6,"points":1692,"team":"Karmine Corp","week":44,"year":2026}
-{"place":7,"points":1684,"team":"JD Gaming","week":44,"year":2026}
-{"place":8,"points":1670,"team":"Top Esports","week":44,"year":2026}
-{"place":9,"points":1663,"team":"Team Secret Whales","week":44,"year":2026}
-{"place":10,"points":1644,"team":"Anyone's Legend","week":44,"year":2026}
-{"place":11,"points":1638,"team":"G2 Esports","week":44,"year":2026}
-{"place":12,"points":1633,"team":"Ninjas in Pyjamas.CN","week":44,"year":2026}
-{"place":13,"points":1617,"team":"HANJIN BRION","week":44,"year":2026}
-{"place":14,"points":1616,"team":"LNG Esports","week":44,"year":2026}
-{"place":15,"points":1586,"team":"Invictus Gaming","week":44,"year":2026}
-{"place":16,"points":1583,"team":"KT Rolster","week":44,"year":2026}
-{"place":17,"points":1570,"team":"Nongshim RedForce","week":44,"year":2026}
-{"place":18,"points":1567,"team":"Team Liquid","week":44,"year":2026}
-{"place":19,"points":1564,"team":"BNK FEARX","week":44,"year":2026}
-{"place":20,"points":1563,"team":"DN SOOPers","week":44,"year":2026}
-{"place":21,"points":1556,"team":"Cloud9","week":44,"year":2026}
+# sim_version=88 content_version=2196959784
+{"place":1,"points":1960,"team":"Gen.G","week":44,"year":2026}
+{"place":2,"points":1819,"team":"Bilibili Gaming","week":44,"year":2026}
+{"place":3,"points":1733,"team":"T1","week":44,"year":2026}
+{"place":4,"points":1725,"team":"Top Esports","week":44,"year":2026}
+{"place":5,"points":1691,"team":"JD Gaming","week":44,"year":2026}
+{"place":6,"points":1680,"team":"Dplus Kia","week":44,"year":2026}
+{"place":7,"points":1675,"team":"Nongshim RedForce","week":44,"year":2026}
+{"place":8,"points":1647,"team":"Team Secret Whales","week":44,"year":2026}
+{"place":9,"points":1644,"team":"Anyone's Legend","week":44,"year":2026}
+{"place":10,"points":1638,"team":"G2 Esports","week":44,"year":2026}
+{"place":11,"points":1633,"team":"Ninjas in Pyjamas.CN","week":44,"year":2026}
+{"place":12,"points":1630,"team":"Karmine Corp","week":44,"year":2026}
+{"place":13,"points":1623,"team":"Hanwha Life Esports","week":44,"year":2026}
+{"place":14,"points":1617,"team":"Movistar KOI","week":44,"year":2026}
+{"place":15,"points":1616,"team":"LNG Esports","week":44,"year":2026}
+{"place":16,"points":1589,"team":"HANJIN BRION","week":44,"year":2026}
+{"place":17,"points":1586,"team":"Invictus Gaming","week":44,"year":2026}
+{"place":18,"points":1573,"team":"DN SOOPers","week":44,"year":2026}
+{"place":19,"points":1567,"team":"Cloud9","week":44,"year":2026}
+{"place":20,"points":1566,"team":"Team Liquid","week":44,"year":2026}
+{"place":21,"points":1566,"team":"KT Rolster","week":44,"year":2026}
 {"place":22,"points":1551,"team":"LGD Gaming","week":44,"year":2026}
-{"place":23,"points":1547,"team":"Team WE","week":44,"year":2026}
-{"place":24,"points":1544,"team":"LYON (2024 American Team)","week":44,"year":2026}
-{"place":25,"points":1544,"team":"EDward Gaming","week":44,"year":2026}
-{"place":26,"points":1539,"team":"Movistar KOI","week":44,"year":2026}
+{"place":23,"points":1548,"team":"Kiwoom DRX","week":44,"year":2026}
+{"place":24,"points":1547,"team":"Team WE","week":44,"year":2026}
+{"place":25,"points":1546,"team":"BNK FEARX","week":44,"year":2026}
+{"place":26,"points":1544,"team":"EDward Gaming","week":44,"year":2026}
 {"place":27,"points":1523,"team":"Ultra Prime","week":44,"year":2026}
 {"place":28,"points":1520,"team":"Weibo Gaming","week":44,"year":2026}
 {"place":29,"points":1514,"team":"Oh My God","week":44,"year":2026}
-{"place":30,"points":1511,"team":"Kiwoom DRX","week":44,"year":2026}
+{"place":30,"points":1512,"team":"GAM Esports","week":44,"year":2026}
 {"place":31,"points":1510,"team":"Natus Vincere","week":44,"year":2026}
-{"place":32,"points":1496,"team":"GAM Esports","week":44,"year":2026}
+{"place":32,"points":1507,"team":"LYON (2024 American Team)","week":44,"year":2026}
 {"place":33,"points":1496,"team":"ThunderTalk Gaming","week":44,"year":2026}
 {"place":34,"points":1448,"team":"Team Vitality","week":44,"year":2026}
 {"place":35,"points":1436,"team":"GIANTX","week":44,"year":2026}
 {"place":36,"points":1430,"team":"LØS","week":44,"year":2026}
-{"place":37,"points":1424,"team":"Sentinels","week":44,"year":2026}
+{"place":37,"points":1413,"team":"LOUD","week":44,"year":2026}
 {"place":38,"points":1410,"team":"MVK Esports","week":44,"year":2026}
-{"place":39,"points":1402,"team":"LOUD","week":44,"year":2026}
-{"place":40,"points":1398,"team":"FURIA","week":44,"year":2026}
+{"place":39,"points":1399,"team":"FURIA","week":44,"year":2026}
+{"place":40,"points":1398,"team":"Sentinels","week":44,"year":2026}
 {"place":41,"points":1397,"team":"SK Gaming","week":44,"year":2026}
 {"place":42,"points":1395,"team":"Fnatic","week":44,"year":2026}
 {"place":43,"points":1394,"team":"Ground Zero Gaming","week":44,"year":2026}

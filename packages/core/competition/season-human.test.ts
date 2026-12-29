@@ -416,3 +416,22 @@ test("plan 59, N7: there is no advice without a series of the user", () => {
 		error: { code: "wrong-action", params: { expected: "season.playSeries" } },
 	});
 });
+
+test("#1783: the pending series tells its preview before and after it starts, and no other does", () => {
+	const { core } = dayZero();
+	const series = schedule(core)[0]?.id as string;
+	const preview = (params: object) => core.query("match.preview", params);
+	const before = preview({ series });
+	expect(before).toMatchObject({
+		ok: true,
+		view: { teams: [{ id: "forge" }, {}] },
+	});
+	// Asking starts nothing: no series is in play yet.
+	expect(preview({})).toMatchObject({ ok: false });
+	expect(preview({ series: "nope" })).toMatchObject({ ok: false });
+
+	accepted(core.send("season.playSeries", { series }));
+	expect(preview({ series })).toEqual(before);
+	expect(preview({})).toEqual(before);
+	expect(preview({ series: "nope" })).toMatchObject({ ok: false });
+});

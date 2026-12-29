@@ -222,6 +222,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"season.seriesInPlay": fromSeason(queries["season.seriesInPlay"]),
 			"draft.view": fromSeason(queries["draft.view"]),
 			"draft.advice": fromSeason(queries["draft.advice"]),
+			"match.preview": fromSeason(queries["match.preview"]),
 			"match.plan": fromSeason(queries["match.plan"]),
 			"match.view": fromSeason(queries["match.view"]),
 			"series.summary": fromSeason(queries["series.summary"]),
