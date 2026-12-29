@@ -23,7 +23,9 @@ const compositions = {
 
 const show = (locale: string) =>
 	renderInLocale(
-		<CompositionPlans compositions={compositions as never} />,
+		<CompositionPlans compositions={compositions as never}>
+			{null}
+		</CompositionPlans>,
 		locale,
 	);
 

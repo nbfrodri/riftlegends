@@ -20,6 +20,7 @@ import { draftStages, stageOf } from "../src/renderer/draft/stages";
 import { TurnControls } from "../src/renderer/draft/turn-controls";
 import {
 	draftCore,
+	forgeDraftStep,
 	namedDraft,
 	nextDraftStep,
 	renderWithDraftCore,
@@ -89,6 +90,12 @@ describe("side choice (U2)", () => {
 		const card = (name: string) => label(name)?.className ?? "";
 		const icon = (name: string) =>
 			label(name)?.querySelector("svg")?.getAttribute("class") ?? "";
+		expect(
+			await screen.findByRole("radio", {
+				name: "Blue side",
+				description: "Blue side gives a small advantage",
+			}),
+		).toBeTruthy();
 		expect(icon("Blue side")).toMatch(/\btext-side-blue\b/);
 		expect(icon("Red side")).toMatch(/\btext-side-red\b/);
 		for (const choice of ["Blue side", "Red side", "First pick", "Last pick"])
@@ -270,11 +277,14 @@ function Driver({
 	showResult = false,
 	fearless = "hard",
 	mineIsChooser = true,
+	human = false,
 }: {
 	showResult?: boolean;
 	fearless?: "hard" | "off";
 	/** Else the user's team is the other one, second in the series' teams. */
 	mineIsChooser?: boolean;
+	/** The first team is the user's in the core too, so there is a preview. */
+	human?: boolean;
 }) {
 	const { view, options, send, setMine, mine, present } = useDraftSession();
 	const started = useRef(false);
@@ -291,7 +301,7 @@ function Driver({
 				timer: false,
 				pool: options.pool,
 				seed: shoalWinsGame1,
-				ai: ["coach", "coach"],
+				ai: [human ? null : "coach", "coach"],
 			});
 		} else if (view.phase === "side" && view.turn) {
 			present(showResult ? "result" : null);
@@ -310,6 +320,7 @@ function Driver({
 		showResult,
 		fearless,
 		mineIsChooser,
+		human,
 	]);
 	return null;
 }
@@ -564,6 +575,33 @@ describe("side choice with fearless", () => {
 		}
 		expect(screen.getByText(/lost the last game/)).toBeTruthy();
 	});
+});
+
+test("the card of the team that lost tells how its coach adapts (#1783)", async () => {
+	await renderWithDraftCore(
+		<DraftSessionProvider>
+			<Driver human />
+			<Flow />
+		</DraftSessionProvider>,
+		"en-US",
+		undefined,
+		undefined,
+		{
+			advanceAfter: (kind) =>
+				kind === "series.start"
+					? (view) => {
+							if (view.phase === "result")
+								return { kind: "match.play", payload: {} };
+							return view.game === 2 ? null : forgeDraftStep(view);
+						}
+					: undefined,
+		},
+	);
+	const adapts = await screen.findAllByText(/^Coach: \w+ adaptation in /);
+	expect(adapts).toHaveLength(1);
+	const card = adapts[0]?.closest("li") as HTMLElement;
+	// Who lost the last game chooses first.
+	expect(within(card).getByText("First decision")).toBeTruthy();
 });
 
 /** The champions each team played in a game, by name, from its match view. */
