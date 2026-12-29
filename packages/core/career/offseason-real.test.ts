@@ -76,10 +76,10 @@ describe("the offseason, with «Continuar»", () => {
 			}).stops) {
 				if (kind === "due" && own === id) due.push(marketOf(game).day);
 				if (kind === "lastDay") last.push(marketOf(game).day);
-				// Only his own talks stay open: any other offer would stop too.
+				// An offer for one of his own would be a reason to stop on the last day.
 				if (kind === "offer")
 					game.send("market.answer", {
-						offerId: own.replace(/\/\d+$/, ""),
+						offerId: own.slice(0, own.lastIndexOf("/")),
 						answer: "reject",
 					});
 			}
