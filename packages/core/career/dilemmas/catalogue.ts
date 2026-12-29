@@ -1,4 +1,4 @@
-import type { Situation } from "./shape";
+import type { Asker, Situation } from "./shape";
 
 /** The dilemmas a career can bring (plan 55 §3), by the plan's number. */
 export const DILEMMAS: readonly Situation[] = [
@@ -98,3 +98,7 @@ export const DILEMMAS: readonly Situation[] = [
 		],
 	},
 ];
+
+/** Who asked, by the id of the situation; nobody if this build has it no more. */
+export const askerOf = (situation: string): Asker | undefined =>
+	DILEMMAS.find(({ id }) => id === situation)?.asker;
