@@ -2,13 +2,8 @@ import { SOLOQ_REGIONS } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createRng } from "../rng/streams";
-import {
-	allNicks,
-	drawRegenNick,
-	nickKey,
-	REGEN_NICK_COUNT,
-	regenNicks,
-} from "./nick";
+import { allNicks, drawRegenNick, nickKey, regenNicks } from "./nick";
+import { REGEN_WORDS } from "./regen-nick-fragments";
 
 // Plan 16, N1 and N2, for the regens: each region draws from its own nicks, so
 // a batch never depends on the ones of another region.
@@ -22,7 +17,6 @@ describe("the nicks of the regens (N1)", () => {
 		for (const nick of nicks) expect(nick).toMatch(/^[A-Za-z]{3,12}$/);
 		const keys = new Set([...nicks, ...allNicks()].map(nickKey));
 		expect(keys.size).toBe(nicks.length + allNicks().length);
-		expect(nicks).toHaveLength(REGEN_NICK_COUNT * SOLOQ_REGIONS.length);
 	});
 
 	it("do not repeat over the 10,000 of a career", () => {
@@ -59,6 +53,37 @@ describe("the nicks of the regens (N1)", () => {
 		expect(drawRegenNick(createRng(5), "CN", taken)).toBe(nick);
 		const real = new Set([...taken, nickKey(nick)]);
 		expect(drawRegenNick(createRng(5), "CN", real)).not.toBe(nick);
+	});
+});
+
+describe("short nicks and two-piece ones", () => {
+	const short = (nick: string) => REGEN_WORDS.includes(nick);
+
+	it("are half and half while the region has both", () => {
+		const nicks = Array.from({ length: 4_000 }, (_, seed) =>
+			drawRegenNick(createRng(seed), "EUW", new Set()),
+		);
+		const share = (nicks.filter(short).length * 100) / nicks.length;
+		expect(share).toBeGreaterThan(47);
+		expect(share).toBeLessThan(53);
+	});
+
+	it("are words of 3 to 7 letters, as many in each region", () => {
+		for (const word of REGEN_WORDS) expect(word).toMatch(/^[A-Z][a-z]{2,6}$/);
+		const counts = SOLOQ_REGIONS.map(
+			(region) => regenNicks(region).filter(short).length,
+		);
+		expect(new Set(counts).size).toBe(1);
+	});
+
+	it("go on with two-piece ones once the region has no short ones left", () => {
+		const taken = new Set(REGEN_WORDS.map(nickKey));
+		for (let seed = 0; seed < 200; seed++) {
+			const nick = drawRegenNick(createRng(seed), "BR", taken);
+			expect(short(nick)).toBe(false);
+			expect(nick).not.toMatch(/[0-9]/);
+			expect(regenNicks("BR")).toContain(nick);
+		}
 	});
 });
 
