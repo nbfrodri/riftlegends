@@ -5,7 +5,7 @@ import type {
 	WinChance,
 } from "@rift-legends/contracts";
 import type { Career, CareerState } from "../career/career";
-import { teamPositions } from "../career/staff";
+import { advisingPositions } from "../career/staff";
 import type { SeasonSession } from "../competition/handlers";
 import { playSeries } from "../competition/season-human";
 import { humanTeam } from "../draft/outcome";
@@ -96,7 +96,7 @@ function source(state: State, params: Request) {
 function reporter(draft: SeriesState, team: string, career?: Career) {
 	const members = draft.match?.staff?.filter((m) => m.team === team) ?? [];
 	const slots = career
-		? teamPositions(career, team)
+		? advisingPositions(career, team)
 		: aiPositions(members).positions;
 	const analyst = bestAnalyst(slots, members, "analysis");
 	return {

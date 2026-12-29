@@ -9,7 +9,7 @@ import { nextOpening, seasonWindows, windowsOf } from "./market-calendar";
 import { internationalsOf } from "./market-internationals";
 import { importsIn, leagueOf, type MarketState } from "./market-people";
 import { importPlayers } from "./residency-news";
-import { teamPositions } from "./staff";
+import { advisingPositions } from "./staff";
 
 /** The window of the user's league today (W1, W2). */
 function windowNow({ career, season, day }: MarketState) {
@@ -48,6 +48,6 @@ export function marketOverview(state: CareerState): MarketOverview | null {
 		limits: limitsView(market, club),
 		imports: { starters: importsIn(market, team), max: rules.importSlots },
 		importPlayers: importPlayers(market, team),
-		posts: postCount(teamPositions(career, team)),
+		posts: postCount(advisingPositions(career, team)),
 	};
 }
