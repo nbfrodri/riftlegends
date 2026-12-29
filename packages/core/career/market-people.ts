@@ -18,6 +18,7 @@ import type { Career } from "./career";
 import { clubObjectives } from "./club-objectives";
 import { clubSeasons, countedSeasons } from "./club-years";
 import { clubContracts } from "./contracts";
+import { everyone, squadsOf } from "./market-squads";
 import { ageOf, fairSalary, valueIn } from "./market-value";
 import { homeOf, residencyIn } from "./residency";
 
@@ -39,8 +40,7 @@ const BASE_THRESHOLD = 0;
 /** What it adds once his club refused an offer he wanted (N4). */
 const UNSETTLED = 10;
 
-export const everyone = ({ content }: RunningSeason) =>
-	content.roster?.players ?? content.content.players;
+export { everyone };
 
 /** Whether `team` has played a series this season. */
 export const hasPlayed = ({ records }: RunningSeason, team: string) =>
@@ -137,21 +137,23 @@ export function prospects(
 
 /** The best other player of his position in `team`; the first, if equal. */
 export const rivalIn = (
-	{ season }: MarketState,
+	state: MarketState,
 	player: MarketPlayer,
 	team: string,
 ) =>
-	everyone(season)
-		.filter(
-			(other) =>
-				other.team === team &&
-				other.role === player.role &&
-				other.id !== player.id,
-		)
-		.sort((a, b) => b.level - a.level)[0];
+	squadsOf(state)
+		.matesOf({ ...player, team })
+		.reduce<MarketPlayer | undefined>(
+			(best, next) => (!best || next.level > best.level ? next : best),
+			undefined,
+		);
 
 /** What `player` would find in `team`, or finds there now. */
-function clubFor(state: MarketState, player: MarketPlayer, team: string) {
+export function clubFor(
+	state: MarketState,
+	player: MarketPlayer,
+	team: string,
+) {
 	return {
 		...prospects(state, player, team),
 		rivalLevel: rivalIn(state, player, team)?.level ?? null,
@@ -165,6 +167,7 @@ export function situationOf(
 	player: MarketPlayer,
 	buyer: string,
 	window: number,
+	estimatedSalary?: number,
 ): PlayerSituation {
 	const { career, season } = state;
 	const { market } = career;
@@ -182,7 +185,8 @@ export function situationOf(
 		level: player.level,
 		personality: player.personality,
 		baseThreshold: BASE_THRESHOLD + (unsettled ? UNSETTLED : 0),
-		fairSalary: fairSalary(valueIn(state, player, league), league),
+		fairSalary:
+			estimatedSalary ?? fairSalary(valueIn(state, player, league), league),
 		current:
 			player.team === null || !contract
 				? null
