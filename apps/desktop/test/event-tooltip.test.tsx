@@ -118,7 +118,7 @@ test.each(MATCH_EVENTS.map((kind) => [kind, HEAVY_GOLD.has(kind)] as const))(
 		expect(sections(tip).Contest).toEqual(
 			says
 				? [
-						"Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle, most of all from the second baron on. While a team has the Baron buff, it counts for little in fights.",
+						"Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle, most of all from the second baron on. There it weighs less until 20:00, and even less until 15:00. While a team has the Baron buff, it counts for little in fights.",
 					]
 				: undefined,
 		);
