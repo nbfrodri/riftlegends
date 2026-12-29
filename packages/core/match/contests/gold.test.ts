@@ -233,17 +233,17 @@ describe("G2 · before 20:00 gold weighs less, as with the pros (#1301)", () => 
 			0,
 		);
 
-	// The pros' slopes until 15:00, until 20:00 and in use from there, in M points.
+	// The pros' slopes until 15:00, until 20:00 and in use from there, in tenths of M points.
 	it.each([
-		["fight", 24.9, 33.2, 57],
-		["siege", 25.9, 31.8, 49.3],
-		["objective", 24.4, 49.6, 61.9],
+		["fight", 249, 332, 570],
+		["siege", 259, 318, 493],
+		["objective", 244, 496, 619],
 	] as const)(
 		"a lead in a %s is worth the pros'",
 		(contest, early, middle, late) => {
 			// Blue has 5 % more of the gold of both.
 			const near = (minute: number, points: number) =>
-				expect(abs(pointsAt(minute, contest) - points * 50_000)).toBeLessThan(
+				expect(abs(pointsAt(minute, contest) - points * 5000)).toBeLessThan(
 					10_000,
 				);
 			near(1, early);

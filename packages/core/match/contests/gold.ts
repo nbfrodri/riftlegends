@@ -67,13 +67,39 @@ export function goldLead(
 	);
 }
 
-/** The gold of both teams in a contest, seen from blue: `goldLead` by `weight`, per 10,000 of the usual (#2069). */
+/**
+ * What a gold lead weighs until 15:00 and until 20:00, per 10,000 of what it
+ * weighs later (#1301): the pros' slope in each span over the one of
+ * `goldLeadPoints`, which #1926 measured from 15:00 on. The lane and the
+ * jungle weigh the same all game, as the pros' lone kills do.
+ */
+const EARLY_WEIGHT = {
+	fight: { until15: 4370, until20: 5820 },
+	siege: { until15: 5250, until20: 6450 },
+	objective: { until15: 3940, until20: 8010 },
+} as const;
+
+/** The share of its later weight that a gold lead has in `contest` in `minute`, counted from 1. */
+function weightIn(
+	contest: keyof GoldRules["goldLeadPoints"],
+	minute: number,
+): Fixed {
+	if (contest === "lane" || contest === "jungle" || minute > 20)
+		return SCALE as Fixed;
+	const { until15, until20 } = EARLY_WEIGHT[contest];
+	return (minute > 15 ? until20 : until15) as Fixed;
+}
+
+/** The gold of both teams in a contest, seen from blue: `goldLead` by the minute and by `weight`, per 10,000 of the usual (#2069). */
 export function goldCauses(
-	{ blue, red, context }: MatchState,
+	{ blue, red, context, minute }: MatchState,
 	contest: keyof GoldRules["goldLeadPoints"],
 	weight: number = SCALE,
 ): readonly MatchCause[] {
 	const lead = goldLead(blue.paid, red.paid, context.rules, contest);
-	const points = mul(lead as Fixed, weight as Fixed);
+	const points = mul(
+		mul(lead as Fixed, weightIn(contest, minute)),
+		weight as Fixed,
+	);
 	return points === 0 ? [] : [{ key: "gold", points }];
 }
