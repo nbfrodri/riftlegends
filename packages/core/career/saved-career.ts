@@ -23,6 +23,7 @@ import {
 	type SeriesRow,
 	saveSeason,
 } from "./saved-season";
+import { withSeriesStaff } from "./staff";
 import { type StaffFact, tenuresOf } from "./staff-tenure";
 import {
 	aligned,
@@ -220,8 +221,10 @@ export function readCareer(
 	const unsigned = contracts === undefined && running;
 	return {
 		setup,
-		career: unsigned
-			? { ...read, contracts: signContracts(running, career.set) }
-			: read,
+		career: {
+			...read,
+			season: withSeriesStaff(read, read.season),
+			...(unsigned && { contracts: signContracts(running, career.set) }),
+		},
 	};
 }

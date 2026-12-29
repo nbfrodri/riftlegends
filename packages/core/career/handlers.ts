@@ -15,6 +15,7 @@ import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
 import { answerDilemma, dilemmaView } from "./dilemmas/answer";
 import { withDilemmas } from "./dilemmas/cycle";
+import { careerAdvice } from "./draft-advice";
 import { askMore } from "./finances";
 import { financesView } from "./finances-view";
 import { waitingMail } from "./mail/waiting";
@@ -43,7 +44,7 @@ import { answerRequest, withRequests } from "./requests";
 import { enableSacking } from "./sacking-state";
 import { orRest } from "./season-days";
 import { careerSoloqView } from "./soloq";
-import { assignStaff } from "./staff";
+import { assignStaff, withSeriesStaff } from "./staff";
 import { staffOpinions } from "./staff-opinions";
 import { staffOpening, staffOutlook } from "./staff-outlook";
 import { handOver } from "./succession";
@@ -73,7 +74,7 @@ const inSeason =
 		if (!career) return reject("wrong-action");
 		const outcome = handler(career.season, payload);
 		if (!outcome.ok) return outcome;
-		const season = outcome.state;
+		const season = withSeriesStaff(career, outcome.state);
 		const board = userBoard(career, season);
 		const judged = outcome.facts.some(isBoardResult);
 		const ai = judged
@@ -203,7 +204,10 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"season.matchView": fromSeason(queries["season.matchView"]),
 			"season.seriesInPlay": fromSeason(queries["season.seriesInPlay"]),
 			"draft.view": fromSeason(queries["draft.view"]),
-			"draft.advice": fromSeason(queries["draft.advice"]),
+			"draft.advice": ({ career }) =>
+				career?.season.human
+					? careerAdvice(career, career.season.human)
+					: queries["draft.advice"](NO_SEASON, {}),
 			"match.plan": fromSeason(queries["match.plan"]),
 			"match.view": fromSeason(queries["match.view"]),
 			"series.summary": fromSeason(queries["series.summary"]),

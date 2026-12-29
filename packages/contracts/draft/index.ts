@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineCommands, defineQueries, position } from "../envelope";
 import { defineFacts } from "../facts";
 import { ROLES } from "../roles";
+import { staffMember } from "../staff";
 import { previousStatsQueries } from "../stats-views";
 import {
 	aiContent,
@@ -262,11 +263,18 @@ export const draftView = z.strictObject({
  * What `draft.advice` answers: up to three legal options for the user's ban or
  * pick, the coach's own choice first, each explained as `ai.decided` does.
  */
-export const draftAdvice = z.strictObject({
+const adviceView = z.strictObject({
 	game: aiDecidedFact.game,
 	step: aiDecidedFact.step,
 	team: aiDecidedFact.team,
 	action: aiDecidedFact.action,
+	/** Career only. A vacant post disables advice; outside a career the coach advises. */
+	assistant: z
+		.strictObject({
+			name: staffMember.shape.name,
+			level: z.int().min(0).max(100),
+		})
+		.nullish(),
 	options: z
 		.array(
 			z.strictObject({
@@ -278,6 +286,9 @@ export const draftAdvice = z.strictObject({
 		)
 		.max(3),
 });
+export const draftAdvice = adviceView.refine(
+	({ assistant, options }) => assistant !== null || options.length === 0,
+);
 
 /** What `series.options` answers. Teams follow the content order. */
 export const seriesOptions = z.strictObject({

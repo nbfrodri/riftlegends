@@ -1,5 +1,5 @@
 import type { StaffId, StaffPositions } from "@rift-legends/contracts";
-import type { SeasonContent } from "../competition/handlers";
+import type { SeasonContent, SeasonSession } from "../competition/handlers";
 import type { Emitted, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import {
@@ -34,6 +34,15 @@ const currentContent = ({ season, content }: Career) =>
 export const teamPositions = (career: Career, team: string): StaffPositions =>
 	career.staffPositions[team] ??
 	aiPositions(membersOf(currentContent(career), team)).positions;
+
+/** Freeze the posts at series start, or when reopening a pre-#1625 series. */
+export function withSeriesStaff(career: Career, session: SeasonSession) {
+	const { human } = session;
+	if (!human || human.staffPositions || human.state.phase === "over")
+		return session;
+	const staffPositions = teamPositions(career, career.team);
+	return { ...session, human: { ...human, staffPositions } };
+}
 
 /**
  * The promotions to head coach of the content's teams without one (P8), the

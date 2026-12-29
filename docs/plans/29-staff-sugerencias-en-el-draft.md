@@ -75,7 +75,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 
 | # | Issue | Tests |
 | --- | --- | --- |
-| 1 | [#1625](https://github.com/nbfrodri/riftlegends/issues/1625) `feat(core)`: draft advice quality from the assistant coach and the staff meta reading | T1–T9 |
+| 1 ✅ | [#1625](https://github.com/nbfrodri/riftlegends/issues/1625) En carrera, `draft.advice` usa los puestos al iniciar la serie. Devuelve `assistant` con `name` y `level`, o `null` y `options` vacías si falta. En draft rápido y Torneo se omite `assistant`. | T1–T9 |
 | 2 | [#1626](https://github.com/nbfrodri/riftlegends/issues/1626) `feat(desktop)`: advice panel names the assistant | U1–U4 |
 
 ## 5. Riesgos
@@ -84,7 +84,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | --- | --- |
 | #1276 iba en la Fase 7 | Adelantado a la Fase 6 ([P1](#6-decisiones-del-usuario-16-12-2026)) |
 | Una sugerencia mala parece un fallo del juego | La cabecera dice quién la da y su nivel; el desglose enseña por qué |
-| Sin la lectura conectada al draft (#998), todos los assistants leen el meta igual | Cambia sola con #998; T2 ya prueba el enganche |
+| El draft delegado y el rival aún usan el tier del contenido | #998 podrá pasar la lectura a `decideTurn`, como ya hace la ayuda |
 
 ## 6. Decisiones del usuario (16-12-2026)
 

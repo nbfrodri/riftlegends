@@ -1,6 +1,7 @@
 import {
 	competitionCommands,
 	competitionQueries,
+	type StaffPositions,
 } from "@rift-legends/contracts";
 import { type RosterView, viewDatabase } from "../draft/database";
 import { viewOptions } from "../draft/options";
@@ -107,6 +108,8 @@ export interface SeasonSession {
 }
 
 interface HumanSeries {
+	/** In a career, the user's posts when the series started. */
+	readonly staffPositions?: StaffPositions;
 	readonly slot: Slot;
 	readonly series: SlotSeries;
 	readonly state: SeriesState;

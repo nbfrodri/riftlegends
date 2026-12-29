@@ -82,7 +82,7 @@ En tu turno puedes pedir ayuda: salen tres campeones con sus motivos y tú decid
 - **Meta:** el coach lee lo mismo que la IA de cualquier equipo, hoy la tier list del contenido, porque la lectura de cada staff aún no está conectada. #998 la conecta para todos en `contextOf` (`ai-decision.ts`), también para la ayuda.
 - **Solo con un usuario:** en una serie sin IA o con dos equipos humanos no hay ayuda ni se puede ceder el turno. Ningún modo del juego la empieza así.
 - **Puesto de head coach vacío:** aún draftea el coach del contenido, también si dejas el puesto vacío con `staff.assign`. Leer quién ocupa el puesto, y la dificultad Normal sin nadie, llega con [#1442](https://github.com/nbfrodri/riftlegends/issues/1442).
-- **En la carrera,** `draft.advice` ya responde, con el head coach. #1625 lo cambia por el assistant; hasta entonces ninguna pantalla lo pide.
+- **En la carrera**, la consulta usa al [assistant del inicio de la serie](29-staff-sugerencias-en-el-draft.md#4-troceado). El panel llega con #1626.
 
 ### Hecho en #1276 y #2140
 
