@@ -68,7 +68,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
-| B1 | Al cruzar el primer día de un mes del juego, la copia conserva el estado del guardado que cruzó el mes. Se guardan las 3 últimas y la cuarta borra la más antigua ([P1](#5-decisiones-del-usuario-01-12-2026)) | Un «Continuar» que cruza dos meses deja una sola copia, al final. Dos guardados que cruzan sendos meses dejan una copia distinta de cada uno. Si aún se escribe una copia cuando se cruzan dos meses más, solo se hace la del último, también con un disco normal si la carrera es muy larga (#1837) |
+| B1 | Al cruzar el primer día de un mes del juego, la copia conserva el estado del guardado que cruzó el mes o, si su lectura arranca tarde, el de uno posterior del mismo mes (#2199). Se guardan las 3 últimas y la cuarta borra la más antigua ([P1](#5-decisiones-del-usuario-01-12-2026)) | Un «Continuar» que cruza dos meses deja una sola copia, al final. Dos guardados que cruzan sendos meses dejan una copia distinta de cada uno. Si aún se escribe una copia cuando se cruzan dos meses más, solo se hace la del último, también con un disco normal si la carrera es muy larga (#1837) |
 | B2 | Antes de migrar o subir de versión (plan 13, #730) y antes de restaurar, se hace una copia de seguridad aparte, que no rota con las mensuales; se guarda la última | La migración falla: el fichero original no cambia y la copia está |
 | B3 | Una copia pasa `quick_check` y, abierta, da los mismos hechos y estado que la carrera en esa posición | Copia hecha con la serie del usuario a medias |
 | B4 | «Copias» lista las de una carrera con fecha del juego y fecha real; «Restaurar» guarda la actual como copia de seguridad y pone la elegida en su lugar ([P2](#5-decisiones-del-usuario-01-12-2026)) | Copia de un esquema anterior: se migra al abrirla |
@@ -158,9 +158,17 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 - **Copia de seguridad:** `open` la hace (desde #809 se llama `safety-migrate`) con `VACUUM INTO`, síncrona y con `fsync`, antes de migrar, y solo ocupa el lugar de la anterior justo antes de confirmar la migración (#2070): una carrera que no se abre conserva la copia que tenía, y también una que se abre pero cuya copia no se podría restaurar. La hace si va a migrar el esquema o si la carrera tiene un `sim_version` anterior al de la app (la subida de `career.load`). Si la copia falla, la carrera no se abre. #809 la usará antes de restaurar.
 - Cada copia se escribe con la escritura atómica común (#973): un temporal con nombre único en la misma carpeta, `fsync` y renombrado. Las rutas salen solo del id ya validado y de un mes `AAAA-MM` comprobado.
 
-**Hecho en #1470.** Tras confirmar el guardado que cruza el mes, un worker fija esa versión del WAL y la serializa en su transacción de lectura. La siguiente escritura espera hasta 100 ms a que el worker fije la versión. Si vence el plazo, se registra el bloqueo sin aviso al jugador y el guardado sigue. El worker libera la lectura antes de que los datos esperen su turno para escribirse.
+**Hecho en #1470.** Tras confirmar el guardado que cruza el mes, un worker fija esa versión del WAL y la serializa en su transacción de lectura. La siguiente escritura espera hasta 100 ms a que el worker fije la versión. Si vence el plazo, el guardado sigue y la copia lee la carrera más tarde (#2199). El worker libera la lectura antes de que los datos esperen su turno para escribirse.
 
-**Hecho en #1837.** Mientras el disco no terminaba una copia, cada mes nuevo dejaba otra carrera entera en memoria. Ahora solo espera una: la del último mes ocupa el sitio de la que esperaba, que se queda sin copia. No pasa solo con un disco lento: el final de una temporada cruza septiembre, octubre y noviembre en unos 2 s cada uno, y copiar una carrera de 760 MB tarda más de 4 s incluso en un SSD. El mes más nuevo se copia siempre o se avisa de su fallo, salvo que se cierre antes la carrera. Cada copia sigue siendo la del guardado que cruzó su mes, el motivo de un fallo se conserva y borrar o restaurar esperan también al lector del mes saltado.
+**Hecho en #1837.** Mientras el disco no terminaba una copia, cada mes nuevo dejaba otra carrera entera en memoria. Ahora solo espera una: la del último mes ocupa el sitio de la que esperaba, que se queda sin copia. No pasa solo con un disco lento: el final de una temporada cruza septiembre, octubre y noviembre en unos 2 s cada uno, y copiar una carrera de 760 MB tarda más de 4 s incluso en un SSD. El mes más nuevo se copia siempre o se avisa de su fallo, salvo que se cierre antes la carrera. Cada copia sigue siendo la de su mes, el motivo de un fallo se conserva y borrar o restaurar esperan también al lector del mes saltado.
+
+**Hecho en #2199.** Si el worker no arrancaba en esos 100 ms, el mes se quedaba sin copia hasta el siguiente. Ahora el mismo worker lee la carrera en cuanto arranca, tal como esté entonces:
+
+- La copia puede ser de uno o varios guardados después del que cruzó el mes, siempre del mismo mes. «Copias» muestra su fecha real.
+- Solo espera el primer guardado, como antes: los demás no esperan a esa lectura. No hay reintentos: es un único worker.
+- Si antes de leer llega el guardado que cruza al mes siguiente, la lectura se abandona, se registra sin aviso al jugador y el mes nuevo hace su copia.
+- Cerrar la carrera cancela la lectura que no ha arrancado, como en #1574, así que borrar, restaurar o reabrir no la encuentran.
+
 - El host aún abre las carreras sin la biblioteca: las copias llegan a la app con #805.
 
 ### Restaurar
