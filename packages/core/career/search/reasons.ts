@@ -1,3 +1,4 @@
+import { SEARCH_REASONS as REASONS } from "@rift-legends/contracts";
 import type { BreakdownLine } from "../../club-ai/decide";
 import { ceilDiv, idiv } from "../../math/int";
 import type { MarketState } from "../market-people";
@@ -12,25 +13,6 @@ import type { Assessed } from "./report";
  * makes him easy to sign now, what he saves and, last, what only hints that he
  * is worth a look.
  */
-const REASONS = [
-	/** Nobody plays there: his level. */
-	"vacancy",
-	/** Levels above the starter. */
-	"upgrade",
-	"free",
-	/** The season his contract ends. */
-	"expiring",
-	/** What his club would ask. */
-	"listed",
-	/** Per cent below the others of his level. */
-	"cheaper",
-	/** His age, while he still improves. */
-	"young",
-	/** Per cent of the last split's series he sat out. */
-	"benched",
-	/** What going back to his region weighs for him, in points. */
-	"home",
-] as const;
 type ReasonKind = (typeof REASONS)[number];
 interface Reason {
 	readonly kind: ReasonKind;

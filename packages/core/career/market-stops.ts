@@ -91,6 +91,18 @@ function lastDayStop(state: MarketState, talks: Talks): SeasonStop[] {
 	];
 }
 
+function searchStops(
+	{ career, season, day }: MarketState,
+	windows: ReturnType<typeof own>,
+): SeasonStop[] {
+	if (!windows.some((w) => w.openDay <= day && day <= w.closeDay)) return [];
+	return (career.searches?.lists ?? []).flatMap(({ year, until, person }) =>
+		year === season.year && until === day
+			? [{ kind: "search", id: `${year}/${day}/${person}` }]
+			: [],
+	);
+}
+
 /** What the day itself brings, once it is over: nobody can act before. */
 function dayStops(
 	state: MarketState,
@@ -102,6 +114,7 @@ function dayStops(
 	const { day } = state;
 	const talks = openTalks(state);
 	return [
+		...searchStops(state, windows),
 		...(windows.some(({ openDay }) => openDay === day)
 			? [{ kind: "opens" as const, id: `${day}` }]
 			: []),
