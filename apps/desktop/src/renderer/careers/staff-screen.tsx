@@ -37,6 +37,7 @@ import {
 import { Areas, EstimatedNote, Name } from "../database/team-staff";
 import { useStaffTerms } from "../market/market-data";
 import { useSeasonYear } from "./career-session";
+import { DirectorInstructions } from "./director-instructions";
 import { useOpenOffers } from "./offers";
 import { PostSelect } from "./post-select";
 import { useSeasonCommand } from "./season-command";
@@ -237,6 +238,14 @@ function Posts({
 		}));
 	const post = (seat: (typeof seats)[number]): PostProps => ({
 		...seat,
+		tool: seat.slot.role === "sportingDirector" && seat.person && (
+			<DirectorInstructions
+				person={seat.person.id}
+				busy={busy || locked}
+				send={send}
+				onSaved={setChange}
+			/>
+		),
 		help: help(seat.slot.role),
 		until: seat.person && endOf(seat.person),
 		onStaff: openStaff,
@@ -305,6 +314,8 @@ type PostProps = {
 	until: number | undefined;
 	onStaff: OnStaff;
 	select: (className: string) => ReactNode;
+	/** What else is done with who has it. */
+	tool?: ReactNode;
 };
 
 /** Their level and, under it, the year their contract ends. */
@@ -497,6 +508,7 @@ function PostRow({
 	until,
 	onStaff,
 	select,
+	tool,
 	small,
 }: PostProps & { small?: boolean }) {
 	return (
@@ -533,6 +545,7 @@ function PostRow({
 					? "flex-1 gap-1 px-1.5 text-[clamp(13px,1.7vh,17px)]"
 					: "flex-1 px-3 py-[clamp(5px,0.9vh,10px)] font-semibold text-[clamp(15px,2vh,20px)]",
 			)}
+			{tool}
 			<span
 				className={cn(
 					"flex shrink-0 justify-end",

@@ -20,6 +20,8 @@ import { TeamCrest } from "../../../draft/team-crest";
 import { useMoney } from "../../../money";
 import { offerCommand, offerOf } from "./commands";
 import type { Club, ContractFile } from "./contract-data";
+import { delegatedText } from "./director-text";
+import { HandOver } from "./hand-over";
 import { OfferForm } from "./offer-form";
 import type { OptionsProps } from "./options";
 import { OwnOffer } from "./own-offer";
@@ -62,11 +64,15 @@ export function ContractTalks({
 	const talk = talks.find(({ id }) => id === chosen) ?? talks[0];
 	const { club } = file;
 	const answer = async (
-		command: SeasonCommand,
+		commands: SeasonCommand | readonly SeasonCommand[],
 		say: (facts: readonly CoreFact[]) => string,
 	) => {
-		const facts = await send(command);
-		if (!facts) return;
+		const facts: CoreFact[] = [];
+		for (const command of [commands].flat()) {
+			const told = await send(command);
+			if (!told) return;
+			facts.push(...told);
+		}
 		setAnswered(talk?.step);
 		setTold(say(facts));
 		setForm(null);
@@ -74,7 +80,8 @@ export function ContractTalks({
 		status.current?.focus({ preventScroll: true });
 	};
 	const offer = (start: FormStart) => {
-		opener.current = document.activeElement?.textContent ?? null;
+		// From the form, what opened the form.
+		if (!form) opener.current = document.activeElement?.textContent ?? null;
 		setTold("");
 		clear();
 		setForm(start);
@@ -119,7 +126,23 @@ export function ContractTalks({
 					}}
 				/>
 			)}
-			{form && club ? (
+			{form && typeof form === "object" ? (
+				<HandOverOf
+					file={file}
+					post={form.post}
+					titleId={titleId}
+					off={sending}
+					onChange={clear}
+					onBack={() => {
+						clear();
+						setForm(null);
+					}}
+					answer={(...given) => {
+						opener.current = null;
+						void answer(...given);
+					}}
+				/>
+			) : form && club ? (
 				<FormOf
 					file={file}
 					club={club}
@@ -128,6 +151,7 @@ export function ContractTalks({
 					last={own}
 					off={sending}
 					onChange={clear}
+					onDelegate={(post) => offer({ post })}
 					onBack={() => setForm(null)}
 					answer={(...given) => {
 						opener.current = null;
@@ -176,6 +200,34 @@ function FormOf({ answer, ...form }: FormOfProps) {
 			onSend={(terms) =>
 				answer(offerCommand(offerOf(file, terms)), (facts) =>
 					offeredText(facts, {
+						t,
+						...money,
+						handle: person.handle,
+						club: person.team ? teamName(person.team) : "",
+					}),
+				)
+			}
+		/>
+	);
+}
+
+type HandOverOfProps = Omit<ComponentProps<typeof HandOver>, "onSend"> & {
+	readonly answer: (
+		commands: readonly SeasonCommand[],
+		say: (facts: readonly CoreFact[]) => string,
+	) => void;
+};
+
+function HandOverOf({ answer, ...props }: HandOverOfProps) {
+	const { t } = useTranslation();
+	const money = useMoney();
+	const { person, teamName } = props.file;
+	return (
+		<HandOver
+			{...props}
+			onSend={(commands, director) =>
+				answer(commands, (facts) =>
+					delegatedText(facts, director, {
 						t,
 						...money,
 						handle: person.handle,

@@ -19,7 +19,7 @@ import { askedTerms } from "./market-asks";
 import { FIRST_YEARS, fewestYears } from "./market-opening";
 import { contractOf, type MarketState, playerIn } from "./market-people";
 import { draftOffer } from "./negotiation";
-import { advisingPositions } from "./staff";
+import { advisingPositions, teamPositions } from "./staff";
 import { draftStaffOffer } from "./staff-market";
 import { offeredPost, staffContractOf, staffIn } from "./staff-people";
 
@@ -44,10 +44,12 @@ export function directorOf(state: MarketState) {
 export function marketDirector(state: CareerState): MarketDirector | null {
 	const market = clubMarket(state);
 	if (!market) return null;
+	const { career } = market;
 	const found = directorOf(market);
 	return {
 		director: found && { ...found, concession: concessionOf(found.level) },
-		limits: market.career.directorLimits ?? {},
+		away: !found && !!teamPositions(career, career.team).sportingDirector,
+		limits: career.directorLimits ?? {},
 	};
 }
 

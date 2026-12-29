@@ -35,6 +35,8 @@ export const marketDirector = z.strictObject({
 			concession: z.int().min(0).max(100),
 		})
 		.nullable(),
+	/** Someone has the post but is out on a search (plan 58). */
+	away: z.boolean(),
 	/** What they can agree in each operation, whoever they are. */
 	limits: directorLimits,
 });

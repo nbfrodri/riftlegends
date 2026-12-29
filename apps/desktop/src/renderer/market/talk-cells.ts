@@ -2,6 +2,7 @@ import type {
 	MarketClosed,
 	MarketNegotiations,
 	MarketOpinions,
+	StaffId,
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 
@@ -36,6 +37,8 @@ export interface CellWords {
 	readonly teamName: (team: string) => string;
 	/** The user's club. */
 	readonly team: string;
+	/** Of the sporting director who made the last round. */
+	readonly staffName: (id: StaffId) => string;
 }
 
 type Terms = Pick<OpenTalk, "from" | "to" | "kind" | "fee" | "salary">;
@@ -95,7 +98,8 @@ function receivedCells(
 /** An offer of the user's club. */
 function ownCells(talk: OpenTalk, words: CellWords): TalkCells {
 	const { t, short } = words;
-	const { asks, to, kind, fee, salary } = talk;
+	const { asks, to, kind, fee, salary, director } = talk;
+	const name = director && words.staffName(director.person);
 	const clubAsks = asks?.by === "club";
 	const offered = clubAsks ? short(fee) : yearly(words, salary);
 	const club = (): TalkCell => {
@@ -117,9 +121,17 @@ function ownCells(talk: OpenTalk, words: CellWords): TalkCells {
 		you: asks
 			? {
 					state: "turn",
-					text: t("market.talk.youOffered", { amount: offered }),
+					text: name
+						? t("market.talk.directorStopped", { name })
+						: t("market.talk.youOffered", { amount: offered }),
 				}
-			: { state: "yes", text: t("market.talk.youOffer"), amount: offered },
+			: {
+					state: "yes",
+					text: name
+						? t("market.talk.directorOffers", { name })
+						: t("market.talk.youOffer"),
+					amount: offered,
+				},
 		person: asks
 			? clubAsks
 				? NOTHING
@@ -230,9 +242,45 @@ function closedReceived(talk: ClosedTalk, words: CellWords): TalkCells {
 	};
 }
 
+/** What the user's club offered in the end, or its director for it (D4). */
+function lastOffer(talk: ClosedTalk, words: CellWords): TalkCell {
+	const { t, short, staffName } = words;
+	const { fee, salary, club, outcome, director } = talk;
+	const name = director && staffName(director.person);
+	if (outcome === "withdrawn") {
+		const limit = director?.stopped;
+		return {
+			state: "no",
+			text:
+				name && limit && limit !== "clubLimits"
+					? t(`market.talk.directorWithdrew.${limit}`, { name })
+					: t("market.talk.withdrawn"),
+		};
+	}
+	const saved = [
+		director?.saved?.fee && short(director.saved.fee),
+		director?.saved?.salary && yearly(words, director.saved.salary),
+	].filter(Boolean);
+	if (name && saved.length)
+		return {
+			state: "yes",
+			text: t("market.talk.directorSaved", { name }),
+			amount: saved.join(" + "),
+		};
+	// To a club that did not sell, the fee is what was not enough.
+	const isFee = club === "counter" || club === "reject";
+	return {
+		state: "yes",
+		text: name
+			? t("market.talk.directorOffered", { name })
+			: t("market.talk.offeredBefore"),
+		amount: isFee ? short(fee) : yearly(words, salary),
+	};
+}
+
 function closedOwn(talk: ClosedTalk, words: CellWords): TalkCells {
 	const { t, short } = words;
-	const { to, kind, fee, salary, club, outcome } = talk;
+	const { to, kind, fee, club } = talk;
 	const ask = talk.asked.club;
 	const other = (): TalkCell => {
 		if (to === null || to === words.team) return noClub(talk, words, true);
@@ -254,18 +302,9 @@ function closedOwn(talk: ClosedTalk, words: CellWords): TalkCells {
 			? NOTHING
 			: { state: "yes", text: t("market.talk.sold"), amount: short(fee) };
 	};
-	// To a club that did not sell, the fee is what was not enough.
-	const isFee = club === "counter" || club === "reject";
 	return {
 		club: other(),
-		you:
-			outcome === "withdrawn"
-				? { state: "no", text: t("market.talk.withdrawn") }
-				: {
-						state: "yes",
-						text: t("market.talk.offeredBefore"),
-						amount: isFee ? short(fee) : yearly(words, salary),
-					},
+		you: lastOffer(talk, words),
 		person: lastPerson(talk, words),
 	};
 }
