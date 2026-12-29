@@ -1,47 +1,29 @@
 import {
 	draftAdvice,
-	draftView,
 	STAFF_ATTRIBUTES,
 	type StaffMember,
 } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { difficultyOf } from "../ai/choose";
-import { decideTurn } from "../draft/ai-decision";
-import { turn } from "../draft/game";
 import { max } from "../math/int";
-import { metaTiers } from "../meta/power";
-import { metaReading, readTiers } from "../meta/reading";
-import { NEUTRAL_STYLE } from "../meta/region-style";
 import { positionLevel } from "../staff/level";
 import { draftTurn, type Fact, reread } from "./career.fixtures";
 import { assistantRating } from "./draft-advice";
+import {
+	type AdviceGame,
+	ask,
+	decisionAt,
+	reach,
+	startSeries,
+	view,
+	withAttributes,
+} from "./draft-advice.fixtures";
 import { staffedCareer, staffPerson } from "./staff.fixtures";
 
-type Game = ReturnType<typeof staffedCareer>["game"];
 const team = "forge";
-const view = (game: Game) => draftView.parse(game.query("draft.view", {}));
-const ask = (game: Game) => draftAdvice.parse(game.query("draft.advice", {}));
 
-function startSeries(game: Game) {
-	while (!game.season()?.season?.pending) {
-		const { day } = game.query("season.overview", {});
-		if (day === null) throw new Error("no series");
-		game.send("season.playDay", { day });
-	}
-	game.send("season.playSeries", { series: game.season()?.season?.pending });
-}
-
-function reach(game: Game, action: "ban" | "pick") {
-	for (;;) {
-		const { turn } = view(game);
-		if (!turn) throw new Error("draft ended");
-		if (turn.team === team && turn.action === action) return;
-		draftTurn(game, team);
-	}
-}
-
-function reopen(game: Game) {
+function reopen(game: AdviceGame) {
 	const session = game.session();
 	game.restore({ ...session, state: reread(session.state) });
 }
@@ -49,52 +31,6 @@ function reopen(game: Game) {
 const head = staffPerson("ana", team, { role: "headCoach" });
 const assistant = staffPerson("bo", team, { role: "assistantCoach" });
 const analyst = staffPerson("cy", team, { role: "analyst" });
-const withAttributes = (
-	person: StaffMember,
-	values: Partial<StaffMember["attributes"]>,
-) => ({
-	...person,
-	attributes: { ...person.attributes, ...values },
-});
-
-function decisionAt(game: Game) {
-	const state = game.season()?.human?.state;
-	const career = game.session().state.career;
-	const next = state?.draft && turn(state.draft);
-	if (
-		!career ||
-		!state?.config ||
-		!state.content ||
-		!next ||
-		next.action === "roles"
-	)
-		throw new Error("no draft");
-	const {
-		config,
-		content: { champions },
-	} = state;
-	const { action } = next;
-	const reading = metaReading(
-		{ careerSeed: 5, team, style: NEUTRAL_STYLE, analysis: 0, practice: 0 },
-		{ current: career.meta },
-		champions,
-	);
-	const decide = (tiers?: ReturnType<typeof readTiers>) =>
-		decideTurn(
-			state,
-			config,
-			{ ...next, action },
-			{ personality: "comfort", difficulty: "easy" },
-			"assist",
-			tiers,
-		);
-	return {
-		read: decide(readTiers(reading, champions)),
-		actual: decide(metaTiers(career.meta, champions)),
-		plain: decide(),
-	};
-}
-
 describe("career draft advice (plan 29)", () => {
 	it("T2–T3: bans and picks use the staff tiers and the team's AI breakdown", () => {
 		const helper = withAttributes(assistant, { preparation: 0 });
@@ -250,6 +186,33 @@ describe("career draft advice (plan 29)", () => {
 		startSeries(game);
 		reach(game, "ban");
 		expect(ask(game)).toMatchObject({ assistant: null, options: [] });
+	});
+
+	it("reads the staff of the season's content, as their posts and the market do", () => {
+		const { game } = staffedCareer();
+		startSeries(game);
+		reach(game, "ban");
+		const session = game.session();
+		const { career } = session.state;
+		const running = career?.season.season;
+		if (!career || !running) throw new Error("no season");
+		const better = withAttributes(assistant, { preparation: 90 });
+		const match = {
+			...running.content.match,
+			staff: [head, better, analyst],
+		};
+		const season = { ...running, content: { ...running.content, match } };
+		game.restore({
+			...session,
+			state: {
+				...session.state,
+				career: { ...career, season: { ...career.season, season } },
+			},
+		});
+		expect(ask(game).assistant).toEqual({
+			name: "bo",
+			level: positionLevel(better.attributes, "assistantCoach"),
+		});
 	});
 
 	it.each(["current", "legacy"])("T8: promotion waits (%s)", (save) => {
