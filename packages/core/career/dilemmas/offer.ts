@@ -93,6 +93,7 @@ function fitWages(
 function figuresOf(effect: Effect, club: ClubNow): OfferedEffect[] {
 	if (effect.kind === "target") return targetEffect(effect.to, club);
 	if (effect.kind === "fitWages") return fitWages(effect, club);
+	if ("until" in effect && club.windowCloses.betweenSplits === null) return [];
 	const { share, season = "this", ...rest } = effect;
 	const base = effect.kind === "transfers" ? club.transferBudget : club.wageCap;
 	const amount = roundHalfEven(base * share, SCALE);
@@ -108,9 +109,28 @@ function allFigures(
 	return figures.some(({ length }) => length === 0) ? null : figures.flat();
 }
 
+/**
+ * The last day to keep `promise`, or `null` if its window will not come;
+ * `undefined` for one that no window closes.
+ */
+export function closingOf(
+	{ kind }: { readonly kind: Pledge["kind"] | "bet" },
+	{ windowCloses }: ClubNow,
+) {
+	if (kind === "noSignings" || kind === "signStarter") return windowCloses.next;
+	return kind === "wagesUnderCap" ? windowCloses.betweenSplits : undefined;
+}
+
+/** Whether the window that `option` counts on has already closed. */
+export const isLate = ({ effects, later }: OfferedOption, club: ClubNow) =>
+	(later && closingOf(later.on, club) === null) ||
+	(club.windowCloses.betweenSplits === null &&
+		effects.some((effect) => "until" in effect));
+
 function pledgeOf(promise: Commitment, club: ClubNow): Pledge | null {
 	const { kind } = promise;
-	if (kind !== "place") return { kind };
+	if (kind !== "place")
+		return closingOf(promise, club) === null ? null : { kind };
 	const step = club.nextSplit && stepAbove(club.nextSplit);
 	return step ? { kind, target: step.target } : null;
 }
@@ -180,4 +200,6 @@ export function offerOption(
 
 /** Whether `option` changes the objective of the split, or stakes it. */
 export const needsObjective = ({ effects, later }: OfferedOption) =>
-	effects.some(({ kind }) => kind === "target") || later?.on.kind === "place";
+	effects.some(({ kind }) => kind === "target") ||
+	later?.on.kind === "place" ||
+	(later?.on.kind === "bet" && later.on.on === "final");
