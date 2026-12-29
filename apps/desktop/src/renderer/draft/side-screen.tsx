@@ -1,6 +1,7 @@
 import {
 	CONTRACT_VERSION,
 	draftFacts,
+	type MatchPreview,
 	type SideChoice,
 } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
@@ -12,12 +13,16 @@ import {
 	ListStart,
 	Map as MapIcon,
 } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { CoreErrorMessage, useCoreQueries, useFacts } from "../core";
 import { ChampionPortrait } from "./champion-portrait";
 import { CoachControl, pressOnce } from "./coach-control";
-import { TeamPressure, useMatchPreview } from "./match-preview";
+import {
+	CoachAdaptation,
+	TeamPressure,
+	useMatchPreview,
+} from "./match-preview";
 import { type GameResult, readGame } from "./result-data";
 import { RetryTurn } from "./retry-turn";
 import { championLabel, teamName, useDraftSession } from "./session";
@@ -249,12 +254,13 @@ function Decision(props: {
 	first: boolean;
 	taken: SideChoice | undefined;
 	reason: SideDecided | undefined;
-	/** What weighs on the team in this game. */
-	children: ReactNode;
+	/** What weighs in this game. */
+	preview: MatchPreview | null | undefined;
 }) {
 	const { t, i18n } = useTranslation();
 	const { options } = useDraftSession();
-	const { team, taken, reason } = props;
+	const { team, taken, reason, preview } = props;
+	const pressed = preview?.teams.find(({ id }) => id === team);
 	return (
 		<li className="flex min-w-0 items-center justify-between gap-3 bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-[clamp(14px,1vw,20px)] short:py-1">
 			<div className="flex min-w-0 flex-col gap-[clamp(2px,0.6vh,10px)]">
@@ -286,8 +292,13 @@ function Decision(props: {
 						})}
 					</small>
 				)}
+				{preview?.adaptation?.team === team && (
+					<CoachAdaptation adaptation={preview.adaptation} />
+				)}
 			</div>
-			{props.children}
+			{preview && pressed && (
+				<TeamPressure stage={preview.stage} team={pressed} />
+			)}
 		</li>
 	);
 }
@@ -372,11 +383,8 @@ export function SideScreen() {
 								first={index === 0}
 								taken={view.choices[index]?.choice}
 								reason={reasons.get(team)}
-							>
-								{preview.data && (
-									<TeamPressure preview={preview.data} team={team} />
-								)}
-							</Decision>
+								preview={preview.data}
+							/>
 						))}
 					</ol>
 					{turn && myTurn && (

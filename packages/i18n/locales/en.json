@@ -1921,7 +1921,7 @@
 	"draft.preview.best": "{{attribute}} {{value}}, the highest on the team",
 	"draft.preview.worst": "{{attribute}} {{value}}, the lowest on the team",
 	"draft.preview.same": "{{attribute}} {{value}}, the same for all five",
-	"draft.preview.adaptation": "Coach adaptation: {{level}}",
+	"draft.preview.adaptation": "Coach: {{level}} adaptation in {{contest}}",
 	"draft.preview.adaptationNote": "Adjusts what cost them the most in the game they lost: {{contest}}.",
 	"draft.preview.level.high": "high",
 	"draft.preview.level.mid": "medium",

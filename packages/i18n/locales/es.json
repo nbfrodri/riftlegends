@@ -1921,7 +1921,7 @@
 	"draft.preview.best": "{{attribute}} {{value}}, la más alta de su equipo",
 	"draft.preview.worst": "{{attribute}} {{value}}, la más baja de su equipo",
 	"draft.preview.same": "{{attribute}} {{value}}, la misma en los cinco",
-	"draft.preview.adaptation": "Adaptación del coach: {{level}}",
+	"draft.preview.adaptation": "Coach: adaptación {{level}} en {{contest}}",
 	"draft.preview.adaptationNote": "Ajusta lo que más le costó en el mapa que perdió: {{contest}}.",
 	"draft.preview.level.high": "alta",
 	"draft.preview.level.mid": "media",

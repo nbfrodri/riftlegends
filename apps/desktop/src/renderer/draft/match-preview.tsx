@@ -5,6 +5,7 @@ import {
 	type PreviewContest,
 	type PreviewExtremes,
 	type PreviewPlayer,
+	type PreviewTeam,
 	type QueryParams,
 } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
@@ -57,10 +58,12 @@ function PressedPlayer({
 	attribute,
 	player: { id, handle, value },
 	place,
+	compact,
 }: {
 	attribute: Attribute;
 	player: PreviewPlayer;
 	place: "best" | "worst" | "same";
+	compact: boolean;
 }) {
 	const { t } = useTranslation();
 	return (
@@ -72,13 +75,15 @@ function PressedPlayer({
 				value,
 			})}
 		>
-			<span className="grid w-[clamp(60px,5vw,92px)] justify-items-center gap-1 text-[clamp(12px,0.85vw,16px)] leading-tight">
+			<span
+				className={`grid ${compact ? "" : "w-[clamp(60px,5vw,92px)]"} justify-items-center gap-1 text-[clamp(12px,0.85vw,16px)] leading-tight`}
+			>
 				<PlayerPortrait
 					id={id}
 					handle={handle}
 					size="h-[clamp(48px,7vh,80px)] w-[clamp(40px,3.8vw,68px)]"
 				/>
-				<span className="max-w-full truncate">{handle}</span>
+				{!compact && <span className="max-w-full truncate">{handle}</span>}
 				<LevelBar
 					slot="level-bar"
 					value={value}
@@ -94,9 +99,12 @@ function PressedPlayer({
 export function PressedPlayers({
 	attribute,
 	players: { best, worst },
+	compact = false,
 }: {
 	attribute: Attribute;
 	players: PreviewExtremes;
+	/** Without their names, which stay in the tooltips. */
+	compact?: boolean;
 }) {
 	return (
 		<div className="flex justify-center gap-2">
@@ -104,9 +112,15 @@ export function PressedPlayers({
 				attribute={attribute}
 				player={best}
 				place={worst ? "best" : "same"}
+				compact={compact}
 			/>
 			{worst && (
-				<PressedPlayer attribute={attribute} player={worst} place="worst" />
+				<PressedPlayer
+					attribute={attribute}
+					player={worst}
+					place="worst"
+					compact={compact}
+				/>
 			)}
 		</div>
 	);
@@ -145,7 +159,7 @@ export function RivalCoach({ coach }: Pick<MatchPreview, "coach">) {
 }
 
 /** How well the coach who lost the last game adapts, and what he adjusts. */
-function CoachAdaptation({
+export function CoachAdaptation({
 	adaptation: { rating, contest },
 }: {
 	adaptation: NonNullable<MatchPreview["adaptation"]>;
@@ -158,9 +172,10 @@ function CoachAdaptation({
 			focusable
 			content={t("draft.preview.adaptationNote", { contest: name })}
 		>
-			<span className="grid w-fit gap-1 leading-tight">
+			<span className="grid w-fit gap-1 text-[clamp(13px,0.9vw,17px)] leading-tight">
 				{t("draft.preview.adaptation", {
 					level: t(`draft.preview.level.${level}`),
+					contest: name,
 				})}
 				<LevelBar
 					slot="level-bar"
@@ -168,49 +183,43 @@ function CoachAdaptation({
 					fill={levelFill[level]}
 					className="h-1.5 w-full"
 				/>
-				<b>{name}</b>
 			</span>
 		</Tooltip>
 	);
 }
 
-/** In its card of «Lado y orden»: what weighs on a team in the next game. */
+/** In its card of «Lado y orden»: which attributes weigh on a team, and on whom. */
 export function TeamPressure({
-	preview,
-	team,
+	stage,
+	team: { experience, resilience },
 }: {
-	preview: MatchPreview;
-	team: string;
+	stage: MatchPreview["stage"];
+	team: PreviewTeam;
 }) {
 	const { t } = useTranslation();
-	const { stage, adaptation } = preview;
-	const side = preview.teams.find(({ id }) => id === team);
-	const blocks = [
-		stage !== "regular" && {
-			attribute: "experience" as const,
-			players: side?.experience,
-			title: t(`draft.preview.${stage}`),
-		},
-		{
-			attribute: "resilience" as const,
-			players: side?.resilience,
-			title: t("draft.preview.slump"),
-		},
-	].filter((block) => block !== false);
+	const compact = Boolean(experience && resilience);
+	const block = (
+		attribute: Attribute,
+		players: PreviewExtremes | null,
+		reason: string,
+	) =>
+		players && (
+			<div className="grid justify-items-center gap-1.5">
+				<p className="max-w-[22ch] text-balance text-center leading-tight">
+					{compact ? t(`draft.preview.attr.${attribute}`) : reason}
+				</p>
+				<PressedPlayers
+					attribute={attribute}
+					players={players}
+					compact={compact}
+				/>
+			</div>
+		);
 	return (
 		<div className="flex shrink-0 items-center gap-[clamp(12px,1.2vw,28px)] text-[clamp(13px,0.9vw,17px)]">
-			{adaptation?.team === team && <CoachAdaptation adaptation={adaptation} />}
-			{blocks.map(
-				({ attribute, players, title }) =>
-					players && (
-						<div key={attribute} className="grid justify-items-center gap-1.5">
-							<p className="max-w-[22ch] text-balance text-center leading-tight">
-								{title}
-							</p>
-							<PressedPlayers attribute={attribute} players={players} />
-						</div>
-					),
-			)}
+			{stage !== "regular" &&
+				block("experience", experience, t(`draft.preview.${stage}`))}
+			{block("resilience", resilience, t("draft.preview.slump"))}
 		</div>
 	);
 }
