@@ -2,6 +2,7 @@ import {
 	type ContentSet,
 	type draftCommandSchemas,
 	HUMAN_SERIES_COMMANDS,
+	type QueryParams,
 } from "@rift-legends/contracts";
 import { viewAdvice } from "../draft/advice";
 import { aiTurn } from "../draft/ai-turn";
@@ -182,9 +183,13 @@ export const humanSeriesQueries = {
 		state.human ? viewAdvice(state.human.state) : idle(),
 	"match.preview": (
 		state: SeasonSession,
-		{ series }: { series?: string | undefined },
+		{ series, strategy }: QueryParams<"match.preview">,
 	) => {
-		if (!series) return state.human ? viewPreview(state.human.state) : idle();
+		const { human } = state;
+		// Asked by its id, a series is still to start or is the one in play.
+		const inPlay =
+			!series || (isHumanSeriesOn(state) && human?.slot.id === series);
+		if (inPlay) return human ? viewPreview(human.state, { strategy }) : idle();
 		const start = playSeries(state, { series, timer: false });
 		return start.ok && start.state.human
 			? viewPreview(start.state.human.state)

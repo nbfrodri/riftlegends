@@ -52,6 +52,7 @@ import type {
 	DraftAdvice,
 	DraftView,
 	MatchPlan,
+	MatchPreview,
 	MatchView,
 	SeriesOptions,
 	SeriesSummary,
@@ -181,29 +182,4 @@ export interface QueryViews {
 	"career.stats": SeasonStats | null;
 	/** `null` before `career.create`. */
 	"career.leaders": StatLeaders | null;
-}
-
-export interface PreviewScore {
-	total: number;
-	causes: { key: string; points: number }[];
-}
-
-export interface PreviewTeam {
-	name: string;
-	experience: { best: string; worst: string };
-	resilience: { best: string; worst: string } | null;
-}
-
-export interface MatchPreview {
-	stage: "regular" | "playoffs" | "final" | "international";
-	teams: [PreviewTeam, PreviewTeam];
-	coach: import("./draft/match").MatchContent["teams"][number]["coach"];
-	blueSide: number;
-	adaptation: { rating: number; contest: string | null } | null;
-	rows: {
-		group: "phases" | "contests";
-		part: string;
-		own: PreviewScore;
-		rival: PreviewScore;
-	}[];
 }
