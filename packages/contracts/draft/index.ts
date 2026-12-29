@@ -219,6 +219,8 @@ const sideView = z.strictObject({
 
 /** What `draft.view` answers. */
 export const draftView = z.strictObject({
+	/** In a career, availability at series start, without computing advice. */
+	hasAssistant: z.boolean().optional(),
 	game: position,
 	wins: pair(position),
 	phase: z.enum(PHASES),

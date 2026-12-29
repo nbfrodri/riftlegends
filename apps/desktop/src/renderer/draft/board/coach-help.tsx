@@ -2,6 +2,7 @@ import { CONTRACT_VERSION, type DraftAdvice } from "@rift-legends/contracts";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
+import { Level } from "../../database/staff-person";
 import { ChampionPortrait } from "../champion-portrait";
 import { useMyCoach } from "../coach-control";
 import { championLabel, teamName, useDraftSession } from "../session";
@@ -71,7 +72,7 @@ export function CoachHelp(props: {
 }) {
 	const { t } = useTranslation();
 	const id = useId();
-	const { sessionId, options, view, mine } = useDraftSession();
+	const { sessionId, options, view, mine, inSeason } = useDraftSession();
 	const coach = useMyCoach();
 	const advice = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "draft.advice", sessionId, params: {} },
@@ -81,6 +82,10 @@ export function CoachHelp(props: {
 		advice.data?.game === view?.game && advice.data?.step === props.step
 			? advice.data
 			: null;
+	const assistant = current?.assistant;
+	const fallback = coach
+		? t("draft.help.title", { coach })
+		: t("draft.help.titleUnnamed");
 	const strongest = strongestOf(
 		current?.options.flatMap((option) => option.components) ?? [],
 	);
@@ -103,10 +108,21 @@ export function CoachHelp(props: {
 					/>
 				)}
 				<span className="truncate">
-					{coach
-						? t("draft.help.title", { coach })
-						: t("draft.help.titleUnnamed")}
+					{assistant
+						? t("draft.help.assistant", { name: assistant.name })
+						: inSeason?.career
+							? t("staff.role.assistantCoach")
+							: fallback}
 				</span>
+				{assistant && (
+					<>
+						<span className="sr-only">{t("draft.coach.level")}</span>
+						<Level value={assistant.level} className="shrink-0" />
+						<span className="ml-auto text-[13px] font-normal font-sans text-muted tracking-normal">
+							{t("draft.help.meta")}
+						</span>
+					</>
+				)}
 			</h3>
 			{current && (
 				<ol aria-labelledby={id} className="grid grid-cols-3 gap-2">

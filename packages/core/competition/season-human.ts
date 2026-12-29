@@ -167,7 +167,13 @@ export const humanSeriesQueries = {
 	"draft.view": (
 		state: SeasonSession,
 		params: { team?: string | undefined },
-	) => (state.human ? viewDraft(state.human.state, params) : null),
+	) => {
+		const { human } = state;
+		if (!human) return null;
+		const view = viewDraft(human.state, params);
+		if (!view || !human.staffPositions) return view;
+		return { ...view, hasAssistant: !!human.staffPositions.assistantCoach };
+	},
 	// The card reads the content of the user's series; with no series, the
 	// content sets the season's screens browse.
 	"draft.champion": (

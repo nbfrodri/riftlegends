@@ -76,7 +76,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | # | Issue | Tests |
 | --- | --- | --- |
 | 1 ✅ | [#1625](https://github.com/nbfrodri/riftlegends/issues/1625) En carrera, `draft.advice` usa los puestos al iniciar la serie. Devuelve `assistant` con `name` y `level`, o `null` y `options` vacías si falta. En draft rápido y Torneo se omite `assistant`. | T1–T9 |
-| 2 | [#1626](https://github.com/nbfrodri/riftlegends/issues/1626) `feat(desktop)`: advice panel names the assistant | U1–U4 |
+| 2 ✅ | [#1626](https://github.com/nbfrodri/riftlegends/issues/1626) El panel compartido muestra el nombre y nivel del assistant. En carrera, `draft.view.hasAssistant` indica si ocupaba el puesto al empezar la serie. Solo se consulta `draft.advice` al pedir ayuda. | U1–U4 |
 
 ## 5. Riesgos
 

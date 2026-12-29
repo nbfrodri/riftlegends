@@ -1,5 +1,6 @@
 import type { DraftView } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { Check, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -68,6 +69,7 @@ export function TurnBar(props: {
 	const { options, coached, inSeason, rejection } = useDraftSession();
 	const { turn, view, mine, selected, helpOpen } = props;
 	const [confirmedView, setConfirmedView] = useState<DraftView | null>(null);
+	const missing = !!inSeason?.career && !view.hasAssistant;
 	const busy = confirmedView === view;
 	const confirm = async () => {
 		setConfirmedView(view);
@@ -116,20 +118,26 @@ export function TurnBar(props: {
 					{label}
 				</p>
 				<div className="flex min-w-0 shrink-0 items-center gap-2">
-					{/* In a career the assistant helps, not the coach (#1626). */}
-					{!coached && !inSeason?.career && (
-						<Button
-							variant="secondary"
-							className={COMPACT}
-							data-help-button
-							aria-expanded={helpOpen}
-							aria-controls={helpOpen ? HELP_PANEL_ID : undefined}
-							disabled={!mine || busy}
-							onClick={() => props.onHelpOpen(!helpOpen)}
+					{!coached && (
+						<Tooltip
+							disabled={!missing}
+							content={t("draft.help.missing")}
+							focusable
 						>
-							<Lightbulb aria-hidden="true" className="size-3.5" />
-							{t("draft.help.ask")}
-						</Button>
+							<Button
+								variant="secondary"
+								className={COMPACT}
+								data-help-button
+								aria-expanded={helpOpen}
+								aria-controls={helpOpen ? HELP_PANEL_ID : undefined}
+								disabled={!mine || busy || missing}
+								focusableWhenDisabled={missing}
+								onClick={() => props.onHelpOpen(!helpOpen)}
+							>
+								<Lightbulb aria-hidden="true" className="size-3.5" />
+								{t("draft.help.ask")}
+							</Button>
+						</Tooltip>
 					)}
 					{helpOpen && (
 						<CoachHelp
