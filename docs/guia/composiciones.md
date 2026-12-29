@@ -96,8 +96,8 @@ Cada campeón tiene un pico (temprano, medio o tardío) y da fuerza a su equipo 
 
 | Pico | Hasta el minuto 14 | Del 14 al 26 | Desde el 26 |
 | --- | ---: | ---: | ---: |
-| Temprano | +10 | +25 | 0 |
-| Medio | 0 | +30 | 0 |
+| Temprano | +15 | +20 | 0 |
+| Medio | 0 | +25 | 0 |
 | Tardío | 0 | 0 | +45 |
 
 Son puntos internos. Los del final pesan más porque deciden la partida, así que las tres curvas ganan más o menos lo mismo: entre 45 y 55 de cada 100, a igualdad de jugadores.
