@@ -37,7 +37,7 @@ test("E17: the squad after its first year", async ({
 				.click(),
 		);
 		const name = "Evolución de la plantilla";
-		await page.getByRole("button", { name }).click();
+		await page.getByRole("button", { name: new RegExp(name) }).click();
 		const report = page.getByRole("dialog", { name });
 		await expect(report.getByRole("row").nth(1)).toBeVisible();
 		expect(

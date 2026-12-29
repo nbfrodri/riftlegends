@@ -122,7 +122,11 @@ describe("a career that plays two seasons (#1429)", () => {
 		const changed = restored.players.filter((p) => p.development?.last);
 		expect(changed.length).toBeGreaterThan(0);
 		for (const player of changed) {
-			const peak = player.development?.peak;
+			const { peak, last } = player.development ?? {};
+			for (const [key, change] of Object.entries(last?.changes ?? {}))
+				expect(
+					Math.sign(change[0] - (last?.before[key as "macro"] ?? change[0])),
+				).toBe(Math.sign(change[1]));
 			expect(peak?.min === peak?.max).toBe(player.team === "forge");
 		}
 		// #1835: without the closed season's rows it is not the career it was.

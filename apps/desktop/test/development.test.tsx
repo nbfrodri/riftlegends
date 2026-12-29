@@ -1,4 +1,7 @@
-import type { ContentDatabase } from "@rift-legends/contracts";
+import {
+	type ContentDatabase,
+	PLAYER_ATTRIBUTES,
+} from "@rift-legends/contracts";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { careersCore } from "./careers-core";
@@ -14,14 +17,25 @@ afterEach(cleanup);
 type Player = ContentDatabase["players"][number];
 type Development = NonNullable<Player["development"]>;
 
+/** Two of the figures of reading, one of mechanics and none of the others. */
 const CHANGES = {
-	mechanics: [71, -150, 25, 0, 0],
+	mechanics: [71, -150, 24, 4, 0],
 	macro: [82, 100, 0, -20, 0],
+	vision: [84, 100, 0, -40, 0],
 } as const;
 const last = (levelBefore: number): Development["last"] => ({
 	levelBefore,
-	changes: { mechanics: [...CHANGES.mechanics], macro: [...CHANGES.macro] },
+	before: { mechanics: 73, macro: 81, vision: 82 },
+	changes: {
+		mechanics: [...CHANGES.mechanics],
+		macro: [...CHANGES.macro],
+		vision: [...CHANGES.vision],
+	},
 });
+
+const FLAT = Object.fromEntries(
+	PLAYER_ATTRIBUTES.map((key) => [key, 70]),
+) as Player["attributes"];
 
 /** Forge's mid at 80 and her top at 75, and the rest without changes. */
 async function show(
@@ -52,7 +66,7 @@ async function show(
 			return {
 				...player,
 				...changed,
-				attributes: { ...player.attributes, mechanics: 71, macro: 82 },
+				attributes: { ...FLAT, mechanics: 71, macro: 82, vision: 84 },
 				development: {
 					age,
 					estimated: true,
@@ -68,7 +82,9 @@ async function show(
 const TITLE = "Evolución de la plantilla";
 type User = Awaited<ReturnType<typeof show>>["user"];
 async function openReport(user: User, name = TITLE) {
-	await user.click(await screen.findByRole("button", { name }));
+	await user.click(
+		await screen.findByRole("button", { name: new RegExp(`^${name}`) }),
+	);
 	return within(screen.getByRole("dialog", { name }));
 }
 const rowOf = (report: ReturnType<typeof within>, handle: string) =>
@@ -78,31 +94,78 @@ test.each([
 	[
 		"es-ES",
 		TITLE,
-		"Mecánicas, baja a 71",
-		"Macro, sube a 82",
-		"Edad estimada (32 años) resta 1,5. Ética de trabajo aporta 0,25.",
+		"Mecánicas: 70, baja 0,5",
+		"Lectura: 74, sube 0,4",
+		["Macro8182", "Visión8284"],
+		"Edad estimada (32 años) aporta 1. Cerca del máximo resta 0,3.",
 	],
 	[
 		"en-US",
 		"Squad development",
-		"Mechanics, down to 71",
-		"Macro, up to 82",
-		"Estimated age (32 years) subtracts 1.5. Work ethic adds 0.25.",
+		"Mechanics: 70, down 0.5",
+		"Game sense: 74, up 0.4",
+		["Macro8182", "Vision8284"],
+		"Estimated age (32 years) adds 1. Near the maximum subtracts 0.3.",
 	],
 ])(
-	"E17: only changed teammates, each figure with its causes (%s)",
-	async (locale, name, down, up, causes) => {
+	"E17: a group is one figure, and tells what changed and why (%s)",
+	async (locale, name, down, up, changed, causes) => {
 		const { user } = await show(32, { locale });
 		const report = await openReport(user, name);
 		const [, ...rows] = report.getAllByRole("row");
 		expect(rows).toHaveLength(2);
 		const row = within(rowOf(report, "Kilnara"));
-		expect(row.getByRole("img", { name: up })).toBeTruthy();
-		const change = row.getByRole("img", { name: down });
-		expect(change.getAttribute("aria-description")).toBe(causes);
-		await user.hover(change);
+		expect(row.getByRole("img", { name: down })).toBeTruthy();
+		const group = row.getByRole("img", { name: up });
+		const spoken = group.getAttribute("aria-description");
+		expect(spoken).toContain(causes);
+		await user.hover(group);
 		const tooltip = await screen.findByRole("tooltip");
-		expect(tooltip.textContent).toContain(causes.split(" (")[0]);
+		for (const line of changed) expect(tooltip.textContent).toContain(line);
+	},
+);
+
+test("E17: a group without changes shows its figure and nothing to open", async () => {
+	const { user } = await show(32);
+	const report = await openReport(user);
+	const cells = within(rowOf(report, "Kilnara")).getAllByRole("cell");
+	// The level, mechanics, laning, reading and veterancy.
+	expect(cells.map(({ textContent }) => textContent)).toEqual([
+		"802",
+		"700,5",
+		"70",
+		"740,4",
+		"70",
+	]);
+	expect(cells[2]?.querySelector("[data-tooltip-heading]")).toBeNull();
+});
+
+test("E17: a cause that rounds to nothing is left out", async () => {
+	const { user } = await show(32);
+	const report = await openReport(user);
+	const mechanics = within(rowOf(report, "Kilnara")).getByRole("img", {
+		name: /^Mecánicas/,
+	});
+	expect(mechanics.getAttribute("aria-description")).toBe(
+		"Mecánicas, baja a 71. Antes: 73. Edad estimada (32 años) resta 1,5. Ética de trabajo aporta 0,2.",
+	);
+});
+
+test.each([
+	// By level: 82 to 80 and 71 to 75.
+	[{ mid: 82, top: 71 }, "1 mejora, 1 baja"],
+	[{ mid: 79, top: 71 }, "2 mejoran"],
+	[{ mid: 82, top: 76 }, "2 bajan"],
+	// The level stays, and the figures add up to one more: 80 and 75.
+	[{ mid: 80, top: 76 }, "1 mejora, 1 baja"],
+])(
+	"E17: Home counts who is better and who worse, %o",
+	async (levels, detail) => {
+		await show(32, { levels });
+		const alert = await screen.findByRole("button", {
+			name: new RegExp(TITLE),
+		});
+		expect(alert.textContent).toBe(`${TITLE} ${detail}`);
 	},
 );
 
@@ -154,7 +217,7 @@ test("E17: a name opens the card on its attributes, over the report", async () =
 		await user.keyboard("{ArrowRight}");
 	}
 	expect(wheel.getAttribute("aria-valuetext")).toContain(
-		"Última pretemporada: Macro, sube a 82. Edad estimada (32 años) aporta 1. Techo resta 0,2.",
+		"Última pretemporada: Macro, sube a 82. Edad estimada (32 años) aporta 1. Cerca del máximo resta 0,2.",
 	);
 	expect(card.getByText("Última pretemporada")).toBeTruthy();
 	wheel.blur();
@@ -163,7 +226,7 @@ test("E17: a name opens the card on its attributes, over the report", async () =
 	expect(document.activeElement).toBe(name);
 	await user.click(report.getByRole("button", { name: "Cerrar" }));
 	expect(document.activeElement).toBe(
-		screen.getByRole("button", { name: TITLE }),
+		screen.getByRole("button", { name: new RegExp(TITLE) }),
 	);
 });
 
@@ -205,5 +268,5 @@ test.each([
 
 test("E17: the report leaves Home after preseason", async () => {
 	await show(32, { preseason: false });
-	expect(screen.queryByRole("button", { name: TITLE })).toBeNull();
+	expect(screen.queryByRole("button", { name: new RegExp(TITLE) })).toBeNull();
 });
