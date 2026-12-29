@@ -77,12 +77,19 @@ test("Home tells the week once and the news tell the rest", async ({
 		await page.keyboard.press("End");
 		await expect(lead).toHaveText(main);
 
+		const bars = page.getByRole("radiogroup", { name: "Week" }).locator("i");
+		const heights = () =>
+			bars.evaluateAll((items) => items.map((i) => i.style.height));
+		const before = await heights();
 		await sidebar.getByRole("button", { name: "Main menu" }).click();
 		await resume();
 		await expect(
 			page.getByRole("button", { name: "World ranking" }),
 		).toBeVisible();
 		await expect(notice).toHaveCount(0);
+		await sidebar.getByRole("button", { name: "News" }).click();
+		await expect(lead).toHaveText(main);
+		await expect.poll(heights).toEqual(before);
 	} finally {
 		await app.close();
 	}

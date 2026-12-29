@@ -79,6 +79,11 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	await expect(heading(page, "Draft")).toBeVisible();
 	await makeDraftMoves(page, undefined, { core, from: sided });
 	await expect(heading(page, "Roles")).toBeVisible();
+	const records = await core.served(
+		sided,
+		({ kind }) => kind === "career.playerRecords",
+	);
+	expect(records.ok).toBe(true);
 	await button(page, "Confirmar reparto").click();
 	await expect(heading(page, "Plan de partida")).toBeVisible();
 	await button(page, "Jugar").click();

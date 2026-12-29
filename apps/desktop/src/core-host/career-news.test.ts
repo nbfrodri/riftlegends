@@ -7,7 +7,7 @@ import {
 	newsView,
 } from "@rift-legends/contracts";
 import { createI18n, newsText } from "@rift-legends/i18n";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	type Client,
 	careerFolder,
@@ -71,9 +71,11 @@ describe("the news of a career", () => {
 			"string",
 		]);
 		// The line of the season weighs the same weeks.
-		const { weeks: line } = newsSeasonView.parse(
-			game.query("career.newsSeason", {}),
-		);
+		const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+		const season = game.query("career.newsSeason", {});
+		const reads = prepare.mock.calls.map(([sql]) => sql);
+		prepare.mockRestore();
+		const { weeks: line } = newsSeasonView.parse(season);
 		expect(line).toEqual(
 			weeks.map(({ week, monday, items }) => ({
 				week,
@@ -81,6 +83,13 @@ describe("the news of a career", () => {
 				weight: items.reduce((sum, item) => sum + item.importance, 0),
 			})),
 		);
+		expect(
+			["trajectory", "honours"].map(
+				(table) =>
+					reads.filter((sql) => sql.includes(`FROM projections_${table} ORDER`))
+						.length,
+			),
+		).toEqual([1, 1]);
 	}, 60_000);
 
 	it("reads only the facts of its week", () => {
