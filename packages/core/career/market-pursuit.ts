@@ -1,4 +1,8 @@
-import type { ClubDecision, MarketTerms } from "@rift-legends/contracts";
+import type {
+	ClubDecision,
+	MarketTerms,
+	MoneyRange,
+} from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import { limitsLeft } from "../finance/limits";
 import { transferTerms } from "../market/transfer";
@@ -25,6 +29,11 @@ import { ageOf, fairSalary, valueIn } from "./market-value";
 /** The value of each player in each league, worked out once per round. */
 export type Values = Map<string, number>;
 
+export interface Appraised extends Pursuit {
+	readonly seen: MoneyRange;
+	readonly minimumSalary: number;
+}
+
 /** How `club` would go for `player` to fill `gap`. */
 export function pursuerFor(state: MarketState, squad: Squad, values: Values) {
 	const { team: club } = squad;
@@ -34,7 +43,7 @@ export function pursuerFor(state: MarketState, squad: Squad, values: Values) {
 		player: MarketPlayer,
 		need: Pursuit["need"],
 		than: number,
-	): Pursuit => {
+	): Appraised => {
 		const league = leagueValuing(state, player, club);
 		const key = `${league}/${player.id}`;
 		const exact = values.get(key) ?? valueIn(state, player, league);
@@ -47,6 +56,8 @@ export function pursuerFor(state: MarketState, squad: Squad, values: Values) {
 			value,
 		);
 		return {
+			seen,
+			minimumSalary,
 			club,
 			player,
 			need,
