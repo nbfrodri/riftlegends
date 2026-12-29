@@ -88,7 +88,11 @@ Medido el 26-12 con el contenido real al empezar una carrera: nueve clubes, sus 
 | ¿Cuántos de ellos firmarían, con hasta un 30 % más del sueldo estimado? | 5 de mediana. En 8 de 90 búsquedas, ninguno |
 | ¿Se puede saber con lo que ya enseña la ficha? | Casi siempre: «Querría venir» firma en 408 de 414; «Habría que convencerle», en 179 de 478; «Difícil», en 7 de 624 |
 
-El dato es público, pero hoy hay que abrir 14 fichas para verlo. No se midió si su club vendería, ni el staff, ni una carrera avanzada, donde también cuenta cómo le ha tratado su club, que no se ve.
+En la muestra inicial hacía falta abrir 14 fichas para comparar el interés. No se midió si su club vendería, ni el staff, ni una carrera avanzada, donde también cuenta cómo le ha tratado su club, que no se ve.
+
+**Comprobación de #2116 (29-12-2026).** Al crear la carrera con G2 Esports, Fnatic, T1, Gen.G, Cloud9, Team Liquid, Dignitas, Hanwha Life Esports y DetonatioN FocusMe, semillas 7 y 11, repetimos las 90 búsquedas. Exigimos como mínimo el nivel del titular menos un punto, plaza, cupo de importados y dinero para el precio y el sueldo estimados. Encajaron 9 de mediana y firmaron 3. En 20 búsquedas no firmó nadie.
+
+Se mantienen los cortes de −2 y −15 puntos. Comparamos el mejor plazo de uno a tres años al sueldo estimado con la respuesta real al subirlo hasta un 30 %, sin pasar el tope. Firmaron 334 de 336 en «Querría venir», 142 de 351 en «Habría que convencerle» y 5 de 556 en «Difícil».
 
 ## 4. Diseño
 
@@ -102,8 +106,9 @@ Solo cuenta **Detectar talento**, el atributo que ya valora a jugadores y staff 
 | De 51 a 75 | De 8 a 11 días | 4 nombres |
 | Más de 75 | De 5 a 8 días | 5 nombres |
 
-- **Orden:** ordena con el valor como él lo ve, en el centro de su propio rango. Con mal ojo pone primero a quien cree una ganga. En la Fase 7, también con el nivel como él lo ve.
+- **Orden:** estima el coste a partir del centro del rango público. Cuanto mejor ojo tiene, menos se aparta de ese centro. Solo cambia el orden. Para filtrar y mostrar se usa el precio del Mercado, limitado por la cláusula. Con mal ojo pone primero a quien cree una ganga. En la Fase 7, también con el nivel como él lo ve.
 - **Cuánto se fía:** la lista dice «Lo tiene claro», «Bastante seguro» o «Con dudas», según ese mismo atributo.
+- **Comprobación de L7:** en 200 búsquedas de un Top barato (semillas 0 a 199 de la liga de prueba), el valor real del primer recomendado dividido por el traspaso más un año de sueldo fue de media 2,80 con Detectar talento 90 y 2,48 con 30.
 
 ### Qué deja de hacer
 
@@ -121,7 +126,7 @@ Su puesto cuenta como vacío, con las reglas que ya existen para un puesto vací
 
 ### Si querría venir
 
-La cuenta de `market.outlook`, con el sueldo estimado y los mejores años, sin el listón oculto (±3 puntos) y con lo que el usuario puede ver. «Querría venir», desde −2; «Habría que convencerle», desde −15; menos, «Difícil». Los cortes se fijan con la medida de §3.
+La cuenta de `market.outlook`, con el sueldo estimado y los mejores años, sin el listón oculto (±3 puntos) y con lo que el usuario puede ver. «Querría venir», desde −2; «Habría que convencerle», desde −15; menos, «Difícil». Los cortes se comprobaron en §3.
 
 **Motivos posibles:** mejora al titular; acaba contrato; está libre o en venta; fue suplente más de la mitad del último split; jugaría en su región; cuesta menos que otros de su nivel; joven que aún mejora. Que alguien esté descontento con su club **no se sabe** y no se dice: solo los signos públicos.
 
