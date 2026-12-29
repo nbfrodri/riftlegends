@@ -6,10 +6,10 @@ import {
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { careerCore } from "../career/career.fixtures";
-import { soloqRegion } from "../career/soloq";
 import { abs } from "../math/int";
 import { SCOPES } from "../rng/scopes";
 import { ladder } from "./ladder";
+import { soloqRegion } from "./region";
 
 const pro = { id: "p", handle: "P", kind: "pro" as const, level: 80 };
 const people = Array.from({ length: 300 }, (_, i) => ({
