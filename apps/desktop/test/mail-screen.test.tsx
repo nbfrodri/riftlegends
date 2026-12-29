@@ -139,7 +139,7 @@ test("the sidebar says how many wait, and nothing without any", async () => {
 	const button = sidebar.getByRole("button", {
 		name: "Correo, 2 esperan tu respuesta",
 	});
-	expect(button.textContent).toBe("Correo2");
+	expect(button.textContent).toBe("2Correo");
 	cleanup();
 	const { sidebar: quiet } = await openMail({ kept: NORMAL.kept });
 	expect(quiet.getByRole("button", { name: "Correo" }).textContent).toBe(
