@@ -3,7 +3,6 @@ import {
 	type PlayerAttribute,
 	type PlayerPersonality,
 } from "@rift-legends/contracts";
-import type { OfferClub } from "../career/offers";
 import { SCALE } from "../math/fixed";
 import { clamp, max, roundHalfEven } from "../math/int";
 import { agePeak } from "../players/age";
@@ -19,7 +18,7 @@ const MEDIUM = 40;
 const HIGH = 80;
 
 /** Domestic division at first sight. Undiscovered SoloQ players have no card. */
-export function initialKnowledge(division: OfferClub["division"] | "soloQ") {
+export function initialKnowledge(division: 1 | 2 | "soloQ") {
 	return { 1: 60, 2: 30, soloQ: 0 }[division];
 }
 
