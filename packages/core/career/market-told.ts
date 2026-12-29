@@ -34,7 +34,11 @@ function offerFacts(state: MarketState, offer: Offer): Emitted[] {
 
 /**
  * What a new manager finds open in the club's market (plan 56, G1). The career
- * hushes what the AI clubs negotiate (#1619), so no fact had told it.
+ * hushes what the AI clubs negotiate (#1619), so no fact had told it, except an
+ * offer that waits for its answer (#1432). That one is told again, without the
+ * old manager's reasons: the mail only follows what its club offers from the
+ * arrival on, and the market's views read the last telling of each offer, which
+ * is the user's now.
  */
 export function openTalks(state: CareerState): readonly Emitted[] {
 	const { career } = state;

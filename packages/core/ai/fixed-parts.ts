@@ -4,12 +4,12 @@ import {
 	indexContent,
 	selectedChampions,
 } from "../content/content-index";
-import { SCALE } from "../math/fixed";
 import { compositionFor } from "./components/composition";
 import { fearlessReserveFor } from "./components/fearless-reserve";
+import { flexPoints } from "./components/flex";
 import { identityFor } from "./components/identity";
 import { sideObjectivePoints } from "./components/map-side";
-import { orderPlan, securePoints } from "./components/side";
+import { firstPickPoints, orderPlan } from "./components/side";
 import { synergyWith } from "./components/synergy";
 import type { AiContext } from "./context";
 import { type Lane, openLanesFor, roleMask } from "./lanes";
@@ -98,15 +98,13 @@ export function fixedParts(ctx: AiContext): (champion: string) => FixedPart {
 			ctx.team,
 			roleMask((role) => canAssign(allies, role)),
 		);
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		return (champion: string): FixedPart => {
 			const candidate = index.champions.get(champion);
 			if (!candidate) return UNKNOWN;
 			const open = openLanes(champion);
 			const { lanes } = open;
 			const flexRoles = trusted && lanes.length > 1 ? open.roles : undefined;
-			const trustedRoles = flexRoles ? open.trusted : 0;
-			const flexBound = trustedRoles > 1 ? (trustedRoles - 1) * 2 * SCALE : 0;
+			const flexBound = flexRoles ? flexPoints(open.trusted) : 0;
 			const synergy = synergyOf(champion);
 			const compositionPoints = composition(candidate);
 			const identityPoints = identity(candidate);
@@ -114,11 +112,9 @@ export function fixedParts(ctx: AiContext): (champion: string) => FixedPart {
 			const sideObjectives = sideObjectivePoints(candidate, ctx.side, ctx.plan);
 			// Keeping a lane only costs points, so it adds nothing to the bound.
 			const sideBound =
-				plan === "secure"
-					? securePoints(flexBound, open.metaTop)
-					: plan === "counter"
-						? open.matchupTop
-						: 0;
+				plan === "counter"
+					? open.matchupTop
+					: firstPickPoints(plan, flexBound, open.metaTop);
 			return {
 				candidate,
 				lanes,

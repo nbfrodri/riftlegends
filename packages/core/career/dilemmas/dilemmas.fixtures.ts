@@ -19,6 +19,7 @@ export const club = (changes: Partial<ClubNow> = {}): ClubNow => ({
 	wages: 4_500_000,
 	nextSplit: split("playoffs"),
 	inDanger: true,
+	windowCloses: { next: 1040, betweenSplits: 1100 },
 	odds: {},
 	...changes,
 });
@@ -43,7 +44,8 @@ export const input = (changes: Partial<DilemmaInput> = {}): DilemmaInput => ({
 	reserved: NOTHING_RESERVED,
 	promises: [],
 	requests: [],
-	reachable: ["secondSeries", "windowClose"],
+	outOfRounds: [],
+	reachable: ["secondSeries", "windowClose", "nextSeries"],
 	...changes,
 });
 

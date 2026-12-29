@@ -34,8 +34,10 @@ import type {
 	MarketOverview,
 	MarketPlayers,
 	MarketQuote,
+	MarketSearches,
 	MarketStaff,
 	OpenDilemma,
+	OpenPromise,
 	WaitingMail,
 } from "./career/index";
 import type {
@@ -128,6 +130,7 @@ export interface QueryViews {
 	"career.waitingMail": WaitingMail;
 	/** `null` with none open. */
 	"career.dilemma": OpenDilemma | null;
+	"career.promises": readonly OpenPromise[];
 	/** `null` before `career.create` and for a user without a club. */
 	"career.finances": CareerFinances | null;
 	/** `null` before `career.create` and for a club out of the leagues. */
@@ -138,6 +141,7 @@ export interface QueryViews {
 	/** Empty before `career.create`. */
 	"market.players": MarketPlayers;
 	"market.staff": MarketStaff;
+	"market.searches": MarketSearches | null;
 	/** `null` before `career.create` and for someone the season does not play. */
 	"market.appraisal": MarketAppraisal | null;
 	/** `null` for the same, and for a user without a club. */

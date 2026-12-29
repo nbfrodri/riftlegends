@@ -208,19 +208,15 @@ function candidatesFor(
 	];
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-export function awardPlaces(
+/** The ranking each rule up to `lastPlace` reads, or the stages it waits for. */
+function rankings(
 	graph: StageGraph,
-	event: string,
-	league: string,
+	rules: readonly LeagueRule[],
 	lastPlace: number,
 	outcomes: StageOutcomes,
-	rules: readonly LeagueRule[] = leagueRules(graph, event, league, outcomes),
-):
-	| { places: ReadonlyMap<number, { team: string; source: Qualification }> }
-	| { pending: StageRef[] } {
+) {
 	const ready: {
-		rule: AwardRule;
+		rule: LeagueRule;
 		order: NonNullable<ReturnType<typeof rankFor>>;
 	}[] = [];
 	const pending: StageRef[] = [];
@@ -231,6 +227,25 @@ export function awardPlaces(
 		if (order) ready.push({ rule, order });
 		else pending.push(rule.stage);
 	}
+	return { ready, pending };
+}
+
+const seasonPoints = ({ points, leagueSeed }: Candidate) =>
+	points === undefined || leagueSeed === undefined
+		? {}
+		: { points, leagueSeed };
+
+export function awardPlaces(
+	graph: StageGraph,
+	event: string,
+	league: string,
+	lastPlace: number,
+	outcomes: StageOutcomes,
+	rules: readonly LeagueRule[] = leagueRules(graph, event, league, outcomes),
+):
+	| { places: ReadonlyMap<number, { team: string; source: Qualification }> }
+	| { pending: StageRef[] } {
+	const { ready, pending } = rankings(graph, rules, lastPlace, outcomes);
 	if (pending.length) return { pending };
 
 	const places = new Map<number, { team: string; source: Qualification }>();
@@ -239,17 +254,20 @@ export function awardPlaces(
 		let place = rule.firstPlace;
 		const end = min(lastPlace + 1, place + rule.slot.count);
 		const skipped: string[] = [];
-		const open = (team: string) =>
-			!qualified.has(team) && graph.teams.get(team)?.competition === league;
-		for (const candidate of candidatesFor(rule, order, open)) {
+		const inLeague = (team: string) =>
+			graph.teams.get(team)?.competition === league;
+		const open = (team: string) => !qualified.has(team) && inLeague(team);
+		const candidates = candidatesFor(rule, order, open).filter(({ team }) =>
+			inLeague(team),
+		);
+		for (const candidate of candidates) {
 			if (place >= end) break;
-			const { team, rank, points, leagueSeed } = candidate;
+			const { team, rank } = candidate;
 			if (qualified.has(team)) {
 				if (rule.slot.cascade === "vacant") place++;
 				else skipped.push(team);
 				continue;
 			}
-			if (graph.teams.get(team)?.competition !== league) continue;
 			qualified.add(team);
 			places.set(place, {
 				team,
@@ -262,9 +280,7 @@ export function awardPlaces(
 					rank,
 					via: wayIn(candidate, skipped),
 					skipped: [...skipped],
-					...(points === undefined || leagueSeed === undefined
-						? {}
-						: { points, leagueSeed }),
+					...seasonPoints(candidate),
 				},
 			});
 			place++;

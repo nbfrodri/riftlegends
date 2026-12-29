@@ -12,6 +12,7 @@ import { marketLogQueries } from "./market-log-views";
 import { marketQueries } from "./market-views";
 import { newsWeek } from "./news";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
+import { searchCommands } from "./search";
 import { soloqParams } from "./soloq";
 
 export * from "./club-decision";
@@ -33,6 +34,7 @@ export {
 	type ObjectiveChange,
 	teamId,
 } from "./schemas";
+export * from "./search";
 export * from "./soloq";
 export * from "./views";
 
@@ -98,6 +100,7 @@ export const careerCommands = defineCommands({
 	"finance.askMore": z.strictObject({}),
 	...dilemmaCommands,
 	...marketCommands,
+	...searchCommands,
 	...seasonCommands,
 	/**
 	 * As in any season, and also the market's days without series, which before
@@ -148,12 +151,15 @@ export const careerQueries = defineQueries({
 	"career.waitingMail": z.strictObject({}),
 	/** The decision the user is asked for, if any (plan 55). */
 	"career.dilemma": z.strictObject({}),
+	/** The promises and bets not yet settled, and how each one goes (plan 55). */
+	"career.promises": z.strictObject({}),
 	/** The board's two limits of the season and the request for more (plan 30). */
 	"career.finances": z.strictObject({}),
 	/** The fans of `team` in its league and why they moved (plan 30, U1). */
 	"career.clubFans": z.strictObject({ team: teamId }),
 	"career.soloq": soloqParams,
 	...marketQueries,
+	"market.searches": z.strictObject({}),
 	/** Who manages `team`, or the AI manager of an id (plan 52, V1). */
 	"career.manager": z.union([
 		z.strictObject({ team: teamId }),

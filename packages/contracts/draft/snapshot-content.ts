@@ -88,6 +88,28 @@ const game = z.strictObject({
 	lines: z.array(line),
 });
 
+function checkGame(
+	{ teams: [blue, red], tournament, winner, lines }: z.infer<typeof game>,
+	teams: ReadonlySet<string>,
+	tournaments: ReadonlySet<string>,
+	issue: (field: string, message: string) => void,
+) {
+	const sides = new Set([blue.id, red.id]);
+	if (
+		blue.side !== "blue" ||
+		red.side !== "red" ||
+		sides.size !== 2 ||
+		!teams.has(blue.id) ||
+		!teams.has(red.id)
+	)
+		issue("teams", "Expected two known teams ordered blue, red");
+	if (!tournaments.has(tournament))
+		issue("tournament", "Unknown game tournament");
+	if (winner && !sides.has(winner)) issue("winner", "Winner did not play");
+	if (lines.some((line) => !sides.has(line.team)))
+		issue("lines", "Player team did not play");
+}
+
 export const realSnapshotSchema = z
 	.strictObject({
 		provenance,
@@ -102,7 +124,6 @@ export const realSnapshotSchema = z
 		// feed player attributes, so their teams need not be in `teams`.
 		previousGames: z.array(game).optional(),
 	})
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	.superRefine((snapshot, ctx) => {
 		checkDuplicates(
 			ctx,
@@ -147,28 +168,10 @@ export const realSnapshotSchema = z
 			if (!teams.has(row.team))
 				issue(["seasonPlayers", index, "team"], "Unknown player team");
 		}
-		for (const [index, row] of snapshot.games.entries()) {
-			const [blue, red] = row.teams;
-			const sides = new Set([blue.id, red.id]);
-			if (
-				blue.side !== "blue" ||
-				red.side !== "red" ||
-				sides.size !== 2 ||
-				!teams.has(blue.id) ||
-				!teams.has(red.id)
-			) {
-				issue(
-					["games", index, "teams"],
-					"Expected two known teams ordered blue, red",
-				);
-			}
-			if (!tournaments.has(row.tournament))
-				issue(["games", index, "tournament"], "Unknown game tournament");
-			if (row.winner && !sides.has(row.winner))
-				issue(["games", index, "winner"], "Winner did not play");
-			if (row.lines.some((line) => !sides.has(line.team)))
-				issue(["games", index, "lines"], "Player team did not play");
-		}
+		for (const [index, row] of snapshot.games.entries())
+			checkGame(row, teams, tournaments, (field, message) =>
+				issue(["games", index, field], message),
+			);
 	});
 
 export type RealSnapshot = z.infer<typeof realSnapshotSchema>;

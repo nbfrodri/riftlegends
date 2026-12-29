@@ -82,7 +82,7 @@ function closedSeason(state: CareerSeason, previous?: CareerSeason) {
 // outcomes. The calendar and the user's series are also replaced on change.
 // Never cache the mutable day log. Weak keys let old snapshots be collected.
 const encoded = new WeakMap<object, StateJson>();
-function unchanged<T extends object>(
+export function unchanged<T extends object>(
 	value: T,
 	encode: (value: T) => StateJson = (plain) => new StateJson(writeState(plain)),
 ) {

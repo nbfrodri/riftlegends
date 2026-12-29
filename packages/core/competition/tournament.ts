@@ -234,23 +234,32 @@ function customFormat(
 	};
 }
 
+/** The teams of the payload, or those of the preset without them. */
+function chosenTeams(
+	{ format, teams }: TournamentCreate,
+	contents: TournamentContents,
+): { ok: true; teams: readonly string[] } | Failure {
+	if (format.kind !== "preset")
+		return teams ? { ok: true, teams } : invalid("teams");
+	const slots = presetSlots(format.preset, contents);
+	if (!teams) {
+		if (!slots.ok) return slots;
+		return { ok: true, teams: slots.view.slots.map(({ team }) => team) };
+	}
+	return slots.ok && teams.length !== slots.view.slots.length
+		? invalid("teams")
+		: { ok: true, teams };
+}
+
 /** The `season.create` body of a tournament, or the error to answer. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function tournamentSeason(
 	payload: TournamentCreate,
 	contents: TournamentContents,
 ) {
 	const { format, year, seed, humanTeam, fearless } = payload;
-	let teams = payload.teams;
-	if (format.kind === "preset") {
-		const slots = presetSlots(format.preset, contents);
-		if (!teams) {
-			if (!slots.ok) return slots;
-			teams = slots.view.slots.map(({ team }) => team);
-		} else if (slots.ok && teams.length !== slots.view.slots.length)
-			return invalid("teams");
-	}
-	if (!teams) return invalid("teams");
+	const chosen = chosenTeams(payload, contents);
+	if (!chosen.ok) return chosen;
+	const { teams } = chosen;
 	const repeated = teams.findIndex((team, i) => teams.indexOf(team) !== i);
 	if (repeated !== -1) return invalid(`teams.${repeated}`);
 

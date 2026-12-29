@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { SeasonContent } from "../competition/handlers";
+import { quickDay } from "../competition/quick-season.fixtures";
 import { packagedDraftContent } from "../content";
 import { CONTENT_VERSION } from "../version";
 import type { Career } from "./career";
@@ -170,23 +171,19 @@ describe("C7 a change of club in the middle of a season", () => {
 	it("inherits the season's objective once the new club's league has started (real formats)", () => {
 		const game = careerCore();
 		game.send("career.create", { team: "Hanwha Life Esports", seed: 5 });
+		const session = careerOf(game).season;
+		let { season } = session;
+		// Only the days of the formats: neither the games nor the market count.
 		const lckPlayed = () =>
-			[...(game.season()?.season?.stages ?? [])].some(
-				([key, progress]) =>
-					JSON.parse(key)[0] === "LCK" &&
-					(progress.done || progress.played.length > 0),
+			[...(season?.stages ?? [])].some(
+				([key, { played }]) => JSON.parse(key)[0] === "LCK" && played.length,
 			);
-		while (!lckPlayed()) {
-			const pending = game.season()?.season?.pending;
-			if (pending) game.send("season.simulateSeries", { series: pending });
-			else {
-				const { day } = game.query("season.overview", {}) as { day: number };
-				game.send("season.playDay", { day });
-			}
-		}
-		const pending = game.season()?.season?.pending;
-		if (pending) game.send("season.simulateSeries", { series: pending });
-		withCareer(game, { offers: [{ ...offer, team: "Gen.G" }] });
+		while (season && !lckPlayed()) season = quickDay(season)?.season;
+		if (!season) throw new Error("the LCK never starts");
+		withCareer(game, {
+			season: { ...session, season },
+			offers: [{ ...offer, team: "Gen.G" }],
+		});
 		game.send("career.acceptOffer", { offerId: offer.offerId });
 		expect(careerOf(game).objectives).toContainEqual(
 			expect.objectContaining({ kind: "qualify", inherited: true }),

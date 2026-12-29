@@ -5,14 +5,20 @@ import {
 	type Roster,
 	selectedChampions,
 } from "../content/content-index";
-import { flexFor } from "./components/flex";
-import { rivalsInRole, worstMatchup } from "./components/matchup";
 import {
-	counterPoints,
+	type LanePoints,
+	lanePoints,
+	readBestLane,
+} from "./components/best-lane";
+import { flexFor } from "./components/flex";
+import { rivalsByRole } from "./components/matchup";
+import {
+	firstPickPoints,
 	keepableLanes,
 	keepCost,
+	lastPickPoints,
+	type OrderPlan,
 	orderPlan,
-	securePoints,
 } from "./components/side";
 import type { AiContext } from "./context";
 import { type FixedPart, fixedParts } from "./fixed-parts";
@@ -23,6 +29,12 @@ interface Fixed extends FixedPart {
 	readonly champion: string;
 	baseFlex?: number;
 }
+
+type FlexOf = (
+	item: Fixed,
+	candidate: Champion,
+	roles: readonly Role[],
+) => number;
 
 const pools = new WeakMap<Roster, ReadonlySet<string>>();
 /** The mains and secondaries of a roster. */
@@ -51,6 +63,42 @@ function byBound(entries: readonly Fixed[]): (at: number) => Fixed | undefined {
 		}
 		return sorted[at];
 	};
+}
+
+/** The tie rule of every search: the best total and, on a tie, the first id. */
+export const beats = (
+	champion: string,
+	total: number,
+	best: string | undefined,
+	bestTotal: number,
+) =>
+	total > bestTotal ||
+	(total === bestTotal && (best === undefined || champion < best));
+
+/** What `pickTotal` gives, summed in its order. */
+function replyTotal(
+	plan: OrderPlan,
+	item: Fixed,
+	lane: LanePoints,
+	flexOf: FlexOf,
+) {
+	const flex =
+		item.flexRoles && item.candidate
+			? flexOf(item, item.candidate, item.flexRoles)
+			: 0;
+	return (
+		lane.meta +
+		lane.comfort +
+		lane.matchup +
+		item.synergy +
+		item.composition +
+		flex +
+		item.identity +
+		item.fearless +
+		firstPickPoints(plan, flex, lane.meta) +
+		lastPickPoints(plan, lane.matchup, lane.keep) +
+		item.sideObjectives
+	);
 }
 
 /**
@@ -86,88 +134,38 @@ export function replyScorer(base: AiContext, free: readonly string[]) {
 	const order = byBound(fixed);
 
 	let flexBase: ReturnType<typeof flexFor> | undefined;
+	const baseFlex: FlexOf = (item, candidate, roles) => {
+		flexBase ??= flexFor(allies, roster, baseUnavailable);
+		item.baseFlex ??= flexBase(candidate, roles);
+		return item.baseFlex;
+	};
+	/** The flex of each champion once `last` is not in the pools. */
+	const flexWithout = (last: string): FlexOf => {
+		if (!poolIds.has(last)) return baseFlex;
+		let lastFlex: ReturnType<typeof flexFor> | undefined;
+		return (_item, candidate, roles) => {
+			lastFlex ??= flexFor(allies, roster, new Set([...baseUnavailable, last]));
+			return lastFlex(candidate, roles);
+		};
+	};
+	const lane = lanePoints();
 
 	/** The best reply when the rival's last pick is `last`; undefined without a free champion. */
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return (last: string): string | undefined => {
 		const rivals = selectedChampions([...enemy, last], index.champions);
-		const sharing = new Map<Role, readonly Champion[]>();
-		const rivalsIn = (role: Role) => {
-			let list = sharing.get(role);
-			if (!list) {
-				list = rivalsInRole(rivals, role);
-				sharing.set(role, list);
-			}
-			return list;
-		};
+		const rivalsIn = rivalsByRole(rivals);
 		const keep = keepable ? keepCost(keepable, rivals) : undefined;
-		const lastInPools = poolIds.has(last);
-		let lastFlex: ReturnType<typeof flexFor> | undefined;
+		const flexOf = flexWithout(last);
 		let best: string | undefined;
 		let bestTotal = Number.MIN_SAFE_INTEGER;
-		for (let at = 0; ; at++) {
-			const item = order(at);
-			if (!item) break;
+		let at = 0;
+		for (let item = order(at); item; item = order(++at)) {
 			// One point of margin keeps rounding of the bound from ever pruning a winner.
 			if (best !== undefined && item.bound + 1 < bestTotal) break;
 			if (item.champion === last) continue;
-			let laneBest = Number.MIN_SAFE_INTEGER;
-			let laneMeta = 0;
-			let laneComfort = 0;
-			let laneMatchup = 0;
-			let laneKeep = 0;
-			for (const lane of item.lanes) {
-				const matchup = worstMatchup(lane.row, rivalsIn(lane.role));
-				const keepPoints = keep?.(lane.role) ?? 0;
-				const total = lane.meta + lane.comfort + matchup + keepPoints;
-				if (total > laneBest) {
-					laneMeta = lane.meta;
-					laneComfort = lane.comfort;
-					laneMatchup = matchup;
-					laneKeep = keepPoints;
-					laneBest = total;
-				}
-			}
-			let flexPoints = 0;
-			if (item.flexRoles && item.candidate) {
-				if (lastInPools) {
-					lastFlex ??= flexFor(
-						allies,
-						roster,
-						new Set([...baseUnavailable, last]),
-					);
-					flexPoints = lastFlex(item.candidate, item.flexRoles);
-				} else {
-					flexBase ??= flexFor(allies, roster, baseUnavailable);
-					item.baseFlex ??= flexBase(item.candidate, item.flexRoles);
-					flexPoints = item.baseFlex;
-				}
-			}
-			const firstPick =
-				plan === "secure" ? securePoints(flexPoints, laneMeta) : 0;
-			const lastPick =
-				plan === "counter"
-					? counterPoints(laneMatchup)
-					: plan === "keep"
-						? laneKeep
-						: 0;
-			// The order of the sum is the one of `pickTotal`.
-			const total =
-				laneMeta +
-				laneComfort +
-				laneMatchup +
-				item.synergy +
-				item.composition +
-				flexPoints +
-				item.identity +
-				item.fearless +
-				firstPick +
-				lastPick +
-				item.sideObjectives;
-			if (
-				total > bestTotal ||
-				(total === bestTotal && (best === undefined || item.champion < best))
-			) {
+			readBestLane(lane, item.lanes, rivalsIn, keep);
+			const total = replyTotal(plan, item, lane, flexOf);
+			if (beats(item.champion, total, best, bestTotal)) {
 				best = item.champion;
 				bestTotal = total;
 			}
