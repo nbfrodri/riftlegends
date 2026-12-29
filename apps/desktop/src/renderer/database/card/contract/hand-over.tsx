@@ -93,6 +93,8 @@ export function HandOver({
 	const limits = draft ?? view?.limits ?? {};
 	return (
 		<form
+			// A figure written between two stops of its bar is as good as any.
+			noValidate
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (off || !view || !director) return;

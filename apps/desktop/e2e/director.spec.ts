@@ -79,7 +79,7 @@ for (const [systemLocale, text] of Object.entries(words))
 			await page.getByRole("option").nth(1).click();
 			await page.getByRole("button", { name: text.instructions }).click();
 			await fits("the instructions");
-			await dialog.getByRole("textbox", { name: text.salary }).fill("20000");
+			await dialog.getByRole("textbox", { name: text.salary }).fill("900000");
 			await button(text.save).click();
 			await expect(dialog).toBeHidden();
 			expect(await windowScroll(page)).toBe(0);

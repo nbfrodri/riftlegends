@@ -50,4 +50,4 @@ export const delegatedText = (
 		withdrawnText(facts, words.t),
 	]
 		.filter(Boolean)
-		.join(" ");
+		.join(". ");

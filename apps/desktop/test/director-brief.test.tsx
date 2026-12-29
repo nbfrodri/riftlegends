@@ -185,7 +185,7 @@ describe("handing an operation over", () => {
 		});
 		expect(shown(SALARY)).toBe("Sin límite");
 		await card.press("Encargárselo");
-		await screen.findByText(/^Cy firma.* Lo ha cerrado Bo/);
+		await screen.findByText(/^Cy firma.*\. Lo ha cerrado Bo$/);
 		expect(card.sent()[0]).toEqual(["market.instruct", {}]);
 	});
 
@@ -210,7 +210,7 @@ describe("handing an operation over", () => {
 		await card.user.click(screen.getByRole("radio", { name: "1" }));
 		await card.press("Encargárselo");
 		await screen.findByRole("alert");
-		expect(card.text()).toContain("Ha retirado 1 oferta que ya no entraba.");
+		expect(card.text()).toContain("Ha retirado 1 oferta que ya no entraba");
 	});
 
 	test.each<[string, string, readonly Sent[], string]>([
@@ -271,7 +271,7 @@ describe("the instructions in Staff", () => {
 		await game.user.click(
 			within(dialog).getByRole("button", { name: "Guardar" }),
 		);
-		await screen.findByText("Ha retirado 1 oferta que ya no entraba.");
+		await screen.findByText("Ha retirado 1 oferta que ya no entraba");
 		expect(game.sent()).toEqual([["market.instruct", { maxSalary: 1000 }]]);
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		await game.goTo("Mercado");
