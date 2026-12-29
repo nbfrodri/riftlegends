@@ -56,7 +56,8 @@ const EXPECTED = [
 	9768, 9799, 9825, 9848, 9868, 9886, 9901,
 ];
 
-function expectation(difference: number): number {
+/** The odds of a club `difference` points above its rival, in fixed point. */
+export function expectation(difference: number): number {
 	const d = abs(clamp(difference, -800, 800));
 	// Linear interpolation exceeds G5's one-unit tolerance. Use the nearest
 	// three samples and evaluate their parabola with a single rounding.

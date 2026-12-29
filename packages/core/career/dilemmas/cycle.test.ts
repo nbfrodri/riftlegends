@@ -427,6 +427,13 @@ describe("a career with decisions", () => {
 		untilAsked(game);
 		answer(game, "later");
 		const { id } = of(game.told, "dilemma.opened")[0] as { id?: string };
+		// Still pending in the second year, the first one that can sack them.
+		const { dilemmas } = careerOf(game).career;
+		const promises = dilemmas.promises.map((promise) => ({
+			...promise,
+			until: calendarDay(2028, 0),
+		}));
+		change(game, { dilemmas: { ...dilemmas, promises } });
 		const sacked = stepUntil(game, tells("career.sacked"));
 		expect(of(sacked, "dilemma.settled")).toMatchObject([
 			{ id, outcome: "void", reason: "sacked" },

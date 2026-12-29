@@ -1,5 +1,6 @@
 import { chooseFreeAgentOffer } from "../market/free-agent";
 import type { Career } from "./career";
+import { signingRefusal } from "./dilemmas/signings";
 import { askPlayer, limitRefusal } from "./market-answers";
 import { canTrade } from "./market-calendar";
 import { answerAll } from "./market-choice";
@@ -34,6 +35,7 @@ export const stands = (
 		offer.to === null ? [offer.from] : [offer.from, offer.to],
 		state.day,
 	) &&
+	!signingRefusal(state, offer) &&
 	!lossRefusal(state, player, offer.from) &&
 	!limitRefusal(state, offer, contractFor(state, player, offer.from, offer));
 
