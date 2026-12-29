@@ -10,6 +10,12 @@ import {
 import { SCALE } from "../math/fixed.ts";
 import { clamp, idiv, min, roundHalfEven } from "../math/int.ts";
 import { effectiveAge } from "./age.ts";
+import {
+	type AttributeGrowth,
+	type Growth,
+	growthOf,
+	withinPotential,
+} from "./growth.ts";
 import { levelAfter } from "./level.ts";
 
 type Attributes = Readonly<Record<PlayerAttribute, number>>;
@@ -30,6 +36,11 @@ export interface DevelopmentInput {
 	readonly trained: number;
 	/** A season without a club after competing (plan 16, L3). */
 	readonly idle?: boolean;
+	/**
+	 * Only for a regen, whose `level` must then be the one he has now: the gap to
+	 * his potential is measured from it. An idle year gives none (L3).
+	 */
+	readonly growth?: Growth;
 }
 
 /** Where an attribute's change comes from, in hundredths of a point. */
@@ -40,6 +51,8 @@ interface DevelopmentCauses {
 	readonly ceiling: number;
 	/** Training, including SoloQ and the lack of team practice when idle. */
 	readonly training: number;
+	/** A regen's, towards his potential, with its ceiling; absent without it. */
+	readonly growth?: number;
 }
 
 export interface Development {
@@ -84,6 +97,10 @@ export function workEthicFactors(workEthic: number) {
 	};
 }
 
+/** A rise with its diminishing returns near 100. */
+const underCeiling = (rise: number, value: number) =>
+	roundHalfEven(rise * min(CEILING_SPAN, POINT - value), CEILING_SPAN);
+
 function causesOf(
 	base: number,
 	value: number,
@@ -96,7 +113,7 @@ function causesOf(
 		SCALE,
 	);
 	const limited = rises
-		? roundHalfEven(ethic * min(CEILING_SPAN, POINT - value), CEILING_SPAN)
+		? underCeiling(ethic, value)
 		: roundHalfEven(ethic * (SCALE - trained), SCALE);
 	return {
 		age: base,
@@ -138,10 +155,41 @@ export function applyChange(value: number, remainder: number, change: number) {
 	return { value: shown, remainder: past ? 0 : rest };
 }
 
+/** The year of the age curve with a regen's `growth` on top. */
+function yearWith(
+	input: DevelopmentInput,
+	curve: Development["causes"],
+	growth: AttributeGrowth,
+): Development {
+	const attributes = { ...input.attributes };
+	const remainders: Partial<Record<PlayerAttribute, number>> = {};
+	const causes: Partial<Record<PlayerAttribute, DevelopmentCauses>> = {};
+	for (const key of PLAYER_ATTRIBUTES) {
+		const value = input.attributes[key];
+		const aged = curve[key];
+		const grown = underCeiling(growth[key] ?? 0, value);
+		const change = aged
+			? aged.age + aged.workEthic + aged.ceiling + aged.training + grown
+			: 0;
+		const next = applyChange(value, input.remainders[key] ?? 0, change);
+		attributes[key] = next.value;
+		if (next.remainder !== 0) remainders[key] = next.remainder;
+		if (aged && change !== 0)
+			causes[key] = grown ? { ...aged, growth: grown } : aged;
+	}
+	return {
+		attributes,
+		remainders,
+		level: levelAfter(input.role, input.level, input.attributes, attributes),
+		causes,
+	};
+}
+
 /**
- * A player's yearly development by age (plan 16, E1–E9): the group curve at
- * the effective age, scaled by work ethic, the ceiling and training. No
- * randomness (D2); the variety comes from the own peak and the work ethic.
+ * A player's yearly development (plan 16, E1–E9): the group curve at the
+ * effective age, scaled by work ethic, the ceiling and training, and a regen's
+ * growth towards his potential (C1–C4). No randomness (D2); the variety comes
+ * from the own peak and the work ethic.
  */
 export function developPlayer(input: DevelopmentInput): Development {
 	if (
@@ -151,27 +199,25 @@ export function developPlayer(input: DevelopmentInput): Development {
 	) {
 		throw new RangeError(`Trained share must be 0..5000, got ${input.trained}`);
 	}
-	const curve = ageChanges(effectiveAge(input));
+	const { role, level, growth, idle } = input;
+	const age = effectiveAge(input);
+	const changes = ageChanges(age);
 	const factors = workEthicFactors(input.attributes.workEthic);
-	const attributes = { ...input.attributes };
-	const remainders: Partial<Record<PlayerAttribute, number>> = {};
-	const causes: Partial<Record<PlayerAttribute, DevelopmentCauses>> = {};
+	const curve: Partial<Record<PlayerAttribute, DevelopmentCauses>> = {};
 	for (const key of PLAYER_ATTRIBUTES) {
-		const before = input.remainders[key] ?? 0;
-		const value = input.attributes[key];
-		const found = yearlyCauses(input, key, curve, factors);
-		const change = found
-			? found.age + found.workEthic + found.ceiling + found.training
-			: 0;
-		const next = applyChange(value, before, change);
-		attributes[key] = next.value;
-		if (next.remainder !== 0) remainders[key] = next.remainder;
-		if (found && change !== 0) causes[key] = found;
+		const causes = yearlyCauses(input, key, changes, factors);
+		if (causes) curve[key] = causes;
 	}
-	return {
-		attributes,
-		remainders,
-		level: levelAfter(input.role, input.level, input.attributes, attributes),
-		causes,
-	};
+	const aged = yearWith(input, curve, {});
+	if (!growth || idle || aged.level >= growth.potential) return aged;
+	return withinPotential(
+		growth.potential,
+		growthOf(growth, {
+			role,
+			level,
+			effectiveAge: age,
+			ethicFactor: factors.rise,
+		}),
+		(grown) => yearWith(input, curve, grown),
+	);
 }

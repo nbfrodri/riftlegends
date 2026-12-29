@@ -1,6 +1,6 @@
 # Plan 16 (ampliación): regens y retiradas de jugadores y staff
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1686–#1690. Siguen #1691–#1696. Petición del usuario del 16-12: jugadores y staff se retiran, y un jugador sin equipo puede seguir unos años como agente libre, jugando SoloQ y haciendo streaming, antes de retirarse. El palmarés frena la retirada y la popularidad se ve en la ficha (D11 y D12).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1686–#1691. Siguen #1692–#1696. Petición del usuario del 16-12: jugadores y staff se retiran, y un jugador sin equipo puede seguir unos años como agente libre, jugando SoloQ y haciendo streaming, antes de retirarse. El palmarés frena la retirada y la popularidad se ve en la ficha (D11 y D12).
 - **Fase:** 6. Segunda parte del plan 16 (jugadores, evolución y regens); la primera son las [curvas de edad](16-curvas-de-edad.md).
 - **Depende de:** curvas de edad y pico propio ([plan 16](16-curvas-de-edad.md)), segunda temporada ([plan 14 §7](14-carrera.md#7-segunda-temporada-1429)), contratos, agentes libres y personalidad ([plan 17](17-decisiones-de-jugadores.md)), SoloQ y ojeadores ([plan 19](19-scouting.md)), staff ([plan 29](29-staff.md)), finanzas ([plan 30](30-finanzas.md); el valor de mercado de su ampliación §8, #1670, en revisión), naturalezas ([plan 40](40-naturalezas-de-jugador.md)), estadísticas pro ([plan 42](42-estadisticas-pro.md)), meta y estilos regionales ([plan 18](18-meta-y-parches.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** jugadores reales al inicio y regens después (19-11); regens del SoloQ con potencial oculto, y solo los ojeadores los descubren ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim), 23-11; [plan 19](19-scouting.md#7-decisiones-del-usuario-16-12-2026)); sin potencial oculto ni retiradas hasta los regens ([plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026), D6); el pico propio sale de la semilla y está oculto (D3, D4); el staff no decae por físico y su retirada llega con la contratación ([plan 29 §5](29-staff.md#5-edad)); al acabar el contrato, agente libre ([plan 17](17-decisiones-de-jugadores.md), R5); regens y ficticios con silueta en vez de foto ([plan 11](11-datos-reales.md), «Ficha de jugador»); naturaleza de los regens por sorteo según su rol ([plan 40](40-naturalezas-de-jugador.md)); los regens no tienen estadísticas pro hasta que juegan ([plan 42](42-estadisticas-pro.md), «Sin datos»).
@@ -298,6 +298,31 @@ subida     = hueco × ritmo, repartida por los grupos del plan 16 según su edad
 ```
 
 Se suma a la curva del plan 16 en la misma pretemporada, con su mismo techo y sus restos en centésimas. Sin azar: el potencial se tira una vez, al nacer.
+
+**Hecho en #1691** (`players/growth.ts`, puro). `developPlayer` admite una entrada opcional, `growth`: potencial, minutos y Trabajo con jóvenes del coach. Quien no la lleva, como los jugadores reales, evoluciona igual que antes, byte a byte.
+
+- **Reparto por grupos** (Mecánicas, Línea, Lectura y Veteranía), según la edad efectiva: 4-3-2-1 hasta los 18, 3-3-2-2 hasta los 20, 2-2-3-3 hasta los 22 y 1-2-3-4 hasta los 24.
+- **Tope:** si la curva y el crecimiento juntos pasan del potencial, el crecimiento se recorta para acabar justo en él. Solo la curva puede pasarlo.
+- **Año sin equipo tras competir (L3):** no crece. El 0,75 del SoloQ es para quien aún no ha tenido club.
+- **Desglose:** el crecimiento va en su propia causa, `growth`, en centésimas y con el techo ya aplicado. La ética, los minutos y el coach van dentro de ella; `workEthic` sigue siendo solo la de la curva.
+
+Ejemplo: mid sin pico propio, nivel 58 a los 16, atributos a 52 y potencial 72. Nivel tras la pretemporada de cada edad:
+
+| Cuidados | Ética | 17 | 18 | 19 | 20 | 22 | 24 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Solo la curva | 50 / 70 / 90 | 60 / 61 / 61 | 63 / 64 / 64 | 65 / 66 / 67 | 67 / 69 / 70 | 69 / 71 / 72 | 70 / 72 / 74 |
+| SoloQ, sin coach | 50 / 70 / 90 | 62 / 62 / 63 | 66 / 67 / 68 | 68 / 70 / 71 | 70 / 72 / 74 | 73 / 74 / 76 | 74 / 76 / 78 |
+| Titular, coach con 70 | 50 / 70 / 90 | 64 / 65 / 66 | 69 / 70 / 72 | 71 / 72 / 74 | 73 / 74 / 77 | 75 / 76 / 79 | 77 / 77 / 80 |
+
+**A calibrar en #1696:** la curva sola ya da unos 14 niveles entre los 17 y los 24, así que un regen típico llega a su potencial hacia los 19–20 y después lo pasa.
+
+**Para #1693:**
+
+- **Nivel:** `developSquads` pasa hoy el nivel del contenido inicial. A los jugadores reales no les afecta, porque su nivel se recalcula aparte. Para un regen hay que pasar el que tiene ahora (`levels.at(-1)`, o el de nacimiento el primer año) y guardar el `level` que devuelve `developPlayer`: recalcularlo desde el nacimiento puede pasar el potencial en un punto por redondeo.
+- **Minutos y coach:** son entradas explícitas. La carrera sabe quién es titular y quién ocupa cada puesto de coach, pero aún no lo resume por temporada.
+- **Hecho:** `players.developed` guarda cuatro causas por atributo. Falta sitio para la quinta.
+
+**Dónde lo verá el jugador (#1695):** en el desglose de la evolución de la ficha, como una línea propia, «Crece hacia su potencial». La cifra exacta permitiría deducir el potencial, así que irá en palabras o redondeada.
 
 ## 6. Staff: retiradas, exjugadores y staff nuevo
 

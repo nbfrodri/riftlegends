@@ -199,7 +199,7 @@ describe("C3: never past the potential nor 100", () => {
 		const year = developPlayer(
 			regen({
 				level: 90,
-				attributes: withEthic(flat(80), 100),
+				attributes: withEthic(flat(60), 100),
 				growth: { potential: 95, minutes: "starter", youthDevelopment: 100 },
 			}),
 		);
