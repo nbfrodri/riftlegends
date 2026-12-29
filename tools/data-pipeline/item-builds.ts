@@ -111,7 +111,6 @@ function categorized(items: readonly CatalogItem[]) {
 }
 
 /** Purchases by champion and role, by kind and role and by role. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function tallyRows(
 	input: readonly CargoRow[],
 	catalog: readonly CatalogChampion[],
@@ -121,6 +120,18 @@ function tallyRows(
 ) {
 	const resolveChampion = championResolver(catalog);
 	const resolveItem = itemResolver(items);
+	function purchases(row: CargoRow) {
+		const bought = new Set<number>();
+		const missing = new Set<string>();
+		for (const name of (row.Items ?? "").split(";").map((n) => n.trim())) {
+			if (!name) continue;
+			const id = resolveItem(name);
+			if (id === undefined) missing.add(name);
+			else if (categories.has(id)) bought.add(id);
+		}
+		return { bought, missing };
+	}
+
 	const tallies = {
 		byChampion: new Map<string, Tally>(),
 		byKind: new Map<string, Tally>(),
@@ -135,14 +146,7 @@ function tallyRows(
 		const champion = resolveChampion(row.Champion ?? "");
 		if (!role || !champion) continue;
 		rows++;
-		const bought = new Set<number>();
-		const missing = new Set<string>();
-		for (const name of (row.Items ?? "").split(";").map((n) => n.trim())) {
-			if (!name) continue;
-			const id = resolveItem(name);
-			if (id === undefined) missing.add(name);
-			else if (categories.has(id)) bought.add(id);
-		}
+		const { bought, missing } = purchases(row);
 		for (const name of missing)
 			unmatched.set(name, (unmatched.get(name) ?? 0) + 1);
 		if (missing.size) unmatchedRows++;

@@ -119,8 +119,45 @@ function standing(game: GameDigest, seconds: [number, number]) {
 		}
 }
 
+function countPlays(
+	game: GameDigest,
+	momentOf: (kill: Kill) => Moment,
+	rate: Dives["rate"],
+	outcomes: Dives["outcomes"],
+) {
+	const inPlays = new Set<string>();
+	for (const play of playsOf(game, momentOf)) {
+		for (const kill of play.kills) inPlays.add(key(kill));
+		if (play.first < from) continue;
+		rate[play.first < laningEnd ? 0 : 1][0]++;
+		outcomes[play.lost === 0 ? 0 : play.won === 0 ? 2 : 1]++;
+	}
+	return inPlays;
+}
+
+function countUnderTower(
+	game: GameDigest,
+	momentOf: (kill: Kill) => Moment,
+	inPlays: Set<string>,
+	under: Dives["under"],
+) {
+	for (const kill of game.kills) {
+		if (inPlays.has(key(kill))) continue;
+		const moment = momentOf(kill);
+		const counts = under[kindOf(game, kill, moment)];
+		if (diveKill(game, kill)) counts[0]++;
+		const victims = teamOf(kill[1]);
+		const lost = (team: Team) =>
+			moment.filter(([, pid]) => teamOf(pid) === team).length;
+		if (
+			lost(victims) >= lost(other(victims)) &&
+			towerUp(game, victims, lanesOf(kill), kill[0])
+		)
+			counts[1]++;
+	}
+}
+
 /** The pro dives (E4): their rate by phase, their outcomes and the kills under a tower. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function dives(games: readonly GameDigest[]): Dives {
 	const rate: Dives["rate"] = [
 		[0, 0],
@@ -144,27 +181,8 @@ export function dives(games: readonly GameDigest[]): Dives {
 			moments.find((moment) =>
 				moment.some((death) => key(death) === key(kill)),
 			) ?? [[kill[0], kill[1]]];
-		const inPlays = new Set<string>();
-		for (const play of playsOf(game, momentOf)) {
-			for (const kill of play.kills) inPlays.add(key(kill));
-			if (play.first < from) continue;
-			rate[play.first < laningEnd ? 0 : 1][0]++;
-			outcomes[play.lost === 0 ? 0 : play.won === 0 ? 2 : 1]++;
-		}
-		for (const kill of game.kills) {
-			if (inPlays.has(key(kill))) continue;
-			const moment = momentOf(kill);
-			const counts = under[kindOf(game, kill, moment)];
-			if (diveKill(game, kill)) counts[0]++;
-			const victims = teamOf(kill[1]);
-			const lost = (team: Team) =>
-				moment.filter(([, pid]) => teamOf(pid) === team).length;
-			if (
-				lost(victims) >= lost(other(victims)) &&
-				towerUp(game, victims, lanesOf(kill), kill[0])
-			)
-				counts[1]++;
-		}
+		const inPlays = countPlays(game, momentOf, rate, outcomes);
+		countUnderTower(game, momentOf, inPlays, under);
 	}
 	return { rate, outcomes, under };
 }

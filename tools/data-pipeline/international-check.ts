@@ -121,7 +121,14 @@ function replaySwiss(
 	};
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+function swissBestOf(
+	play: Extract<Play, { type: "swiss" }>,
+	record: { w: number; l: number },
+) {
+	const decisive = record.w === play.wins - 1 || record.l === play.losses - 1;
+	return decisive ? play.decisiveBestOf : play.bestOf;
+}
+
 function swissProblems(
 	play: Extract<Play, { type: "swiss" }>,
 	matches: readonly InternationalMatch[],
@@ -133,29 +140,33 @@ function swissProblems(
 		record.set(team, found);
 		return found;
 	};
+	function playMatch(m: InternationalMatch, playing: Set<string>) {
+		const [a, b] = [get(m.team1), get(m.team2)];
+		const label = `${m.team1} vs ${m.team2} (${m.tab})`;
+		if (playing.has(m.team1) || playing.has(m.team2))
+			return [`${label}: a team plays twice in one round`];
+		playing.add(m.team1).add(m.team2);
+		if (a.w !== b.w || a.l !== b.l)
+			return [`${label}: teams with different records`];
+		if (a.w === play.wins || a.l === play.losses)
+			return [`${label}: a team had already qualified or been eliminated`];
+		const pair = metKey(m.team1, m.team2);
+		if (met.has(pair)) return [`${label}: rematch`];
+		met.add(pair);
+		const expected = swissBestOf(play, a);
+		if (m.bestOf !== expected)
+			return [`${label}: best of ${m.bestOf}, expected best of ${expected}`];
+		const [winner, loser] = winnerOf(m) === m.team1 ? [a, b] : [b, a];
+		winner.w++;
+		loser.l++;
+	}
+
 	const rounds = [...new Set(matches.map((m) => m.tab))];
 	for (const tab of rounds) {
 		const playing = new Set<string>();
 		for (const m of matches.filter((x) => x.tab === tab)) {
-			const [a, b] = [get(m.team1), get(m.team2)];
-			const label = `${m.team1} vs ${m.team2} (${tab})`;
-			if (playing.has(m.team1) || playing.has(m.team2))
-				return [`${label}: a team plays twice in one round`];
-			playing.add(m.team1).add(m.team2);
-			if (a.w !== b.w || a.l !== b.l)
-				return [`${label}: teams with different records`];
-			if (a.w === play.wins || a.l === play.losses)
-				return [`${label}: a team had already qualified or been eliminated`];
-			const pair = [m.team1, m.team2].sort().join("|");
-			if (met.has(pair)) return [`${label}: rematch`];
-			met.add(pair);
-			const decisive = a.w === play.wins - 1 || a.l === play.losses - 1;
-			const expected = decisive ? play.decisiveBestOf : play.bestOf;
-			if (m.bestOf !== expected)
-				return [`${label}: best of ${m.bestOf}, expected best of ${expected}`];
-			const winner = winnerOf(m) === m.team1 ? [a, b] : [b, a];
-			(winner[0] as { w: number }).w += 1;
-			(winner[1] as { l: number }).l += 1;
+			const problem = playMatch(m, playing);
+			if (problem) return problem;
 		}
 	}
 	const open = [...record].filter(
@@ -168,8 +179,14 @@ function swissProblems(
 		: [];
 }
 
+function replayStage(play: Play, matches: InternationalMatch[]): Replay {
+	if (play.type === "swiss") return replaySwiss(play, matches);
+	if (play.type === "singleElim" || play.type === "doubleElim")
+		return replayBracket(play, matches);
+	return { problems: [`${play.type} stages are not checked yet`] };
+}
+
 /** R1 for one event; `regions` gives the league of each real team (SO13). */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function checkInternational(
 	event: Event,
 	competition: Competition,
@@ -182,6 +199,32 @@ export function checkInternational(
 		records: new Map(),
 		met: new Set(),
 	};
+	function remember(id: string, replay: Replay, matches: InternationalMatch[]) {
+		if (replay.results) context.results.set(id, replay.results);
+		if (replay.records) context.records.set(id, replay.records);
+		for (const m of matches) context.met.add(metKey(m.team1, m.team2));
+	}
+
+	function checkDraws(
+		stage: Competition["stages"][number],
+		replay: Replay,
+		matches: InternationalMatch[],
+		teams: Set<string>,
+	) {
+		const found = [...replay.problems];
+		const draw = stage.draw;
+		if (!found.length && replay.seeds && draw && "tiers" in draw)
+			found.push(...checkDraw(stage, draw, replay.seeds, context, regions));
+		if (!found.length)
+			found.push(...checkGroupDraw(stage, [...teams], regions));
+		if (!found.length && stage.play.type === "swiss") {
+			const first = matches.filter((m) => m.tab === matches[0]?.tab);
+			const pairs = first.map((m) => [m.team1, m.team2] as const);
+			found.push(...checkSwissDraw(stage, pairs, context, regions));
+		}
+		return found;
+	}
+
 	for (const stage of competition.stages) {
 		const def = internationalDefinitions[event.id].stages.find(
 			(s) => s.id === stage.id,
@@ -200,27 +243,10 @@ export function checkInternational(
 			continue;
 		}
 		const { play } = stage;
-		const replay: Replay =
-			play.type === "swiss"
-				? replaySwiss(play, matches)
-				: play.type === "singleElim" || play.type === "doubleElim"
-					? replayBracket(play, matches)
-					: { problems: [`${play.type} stages are not checked yet`] };
-		const found = [...replay.problems];
-		const draw = stage.draw;
-		if (!found.length && replay.seeds && draw && "tiers" in draw)
-			found.push(...checkDraw(stage, draw, replay.seeds, context, regions));
-		if (!found.length)
-			found.push(...checkGroupDraw(stage, [...teams], regions));
-		if (!found.length && play.type === "swiss") {
-			const first = matches.filter((m) => m.tab === matches[0]?.tab);
-			const pairs = first.map((m) => [m.team1, m.team2] as const);
-			found.push(...checkSwissDraw(stage, pairs, context, regions));
-		}
+		const replay = replayStage(play, matches);
+		const found = checkDraws(stage, replay, matches, teams);
 		problems.push(...found.map((message) => `${stage.id}: ${message}`));
-		if (replay.results) context.results.set(stage.id, replay.results);
-		if (replay.records) context.records.set(stage.id, replay.records);
-		for (const m of matches) context.met.add(metKey(m.team1, m.team2));
+		remember(stage.id, replay, matches);
 	}
 	for (const m of event.matches) {
 		if (!assigned.has(m.id)) problems.push(`no stage has series ${m.id}`);

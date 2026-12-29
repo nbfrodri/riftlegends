@@ -16,8 +16,8 @@ import {
 
 // The career catalog (plan 13, P1): `career.create` plus the season's kinds,
 // with the very schemas the season and the draft flow use (E4), and the
-// career's own `staff.`, `finance.`, `market.`, `contract.` and `dilemma.` kinds
-// (plans 17, 29, 30 and 55).
+// career's own `staff.`, `finance.`, `market.`, `contract.`, `search.` and `dilemma.`
+// (plans 17, 29, 30, 55 and 58).
 
 const create = (payload: object) =>
 	parseCommand(careerCommands, {
@@ -31,7 +31,8 @@ const create = (payload: object) =>
 describe("the career catalog", () => {
 	const shared = (kinds: object) =>
 		Object.keys(kinds).filter(
-			(kind) => !/^(career|staff|finance|market|contract|dilemma)\./.test(kind),
+			(kind) =>
+				!/^(career|staff|finance|market|contract|dilemma|search)\./.test(kind),
 		);
 
 	// `season.playDay` also takes the days of the offseason (#1741), below.
@@ -56,6 +57,8 @@ describe("the career catalog", () => {
 			expect.arrayContaining([
 				"career.create",
 				"career.nextSeason",
+				"search.start",
+				"search.cancel",
 				"season.playDay",
 				"season.playSeries",
 				"season.simulateSeries",

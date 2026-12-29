@@ -13,7 +13,6 @@ type Entry = RealSnapshot["rosters"][number]["players"][number];
 const handleOf = (id: string) =>
 	(id.split("~")[0] ?? id).replace(/I/g, "l").toLowerCase().replace(/0/g, "o");
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function mergeSamePlayers<T extends Snapshot>(
 	snapshots: T[],
 	/** Ids that the wiki redirects to another id: one person under two links. */
@@ -36,7 +35,7 @@ export function mergeSamePlayers<T extends Snapshot>(
 		if (other === undefined) firstOnTeam.set(key, id);
 		else parent.set(find(id), find(other));
 	};
-	for (const snapshot of snapshots) {
+	function register(snapshot: Snapshot) {
 		for (const game of snapshot.games)
 			for (const { player, team } of game.lines) {
 				see(player, team);
@@ -47,6 +46,8 @@ export function mergeSamePlayers<T extends Snapshot>(
 				see(id, roster.team);
 		for (const row of snapshot.seasonPlayers) see(row.id, row.team);
 	}
+
+	for (const snapshot of snapshots) register(snapshot);
 	// Two redirects to the same page are one person even if that page never played.
 	for (const [alias, target] of aliases)
 		if (parent.has(alias)) parent.set(find(alias), find(target));

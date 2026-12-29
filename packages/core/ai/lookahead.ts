@@ -6,7 +6,7 @@ import type { Scored } from "./choose";
 import { pickScorer, pickTotal } from "./components/pick";
 import type { AiContext } from "./context";
 import { canAssign } from "./positions";
-import { replyScorer } from "./reply-scorer";
+import { beats, replyScorer } from "./reply-scorer";
 
 export interface Reply {
 	readonly champion: string;
@@ -36,10 +36,7 @@ function bestPick(ctx: AiContext, free: Free) {
 	const score = pickScorer(ctx);
 	for (const id of free(ctx.team, ctx.picks)) {
 		const total = pickTotal(score, id);
-		if (
-			total > bestTotal ||
-			(total === bestTotal && (best === undefined || id < best))
-		) {
+		if (beats(id, total, best, bestTotal)) {
 			best = id;
 			bestTotal = total;
 		}
@@ -82,6 +79,15 @@ function answerAdjustment(matchup: number) {
 	return matchup > 2 * SCALE ? 15_000 : 0;
 }
 
+/** Whether `left` is `open` without `taken`. */
+const isOpenWithout = (
+	left: readonly string[],
+	open: ReadonlySet<string>,
+	taken: string,
+) =>
+	left.length === open.size - (open.has(taken) ? 1 : 0) &&
+	left.every((id) => open.has(id) && id !== taken);
+
 /** Evaluate the supplied shortlist without drawing from the decision RNG. */
 export function lookahead(
 	ctx: AiContext,
@@ -113,7 +119,6 @@ export function lookahead(
 		readonly open: ReadonlySet<string>;
 		readonly best: (last: string) => string | undefined;
 	} | null = null;
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const adjusted = candidates.map((candidate) => {
 		const rivalTurn: AiContext = {
 			...rivalBase,
@@ -125,10 +130,9 @@ export function lookahead(
 			shared = { open, best: replyScorer(rivalBase, [...open]) };
 		}
 		const { open, best } = shared;
-		const same =
-			left.length === open.size - (open.has(candidate.champion) ? 1 : 0) &&
-			left.every((id) => open.has(id) && id !== candidate.champion);
-		const reply = same ? best(candidate.champion) : bestPick(rivalTurn, free);
+		const reply = isOpenWithout(left, open, candidate.champion)
+			? best(candidate.champion)
+			: bestPick(rivalTurn, free);
 		if (reply === undefined) return candidate;
 		const matchup = pairMatchup(ctx, ctx.picks, candidate.champion, reply);
 		let points = matchup < -2 * SCALE ? matchup / 2 : 0;

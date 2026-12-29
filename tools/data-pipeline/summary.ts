@@ -29,7 +29,16 @@ function markdown(value: string) {
 		.replace(/[\\`*_{}[\]()#+.!|<>~]/g, "\\$&");
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+function collectChampions(matches: League["games"], champions: Set<string>) {
+	for (const game of matches) {
+		for (const side of game.teams) {
+			for (const id of [...side.picks, ...side.bans]) if (id) champions.add(id);
+		}
+		for (const { champion } of game.lines)
+			if (champion) champions.add(champion);
+	}
+}
+
 function index(leagues: readonly League[]) {
 	const teams = new Map<string, string>();
 	const players = new Map<
@@ -50,14 +59,7 @@ function index(leagues: readonly League[]) {
 		for (const { id } of clubs) teams.set(id, label(id));
 		for (const { id, name, team } of seasonPlayers)
 			players.set(id, { name, team, club: label(team) });
-		for (const game of matches) {
-			for (const side of game.teams) {
-				for (const id of [...side.picks, ...side.bans])
-					if (id) champions.add(id);
-			}
-			for (const { champion } of game.lines)
-				if (champion) champions.add(champion);
-		}
+		collectChampions(matches, champions);
 		games.set(league.id, matches.length);
 	}
 	return { teams, players, champions, games };

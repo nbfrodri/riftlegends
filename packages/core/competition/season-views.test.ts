@@ -125,6 +125,35 @@ test("Q1: goes live with a leader, then finishes with a champion and no next day
 	});
 });
 
+test("Q1: between its stages a competition is live without a leader, and a bracket has none", () => {
+	const core = client();
+	const playoffs = {
+		id: "playoffs",
+		window: { ...window, startWeek: 2 },
+		entrants: { kind: "standing", stage: "split", from: 1, to: 4 },
+		play: { type: "singleElim", size: 4, bestOf: [1, 1] },
+	};
+	accepted(
+		core.send("season.create", {
+			...roundRobin,
+			competitions: [{ ...league, stages: [...league.stages, playoffs] }],
+		}),
+	);
+	const seen = new Map<string, boolean>();
+	for (let day = overview(core).day; day !== null; day = overview(core).day) {
+		accepted(core.send("season.playDay", { day }));
+		const [now] = overview(core).competitions;
+		const stages = now?.stages.map(({ status }) => status).join();
+		seen.set(`${now?.status}: ${stages}`, now?.leader !== undefined);
+	}
+	expect([...seen]).toEqual([
+		["live: live,pending", true],
+		["live: finished,pending", false],
+		["live: finished,live", false],
+		["finished: finished,finished", false],
+	]);
+});
+
 test("Q2: standings exist before any series, all at zero in seed order", () => {
 	const core = client();
 	accepted(core.send("season.create", roundRobin));

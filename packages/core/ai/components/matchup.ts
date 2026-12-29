@@ -5,7 +5,7 @@ import { min } from "../../math/int";
 import { canAssign } from "../positions";
 
 /** The rivals that can take `role` while the others still fill distinct lanes. */
-export function rivalsInRole(rivals: readonly Champion[], role: Role) {
+function rivalsInRole(rivals: readonly Champion[], role: Role) {
 	return rivals.filter(
 		(rival) =>
 			rival.positions.some((p) => p.role === role) &&
@@ -14,6 +14,19 @@ export function rivalsInRole(rivals: readonly Champion[], role: Role) {
 				role,
 			),
 	);
+}
+
+/** `rivalsInRole` of each role, worked out the first time it is asked for. */
+export function rivalsByRole(rivals: readonly Champion[]) {
+	const known = new Map<Role, readonly Champion[]>();
+	return (role: Role) => {
+		let list = known.get(role);
+		if (!list) {
+			list = rivalsInRole(rivals, role);
+			known.set(role, list);
+		}
+		return list;
+	};
 }
 
 /** The worst matchup of the candidate against the rivals that can share its lane. */

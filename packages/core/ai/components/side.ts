@@ -29,11 +29,26 @@ export function orderPlan(ctx: Pick<AiContext, "order" | "step">): OrderPlan {
 }
 
 /** The first pick's points: roster-backed flex plus the tier above A of its lane. */
-export const securePoints = (flexPoints: number, laneMeta: number) =>
+const securePoints = (flexPoints: number, laneMeta: number) =>
 	flexPoints + max(0, laneMeta - SECURED_FROM);
 
 /** The last pick's final counter: only a winning matchup counts. */
-export const counterPoints = (matchupPoints: number) => max(0, matchupPoints);
+const counterPoints = (matchupPoints: number) => max(0, matchupPoints);
+
+export const firstPickPoints = (
+	plan: OrderPlan,
+	flexPoints: number,
+	laneMeta: number,
+) => (plan === "secure" ? securePoints(flexPoints, laneMeta) : 0);
+
+export function lastPickPoints(
+	plan: OrderPlan,
+	matchupPoints: number,
+	keepPoints: number,
+) {
+	if (plan === "counter") return counterPoints(matchupPoints);
+	return plan === "keep" ? keepPoints : 0;
+}
 
 /**
  * For each lane the team can fill now, the lanes it can still leave open

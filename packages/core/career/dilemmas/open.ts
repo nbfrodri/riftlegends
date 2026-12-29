@@ -31,8 +31,11 @@ const closesDay = (before: Career, { season }: Career) =>
 	(dayOf(before.season) !== dayOf(season) || midDay(before.season));
 
 /** Whether the season has no other day in this week. */
-function endsWeek({ season: session }: Career, { year }: RunningSeason) {
-	const next = nextDay(session);
+function endsWeek(
+	{ season: session, searches }: Career,
+	{ year }: RunningSeason,
+) {
+	const next = nextDay(session, searches);
 	const weekOf = (day: number) => calendarWeek(calendarDay(year, day));
 	return next === undefined || weekOf(next) !== weekOf(dayOf(session));
 }
