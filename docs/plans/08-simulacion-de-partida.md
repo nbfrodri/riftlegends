@@ -3391,7 +3391,7 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 | Objetivo | 61,9 | 24,4 ± 2,2 | 49,6 ± 4,5 | 65,2 ± 2,2 |
 | Baja suelta (línea y jungla usan 10) | 10 | 13,6 ± 2,7 | 12,7 ± 2,6 | 26,1 ± 1,8 |
 
-**La regla.** `EARLY_WEIGHT` (`contests/gold.ts`) da a la pelea, al asedio y al objetivo la parte que toca de su peso: hasta el 15:00, el 43,7, el 52,5 y el 39,4 %; hasta el 20:00, el 58,2, el 64,5 y el 80,1 %. Desde el 20:00, la línea y la jungla siguen igual. Las cifras salen de los pros, no de una banda. Lo de después del 20:00, algo corto, no se toca: es lo que aprobó el usuario en #1926.
+**La regla.** `EARLY_WEIGHT` (`contests/gold.ts`) da a la pelea, al asedio y al objetivo la parte que toca de su peso: hasta el 15:00, el 43,7, el 52,5 y el 39,4 %; hasta el 20:00, el 58,2, el 64,5 y el 80,1 %. No cambian la línea ni la jungla, ni nada desde el 20:00. Las cifras salen de los pros, no de una banda. Lo de después del 20:00, algo corto, no se toca: es lo que aprobó el usuario en #1926.
 
 **Lo que no lo causa.** El nivel de los equipos explica el 12 % de la ventaja en la simulación con equipos de la misma liga y del 9 al 12 % en los pros. Ir con uno más en pie, la forma y la presión de línea mueven cada una alrededor de un 2 %.
 
