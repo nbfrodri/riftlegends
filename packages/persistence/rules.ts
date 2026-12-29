@@ -434,6 +434,8 @@ export const withSideAndNoBaronPlays = (json: string): string =>
 const PATCH_GOLD = {
 	kill: 300,
 	assist: 150,
+	/** What a kill pays more per level of the victim over the sixth. */
+	killLevel: { after: 6, gold: 10 },
 	/** Outer with its plates, inner, inhibitor's and nexus. */
 	tower: [850, 125, 125, 250],
 	inhibitor: 50,

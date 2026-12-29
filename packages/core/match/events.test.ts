@@ -96,7 +96,7 @@ test.each(BY_LEVEL.map((pays, i) => [i + 1, pays] as const))(
 		const { slots } = base().context;
 		// Red's top is the only one of that level: the killer's does not count.
 		const { levels } = base().context.rules.experience;
-		const xp = level > 1 ? levels[level - 2] : 0;
+		const xp = levels[level - 2] ?? 0;
 		// Not the first kill of the game, which pays its own.
 		const killed = { ...base(), blue: { ...base().blue, kills: 1 } };
 		const state = progressed(killed, "red", "top", { xp });

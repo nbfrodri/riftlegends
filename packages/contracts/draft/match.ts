@@ -225,6 +225,11 @@ export const matchEventFact = {
 					z.literal(8),
 				])
 				.optional(),
+			/**
+			 * What the victim's level adds to the kill's gold, when it adds any; those
+			 * who assisted share half as much on top of their own (#1301).
+			 */
+			levelGold: z.int().positive().optional(),
 			/** Additional gold paid to the killer for ending the victim's spree. */
 			shutdown: z.int().positive().optional(),
 			soloKill: z.literal(true).optional(),
@@ -781,6 +786,11 @@ export const matchContent = z
 				passive: position,
 				kill: position,
 				assist: position,
+				/**
+				 * What a kill pays more per level of the victim over `after`; its
+				 * assists, half of it (#1301).
+				 */
+				killLevel: z.strictObject({ after: position, gold: position }),
 				/**
 				 * Outer with its plates, inner, inhibitor's and nexus tower, the
 				 * last one each time it falls (#1301).

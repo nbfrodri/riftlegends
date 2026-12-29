@@ -10,6 +10,7 @@ import { type ConversionWindow, fightEnd } from "../conversion-window";
 import { planCauses } from "../initiative";
 import { inhibitorDownIn } from "../map-state";
 import { gameSecond } from "../player-state";
+import { withPlayersOf } from "../players-after";
 import { upAt } from "../presence";
 import {
 	inhibitorDown,
@@ -17,7 +18,6 @@ import {
 	type MatchState,
 	nexusTowersDown,
 	other,
-	withPlayersOf,
 } from "../state";
 import { afterTaking, laneToClose } from "./closing";
 import { type Contest, type ContestEvent, roll } from "./contest";

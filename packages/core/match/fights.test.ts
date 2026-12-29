@@ -45,6 +45,7 @@ it("starts fights from 2:00 and credits and pays both teams' kills (#1465)", () 
 					assists,
 					firstBlood,
 					shutdown,
+					levelGold = 0,
 				} of event.kills) {
 					const side: Side = players.blue.includes(killer) ? "blue" : "red";
 					expect(players[side]).toContain(killer);
@@ -55,6 +56,8 @@ it("starts fights from 2:00 and credits and pays both teams' kills (#1465)", () 
 					earned[side] +=
 						economy.kill +
 						economy.assist +
+						levelGold +
+						(assists.length > 0 ? levelGold / 2 : 0) +
 						(firstBlood?.killerGold ?? 0) +
 						(firstBlood?.assistGold ?? 0) +
 						(shutdown ?? 0);
