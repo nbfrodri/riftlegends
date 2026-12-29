@@ -658,6 +658,7 @@ describe("MatchContent", () => {
 				passive: 1200,
 				kill: 300,
 				assist: 150,
+				killLevel: { after: 6, gold: 10 },
 				tower: [850, 125, 125, 250],
 				inhibitor: 50,
 				firstTower: 300,

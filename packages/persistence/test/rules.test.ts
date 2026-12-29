@@ -644,11 +644,19 @@ describe("the rules of schema v29, with the gold of patch 26.01 (plan 38, #1301)
 			inhibitor: 1400,
 			firstTower: 9,
 		};
-		const { kill, assist, tower, inhibitor } =
+		const { kill, assist, killLevel, tower, inhibitor } =
 			packagedMatchContent.rules.economy;
 		expect(rulesOf(withPatchGold(copy({ ...V4_RULES, economy })))).toEqual({
 			...V4_RULES,
-			economy: { passive: 7, firstTower: 9, kill, assist, tower, inhibitor },
+			economy: {
+				passive: 7,
+				firstTower: 9,
+				kill,
+				assist,
+				killLevel,
+				tower,
+				inhibitor,
+			},
 		});
 	});
 

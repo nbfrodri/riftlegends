@@ -277,8 +277,9 @@ describe("G1 · each structure pays the gold of patch 26.01 (plan 38, #1301)", (
 		expect(fell({ kind: "tower", tier: 4 }, [at(25, 0), 0])).toBe(250);
 	});
 
-	it("a kill pays 300 and its assists 150", () => {
+	it("a kill pays 300 and its assists 150, and 10 more per level of the victim over 6", () => {
 		expect([economy.kill, economy.assist]).toEqual([300, 150]);
+		expect(economy.killLevel).toEqual({ after: 6, gold: 10 });
 	});
 });
 
