@@ -82,7 +82,7 @@ export const marketOverview = z.strictObject({
 	importPlayers: z.array(
 		z.strictObject({ player: playerId, handle: z.string(), seasonsLeft }),
 	),
-	/** Posts of the staff with someone in them. */
+	/** Staff posts covered today, excluding those away on a search. */
 	posts: z.strictObject({ filled: z.int(), total: z.int() }),
 });
 export type MarketOverview = z.infer<typeof marketOverview>;

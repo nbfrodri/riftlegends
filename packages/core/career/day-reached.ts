@@ -1,9 +1,15 @@
-import { isSavedCareerState } from "@rift-legends/contracts";
+import {
+	isSavedCareerState,
+	type SavedSearches,
+} from "@rift-legends/contracts";
 import type { CareerSeason } from "./saved-season";
 import { idleOn, nextDay } from "./season-days";
 import { readState } from "./state-json";
 
-type WithSeason = { readonly season: CareerSeason };
+type WithSeason = {
+	readonly season: CareerSeason;
+	readonly searches?: SavedSearches;
+};
 
 /**
  * The season day a career is at, the one its season overview shows: the one it
@@ -12,7 +18,7 @@ type WithSeason = { readonly season: CareerSeason };
  */
 export function dayReached({ career }: { career?: WithSeason }) {
 	if (!career) return undefined;
-	const next = nextDay(career.season);
+	const next = nextDay(career.season, career.searches);
 	return idleOn(career.season, next) ?? next;
 }
 

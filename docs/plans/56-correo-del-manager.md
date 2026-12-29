@@ -13,7 +13,7 @@ En «Correo» te llega lo que necesita algo de ti: otro club quiere a tu jugador
 
 | Dónde | Qué ve |
 | --- | --- |
-| Barra lateral | «Correo» debajo de «Inicio», con el número de mensajes que esperan respuesta. Sin ninguno, sin número |
+| Barra lateral | «Correo» debajo de «Inicio», con el número de mensajes que esperan respuesta en un círculo sobre el icono. Sin ninguno, sin número |
 | Correo, lo que espera | De menos a más días: quién, qué quiere, la cifra y hasta cuándo |
 | Correo, para leer | Lo informativo y lo ya cerrado, con cómo acabó: «Vendido», «Lo atendiste», «Caducó». Lo que no has visto lleva «Nuevo» |
 | Mensaje abierto | Quién escribe, la cifra grande, lo justo para decidir y el botón. Si es una decisión, sus tarjetas con cifras |
@@ -123,7 +123,7 @@ La consulta es `career.keptMail`: una página de lo que queda para leer, de lo m
 
 - **Cuándo queda un mensaje:** cuando ya no espera nada de lo que lleva dentro. Las ofertas por un jugador van juntas mientras alguna espere, y lo mismo las peticiones iguales del mismo día. Cada una enseña cómo acabó.
 - **Tus ofertas:** solo quedan si te pidieron más o si contestan otro día (N1). Si pidieron más y no seguiste, ningún hecho lo cierra: sale como caducada, con la fecha en que lo pidieron. También si después cambias de club, te despiden o esa persona firma en otro sitio: ningún hecho dice si ya había caducado, y un mensaje cerrado no cambia.
-- **Al llegar a un club** con negociaciones abiertas, sus ofertas se cuentan en ese momento con los hechos de siempre (`market.offerMade` y `market.offerAnswered`). El mercado entre clubes de la IA no las cuenta (#1619), así que antes no había nada que leer.
+- **Al llegar a un club** con negociaciones abiertas, sus ofertas se cuentan en ese momento con los hechos de siempre (`market.offerMade` y `market.offerAnswered`). El mercado entre clubes de la IA no las cuenta (#1619), salvo la que espera la respuesta de un agente libre (#1432). Esa se cuenta otra vez, porque el correo solo sigue las del club desde que llegas.
 - **Un final que no se entiende** no arrastra lo que llega en otras temporadas: el asunto viejo se cierra con lo que sí se lee, sin esa parte.
 - **Quién acaba contrato:** desde el último split sale del estado, con el equipo de hoy; al irse, de `contract.expired`. Son dos mensajes, uno antes y otro después.
 - **La fecha** de cada mensaje es el día en que está la carrera, también en los días de mercado antes de enero (`career.dayReached`, #1741).

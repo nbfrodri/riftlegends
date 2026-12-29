@@ -5,6 +5,7 @@ import { indexContent } from "../content/content-index";
 import type { RosterView } from "../draft/database";
 import { type Career, seasonOf } from "./career";
 import type { Move } from "./history";
+import { withYears } from "./player-years";
 import { foldClubMoves } from "./residency";
 import { staffedBy } from "./staff";
 
@@ -45,7 +46,7 @@ export function withRosterMoves(
 	const staff = lastClubs(moves, "staff");
 	if (!players.size && !staff.size) return career;
 	const squads = players.size
-		? withPlayers(career.content, season.content, players)
+		? withPlayers(career, season.content, players)
 		: season.content;
 	const current = staff.size
 		? withStaff(career.content, squads, staff)
@@ -83,7 +84,7 @@ const rosterWith = (
 ) => ({ ...copy.roster, original, ...moved });
 
 function withPlayers(
-	original: SeasonContent,
+	{ content: original, development }: Career,
 	copy: SeasonContent,
 	moved: Clubs,
 ): SeasonContent {
@@ -92,11 +93,12 @@ function withPlayers(
 		...earlier.map(({ id, team }) => [id, team] as const),
 		...moved,
 	]);
-	// From the original: a temporary promotion must never change the next
-	// lineup's priority.
-	const assigned = inClubs(original.content.players, clubs);
+	// From the original, as old as they are now: a temporary promotion must
+	// never change the next lineup's priority.
+	const aged = withYears(original, original, development);
+	const assigned = inClubs(aged.content.players, clubs);
 	const lineup = lineupContent(
-		original,
+		aged,
 		assigned.filter((p): p is AiContent["players"][number] => p.team !== null),
 	);
 	const { rosters } = indexContent(lineup.content);

@@ -15,7 +15,8 @@ import { peek, tempDir, writeFrozen } from "./toy";
 
 // The core supplies missing managers (#1758), personalities (#1614), contracts
 // (#1613) and an empty market (#1617) on read, so the file does not get them;
-// its schema advances and older builds refuse it. Of the copy, only the rules
+// its schema advances and older builds refuse it. The state gets the seed of its
+// career and nobody a year older (#1433). Of the copy, only the rules
 // change: they get the early fade (#354), the chances of the plays (#1347), the
 // drake effects (#911), the objectives (#893, #1254), how often a won lane kills
 // (#540) and what the gold weighs (#1926).
@@ -29,6 +30,9 @@ const read = (path: string) =>
 		facts: db.prepare("SELECT * FROM facts ORDER BY position").all(),
 		schema: db.prepare("SELECT schema_version FROM meta").get()?.schema_version,
 	}));
+
+const createdSeed = (facts: readonly { readonly fact?: unknown }[]) =>
+	JSON.parse(String(facts[0]?.fact)).seed;
 
 it.each([15, 16])(
 	"opens v%i at this schema without adding them to its state or content",
@@ -51,6 +55,11 @@ it.each([15, 16])(
 		expect(SCHEMA_VERSION).toBeGreaterThan(version);
 		expect(read(path)).toEqual({
 			...before,
+			state: JSON.stringify({
+				...JSON.parse(String(before.state)),
+				seed: createdSeed(before.facts),
+				development: [],
+			}),
 			content: withSideAndNoBaronPlays(
 				withBaronAfterPick(
 					withGoldWeights(

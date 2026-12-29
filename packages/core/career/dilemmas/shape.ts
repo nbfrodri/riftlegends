@@ -29,7 +29,11 @@ export const isMail = (asker: Asker) => asker !== "press" && asker !== "fans";
 export type Pattern = "bet" | "goal" | "fanTime" | "money" | "training";
 
 /** When it lapses. */
-export type Deadline = "secondSeries" | "windowClose";
+export type Deadline =
+	| "secondSeries"
+	| "windowClose"
+	/** The first one: whatever bets on it closes before its preview (P6). */
+	| "nextSeries";
 
 export type Target = Extract<BoardObjective, { kind: "placement" }>["target"];
 
@@ -89,13 +93,20 @@ export type Effect =
 
 /**
  * What the user can commit to, always for the whole club. `place` is the step
- * above what the board asks in the next split.
+ * above what the board asks in the next split, and `offerRenewal` is about the
+ * one person of its question.
  */
 export interface Commitment {
-	readonly kind: "place" | "noSignings" | "signStarter" | "wagesUnderCap";
+	readonly kind:
+		| "place"
+		| "noSignings"
+		| "signStarter"
+		| "wagesUnderCap"
+		| "offerRenewal";
 }
 
-export type BetOn = "qualify";
+/** An international of the season, the final of the next split or a series. */
+export type BetOn = "qualify" | "final" | "nextSeries";
 
 /** What an option leaves pending: a promise, or a bet with a fair stake (P5). */
 type Later =
@@ -150,6 +161,13 @@ export interface ClubNow {
 	 * (`CareerBoard`, plan 52): never with the sacking off or in a first year.
 	 */
 	readonly inDanger: boolean;
+	/** The last day of the windows to come, on the same calendar as `day`. */
+	readonly windowCloses: {
+		/** The one that is open, or else the next to open. */
+		readonly next: number | null;
+		/** The one between the splits of this season, until it closes. */
+		readonly betweenSplits: number | null;
+	};
 	/** Fixed point. A bet without its odds is not offered. */
 	readonly odds: Readonly<Partial<Record<BetOn, number>>>;
 }
