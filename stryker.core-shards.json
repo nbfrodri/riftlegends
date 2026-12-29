@@ -133,8 +133,9 @@
 		"packages/core/identity/**/*.ts"
 	],
 	"odds": ["packages/core/odds/**/*.ts"],
-	"match-a-ch": [
-		"packages/core/match/[a-b]*.ts",
+	"match-a": ["packages/core/match/a*.ts"],
+	"match-b-ch": [
+		"packages/core/match/b*.ts",
 		"packages/core/match/ch!(ampion-kind).ts"
 	],
 	"match-kind-table": [
