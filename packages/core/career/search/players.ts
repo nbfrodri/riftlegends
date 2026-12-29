@@ -1,4 +1,4 @@
-import type { ManagerProfile, Role } from "@rift-legends/contracts";
+import type { PlayerNeed } from "@rift-legends/contracts";
 import { max, min } from "../../math/int";
 import { type MarketState, playsIn } from "../market-people";
 import { purseFor, pursuerFor } from "../market-pursuit";
@@ -8,17 +8,9 @@ import type { Purse } from "../market-talks";
 import { reasonsIn } from "./reasons";
 import { type Assessed, assess, searchTerms } from "./report";
 
-interface Limits {
-	readonly transfers: number;
-	readonly wages: number;
-	readonly maxAge: number;
-	readonly minLevel: number;
-}
+export type { PlayerNeed };
 
-export interface PlayerNeed extends Limits {
-	readonly role: Role;
-	readonly profile: Extract<ManagerProfile, "winNow" | "youth" | "saver">;
-}
+type Limits = Omit<PlayerNeed, "role" | "profile">;
 
 type Candidate = Assessed["report"] & {
 	reasons: ReturnType<ReturnType<typeof reasonsIn>>;
@@ -92,11 +84,12 @@ function select(
 	return { candidates, limit };
 }
 
-/** Plan 58, L1–L8. Today's availability only matters when making an offer. */
+/** Plan 58, L1–L8. A delivered report also excludes new signings (E3). */
 export function searchPlayers(
 	state: MarketState,
 	need: PlayerNeed,
 	eye: number,
+	available: (id: Assessed["report"]["player"]) => boolean = () => true,
 ) {
 	const { count, ...terms } = searchTerms(eye);
 	const { team } = state.career;
@@ -111,7 +104,12 @@ export function searchPlayers(
 	const pursuit = pursuerFor(state, squad, new Map());
 	const wanted: Assessed[] = [];
 	for (const player of squads.byRole.get(need.role) ?? []) {
-		if (player.team === team || !playsIn(state, player)) continue;
+		if (
+			player.team === team ||
+			!playsIn(state, player) ||
+			!available(player.id)
+		)
+			continue;
 		const own = pursuit(
 			player,
 			starter ? "weakness" : "vacancy",

@@ -12,6 +12,7 @@ import { marketLogQueries } from "./market-log-views";
 import { marketQueries } from "./market-views";
 import { newsWeek } from "./news";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
+import { searchCommands } from "./search";
 import { soloqParams } from "./soloq";
 
 export * from "./club-decision";
@@ -33,6 +34,7 @@ export {
 	type ObjectiveChange,
 	teamId,
 } from "./schemas";
+export * from "./search";
 export * from "./soloq";
 export * from "./views";
 
@@ -98,6 +100,7 @@ export const careerCommands = defineCommands({
 	"finance.askMore": z.strictObject({}),
 	...dilemmaCommands,
 	...marketCommands,
+	...searchCommands,
 	...seasonCommands,
 	/**
 	 * As in any season, and also the market's days without series, which before
@@ -156,6 +159,7 @@ export const careerQueries = defineQueries({
 	"career.clubFans": z.strictObject({ team: teamId }),
 	"career.soloq": soloqParams,
 	...marketQueries,
+	"market.searches": z.strictObject({}),
 	/** Who manages `team`, or the AI manager of an id (plan 52, V1). */
 	"career.manager": z.union([
 		z.strictObject({ team: teamId }),

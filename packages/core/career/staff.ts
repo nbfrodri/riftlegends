@@ -6,6 +6,7 @@ import {
 	aiPositions,
 	assignPost,
 	type Post,
+	postOf,
 	promoteHeadCoach,
 	reachable,
 	samePositions,
@@ -14,6 +15,7 @@ import {
 import type { Career, CareerState } from "./career";
 import { dayReached } from "./day-reached";
 import type { Move } from "./history";
+import { closeSearches } from "./search/state";
 import { foldTenures } from "./staff-tenure";
 import { dayOf } from "./waiting";
 
@@ -42,6 +44,20 @@ export function withSeriesStaff(career: Career, session: SeasonSession) {
 		return session;
 	const staffPositions = teamPositions(career, career.team);
 	return { ...session, human: { ...human, staffPositions } };
+}
+
+/** Day-to-day advice only. A search never changes posts or the meta reading. */
+export function advisingPositions(career: Career, team: string) {
+	const posts = teamPositions(career, team);
+	const away = career.searches?.running;
+	if (!away?.length || team !== career.team) return posts;
+	const busy = new Set(away.map(({ person }) => person));
+	const { assistantCoach, analysts, ...others } = posts;
+	return {
+		...others,
+		...(assistantCoach && !busy.has(assistantCoach) && { assistantCoach }),
+		analysts: analysts.filter((person) => !busy.has(person)),
+	};
 }
 
 /**
@@ -97,11 +113,11 @@ export function assignStaff(
 		before,
 		after,
 	};
-	const assigned = withPosts(career, team, after);
+	const assigned = afterAssignment(career, team, before, after, fact);
 	return {
 		ok: true,
-		state: { ...state, career: told(assigned, [fact]) },
-		facts: [fact],
+		state: { ...state, career: assigned.career },
+		facts: assigned.facts,
 	};
 }
 
@@ -137,7 +153,7 @@ export function placeHired(
 	career: Career,
 	team: string,
 	{ day, person, post }: { day: number; person: StaffId; post: Post },
-): { career: Career; facts: Emitted[] } {
+) {
 	const before = teamPositions(career, team);
 	const after = assignPost(before, { post, person, swap: false });
 	const fact = {
@@ -149,10 +165,26 @@ export function placeHired(
 		before,
 		after,
 	};
-	return {
+	return afterAssignment(career, team, before, after, fact);
+}
+
+function afterAssignment(
+	career: Career,
+	team: string,
+	before: StaffPositions,
+	after: StaffPositions,
+	fact: Emitted,
+) {
+	const step = {
 		career: told(withPosts(career, team, after), [fact]),
 		facts: [fact],
 	};
+	if (career.team !== team) return step;
+	return closeSearches(
+		step,
+		"changedPost",
+		(person) => postOf(before, person)?.role !== postOf(after, person)?.role,
+	);
 }
 
 /** Who is head coach of `team` on `day`, and the posts around it, as a fact. */
