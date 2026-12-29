@@ -584,7 +584,7 @@ function SeasonSeries({
 	);
 }
 
-async function season(career: boolean) {
+async function season(career: boolean, hasAssistant = true, locale = "en-US") {
 	let core: Awaited<ReturnType<typeof renderWithDraftCore>> | undefined;
 	let ready = () => {};
 	const mounted = new Promise<void>((resolve) => {
@@ -627,7 +627,20 @@ async function season(career: boolean) {
 	};
 	core = await renderWithDraftCore(
 		<SeasonSeries start={start} career={career} />,
+		locale,
 	);
+	const query = core.api.query.getMockImplementation();
+	if (career && query) {
+		core.api.query.mockImplementation(async (asked) => {
+			const answer = await query(asked);
+			if (!answer.ok || !answer.view) return answer;
+			if (asked.kind === "draft.view")
+				Object.assign(answer.view, { hasAssistant });
+			if (asked.kind === "draft.advice")
+				Object.assign(answer.view, { assistant: { name: "Bo", level: 82 } });
+			return answer;
+		});
+	}
 	ready();
 	await screen.findByRole("heading", { level: 1, name: "Draft" });
 	return core;
@@ -831,15 +844,72 @@ describe("asking for help (#2140)", () => {
 		expect(document.activeElement).toBe(option);
 	});
 
-	test.each([
-		["Torneo", false, 1],
-		["the career, until its assistant helps (#1626)", true, 0],
-	])("in %s", async (_, career, buttons) => {
-		await season(career);
+	test("Torneo still uses the coach", async () => {
+		await season(false);
 		await screen.findByRole("heading", { name: "Choose a champion" });
+		fireEvent.click(ask());
+		expect(await choices()).toHaveLength(3);
+	});
+
+	test.each([
+		[
+			"en-US",
+			"Ask for help",
+			"Choose a champion",
+			"Your assistant coach, Bo",
+			"Uses your staff’s read of the meta",
+		],
+		[
+			"es-ES",
+			"Pedir ayuda",
+			"Elige un campeón",
+			"Tu assistant coach, Bo",
+			"Lee el meta según tu staff",
+		],
+	] as const)(
+		"U1–U3 (#1626): career advice in %s",
+		async (locale, label, turn, title, meta) => {
+			const user = userEvent.setup();
+			const core = await season(true, true, locale);
+			await screen.findByRole("heading", { name: turn });
+			const button = screen.getByRole("button", { name: label });
+			expect(
+				core.api.query.mock.calls.some(([q]) => q.kind === "draft.advice"),
+			).toBe(false);
+			const name = new RegExp(title + ".*82");
+			const open = async () => {
+				await user.click(button);
+				const panel = within(await screen.findByRole("region", { name }));
+				expect(panel.getByText(meta)).toBeTruthy();
+				return within(panel.getByRole("list", { name })).getAllByRole("button");
+			};
+			const first = (await open()).map((b) => b.textContent);
+			expect(first.map((text) => text?.[0])).toEqual(["1", "2", "3"]);
+			await user.keyboard("{Escape}");
+			const options = await open();
+			expect(options.map((b) => b.textContent)).toEqual(first);
+			const before = kinds(core.sent);
+			await user.click(options[1] as HTMLElement);
+			expect(document.querySelector("[data-ban-preview]")).not.toBeNull();
+			expect(kinds(core.sent)).toEqual(before);
+			await user.click(screen.getByRole("button", { name: /^Confirm/ }));
+			expect(screen.queryByRole("region", { name })).toBeNull();
+		},
+	);
+
+	test("#1626: an empty assistant post explains why help is disabled on focus", async () => {
+		const core = await season(true, false);
+		await screen.findByRole("heading", { name: "Choose a champion" });
+		const button = ask();
+		expect(button.getAttribute("aria-disabled")).toBe("true");
+		expect(button.getAttribute("aria-description")).toBe("No assistant coach");
+		button.focus();
+		expect((await screen.findByRole("tooltip")).textContent).toContain(
+			"No assistant coach",
+		);
+		await userEvent.setup().keyboard("{Enter}");
 		expect(
-			screen.queryAllByRole("button", { name: "Ask for help" }),
-		).toHaveLength(buttons);
-		expect(handOver()).toBeTruthy();
+			core.api.query.mock.calls.some(([q]) => q.kind === "draft.advice"),
+		).toBe(false);
 	});
 });

@@ -185,6 +185,7 @@ describe("career draft advice (plan 29)", () => {
 		});
 		startSeries(game);
 		reach(game, "ban");
+		expect(view(game)).toMatchObject({ hasAssistant: false });
 		expect(ask(game)).toMatchObject({ assistant: null, options: [] });
 	});
 
@@ -238,12 +239,14 @@ describe("career draft advice (plan 29)", () => {
 			person: "bo",
 		});
 		reopen(game);
+		expect(view(game)).toMatchObject({ hasAssistant: true });
 		expect(ask(game)).toEqual(advice);
 		reach(game, "pick");
 		expect(ask(game).assistant).toEqual({ name: "bo", level: 50 });
 		while (game.season()?.human?.state.phase !== "over") draftTurn(game, team);
 		startSeries(game);
 		reach(game, "ban");
+		expect(view(game)).toMatchObject({ hasAssistant: false });
 		expect(ask(game)).toMatchObject({ assistant: null, options: [] });
 	});
 });
