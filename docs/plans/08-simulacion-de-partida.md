@@ -3435,23 +3435,23 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 
 **Torres exteriores sin ventaja, contadas otra vez.** `OUTER_GOT` es lo que la simulación saca de cada empuje a una exterior ([#2005](#barones-torres-exteriores-y-peleas-2005)). Contado con su método en 16.000 partidas (850.000 a 865.999): de 802, 479 y 272 a 771, 427 y 208. El segundo valor se contó dos veces, porque con el peso ligero las ventajas son menores y con 401 caían 0,114 por minuto. Con los valores finales caen 0,108, 0,108 y 0,075 (pros, 0,105, 0,107 y 0,074).
 
-| Banda (4.000 partidas, pool real) | Límite (pros) | Antes, bloque 0 | Ahora, bloque 0 | Ahora, 990.000 |
+| Banda (4.000 partidas, pool real) | Límite (pros) | Antes, bloque 0 | Ahora, bloque 0 | Ahora, 1.046.000 |
 | --- | --- | ---: | ---: | ---: |
-| K74 oro que suma del 20 al 25 | 1.224 a 2.060 (1.642) | 1.554 | 1.250 | 1.610 |
-| K74 gana quien va 3.000 a 5.000 por delante (%) | 78,0 a 88,9 (83,5) | 84,4 | 81,3 | 84,9 |
-| K16 ventaja del ganador, mediana | 7.500 a 13.000 | 12.296 | 11.806 | 12.086 |
-| K16 ventaja del ganador, P90 | hasta 20.000 | 18.156 | 19.041 | 18.960 |
-| K16 ganadores por detrás en oro (%) | hasta 5 | 1,0 | 2,8 | 2,4 |
-| K4 remontadas de 3.000 o más en el 20 (%) | 7 a 15 | 11,4 | 10,0 | 9,6 |
-| K15 temprano contra medio (%) | 45 a 55 | 52,3 | 48,1 | 49,3 |
-| K15 medio contra tardío (%) | 45 a 55 | 50,5 | 50,9 | 52,1 |
-| K15 temprano contra tardío (%) | 45 a 55 | 52,6 | 51,2 | 52,9 |
-| K15 caída, temprano contra tardío (pp) | al menos 5 | 7,3 | 5,5 | 5,8 |
-| K15 minutos entre medianas | al menos 2 | 3,05 | 2,43 | **1,97, fuera** |
-| K1 +10 de nivel, pool real (%) | 60 a 75 | 71,7 | 71,6 | 70,9 |
-| K31 presión de línea (pp) | 1 a 6 | 5,5 | 4,7 | 4,8 |
-| K27 rachas de 7 o más (%) | 30,0 a 45,5 (39,1) | 38,7 | 41,3 | 41,5 |
-| K35 partidas con alma (%) | 39,8 a 55,8 (47,8) | 50,6 | 53,8 | 52,7 |
+| K74 oro que suma del 20 al 25 | 1.224 a 2.060 (1.642) | 1.554 | 1.325 | 1.342 |
+| K74 gana quien va 3.000 a 5.000 por delante (%) | 78,0 a 88,9 (83,5) | 84,4 | 80,3 | 81,2 |
+| K16 ventaja del ganador, mediana | 7.500 a 13.000 | 12.296 | 11.022 | 11.096 |
+| K16 ventaja del ganador, P90 | hasta 20.000 | 18.156 | 18.155 | 18.284 |
+| K16 ganadores por detrás en oro (%) | hasta 5 | 1,0 | 2,9 | 2,8 |
+| K4 remontadas de 3.000 o más en el 20 (%) | 7 a 15 | 11,4 | 12,1 | 12,0 |
+| K15 temprano contra medio (%) | 45 a 55 | 52,3 | 49,0 | 50,3 |
+| K15 medio contra tardío (%) | 45 a 55 | 50,5 | 49,4 | 47,4 |
+| K15 temprano contra tardío (%) | 45 a 55 | 52,6 | 50,1 | 49,7 |
+| K15 caída, temprano contra tardío (pp) | al menos 5 | 7,3 | 5,9 | 6,0 |
+| K15 minutos entre medianas | al menos 2 | 3,05 | 2,50 | 2,42 |
+| K1 +10 de nivel, pool real (%) | 60 a 75 | 71,7 | 71,0 | 70,2 |
+| K31 presión de línea (pp) | 1 a 6 | 5,5 | 4,0 | 4,0 |
+| K27 rachas de 7 o más (%) | 30,0 a 45,5 (39,1) | 38,7 | 39,2 | 40,0 |
+| K35 partidas con alma (%) | 39,8 a 55,8 (47,8) | 50,6 | 49,2 | 48,9 |
 
 **El oro por nivel de la víctima** (decisión del usuario del 29-12) mantiene K74 en su banda: el oro que suma quien va por delante da de 1.301 a 1.610 en siete bloques (mínimo 1.224). Con 300 y 150 fijos salía en cuatro de ocho.
 
