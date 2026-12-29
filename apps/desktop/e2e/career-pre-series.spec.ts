@@ -42,7 +42,7 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 
 	// S1: the first meeting of the season, with both choices.
 	let dialog = await toPreSeries(page);
-	await expect(dialog.getByText("Cuerpo técnico rival")).toBeAttached();
+	await expect(dialog.getByText("Coach rival")).toBeVisible();
 	expect(await fits(dialog)).toBe(true);
 	await expect(
 		dialog.getByText("Primer enfrentamiento de la temporada."),
