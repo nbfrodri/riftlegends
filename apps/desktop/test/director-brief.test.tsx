@@ -64,6 +64,7 @@ const appoint: Sent = [
 const instruct = (limits: object): Sent => ["market.instruct", limits];
 /** Kit has no club: they think about what they are offered. */
 const free: Sent = ["staff.release", { staff: "kit" }];
+const toCy: Sent = ["market.delegate", { staff: "cy" }];
 const toKit: Sent = [
 	"market.delegate",
 	{ staff: "kit", post: { role: "psychologist" } },
@@ -141,14 +142,16 @@ describe("handing an operation over", () => {
 		await card.press("Encargárselo");
 		await screen.findByText(/^Cy firma/);
 		expect(card.sent()).toEqual([
-			["market.instruct", { maxSalary: 300_000, years: 3 }],
-			["market.delegate", { staff: "cy" }],
+			[
+				"market.delegate",
+				{ staff: "cy", instructions: { maxSalary: 300_000, years: 3 } },
+			],
 		]);
 		// What they kept of the limit (D4).
 		expect(card.text()).toMatch(/Bo ha ahorrado \d{3}\.\d{3} \$ al año/);
 	});
 
-	test("with nothing new to say, the instructions are not sent again", async () => {
+	test("with nothing new to say, the general limits hold", async () => {
 		const card = await openCard("Kit", [appoint, free]);
 		await card.press("Ofrecer");
 		// The post is the one chosen in the offer.
@@ -186,7 +189,9 @@ describe("handing an operation over", () => {
 		expect(shown(SALARY)).toBe("Sin límite");
 		await card.press("Encargárselo");
 		await screen.findByText(/^Cy firma.*\. Lo ha cerrado Bo$/);
-		expect(card.sent()[0]).toEqual(["market.instruct", {}]);
+		expect(card.sent()).toEqual([
+			["market.delegate", { staff: "cy", instructions: {} }],
+		]);
 	});
 
 	test("what the instructions forbid is said without leaving", async () => {
@@ -202,15 +207,20 @@ describe("handing an operation over", () => {
 		expect(screen.queryByRole("alert")).toBeNull();
 	});
 
-	test("what new instructions withdraw is said even if this one is refused", async () => {
-		const card = await openCard("Cy", [appoint, free, toKit]);
-		await card.press("Renovar");
-		await card.press("Que negocie el director");
-		await write(card, SALARY, "1000");
-		await card.user.click(screen.getByRole("radio", { name: "1" }));
-		await card.press("Encargárselo");
-		await screen.findByRole("alert");
-		expect(card.text()).toContain("Ha retirado 1 oferta que ya no entraba");
+	test("goes on from its own limits, which are not those of the others", async () => {
+		const card = await openCard("Cy", [
+			appoint,
+			instruct({ maxSalary: 200_000 }),
+			["market.delegate", { staff: "cy", instructions: { maxSalary: 1 } }],
+		]);
+		await card.press("Que siga el director");
+		expect(shown(SALARY)).toBe("1 $");
+		expect(card.text()).toContain("Solo para esta operación");
+		expect(card.text()).not.toContain("en cada oferta");
+		await card.press("Volver");
+		await card.press("Cambiar la oferta");
+		await card.press("Que siga el director");
+		expect(shown(SALARY)).toBe("1 $");
 	});
 
 	test.each<[string, string, readonly Sent[], string]>([
@@ -267,6 +277,9 @@ describe("the instructions in Staff", () => {
 			name: "Instrucciones de Bo",
 		});
 		expect(shown("Traspaso máximo")).toBe("Sin límite");
+		expect(plain(dialog.textContent)).toContain(
+			"Límites para lo que le encargues; en cada oferta puedes poner otros",
+		);
 		await write(game, SALARY, "1000");
 		await game.user.click(
 			within(dialog).getByRole("button", { name: "Guardar" }),
@@ -312,4 +325,25 @@ test("Negociaciones tells who negotiated and what they kept (D4)", async () => {
 	expect(plain(waiting.textContent)).toContain("Ofrece Bo");
 	const over = screen.getByRole("region", { name: "Cerradas en esta ventana" });
 	expect(plain(over.textContent)).toMatch(/Bo ahorró \d{3}\.\d{3} \$ al año/);
+});
+
+test.each<[string, readonly Sent[], string]>([
+	[
+		"the user's limit",
+		[instruct({ maxSalary: 1 }), toCy],
+		"Bo espera otro límite",
+	],
+	[
+		"nothing any more",
+		[instruct({ maxSalary: 1 }), toCy, instruct({})],
+		"Bo puede seguir",
+	],
+])("Negociaciones tells that %s stops them", async (_, sent, told) => {
+	const game = await openGame([appoint, ...sent]);
+	await game.goTo("Mercado");
+	await game.user.click(
+		await screen.findByRole("radio", { name: /Negociaciones/ }),
+	);
+	const due = await screen.findByRole("region", { name: "Te toca responder" });
+	expect(plain(due.textContent)).toContain(told);
 });
