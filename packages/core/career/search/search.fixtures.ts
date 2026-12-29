@@ -84,6 +84,7 @@ const candidate = fc.record({
 	/** The series of the last split he sat out. */
 	missed: fc.integer({ min: 0, max: SERIES }),
 	joined: fc.boolean(),
+	free: fc.boolean(),
 });
 type Facts = typeof candidate extends fc.Arbitrary<infer T> ? T : never;
 
@@ -184,6 +185,7 @@ export function poolIn(game: MarketGame, pool: Pool): MarketState {
 						.map((player) => ({
 							...player,
 							level: players[player.id]?.level ?? player.level,
+							team: players[player.id]?.free ? null : player.team,
 						})),
 					...spare.map((id) => ({ ...mid, id, sub: true })),
 				],
@@ -220,7 +222,7 @@ export function poolIn(game: MarketGame, pool: Pool): MarketState {
 			] as typeof career.contracts,
 			market: {
 				...career.market,
-				listed: chosen(({ listed }) => listed),
+				listed: chosen(({ listed, free }) => listed && !free),
 				joined: Object.fromEntries(
 					chosen(({ joined }) => joined).map((id) => [id, season.year]),
 				),

@@ -41,6 +41,7 @@ const plain: Pool["players"][string] = {
 	origin: "club",
 	missed: 0,
 	joined: false,
+	free: false,
 };
 
 /** Everyone alike but for `facts`, those of the target. */
@@ -97,7 +98,9 @@ function savingOf(id: string, costs: ReturnType<typeof costsIn>) {
 function truths(state: MarketState, id: string) {
 	const facts = pool.players[id];
 	if (!facts) throw new Error(`${id} is not in the pool`);
-	const { level, age, expires, listed, origin, missed, joined } = facts;
+	const { level, age, origin, missed, joined, free } = facts;
+	const expires = facts.expires && !free;
+	const listed = facts.listed && !free;
 	const { fee } = costly(state, id);
 	const saving = savingOf(id, costsIn(state));
 	return [
@@ -105,11 +108,12 @@ function truths(state: MarketState, id: string) {
 		...(!pool.vacancy && level > 70
 			? [{ kind: "upgrade", value: level - 70 }]
 			: []),
+		...(free ? [{ kind: "free", value: 0 }] : []),
 		...(expires ? [{ kind: "expiring", value: 2026 }] : []),
 		...(listed ? [{ kind: "listed", value: fee }] : []),
-		...(saving >= 20 ? [{ kind: "cheaper", value: saving }] : []),
+		...(saving >= 20 && !free ? [{ kind: "cheaper", value: saving }] : []),
 		...(age < 22 ? [{ kind: "young", value: age }] : []),
-		...(missed * 2 > SERIES && !joined
+		...(missed * 2 > SERIES && !joined && !free
 			? [{ kind: "benched", value: ceilDiv(missed * 100, SERIES) }]
 			: []),
 		...(origin === "home" ? [{ kind: "home", value: expect.any(Number) }] : []),
@@ -152,6 +156,21 @@ describe("L5: the reasons of a candidate", () => {
 			{ kind: "cheaper", value: expect.any(Number) },
 		]);
 		expect(cheap?.[1]?.value).toBeGreaterThanOrEqual(20);
+		// Of three others, the middle one still costs more.
+		const [other = ""] = others;
+		const two = alike({ buyout: 20_000 });
+		const players = Object.fromEntries(
+			Object.entries(two.players).map(([id, facts], i) => [
+				id,
+				id === other
+					? { ...facts, buyout: 20_000 as const }
+					: { ...facts, level: id === target || i < 3 ? 80 : 79 },
+			]),
+		);
+		const { candidates } = searched({ ...two, players });
+		expect(
+			candidates.find(({ player }) => player === target)?.reasons[1]?.kind,
+		).toBe("cheaper");
 		expect(reasonsWith({ buyout: 20_000, level: 81 })).toEqual([
 			{ kind: "upgrade", value: 11 },
 		]);
@@ -275,6 +294,13 @@ describe("L6: the limit that fails", () => {
 		expect(found).toMatchObject({ candidates: [], limit: "importSlots" });
 		const local = alike({ level: 81 }, club);
 		expect(searched(local, asked).limit).toBeNull();
+	});
+
+	it("asks for no money for an import who would still need a slot", () => {
+		const club = { vacancy: true, slotsTaken: true };
+		const asked = { ...anyone, minLevel: 81, transfers: 0 };
+		const next = alike({ level: 81, origin: "abroad" }, club);
+		expect(searched(next, asked).limit).toHaveProperty("minLevel", 80);
 	});
 
 	it("is one whose change finds somebody, or nobody can be found", async () => {
