@@ -223,7 +223,7 @@ const step = fc.oneof(
 		arbitrary: fc.record({
 			do: fc.constant("delegate" as const),
 			target: fc.constantFrom(...TARGETS, ...FREE),
-			own: fc.option(limits, { nil: undefined }),
+			own: fc.option(limits, { nil: undefined, freq: 2 }),
 		}),
 	},
 	{

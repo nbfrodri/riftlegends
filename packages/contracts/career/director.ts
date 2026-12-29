@@ -29,7 +29,7 @@ export type DirectorWork = z.infer<typeof directorWork>;
 export const marketDirector = z.strictObject({
 	/** `null` with the post empty or its holder away: the user negotiates. */
 	director: directorAtWork
-		.omit({ limits: true })
+		.omit({ limits: true, own: true })
 		.extend({
 			/** How much over what is asked for they give, in tenths of a percent. */
 			concession: z.int().min(0).max(100),
@@ -37,7 +37,7 @@ export const marketDirector = z.strictObject({
 		.nullable(),
 	/** Someone has the post but is out on a search (plan 58). */
 	away: z.boolean(),
-	/** What they can agree in each operation, whoever they are. */
+	/** What they can agree in an operation without its own, whoever they are. */
 	limits: directorLimits,
 });
 export type MarketDirector = z.infer<typeof marketDirector>;

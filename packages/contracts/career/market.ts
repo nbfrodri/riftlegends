@@ -29,14 +29,17 @@ export const marketTerms = z.strictObject({
 export type MarketTerms = z.infer<typeof marketTerms>;
 
 /** A player, or someone of the staff in a post: theirs, if it is not given. */
-export const contractWith = z.union([
-	z.strictObject({ player: playerId }),
-	z.strictObject({ staff: staffId, post: staffPost.exactOptional() }),
-]);
+const playerContract = z.strictObject({ player: playerId });
+const staffContract = z.strictObject({
+	staff: staffId,
+	post: staffPost.exactOptional(),
+});
+export const contractWith = z.union([playerContract, staffContract]);
+export type ContractWith = z.infer<typeof contractWith>;
 
 /**
- * What the user lets the sporting director agree in each operation (plan 30,
- * P5): the most they can pay and how long the contracts are. Without one of
+ * What the user lets the sporting director agree in an operation (plan 30,
+ * P5), in general or for that one: the most they can pay and how long the contracts are. Without one of
  * them, the club's own limits hold.
  */
 export const directorLimits = z.strictObject({
@@ -45,6 +48,7 @@ export const directorLimits = z.strictObject({
 	maxFee: contractMoney.exactOptional(),
 });
 export type DirectorLimits = z.infer<typeof directorLimits>;
+const ownInstructions = { instructions: directorLimits.exactOptional() };
 export const directorLimit = directorLimits.keyof();
 export type DirectorLimit = z.infer<typeof directorLimit>;
 
@@ -53,6 +57,8 @@ export const directorAtWork = z.strictObject({
 	person: staffId,
 	level: z.int().min(0).max(100),
 	limits: directorLimits,
+	/** The limits are this operation's own, whatever the general ones are. */
+	own: z.literal(true).exactOptional(),
 });
 export type DirectorAtWork = z.infer<typeof directorAtWork>;
 
@@ -400,14 +406,21 @@ export const marketCommands = {
 		staff: staffId,
 		post: staffPost.exactOptional(),
 	}),
-	/** Replaces the instructions of the director, there now or to come (P5). */
+	/**
+	 * Replaces the general instructions of the director, there now or to come
+	 * (P5): those of every operation without its own.
+	 */
 	"market.instruct": directorLimits,
 	/**
 	 * Hands an operation to the director (plan 30, D3): they make every round
 	 * they can within their instructions. Sent again after they stop, they go on
-	 * from there; talks of the user's are never theirs.
+	 * from there; talks of the user's are never theirs. `instructions` are for
+	 * this operation until its talks close; without them it keeps the ones it has.
 	 */
-	"market.delegate": contractWith,
+	"market.delegate": z.union([
+		playerContract.extend(ownInstructions),
+		staffContract.extend(ownInstructions),
+	]),
 	/** Sacks one of the user's staff for this season's wage (plan 29, E1). */
 	"staff.release": z.strictObject({ staff: staffId }),
 };

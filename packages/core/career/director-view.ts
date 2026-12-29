@@ -1,4 +1,5 @@
 import {
+	type ContractWith,
 	type DirectorAtWork,
 	type DirectorLimit,
 	type DirectorLimits,
@@ -7,13 +8,11 @@ import {
 	type MarketDirector,
 	type MarketNegotiation,
 	type MarketTerms,
-	type marketCommands,
-	type PayloadOf,
 } from "@rift-legends/contracts";
 import { concessionOf } from "../market/director";
 import { max } from "../math/int";
 import { positionLevel } from "../staff/level";
-import type { CareerState } from "./career";
+import type { Career, CareerState } from "./career";
 import { clubMarket } from "./market-appraisal";
 import { askedTerms } from "./market-asks";
 import { FIRST_YEARS, fewestYears } from "./market-opening";
@@ -28,7 +27,22 @@ import { offeredPost, staffContractOf, staffIn } from "./staff-people";
 // `market-director.ts`.
 
 /** Whom an operation of the director is with, as the command says it. */
-export type Target = PayloadOf<typeof marketCommands, "market.delegate">;
+export type Target = ContractWith;
+
+/**
+ * What the director can agree in `offer` today: its own instructions while its
+ * talks go on and, without them, the general ones.
+ */
+export function limitsFor(
+	{ directorLimits = {} }: Career,
+	offer?: MarketNegotiation,
+): Pick<DirectorAtWork, "limits" | "own"> {
+	const { director, status, asks } = offer ?? {};
+	const goesOn = status === "interested" || (status === "open" && asks);
+	return goesOn && director?.own
+		? { limits: director.limits, own: true }
+		: { limits: directorLimits };
+}
 
 /** The user's director today; nobody while they are away on a search. */
 export function directorOf(state: MarketState) {
@@ -145,7 +159,7 @@ export function stoppedBy(
 					staff: offer.staff,
 					...(offer.kind !== "renew" && { post: offeredPost(career, offer) }),
 				};
-	const limits = career.directorLimits ?? {};
+	const { limits } = limitsFor(career, offer);
 	const years = yearsFor(state, target, limits);
 	if (years === null) return "years";
 	const terms = askedTerms(state, { ...offer, years });

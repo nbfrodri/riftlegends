@@ -5,6 +5,8 @@ import {
 	MAX_CONTRACT_MONEY,
 	type MarketNegotiation,
 	type MarketTerms,
+	type marketCommands,
+	type PayloadOf,
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import { limitsLeft } from "../finance/limits";
@@ -20,6 +22,7 @@ import type { Career, CareerState } from "./career";
 import {
 	directorOf,
 	draftFor,
+	limitsFor,
 	overLimits,
 	personIn,
 	type Target,
@@ -155,15 +158,22 @@ const isTheirs = ({ status, director }: MarketNegotiation) =>
  * theirs. What the instructions or the rules forbid beforehand spends no round.
  */
 export const delegateOffer = inMarket(
-	(state, target: Target): MarketOutcome => {
+	(
+		state,
+		{
+			instructions,
+			...target
+		}: PayloadOf<typeof marketCommands, "market.delegate">,
+	): MarketOutcome => {
 		const { career } = state;
 		const found = directorOf(state);
 		if (!found) return refuse("noDirector");
 		if (idOf(target) === found.person) return refuse("ownContract");
 		const { previous } = talksIn(state, career.team, idOf(target));
 		if (previous && !isTheirs(previous)) return refuse("alreadyStarted");
-		const { directorLimits: limits = {} } = career;
-		const director = { ...found, limits };
+		const given = instructions && { limits: instructions, own: true as const };
+		const director = { ...found, ...(given ?? limitsFor(career, previous)) };
+		const { limits } = director;
 		const years = yearsFor(state, target, limits);
 		if (years === null) return refuse("years");
 		const { team } = personIn(state, target);
@@ -185,15 +195,17 @@ export const delegateOffer = inMarket(
 
 /**
  * Takes back what the director has a free agent thinking about outside the new
- * instructions (D1). The user's own offers stay, and so do the director's if
+ * general instructions (D1), unless it has its own. The user's own offers stay, and so do the director's if
  * they leave the post: the club made them, and they were within what it allowed.
  */
 function takeBack(career: Career, day: number): MarketStep {
-	const { team, directorLimits = {} } = career;
+	const { team } = career;
 	const step = inTurn(career, career.market.negotiations, (now, offer) => {
 		const waits =
 			offer.from === team && offer.status === "interested" && offer.director;
-		const limit = waits ? overLimits(offer, directorLimits) : null;
+		const limit = waits
+			? overLimits(offer, limitsFor(now, offer).limits)
+			: null;
 		return limit
 			? {
 					career: answeredBack(now, offer),
@@ -204,7 +216,10 @@ function takeBack(career: Career, day: number): MarketStep {
 	return onItsDay(step, day);
 }
 
-/** The `market.instruct` command: what the director can agree from now on. */
+/**
+ * The `market.instruct` command: what the director can agree from now on in any
+ * operation without its own instructions.
+ */
 export function instructDirector(
 	state: CareerState,
 	limits: DirectorLimits,
