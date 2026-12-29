@@ -20,6 +20,7 @@ import {
 	uint32,
 	version,
 } from "./schemas";
+import { searchFacts, validSearchDays } from "./search";
 
 // The facts of a career (plan 13, plan 14).
 
@@ -228,6 +229,7 @@ const factCatalog = defineFacts({
 	 */
 	"career.objectiveChanged": objectiveChange.shape,
 	...dilemmaFacts,
+	...searchFacts,
 	/**
 	 * The verdict on one objective (plan 14, O3 and O4): the place the team
 	 * finished its split in, or the international it qualified for.
@@ -242,6 +244,9 @@ const factCatalog = defineFacts({
 
 export const careerFacts = {
 	schema: factCatalog.schema
+		.refine((fact) => fact.type !== "search.started" || validSearchDays(fact), {
+			error: "a search lasts five to fourteen days",
+		})
 		.refine(
 			(fact) =>
 				fact.type !== "career.objectivesSet" ||

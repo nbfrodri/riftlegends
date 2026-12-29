@@ -6,6 +6,7 @@ import {
 	type ObjectiveChange,
 	type PlayerContract,
 	type SavedMarket,
+	type SavedSearches,
 	type StaffContract,
 	type StaffPositions,
 } from "@rift-legends/contracts";
@@ -143,6 +144,7 @@ export interface Career {
 	readonly clubMoves: ClubMoves;
 	/** The offers and requests under way and what refusing one left (plan 17). */
 	readonly market: Required<SavedMarket>;
+	readonly searches?: SavedSearches;
 	/** What it asks its manager for, and what they have pending (plan 55). */
 	readonly dilemmas: DilemmaState;
 	/**
