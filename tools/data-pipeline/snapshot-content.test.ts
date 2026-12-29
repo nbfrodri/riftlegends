@@ -183,3 +183,56 @@ it("keeps a team without a Leaguepedia page under its scoreboard name, without l
 		data.games.some((game) => game.teams.some(({ id }) => id === "KT Rolster")),
 	).toBe(true);
 });
+
+it("names each part of a game that does not fit the rest of the snapshot", async () => {
+	await seedCache();
+	const text = await offline();
+	type Row = Record<string, unknown> & { teams: Row[]; lines: Row[] };
+	const issues = (change: (game: Row) => void) => {
+		const data = JSON.parse(text);
+		change(data.games[1]);
+		const { error } = realSnapshotSchema.safeParse(data);
+		return error?.issues.map(({ path, message }) => [path.join("."), message]);
+	};
+	const teams = ["games.1.teams", "Expected two known teams ordered blue, red"];
+	const lines = ["games.1.lines", "Player team did not play"];
+	expect(issues(() => {})).toBeUndefined();
+	expect(
+		issues(({ teams: [blue] }) => Object.assign(blue as Row, { side: "red" })),
+	).toEqual([teams]);
+	expect(
+		issues(({ teams: [, red] }) => Object.assign(red as Row, { side: "blue" })),
+	).toEqual([teams]);
+	expect(
+		issues((game) => {
+			const [blue, red] = game.teams as [Row, Row];
+			red.id = blue.id;
+			game.winner = blue.id;
+			for (const line of game.lines) line.team = blue.id;
+		}),
+	).toEqual([teams]);
+	expect(
+		issues((game) => {
+			const [, red] = game.teams as [Row, Row];
+			for (const line of game.lines)
+				if (line.team === red.id) line.team = "Nobody";
+			if (game.winner === red.id) game.winner = "Nobody";
+			red.id = "Nobody";
+		}),
+	).toEqual([teams]);
+	expect(
+		issues((game) => {
+			game.tournament = "Nowhere";
+		}),
+	).toEqual([["games.1.tournament", "Unknown game tournament"]]);
+	expect(
+		issues((game) => {
+			game.winner = "Nobody";
+		}),
+	).toEqual([["games.1.winner", "Winner did not play"]]);
+	expect(
+		issues(({ lines: [line] }) =>
+			Object.assign(line as Row, { team: "Nobody" }),
+		),
+	).toEqual([lines]);
+});
