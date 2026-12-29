@@ -860,6 +860,32 @@ describe("queries that read only their rows (#1166)", () => {
 		}
 	});
 
+	it("keeps recent and full records separate until a new award arrives", () => {
+		const store = createCareer(file(), {
+			meta,
+			content,
+			record: record(log.slice(0, 100)),
+		});
+		try {
+			const year = folded().honours[0]?.year ?? 0;
+			const recent = () => store.recordRows(undefined, year);
+			const before = recent();
+			const all = store.recordRows();
+			store.save(record(log.slice(100)));
+			const full = store.recordRows();
+			expect(full.honours.length).toBeGreaterThan(all.honours.length);
+			expect(recent().honours.length).toBeGreaterThan(before.honours.length);
+			expect(recent()).toEqual(full);
+			const empty = store.recordRows(undefined, year + 1);
+			for (const rows of Object.values(empty)) expect(rows.length).toBe(0);
+			expect(store.recordRows()).toBe(full);
+			expect(recent()).toEqual(full);
+			expect(recent()).toBe(recent());
+		} finally {
+			store.close();
+		}
+	});
+
 	it("recordRows without a player gives those of everyone, with one read of each table (plan 30, D4)", () => {
 		const path = save(file(), [100]);
 		const all = folded();
