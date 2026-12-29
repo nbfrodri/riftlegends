@@ -57,6 +57,8 @@ const disk = vi.hoisted(() => ({
 	/** The bytes each worker gave, held weakly: what is let go is collected. */
 	snapshots: [] as WeakRef<Uint8Array>[],
 	reader: new Int32Array(new SharedArrayBuffer(4)),
+	/** Where `reader` stops the worker: after its first read, or once pinned. */
+	stopAt: "pinned" as "read" | "pinned",
 }));
 
 vi.mock("node:worker_threads", async (importOriginal) => {
@@ -68,12 +70,24 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 			const hold = `
 				const gate = require("node:worker_threads").workerData.gate;
 				const proto = require("node:sqlite").DatabaseSync.prototype;
-				const serialize = proto.serialize;
-				proto.serialize = function () {
+				const stop = () => {
 					Atomics.store(gate, 0, 2);
 					Atomics.notify(gate, 0);
 					Atomics.wait(gate, 0, 2, ${HANG_GUARD});
+				};
+				const { prepare, serialize } = proto;
+				if (${disk.stopAt === "pinned"}) proto.serialize = function () {
+					stop();
 					return serialize.call(this);
+				};
+				else proto.prepare = function (sql) {
+					const statement = prepare.call(this, sql);
+					if (!sql.includes("FROM meta")) return statement;
+					return { get: () => {
+						const row = statement.get();
+						stop();
+						return row;
+					} };
 				};
 			`;
 			return new threads.Worker(hold + args[0], {
@@ -162,6 +176,7 @@ afterEach(() => {
 	disk.snapshotTaken = false;
 	disk.snapshots = [];
 	Atomics.store(disk.reader, 0, 0);
+	disk.stopAt = "pinned";
 });
 
 setFlagsFromString("--expose-gc");
@@ -566,6 +581,64 @@ describe("the monthly copy on the disk (#1200)", () => {
 				expect(existsSync(join(folder(), "backups", "c1"))).toBe(false);
 			},
 		);
+	});
+
+	describe("a worker stopped between its first read and its pin (#2199)", () => {
+		const release = () => {
+			Atomics.store(disk.reader, 0, 3);
+			Atomics.notify(disk.reader, 0);
+		};
+		const timedOut = expect.objectContaining({
+			code: "ERR_SQLITE_ERROR",
+			errcode: 5,
+		});
+		/** The worker has read February's first save, but not pinned it. */
+		const stopped = () => {
+			const errors: unknown[] = [];
+			const career = bigCareer((error) => errors.push(error));
+			disk.stopAt = "read";
+			Atomics.store(disk.reader, 0, 1);
+			const february = save(career.store, career.session, "2026-02-01");
+			Atomics.wait(disk.reader, 0, 1, HANG_GUARD);
+			expect(Atomics.load(disk.reader, 0)).toBe(2);
+			return { ...career, errors, february };
+		};
+
+		it("copies what it read when another save of the month goes ahead", async () => {
+			const { store, february, errors } = stopped();
+			missPin(store, february, "2026-02-02");
+			release();
+			await store.backedUp();
+			store.close();
+			expect(errors).toEqual([]);
+			expect(storedFacts(copyOf("2026-02"))).toHaveLength(february.position);
+		});
+
+		it("gives no copy when the next month's save goes ahead", async () => {
+			const { store, february, errors } = stopped();
+			const march = missPin(store, february, "2026-03-01");
+			release();
+			await store.backedUp();
+			store.close();
+			expect(errors).toEqual([timedOut]);
+			expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([
+				"month-2026-03.sqlite",
+			]);
+			expect(storedFacts(copyOf("2026-03"))).toHaveLength(march.position);
+		});
+
+		it("gives no copy when the close gives up on it", async () => {
+			const { store, february, errors } = stopped();
+			missPin(store, february, "2026-02-02");
+			{
+				using _ = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+				store.close();
+			}
+			release();
+			await store.backedUp();
+			expect(errors).toEqual([timedOut]);
+			expect(existsSync(copyOf("2026-02"))).toBe(false);
+		});
 	});
 
 	// #975: a process killed in the middle of a copy leaves a half-written

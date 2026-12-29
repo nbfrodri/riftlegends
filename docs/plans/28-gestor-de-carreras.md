@@ -166,10 +166,8 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 
 - La copia puede ser de uno o varios guardados después del que cruzó el mes, siempre del mismo mes. «Copias» muestra su fecha real.
 - Solo espera el primer guardado, como antes: los demás no esperan a esa lectura. No hay reintentos: es un único worker.
-- Si antes de leer llega el guardado que cruza al mes siguiente, la lectura se abandona, se registra sin aviso al jugador y el mes nuevo hace su copia.
-- Cerrar la carrera cancela la lectura que no ha arrancado, como en #1574, así que borrar, restaurar o reabrir no la encuentran.
-
-- El host aún abre las carreras sin la biblioteca: las copias llegan a la app con #805.
+- Si antes de leer llega el guardado que cruza al mes siguiente, la lectura se abandona y el mes nuevo hace su copia. Se registra sin aviso al jugador, salvo si el mes abandonado esperaba detrás de otra copia: ese se suelta sin registro, como en #1837.
+- Cerrar la carrera cancela la lectura en espera que no ha arrancado. A la de la copia en curso le da hasta 5 s para arrancar, como en #1574, así que puede terminar en lugar de cancelarse. Borrar y restaurar esperan a que acabe, y ninguna lee lo que se guarde al reabrir.
 
 ### Restaurar
 
