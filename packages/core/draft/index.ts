@@ -10,6 +10,7 @@ import { aiTurn } from "./ai-turn";
 import { viewChampion } from "./champion-card";
 import { viewDatabase } from "./database";
 import { viewPlan } from "./match-plan";
+import { viewPreview } from "./match-preview";
 import { viewMatch } from "./match-view";
 import { viewOptions } from "./options";
 import { viewPreviousLeaders, viewPreviousStats } from "./previous-stats";
@@ -33,6 +34,7 @@ export const draftDispatcher = createDispatcher<SeriesState>()(
 			"draft.view": viewDraft,
 			"draft.advice": viewAdvice,
 			"draft.champion": viewChampion,
+			"match.preview": viewPreview,
 			"match.plan": viewPlan,
 			"match.view": viewMatch,
 			"series.summary": viewSummary,
