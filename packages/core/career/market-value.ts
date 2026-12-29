@@ -4,35 +4,18 @@ import { leagueFinances } from "../content/league-finances";
 import { wageOf } from "../market/factors";
 import { playerValueAtPeak } from "../market/value";
 import { max } from "../math/int";
-import { developmentAge, roleMedianAges } from "../players/age";
+import { agingIn } from "./aging";
 import type { MarketPlayer, MarketState } from "./market-people";
 import { recentHonours } from "./recent-honours";
 
 /** The own peak is hidden: a club that names its price must not reveal it. */
 const NEUTRAL_PEAK = 0;
 
-type AgedPlayers = Parameters<typeof roleMedianAges>[0];
-/** The medians of a career's players, of the last day they were asked for. */
-const knownMedians = new WeakMap<
-	AgedPlayers,
-	{ readonly today: string; readonly ages: ReturnType<typeof roleMedianAges> }
->();
-
-/** `roleMedianAges`, which reads every player, once per career and year. */
-function mediansOf(players: AgedPlayers, today: string) {
-	const known = knownMedians.get(players);
-	if (known?.today === today) return known.ages;
-	const ages = roleMedianAges(players, today);
-	knownMedians.set(players, { today, ages });
-	return ages;
-}
-
-/** His age as the season starts, and whether it is known. */
-export function agingOf({ career, season }: MarketState, player: MarketPlayer) {
-	const today = `${season.year}-01-15`;
-	const medians = mediansOf(career.content.content.players, today);
-	return developmentAge(player, today, medians);
-}
+/** His age as the season starts, and whether it is estimated. */
+export const agingOf = (
+	{ career, season }: MarketState,
+	player: MarketPlayer,
+) => agingIn(career, season.year, player);
 export const ageOf = (state: MarketState, player: MarketPlayer) =>
 	agingOf(state, player).age;
 
@@ -52,7 +35,9 @@ export function valuationIn(
 			role: player.role,
 			level: player.level,
 			attributes,
-			remainders: {},
+			// What his years have left between two points; no screen shows it, and
+			// the value itself is only seen as a range (plan 30, R5).
+			remainders: state.career.development.get(player.id)?.remainders ?? {},
 			age: ageOf(state, player),
 			league,
 			// The career has no form of its players in its state.
