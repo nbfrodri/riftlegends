@@ -241,6 +241,14 @@ const save = (store: CareerFile, session: Session<Toy>, gameDate: string) =>
 		gameDate,
 	})).session;
 
+/** Saves while the month's worker has not pinned its read in time. */
+const missPin = (store: CareerFile, from: Session<Toy>, gameDate: string) => {
+	using wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+	const next = save(store, from, gameDate);
+	expect(wait).toHaveBeenCalledOnce();
+	return next;
+};
+
 describe("the monthly copy on the disk (#1200)", () => {
 	it("writes 1 MB at a time and syncs each part before the next", async () => {
 		const { store, session } = bigCareer();
@@ -475,26 +483,89 @@ describe("the monthly copy on the disk (#1200)", () => {
 		expect(storedFacts(copyOf("2026-04"))).toHaveLength(april.position);
 	});
 
-	it("continues the next save and drops the copy when waiting for the pin times out", async () => {
+	it("continues the next save and reports why the worker failed when the pin times out", async () => {
 		const errors: unknown[] = [];
 		const { store, session } = bigCareer((error) => errors.push(error));
-		disk.snapshotFails = new Error("worker exited without taking a snapshot");
+		const failure = new Error("worker exited without taking a snapshot");
+		disk.snapshotFails = failure;
 		const february = save(store, session, "2026-02-01");
-		const wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
-		try {
-			const next = save(store, february, "2026-02-02");
-			expect(wait).toHaveBeenCalledOnce();
-			expect(store.load().position).toBe(next.position);
-		} finally {
-			wait.mockRestore();
-		}
+		const next = missPin(store, february, "2026-02-02");
+		expect(store.load().position).toBe(next.position);
 		await store.backedUp();
 		expect(existsSync(copyOf("2026-02"))).toBe(false);
-		expect(errors).toEqual([
-			expect.objectContaining({ code: "ERR_SQLITE_ERROR", errcode: 5 }),
-		]);
+		expect(errors).toEqual([failure]);
 		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
 		store.close();
+	});
+
+	describe("a worker that starts after the next save gave up on it (#2199)", () => {
+		/** February is reached and its worker has not started two saves later. */
+		const late = () => {
+			const errors: unknown[] = [];
+			const career = bigCareer((error) => errors.push(error));
+			disk.holdWorker = true;
+			const february = save(career.store, career.session, "2026-02-01");
+			const second = missPin(career.store, february, "2026-02-02");
+			return { ...career, errors, second };
+		};
+
+		it("copies the month as the last save left it, and no other save waits", async () => {
+			const { store, second, errors } = late();
+			using wait = vi.spyOn(Atomics, "wait");
+			const third = save(store, second, "2026-02-03");
+			expect(wait).not.toHaveBeenCalled();
+			expect(store.copyStatus()).toEqual({ copying: true, failed: null });
+			disk.startWorker();
+			await store.backedUp();
+			store.close();
+			expect(errors).toEqual([]);
+			expect(storedFacts(copyOf("2026-02"))).toHaveLength(third.position);
+		});
+
+		it("never copies the next month under its name", async () => {
+			const { store, second, errors } = late();
+			const startFebruary = disk.startWorker;
+			disk.holdWorker = false;
+			const march = save(store, second, "2026-03-01");
+			startFebruary();
+			await store.backedUp();
+			store.close();
+			expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([
+				"month-2026-03.sqlite",
+			]);
+			expect(storedFacts(copyOf("2026-03"))).toHaveLength(march.position);
+			// The log says that February has no copy.
+			expect(errors).toEqual([
+				expect.objectContaining({ code: "ERR_SQLITE_ERROR", errcode: 5 }),
+			]);
+		});
+
+		it.each(["reopen", "remove"] as const)(
+			"reads nothing once the career closes, to %s it",
+			async (action) => {
+				const { careers, store, second } = late();
+				{
+					// The close gives up on a worker that has not started.
+					using _ = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+					store.close();
+				}
+				if (action === "remove") {
+					await careers.remove("c1");
+					disk.startWorker();
+					await disk.workerExit;
+					expect(careers.list()).toEqual([]);
+				} else {
+					const reopened = careers.open("c1");
+					save(reopened, second, "2026-02-03");
+					disk.startWorker();
+					await disk.workerExit;
+					await reopened.backedUp();
+					reopened.close();
+				}
+				expect(disk.snapshotTaken).toBe(false);
+				expect(existsSync(join(folder(), "backups", "c1"))).toBe(false);
+			},
+		);
 	});
 
 	// #975: a process killed in the middle of a copy leaves a half-written
