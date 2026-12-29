@@ -35,8 +35,39 @@ function atStanding(records: Map<string, SwissRecord>, rank: number): string[] {
 		: [];
 }
 
+function sourceFilters(
+	source: ReturnType<typeof sourcesOf>[number],
+	context: DrawContext,
+	regions: ReadonlyMap<string, string>,
+): ((team: string) => boolean)[] | string {
+	if (source.kind === "qualified" && source.places)
+		return source.places.map(
+			({ league }) =>
+				(team) =>
+					regions.get(team) === league,
+		);
+	if (source.kind === "bracket") {
+		const result = context.results.get(source.stage)?.get(source.match);
+		if (!result) return `no result for ${source.stage} ${source.match}`;
+		const team = source.result === "winner" ? result[0] : result[1];
+		return [(t) => t === team];
+	}
+	if (source.kind === "standing") {
+		const records = context.records.get(source.stage);
+		if (!records) return `no Swiss records for ${source.stage}`;
+		const filters: ((team: string) => boolean)[] = [];
+		for (let rank = source.from; rank <= source.to; rank++) {
+			const teams = atStanding(records, rank);
+			filters.push((team) => teams.includes(team));
+		}
+		return filters;
+	}
+	if (source.kind === "fixed")
+		return source.teams.map((team) => (t) => t === team);
+	return `${source.kind} entrants are not checked`;
+}
+
 /** Which teams can take each entry place, or the reason it cannot be told. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function placeFilters(
 	stage: Stage,
 	context: DrawContext,
@@ -44,26 +75,9 @@ function placeFilters(
 ): ((team: string) => boolean)[] | string {
 	const filters: ((team: string) => boolean)[] = [];
 	for (const source of sourcesOf(stage)) {
-		if (source.kind === "qualified" && source.places) {
-			for (const { league } of source.places)
-				filters.push((team) => regions.get(team) === league);
-		} else if (source.kind === "bracket") {
-			const result = context.results.get(source.stage)?.get(source.match);
-			if (!result) return `no result for ${source.stage} ${source.match}`;
-			const team = source.result === "winner" ? result[0] : result[1];
-			filters.push((t) => t === team);
-		} else if (source.kind === "standing") {
-			const records = context.records.get(source.stage);
-			if (!records) return `no Swiss records for ${source.stage}`;
-			for (let rank = source.from; rank <= source.to; rank++) {
-				const teams = atStanding(records, rank);
-				filters.push((team) => teams.includes(team));
-			}
-		} else if (source.kind === "fixed") {
-			for (const team of source.teams) filters.push((t) => t === team);
-		} else {
-			return `${source.kind} entrants are not checked`;
-		}
+		const places = sourceFilters(source, context, regions);
+		if (typeof places === "string") return places;
+		filters.push(...places);
 	}
 	return filters;
 }

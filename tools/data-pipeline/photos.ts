@@ -57,8 +57,14 @@ async function lastPhotos(file: string) {
 	return new Map(photos?.map((photo) => [photo.player, photo]));
 }
 
+function ambiguous(
+	candidates: readonly unknown[],
+	snapshotMatches: SnapshotPlayer[] | undefined,
+) {
+	return candidates.length > 1 || (snapshotMatches?.length ?? 0) > 1;
+}
+
 /** Metadata from the same getTeams cache as logos, with no stored image bytes. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export async function writePhotos(
 	options: ClientOptions & { outputDir: string },
 ) {
@@ -99,6 +105,32 @@ export async function writePhotos(
 		});
 		return found.length === 1 && mine.length === 1 ? found[0] : undefined;
 	};
+	function recordFailure(id: string, error: unknown) {
+		if (error instanceof OfflineCacheMiss || error instanceof StaleCache)
+			throw error;
+		const reason = error instanceof Error ? error.message : String(error);
+		// A download that fails says nothing of the photo: the last one stays.
+		const before = error instanceof Permanent ? undefined : last.get(id);
+		if (before) photos.push(before);
+		(before ? kept : unmatched).push({ player: id, reason });
+	}
+
+	async function downloadPhoto(id: string, url: URL) {
+		try {
+			const {
+				measured: _,
+				head: found,
+				...digest
+			} = await client.photoDigest(url.href);
+			const head = correctedHeads.get(digest.sha256) ?? found;
+			photos.push(
+				realPhotoSchema.parse({ player: id, url: url.href, ...digest, head }),
+			);
+		} catch (error) {
+			recordFailure(id, error);
+		}
+	}
+
 	for (const player of eligible.sort((a, b) => compare(a.id, b.id))) {
 		const { id, team } = player;
 		const match = matches.get(team);
@@ -113,7 +145,7 @@ export async function writePhotos(
 		const snapshotMatches = playersByTeam
 			.get(team)
 			?.filter((p) => handleKey(p) === handle);
-		if (candidates.length > 1 || (snapshotMatches?.length ?? 0) > 1) {
+		if (ambiguous(candidates, snapshotMatches)) {
 			unmatched.push({ player: id, reason: "ambiguous handle" });
 			continue;
 		}
@@ -128,25 +160,7 @@ export async function writePhotos(
 			});
 			continue;
 		}
-		try {
-			const {
-				measured: _,
-				head: found,
-				...digest
-			} = await client.photoDigest(url.href);
-			const head = correctedHeads.get(digest.sha256) ?? found;
-			photos.push(
-				realPhotoSchema.parse({ player: id, url: url.href, ...digest, head }),
-			);
-		} catch (error) {
-			if (error instanceof OfflineCacheMiss || error instanceof StaleCache)
-				throw error;
-			const reason = error instanceof Error ? error.message : String(error);
-			// A download that fails says nothing of the photo: the last one stays.
-			const before = error instanceof Permanent ? undefined : last.get(id);
-			if (before) photos.push(before);
-			(before ? kept : unmatched).push({ player: id, reason });
-		}
+		await downloadPhoto(id, url);
 	}
 	const file = realPhotosSchema.parse({
 		provenance: {

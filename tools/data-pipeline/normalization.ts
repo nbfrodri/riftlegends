@@ -106,7 +106,6 @@ export function idResolver(ids: Iterable<string>) {
 	};
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function teamResolver(
 	source: Pick<SourceData, "teams" | "redirects" | "renames">,
 ) {
@@ -129,9 +128,8 @@ export function teamResolver(
 	for (const row of source.redirects) {
 		const target = field(row, "Page");
 		const candidates = target ? names.get(teamKey(target)) : undefined;
-		if (candidates?.size === 1) {
-			for (const id of candidates) add(required(row, "AllName"), id);
-		}
+		if (candidates?.size !== 1) continue;
+		for (const id of candidates) add(required(row, "AllName"), id);
 	}
 	const historical = new Map<string, string>();
 	for (const row of orderBy(source.renames, (row) =>
@@ -139,10 +137,9 @@ export function teamResolver(
 	)) {
 		if (field(row, "IsSamePage") !== "Yes") continue;
 		const candidates = names.get(teamKey(required(row, "NewName")));
-		if (candidates?.size === 1) {
-			for (const id of candidates)
-				historical.set(teamKey(required(row, "OriginalName")), id);
-		}
+		if (candidates?.size !== 1) continue;
+		for (const id of candidates)
+			historical.set(teamKey(required(row, "OriginalName")), id);
 	}
 	return {
 		pages,

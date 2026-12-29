@@ -19,8 +19,15 @@ const noRoles = () => ({ top: 0, jungle: 0, mid: 0, bot: 0, support: 0 });
 const inOwnJungle = ([, victim, , , x, y]: Kill) =>
 	zoneAt(x, y).startsWith(`jungle-${teamOf(victim) === 100 ? "blue" : "red"}-`);
 
+function countLevelOne(game: GameDigest, level1: Invades["level1"]) {
+	const atLevel1 = game.deaths.filter(
+		([second, pid]) => levelAt(game, pid, second) === 1,
+	);
+	for (const [, pid] of atLevel1) level1.victims[roleOf(pid)] += 1;
+	if (atLevel1.length > 0) level1.games += 1;
+}
+
 /** The pro invades (E5): lone kills in the victim's jungle and level-1 deaths. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function invades(games: readonly GameDigest[]): Invades {
 	const minutes = Array.from({ length: (laningEnd - from) / 60 }, () => 0);
 	const victims = noRoles();
@@ -41,11 +48,7 @@ export function invades(games: readonly GameDigest[]): Invades {
 			victims[roleOf(victim)] += 1;
 			if (killer > 0) killers[roleOf(killer)] += 1;
 		}
-		const atLevel1 = game.deaths.filter(
-			([second, pid]) => levelAt(game, pid, second) === 1,
-		);
-		for (const [, pid] of atLevel1) level1.victims[roleOf(pid)] += 1;
-		if (atLevel1.length > 0) level1.games += 1;
+		countLevelOne(game, level1);
 	}
 	return { minutes, victims, killers, level1 };
 }

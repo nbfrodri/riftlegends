@@ -122,11 +122,20 @@ function ratesOf(
 	return [a, b, c, d, e, f];
 }
 
+function indexMoments(game: GameDigest) {
+	const momentOf = new Map<string, number>();
+	const sizes: number[] = [];
+	fightsOf(game.deaths).forEach((moment, at) => {
+		sizes.push(moment.length);
+		for (const [second, pid] of moment) momentOf.set(`${second}:${pid}`, at);
+	});
+	return { momentOf, sizes };
+}
+
 /**
  * The pro roams (E6): plays without the jungler by lane, their situations,
  * and by the kind of the roamer in the games whose picks are known.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function roams(
 	games: readonly GameDigest[],
 	kinds: readonly (RoamerKinds | undefined)[] = [],
@@ -152,38 +161,57 @@ export function roams(
 		"lane-mid": noRoles(),
 		"lane-bot": noRoles(),
 	};
-	for (const [index, game] of games.entries()) {
+	function playOf(kill: Kill) {
+		const lane = laneOf(kill);
+		if (!lane) return;
+		if (!roamersOf[lane].some((role) => involves(kill, role))) {
+			const i = lanes.indexOf(lane);
+			situations[i] = (situations[i] ?? 0) + 1;
+			return;
+		}
+		const roamer = roamerOf(kill, lane);
+		return roamer && { lane, roamer };
+	}
+
+	function recordKill(
+		kill: Kill,
+		lane: Lane,
+		momentOf: Map<string, number>,
+		sizes: number[],
+	) {
+		const [second, victim, killer] = kill;
+		if (killer > 0) killers[roleOf(killer)] += 1;
+		const moment = momentOf.get(`${second}:${victim}`) ?? -1;
+		if ((sizes[moment] ?? 0) > 1) victims[`lane-${lane}`][roleOf(victim)] += 1;
+		return moment;
+	}
+
+	function countTeamGames(index: number) {
 		for (const team of [100, 200] as const)
 			for (const roamer of ["mid", "support"] as const)
 				count(index, team, roamer, false);
-		const momentOf = new Map<string, number>();
-		const sizes: number[] = [];
-		fightsOf(game.deaths).forEach((moment, at) => {
-			sizes.push(moment.length);
-			for (const [second, pid] of moment) momentOf.set(`${second}:${pid}`, at);
-		});
+	}
+
+	function recordPlay(index: number, lane: Lane, roamer: Role, victim: number) {
+		const i = lanes.indexOf(lane);
+		plays[i] = (plays[i] ?? 0) + 1;
+		if (lane === "top") roamers[roamer === "mid" ? 0 : 1] += 1;
+		if (roamer === "mid" || roamer === "support")
+			count(index, teamOf(victim) === 100 ? 200 : 100, roamer, true);
+	}
+
+	for (const [index, game] of games.entries()) {
+		countTeamGames(index);
+		const { momentOf, sizes } = indexMoments(game);
 		const played = new Set<number>();
 		for (const kill of game.kills) {
-			const lane = laneOf(kill);
-			if (!lane) continue;
-			const i = lanes.indexOf(lane);
-			if (!roamersOf[lane].some((role) => involves(kill, role))) {
-				situations[i] = (situations[i] ?? 0) + 1;
-				continue;
-			}
-			const roamer = roamerOf(kill, lane);
-			if (!roamer) continue;
-			const [second, victim, killer] = kill;
-			if (killer > 0) killers[roleOf(killer)] += 1;
-			const moment = momentOf.get(`${second}:${victim}`) ?? -1;
-			if ((sizes[moment] ?? 0) > 1)
-				victims[`lane-${lane}`][roleOf(victim)] += 1;
+			const play = playOf(kill);
+			if (!play) continue;
+			const { lane, roamer } = play;
+			const moment = recordKill(kill, lane, momentOf, sizes);
 			if (played.has(moment)) continue;
 			played.add(moment);
-			plays[i] = (plays[i] ?? 0) + 1;
-			if (lane === "top") roamers[roamer === "mid" ? 0 : 1] += 1;
-			if (roamer === "mid" || roamer === "support")
-				count(index, teamOf(victim) === 100 ? 200 : 100, roamer, true);
+			recordPlay(index, lane, roamer, kill[1]);
 		}
 	}
 	const rates = (roamer: Roamer) =>
