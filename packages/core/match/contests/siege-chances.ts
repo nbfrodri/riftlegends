@@ -100,9 +100,11 @@ const OUTER_SPANS = [15 * 60, 20 * 60, 25 * 60];
  *
  * Counted again with the gold of #1301 in 16,000 games (850,000 to 865,999),
  * since a side further ahead wins more pushes and has fewer towers left to take:
- * with 802, 479 and 272, 0.101, 0.089 and 0.057 a minute.
+ * with 802, 479 and 272, 0.101, 0.089 and 0.057 a minute. And the second span
+ * once more in the same games with the gold weighing less before 20:00, for the
+ * leads are smaller: with 401, 0.114 against the pros' 0.107.
  */
-const OUTER_GOT = [771, 401, 208] as const;
+const OUTER_GOT = [771, 427, 208] as const;
 
 /**
  * Pace, per 10,000, of the pushes at an outer tower at second `at` of the game
