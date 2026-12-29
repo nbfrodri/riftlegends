@@ -19,6 +19,7 @@ Cuando pasa algo grande, la directiva te pide una decisión. Es lo único que se
 | --- | --- |
 | Cada opción | Una tarjeta: en verde lo que te da y en rojo lo que te cuesta |
 | Una promesa | Lo que pasa «si cumples» y «si no cumples», una cosa al lado de la otra |
+| Prometer no fichar a nadie | Hasta cuándo dura y, si las hay, las ofertas a agentes libres que retiras. Renovar, contratar staff y cubrir un puesto vacío no la rompen |
 | Una apuesta | Además, una barra con la probabilidad de cada final |
 | Un objetivo más alto | El puesto nuevo y, debajo, qué arriesgas si lo falláis |
 | Una opción que no puedes elegir | Apagada, con su motivo |

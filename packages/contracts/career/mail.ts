@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { contractMoney, money } from "../finance";
 import { playerId, staffId } from "../ids";
-import { dilemmaAbout, dilemmaChoice } from "./dilemmas";
+import { dilemmaAbout, dilemmaChoice, openDilemma } from "./dilemmas";
 import { marketOfferId, offerAsk, openRequest } from "./market";
 import { boardObjective, competitionId, offerId, teamId } from "./schemas";
 
@@ -172,6 +172,8 @@ const keptDilemma = kept.extend({
 	kind: z.literal("dilemma"),
 	...dilemmaAbout,
 	option: dilemmaChoice,
+	/** The id of the split it was about. */
+	objective: openDilemma.shape.objective,
 	/** `void`: the question came to nothing. */
 	outcome: z.enum(["answered", "silent", "left", "void"]),
 });

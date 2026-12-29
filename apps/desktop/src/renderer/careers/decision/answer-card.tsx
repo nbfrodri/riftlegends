@@ -5,6 +5,7 @@ import {
 	Handshake,
 	LockKeyhole,
 	Target,
+	Undo2,
 	Wallet,
 } from "lucide-react";
 import { Fragment, type ReactNode, useId } from "react";
@@ -21,6 +22,7 @@ const ICONS = {
 	wageCap: Wallet,
 	target: Target,
 	pledge: Handshake,
+	withdrawn: Undo2,
 } as const;
 
 const toneOf = ({ isGain }: Stake) => (isGain ? "text-good" : "text-bad");

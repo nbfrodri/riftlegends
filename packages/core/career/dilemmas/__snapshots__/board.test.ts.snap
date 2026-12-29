@@ -301,6 +301,7 @@ exports[`D2, the last chance > comes with a missed split 1`] = `
       "miss": "sacking",
     },
     {
+      "closes": 39,
       "effects": [
         {
           "harder": false,
@@ -464,6 +465,7 @@ exports[`D5, the wages that do not fit > comes in the preseason 1`] = `
       "id": "move-money",
     },
     {
+      "closes": 39,
       "effects": [
         {
           "amount": 200176,

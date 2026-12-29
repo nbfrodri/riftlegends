@@ -466,7 +466,8 @@ D1, D2 y D5 salen, se responden y acaban en una carrera del núcleo. En el juego
 La tarjeta que responde (`careers/decision`), con el diseño A: una tarjeta por opción y lo que da y cuesta en cifras. Desde aquí las decisiones de la directiva salen en el juego.
 
 - **Un componente para los dos sitios.** En Correo ocupa el mensaje abierto; en Noticias, la columna de la destacada en la última semana, y vuelve a ella desde un recuadro si lees otra noticia. De prensa y afición aún no hay ninguna (#2091, #2092): los tests usan una de prueba.
-- **Al responder** la tarjeta se queda cerrada con lo elegido. En Correo se guarda; en Noticias, hasta salir de la pantalla. No se responde mientras la carrera avanza.
+- **Al responder** la tarjeta se queda cerrada con lo elegido. En Correo se guarda; en Noticias, hasta salir de la pantalla. No se responde mientras la carrera avanza. Ya cerrada nombra años y split («para fichar en 2027»), para leerla en otra temporada.
+- **«Con los que hay»** dice hasta cuándo no fichas (`closes`) y cuántas ofertas a agentes libres retira (`withdraws`), con la misma regla de `signings.ts` que las retira.
 - **«Tus promesas»** en la última semana: la promesa, su avance si va de sueldos y hasta cuándo.
 - **Finanzas y la reunión** dan una línea a cada decisión en el tope que mueve. «Pendiente para {año}» suma lo ya seguro y los dos finales de cada promesa abierta.
 - **El desenlace** es la noticia `decision`: siete plantillas, según cumpla, falle, gane, pierda o quede sin efecto (cambio de club, despido o persona que se va). `dilemma.settled` lleva lo que prometías y el dinero sale de su `finance.adjusted`: la noticia no depende del estado.

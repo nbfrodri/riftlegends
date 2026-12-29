@@ -63,7 +63,8 @@ describe("when it opens", () => {
 			"save",
 			"later",
 		]);
-		expect(fact?.options).toEqual(open.options);
+		// Each as it was offered, with what only counts until it is answered.
+		expect(open.options).toMatchObject(fact?.options as object[]);
 	});
 
 	it("K4: waits for the day to close", () => {

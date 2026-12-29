@@ -1,16 +1,24 @@
-import type { DilemmaEffect, DilemmaOption } from "@rift-legends/contracts";
+import type {
+	DilemmaEffect,
+	DilemmaOption,
+	OpenDilemma,
+} from "@rift-legends/contracts";
 import { pledgeText } from "@rift-legends/i18n";
 import { useTranslation } from "react-i18next";
+import { dayDate } from "../../competition/names";
 import { withSign } from "../../fans/club-fans";
+import { isBefore } from "../../market/window-text";
 import { useMoney } from "../../money";
+import { useGameDate, useSeasonYear } from "../career-session";
 import { useCast } from "../news/news-data";
+import { verdictName } from "../objective-text";
 
 // What an answer gives and what it costs, in lines to draw (plan 55, §4): the
 // figure is what is read first, and the words under it say of what.
 
 export interface Stake {
 	readonly key: string;
-	readonly of: DilemmaEffect["kind"] | "pledge";
+	readonly of: DilemmaEffect["kind"] | "pledge" | "withdrawn";
 	readonly isGain: boolean;
 	/** «+208.000 $», «Top 4»; none in what is only promised. */
 	readonly figure?: string;
@@ -31,22 +39,85 @@ export interface Stakes {
 const isGain = (effect: DilemmaEffect) =>
 	effect.kind === "target" ? !effect.harder : effect.amount > 0;
 
+type Money = Pick<
+	Exclude<DilemmaEffect, { kind: "target" }>,
+	"kind" | "season" | "until"
+>;
+
+/** A decision that is over is read at any time: it names years and splits. */
+interface Over {
+	/** The season it was answered in. */
+	readonly year: number;
+	/** The id of the split it was about. */
+	readonly objective: string | undefined;
+}
+
 /** What each kind of money is for, until when and in which season. */
 export function useEffectText() {
 	const { t } = useTranslation();
-	return ({
-		kind,
-		season,
-		until,
-	}: Pick<
-		Exclude<DilemmaEffect, { kind: "target" }>,
-		"kind" | "season" | "until"
-	>) =>
-		t(
-			kind === "wageCap" && until
-				? "career.decision.wageCap.until"
-				: `career.decision.${kind}.${season}`,
+	return ({ kind, season, until }: Money, answered?: number) => {
+		const isRaise = kind === "wageCap" && until !== undefined;
+		if (answered === undefined)
+			return t(
+				isRaise
+					? "career.decision.wageCap.until"
+					: `career.decision.${kind}.${season}`,
+			);
+		const year = season === "this" ? answered : answered + 1;
+		return t(
+			isRaise
+				? "career.decision.wageCap.untilYear"
+				: `career.decision.${kind}.year`,
+			{ year },
 		);
+	};
+}
+
+/** What the objective an answer sets is of, instead of the one of today. */
+function useObjectiveText() {
+	const { t } = useTranslation();
+	return (target: string | undefined, over: Over | undefined) => {
+		if (over?.objective !== undefined)
+			return t("career.decision.objective.of", {
+				split: verdictName(t, over.objective),
+			});
+		return target
+			? t("career.decision.objective.instead", { target })
+			: t("career.decision.objective");
+	};
+}
+
+type OpenOption = OpenDilemma["options"][number];
+
+/** The word of signing nobody: until when, and the offers it takes back. */
+function useWordLines() {
+	const { t, i18n } = useTranslation();
+	const season = useSeasonYear() ?? 0;
+	const today = useGameDate();
+	return (
+		what: string,
+		{ closes, withdraws }: Pick<OpenOption, "closes" | "withdraws">,
+	): Stake[] => {
+		const hasDate = closes !== undefined && !isBefore(season, closes, today);
+		return [
+			{
+				...{ key: "pledge", of: "pledge", isGain: false, what },
+				when: hasDate
+					? t("career.decision.until.windowDay", {
+							date: dayDate(season, closes, i18n.language),
+						})
+					: t("career.decision.until.windowClose"),
+			},
+			...(withdraws === undefined
+				? []
+				: [
+						{
+							...{ key: "withdrawn", of: "withdrawn" as const, isGain: false },
+							what: t("career.decision.withdraws", { count: withdraws }),
+						},
+					]),
+		];
+	};
 }
 
 /** «Prometes llegar a la final», with the name of whom it is about. */
@@ -63,25 +134,33 @@ export function useStakes() {
 	const { t } = useTranslation();
 	const { money } = useMoney();
 	const what = useEffectText();
+	const objectiveText = useObjectiveText();
 	const pledgeOf = usePledge();
+	const wordLines = useWordLines();
 
 	return (
-		{ effects, later }: DilemmaOption,
+		{
+			effects,
+			later,
+			...word
+		}: DilemmaOption & Pick<OpenOption, "closes" | "withdraws">,
 		/** The objective it would change, and whom the question is about. */
-		{ target, person }: { target?: string | undefined; person?: string } = {},
+		{
+			target,
+			person,
+			closed,
+		}: { target?: string | undefined; person?: string; closed?: Over } = {},
 	): Stakes => {
 		const lineOf = (effect: DilemmaEffect, key: string): Stake => ({
 			...{ key, of: effect.kind, isGain: isGain(effect) },
 			...(effect.kind === "target"
 				? {
 						figure: t(`career.decision.target.${effect.target}`),
-						what: target
-							? t("career.decision.objective.instead", { target })
-							: t("career.decision.objective"),
+						what: objectiveText(target, closed),
 					}
 				: {
 						figure: withSign(effect.amount, money(Math.abs(effect.amount))),
-						what: what(effect),
+						what: what(effect, closed?.year),
 					}),
 		});
 		const now = effects.map((effect, at) => lineOf(effect, `now-${at}`));
@@ -101,7 +180,14 @@ export function useStakes() {
 				...{ pledge: null, odds: null },
 				lines: [
 					...now,
-					{ key: "pledge", of: "pledge", isGain: false, what: pledge },
+					...(closed
+						? [
+								{
+									...{ key: "pledge", of: "pledge" as const },
+									...{ isGain: false, what: pledge },
+								},
+							]
+						: wordLines(pledge, word)),
 				],
 			};
 		const end = (

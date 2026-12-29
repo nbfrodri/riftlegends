@@ -147,6 +147,7 @@ export const openDilemma = z.strictObject({
 	...question,
 	team: teamId,
 	asker,
+	/** `nextSeries` too once the first of the two of `secondSeries` starts. */
 	until: z.enum(["secondSeries", "windowClose", "nextSeries"]),
 	/** The last season day to answer it; `null` while no date is known. */
 	day: z.int().nullable(),
@@ -162,6 +163,10 @@ export const openDilemma = z.strictObject({
 			 * trust, or it can be the sacking.
 			 */
 			miss: z.enum(["counts", "trust", "sacking"]).exactOptional(),
+			/** The last season day of the window that its promise counts on. */
+			closes: z.int().exactOptional(),
+			/** How many offers it takes back that free agents still think about. */
+			withdraws: z.int().min(1).exactOptional(),
 		}),
 	),
 });

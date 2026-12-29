@@ -140,7 +140,10 @@ function Question({
 		if (facts) onAnswered(option);
 	}
 	const isOff = locked || sending;
-	const choice = question.options.find((option) => option.id === chosen);
+	// One that goes off after it was chosen is no longer the answer (R5).
+	const choice = question.options.find(
+		({ id, blocked }) => id === chosen && blocked === undefined,
+	);
 	return (
 		<DecisionFront
 			{...{ name, text }}
@@ -169,7 +172,7 @@ function Question({
 								...(person !== undefined && { person }),
 							})}
 							blocked={option.blocked}
-							isChosen={option.id === chosen}
+							isChosen={option.id === choice?.id}
 							onChoose={() => setChosen(option.id)}
 						/>
 					))}
@@ -217,6 +220,8 @@ type Told = Pick<
 	readonly figures?: OpenDilemma["figures"] | undefined;
 	readonly team: string | null;
 	readonly objective?: string | undefined;
+	/** The season it was answered in. */
+	readonly year: number;
 };
 
 /** What was asked and what the user chose, once it is over. */
@@ -234,7 +239,7 @@ export function ClosedDecision({
 }) {
 	const { t } = useTranslation();
 	const stakesOf = useStakes();
-	const { option, outcome, about, figures } = told;
+	const { option, outcome, about, figures, year, objective } = told;
 	const { name, text, options } = useWhole()({
 		...told,
 		options: option ? [option] : [],
@@ -250,7 +255,7 @@ export function ClosedDecision({
 		<DecisionFront
 			{...{ name, text, figures, about, isOfNow, ref }}
 			team={told.team}
-			competition={told.objective?.split("/")[0]}
+			competition={objective?.split("/")[0]}
 		>
 			<div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
 				<Yours team={told.team} />
@@ -258,7 +263,10 @@ export function ClosedDecision({
 					name={ended}
 					stakes={
 						option
-							? stakesOf(option, person === undefined ? {} : { person })
+							? stakesOf(option, {
+									...(person !== undefined && { person }),
+									closed: { year, objective },
+								})
 							: null
 					}
 				/>

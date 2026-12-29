@@ -162,7 +162,7 @@ function toldDilemma([facts = []]: readonly Facts[]): Told<"dilemma"> | null {
 	const end = facts.at(-1);
 	const asker = opened && askerOf(opened.situation);
 	if (!asker || !end || end === opened) return null;
-	const { situation, text, about, figures } = opened;
+	const { situation, text, about, figures, objective } = opened;
 	const chosen = end.type === "dilemma.answered" ? end.option : null;
 	const option = opened.options.find(({ id }) => id === chosen) ?? null;
 	const outcome = () => {
@@ -173,6 +173,7 @@ function toldDilemma([facts = []]: readonly Facts[]): Told<"dilemma"> | null {
 	return {
 		...{ situation, asker, text, about, option, outcome: outcome() },
 		...(figures && { figures }),
+		...(objective !== undefined && { objective }),
 	};
 }
 

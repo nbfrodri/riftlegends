@@ -3,6 +3,7 @@ import { dilemmaName } from "@rift-legends/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../../draft/team-crest";
+import { useSeasonYear } from "../career-session";
 import {
 	ClosedDecision,
 	isForNews,
@@ -45,12 +46,14 @@ function Closed({ question, option }: Answered) {
 	const title = useRef<HTMLHeadingElement>(null);
 	useEffect(() => title.current?.focus(), []);
 	const { situation, text, about, figures, team, objective } = question;
+	const year = useSeasonYear() ?? 0;
 	return (
 		<ClosedDecision
 			ref={title}
 			isOfNow
 			told={{
 				...{ situation, text, about, figures, team, objective, option },
+				year,
 				outcome: option ? "answered" : "silent",
 			}}
 		/>
