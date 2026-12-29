@@ -3408,7 +3408,7 @@ En los datos de los pros, seis barones contaban en dos ritmos y 276 en ninguno; 
 
 **Torres exteriores sin ventaja, contadas otra vez.** `OUTER_GOT` es lo que la simulación saca de cada empuje a una exterior ([#2005](#barones-torres-exteriores-y-peleas-2005)). Con ventajas más grandes, quien gana los empujes tiene menos exteriores por tirar, y del 20:00 al 25:00 caían 0,089 por minuto (pros, 0,107; en `main`, 0,102), fuera de su prueba. Contado con su método en 16.000 partidas (850.000 a 865.999) y corregido una vez: de 802, 479 y 272 a 771, 401 y 208. En otras 8.000 (944.000 a 951.999) caen 0,105, 0,102 y 0,068 (pros, 0,105, 0,107 y 0,074).
 
-@@BANDS@@
+**K74 se sale: la ventaja del 20:00 crece poco** (sin resolver). Quien va de 3.000 a 5.000 de oro por delante en el 20:00 suma 1.266 más hasta el 25:00, de media en ocho bloques (mínimo 1.224; pros, 1.642; `main`, unos 1.540), y sale en cuatro: 1.191 (el del test), 1.201, 1.127 y 1.199, y dentro con 1.304, 1.365, 1.378 y 1.362. Las torres interiores ya no pagan de más y sus placas quedan para [#2186](https://github.com/nbfrodri/riftlegends/issues/2186), así que esa ventaja da menos oro que en los pros. Contar otra vez `OUTER_GOT` resta unos 50.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
