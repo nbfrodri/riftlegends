@@ -42,7 +42,7 @@ function TurnText(props: {
 			className="@container min-w-0 flex-1"
 		>
 			{props.mine ? (
-				<h2 className="truncate font-bold font-display text-[min(clamp(24px,2.5vw,38px),8.3cqi)] leading-[1.15] tracking-champion">
+				<h2 className="truncate font-bold font-display text-[min(clamp(24px,2.5vw,38px),8cqi)] leading-[1.15] tracking-champion">
 					{props.selected?.name ?? t("draft.board.choose")}
 				</h2>
 			) : rejection ? (

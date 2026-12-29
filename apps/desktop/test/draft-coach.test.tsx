@@ -877,11 +877,14 @@ describe("asking for help (#2140)", () => {
 				core.api.query.mock.calls.some(([q]) => q.kind === "draft.advice"),
 			).toBe(false);
 			// The note on the meta is not part of the name: it would be read twice.
-			const name = new RegExp(`^${title} Bo .*82$`);
+			const name = new RegExp(`^${title} Bo .*82`);
 			const open = async () => {
 				await user.click(button);
 				const panel = within(await screen.findByRole("region", { name }));
 				expect(panel.getByText(meta)).toBeTruthy();
+				expect(
+					screen.queryByRole("region", { name: new RegExp(meta) }),
+				).toBeNull();
 				return within(panel.getByRole("list", { name })).getAllByRole("button");
 			};
 			const first = (await open()).map((b) => b.textContent);
