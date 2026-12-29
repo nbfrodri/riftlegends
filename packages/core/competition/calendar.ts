@@ -81,10 +81,39 @@ function minimumDays(stage: StageWindow, fixtures: readonly FixtureSlot[]) {
 	return days;
 }
 
+/** The teams a series can keep busy: its own, or any of the stage until known. */
+function teamsAt({ teams: [home, away] }: FixtureSlot, stage: StageWindow) {
+	return home !== null && away !== null
+		? new Set([home, away])
+		: stage.possibleTeams;
+}
+
+/**
+ * A stage whose competition has more series between two dates than it can play.
+ * A cheap necessary check before searching.
+ */
+function crowdedStage(jobs: readonly Job[]): StageWindow | undefined {
+	for (const competition of new Set(
+		jobs.map(({ stage }) => stage.node.ref.competition),
+	)) {
+		const own = jobs.filter(
+			({ stage }) => stage.node.ref.competition === competition,
+		);
+		for (const start of new Set(own.map(({ stage }) => stage.startDay))) {
+			const relevant = own.filter(({ stage }) => stage.startDay >= start);
+			for (const end of new Set(relevant.map(({ stage }) => stage.endDay))) {
+				const due = relevant.filter(({ stage }) => stage.endDay <= end);
+				if (due.length > (end - start) * DAILY_CAPACITY)
+					return due.at(-1)?.stage;
+			}
+		}
+	}
+	return undefined;
+}
+
 /** Plan the season within its fixed Gregorian year. Pending series use slots
  * until the stage resolver supplies teams. No clock or random draws are needed
  * for day placement; the seed is only used to resolve the existing stage draw. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function buildCalendar(
 	graph: StageGraph,
 	{
@@ -142,11 +171,6 @@ export function buildCalendar(
 				const index = local.get(id);
 				return index === undefined ? [] : [index];
 			});
-			const [home, away] = fixture.teams;
-			const teams =
-				home !== null && away !== null
-					? new Set([home, away])
-					: stage.possibleTeams;
 			local.set(fixture.id, jobs.length);
 			indexes.push(jobs.length);
 			jobs.push({
@@ -155,30 +179,14 @@ export function buildCalendar(
 				stage,
 				fixture,
 				after: [...previousStages, ...after],
-				teams,
+				teams: teamsAt(fixture, stage),
 			});
 		}
 		stageJobs.set(key, indexes);
 	}
 
-	// Interval demand per competition is a cheap necessary check before searching.
-	for (const competition of new Set(
-		jobs.map(({ stage }) => stage.node.ref.competition),
-	)) {
-		const own = jobs.filter(
-			({ stage }) => stage.node.ref.competition === competition,
-		);
-		for (const start of new Set(own.map(({ stage }) => stage.startDay))) {
-			const relevant = own.filter(({ stage }) => stage.startDay >= start);
-			for (const end of new Set(relevant.map(({ stage }) => stage.endDay))) {
-				const due = relevant.filter(({ stage }) => stage.endDay <= end);
-				if (due.length > (end - start) * DAILY_CAPACITY) {
-					const last = due.at(-1) as Job;
-					return tooLong(last.stage, 0);
-				}
-			}
-		}
-	}
+	const crowded = crowdedStage(jobs);
+	if (crowded) return tooLong(crowded, 0);
 
 	const result = allocate(
 		jobs,
