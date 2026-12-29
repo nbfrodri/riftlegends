@@ -6,6 +6,7 @@ import type { RealProChampions } from "@rift-legends/contracts/real-pro-champion
 import type { RealProEarly } from "@rift-legends/contracts/real-pro-early";
 import type { RealProFights } from "@rift-legends/contracts/real-pro-fights";
 import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
+import type { RealProGold } from "@rift-legends/contracts/real-pro-gold";
 import type { RealProLeads } from "@rift-legends/contracts/real-pro-leads";
 import type { RealProPlates } from "@rift-legends/contracts/real-pro-plates";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
@@ -48,6 +49,7 @@ import { earlyPlates } from "./timeline-early-plates.ts";
 import { fightScores, fightsBySpan } from "./timeline-fight-scores.ts";
 import { fullTeams } from "./timeline-full-teams.ts";
 import { gankTrades, loneGanks } from "./timeline-gank-trades.ts";
+import { goldWeights } from "./timeline-gold-weight.ts";
 import { invades } from "./timeline-invades.ts";
 import { laneKills, specialKills } from "./timeline-kills.ts";
 import {
@@ -1255,6 +1257,7 @@ export function serializeTimelines(
 		| RealProPlays
 		| RealProGanks
 		| RealProEarly
+		| RealProGold
 		| RealProChampions
 		| RealProTowers
 		| RealProFights
@@ -1380,6 +1383,15 @@ export async function writeTimelines(
 			provenance,
 			games: counts,
 			...earlyMinutes(digests),
+		}),
+	);
+	// How much gold weighs by the clock (#1301).
+	await writeFile(
+		join(options.outputDir, "pro-gold.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			...goldWeights(games, snapshots),
 		}),
 	);
 	// The lane towers' falls by exposed minute, apart for the same reason
