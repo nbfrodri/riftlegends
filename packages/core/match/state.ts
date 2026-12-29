@@ -222,6 +222,30 @@ export function createMatch(setup: MatchSetup): MatchState {
 	};
 }
 
+/** The players once `e` is played: its victims down, what it spent on cooldown. */
+const playersAfter = (state: MatchState, e: MatchEvent) =>
+	markSpent(markDeaths(state, e), e, (side, role) =>
+		ultHaste(state, side, role),
+	);
+
+/**
+ * `state` with only the players of `event` marked, for what the same contest
+ * plays after it: who fell is down and what was spent is not spent again.
+ */
+export function withPlayersOf(
+	state: MatchState,
+	event: Omit<MatchEvent, "game" | "minute">,
+): MatchState {
+	const { game } = state.context;
+	const { minute } = state;
+	const { blue, red } = playersAfter(state, { game, minute, ...event });
+	return {
+		...state,
+		blue: { ...state.blue, players: blue },
+		red: { ...state.red, players: red },
+	};
+}
+
 /** One event's mark on the side that won it and on the other side. */
 function mark(state: MatchState, e: MatchEvent): MatchState {
 	const { rules } = state.context;
@@ -253,10 +277,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 			));
 			break;
 	}
-	const spent = markSpent(markDeaths(state, e), e, (side, role) =>
-		ultHaste(state, side, role),
-	);
-	const players = hastened(state, e, spent);
+	const players = hastened(state, e, playersAfter(state, e));
 	const xp = markExperience(state, e);
 	return {
 		...state,

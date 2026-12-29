@@ -13,14 +13,9 @@ import { CHAMPION_KINDS, type ChampionKind } from "../champion-kind";
 import { ROAM_AWAY } from "../dead-passive";
 import { withKills } from "../events";
 import { LANES, type Lane } from "../map-state";
-import {
-	aliveRoles,
-	gameSecond,
-	markDeaths,
-	timeDeaths,
-} from "../player-state";
+import { aliveRoles, gameSecond, timeDeaths } from "../player-state";
 import { ROAMERS } from "../roamers";
-import { type MatchState, other } from "../state";
+import { type MatchState, other, withPlayersOf } from "../state";
 import { type Contest, type ContestEvent, roll } from "./contest";
 import { type Edge, edge, outcome } from "./edge";
 import { kill } from "./lane";
@@ -159,20 +154,15 @@ function lastKill(state: MatchState, event: ContestEvent, side: Side) {
 	);
 }
 
-/** The state once `event`'s kills are down and counted: who is left, and who takes the next one (#1927). */
+/** The state once `event` is played: who is left, what they have spent and who takes the next kill (#1927). */
 function afterKills(state: MatchState, event: ContestEvent): MatchState {
 	const timed = timeDeaths(state, {
 		game: state.context.game,
 		minute: state.minute,
 		...event,
 	});
-	const players = markDeaths(state, timed);
 	return withKills(
-		{
-			...state,
-			blue: { ...state.blue, players: players.blue },
-			red: { ...state.red, players: players.red },
-		},
+		withPlayersOf(state, timed),
 		event.kills.map((k) => k.killer),
 	);
 }

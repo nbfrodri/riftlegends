@@ -17,6 +17,7 @@ import {
 	type MatchState,
 	nexusTowersDown,
 	other,
+	withPlayersOf,
 } from "../state";
 import { afterTaking, laneToClose } from "./closing";
 import { type Contest, type ContestEvent, roll } from "./contest";
@@ -138,7 +139,9 @@ export const withNexusSiege = (push: Contest): Contest => ({
 		const { event, loss } = siege;
 		if (event.kind === "nexus") return [event];
 		const rival = other(event.side);
-		const left = { ...state, [rival]: { ...state[rival], ...loss } };
+		// The push goes on without what the siege has spent.
+		const fallen = { ...state, [rival]: { ...state[rival], ...loss } };
+		const left = withPlayersOf(fallen, event);
 		return [event, ...push.resolve(left, rng, min(59, second + 1))];
 	},
 });
