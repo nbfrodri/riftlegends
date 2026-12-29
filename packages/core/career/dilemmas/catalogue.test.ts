@@ -43,9 +43,9 @@ function worthOf(option: OfferedOption): number[] {
 		]),
 		-harder,
 		// To be told a place is no cost; to give up something possible today is.
-		...(["noSignings", "signStarter", "wagesUnderCap"] as const).map((kind) =>
-			pledge === kind ? -1 : 0,
-		),
+		...(
+			["noSignings", "signStarter", "wagesUnderCap", "offerRenewal"] as const
+		).map((kind) => (pledge === kind ? -1 : 0)),
 	];
 }
 
@@ -88,6 +88,27 @@ describe("every row (X3)", () => {
 			expect(betterInAll(options)).toEqual([]);
 		},
 	);
+
+	it("leaves only money pending, and of next year if it can outlast this one", () => {
+		// A window can close in the next season, and that is where it is paid.
+		const outlasts = new Set(["noSignings", "signStarter", "offerRenewal"]);
+		for (const { options } of DILEMMAS)
+			for (const { later } of options) {
+				if (!later || "bet" in later) continue;
+				for (const effect of [...(later.kept ?? []), ...(later.broken ?? [])]) {
+					expect(["transfers", "wageCap"]).toContain(effect.kind);
+					if (outlasts.has(later.promise.kind))
+						expect(effect).toMatchObject({ season: "next" });
+				}
+			}
+	});
+
+	it("P6: whatever bets on the next series closes as it starts", () => {
+		for (const { options, until } of DILEMMAS)
+			for (const { later } of options)
+				if (later && "bet" in later && later.bet === "nextSeries")
+					expect(until).toBe("nextSeries");
+	});
 
 	it("finds a free option, a better one and one worse than silence", () => {
 		const free = row("a", {

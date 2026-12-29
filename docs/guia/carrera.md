@@ -82,6 +82,8 @@ Antes de cada serie eliges:
 | Jugar el draft | Haces tú el draft, los roles y el plan de partida, y ves la partida. Puedes [dejar el draft a tu coach](draft.md#tu-coach-ayuda-o-draft-en-sus-manos) y recuperarlo cuando quieras |
 | Que lo juegue el coach | La juega tu coach, con su personalidad y su nivel, como un equipo de la IA |
 
+En la previa ves la personalidad y el nivel del coach rival. En playoffs, finales y torneos internacionales, compara quién tiene más y menos Experiencia en cada equipo.
+
 La previa dice también tu [probabilidad de ganar la serie](draft.md#probabilidad-de-victoria), según tu analista. No hace falta esperar a que termine de calcularse.
 
 En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defecto) o «Simular» (siempre delega). Una serie empezada no se abandona.
