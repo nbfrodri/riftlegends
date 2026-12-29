@@ -65,7 +65,6 @@ export function hasGankKill(game: GameDigest, deaths: GameDigest["deaths"]) {
  * gank's lane and the role of its first victim (user, 14-12), and where
  * they fell.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function gankMoments(games: readonly GameDigest[]) {
 	const score = Array.from({ length: most }, () =>
 		Array.from({ length: most + 1 }, () => 0),
@@ -76,44 +75,69 @@ export function gankMoments(games: readonly GameDigest[]) {
 	const zones = [0, 0, 0, 0, 0];
 	let kills = 0;
 	let lone = 0;
-	for (const game of games)
-		for (const deaths of fightsOf(game.deaths)) {
-			const found = killsOf(game, deaths);
-			const ganks = found.filter(
-				(kill): kill is Kill => kill !== undefined && isGank(kill),
-			);
-			const [first] = ganks;
-			if (!first) continue;
-			kills += ganks.length;
-			if (deaths.length === 1) lone++;
-			// Count the opening K65 victim before filtering out roam moments.
-			const firstRole = (first[1] - 1) % roles.length;
-			const role = roles[firstRole];
-			const zone = zoneAt(first[4], first[5]);
-			if (zone === "lane-bot" && (role === "bot" || role === "support"))
-				firstBot[role]++;
-			if (found.some((kill) => kill !== undefined && isRoam(kill))) continue;
-			const ganked = teamOf(first[1]);
-			const lane = LANES.indexOf(zone);
-			// A gank kill is always in a lane (K65): never drop one silently.
-			if (lane < 0) throw new Error(`A gank kill off the lanes: ${first}`);
-			const own = deaths.map(([, pid]) => teamOf(pid) === ganked);
-			const lost = own.filter(Boolean).length;
-			const traded = own.length - lost;
-			const row = score[lost - 1];
-			if (!row || traded > most) continue;
-			row[traded] = (row[traded] ?? 0) + 1;
-			for (const [index, [, pid]] of deaths.entries()) {
-				if (found[index] === first) continue;
-				const counts = (own[index] ? victims : gankers)[lane]?.[firstRole];
-				if (!counts) throw new Error(`No row for lane ${lane}, ${firstRole}`);
-				const role = (pid - 1) % roles.length;
-				counts[role] = (counts[role] ?? 0) + 1;
-				const at = found[index];
-				const place = at === undefined ? undefined : placeOf(at);
-				if (place !== undefined) zones[place] = (zones[place] ?? 0) + 1;
-			}
+	function countPlace(at: Kill | undefined) {
+		const place = at === undefined ? undefined : placeOf(at);
+		if (place !== undefined) zones[place] = (zones[place] ?? 0) + 1;
+	}
+
+	function countTrades(
+		deaths: GameDigest["deaths"],
+		found: (Kill | undefined)[],
+		first: Kill,
+		own: boolean[],
+		lane: number,
+		firstRole: number,
+	) {
+		for (const [index, [, pid]] of deaths.entries()) {
+			if (found[index] === first) continue;
+			const counts = (own[index] ? victims : gankers)[lane]?.[firstRole];
+			if (!counts) throw new Error(`No row for lane ${lane}, ${firstRole}`);
+			const role = (pid - 1) % roles.length;
+			counts[role] = (counts[role] ?? 0) + 1;
+			countPlace(found[index]);
 		}
+	}
+
+	function recordScore(
+		deaths: GameDigest["deaths"],
+		found: (Kill | undefined)[],
+		first: Kill,
+		lane: number,
+		firstRole: number,
+	) {
+		const ganked = teamOf(first[1]);
+		// A gank kill is always in a lane (K65): never drop one silently.
+		if (lane < 0) throw new Error(`A gank kill off the lanes: ${first}`);
+		const own = deaths.map(([, pid]) => teamOf(pid) === ganked);
+		const lost = own.filter(Boolean).length;
+		const traded = own.length - lost;
+		const row = score[lost - 1];
+		if (!row || traded > most) return;
+		row[traded] = (row[traded] ?? 0) + 1;
+		countTrades(deaths, found, first, own, lane, firstRole);
+	}
+
+	function countMoment(game: GameDigest, deaths: GameDigest["deaths"]) {
+		const found = killsOf(game, deaths);
+		const ganks = found.filter(
+			(kill): kill is Kill => kill !== undefined && isGank(kill),
+		);
+		const [first] = ganks;
+		if (!first) return;
+		kills += ganks.length;
+		if (deaths.length === 1) lone++;
+		// Count the opening K65 victim before filtering out roam moments.
+		const firstRole = (first[1] - 1) % roles.length;
+		const role = roles[firstRole];
+		const zone = zoneAt(first[4], first[5]);
+		if (zone === "lane-bot" && (role === "bot" || role === "support"))
+			firstBot[role]++;
+		if (found.some((kill) => kill !== undefined && isRoam(kill))) return;
+		recordScore(deaths, found, first, LANES.indexOf(zone), firstRole);
+	}
+
+	for (const game of games)
+		for (const deaths of fightsOf(game.deaths)) countMoment(game, deaths);
 	return { kills, lone, firstBot, score, victims, gankers, zones };
 }
 

@@ -442,3 +442,30 @@ describe("group ceremony", () => {
 		expect(steps.flatMap(({ relaxed = [] }) => relaxed)).toEqual(["league"]);
 	});
 });
+
+it("the team of the first tier of the crossing goes first, whatever its slot", () => {
+	const tierOf = new Map([
+		["a", 1],
+		["b", 2],
+		["c", 2],
+		["d", 1],
+		["e", 1],
+	]);
+	const steps = pairSteps(
+		tierOf,
+		[[1, 2]],
+		[
+			{ id: "other", teams: ["e", "x"] },
+			{ id: "upright", teams: ["a", "b"] },
+			{ id: "swapped", teams: ["c", "d"] },
+		],
+	);
+	expect(steps.map(({ team, origin, slot }) => [team, origin, slot])).toEqual([
+		["a", 1, 0],
+		["b", 2, 1],
+		["d", 1, 1],
+		["c", 2, 0],
+		["e", 1, 0],
+		["x", 0, 1],
+	]);
+});

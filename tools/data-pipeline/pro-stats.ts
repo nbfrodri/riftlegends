@@ -111,8 +111,79 @@ function firstBloodOf({ deaths: [death], kills: [first] }: GameDigest) {
 	return { killer, assists };
 }
 
+function addLaneDifferences(
+	sums: PlayerStatRow,
+	detail: GameDigest["players"],
+	pid: number,
+	rival: number,
+) {
+	// The 15:00 mark only counts with the 10:00 one (I3).
+	for (const [marks, at] of [
+		[detail.at10, "10"],
+		[detail.at15, "15"],
+	] as const) {
+		const mine = marks?.[pid - 1];
+		const theirs = marks?.[rival - 1];
+		if (!mine || !theirs) break;
+		sums[`games${at}`]++;
+		sums[`goldDiff${at}`] += mine[0] - theirs[0];
+		sums[`csDiff${at}`] += mine[1] - theirs[1];
+		sums[`xpDiff${at}`] += mine[2] - theirs[2];
+	}
+}
+
+function addScoreboard(
+	sums: PlayerStatRow,
+	line: Line,
+	won: boolean,
+	seconds: number,
+	total: (pick: (line: Line) => number | undefined) => number,
+) {
+	sums.games++;
+	if (won) sums.wins++;
+	sums.seconds += seconds;
+	sums.kills += line.kills ?? 0;
+	sums.deaths += line.deaths ?? 0;
+	sums.assists += line.assists ?? 0;
+	sums.gold += line.gold ?? 0;
+	sums.damage += line.damageToChampions ?? 0;
+	sums.vision += line.visionScore ?? 0;
+	sums.teamKills += total((entry) => entry.kills);
+	sums.teamDeaths += total((entry) => entry.deaths);
+	sums.teamGold += total((entry) => entry.gold);
+	sums.teamDamage += total((entry) => entry.damageToChampions);
+	if (line.cs !== undefined) {
+		sums.csGames++;
+		sums.csSeconds += seconds;
+		sums.cs += line.cs;
+	}
+}
+
+function addKillsAndWards(
+	sums: PlayerStatRow,
+	digest: GameDigest,
+	pid: number,
+	firstBlood: ReturnType<typeof firstBloodOf> | undefined,
+	seconds: number,
+) {
+	sums.soloKills += digest.kills.filter(
+		([, , killer, assists]) => killer === pid && !assists.length,
+	).length;
+	if (firstBlood?.killer === pid) sums.firstBloodKills++;
+	if (firstBlood?.assists.includes(pid)) sums.firstBloodAssists++;
+	// The wards have their own sample (#1374): only a game that has them.
+	const wards = digest.players.wards[pid - 1];
+	if (wards) {
+		const [placed, cleared, control] = wards;
+		sums.wardGames++;
+		sums.wardSeconds += seconds;
+		sums.wardsPlaced += placed;
+		sums.wardsCleared += cleared;
+		sums.controlWards += control;
+	}
+}
+
 /** Adds one side of a game to its players' rows. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function addPlayers(
 	row: (line: Line, role: Role) => PlayerStatRow,
 	game: Game,
@@ -139,60 +210,17 @@ function addPlayers(
 		if (!line.role) continue;
 		const role = line.role;
 		const sums = row(line, role);
-		sums.games++;
-		if (game.winner === team) sums.wins++;
-		sums.seconds += seconds;
-		sums.kills += line.kills ?? 0;
-		sums.deaths += line.deaths ?? 0;
-		sums.assists += line.assists ?? 0;
-		sums.gold += line.gold ?? 0;
-		sums.damage += line.damageToChampions ?? 0;
-		sums.vision += line.visionScore ?? 0;
-		sums.teamKills += total((entry) => entry.kills);
-		sums.teamDeaths += total((entry) => entry.deaths);
-		sums.teamGold += total((entry) => entry.gold);
-		sums.teamDamage += total((entry) => entry.damageToChampions);
-		if (line.cs !== undefined) {
-			sums.csGames++;
-			sums.csSeconds += seconds;
-			sums.cs += line.cs;
-		}
+		addScoreboard(sums, line, game.winner === team, seconds, total);
 		const pid = own?.[role];
 		if (!digest || !detail || pid === undefined) continue;
 		sums.detailedGames++;
 		sums.detailedSeconds += seconds;
 		sums.damageTaken += detail.damageTaken?.[pid - 1] ?? 0;
 		sums.teamDamageTaken += teamTaken;
-		sums.soloKills += digest.kills.filter(
-			([, , killer, assists]) => killer === pid && !assists.length,
-		).length;
-		if (firstBlood?.killer === pid) sums.firstBloodKills++;
-		if (firstBlood?.assists.includes(pid)) sums.firstBloodAssists++;
-		// The wards have their own sample (#1374): only a game that has them.
-		const wards = detail.wards[pid - 1];
-		if (wards) {
-			const [placed, cleared, control] = wards;
-			sums.wardGames++;
-			sums.wardSeconds += seconds;
-			sums.wardsPlaced += placed;
-			sums.wardsCleared += cleared;
-			sums.controlWards += control;
-		}
+		addKillsAndWards(sums, digest, pid, firstBlood, seconds);
 		const rival = rivals?.[role];
 		if (rival === undefined) continue;
-		// The 15:00 mark only counts with the 10:00 one (I3).
-		for (const [marks, at] of [
-			[detail.at10, "10"],
-			[detail.at15, "15"],
-		] as const) {
-			const mine = marks?.[pid - 1];
-			const theirs = marks?.[rival - 1];
-			if (!mine || !theirs) break;
-			sums[`games${at}`]++;
-			sums[`goldDiff${at}`] += mine[0] - theirs[0];
-			sums[`csDiff${at}`] += mine[1] - theirs[1];
-			sums[`xpDiff${at}`] += mine[2] - theirs[2];
-		}
+		addLaneDifferences(sums, detail, pid, rival);
 	}
 }
 
@@ -288,6 +316,17 @@ export function proStatRows(
 	};
 }
 
+function addGoldLead(
+	leads: number[],
+	at15: GameDigest["players"]["at15"],
+	pid: number,
+	rival: number | undefined,
+) {
+	const own = at15?.[pid - 1];
+	const theirs = rival === undefined ? undefined : at15?.[rival - 1];
+	if (own && theirs) leads.push(own[0] - theirs[0]);
+}
+
 /**
  * D10: per role, the wards per vision point of the pro games with a timeline
  * (to estimate a simulated game's wards from its vision, P1) and the spread
@@ -313,16 +352,12 @@ export function roleReference(
 		if (!game) continue;
 		const { at15, wards } = digest.players;
 		const { sides: placed } = rolesOf(game, digest);
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		roles.forEach((role, index) => {
 			const entry = totals[index] as (typeof totals)[number];
 			for (const side of [0, 1] as const) {
 				const pid = placed[side]?.[role];
 				if (pid === undefined) continue;
-				const rival = placed[1 - side]?.[role];
-				const own = at15?.[pid - 1];
-				const theirs = rival === undefined ? undefined : at15?.[rival - 1];
-				if (own && theirs) entry.gd15.push(own[0] - theirs[0]);
+				addGoldLead(entry.gd15, at15, pid, placed[1 - side]?.[role]);
 				const team = game.teams[side]?.id;
 				const line = game.lines.find(
 					(candidate) => candidate.team === team && candidate.role === role,

@@ -633,6 +633,44 @@ describe("calendar bounds and replanning", () => {
 		]);
 	});
 
+	it("moves a series that would take the only day of a later one, and says so", () => {
+		const teams = roster(4);
+		const key = JSON.stringify(["league", "split", "round-2-1"]);
+		const [stage] = scheduled(
+			buildCalendar(graph([league("league", [leagueStage(teams)])], teams), {
+				...options,
+				playedDays: new Map([[key, 0]]),
+			}),
+		);
+		const moved = stage?.series.filter(({ explanation }) =>
+			explanation.skipped.some(({ reason }) => reason === "preserve-capacity"),
+		);
+		expect(stage?.series.find(({ id }) => id === key)?.day).toBe(0);
+		expect(moved?.length).toBeGreaterThan(0);
+		for (const { day, explanation } of moved ?? []) {
+			expect(day).toBeGreaterThan(0);
+			expect(explanation.skipped).toContainEqual({
+				day: 0,
+				reason: "preserve-capacity",
+			});
+		}
+	});
+
+	it("reserves an international for the teams of each of its stages", () => {
+		const teams = roster(4);
+		const cup = {
+			...league("cup", [
+				leagueStage(teams.slice(0, 2), { weeks: 1 }, 1, "play-in"),
+				leagueStage(teams.slice(2), { startWeek: 1, weeks: 1 }, 1, "main"),
+			]),
+			kind: "international",
+		};
+		const { absences } = stageWindows(graph([cup], teams), 2026, new Map());
+		expect([...(absences ?? [])]).toEqual(
+			teams.map(({ id }) => [id, [{ startDay: 0, endDay: 14 }]]),
+		);
+	});
+
 	it("reports the minimum length of a chain of otherwise disjoint tiebreakers", () => {
 		const teams = roster(10);
 		const formats = [

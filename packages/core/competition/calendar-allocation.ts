@@ -53,6 +53,38 @@ function conflict(a: Job, b: Job): boolean {
 const during = ({ startDay, endDay }: Window, day: number) =>
 	startDay <= day && day < endDay;
 
+/** Keeps the first day of each delay. */
+function noteDelay(skipped: Map<Delay, number>, reason: Delay, day: number) {
+	if (!skipped.has(reason)) skipped.set(reason, day);
+}
+
+const seriesOn = (
+	{ stage, fixture }: Job,
+	day: number,
+	earliestDay: number,
+	skipped: ReadonlyMap<Delay, number>,
+): CalendarSeries => ({
+	id: JSON.stringify([
+		stage.node.ref.competition,
+		stage.node.ref.stage,
+		fixture.id,
+	]),
+	teams: fixture.teams,
+	day,
+	...(fixture.bestOf === undefined ? {} : { bestOf: fixture.bestOf }),
+	...(fixture.groupPoints === undefined
+		? {}
+		: { groupPoints: fixture.groupPoints }),
+	explanation: {
+		rule: "first-available",
+		earliestDay,
+		skipped: [...skipped].map(([reason, skippedDay]) => ({
+			day: skippedDay,
+			reason,
+		})),
+	},
+});
+
 export function allocate(
 	jobs: readonly Job[],
 	seasonDays: number,
@@ -83,11 +115,15 @@ export function allocate(
 			latest[before] = min(latest[before] as number, day - 1);
 	}
 
-	function reason(
+	/** Why the job cannot go on `day`, when its stage already plays `played` days that week. */
+	function delayOf(
+		index: number,
 		job: Job,
-		today: readonly Job[],
-		week: number,
+		day: number,
+		played: number,
 	): Delay | undefined {
+		if (blocked(index, day)) return "international-window";
+		const today = byDay[day] as Job[];
 		if (today.some((other) => conflict(job, other))) return "team-busy";
 		const stageCount = today.filter(({ stage }) => stage === job.stage).length;
 		const competition = job.stage.node.ref.competition;
@@ -99,66 +135,47 @@ export function allocate(
 			stageCount >= job.stage.maxSeriesPerDay
 		)
 			return "day-full";
-		if (stageCount === 0 && week >= job.stage.matchDays) return "weekly-limit";
+		if (stageCount === 0 && played >= job.stage.matchDays)
+			return "weekly-limit";
 	}
 
+	/** After its feeders, in its own week and not before the days asked for. */
+	const earliestDayOf = ({ stage, fixture, after, fixedDay, fromDay }: Job) =>
+		after.reduce(
+			(day, prior) => max(day, (placed[prior]?.day as number) + 1),
+			max(
+				stage.startDay + (fixture.earliestWeek ?? 0) * DAYS_PER_WEEK,
+				fixedDay ?? fromDay ?? 0,
+			),
+		);
+
 	let furthest = 0;
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	function place(index: number): boolean {
 		const job = jobs[index];
 		if (!job) return true;
 		furthest = max(furthest, index);
-		const { stage, fixture, after } = job;
-		const earliestDay = after.reduce(
-			(day, prior) => max(day, (placed[prior]?.day as number) + 1),
-			max(
-				stage.startDay + (fixture.earliestWeek ?? 0) * DAYS_PER_WEEK,
-				job.fixedDay ?? job.fromDay ?? 0,
-			),
-		);
+		const { stage } = job;
+		const earliestDay = earliestDayOf(job);
 		const skipped = new Map<Delay, number>();
 		const weeks = stageWeeks.get(stage) as number[];
 		for (let day = earliestDay; day <= (latest[index] as number); day++) {
 			const today = byDay[day] as Job[];
 			const week = weekOf(day);
 			const used = weeks[week] ?? 0;
-			const delay = blocked(index, day)
-				? "international-window"
-				: reason(job, today, used);
+			const delay = delayOf(index, job, day, used);
 			if (delay) {
-				if (!skipped.has(delay)) skipped.set(delay, day);
+				noteDelay(skipped, delay, day);
 				continue;
 			}
 
 			if (!today.some((other) => other.stage === stage)) weeks[week] = used + 1;
 			today.push(job);
-			placed.push({
-				id: JSON.stringify([
-					stage.node.ref.competition,
-					stage.node.ref.stage,
-					fixture.id,
-				]),
-				teams: fixture.teams,
-				day,
-				...(fixture.bestOf === undefined ? {} : { bestOf: fixture.bestOf }),
-				...(fixture.groupPoints === undefined
-					? {}
-					: { groupPoints: fixture.groupPoints }),
-				explanation: {
-					rule: "first-available",
-					earliestDay,
-					skipped: [...skipped].map(([reason, skippedDay]) => ({
-						day: skippedDay,
-						reason,
-					})),
-				},
-			});
+			placed.push(seriesOn(job, day, earliestDay, skipped));
 			if (place(index + 1)) return true;
 			placed.pop();
 			today.pop();
 			weeks[week] = used;
-			if (!skipped.has("preserve-capacity"))
-				skipped.set("preserve-capacity", day);
+			noteDelay(skipped, "preserve-capacity", day);
 		}
 		return false;
 	}
