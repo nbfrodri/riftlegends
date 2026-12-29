@@ -1,6 +1,6 @@
 # Noticias
 
-Cada lunes, **Noticias** cuenta lo que pasó en tu carrera la semana anterior: títulos, premios, fichajes, despidos, sorpresas y cambios en el ranking o en la afición. Todo sale de tu partida, no del mundo real. Planes: [22](../plans/22-noticias-y-rumores.md) y [55](../plans/55-decisiones-en-las-noticias.md).
+Cada lunes, **Noticias** cuenta lo que pasó en tu carrera la semana anterior: títulos, premios, fichajes, despidos, sorpresas, reencuentros, el equipo de la semana y cambios en el ranking o en la afición. Todo sale de tu partida, no del mundo real. Planes: [22](../plans/22-noticias-y-rumores.md) y [55](../plans/55-decisiones-en-las-noticias.md).
 
 ## La semana
 
@@ -21,6 +21,10 @@ Cada barra, arriba, es una semana: cuanto más alta, más pasó. Pulsa cualquier
 | Sorpresa | Lo mismo, con una barra: lo que el [ranking](ranking.md) daba al ganador |
 | Fichaje o fin de contrato | De qué club sale, a cuál llega y hasta qué temporada firma. Un recuadro vacío es «sin equipo» |
 | Premios de la liga | El equipo ideal, con el MVP marcado |
+| Equipo de la semana | Los cinco mejores de tu liga, uno por posición, con su nota media de esos días |
+| Cierre del mercado | Los clubes de la liga que más han pagado por fichajes y cuánto |
+| Reencuentro | El jugador entre el club que dejó y el suyo, la primera vez que se cruzan |
+| Suplente que pasa a titular | El jugador, de 20 años o menos, y su club |
 | Ranking | Los primeros del mundo y tu club, con sus puntos |
 | Afición | La grada de la liga, con la del club iluminada ([Finanzas](finanzas.md)) |
 | Manager en peligro | La confianza que le queda a su directiva |

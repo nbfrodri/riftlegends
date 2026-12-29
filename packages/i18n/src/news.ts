@@ -22,6 +22,10 @@ interface NewsLine {
 		readonly place?: number | undefined;
 		readonly percent?: number | undefined;
 		readonly fee?: number | undefined;
+		readonly spent?: number | undefined;
+		/** In tenths of a point. */
+		readonly rating?: number | undefined;
+		readonly age?: number | undefined;
 		readonly score?: readonly [number, number] | undefined;
 		/** The situation of a decision, and what was promised or bet in it. */
 		readonly decision?: string | undefined;
@@ -40,6 +44,13 @@ interface NewsNames {
 
 type NewsKey = Extract<keyof typeof en, `news.${string}`>;
 type Params = Record<string, string | number>;
+
+/** A rating in tenths of a point, always with its decimal. */
+export const ratingText = (tenths: number, locale: string) =>
+	new Intl.NumberFormat(locale, {
+		minimumFractionDigits: 1,
+		maximumFractionDigits: 1,
+	}).format(tenths / 10);
 
 const INTERNATIONALS = ["worlds", "msi", "first-stand"] as const;
 
@@ -63,7 +74,8 @@ export function newsText(
 			: t("news.name.league", { competition: names.competition(id) });
 	};
 	const { club, rival, player, staff, manager, hired } = values;
-	const { players, leagues, place, percent, fee, score } = values;
+	const { players, leagues, place, percent, fee, spent, rating, age, score } =
+		values;
 	const { decision, pledge } = values;
 	const person = player ? names.player(player) : staff && names.staff(staff);
 	const given = {
@@ -81,6 +93,9 @@ export function newsText(
 		fee: fee === undefined ? undefined : names.money(fee),
 		decision: decision && dilemmaName(t, decision),
 		pledge: pledge && pledgeText(t, pledge, person),
+		spent: spent === undefined ? undefined : names.money(spent),
+		rating: rating === undefined ? undefined : ratingText(rating, locale),
+		age,
 	};
 	const params: Params = {};
 	for (const [name, value] of Object.entries(given))

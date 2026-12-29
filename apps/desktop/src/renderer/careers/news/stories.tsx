@@ -152,8 +152,8 @@ const InRow = ({ title, detail, picture, isNarrow }: StoryTile) => (
 			{picture}
 		</span>
 		{/* A line that does not fit goes to a second column, out of sight, and
-		    never cut. */}
-		<span className="flex h-full min-w-0 flex-1 flex-col flex-wrap justify-center overflow-hidden px-4 leading-tight">
+		    never cut: a margin, as padding would show its edge. */}
+		<span className="flex h-full min-w-0 flex-1 flex-col flex-wrap justify-center overflow-hidden mx-4 leading-tight">
 			<b
 				className={cn(
 					"w-full py-0.5 font-semibold",
