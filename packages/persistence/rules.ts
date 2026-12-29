@@ -427,7 +427,7 @@ export const withSideAndNoBaronPlays = (json: string): string =>
 		return { blueSide: BLUE_SIDE, plays: others };
 	});
 
-// The v29 migration (plan 38, #1301): the gold of patch 26.01 for the kills,
+// The v30 migration (plan 38, #1301): the gold of patch 26.01 for the kills,
 // the assists, the towers by level and the inhibitors. The rebuilt nexus tower
 // loses its own: every nexus tower pays that. Frozen like the migration.
 

@@ -163,8 +163,8 @@ Repetir una serie de la IA usa el contenido con el que empezó la carrera, no el
 - **Química:** hasta el primer movimiento de un jugador cuentan todas las parejas del contenido, también las de quien no es titular; después, solo las de la alineación. `lineupChemistry` marca las series jugadas con la química recortada. Sin la marca, el registro puede ser anterior a ella: se prueba con todas las parejas y, si no sale la misma serie, con la recortada.
 - **Nunca se enseña otra serie:** la repetición se compara con lo guardado (ganador, duración y las cifras de cada jugador). Si no coincide, por lo que sea, la respuesta es `replay-unavailable`, como en #1302.
 - **Sin migración:** los dos campos son opcionales y las carreras guardadas siguen valiendo.
-- **Tamaño:** hoy, 0 bytes, porque nadie cambia de atributos. En el peor caso (los diez jugadores con todo cambiado), unos 4,7 KB por serie y 3,3 MB por año, que cabe en los 64 MB.
-- **Con las curvas de edad (#1432):** `season.content.roster.original` tiene que seguir siendo la copia de la carrera. De ahí sale la diferencia.
+- **Tamaño:** 0 bytes en la primera temporada. Desde la segunda, con las curvas de edad, 4,0 KB de media por serie (4,4 como mucho en 38 series medidas): unos 4 MB por año. Con los 54 MB de un año, cabe en los 64.
+- **Con las curvas de edad (#1432):** `season.content.roster.original` sigue siendo la copia de la carrera. De ahí sale la diferencia.
 
 **Hecho en #726** (`SIM_VERSION` 28):
 

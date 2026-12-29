@@ -72,10 +72,38 @@ const rowsOf = (won: boolean): CareerRows => ({
 	teams: [],
 });
 
+/** The career once the next season opens, its mid at `levels` since. */
+const after = (career: Career, levels: readonly number[] = []): Career => {
+	const { season: running } = opened;
+	const id = "forge-mid";
+	const now = levels.at(-1);
+	const attributes = career.content.match.players.find(
+		(player) => player.id === id,
+	)?.attributes;
+	if (!running || !attributes) throw new Error("no season");
+	if (now === undefined) return { ...career, season: opened };
+	const { content } = running.content;
+	const players = content.players.map((player) =>
+		player.id === id ? { ...player, level: now } : player,
+	);
+	return {
+		...career,
+		development: new Map([[id, { attributes, remainders: {}, levels }]]),
+		season: {
+			...opened,
+			season: {
+				...running,
+				content: { ...running.content, content: { ...content, players } },
+			},
+		},
+	};
+};
+
+const WORLDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 /** What the end of the season tells for each number of Worlds won before. */
 const told = (won: boolean) =>
-	[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((worlds) =>
-		acclaimedPlayers(winnerOf(worlds), opened, rowsOf(won)),
+	WORLDS.map((worlds) =>
+		acclaimedPlayers(after(winnerOf(worlds)), rowsOf(won)),
 	);
 
 describe("who the season acclaims (N1)", () => {
@@ -88,6 +116,22 @@ describe("who the season acclaims (N1)", () => {
 		// Most of them were already that well known, or are not yet.
 		expect(facts.length).toBeLessThan(5);
 		for (const { type } of facts) expect(type).toBe("career.playersAcclaimed");
+	});
+
+	it("tells who gets there with the best level of his life, once older", () => {
+		const newLegends = (level: number) =>
+			WORLDS.flatMap((worlds) =>
+				acclaimedPlayers(after(winnerOf(worlds), [level]), rowsOf(false)),
+			).flatMap(({ players }) => players);
+		const [opening = 0] = career.content.content.players.flatMap(
+			({ id, level }) => (id === "forge-mid" ? [level] : []),
+		);
+		expect(newLegends(opening)).toEqual([]);
+		expect(newLegends(100)).toContainEqual({
+			player: "forge-mid",
+			team: "forge",
+			level: "legend",
+		});
 	});
 
 	it("tells nobody of a season in which he hardly played", () => {

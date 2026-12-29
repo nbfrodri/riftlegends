@@ -189,7 +189,20 @@ UPDATE meta SET
 	// Older builds would ignore it and play again from the last series: they
 	// refuse the career as too new.
 	{},
-	// v29 (plan 38, #1301): the gold of patch 26.01 for the kills, the assists,
+	// v29 (plan 16, #1433): the career's seed, which `career.created` has, and
+	// what the years made of its players in its state. In a career saved before
+	// nobody has any hundredth kept: they are a year older from its next
+	// preseason, and its attributes, levels and facts stay as they were.
+	{
+		sql: `
+UPDATE state SET state = json_insert(state,
+	'$.seed', coalesce((SELECT json_extract(fact, '$.seed') FROM facts
+		WHERE type = 'career.created'), 0),
+	'$.development', json('[]'))
+WHERE json_valid(state);
+`,
+	},
+	// v30 (plan 38, #1301): the gold of patch 26.01 for the kills, the assists,
 	// the towers by level and the inhibitors in the rules of the content copy,
 	// always.
 	{ content: withPatchGold },

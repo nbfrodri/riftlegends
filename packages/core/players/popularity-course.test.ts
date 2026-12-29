@@ -25,7 +25,7 @@ const player = (
 	season: NOW,
 	firstSeason: 2026,
 	level: 0,
-	openingLevel: 0,
+	pastLevels: [0],
 	...levels,
 });
 const points = (of: KnownPlayer) =>
@@ -110,13 +110,23 @@ describe("the years of a popularity", () => {
 
 	it("counts the years before the career with the level it opened with", () => {
 		const starterYears = [2023, 2024, 2025, 2026];
-		const levels = { level: 95, openingLevel: 85 };
+		const levels = { level: 95, pastLevels: [85] };
 		const withLevel = points(player({ starterYears }, levels));
 		const without = points(player({ starterYears }));
 		// Half a point each over 75, once he has a year as a starter.
 		expect(withLevel.map((n, i) => n - (without[i] ?? 0))).toEqual([
-			0, 5, 5, 10, 10,
+			0, 5, 5, 5, 10,
 		]);
+	});
+
+	it("counts each closed season with the level it was played with", () => {
+		const starterYears = [2024, 2025, 2026];
+		const past = { firstSeason: 2025, pastLevels: [95, 79], level: 85 };
+		const levels = points(player({ starterYears }, past));
+		const without = points(
+			player({ starterYears }, { ...past, pastLevels: [0, 0], level: 0 }),
+		);
+		expect(levels.map((n, i) => n - (without[i] ?? 0))).toEqual([0, 10, 2, 5]);
 	});
 
 	const events = fc.constantFrom("worlds", "msi", "firstStand", "league");
@@ -128,7 +138,10 @@ describe("the years of a popularity", () => {
 			),
 			starterYears: fc.uniqueArray(fc.integer({ min: 2011, max: NOW })),
 			level: fc.integer({ min: 0, max: 100 }),
-			openingLevel: fc.integer({ min: 0, max: 100 }),
+			pastLevels: fc.array(fc.integer({ min: 0, max: 100 }), {
+				minLength: 1,
+				maxLength: 1,
+			}),
 		})
 		.map(({ titles, starterYears, ...levels }) =>
 			player(

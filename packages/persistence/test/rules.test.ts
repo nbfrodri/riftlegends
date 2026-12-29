@@ -131,7 +131,7 @@ describe("the content copy with the rules of #1115", () => {
 	it("sets the gold of its build: farm, towers and inhibitors", () => {
 		const { economy } = migrated();
 		expect(economy.passive).toBe(packaged.economy.passive);
-		// Frozen: later builds changed the towers (v29) and the inhibitor (v8) again.
+		// Frozen: later builds changed the towers (v30) and the inhibitor (v8) again.
 		expect(economy.tower).toBe(850);
 		expect(economy.inhibitor).toBe(1300);
 	});
@@ -199,7 +199,7 @@ describe("the content copy with the rules of #1133", () => {
 		rulesOf(withInhibitorGold(copy(rules)));
 
 	it("sets what an inhibitor pays, whatever the copy had", () => {
-		// Frozen: a later build pays the patch's (v29).
+		// Frozen: a later build pays the patch's (v30).
 		expect(migrated().economy.inhibitor).toBe(1400);
 		expect(
 			migrated({
@@ -633,7 +633,7 @@ describe("the rules of schema v27, with the new blue side and without the baron 
 	});
 });
 
-describe("the rules of schema v29, with the gold of patch 26.01 (plan 38, #1301)", () => {
+describe("the rules of schema v30, with the gold of patch 26.01 (plan 38, #1301)", () => {
 	it("pays the kills, assists, towers by level and inhibitors of this build, and keeps the rest", () => {
 		const economy = {
 			passive: 7,
@@ -671,7 +671,7 @@ describe("the rules of schema v29, with the gold of patch 26.01 (plan 38, #1301)
 	});
 });
 
-describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28])(
+describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29])(
 	"a saved career of schema v%i",
 	(version) => {
 		it("opens with the rules of this build in a copy the match accepts", () => {
@@ -706,6 +706,7 @@ describe.each([
 	["schema-v26.sql", "v26"],
 	["schema-v27.sql", "v27"],
 	["schema-v28.sql", "v28"],
+	["schema-v29.sql", "v29"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);
