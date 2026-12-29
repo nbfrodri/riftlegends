@@ -463,19 +463,19 @@ Antes de #1301, en 600 partidas del pool real.
 
 ### Resultado (#1301)
 
-`SIM_VERSION` 89. La causa era el oro: una baja pagaba 100 y las asistencias 50, y en el LoL de 2026 son 300 y 150. Con el [oro del parche](38-estructuras-economia-y-cierre.md#oro-real-de-2601-1301-28-12-2026) y las primeras bajas [en los minutos de los pros](45-variedad-de-eventos.md#cuándo-llegan-las-primeras-bajas-1301), los cinco roles quedan dentro del ±20 %, sin ningún factor de ajuste. En 8.000 partidas del pool real (semillas 940.000 a 947.999):
+`SIM_VERSION` 89. La causa era el oro: una baja pagaba 100 y las asistencias 50, y en el LoL de 2026 son de 300 a 420, según el nivel de la víctima, y la mitad. Con el [oro del parche](38-estructuras-economia-y-cierre.md#oro-real-de-2601-1301-28-12-2026) y las primeras bajas [en los minutos de los pros](45-variedad-de-eventos.md#cuándo-llegan-las-primeras-bajas-1301), los cinco roles quedan dentro del ±20 %, sin ningún factor de ajuste. En 8.000 partidas del pool real (semillas 940.000 a 947.999):
 
 | P90 de GD@15 | Pros | Antes (88) | Ahora (89) |
 | --- | ---: | ---: | ---: |
-| Top | 1.133 | 913 (81 %) | 1.210 (107 %) |
-| Jungla | 964 | 454 (47 %) | 870 (90 %) |
-| Mid | 1.024 | 833 (81 %) | 1.169 (114 %) |
-| ADC | 1.309 | 836 (64 %) | 1.238 (95 %) |
-| Support | 552 | 319 (58 %) | 581 (105 %) |
-| Equipo, mediana | 1.611 | 1.432 | 2.244 |
-| Equipo, P90 | 4.108 | 3.372 | 5.250 |
+| Top | 1.133 | 913 (81 %) | 1.233 (109 %) |
+| Jungla | 964 | 454 (47 %) | 900 (93 %) |
+| Mid | 1.024 | 833 (81 %) | 1.200 (117 %) |
+| ADC | 1.309 | 836 (64 %) | 1.259 (96 %) |
+| Support | 552 | 319 (58 %) | 591 (107 %) |
+| Equipo, mediana | 1.611 | 1.432 | 2.300 |
+| Equipo, P90 | 4.108 | 3.372 | 5.367 |
 
-**La ventaja del equipo se pasa.** Cada rol queda como en los pros, pero en el juego los cinco van por delante o por detrás a la vez más a menudo, y la suma sale entre un 28 y un 39 % mayor. No tiene banda y no se ha tocado.
+**La ventaja del equipo se pasa.** Cada rol queda como en los pros, pero en el juego los cinco van por delante o por detrás a la vez más a menudo, y la suma sale entre un 31 y un 43 % mayor. No tiene banda; el usuario decidió el 29-12 anotarlo y seguir.
 
 
 - **G1:** un mapa que acaba antes de las 15:00 no cuenta.

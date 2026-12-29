@@ -3402,31 +3402,35 @@ En los datos de los pros, seis barones contaban en dos ritmos y 276 en ninguno; 
 | Barones por cada 100 bajas sueltas (pros, 20,5), bloques de 4.000 | 0 | 4.000 | 8.000 | 870.000 | 900.000 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Con el oro del momento | 25,2, fuera | 24,8, fuera | 24,2 | 24,4 | 25,4, fuera |
-| Con el de la última marca (código final) | 24,5 | 23,9 | 23,2 | 24,2 | 24,6, fuera |
+| Con el de la última marca, y 300 por baja | 24,5 | 23,9 | 23,2 | 24,2 | 24,6, fuera |
 
-**Sigue por encima de los pros y al borde de su límite** (4 errores): 3,99 en las semillas del test y 4,02 en el bloque que se sale. No es por las ligas mezcladas del pool: solo con partidas entre equipos de la misma liga da 24,0. Lo que queda es que las ventajas de equipo crecen más que en los pros: en el 20:00 la desviación es de 5.400 de oro (pros, 4.000).
+**Con 300 fijos quedaba al borde de su límite** (4 errores): 3,99 en las semillas del test y 4,02 en el bloque que se sale. Con el oro por nivel se sale (ver el final). No es por las ligas mezcladas del pool: solo con partidas entre equipos de la misma liga da 24,0. Lo que queda es que las ventajas de equipo crecen más que en los pros: en el 20:00 la desviación es de 5.400 de oro (pros, 4.000).
 
 **Torres exteriores sin ventaja, contadas otra vez.** `OUTER_GOT` es lo que la simulación saca de cada empuje a una exterior ([#2005](#barones-torres-exteriores-y-peleas-2005)). Con ventajas más grandes, quien gana los empujes tiene menos exteriores por tirar, y del 20:00 al 25:00 caían 0,089 por minuto (pros, 0,107; en `main`, 0,102), fuera de su prueba. Contado con su método en 16.000 partidas (850.000 a 865.999) y corregido una vez: de 802, 479 y 272 a 771, 401 y 208. En otras 8.000 (944.000 a 951.999) caen 0,105, 0,102 y 0,068 (pros, 0,105, 0,107 y 0,074).
 
-| Banda (4.000 partidas, pool real) | Límite (pros) | Antes, bloque 0 | Ahora, bloque 0 | Ahora, 900.000 |
+| Banda (4.000 partidas, pool real) | Límite (pros) | Antes, bloque 0 | Ahora, bloque 0 | Ahora, 986.000 |
 | --- | --- | ---: | ---: | ---: |
-| **K74 oro que suma del 20 al 25** | 1.224 a 2.060 (1.642) | 1.554 | **1.191, fuera** | 1.369 |
-| K74 gana quien va 3.000 a 5.000 por delante (%) | 78,0 a 88,9 (83,5) | 84,4 | 82,0 | 84,6 |
-| K16 ventaja del ganador, mediana | 7.500 a 13.000 | 12.296 | 10.811 | 10.966 |
-| K16 ventaja del ganador, P90 | hasta 20.000 | 18.156 | 17.519 | 17.498 |
-| K16 ganadores por detrás en oro (%) | hasta 5 | 1,0 | 3,2 | 3,3 |
-| K4 remontadas de 3.000 o más en el 20 (%) | 7 a 15 | 11,4 | 10,1 | 9,0 |
-| K15 temprano contra medio (%) | 45 a 55 | 52,3 | 48,3 | 49,8 |
-| K15 medio contra tardío (%) | 45 a 55 | 50,5 | 50,3 | 52,1 |
-| K15 temprano contra tardío (%) | 45 a 55 | 52,6 | 50,8 | 51,1 |
-| K15 caída, temprano contra tardío (pp) | al menos 5 | 7,3 | 5,6 | 7,0 |
-| K15 minutos entre medianas | al menos 2 | 3,05 | 2,59 | 2,47 |
-| K1 +10 de nivel, pool real (%) | 60 a 75 | 71,7 | 71,4 | 71,6 |
-| K31 presión de línea (pp) | 1 a 6 | 5,5 | 5,0 | 5,0 |
-| K27 rachas de 7 o más (%) | 30,0 a 45,5 (39,1) | 38,7 | 40,9 | 41,4 |
-| K35 partidas con alma (%) | 39,8 a 55,8 (47,8) | 50,6 | 53,9 | 52,5 |
+| K74 oro que suma del 20 al 25 | 1.224 a 2.060 (1.642) | 1.554 | 1.264 | 1.229 |
+| K74 gana quien va 3.000 a 5.000 por delante (%) | 78,0 a 88,9 (83,5) | 84,4 | 80,9 | 82,6 |
+| K16 ventaja del ganador, mediana | 7.500 a 13.000 | 12.296 | 11.809 | 11.952 |
+| K16 ventaja del ganador, P90 | hasta 20.000 | 18.156 | 19.041 | 18.880 |
+| K16 ganadores por detrás en oro (%) | hasta 5 | 1,0 | 2,9 | 2,6 |
+| K4 remontadas de 3.000 o más en el 20 (%) | 7 a 15 | 11,4 | 10,2 | 9,4 |
+| K15 temprano contra medio (%) | 45 a 55 | 52,3 | 48,1 | 49,2 |
+| K15 medio contra tardío (%) | 45 a 55 | 50,5 | 50,9 | 52,0 |
+| K15 temprano contra tardío (%) | 45 a 55 | 52,6 | 51,2 | 50,8 |
+| K15 caída, temprano contra tardío (pp) | al menos 5 | 7,3 | 5,5 | 7,1 |
+| K15 minutos entre medianas | al menos 2 | 3,05 | 2,4 | 2,6 |
+| K1 +10 de nivel, pool real (%) | 60 a 75 | 71,7 | 71,7 | 71,0 |
+| K31 presión de línea (pp) | 1 a 6 | 5,5 | 4,7 | 4,9 |
+| K27 rachas de 7 o más (%) | 30,0 a 45,5 (39,1) | 38,7 | 41,1 | 42,1 |
+| K35 partidas con alma (%) | 39,8 a 55,8 (47,8) | 50,6 | 53,8 | 53,6 |
 
-**K74 se sale: la ventaja del 20:00 crece poco** (sin resolver). Quien va de 3.000 a 5.000 de oro por delante en el 20:00 suma 1.266 más hasta el 25:00, de media en ocho bloques (mínimo 1.224; pros, 1.642; `main`, unos 1.540), y sale en cuatro: 1.191 (el del test), 1.201, 1.127 y 1.199, y dentro con 1.304, 1.365, 1.378 y 1.362. Las torres interiores ya no pagan de más y sus placas quedan para [#2186](https://github.com/nbfrodri/riftlegends/issues/2186), así que esa ventaja da menos oro que en los pros. Contar otra vez `OUTER_GOT` resta unos 50.
+**Con el oro por nivel de la víctima** (decisión del usuario del 29-12) K74 vuelve a su banda: en siete bloques, de 1.264 a 1.512 (el de 986.000, 1.229). Con 300 y 150 fijos salía en cuatro de ocho. `POWER` y `PICK_GOT` se han vuelto a medir con él y siguen cumpliendo su regla, así que no cambian: 49,2, 51,3 y 51,4 %, 2,59 minutos y desgaste de 6,0 y 5,8 en los nueve bloques del ajuste, y 1,000 ± 0,018 veces los barones de los pros. Confirmado en 970.000, 974.000, 978.000 y 982.000: cruces de 48,5 a 51,8, de 2,4 a 2,7 minutos y desgaste mínimo de 5,4.
+
+**K35 se sale, sin resolver.** Tras una baja suelta cae el barón el 25,2 % de las veces en las semillas del test (4,65 errores, máximo 4). En los cuatro bloques nuevos, 24,7 (4,16, fuera), 23,7, 25,4 (4,85, fuera) y 23,1. La cuenta del barón es la de los pros para el oro que hay; lo que sobra es oro: las ventajas de equipo son mayores que las suyas ([plan 42 §10](42-estadisticas-pro.md#resultado-1301)). Con 300 fijos, en los mismos cinco bloques: 24,5 (3,97), 24,5, 23,2, 24,6 (4,10, fuera) y 22,7; el nivel de la víctima añade medio punto.
+
+**Una definitiva o un hechizo se gasta una sola vez.** Dos sucesos del mismo minuto podían gastar lo mismo: un roam tras la baja que lo trae, el empuje tras un asedio del nexo y la caída de los últimos defensores. Pasaba en el 18 % de las partidas, también en `main`. Ahora cada uno ve lo que gastó el anterior (`withPlayersOf`).
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
