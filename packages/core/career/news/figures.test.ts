@@ -66,6 +66,8 @@ describe("what the screen draws of an item", () => {
 				};
 			},
 			newsGames: (position, count) => {
+				// Those of the other series, for the team of the week.
+				if (position !== opening.length) return [];
 				expect(count).toBe(won + lost);
 				return [1, 2].map((game) => ({
 					type: "match.ended",

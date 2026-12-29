@@ -83,7 +83,7 @@ describe("the news of a career", () => {
 		);
 	}, 60_000);
 
-	it("reads only the facts of its week", () => {
+	it("reads only the facts of its week and the games of its series", () => {
 		const career = played();
 		const last = career.weeks.at(-1);
 		if (!last) throw new Error("no news");
@@ -91,14 +91,42 @@ describe("the news of a career", () => {
 		const db = new DatabaseSync(join(hosts.folder(), `${career.id}.sqlite`));
 		const { changes } = db
 			.prepare(
-				`UPDATE facts SET fact = 'unreadable' WHERE position <
-				(SELECT position FROM projections_weeks WHERE year = ? AND week = ?)`,
+				// The week starts as its first series is recorded, after its games.
+				`WITH week AS (SELECT position AS start FROM projections_weeks
+				WHERE year = ? AND week = ?)
+				UPDATE facts SET fact = 'unreadable'
+				WHERE position < (SELECT start FROM week) AND NOT (
+					type = 'match.ended' AND position > (SELECT MAX(position) FROM facts
+					WHERE type = 'competition.seriesRecorded'
+					AND position < (SELECT start FROM week)))`,
 			)
 			.run(last.year, last.week);
 		db.close();
 		expect(changes).toBeGreaterThan(0);
 		expect(newsOf(game)).toEqual(last);
 	}, 60_000);
+
+	it("lets no class take over in three seasons (#2081)", () => {
+		const game = client(hosts.host({ league: 4 }));
+		game.send("career.create", forge);
+		const { step } = player(forge.team, 3);
+		while (step(game)) {}
+		const told = everyWeek(game)
+			.map(({ items }) => items.map((item) => item.class))
+			.filter((classes) => classes.length > 0);
+		const tally = (classes: readonly string[]) =>
+			Math.max(
+				...classes.map((one) => classes.filter((c) => c === one).length),
+			);
+		const leads = told.flatMap(([lead]) => lead ?? []);
+		expect(tally(leads)).toBeLessThanOrEqual(leads.length / 2);
+		expect(tally(told.flat())).toBeLessThanOrEqual(told.flat().length / 2);
+		// The team of the week leads only the weeks with nothing else.
+		expect(told.flat()).toContain("weekly");
+		expect(
+			told.filter(([lead, ...rest]) => lead === "weekly" && rest.length > 0),
+		).toEqual([]);
+	}, 120_000);
 
 	it.each(["es", "en"])("has a text in %s for all it tells", async (locale) => {
 		const { t } = await createI18n(locale);

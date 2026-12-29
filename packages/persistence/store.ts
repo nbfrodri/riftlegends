@@ -30,7 +30,13 @@ import {
 	readWeekStart,
 } from "./mail";
 import { type LogStart, readFactOfYear, readFactsSince } from "./market-log";
-import { readNewsGames, readNewsRows, readWeeks } from "./news";
+import {
+	readLastSeries,
+	readNewsGames,
+	readNewsRows,
+	readNewsTransfers,
+	readWeeks,
+} from "./news";
 import { readPast } from "./past";
 import {
 	readHeadToHead,
@@ -602,6 +608,12 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		finalSeries: (stage, year) => readFinalSeries(db, stage, year),
 		awardRows: (year) => readRecordRows(db, { year }),
 		newsGames: (position, count) => readNewsGames(db, position, count),
+		newsTransfers: (year, week, position) => {
+			const start = readWeekStart(db, year, week);
+			return start === undefined ? [] : readNewsTransfers(db, start, position);
+		},
+		newsLastSeries: (team, position, rival) =>
+			readLastSeries(db, team, position, rival),
 		newsWeeks: () => readWeeks(db),
 		newsRows: (week, end, types) => readNewsRows(db, week, end, types),
 		mailRows: (before, count) => readMailRows(db, before, count),

@@ -36,7 +36,7 @@ test("Home tells the week once and the news tell the rest", async ({
 		const others = page
 			.getByRole("list", { name: "More news" })
 			.getByRole("button");
-		await expect(others).toHaveCount(2);
+		await expect(others).toHaveCount(3);
 		const main = await lead.innerText();
 		const picked = others.last();
 		const title = await picked.locator("b").last().innerText();
