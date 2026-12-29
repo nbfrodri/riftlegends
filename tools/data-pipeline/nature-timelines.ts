@@ -8,17 +8,24 @@ import {
 } from "./nature-stats.ts";
 import { groupBy } from "./normalization.ts";
 import { compare } from "./queries.ts";
+import { roles, teamOf } from "./timeline-stats.ts";
 import type { TimelineGame } from "./timelines.ts";
 
 /**
  * The 14:00 terms of the natures (plan 40 §3) from the Riot timelines: the
  * share of the team's gold and the deaths before 14:00, each over the mean of
  * the role and league, and the death share of the games the player was behind
- * their lane opponent in gold at 14:00. Only these per-player means are
+ * their lane opponent in gold at 14:00. Only per-player aggregates are
  * published, never a game. LPL has no timelines.
  */
 
-export interface NatureTimelineRow {
+interface EarlyTotals {
+	earlyKills: number;
+	earlyAssists: number;
+	earlyTeamKills: number;
+}
+
+export interface NatureTimelineRow extends EarlyTotals {
 	role: Role;
 	player: string;
 	/** Games with a 14:00 frame. */
@@ -44,11 +51,10 @@ export interface NatureTimelinesFile {
 	players: NatureTimelineRow[];
 }
 
-const roles: readonly Role[] = ["top", "jungle", "mid", "bot", "support"];
 const TIMELINE = ["gold14Share", "earlyDeaths"] as const;
 const fourteen = 14 * 60;
 
-interface TimelineRow {
+interface TimelineRow extends EarlyTotals {
 	readonly league: string;
 	readonly role: Role;
 	readonly player: string;
@@ -73,6 +79,12 @@ function timelineRows(
 		if (!game || !gold) return [];
 		return (["blue", "red"] as const).flatMap((side, sideIndex) => {
 			const team = game.teams.find((entry) => entry.side === side)?.id;
+			const kills = digest.kills.filter(
+				([second, , killer]) =>
+					second < fourteen &&
+					killer > 0 &&
+					teamOf(killer) === (side === "blue" ? 100 : 200),
+			);
 			const teamGold = gold
 				.slice(sideIndex * 5, sideIndex * 5 + 5)
 				.reduce((sum, value) => sum + value, 0);
@@ -90,6 +102,11 @@ function timelineRows(
 						league: line.league,
 						role,
 						player: line.player,
+						earlyKills: kills.filter(([, , killer]) => killer === pid).length,
+						earlyAssists: kills.filter(([, , , assists]) =>
+							assists.includes(pid),
+						).length,
+						earlyTeamKills: kills.length,
 						behind: mine < theirs,
 						line,
 						metrics: {
@@ -137,6 +154,9 @@ export function natureTimelineRows(
 				role,
 				player,
 				games: group.length,
+				earlyKills: group.reduce((sum, row) => sum + row.earlyKills, 0),
+				earlyAssists: group.reduce((sum, row) => sum + row.earlyAssists, 0),
+				earlyTeamKills: group.reduce((sum, row) => sum + row.earlyTeamKills, 0),
 				...(leans.gold14Share !== undefined && {
 					gold14Lean: Math.round(10_000 * leans.gold14Share),
 				}),
@@ -165,6 +185,14 @@ export function serializeNatureTimelines(file: NatureTimelinesFile) {
 const optionalInt = (value: unknown) =>
 	value === undefined || Number.isSafeInteger(value);
 
+function validEarlyTotals(row: EarlyTotals) {
+	return (
+		[row.earlyKills, row.earlyAssists, row.earlyTeamKills].every(
+			(value) => Number.isSafeInteger(value) && value >= 0,
+		) && row.earlyKills + row.earlyAssists <= row.earlyTeamKills
+	);
+}
+
 export function parseNatureTimelines(text: string): NatureTimelinesFile {
 	const body = JSON.parse(text) as NatureTimelinesFile;
 	const provenance = body?.provenance;
@@ -180,6 +208,7 @@ export function parseNatureTimelines(text: string): NatureTimelinesFile {
 			typeof row?.player !== "string" ||
 			!roles.includes(row.role) ||
 			!Number.isSafeInteger(row.games) ||
+			!validEarlyTotals(row) ||
 			!Number.isSafeInteger(row.behindGames) ||
 			!optionalInt(row.gold14Lean) ||
 			!optionalInt(row.earlyDeathLean) ||

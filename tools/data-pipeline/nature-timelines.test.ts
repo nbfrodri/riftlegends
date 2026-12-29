@@ -109,12 +109,10 @@ test("skips games without a 14:00 frame or outside the snapshot", () => {
 	expect(rows).toEqual([]);
 });
 
-test("publishes only each player's leans and reads back what it wrote (P5)", () => {
+test("publishes only per-player aggregates and reads back what it wrote (P5)", () => {
 	const source = snapshot([0, 1, 2].map((i) => game(i, lines())));
-	const players = natureTimelineRows(
-		[0, 1, 2].map((i) => timeline(i, digest(even, [[100, 1]]))),
-		[source],
-	);
+	const games = [0, 1, 2].map((i) => timeline(i, digest(even, [[100, 1]])));
+	const players = natureTimelineRows(games, [source]);
 	const file = {
 		provenance: {
 			source: "Leaguepedia" as const,
@@ -126,10 +124,41 @@ test("publishes only each player's leans and reads back what it wrote (P5)", () 
 		players,
 	};
 	const text = serializeNatureTimelines(file);
+	const replay = natureTimelineRows(games.reverse(), [source]);
+	expect(serializeNatureTimelines({ ...file, players: replay })).toBe(text);
 	expect(parseNatureTimelines(text)).toEqual(file);
+	expect(() =>
+		parseNatureTimelines(text.replace('"earlyKills":0', '"earlyKills":1')),
+	).toThrow(/Invalid nature timelines row/);
 	for (const row of players)
 		expect(Object.keys(row).sort()).toEqual(
 			expect.arrayContaining(["behindGames", "games", "player", "role"]),
 		);
 	expect(text).not.toMatch(/"game"|"id"|"gold14"/);
+});
+
+test("totals early kills, assists and team kills by role, excluding executions and 14:00", () => {
+	const data = digest(even);
+	data.kills = [
+		[100, 8, 2, [1, 5], 0, 0, 0],
+		[300, 3, 0, [], 0, 0, 0],
+		[839, 2, 8, [10], 0, 0, 0],
+		[840, 6, 2, [1], 0, 0, 0],
+	];
+	const source = snapshot([0, 1].map((i) => game(i, lines())));
+	const games = [1, 0].map((i) => timeline(i, data));
+	const rows = natureTimelineRows(games, [source]);
+	expect(rowOf(rows, "A-jungle")).toMatchObject({
+		earlyKills: 2,
+		earlyAssists: 0,
+		earlyTeamKills: 2,
+	});
+	expect(rowOf(rows, "B-support")).toMatchObject({
+		earlyKills: 0,
+		earlyAssists: 2,
+		earlyTeamKills: 2,
+	});
+	expect(rowOf(rows, "A-top")?.earlyAssists).toBe(2);
+	expect(rowOf(rows, "A-support")?.earlyAssists).toBe(2);
+	expect(rows).toEqual(natureTimelineRows(games.reverse(), [source]));
 });
