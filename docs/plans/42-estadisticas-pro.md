@@ -467,12 +467,12 @@ Antes de #1301, en 600 partidas del pool real.
 
 | P90 de GD@15 | Pros | Antes (88) | Ahora (89) |
 | --- | ---: | ---: | ---: |
-| Top | 1.133 | 913 (81 %) | 1.233 (109 %) |
+| Top | 1.133 | 913 (81 %) | 1.235 (109 %) |
 | Jungla | 964 | 454 (47 %) | 900 (93 %) |
-| Mid | 1.024 | 833 (81 %) | 1.200 (117 %) |
-| ADC | 1.309 | 836 (64 %) | 1.259 (96 %) |
-| Support | 552 | 319 (58 %) | 591 (107 %) |
-| Equipo, mediana | 1.611 | 1.432 | 2.300 |
+| Mid | 1.024 | 833 (81 %) | 1.199 (117 %) |
+| ADC | 1.309 | 836 (64 %) | 1.257 (96 %) |
+| Support | 552 | 319 (58 %) | 590 (107 %) |
+| Equipo, mediana | 1.611 | 1.432 | 2.302 |
 | Equipo, P90 | 4.108 | 3.372 | 5.367 |
 
 **La ventaja del equipo se pasa.** Cada rol queda como en los pros, pero en el juego los cinco van por delante o por detrás a la vez más a menudo, y la suma sale entre un 31 y un 43 % mayor. No tiene banda; el usuario decidió el 29-12 anotarlo y seguir.

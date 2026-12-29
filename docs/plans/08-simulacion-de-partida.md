@@ -3408,27 +3408,27 @@ En los datos de los pros, seis barones contaban en dos ritmos y 276 en ninguno; 
 
 **Torres exteriores sin ventaja, contadas otra vez.** `OUTER_GOT` es lo que la simulación saca de cada empuje a una exterior ([#2005](#barones-torres-exteriores-y-peleas-2005)). Con ventajas más grandes, quien gana los empujes tiene menos exteriores por tirar, y del 20:00 al 25:00 caían 0,089 por minuto (pros, 0,107; en `main`, 0,102), fuera de su prueba. Contado con su método en 16.000 partidas (850.000 a 865.999) y corregido una vez: de 802, 479 y 272 a 771, 401 y 208. En otras 8.000 (944.000 a 951.999) caen 0,105, 0,102 y 0,068 (pros, 0,105, 0,107 y 0,074).
 
-| Banda (4.000 partidas, pool real) | Límite (pros) | Antes, bloque 0 | Ahora, bloque 0 | Ahora, 986.000 |
+| Banda (4.000 partidas, pool real) | Límite (pros) | Antes, bloque 0 | Ahora, bloque 0 | Ahora, 990.000 |
 | --- | --- | ---: | ---: | ---: |
-| K74 oro que suma del 20 al 25 | 1.224 a 2.060 (1.642) | 1.554 | 1.264 | 1.229 |
-| K74 gana quien va 3.000 a 5.000 por delante (%) | 78,0 a 88,9 (83,5) | 84,4 | 80,9 | 82,6 |
-| K16 ventaja del ganador, mediana | 7.500 a 13.000 | 12.296 | 11.809 | 11.952 |
-| K16 ventaja del ganador, P90 | hasta 20.000 | 18.156 | 19.041 | 18.880 |
-| K16 ganadores por detrás en oro (%) | hasta 5 | 1,0 | 2,9 | 2,6 |
-| K4 remontadas de 3.000 o más en el 20 (%) | 7 a 15 | 11,4 | 10,2 | 9,4 |
-| K15 temprano contra medio (%) | 45 a 55 | 52,3 | 48,1 | 49,2 |
-| K15 medio contra tardío (%) | 45 a 55 | 50,5 | 50,9 | 52,0 |
-| K15 temprano contra tardío (%) | 45 a 55 | 52,6 | 51,2 | 50,8 |
-| K15 caída, temprano contra tardío (pp) | al menos 5 | 7,3 | 5,5 | 7,1 |
-| K15 minutos entre medianas | al menos 2 | 3,05 | 2,4 | 2,6 |
-| K1 +10 de nivel, pool real (%) | 60 a 75 | 71,7 | 71,7 | 71,0 |
-| K31 presión de línea (pp) | 1 a 6 | 5,5 | 4,7 | 4,9 |
-| K27 rachas de 7 o más (%) | 30,0 a 45,5 (39,1) | 38,7 | 41,1 | 42,1 |
-| K35 partidas con alma (%) | 39,8 a 55,8 (47,8) | 50,6 | 53,8 | 53,6 |
+| K74 oro que suma del 20 al 25 | 1.224 a 2.060 (1.642) | 1.554 | 1.250 | 1.610 |
+| K74 gana quien va 3.000 a 5.000 por delante (%) | 78,0 a 88,9 (83,5) | 84,4 | 81,3 | 84,9 |
+| K16 ventaja del ganador, mediana | 7.500 a 13.000 | 12.296 | 11.806 | 12.086 |
+| K16 ventaja del ganador, P90 | hasta 20.000 | 18.156 | 19.041 | 18.960 |
+| K16 ganadores por detrás en oro (%) | hasta 5 | 1,0 | 2,8 | 2,4 |
+| K4 remontadas de 3.000 o más en el 20 (%) | 7 a 15 | 11,4 | 10,0 | 9,6 |
+| K15 temprano contra medio (%) | 45 a 55 | 52,3 | 48,1 | 49,3 |
+| K15 medio contra tardío (%) | 45 a 55 | 50,5 | 50,9 | 52,1 |
+| K15 temprano contra tardío (%) | 45 a 55 | 52,6 | 51,2 | 52,9 |
+| K15 caída, temprano contra tardío (pp) | al menos 5 | 7,3 | 5,5 | 5,8 |
+| K15 minutos entre medianas | al menos 2 | 3,05 | 2,43 | **1,97, fuera** |
+| K1 +10 de nivel, pool real (%) | 60 a 75 | 71,7 | 71,6 | 70,9 |
+| K31 presión de línea (pp) | 1 a 6 | 5,5 | 4,7 | 4,8 |
+| K27 rachas de 7 o más (%) | 30,0 a 45,5 (39,1) | 38,7 | 41,3 | 41,5 |
+| K35 partidas con alma (%) | 39,8 a 55,8 (47,8) | 50,6 | 53,8 | 52,7 |
 
-**Con el oro por nivel de la víctima** (decisión del usuario del 29-12) K74 vuelve a su banda: en siete bloques, de 1.264 a 1.512 (el de 986.000, 1.229). Con 300 y 150 fijos salía en cuatro de ocho. `POWER` y `PICK_GOT` se han vuelto a medir con él y siguen cumpliendo su regla, así que no cambian: 49,2, 51,3 y 51,4 %, 2,59 minutos y desgaste de 6,0 y 5,8 en los nueve bloques del ajuste, y 1,000 ± 0,018 veces los barones de los pros. Confirmado en 970.000, 974.000, 978.000 y 982.000: cruces de 48,5 a 51,8, de 2,4 a 2,7 minutos y desgaste mínimo de 5,4.
+**Con el oro por nivel de la víctima** (decisión del usuario del 29-12) K74 vuelve a su banda: en ocho bloques, de 1.249 a 1.610. Con 300 y 150 fijos salía en cuatro de ocho. `POWER` y `PICK_GOT` se han vuelto a medir con él y siguen cumpliendo su regla, así que no cambian: 49,2, 51,3 y 51,4 %, 2,59 minutos y desgaste de 6,0 y 5,8 en los nueve bloques del ajuste, y 1,001 ± 0,018 veces los barones de los pros. Confirmado en 970.000, 974.000, 978.000 y 982.000: cruces de 48,5 a 51,8, de 2,4 a 2,7 minutos y desgaste mínimo de 5,4. En el 990.000 los minutos bajan a 1,97 (mínimo del test, 2).
 
-**K35 se sale, sin resolver.** Tras una baja suelta cae el barón el 25,2 % de las veces en las semillas del test (4,65 errores, máximo 4). En los cuatro bloques nuevos, 24,7 (4,16, fuera), 23,7, 25,4 (4,85, fuera) y 23,1. La cuenta del barón es la de los pros para el oro que hay; lo que sobra es oro: las ventajas de equipo son mayores que las suyas ([plan 42 §10](42-estadisticas-pro.md#resultado-1301)). Con 300 fijos, en los mismos cinco bloques: 24,5 (3,97), 24,5, 23,2, 24,6 (4,10, fuera) y 22,7; el nivel de la víctima añade medio punto.
+**K35 se sale, sin resolver.** Tras una baja suelta cae el barón el 25,3 % de las veces en las semillas del test (4,75 errores, máximo 4). En los cuatro bloques nuevos, 24,7 (4,16, fuera), 23,7, 25,3 (4,78, fuera) y 23,1. La cuenta del barón es la de los pros para el oro que hay; lo que sobra es oro: las ventajas de equipo son mayores que las suyas ([plan 42 §10](42-estadisticas-pro.md#resultado-1301)). Con 300 fijos, en los mismos cinco bloques: 24,5 (3,97), 24,5, 23,2, 24,6 (4,10, fuera) y 22,7; el nivel de la víctima añade medio punto.
 
 **Una definitiva o un hechizo se gasta una sola vez.** Dos sucesos del mismo minuto podían gastar lo mismo: un roam tras la baja que lo trae, el empuje tras un asedio del nexo y la caída de los últimos defensores. Pasaba en el 18 % de las partidas, también en `main`. Ahora cada uno ve lo que gastó el anterior (`withPlayersOf`).
 
