@@ -48,3 +48,33 @@ export const DEFAULT_PLAYER_PERSONALITY = "balanced";
 export const PLAYER_PERSONALITY_IDS = Object.keys(
 	PLAYER_PERSONALITIES,
 ) as readonly PlayerPersonality[];
+
+const requests = z
+	.strictObject({
+		benchDivisor: z.int().positive(),
+		ignoreAmbitionLoss: z.boolean(),
+		missedSeasonPoints: z.int().nonnegative(),
+		earlyWagePercent: z.int().positive().nullable(),
+	})
+	.readonly();
+
+const ordinary = {
+	benchDivisor: 2,
+	ignoreAmbitionLoss: false,
+	missedSeasonPoints: 0,
+	earlyWagePercent: null,
+};
+
+// Request thresholds are career rules, outside the content hash of PLAYER_PERSONALITIES.
+export const PLAYER_REQUEST_RULES = z
+	.record(z.enum(PLAYER_PERSONALITY_IDS), requests)
+	.readonly()
+	.parse({
+		// Losing title contention costs 5 ambition points at double weight.
+		ambitious: { ...ordinary, missedSeasonPoints: 10 },
+		loyal: { ...ordinary, ignoreAmbitionLoss: true },
+		mercenary: { ...ordinary, earlyWagePercent: 125 },
+		homebody: ordinary,
+		competitor: { ...ordinary, benchDivisor: 3 },
+		balanced: ordinary,
+	} satisfies Record<PlayerPersonality, z.infer<typeof requests>>);

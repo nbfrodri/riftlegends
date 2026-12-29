@@ -54,7 +54,7 @@ export type Matter =
 			readonly received: boolean;
 	  }
 	/** What he asks his club for: he sees it as if he were free to choose. */
-	| { readonly kind: "request" };
+	| { readonly kind: "request"; readonly ignoredAmbition: boolean };
 
 type PlayerSubject = MarketRow & {
 	readonly kind: "player";
