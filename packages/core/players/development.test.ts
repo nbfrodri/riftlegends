@@ -376,3 +376,50 @@ describe("level", () => {
 		expect(result.level).toBe(100);
 	});
 });
+
+describe("L3: development after a season without a club", () => {
+	test("SoloQ saves a quarter of mechanics, and team play wears on top of age", () => {
+		const year = developPlayer({ ...input({ age: 32 }), idle: true });
+		for (const key of AGE_GROUPS.mechanics) {
+			expect(change(year, key)).toBe(-150);
+			expect(year.causes[key]?.training).toBe(50);
+		}
+		expect(change(year, "lanes")).toBe(-150);
+		expect(change(year, "objectiveControl")).toBe(-200);
+		for (const key of ["teamwork", "communication", "shotcalling"] as const)
+			expect(change(year, key)).toBe(-100);
+	});
+
+	test("work ethic scales team play and the floor leaves no debt", () => {
+		const attributes = { ...flat(50), workEthic: 100, communication: 0 };
+		const year = developPlayer({
+			...input({ age: 19, attributes, remainders: { teamwork: -30 } }),
+			idle: true,
+		});
+		expect(change(year, "teamwork")).toBe(-75);
+		expect(year.attributes.teamwork).toBe(49);
+		expect(year.remainders.teamwork).toBe(-5);
+		expect(year.attributes.communication).toBe(0);
+		expect(year.remainders.communication).toBeUndefined();
+	});
+
+	test("no gains, even in hundredths, whatever the age and peak", async () => {
+		await fc.assert(
+			fc.property(
+				fc.integer({ min: 16, max: 40 }),
+				peakArb,
+				attributesArb,
+				(age, peak, attributes) => {
+					const year = developPlayer({
+						...input({ age, peak, attributes }),
+						idle: true,
+					});
+					for (const key of PLAYER_ATTRIBUTES) {
+						expect(change(year, key)).toBeLessThanOrEqual(0);
+						expect(year.attributes[key]).toBeLessThanOrEqual(attributes[key]);
+					}
+				},
+			),
+		);
+	});
+});
