@@ -1,21 +1,16 @@
-import type {
-	ClubDecision,
-	ManagerProfile,
-	Role,
-} from "@rift-legends/contracts";
+import type { ClubDecision, Role } from "@rift-legends/contracts";
 import { NEEDS } from "../club-ai/signing";
-import { leagueFinances } from "../content/league-finances";
 import { min } from "../math/int";
 import type { Career } from "./career";
 import { isMarketDay, windowsOf } from "./market-calendar";
-import { clubTurn, toldAgainst } from "./market-comparison";
+import { clubTurn } from "./market-comparison";
 import { awaitedBy } from "./market-cover";
-import { expireOffers, inTurn, type MarketStep } from "./market-deals";
-import { chooseClub, on } from "./market-free-agents";
-import { signLastResort } from "./market-last-resort";
+import { inTurn, type MarketStep } from "./market-deals";
+import { fillAtLast } from "./market-fill";
+import { on } from "./market-free-agents";
 import { setListedFrom } from "./market-listing";
-import { partings, releaseFewest, trimSquad } from "./market-partings";
-import { isUsers, leagueOf, type MarketState, playerIn } from "./market-people";
+import { trimSquad } from "./market-partings";
+import { isUsers, type MarketState } from "./market-people";
 import { purseFor } from "./market-pursuit";
 import {
 	type Day,
@@ -166,108 +161,6 @@ export function offersOf(start: Career, round: Round): MarketStep {
 			inTurn(before, [trim, goShopping], (now, act) => act(now, today, club)),
 		),
 	);
-}
-
-/** Signs the best player it can for a vacancy, today (W5). */
-function fill(
-	start: Career,
-	round: Day,
-	club: string,
-	gap: Gap,
-	others: number,
-): MarketStep {
-	const at = (career: Career): MarketState => ({
-		...on(career, round.day),
-		beyondSlots: round.beyondSlots,
-	});
-	const state = at(start);
-	const squad = squadsOf(state).clubs.get(club);
-	const purse = purseFor(state, club, others);
-	if (!squad || !purse) return { career: start, facts: [] };
-	let career = start;
-	const facts = [];
-	for (const target of shortlist(state, round, squad, gap, purse)) {
-		const talks = pursue(at(career), target, purse);
-		career = talks.career;
-		facts.push(...talks.facts);
-		const now = at(career);
-		const player = playerIn(now, target.player.id);
-		if (player?.team === null && talks.won) {
-			const chosen = chooseClub(
-				now,
-				player,
-				waitingFor(career, player.id).filter((offer) => "player" in offer),
-			);
-			career = chosen.career;
-			facts.push(...chosen.facts);
-		}
-		if (playerIn(at(career), target.player.id)?.team === club) break;
-	}
-	return { career, facts };
-}
-
-const hasSomeone = (career: Career, { day }: Day, club: string, gap: Gap) =>
-	squadsOf(on(career, day)).clubs.get(club)?.starters.has(gap.role) === true;
-
-/**
- * Fills a vacancy and, if the club can pay nobody, releases the fewest
- * substitutes that let it, those it misses least among equals (plan 52, K2). If
- * it still cannot, none leaves.
- */
-function fillReleasing(
-	start: Career,
-	round: Day,
-	club: string,
-	gap: Gap,
-	others: number,
-): MarketStep {
-	const isFilled = (career: Career) => hasSomeone(career, round, club, gap);
-	const paid = fill(start, round, club, gap, others);
-	if (isFilled(paid.career)) return paid;
-	const state = on(start, round.day);
-	// Whoever comes earns the minimum at least, as do the others still to come.
-	const { minimumSalary } = leagueFinances(leagueOf(state, club));
-	const releasing = (profile?: ManagerProfile) =>
-		releaseFewest(
-			state,
-			club,
-			partings(state, club, profile),
-			(others + 1) * minimumSalary,
-			(gone) => {
-				const signed = fill(gone.career, round, club, gap, others);
-				return isFilled(signed.career)
-					? { ...signed, facts: [...gone.facts, ...signed.facts] }
-					: null;
-			},
-		);
-	const filled = releasing();
-	return filled
-		? toldAgainst(filled, releasing("steady"), profileOf(state, club))
-		: paid;
-}
-
-/**
- * Fills a vacancy today, whatever it takes (M2). The club waits no longer for
- * whoever has not answered it, which leaves it that money, signs one import
- * too many if nobody else will come and, in the end, whoever is left.
- */
-function fillAtLast(
-	start: Career,
-	round: Day,
-	club: string,
-	gap: Gap,
-	others: number,
-): MarketStep {
-	const isAwaited = awaitedBy(on(start, round.day), club, gap.role);
-	const over = expireOffers(start, isAwaited);
-	for (const beyondSlots of [false, true]) {
-		const day = { ...round, beyondSlots };
-		const filled = fillReleasing(over.career, day, club, gap, others);
-		if (hasSomeone(filled.career, round, club, gap))
-			return { ...filled, facts: [...over.facts, ...filled.facts] };
-	}
-	const last = signLastResort(on(over.career, round.day), club, gap.role);
-	return { career: last.career, facts: [...over.facts, ...last.facts] };
 }
 
 /**

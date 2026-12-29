@@ -113,31 +113,84 @@ function* groupsOf(
 		}
 }
 
+/** What a club would need to have left once its substitutes are gone. */
+export interface Need {
+	readonly wages: number;
+	readonly transfers: number;
+}
+
+/**
+ * The groups that are tried, one by one, before settling for a search that
+ * grows with the substitutes and not with their combinations.
+ */
+export const MAX_GROUPS = 30;
+
+/**
+ * Lets substitutes go in `order`, skipping whoever leaves more than `budget`
+ * owed, until `attempt` works, and then keeps whoever turns out not to be
+ * needed, those it misses most first. Up to two attempts for each of them.
+ */
+function releaseInOrder(
+	order: readonly Parting[],
+	budget: number,
+	attempt: (group: readonly Parting[]) => MarketStep | null,
+): MarketStep | null {
+	let group: Parting[] = [];
+	for (const next of order) {
+		if (owedTo(group) + next.owed > budget) continue;
+		group = [...group, next];
+		let done = attempt(group);
+		if (!done) continue;
+		for (const one of [...group].reverse()) {
+			const fewer = group.filter((other) => other !== one);
+			const kept = attempt(fewer);
+			if (kept) [group, done] = [fewer, kept];
+		}
+		return done;
+	}
+	return null;
+}
+
 /**
  * Releases the fewest substitutes, the first of the `order` among equals, that
- * the club can pay and leave it `wages` or more; null if none do. `then` says
- * what comes of it, or null if they are not enough.
+ * the club can pay and leave it any of `needs`; null if none do. `then` says
+ * what comes of it, or null if they are not enough. After `MAX_GROUPS` it no
+ * longer looks for the fewest: only for a group where nobody is to spare.
  */
 export function releaseFewest(
 	state: MarketState,
 	team: string,
 	order: readonly Parting[],
-	wages: number,
+	needs: readonly Need[],
 	then: (gone: MarketStep) => MarketStep | null,
 ): MarketStep | null {
 	const room = roomOf(state, team);
-	if (!room) return null;
+	if (!room || !needs.length) return null;
 	const free = order.filter(
 		({ player }) => !draftRelease(state, { team, player }).refusal,
 	);
+	const isEnough = (group: readonly Parting[]) => {
+		const owed = owedTo(group);
+		return needs.some(
+			({ wages, transfers }) =>
+				room.wages + owed >= wages && room.transfers - owed >= transfers,
+		);
+	};
+	const attempt = (group: readonly Parting[]) =>
+		group.length && isEnough(group)
+			? then(releaseAll(state, team, group))
+			: null;
+	const least = needs.map(({ wages }) => wages).reduce(min) - room.wages;
+	const fee = needs.map(({ transfers }) => transfers).reduce(min);
+	const most = room.transfers - fee;
+	let tried = 0;
 	for (const index of free.keys())
-		for (const group of groupsOf(
-			free,
-			index + 1,
-			wages - room.wages,
-			room.transfers,
-		)) {
-			const done = then(releaseAll(state, team, group));
+		for (const group of groupsOf(free, index + 1, least, most)) {
+			if (!isEnough(group)) continue;
+			if (tried === MAX_GROUPS)
+				return releaseInOrder(free, room.transfers, attempt);
+			tried += 1;
+			const done = attempt(group);
 			if (done) return done;
 		}
 	return null;
@@ -150,8 +203,12 @@ export function releaseFewest(
  */
 export function trimSquad(state: MarketState, team: string): MarketStep {
 	const release = (profile?: ManagerProfile) =>
-		releaseFewest(state, team, partings(state, team, profile), 0, (gone) =>
-			isOver({ ...state, career: gone.career }, team) ? null : gone,
+		releaseFewest(
+			state,
+			team,
+			partings(state, team, profile),
+			[{ wages: 0, transfers: 0 }],
+			(gone) => (isOver({ ...state, career: gone.career }, team) ? null : gone),
 		);
 	const trimmed = isOver(state, team) ? release() : null;
 	return trimmed
