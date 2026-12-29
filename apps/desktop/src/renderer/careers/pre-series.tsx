@@ -54,7 +54,7 @@ function Pressure({ preview: { stage, teams } }: { preview: MatchPreview }) {
 	return (
 		<>
 			<PressedPlayers attribute="experience" players={own.experience} />
-			<p className="max-w-[14ch] self-center text-balance text-center font-semibold text-[15px]">
+			<p className="max-w-[22ch] self-center text-balance text-center font-semibold text-[15px]">
 				{t(`draft.preview.${stage}`)}
 			</p>
 			<PressedPlayers attribute="experience" players={rival.experience} />
