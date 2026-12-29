@@ -10,6 +10,7 @@ import type {
 	CareerCopyStatus,
 	CareerFinances,
 	CareerHeadToHead,
+	CareerHomeRanking,
 	CareerManager,
 	CareerManagerNews,
 	CareerNews,
@@ -54,6 +55,7 @@ import type {
 	DraftAdvice,
 	DraftView,
 	MatchPlan,
+	MatchPreview,
 	MatchView,
 	SeriesOptions,
 	SeriesSummary,
@@ -81,6 +83,7 @@ export interface QueryViews {
 	"draft.view": DraftView | null;
 	"draft.advice": DraftAdvice;
 	"draft.champion": ChampionCardView | null;
+	"match.preview": MatchPreview | null;
 	"match.plan": MatchPlan;
 	"match.view": MatchView;
 	"series.summary": SeriesSummary;
@@ -177,6 +180,7 @@ export interface QueryViews {
 	/** `null` before `career.create`, or for a manager that retired. */
 	"career.trajectory": CareerTrajectory | null;
 	"career.ranking": CareerRanking | null;
+	"career.homeRanking": CareerHomeRanking | null;
 	/** Also null for a team outside the career. */
 	"career.teamRanking": CareerTeamRanking | null;
 	/** Nothing being written nor failed before `career.create`. */

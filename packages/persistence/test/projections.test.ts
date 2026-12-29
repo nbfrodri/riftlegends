@@ -746,8 +746,37 @@ describe("queries that read only their rows (#1166)", () => {
 		}
 	});
 
-	// `career.playerRecords` (#764) sums these rows by player and champion.
-	it("playerStats gives the rows of the players asked, as the full read does (J6)", () => {
+	it("returns one row per player and champion across seasons", () => {
+		const path = save(file(), [100]);
+		const db = new DatabaseSync(path);
+		try {
+			db.exec(`CREATE TEMP TABLE extra AS SELECT * FROM projections_players
+				ORDER BY year, competition, player, role, champion LIMIT 1;
+				UPDATE extra SET year = 2100;
+				INSERT INTO projections_players SELECT * FROM extra`);
+		} finally {
+			db.close();
+		}
+		const first = folded().players[0];
+		if (!first) throw new Error("Missing player");
+		const { player, champion } = first;
+		const store = openCareer(path);
+		try {
+			const rows = store.playerStats([player]);
+			const pair = rows.filter((row) => row.champion === champion);
+			expect(pair).toHaveLength(1);
+			expect(pair[0]).toEqual({
+				player,
+				champion,
+				games: first.games * 2,
+				wins: first.wins * 2,
+			});
+		} finally {
+			store.close();
+		}
+	});
+
+	it("playerStats gives totals for only the players asked (J6)", () => {
 		const path = save(file(), [100]);
 		const all = folded().players;
 		const names = [...new Set(all.map(({ player }) => player))];
@@ -755,9 +784,20 @@ describe("queries that read only their rows (#1166)", () => {
 		expect(some.length).toBe(2);
 		const store = openCareer(path);
 		try {
-			expect(store.playerStats(some)).toEqual(
-				all.filter(({ player }) => some.includes(player)),
+			const rows = store.playerStats(some);
+			const selected = all.filter(({ player }) => some.includes(player));
+			expect(rows).toHaveLength(
+				new Set(selected.map((p) => JSON.stringify([p.player, p.champion])))
+					.size,
 			);
+			expect(new Set(rows.map(({ player }) => player))).toEqual(new Set(some));
+			for (const row of rows) {
+				const pair = selected.filter(
+					(p) => p.player === row.player && p.champion === row.champion,
+				);
+				expect(row.games).toBe(pair.reduce((n, p) => n + p.games, 0));
+				expect(row.wins).toBe(pair.reduce((n, p) => n + p.wins, 0));
+			}
 			expect(store.playerStats([])).toEqual([]);
 			expect(store.playerStats(["nobody"])).toEqual([]);
 		} finally {

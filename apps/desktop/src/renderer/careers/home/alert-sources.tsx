@@ -115,9 +115,10 @@ function useFansAlerts(
 	home: CareerOverview,
 	open: () => void,
 ): HomeAlert[] {
-	const { data } = useClubFans(session, home.team, !home.sacked);
+	const enabled = !home.sacked && home.preseason;
+	const { data } = useClubFans(session, home.team, enabled);
 	const text = useFansText(session, data ?? NO_FANS);
-	const moved = data?.preseason && data.moved;
+	const moved = enabled && data?.preseason && data.moved;
 	if (!moved || !text.climbed) return [];
 	return [
 		{

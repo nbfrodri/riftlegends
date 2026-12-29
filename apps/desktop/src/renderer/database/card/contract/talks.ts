@@ -150,7 +150,12 @@ export function fileOf(file: ContractFile, talk: AnyTalk): ContractFile {
 	return {
 		...file,
 		matter:
-			talk.kind === "own" ? matterOf(talk.offer, false) : { kind: "request" },
+			talk.kind === "own"
+				? matterOf(talk.offer, false)
+				: {
+						kind: "request",
+						ignoredAmbition: !!talk.request.ignoredAmbition,
+					},
 		club: { ...club, outlook: { ...club.outlook, reasons: certain(reasons) } },
 	};
 }
