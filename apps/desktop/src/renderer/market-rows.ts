@@ -5,6 +5,9 @@ import type { DatabasePlayer } from "./database/database-filters";
 
 export type MarketTerms = MarketPlayers[number];
 
+/** What it says of anybody, player or staff. */
+export type ListedTerms = Pick<MarketTerms, "status" | "contract" | "value">;
+
 /** Without `market` outside a career, and until its query answers. */
 export type MarketRow = DatabasePlayer & { readonly market?: MarketTerms };
 

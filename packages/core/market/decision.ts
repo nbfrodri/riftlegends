@@ -185,7 +185,7 @@ function response(
 }
 
 /** What weighs in an answer: its explanation, without what it has to reach. */
-interface Weighed {
+export interface Weighed {
 	readonly salary: Money;
 	readonly fairSalary: Money;
 	readonly current: Employment | null;
@@ -194,7 +194,7 @@ interface Weighed {
 	readonly weights: Readonly<Record<DecisionFactor, number>>;
 }
 
-function componentsOf({
+export function componentsOf({
 	salary,
 	fairSalary,
 	current,

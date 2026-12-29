@@ -174,7 +174,7 @@ const clubOutlook = z.strictObject({
 	teamLevel: z.int().min(0).max(100),
 	/** The most its board asks for; `null` with less than an international. */
 	goal: z.enum(["title", "international"]).nullable(),
-	/** The best other player of his position there. */
+	/** The best other player of his position there; `null` for the staff. */
 	rival: playerId.nullable(),
 	/** In his region, where he speaks the language, or neither. */
 	place: z.enum(["home", "language", "away"]),
@@ -209,8 +209,10 @@ const action = z.strictObject({
 
 /**
  * How a player sees the user's club on the terms he has now, with a season
- * more if they end, and what can be done with him (F1 to F3; #1885). It counts
- * only what the user can see. Neither the points nor the bar an offer has to
+ * more if they end, and what can be done with him (F1 to F3; #1885), or the
+ * same of someone of the staff in the post offered (plan 29, U2; #1944), for
+ * whom `minutes` is what that post is next to theirs. It counts only what the
+ * user can see. Neither the points nor the bar an offer has to
  * reach are here: only the answer to a real offer tells more.
  */
 export const marketOutlook = z.strictObject({
@@ -260,6 +262,8 @@ export const marketOpening = z.strictObject({
 	/** The one it would be. */
 	round: z.int().min(1).max(MAX_ROUNDS),
 	terms: marketTerms,
+	/** The one offered to someone of the staff, or theirs in a renewal. */
+	post: staffPost.optional(),
 	/** The fewest years the rules allow. */
 	minYears: z.int().min(1).max(MAX_CONTRACT_YEARS),
 	/** About what someone of his value earns, by the range of it on screen. */
@@ -280,8 +284,8 @@ export const marketQuote = z.strictObject({
 			fee: contractMoney,
 			/** About the clause of the new contract. */
 			buyout: moneyRange,
-			/** How a player would see it; `null` for the staff. */
-			reasons: seenReasons.nullable(),
+			/** How they would see it. */
+			reasons: seenReasons,
 			/** Who loses the post offered to someone of the staff. */
 			replaces: staffId.nullable(),
 			/** What the club would have left once signed; negative if it cannot. */
@@ -334,7 +338,8 @@ const opinion = z.strictObject({
 /**
  * What a player says of the offers for him under way and of what he asks for
  * (plan 17, U1 to U4; #1620). As in `market.outlook`, neither the points nor
- * the bar are here; nor how much more the club that offers could pay.
+ * the bar are here; nor how much more the club that offers could pay. The staff
+ * only has `own`: nobody asks the user for them, nor do they ask.
  */
 export const marketOpinions = z.strictObject({
 	/** The offers of other clubs that wait for the user. */
@@ -387,6 +392,16 @@ export const marketOpinions = z.strictObject({
 });
 export type MarketOpinions = z.infer<typeof marketOpinions>;
 
+const person = z.union([
+	z.strictObject({ player: playerId }),
+	z.strictObject({ staff: staffId }),
+]);
+/** A player, or someone of the staff in a post: theirs, if it is not given. */
+const contractWith = z.union([
+	z.strictObject({ player: playerId }),
+	z.strictObject({ staff: staffId, post: staffPost.exactOptional() }),
+]);
+
 export const marketQueries = {
 	/** The market's header: the window and what the user's club has left. */
 	"market.overview": z.strictObject({}),
@@ -395,16 +410,13 @@ export const marketQueries = {
 	/** The same of the staff (plan 29, hiring). */
 	"market.staff": z.strictObject({}),
 	/** Who estimates the value of somebody, and why it is that. */
-	"market.appraisal": z.union([
-		z.strictObject({ player: playerId }),
-		z.strictObject({ staff: staffId }),
-	]),
-	/** How a player sees the user's club, and what can be done with him. */
-	"market.outlook": z.strictObject({ player: playerId }),
-	/** What a player says of the offers for him, and why he asks for something. */
-	"market.opinions": z.strictObject({ player: playerId }),
-	/** What the form of an offer for a player opens on. */
-	"market.opening": z.strictObject({ player: playerId }),
+	"market.appraisal": person,
+	/** How they see the user's club, and what can be done with them. */
+	"market.outlook": contractWith,
+	/** What they say of the offers for them, and why a player asks for something. */
+	"market.opinions": person,
+	/** What the form of an offer for them opens on. */
+	"market.opening": contractWith,
 	/** What `market.offer` or `staff.offer` would do with this payload. */
 	"market.quote": z.union([
 		marketCommands["market.offer"],

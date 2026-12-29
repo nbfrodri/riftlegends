@@ -1,7 +1,8 @@
 import { MAX_ROUNDS, type MarketNegotiation } from "@rift-legends/contracts";
-import { decide, termsOf } from "./market-answers";
-import type { PlayerNegotiation } from "./market-deals";
+import { decide, inRound, termsOf } from "./market-answers";
+import type { PlayerNegotiation, StaffNegotiation } from "./market-deals";
 import { type MarketPlayer, type MarketState, playerIn } from "./market-people";
+import { staffIn, weigh } from "./staff-people";
 
 // The figure an offer has to reach, today (plan 17, U2; #1620). The answer that
 // asked for it may be days old: his club signs people meanwhile, or its price
@@ -18,21 +19,26 @@ export const isStillThere = (
 	player.team === to &&
 	(kind !== "transfer" || termsOf(state, player).price !== null);
 
-/** What `player` would sign for with the rest of the offer as it is. */
-function hisFigure(
-	state: MarketState,
-	player: MarketPlayer,
-	offer: PlayerNegotiation,
+/** What someone would sign for with the rest of the offer as it is. */
+function theirFigure(
+	by: "player" | "staff",
+	decision: ReturnType<typeof inRound>,
+	{ salary }: MarketNegotiation,
 	asked: Asks,
 ): Asks | null {
-	const decision = decide(state, player, offer);
-	// A limit is in the way: the quote says which, and he has not changed.
+	// A limit is in the way: the quote says which, and they have not changed.
 	if (!decision) return asked;
 	if (decision.answer === "reject") return null;
-	return {
-		by: "player",
-		amount: decision.answer === "counter" ? decision.ask : offer.salary,
-	};
+	const { answer } = decision;
+	return { by, amount: answer === "counter" ? decision.ask : salary };
+}
+
+/** The same of the staff, whose club is never asked (plan 29, F2; #1944). */
+function staffFigure(state: MarketState, offer: StaffNegotiation, asked: Asks) {
+	const member = staffIn(state, offer.staff);
+	if (member?.team !== offer.to) return null;
+	const decision = inRound(offer, weigh(state, member, offer));
+	return theirFigure("staff", decision, offer, asked);
 }
 
 /** What is asked for today to go on with `offer`; `null` if nothing would do. */
@@ -41,14 +47,15 @@ export function asksToday(
 	offer: MarketNegotiation,
 ): Asks | null {
 	const { asks } = offer;
-	if (!asks || !("player" in offer)) return asks ?? null;
+	if (!asks) return null;
+	if ("staff" in offer) return staffFigure(state, offer, asks);
 	const player = playerIn(state, offer.player);
 	if (!player || !isStillThere(state, player, offer)) return null;
 	const { price } = termsOf(state, player);
 	const isShort = offer.kind === "transfer" && offer.fee < (price ?? 0);
 	if (price !== null && (asks.by === "club" || isShort))
 		return { by: "club", amount: price };
-	return hisFigure(state, player, offer, asks);
+	return theirFigure("player", decide(state, player, offer), offer, asks);
 }
 
 /** What giving the figure asked for today leads to. */

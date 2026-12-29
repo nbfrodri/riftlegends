@@ -1,3 +1,4 @@
+import type { Translate } from "@rift-legends/i18n";
 import {
 	CellText,
 	type DataTableColumn,
@@ -12,12 +13,17 @@ import {
 } from "../database/player-columns";
 import { PlayerPortrait } from "../draft/board/player-card";
 import { CountryFlag } from "../draft/country-flag";
-import { type MarketRow, valueCentre } from "../market-rows";
+import { type ListedTerms, type MarketRow, valueCentre } from "../market-rows";
 import { ValueText } from "./value-text";
 
 type Column = DataTableColumn<MarketRow>;
+type Termed = { readonly market?: ListedTerms };
 
-const FlaggedName = ({ row }: { row: MarketRow }) => (
+export const FlaggedName = ({
+	row,
+}: {
+	row: Pick<MarketRow, "id" | "handle" | "nationality">;
+}) => (
 	<span className="inline-flex max-w-full items-center gap-2 align-middle font-semibold">
 		<PlayerPortrait id={row.id} handle={row.handle} size="h-[22px] w-[18px]" />
 		<CountryFlag country={row.nationality} />
@@ -25,7 +31,7 @@ const FlaggedName = ({ row }: { row: MarketRow }) => (
 	</span>
 );
 
-const LeagueMark = ({ league }: { league: string }) => (
+export const LeagueMark = ({ league }: { league: string }) => (
 	<Tooltip content={league}>
 		<span className="inline-flex align-middle">
 			<LeagueLogo id={league} name={league} />
@@ -43,13 +49,17 @@ const RoleCell = ({ children }: { children: ReactNode }) => (
 	</span>
 );
 
+export function Free() {
+	const { t } = useTranslation();
+	return (
+		<span className="font-semibold text-good">{t("market.status.free")}</span>
+	);
+}
+
 /** The club as the Database tells it, «Libre», or who is for sale. */
 function ClubCell({ row, club }: { row: MarketRow; club: ReactNode }) {
 	const { t } = useTranslation();
-	if (row.team === null)
-		return (
-			<span className="font-semibold text-good">{t("market.status.free")}</span>
-		);
+	if (row.team === null) return <Free />;
 	if (row.market?.status !== "listed") return club;
 	return (
 		<span className="flex items-center gap-2">
@@ -62,7 +72,7 @@ function ClubCell({ row, club }: { row: MarketRow; club: ReactNode }) {
 }
 
 /** The year it ends, which stands out when it is this one. */
-function ContractEnd({ row, season }: { row: MarketRow; season: number }) {
+function ContractEnd({ row, season }: { row: Termed; season: number }) {
 	const { t } = useTranslation();
 	const until = row.market?.contract?.untilSeason;
 	if (until !== season) return until;
@@ -73,6 +83,30 @@ function ContractEnd({ row, season }: { row: MarketRow; season: number }) {
 		</span>
 	);
 }
+
+/** The value, and the year the contract ends, of a player or of the staff. */
+export const termColumns = <Row extends Termed>(
+	t: Translate,
+	season: number,
+): readonly [value: DataTableColumn<Row>, contract: DataTableColumn<Row>] => [
+	{
+		id: "value",
+		header: t("market.column.value"),
+		value: ({ market }) => (market ? valueCentre(market.value) : null),
+		cell: ({ market }) => market && <ValueText range={market.value} />,
+		numeric: true,
+		descFirst: true,
+		width: "7.25rem",
+	},
+	{
+		id: "contract",
+		header: t("market.column.contract"),
+		value: ({ market }) => market?.contract?.untilSeason ?? null,
+		cell: (row) => <ContractEnd row={row} season={season} />,
+		numeric: true,
+		width: "4.875rem",
+	},
+];
 
 /**
  * The columns of the players in a career's Market (plan 17, J1): those of the
@@ -118,23 +152,7 @@ export function useMarketColumns(
 			...columns
 				.filter(({ id }) => id !== "nationality")
 				.map((column) => ({ ...column, ...own[column.id] })),
-			{
-				id: "value",
-				header: t("market.column.value"),
-				value: ({ market }) => (market ? valueCentre(market.value) : null),
-				cell: ({ market }) => market && <ValueText range={market.value} />,
-				numeric: true,
-				descFirst: true,
-				width: "7.25rem",
-			},
-			{
-				id: "contract",
-				header: t("market.column.contract"),
-				value: ({ market }) => market?.contract?.untilSeason ?? null,
-				cell: (row) => <ContractEnd row={row} season={season} />,
-				numeric: true,
-				width: "4.875rem",
-			},
+			...termColumns<MarketRow>(t, season),
 		];
 	}, [t, columns, season]);
 }

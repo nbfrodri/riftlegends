@@ -19,7 +19,7 @@ export function Scene({
 	reasons: readonly Reason[];
 	/** Of the title, which names the whole view. */
 	titleId: string;
-	/** In the middle of the wheel; his personality without it. */
+	/** In the middle of the wheel; what they are without it. */
 	hub?: ReactNode;
 	/** Whether what is beside it stays under the detail: it has a state. */
 	keeps?: boolean;
@@ -27,7 +27,7 @@ export function Scene({
 }) {
 	const { t } = useTranslation();
 	const [lit, setLit] = useState<Factor | null>(null);
-	const { player, club } = file;
+	const { person, club } = file;
 	const found = reasons.find(({ factor }) => factor === lit);
 	return (
 		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_304px] gap-7">
@@ -35,8 +35,8 @@ export function Scene({
 				<div className="flex items-center justify-between gap-4 text-[14px] leading-tight">
 					<h3 id={titleId} className="font-bold text-[17px]">
 						{club
-							? t("contract.pair", { handle: player.handle, club: club.name })
-							: player.handle}
+							? t("contract.pair", { handle: person.handle, club: club.name })
+							: person.handle}
 					</h3>
 					{club && <Legend />}
 				</div>
