@@ -81,7 +81,7 @@ describe("the meta of a career (plan 18)", () => {
 
 		const upgraded = upgradeCareer({
 			...session,
-			state: readCareer(noPackagedContent, checked, undefined),
+			state: readCareer(noPackagedContent, checked),
 		});
 		if (!upgraded.ok) throw new Error(upgraded.error.code);
 		expect(upgraded.facts).toMatchObject([{ type: "career.upgraded" }]);

@@ -24,7 +24,7 @@ describe.each(scenarios)("after %s", (scenario) => {
 			if (!checked) throw new Error("invalid career");
 			const state =
 				kind === "reopened"
-					? readCareer(session.state.setup, checked, undefined, facts)
+					? readCareer(session.state.setup, checked, facts)
 					: session.state;
 			game.restore({ ...session, state });
 			if (scenario !== "late activation")
@@ -64,7 +64,7 @@ it("waits for a new club verdict after activation, even across other board revie
 					type: "career.sackingEnabled",
 					position: (history.at(-1)?.position ?? 0) + 1,
 				});
-				const { career } = readCareer(setup, checked, undefined, history);
+				const { career } = readCareer(setup, checked, history);
 				if (!career) throw new Error("no career");
 				let aiBoards = career.aiBoards;
 				for (let i = 0; i < reviews; i++) {
@@ -89,7 +89,7 @@ it("does not charge a new manager for the verdicts before it (plan 52, §4.5)", 
 	const { state } = game.session();
 	const checked = checkSavedCareer(parseCareer(saved));
 	if (!checked) throw new Error("invalid career");
-	const back = readCareer(state.setup, checked, undefined, facts);
+	const back = readCareer(state.setup, checked, facts);
 	const hired = facts.find(({ type }) => type === "career.managerHired");
 	for (const { career } of [state, back]) {
 		expect(career?.managers.find(({ team }) => team === "forge")?.id).toBe(
@@ -113,12 +113,9 @@ it("does not charge a new manager for the verdicts before it (plan 52, §4.5)", 
 		hired,
 		...facts.slice(last).filter((fact) => fact !== hired),
 	];
-	const board = readCareer(
-		state.setup,
-		checked,
-		undefined,
-		early,
-	).career?.aiBoards.get("forge");
+	const board = readCareer(state.setup, checked, early).career?.aiBoards.get(
+		"forge",
+	);
 	expect(board?.trust).toBeGreaterThan(0);
 	expect(board?.trust).toBeLessThan(10000);
 });
@@ -144,7 +141,7 @@ it("charges a manager hired before the user moved with the verdicts since", () =
 	];
 	const { setup } = game.session().state;
 	const forge = (order: typeof facts) =>
-		readCareer(setup, checked, undefined, order).career?.aiBoards.get("forge");
+		readCareer(setup, checked, order).career?.aiBoards.get("forge");
 	expect(forge(facts)).toMatchObject({ trust: TRUST_MAX });
 	expect(forge(early)?.current).toEqual(forge(facts)?.current);
 	expect(forge(early)?.trust).toBeLessThan(TRUST_MAX);

@@ -240,7 +240,6 @@ export function reopened(game: StaffGame) {
 	return readCareer(
 		noPackagedContent,
 		checked,
-		state.career?.seed,
 		game.told,
 		moves,
 		moneyOf(game.told),

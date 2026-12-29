@@ -93,14 +93,7 @@ function playSplit(options: {
 			throw new Error("The saved career is not one this build writes");
 		// The facts tell who has changed club, and the money.
 		const { moves } = projectFacts(null, facts as never).rows;
-		const state = readCareer(
-			setup,
-			checked,
-			undefined,
-			facts,
-			moves,
-			moneyOf(facts),
-		);
+		const state = readCareer(setup, checked, facts, moves, moneyOf(facts));
 		game.restore({ id: session.id, position: session.position, state });
 		for (const key of ["preSeries", "midDraft", "meeting"] as const)
 			if (at[key]) closes[key]++;

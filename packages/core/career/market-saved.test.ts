@@ -30,9 +30,7 @@ function readWith(edit: (market: Record<string, unknown>) => unknown) {
 		}),
 	);
 	return {
-		market:
-			checked &&
-			readCareer(noPackagedContent, checked, undefined).career?.market,
+		market: checked && readCareer(noPackagedContent, checked).career?.market,
 		live: careerOf(game).market,
 	};
 }

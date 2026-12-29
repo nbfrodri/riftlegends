@@ -185,26 +185,25 @@ describe("series rows of a closed season", () => {
 
 	// #1835: the rows left look like a shorter career; the facts tell where it
 	// started, so the host knows one is lost.
-	it("loads the year and the seed of the first season its facts created", () => {
+	it("loads the year of the first season its facts created", () => {
 		const firstSeason = () => {
 			const reopened = openCareer(file());
 			try {
-				const { firstSeason: year, careerSeed } = reopened.load();
-				return { year, careerSeed };
+				return reopened.load().firstSeason;
 			} finally {
 				reopened.close();
 			}
 		};
 		closeSeason().close();
-		expect(firstSeason()).toEqual({});
+		expect(firstSeason()).toBeUndefined();
 		const db = new DatabaseSync(file());
 		// The toy has no seasons: two of its facts stand for theirs.
 		for (const [position, year] of [2026, 2027].entries())
 			db.prepare(
-				"UPDATE facts SET type = 'season.created', fact = json_set(fact, '$.type', 'season.created', '$.year', ?, '$.seed', ?) WHERE position = ?",
-			).run(year, 5 + position, position);
+				"UPDATE facts SET type = 'season.created', fact = json_set(fact, '$.type', 'season.created', '$.year', ?) WHERE position = ?",
+			).run(year, position);
 		db.close();
-		expect(firstSeason()).toEqual({ year: 2026, careerSeed: 5 });
+		expect(firstSeason()).toBe(2026);
 	});
 
 	it("moves nothing in a command that does not close a season", () => {

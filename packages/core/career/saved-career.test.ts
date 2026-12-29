@@ -303,7 +303,7 @@ describe("a saved career (P5, P6)", () => {
 			}),
 		);
 		if (!checked) throw new Error("A career saved before the managers opens");
-		const read = readCareer(noPackagedContent, checked, undefined);
+		const read = readCareer(noPackagedContent, checked);
 		expect(read.career?.managers).toEqual(state.career?.managers);
 	});
 

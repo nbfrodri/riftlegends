@@ -362,7 +362,7 @@ describe("C7 a split already under way when the user arrives", () => {
 			parseCareer({ content: careerContent(state), ...saveCareer(state) }),
 		);
 		expect(
-			checked && readCareer(state.setup, checked, undefined).career?.objectives,
+			checked && readCareer(state.setup, checked).career?.objectives,
 		).toEqual(careerOf(game).objectives);
 	});
 
@@ -413,7 +413,7 @@ describe("the offers are saved with the career", () => {
 			parseCareer({ content: careerContent(state), ...saved }),
 		);
 		if (!checked) throw new Error("not a career this build writes");
-		const back = readCareer(state.setup, checked, undefined).career;
+		const back = readCareer(state.setup, checked).career;
 		expect(back?.offers).toEqual([offer("shoal")]);
 		expect(back?.records).toEqual(records);
 	});

@@ -125,8 +125,6 @@ interface LoadedCareer {
 	readonly checkedSeasons: ReadonlySet<number>;
 	/** The year of the first season, so the host can tell a closed one is lost. */
 	readonly firstSeason: number | undefined;
-	/** The seed of the first season, which is the career's (#1625). */
-	readonly careerSeed: number | undefined;
 	readonly last: LastCommand;
 }
 
@@ -425,8 +423,8 @@ const staffFacts = (db: DatabaseSync) =>
 		.map((row) => ({ year: z.int().parse(row.year), fact: factOf(row.fact) }));
 
 /**
- * The year and the seed of the first season the career created. It is among its
- * first facts, so this reads no further into a long career.
+ * The year of the first season the career created. It is among its first
+ * facts, so this reads no further into a long career.
  */
 const firstSeason = (db: DatabaseSync) => {
 	const row = db
@@ -434,9 +432,7 @@ const firstSeason = (db: DatabaseSync) => {
 			"SELECT fact FROM facts WHERE type = 'season.created' ORDER BY position LIMIT 1",
 		)
 		.get();
-	if (!row) return undefined;
-	const { year, seed } = factOf(row.fact);
-	return { year: z.int().parse(year), seed: z.int().parse(seed) };
+	return row && z.int().parse(factOf(row.fact).year);
 };
 
 /** The series rows of the season in play, in the order they were saved. */
@@ -496,7 +492,6 @@ const load = (
 		.map(factAt);
 	const closed = closedSeasonDigests(db);
 	const checkedSeasons = readChecked(db, closed);
-	const first = firstSeason(db);
 	return {
 		meta: {
 			schemaVersion: meta.schema_version,
@@ -515,8 +510,7 @@ const load = (
 		closedSeries: closedSeries(db, checkedSeasons),
 		checkedSeasons,
 		closed,
-		firstSeason: first?.year,
-		careerSeed: first?.seed,
+		firstSeason: firstSeason(db),
 		last: {
 			expectedPosition: state.last_expected,
 			key: state.last_key,

@@ -144,7 +144,7 @@ function readWith(game: Game, edit: (state: Record<string, unknown>) => void) {
 			series,
 		}),
 	);
-	return checked && readCareer(noPackagedContent, checked, undefined).career;
+	return checked && readCareer(noPackagedContent, checked).career;
 }
 
 const withoutContracts = (state: Record<string, unknown>) => {

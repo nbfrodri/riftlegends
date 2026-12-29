@@ -86,7 +86,6 @@ it.each([
 		const back = readCareer(
 			state.setup,
 			checked,
-			loaded.careerSeed,
 			loaded.boardFacts,
 			[],
 			loaded.financeFacts,

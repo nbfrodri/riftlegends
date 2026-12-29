@@ -235,16 +235,19 @@ export const sackable = <
 	})),
 });
 
-const notPackaged = () => {
-	throw new Error("packaged content loaded");
-};
-
 /** Loaders that fail: a career read back must never load a packaged set. */
 export const noPackagedContent: CareerSetup = {
 	id: "unused",
 	gameVersion: "0.2.0",
 	schemaVersion: 1,
-	content: { fictional: notPackaged, real: notPackaged },
+	content: {
+		fictional: () => {
+			throw new Error("packaged content loaded");
+		},
+		real: () => {
+			throw new Error("packaged content loaded");
+		},
+	},
 };
 
 /** Reads back a saved career, which the host's check must accept (#966), with
@@ -260,8 +263,7 @@ export const reread = (
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	const { seed } = state.career ?? {};
-	return readCareer(setup, checked, seed, facts, [], moneyOf(facts));
+	return readCareer(setup, checked, facts, [], moneyOf(facts));
 };
 
 /** Every attribute of `player` at `value`. */

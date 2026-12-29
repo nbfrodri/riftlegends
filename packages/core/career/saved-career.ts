@@ -164,13 +164,11 @@ const withoutReplaced = (
  * does not keep what its facts tell: the last two seasons' for the boards,
  * their objectives and the wait (`boardFacts`), this season's for the money (`financeFacts`)
  * and every one of the staff (`staffFacts`). `moves` are the whole career's:
- * they also tell the seasons of each player in a region (#2046). `seed` is the
- * career's, of its first season; without it, the season in play is the first.
+ * they also tell the seasons of each player in a region (#2046).
  */
 export function readCareer(
 	setup: CareerSetup,
 	saved: CheckedCareer,
-	seed: number | undefined,
 	boardFacts: readonly Emitted[] = [],
 	moves: readonly Move[] = [],
 	financeFacts: readonly Emitted[] = [],
@@ -216,7 +214,6 @@ export function readCareer(
 	const read = withRosterMoves(
 		{
 			...career,
-			seed: seed ?? season.season?.seed ?? 0,
 			content,
 			development,
 			objectiveChanges,

@@ -239,7 +239,7 @@ describe("P7 a saved assignment", () => {
 		);
 		if (!checked) throw new Error("not a career of this build");
 		const setup: CareerSetup = session.state.setup;
-		const read = openSession(session.id, readCareer(setup, checked, undefined));
+		const read = openSession(session.id, readCareer(setup, checked));
 		expect(read.state.career?.staffPositions).toEqual(
 			careerOf(game).staffPositions,
 		);

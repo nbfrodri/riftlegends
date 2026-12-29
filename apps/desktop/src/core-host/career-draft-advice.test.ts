@@ -11,8 +11,8 @@ import {
 	player,
 } from "./career.fixtures";
 
-// #1625: the staff reads the meta with the seed of the career, which only its
-// facts tell once a second season has its own (plan 18, M21).
+// #1625: the staff reads the meta with the career's seed, which the save
+// keeps once a second season has its own (plan 18, M21).
 
 const { host } = careerFolder();
 

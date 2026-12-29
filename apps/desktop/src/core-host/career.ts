@@ -216,7 +216,6 @@ export function careerModule(options: CareerOptions): HostModule & {
 			state: readCareer(
 				setup,
 				checked,
-				saved.careerSeed,
 				saved.boardFacts,
 				store.moves(),
 				saved.financeFacts,

@@ -247,10 +247,7 @@ describe("after a bad year", () => {
 		const checked = checkSavedCareer(parseCareer(saved));
 		if (!checked) throw new Error("invalid career");
 		const { setup } = session.state;
-		game.restore({
-			...session,
-			state: readCareer(setup, checked, undefined, facts),
-		});
+		game.restore({ ...session, state: readCareer(setup, checked, facts) });
 		expect(boardOf(game, "forge")).toEqual(live);
 	});
 });

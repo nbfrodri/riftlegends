@@ -4,7 +4,7 @@ import styles from "../content/real/region-styles.json";
 import { userCoachSettings } from "../draft/ai-decision";
 import { metaAnalysis } from "../meta/analysis";
 import { regionStyleFor } from "../meta/region-style";
-import { careerCore, draftTurn, playToTheEnd, reread } from "./career.fixtures";
+import { careerCore, draftTurn, playToTheEnd } from "./career.fixtures";
 import { assistantRating } from "./draft-advice";
 import {
 	type AdviceGame,
@@ -93,16 +93,13 @@ describe("the meta reading behind the advice, in the second season", () => {
 		startSeries(game);
 	});
 
-	it("is the first season's without a patch (M21), also reopened", () => {
+	it("is the first season's without a patch (M21)", () => {
 		reach(game, "ban");
 		const { seed } = careerOf(game).running;
 		expect(seed).not.toBe(5);
 		const kept = decisionAt(game, { careerSeed: 5 });
 		const redrawn = decisionAt(game, { careerSeed: seed });
 		expect(shown(kept)).not.toEqual(shown(redrawn));
-		expect(advised(game)).toEqual(shown(kept));
-		const session = game.session();
-		game.restore({ ...session, state: reread(session.state) });
 		expect(advised(game)).toEqual(shown(kept));
 	});
 });
