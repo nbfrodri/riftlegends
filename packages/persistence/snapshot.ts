@@ -12,10 +12,12 @@ export const LOCK_TIMEOUT = 5_000;
 export class SnapshotTooLarge extends Error {}
 
 // Bound the next write's wait for the worker to start and pin the month.
-// Monthly readers use the same lock timeout; missing the pin drops the copy.
+// Monthly readers use the same lock timeout.
 const PIN_TIMEOUT = 100;
 
-const Pin = { pending: 0, pinned: 1, abandoned: 2 };
+// `late`: a write went ahead of the pin, so the worker reads the career as it
+// finds it and no other write waits for it (#2199).
+const Pin = { pending: 0, pinned: 1, abandoned: 2, late: 3 };
 const Reader = { pending: 0, reading: 1, closed: 2 };
 
 /** The evaluated worker needs no entry of its own in the app's build. */
@@ -24,7 +26,7 @@ const { parentPort, workerData } = require("node:worker_threads");
 const { DatabaseSync } = require("node:sqlite");
 const { path, timeout, flag: pin, Pin, Reader } = workerData;
 function read() {
-	if (pin && Atomics.load(pin, 0) !== Pin.pending) return;
+	if (pin && Atomics.load(pin, 0) === Pin.abandoned) return;
 	let db;
 	let bytes;
 	try {
@@ -39,8 +41,10 @@ function read() {
 		if (pin) {
 			// BEGIN is deferred: the first read fixes the WAL view.
 			db.prepare("SELECT id FROM meta").get();
-			// A writer that timed out may already have abandoned this copy.
-			if (Atomics.compareExchange(pin, 0, Pin.pending, Pin.pinned) !== Pin.pending) return;
+			// The next month's save or the close may already have abandoned this
+			// copy. Pending can turn late meanwhile, so it is tried first.
+			const take = (from) => Atomics.compareExchange(pin, 0, from, Pin.pinned) === from;
+			if (!take(Pin.pending) && !take(Pin.late)) return;
 			Atomics.notify(pin, 0);
 		}
 		bytes = db.serialize();
@@ -135,10 +139,12 @@ export async function writePaced(path: string, bytes: Uint8Array) {
 /**
  * Start reading immediately, even while an earlier copy writes. The next
  * writer waits for the pin, and the worker releases it once it has the bytes.
+ * If the wait runs out, the copy holds the save the worker finds when it
+ * starts (#2199), always one of the same month.
  */
 export function pinCopy(career: string) {
 	const flag = new Int32Array(new SharedArrayBuffer(8));
-	let timedOut = false;
+	let abandoned = false;
 	const busy = () =>
 		Object.assign(new Error("Timed out pinning the monthly backup"), {
 			code: "ERR_SQLITE_ERROR",
@@ -150,27 +156,29 @@ export function pinCopy(career: string) {
 		{ bytes: Uint8Array } | { error: unknown } | undefined
 	>((resolve) => {
 		cancel = (publish) =>
-			resolve(publish || timedOut ? { error: busy() } : undefined);
+			resolve(publish || abandoned ? { error: busy() } : undefined);
 		void snapshot(career, PIN_TIMEOUT, flag).then(
 			(bytes) => resolve({ bytes }),
-			(error: unknown) => resolve({ error: timedOut ? busy() : error }),
+			(error: unknown) => resolve({ error: abandoned ? busy() : error }),
 		);
 	});
-	const abandonPin = () => {
-		if (
-			Atomics.compareExchange(flag, 0, Pin.pending, Pin.abandoned) ===
-			Pin.pending
-		) {
-			timedOut = true;
-			Atomics.notify(flag, 0);
-		}
+	/** Leaves the pin as `to` unless the worker has it or it is abandoned. */
+	const giveUp = (to: typeof Pin.late | typeof Pin.abandoned) => {
+		for (const from of [Pin.pending, Pin.late])
+			if (Atomics.compareExchange(flag, 0, from, to) === from) return true;
+		return false;
 	};
-	const beforeSave = () => {
+	const abandonPin = () => {
+		if (giveUp(Pin.abandoned)) abandoned = true;
+	};
+	/** `crossing`: the write reaches another month, which this copy must not hold. */
+	const beforeSave = (crossing: boolean) => {
 		if (
 			Atomics.load(flag, 0) === Pin.pending &&
 			Atomics.wait(flag, 0, Pin.pending, PIN_TIMEOUT) === "timed-out"
 		)
-			abandonPin();
+			giveUp(Pin.late);
+		if (crossing) abandonPin();
 	};
 	// Close is synchronous. Only the worker can release a live connection,
 	// so wait for its finally, never for a message on this thread's event loop.
