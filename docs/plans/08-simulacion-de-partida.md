@@ -3453,6 +3453,8 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 | K27 rachas de 7 o más (%) | 30,0 a 45,5 (39,1) | 38,7 | 39,2 | 40,0 |
 | K35 partidas con alma (%) | 39,8 a 55,8 (47,8) | 50,6 | 49,2 | 48,9 |
 
+**K5 queda más justo.** En 24.000 partidas iguales, el azul baja de 51,3 a 50,8 % en el pool real y de 51,5 a 50,9 en el empaquetado (mínimo 50). Cumple en los cuatro pools de los bloques 0, 4.000 y 8.000 (50,0 en el real del 0) y sale en uno del 1.046.000: 49,7. `blueSide` no se ha tocado.
+
 **El oro por nivel de la víctima** (decisión del usuario del 29-12) mantiene K74 en su banda: el oro que suma quien va por delante da de 1.301 a 1.610 en siete bloques (mínimo 1.224). Con 300 y 150 fijos salía en cuatro de ocho.
 
 **Una definitiva o un hechizo se gasta una sola vez.** Dos sucesos del mismo minuto podían gastar lo mismo: un roam tras la baja que lo trae, el empuje tras un asedio del nexo y la caída de los últimos defensores. Pasaba en el 18 % de las partidas, también en `main`. Ahora cada uno ve lo que gastó el anterior (`withPlayersOf`).
