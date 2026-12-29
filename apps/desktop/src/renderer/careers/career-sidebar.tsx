@@ -248,6 +248,7 @@ export function CareerSidebar({
 					{...button}
 					onClick={onClick}
 					className={cn(
+						"group/item",
 						row,
 						expanded ? "px-[18px]" : "justify-center",
 						onClick
@@ -256,24 +257,16 @@ export function CareerSidebar({
 						current && "bg-surface text-action",
 					)}
 				>
-					<SectionIcon Icon={Icon} count={expanded ? 0 : count} />
+					<SectionIcon Icon={Icon} count={count} />
 					{expanded && (
-						<>
-							<span className="min-w-0">
-								<span className="block text-[14px] leading-[1.15]">
-									{label}
+						<span className="min-w-0">
+							<span className="block text-[14px] leading-[1.15]">{label}</span>
+							{showComingSoon && (
+								<span className="mt-0.5 block font-normal text-[11px] leading-[1.15]">
+									{comingSoon}
 								</span>
-								{showComingSoon && (
-									<span className="mt-0.5 block font-normal text-[11px] leading-[1.15]">
-										{comingSoon}
-									</span>
-								)}
-							</span>
-							<Count
-								count={count}
-								className="ml-auto min-w-[22px] px-1 py-[3px] text-[13px]"
-							/>
-						</>
+							)}
+						</span>
 					)}
 				</button>
 			</Tooltip>
@@ -409,27 +402,15 @@ export function CareerSidebar({
 	);
 }
 
-/** How many messages wait; nothing without any. */
-const Count = ({ count, className }: { count: number; className: string }) =>
-	count > 0 && (
-		<span
-			className={cn(
-				"bg-warn text-center font-semibold text-on-action tabular-nums leading-none",
-				className,
-			)}
-		>
-			{count}
-		</span>
-	);
-
-/** With the sidebar collapsed, its count goes on the corner of the icon. */
+/** How many messages wait, on the corner of the icon; nothing without any. */
 const SectionIcon = ({ Icon, count }: { Icon: LucideIcon; count: number }) => (
 	<span className="relative shrink-0">
 		<Icon {...icon} />
-		<Count
-			count={count}
-			className="absolute -top-1.5 left-3.5 min-w-3.5 px-0.5 py-px text-[11px]"
-		/>
+		{count > 0 && (
+			<span className="absolute -top-1.5 left-[11px] h-[15px] min-w-[15px] rounded-full bg-warn px-[3px] text-center font-bold text-[10.5px] text-on-action tabular-nums leading-[15px] ring-2 ring-panel group-hover/item:ring-surface group-aria-[current=page]/item:ring-surface">
+				{count}
+			</span>
+		)}
 	</span>
 );
 
