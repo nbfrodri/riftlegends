@@ -266,6 +266,24 @@ describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, 
 		expect(first("saver")).toEqual(["breakwater-sub", "shoal-sub"]);
 	});
 
+	it("releases the fewest that make room, not whoever goes first (#1763)", () => {
+		release("shoal-support");
+		twoSpares(100_000, 400_000);
+		leaveForTransfers(1_000_000);
+		managedBy("steady");
+		// Only the dear one leaves room for a support, who costs 20,000 or more.
+		const { wages } = limitsOf(game, "shoal");
+		spend(game, "shoal", wages + 300_000);
+		setLevels(game, (id) =>
+			id === "breakwater-sub" ? 65 : id === "shoal-sub" ? 60 : null,
+		);
+		expect(partings(marketOf(game), "shoal")[0]?.player).toBe("shoal-sub");
+		const { facts } = completeSquads(careerOf(game), lastDay(game));
+		expect(whoAndWhy(facts as readonly Fact[]).map(([id]) => id)).toEqual([
+			"breakwater-sub",
+		]);
+	});
+
 	it("names no profile if a neutral manager would end up releasing him too", () => {
 		release("shoal-support");
 		twoSpares(100_000, 400_000);
@@ -518,7 +536,8 @@ it("V2: omits a positive profile when Steady signs the same player", () => {
 
 it.each<[ManagerProfile, number, number]>([
 	["steady", 0, 1],
-	["winNow", 0, 1],
+	// Its weights can cancel out in the one it signs, and not in the others.
+	["winNow", 0, 2],
 	["saver", -4, 2],
 	["winNow", 3, 2],
 ])("V2: %s with %i points plays %i turns", (profile, points, count) => {
@@ -551,4 +570,25 @@ it.each<[ManagerProfile, number, number]>([
 		expect(result.facts[0]?.decision).toMatchObject({ profile: { profile } });
 		expect(result.facts[1]?.decision).toEqual({ points: { need: 30 } });
 	}
+});
+
+it("V2: names the style that ruled out the others, though it adds nothing to him", () => {
+	managedBy("winNow");
+	const day = openDay(marketOf(game), lastDay(game), "vacancy");
+	const turn = (rival: string) =>
+		comparison.clubTurn(careerOf(game), day, "shoal", (career) => {
+			const manager = career.managers.find(({ team }) => team === "shoal");
+			const player = manager?.profile === "steady" ? rival : "b";
+			const terms = { player, decision: { points: { need: 30 } } };
+			const facts = [
+				{ type: "market.offerMade", from: "shoal", ...terms },
+				{ type: "market.transferred", to: "shoal", player },
+			];
+			return { career, facts };
+		}).facts[0]?.decision;
+	expect(turn("a")).toEqual({
+		points: { need: 30 },
+		profile: { profile: "winNow", points: 0 },
+	});
+	expect(turn("b")).toEqual({ points: { need: 30 } });
 });

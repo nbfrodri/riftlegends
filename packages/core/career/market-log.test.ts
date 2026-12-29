@@ -468,6 +468,10 @@ describe("the moves of the window (V1)", () => {
 		["youth", -4, null],
 		["youth", 4, "youth"],
 		["steady", 1, null],
+		// Its weights cancelled out in him, and still ruled out someone else.
+		["winNow", 0, "winNow"],
+		// He has no room to grow: no bet on the young.
+		["youth", 0, null],
 	] as const)("%s with %i points", (profile, points, expected) => {
 		const game = start({ free: true });
 		const decision = { points: { need: 30 }, profile: { profile, points } };
