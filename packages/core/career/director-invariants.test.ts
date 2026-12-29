@@ -15,8 +15,12 @@ import type { StaffGame } from "./staff-market.fixtures";
 // Whatever the instructions, the money and the level (plan 30, D1 and D2;
 // #1621), the director keeps to them, and a better one never pays more.
 
-const TARGETS = [
-	{ player: "breakwater-sub" },
+type Target = { readonly [K in "player" | "staff"]?: string } & {
+	readonly post?: object;
+};
+const BACKUP: Target = { player: "breakwater-sub" };
+const TARGETS: readonly Target[] = [
+	BACKUP,
 	{ player: "shoal-mid" },
 	{ player: "forge-mid" },
 	{ staff: "cy" },
@@ -46,7 +50,7 @@ beforeAll(() => {
 });
 
 interface Case {
-	readonly target: object;
+	readonly target: Target;
 	readonly limits: DirectorLimits;
 	readonly level: number;
 	readonly room: number | null;
@@ -124,9 +128,7 @@ it("D2: with the rest equal, a better director never pays more", async () => {
 		),
 		{
 			numRuns: 200,
-			examples: [
-				[{ target: TARGETS[0] as object, limits: {}, room: null }, 0, 100],
-			],
+			examples: [[{ target: BACKUP, limits: {}, room: null }, 0, 100]],
 		},
 	);
 	expect(cheaper).toBeGreaterThan(20);

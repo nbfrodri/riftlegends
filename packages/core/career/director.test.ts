@@ -73,12 +73,8 @@ describe("the instructions (P5)", () => {
 		["maxFee", { maxFee: -1 }],
 		["maxSalary", { maxSalary: 0.5 }],
 	])("are legal figures: %s", (path, limits) => {
-		expect(directorGame().attempt("market.instruct", limits)).toMatchObject({
-			error: {
-				code: "invalid-command",
-				params: { path: expect.stringContaining(path) },
-			},
-		});
+		const game = directorGame();
+		expect(() => game.attempt("market.instruct", limits)).toThrow(path);
 	});
 });
 

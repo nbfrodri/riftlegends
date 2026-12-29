@@ -7,8 +7,10 @@ import {
 	PLAYER_PERSONALITY_IDS,
 } from "../player-personalities";
 import { staffPost } from "../staff";
+import { directorWork } from "./director";
 import { careerFinances } from "./finances";
 import {
+	contractWith,
 	MAX_CONTRACT_YEARS,
 	MAX_ROUNDS,
 	marketCommands,
@@ -155,7 +157,7 @@ const VALUE_REASONS = [
  * U6). No figure of money nor who is at a limit: only the range tells that.
  */
 export const marketAppraisal = z.strictObject({
-	/** The user's best analyst; `null` with nobody to ask. */
+	/** The best of the user's analysts and director; `null` with nobody to ask. */
 	by: staffId.nullable(),
 	/** What raises or lowers the value, from a little (1) to a lot (3). */
 	reasons: z.array(
@@ -316,6 +318,16 @@ const negotiationView = z.strictObject({
 	 * `null` if there is no hurry.
 	 */
 	day: z.int().nullable(),
+	/** The last round, if it was not the user's (plan 30, D4). */
+	director: directorWork
+		.extend({
+			/**
+			 * Why they do not pay what is asked for: an instruction of today's, or
+			 * the club's limits and its league's rules, which the quote tells apart.
+			 */
+			stopped: z.enum(["maxSalary", "maxFee", "clubLimits"]).nullable(),
+		})
+		.exactOptional(),
 });
 /** The offers of the user's club, made and received, in this window. */
 export const marketNegotiations = z.array(
@@ -398,11 +410,6 @@ const person = z.union([
 	z.strictObject({ player: playerId }),
 	z.strictObject({ staff: staffId }),
 ]);
-/** A player, or someone of the staff in a post: theirs, if it is not given. */
-const contractWith = z.union([
-	z.strictObject({ player: playerId }),
-	z.strictObject({ staff: staffId, post: staffPost.exactOptional() }),
-]);
 
 export const marketQueries = {
 	/** The market's header: the window and what the user's club has left. */
@@ -425,4 +432,6 @@ export const marketQueries = {
 		marketCommands["staff.offer"],
 	]),
 	"market.negotiations": z.strictObject({}),
+	/** The user's sporting director and their instructions (plan 30, U4). */
+	"market.director": z.strictObject({}),
 };

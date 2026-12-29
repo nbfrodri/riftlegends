@@ -1,4 +1,4 @@
-import type { DirectorLimits } from "@rift-legends/contracts";
+import type { DirectorLimits, StaffMember } from "@rift-legends/contracts";
 import type { Fact } from "./career.fixtures";
 import { careerOf, change } from "./market.fixtures";
 import { type StaffGame, staffMarket } from "./staff-market.fixtures";
@@ -44,16 +44,24 @@ export function setDirectorLevel(game: StaffGame, level: number) {
 	if (!running) throw new Error("no season");
 	const { content } = running;
 	const skills = { communication: level, reputation: level, analysis: level };
-	const staff = (content.match.staff ?? []).map((member) =>
-		member.id === "bo"
-			? { ...member, attributes: { ...member.attributes, ...skills } }
-			: member,
-	);
-	const match = { ...content.match, staff };
+	const taught = <P extends Pick<StaffMember, "id" | "attributes">>(
+		staff: readonly P[] = [],
+	) =>
+		staff.map((member) =>
+			member.id === "bo"
+				? { ...member, attributes: { ...member.attributes, ...skills } }
+				: member,
+		);
+	const { match, roster } = content;
+	const next = {
+		...content,
+		match: { ...match, staff: taught(match.staff) },
+		...(roster && { roster: { ...roster, staff: taught(roster.staff) } }),
+	};
 	change(game, {
 		season: {
 			...season,
-			season: { ...running, content: { ...content, match } },
+			season: { ...running, content: next },
 		},
 	});
 }

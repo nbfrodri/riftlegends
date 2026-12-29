@@ -1,4 +1,5 @@
 import type {
+	DirectorAtWork,
 	StaffContract,
 	StaffId,
 	StaffPost,
@@ -59,6 +60,8 @@ export interface StaffProposal {
 	readonly post?: StaffPost;
 	readonly salary: number;
 	readonly years: number;
+	/** Who makes it for the user, if not them (plan 30, D4). */
+	readonly director?: DirectorAtWork;
 }
 
 function closeStaffDeal(
@@ -198,7 +201,7 @@ export function draftStaffOffer(
 	  })
 	| Rejected {
 	const { season } = state;
-	const { from, staff, salary, years } = proposal;
+	const { from, staff, salary, years, director } = proposal;
 	const member = staffIn(state, staff);
 	if (!member || (member.team && !season.graph.teams.has(member.team)))
 		return reject("wrong-action");
@@ -233,6 +236,7 @@ export function draftStaffOffer(
 		season: season.year,
 		window,
 		status: "open",
+		...(director && { director }),
 	};
 	const contract = staffContractFor(state, member, offer);
 	const refusal =

@@ -1,6 +1,6 @@
 # Plan 30: finanzas sencillas que lleva la directiva
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hechos #1608–#1613 y #1622; siguen #1621 y #1623. Issue [#1061](https://github.com/nbfrodri/riftlegends/issues/1061). La [ampliación de §8](#8-ampliación-valor-de-mercado-y-precio-de-traspaso-1670) (valor de mercado y precio de traspaso, #1670), aprobada el 16-12, troceada en [§8.7](#87-troceado): hechos #1674–#1677, sigue #1678. Otra, aprobada el 24-12 y en su fichero: [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (#2008).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-16-12-2026); troceado en [§4](#4-troceado). Hechos #1608–#1613, #1621 (sin su pantalla, U4) y #1622; siguen U4 y #1623. Issue [#1061](https://github.com/nbfrodri/riftlegends/issues/1061). La [ampliación de §8](#8-ampliación-valor-de-mercado-y-precio-de-traspaso-1670) (valor de mercado y precio de traspaso, #1670), aprobada el 16-12, troceada en [§8.7](#87-troceado): hechos #1674–#1677, sigue #1678. Otra, aprobada el 24-12 y en su fichero: [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (#2008).
 - **Fase:** 6.
 - **Depende de:** carrera y directiva ([plan 14](14-carrera.md): reuniones, veredictos, confianza y reputación), staff ([plan 29](29-staff.md): puestos), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md): aceptar o no una oferta), datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)) y la segunda temporada ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)).
 - **Ya decidido y no se reabre:** finanzas con sueldos, traspasos y reglas salariales por liga (22-11); la directiva fija el presupuesto de cada temporada ([IDEA §7](../../IDEA.md#finanzas)); dinero en enteros y como hechos append-only (IDEA §7); con contrato en vigor se negocia con el club, y pagar el buyout fuerza la salida (IDEA §7); el despido sale de la confianza, y el presupuesto es otra consecuencia aparte ([plan 14 §6](14-carrera.md#6-ampliación-despido-y-cambios-de-club-1059)); lo no medido se estima y se marca (22-11). Petición del usuario del 04-12: que sea simple.
@@ -223,8 +223,24 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 ### Director deportivo
 
 - **Sexto puesto** del staff (`sportingDirector`) con atributos que ya existen: su nivel es la media de Comunicación, Reputación y Análisis ([P4](#7-decisiones-del-usuario-16-12-2026)). Un solo director por club; vacío por defecto en los equipos reales (Leaguepedia no lo lista como staff de juego), como el psicólogo.
-- **Negocia** con las funciones de decisión del [plan 17](17-decisiones-de-jugadores.md): su nivel mejora la oferta de partida y lo que cede en cada ronda. Nunca acepta fuera de sus instrucciones (D1).
+- **Negocia** con las funciones de decisión del [plan 17](17-decisiones-de-jugadores.md): su nivel decide lo que cede en cada ronda. Nunca acepta fuera de sus instrucciones (D1).
 - **Instrucciones:** límites por operación: sueldo máximo, años y traspaso máximo ([P5](#7-decisiones-del-usuario-16-12-2026)); el usuario las cambia en Staff.
+
+#### Hecho en #1621
+
+El núcleo entero. Falta la pantalla U4, que usa `market.director`, `market.instruct` y `market.delegate`.
+
+| Qué | Cómo |
+| --- | --- |
+| Contratarlo | Como cualquier puesto del staff. Vacío en las carreras guardadas, sin migración |
+| Instruirle (`market.instruct`) | Valen para todas las operaciones hasta que se cambien, y se borran al cambiar de club. Sin límite, cuenta el del club. `years` es la duración exacta; vacío, dos temporadas o las mínimas que permitan las reglas |
+| Encargarle una operación (`market.delegate`) | Fichar, pagar una cláusula o renovar, de jugadores y de staff, salvo su propio contrato. Hace las rondas seguidas, con las mismas reglas que una oferta del usuario |
+| Cómo negocia | Abre con lo mínimo: traspaso 0 y el sueldo mínimo de la liga. Cuando le dicen una cifra, da esa cifra y algo más: un 10 % con nivel 0 y nada con nivel 100, provisional y a calibrar con M1. Todos abren igual: si el nivel cambiara la apertura, D2 no se cumpliría siempre |
+| Si le piden más de lo que puede dar | Se para sin gastar otra ronda y la negociación queda abierta con el motivo (`stopped`): la instrucción o los límites del club. El usuario cambia la instrucción y se la vuelve a encargar, o sigue él |
+| Quién negocia (D3) | Lo que empezó el usuario es suyo. Si hace una ronda en una del director, pasa a ser suya. Con el director en una búsqueda (plan 58), el puesto cuenta como vacío |
+| Desglose (D4) | Cada oferta guarda en `director` quién la hizo, su nivel y sus instrucciones. Al firmar, `saved` es lo que sobró de cada límite; sin límite, nada |
+
+Los clubes de la IA aún no tienen director: es #1765.
 
 ### Pretemporada y «Pedir más» (#1612)
 
@@ -267,7 +283,7 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 
 ### Pantalla Finanzas (#1622)
 
-U1, U2 y U5. U3 (el Mercado) está en [#1886](17-mercado.md#hecho-en-1886). Queda fuera U4 (instrucciones del director, tras #1621).
+U1, U2 y U5. U3 (el Mercado) está en [#1886](17-mercado.md#hecho-en-1886). Queda fuera U4 (instrucciones del director), que pasa a #1621.
 
 | Qué | Cómo |
 | --- | --- |
@@ -290,7 +306,7 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 | 4 | [#1611](https://github.com/nbfrodri/riftlegends/issues/1611) `feat(core)`: budget and wage cap limits on every operation | L1–L5 |
 | 5 | [#1612](https://github.com/nbfrodri/riftlegends/issues/1612) `feat(career)`: preseason budget, ask for more, facts and reopen | A1–A3, H1–H3 |
 | 6 | [#1613](https://github.com/nbfrodri/riftlegends/issues/1613) `feat(persistence)`: migrate saved careers to contracts | H4 |
-| 7 | [#1621](https://github.com/nbfrodri/riftlegends/issues/1621) `feat(core)`: sporting director position and negotiation within instructions | D1–D4 (tras el plan 17) |
+| 7 | [#1621](https://github.com/nbfrodri/riftlegends/issues/1621) `feat(core)`: sporting director position and negotiation within instructions | D1–D4 hechos; falta U4 |
 | 8 | [#1622](https://github.com/nbfrodri/riftlegends/issues/1622) `feat(desktop)`: finances screen, preseason meeting and limits in the market | U1–U5 |
 | 9 | [#1623](https://github.com/nbfrodri/riftlegends/issues/1623) `test(calibration)`: club balance bands over 10 seasons | M1 |
 

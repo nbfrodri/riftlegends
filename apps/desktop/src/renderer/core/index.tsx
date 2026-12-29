@@ -202,6 +202,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"market.opinions": anyFact,
 	"market.quote": anyFact,
 	"market.negotiations": anyFact,
+	"market.director": anyFact,
 	"career.waitingMail": anyFact,
 	"career.keptMail": anyFact,
 	"market.closed": anyFact,

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { contractMoney, money } from "../finance";
 import { playerId, staffId } from "../ids";
 import { staffPost } from "../staff";
+import { directorWork } from "./director";
 import { managerProfile } from "./managers";
 import { marketOfferId, marketTerms, offerKind } from "./market";
 import { competitionId, teamId } from "./schemas";
@@ -36,6 +37,8 @@ const closedView = z.strictObject({
 	/** The other club they signed for that day. */
 	chose: teamId.nullable(),
 	day: z.int().nullable(),
+	/** The last round, if it was not the user's (plan 30, D4). */
+	director: directorWork.exactOptional(),
 });
 
 /** The user's negotiations that are over in this window, the newest first. */

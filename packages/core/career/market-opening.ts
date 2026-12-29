@@ -8,7 +8,7 @@ import { transferTerms } from "../market/transfer";
 import { idiv, max } from "../math/int";
 import type { CareerState } from "./career";
 import { appraiserOf } from "./market-appraisal";
-import { asksToday } from "./market-asks";
+import { askedTerms } from "./market-asks";
 import type { PlayerAsked } from "./market-outlook";
 import {
 	contractOf,
@@ -61,15 +61,7 @@ export function lastTerms(
 	const { previous } = talksIn(state, state.career.team, person.id);
 	// Whoever has changed club since is a new offer.
 	if (!previous || previous.to !== person.team) return null;
-	const { fee, salary, years } = previous;
-	const asks = asksToday(state, previous);
-	const toClub = asks?.by === "club";
-	const terms: MarketTerms = {
-		fee: toClub ? asks.amount : fee,
-		salary: asks && !toClub ? asks.amount : salary,
-		years,
-	};
-	return { previous, terms };
+	return { previous, terms: askedTerms(state, previous) };
 }
 
 /** The fewest years the rules allow, if any, with the `contract` they have. */

@@ -1,5 +1,6 @@
 import {
 	type ClubDecision,
+	type DirectorAtWork,
 	MAX_ROUNDS,
 	type MarketNegotiation,
 	type MarketOfferKind,
@@ -47,6 +48,8 @@ export interface ClubOffer extends MarketTerms {
 	readonly player: PlayerContract["player"];
 	/** Why an AI club makes it, which the fact tells. */
 	readonly decision?: ClubDecision;
+	/** Who makes it for the user, if not them (plan 30, D4). */
+	readonly director?: DirectorAtWork;
 }
 
 /** A free agent says whether he will think about it (D2). */
@@ -213,7 +216,7 @@ export function draftOffer(
 	if (!next.ok) return next;
 	const { offerId, window, round } = next;
 	const { buyout, price } = termsOf(state, player);
-	const { from, fee, salary, years } = proposal;
+	const { from, fee, salary, years, director } = proposal;
 	const offer: PlayerNegotiation = {
 		offerId,
 		from,
@@ -227,6 +230,7 @@ export function draftOffer(
 		season: state.season.year,
 		window,
 		status: "open",
+		...(director && { director }),
 	};
 	const contract = contractFor(state, player, from, offer);
 	const refusal =
@@ -235,10 +239,7 @@ export function draftOffer(
 	return { ok: true, player, offer, contract, refusal };
 }
 
-/**
- * Makes an offer of any club, or the next round of the one it had in the
- * window.
- */
+/** Makes an offer of any club, or the next round of the one in the window. */
 export function sendOffer(
 	state: MarketState,
 	proposal: ClubOffer,
@@ -276,6 +277,7 @@ export const madeFact = (
 		fee,
 		salary,
 		years,
+		director,
 		...offer
 	}: MarketNegotiation,
 	{ buyout = 0 }: Career["contracts"][number],
@@ -293,4 +295,5 @@ export const madeFact = (
 	salary,
 	years,
 	buyout,
+	...(director && { director }),
 });
