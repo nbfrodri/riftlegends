@@ -52,6 +52,9 @@ export const ratingText = (tenths: number, locale: string) =>
 		maximumFractionDigits: 1,
 	}).format(tenths / 10);
 
+const personOf = ({ player, staff }: NewsLine["values"], names: NewsNames) =>
+	player ? names.player(player) : staff && names.staff(staff);
+
 const INTERNATIONALS = ["worlds", "msi", "first-stand"] as const;
 
 /**
@@ -73,11 +76,11 @@ export function newsText(
 			? t(`news.name.${cup}`)
 			: t("news.name.league", { competition: names.competition(id) });
 	};
-	const { club, rival, player, staff, manager, hired } = values;
+	const { club, rival, manager, hired } = values;
 	const { players, leagues, place, percent, fee, spent, rating, age, score } =
 		values;
 	const { decision, pledge } = values;
-	const person = player ? names.player(player) : staff && names.staff(staff);
+	const person = personOf(values, names);
 	const given = {
 		club: club && names.team(club),
 		rival: rival && names.team(rival),
