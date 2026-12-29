@@ -28,6 +28,12 @@ Quien tiene prioridad elige **una** cosa: el lado del mapa (azul o rojo) o el or
 | Lado azul | Una ventaja pequeña: con equipos iguales, el azul gana entre el 50 y el 54 % (banda K5 del plan 08). Además tiene más fáciles las larvas y el heraldo |
 | Lado rojo | Tiene más fácil el dragón, como en el pro de 2026 |
 
+Junto a cada equipo ves lo que pesa en ese mapa:
+
+- **Playoffs, final o torneo internacional:** la Experiencia, con quién tiene más y quién menos.
+- **Tras dos derrotas seguidas:** la Resiliencia del equipo que las sufrió.
+- **Coach que perdió el último mapa:** su adaptación, y la disputa que ajusta.
+
 ## Orden de vetos y picks
 
 «Primero» es el equipo con primer pick, sea cual sea su lado.
@@ -146,6 +152,8 @@ Tras los roles puedes cambiar el plan de tu equipo para ese mapa. El juego sugie
 | Ritmo | Lento (farmear y esperar), Equilibrado, Rápido (forzar peleas pronto) |
 | Objetivos | Dragones, Equilibrado, Barón |
 | Riesgo | Seguro (menos vuelcos para los dos), Equilibrado, Arriesgado (más premio y más formas de perder) |
+
+Debajo, las barras comparan los dos equipos en cada fase (inicio, medio y final) y en cada disputa: el más fuerte llena su barra. Al pasar el ratón por una fila sale lo que más pesa en cada equipo, a favor y en contra. Tus barras cambian con el plan que eliges. Las del rival no cuentan su plan, porque no lo conoces.
 
 Abajo ves tu probabilidad de ganar **este mapa** antes y después del draft, por ejemplo de 50–65 % a 60–75 %: «El draft te favorece». Si se mueve menos de 10 puntos, «El draft no cambia mucho». Al cambiar los roles o el plan se recalcula la segunda.
 

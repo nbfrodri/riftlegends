@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { seriesId } from "../competition/format";
 import { defineCommands, defineQueries, position } from "../envelope";
 import { defineFacts } from "../facts";
 import { ROLES } from "../roles";
@@ -28,6 +29,7 @@ export {
 	type TeamStrategy,
 } from "./plan";
 export * from "./player-natures";
+export type * from "./preview";
 
 // Catalog of plan 06: draft rules and fearless series.
 
@@ -119,6 +121,15 @@ export const draftQuerySchemas = {
 	"draft.champion": z.strictObject({
 		champion: championId,
 		content: contentSet.optional(),
+	}),
+	/**
+	 * What the next game counts with (#1783): of the season's pending `series`,
+	 * else of the one in play. With the user's `strategy`, also the profile of
+	 * both teams once drafted.
+	 */
+	"match.preview": z.strictObject({
+		series: seriesId.optional(),
+		strategy: teamStrategy.optional(),
 	}),
 	/** A strategy suggestion for the only human team in the current draft. */
 	"match.plan": z.strictObject({}),
