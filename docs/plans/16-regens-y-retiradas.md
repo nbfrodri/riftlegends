@@ -271,7 +271,7 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 | Nivel al nacer, mediana y P90 | 65 y 73 | 62 y 70 | 59 y 67 | 55 y 64 | 50 y 58 | 56 y 65 |
 | Potencial, mediana y P90 | 79 y 86 | 77 y 84 | 74 y 83 | 70 y 78 | 64 y 72 | 71 y 78 |
 
-- **Independencia:** una hornada solo depende de su región. Cada región tiene sus propios nicks (3.240), distintos de los de las demás y de los managers de la IA. Un nick ocupado solo cambia el nick.
+- **Independencia:** una hornada solo depende de su región. Cada región tiene sus propios nicks (3.240), distintos de los de las demás y de los managers de la IA. Un nick ocupado solo cambia el nick. Cuando una región los gasta todos (en CN, tras unas 140 temporadas), vuelven con un número detrás: primero el 2, luego el 3.
 - **Ámbitos:** `regen` = 29 (temporada, número y región; el número 0 reparte las posiciones) y `regenRoles` = 30 (segunda posición, [plan 50](50-roles-del-jugador.md#25-regens-con-la-ampliación-del-plan-16)).
 - **Atributos:** pesan lo que dice su nivel en la escala de los titulares de su rol. La experiencia sale 12 puntos por debajo del perfil, porque en los titulares es el atributo más alto y un novato no la tiene.
 - **Pool:** además del sesgo de la región cuenta el tier del campeón en el contenido; sin él, medio pool eran campeones que nadie juega.

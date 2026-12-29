@@ -36,22 +36,21 @@ describe("the nicks of the regens (N1)", () => {
 	});
 
 	it("take a numeral once the region has given them all, still their own", () => {
-		const taken = new Set(regenNicks("CN").map(nickKey));
-		const others = new Set(regenNicks("KR").map(nickKey));
+		const own = regenNicks("CN");
+		const taken = new Set(own.map(nickKey));
 		const rng = createRng(1);
-		// More than the round of the 2: the next one takes the 3.
-		const drawn: string[] = [];
-		for (let n = 0; n < 4_000; n++) {
-			const nick = drawRegenNick(rng, "CN", taken);
-			expect(nick).toMatch(/^[A-Za-z]{3,11}[0-9]+$/);
-			expect(nick.length).toBeLessThanOrEqual(12);
-			expect(taken.has(nickKey(nick))).toBe(false);
-			expect(others.has(nickKey(nick.replace(/[0-9]+$/, "")))).toBe(false);
-			taken.add(nickKey(nick));
-			drawn.push(nick);
+		for (const numeral of [2, 3]) {
+			const numbered = new Set(own.map((base) => `${base}${numeral}`));
+			for (let n = 0; n < 10; n++) {
+				const nick = drawRegenNick(rng, "CN", taken);
+				expect(nick).toMatch(/^[A-Za-z0-9]{3,12}$/);
+				expect(numbered.has(nick)).toBe(true);
+				expect(taken.has(nickKey(nick))).toBe(false);
+				taken.add(nickKey(nick));
+			}
+			// Whoever had the rest of this numeral.
+			for (const nick of numbered) taken.add(nickKey(nick));
 		}
-		expect(drawn[0]).toMatch(/2$/);
-		expect(drawn.at(-1)).toMatch(/3$/);
 	});
 
 	it("give the same numeral for the same stream, and never a real one", () => {

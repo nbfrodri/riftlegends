@@ -54,7 +54,7 @@ function drawFrom(
 	taken: ReadonlySet<string>,
 	count: number,
 	at: (n: number) => string,
-): string {
+): string | undefined {
 	let n = 0;
 	for (let draw = 0; draw < RANDOM_DRAWS; draw++) {
 		n = int(rng, 0, count - 1);
@@ -65,19 +65,44 @@ function drawFrom(
 		const nick = at((n + step) % count);
 		if (!taken.has(nickKey(nick))) return nick;
 	}
-	throw new RangeError("Every generated nick is taken");
+	return undefined;
 }
 
 /**
  * A nick of the stream whose key is not in `taken`. It does not take it: the
  * caller adds it when it keeps the nick. A `RangeError` if every nick is taken.
  */
-export const drawNick = (rng: Rng, taken: ReadonlySet<string>): string =>
-	drawFrom(rng, taken, NICK_COUNT, nickAt);
+export function drawNick(rng: Rng, taken: ReadonlySet<string>): string {
+	const nick = drawFrom(rng, taken, NICK_COUNT, nickAt);
+	if (nick === undefined) throw new RangeError("Every generated nick is taken");
+	return nick;
+}
 
-/** As `drawNick`, among the nicks of the regens of `region`. */
-export const drawRegenNick = (
+const LONGEST_NICK = 12;
+
+/**
+ * As `drawNick`, among the nicks of the regens of `region`. A career has no
+ * last season: once they are all taken, they come back with a 2, then a 3...
+ */
+export function drawRegenNick(
 	rng: Rng,
 	region: SoloqParams["region"],
 	taken: ReadonlySet<string>,
-): string => drawFrom(rng, taken, REGEN_NICK_COUNT, regenNickAt(region));
+): string {
+	const nick = drawFrom(rng, taken, REGEN_NICK_COUNT, regenNickAt(region));
+	if (nick !== undefined) return nick;
+	const nicks = regenNicks(region);
+	for (let numeral = 2; ; numeral++) {
+		const numbered = nicks
+			.map((base) => `${base}${numeral}`)
+			.filter(({ length }) => length <= LONGEST_NICK);
+		if (!numbered.length) throw new RangeError("Every generated nick is taken");
+		const again = drawFrom(
+			rng,
+			taken,
+			numbered.length,
+			(n) => numbered[n] as string,
+		);
+		if (again !== undefined) return again;
+	}
+}
