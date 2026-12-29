@@ -108,6 +108,40 @@ describe("proDrafts", () => {
 	});
 });
 
+describe("proDrafts series", () => {
+	it("counts the wins of each team before the game", () => {
+		const drafts = proDrafts("LCK", [
+			game("T/Cup_A_1_1"),
+			game("T/Cup_A_1_2", { winner: "BNK FEARX" }),
+			game("T/Cup_A_1_3", { winner: undefined }),
+			game("T/Cup_A_1_4"),
+		]);
+		expect(drafts.map((d) => d.wins)).toEqual([
+			{},
+			{ "Gen.G": 1 },
+			{ "Gen.G": 1, "BNK FEARX": 1 },
+			{ "Gen.G": 1, "BNK FEARX": 1 },
+		]);
+	});
+
+	it.each([
+		[1, 1],
+		[2, 2],
+		[3, 2],
+		[4, 3],
+		[5, 3],
+	])(
+		"a tournament with a game %i needs %i wins in every series",
+		(last, wins) => {
+			const drafts = proDrafts("LCK", [
+				game("T/Cup_A_1_1"),
+				game(`T/Cup_B_1_${last}`),
+			]);
+			expect(drafts.map((d) => d.winsNeeded)).toEqual([wins, wins]);
+		},
+	);
+});
+
 describe("inferFearless", () => {
 	const swapped = (id: string): BankGame =>
 		game(id, {

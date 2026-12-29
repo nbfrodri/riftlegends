@@ -4,6 +4,28 @@ import { SCALE } from "../../math/fixed";
 import { canAssign } from "../positions";
 import { comfort } from "./comfort";
 
+/** The points of a champion that `options` trusted roles can use. */
+export const flexPoints = (options: number) =>
+	options > 1 ? (options - 1) * 2 * SCALE : 0;
+
+/** Whether each role from `left[i]` on can take its own champion of its pool. */
+function canFill(
+	left: readonly Role[],
+	pools: ReadonlyMap<Role, readonly string[]>,
+	used: Set<string>,
+	i = 0,
+): boolean {
+	const role = left[i];
+	if (!role) return true;
+	for (const id of pools.get(role) ?? []) {
+		if (used.has(id)) continue;
+		used.add(id);
+		if (canFill(left, pools, used, i + 1)) return true;
+		used.delete(id);
+	}
+	return false;
+}
+
 /**
  * Flex points of each candidate of one decision: can all five players take
  * distinct champions from their pools, keeping every locked allied pick, with
@@ -40,26 +62,15 @@ export function flexFor(
 					: ids,
 			);
 		}
-		function canFillRemaining(assigned: ReadonlySet<Role>) {
-			const left = ROLES.filter((role) => !assigned.has(role));
-			const used = new Set<string>();
-			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-			function fill(i: number): boolean {
-				const role = left[i];
-				if (!role) return true;
-				for (const id of pools.get(role) ?? []) {
-					if (used.has(id)) continue;
-					used.add(id);
-					if (fill(i + 1)) return true;
-					used.delete(id);
-				}
-				return false;
-			}
-			return fill(0);
-		}
+		const canFillRemaining = (assigned: ReadonlySet<Role>) =>
+			canFill(
+				ROLES.filter((role) => !assigned.has(role)),
+				pools,
+				new Set(),
+			);
 		const options = trusted.filter((role) =>
 			canAssign(allies, role, canFillRemaining),
 		).length;
-		return options > 1 ? (options - 1) * 2 * SCALE : 0;
+		return flexPoints(options);
 	};
 }

@@ -1,8 +1,8 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { buildDoubleElim, buildSingleElim } from "./bracket";
+import { clashing } from "./separate-leagues";
 import {
-	clashing,
 	drawStageGroup,
 	openingPairs,
 	seedGroups,
