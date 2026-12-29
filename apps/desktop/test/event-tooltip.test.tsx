@@ -81,7 +81,7 @@ test("#1050: the tooltip of an event has a section for what helped, what held ba
 		Disputa: [
 			"Disputaron 1 contra 4: su top, su jungla, su mid y su ADC no estaban disponibles. Los rivales tampoco tenían a su top.",
 			"Shoal disputó el objetivo sin la ulti de su support. Forge disputó el objetivo sin la ulti de su jungla.",
-			"El oro pesa mucho más en peleas, asedios y objetivos que en las líneas y la jungla, y sobre todo desde el segundo barón. Mientras un equipo tiene el efecto del Barón, cuenta poco en las peleas.",
+			"El oro pesa mucho más en peleas, asedios y objetivos que en las líneas y la jungla, y sobre todo desde el segundo barón. Ahí pesa menos hasta el 20:00, y menos aún hasta el 15:00. Mientras un equipo tiene el efecto del Barón, cuenta poco en las peleas.",
 		],
 	});
 });
