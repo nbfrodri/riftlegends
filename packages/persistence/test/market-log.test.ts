@@ -3,7 +3,7 @@ import { marketLogStart } from "@rift-legends/core";
 import { describe, expect, it, vi } from "vitest";
 import { marketCareer, onDay } from "../../core/career/market.fixtures";
 import * as calendar from "../../core/career/market-calendar";
-import { readFactsSince } from "../market-log";
+import { readFactOfYear, readFactsSince } from "../market-log";
 import { createProjections } from "../projections";
 
 // Plan 17, G1 and V1 (#1887): the market's log reads only the facts since the

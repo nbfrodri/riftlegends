@@ -51,8 +51,7 @@ async function show(
 	const apis = careers.apis();
 	withView(apis, "career.overview", (view) => {
 		if (!view) return view;
-		const { preseason: _, ...rest } = view;
-		return preseason ? { ...rest, preseason: true } : rest;
+		return { ...view, preseason };
 	});
 	const own: Record<string, Partial<Player> & { before: number }> = {
 		"forge-mid": { level: 80, before: levels.mid },
