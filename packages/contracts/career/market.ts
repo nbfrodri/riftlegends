@@ -28,19 +28,19 @@ export const marketTerms = z.strictObject({
 });
 export type MarketTerms = z.infer<typeof marketTerms>;
 
-/** A player, or someone of the staff in a post: theirs, if it is not given. */
 const playerContract = z.strictObject({ player: playerId });
 const staffContract = z.strictObject({
 	staff: staffId,
 	post: staffPost.exactOptional(),
 });
+/** A player, or someone of the staff in a post: theirs, if it is not given. */
 export const contractWith = z.union([playerContract, staffContract]);
 export type ContractWith = z.infer<typeof contractWith>;
 
 /**
  * What the user lets the sporting director agree in an operation (plan 30,
- * P5), in general or for that one: the most they can pay and how long the contracts are. Without one of
- * them, the club's own limits hold.
+ * P5), in general or for that one: the most they can pay and how long the
+ * contracts are. Without one of them, the club's own limits hold.
  */
 export const directorLimits = z.strictObject({
 	maxSalary: contractMoney.exactOptional(),
@@ -57,7 +57,10 @@ export const directorAtWork = z.strictObject({
 	person: staffId,
 	level: z.int().min(0).max(100),
 	limits: directorLimits,
-	/** The limits are this operation's own, whatever the general ones are. */
+	/**
+	 * The limits are this operation's own, whatever the general ones are. In the
+	 * views, only while they still hold for its next round.
+	 */
 	own: z.literal(true).exactOptional(),
 });
 export type DirectorAtWork = z.infer<typeof directorAtWork>;

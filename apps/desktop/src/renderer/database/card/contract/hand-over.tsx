@@ -88,7 +88,7 @@ export function HandOver({
 	off: boolean;
 	onBack: () => void;
 	onChange: () => void;
-	/** The operation, with its own limits if they are not the ones it had. */
+	/** The operation, with the limits shown if they are not the general ones. */
 	onSend: (command: SeasonCommand, director: string) => void;
 }) {
 	const { t } = useTranslation();
@@ -100,8 +100,8 @@ export function HandOver({
 		[],
 	);
 	const own = last?.director?.own && last.director.limits;
-	const first = own ?? view?.limits ?? {};
-	const limits = draft ?? first;
+	const general = view?.limits ?? {};
+	const limits = draft ?? own ?? general;
 	return (
 		<form
 			// A figure written between two stops of its bar is as good as any.
@@ -109,7 +109,9 @@ export function HandOver({
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (off || !view || !director) return;
-				const instructions = sameLimits(first, limits) ? null : limits;
+				// Without any, the talks would keep their own.
+				const isGeneral = !own && sameLimits(general, limits);
+				const instructions = isGeneral ? null : limits;
 				onSend(commandOf(file, post, instructions), director.name);
 			}}
 			className="flex min-h-0 flex-1 flex-col gap-4"

@@ -33,6 +33,8 @@ export const marketDirector = z.strictObject({
 		.extend({
 			/** How much over what is asked for they give, in tenths of a percent. */
 			concession: z.int().min(0).max(100),
+			/** The same with a free agent, whatever the level. */
+			freeConcession: z.int().min(0).max(100),
 		})
 		.nullable(),
 	/** Someone has the post but is out on a search (plan 58). */

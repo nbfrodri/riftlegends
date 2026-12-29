@@ -15,11 +15,9 @@ import type { useDirector } from "./director";
 // What the sporting director can agree in each operation (plan 30, P5 and U4;
 // #1621): the same three limits beside an offer and in Staff.
 
-const FREE_AGENT = 100;
-
 /** Who they are and how much they give over what is asked for (D2). */
 export function DirectorLine({
-	director: { person, name, level, concession },
+	director: { person, name, level, concession, freeConcession },
 	free,
 }: {
 	director: NonNullable<ReturnType<typeof useDirector>["director"]>;
@@ -39,12 +37,12 @@ export function DirectorLine({
 				<b className="block truncate text-[17px]">{name}</b>
 				<span className="block text-[13px] text-muted">
 					{t("contract.director.gives", {
-						percent: percent(free ? FREE_AGENT : concession),
+						percent: percent(free ? freeConcession : concession),
 					})}
 				</span>
 				{free === undefined && (
 					<span className="block text-[13px] text-muted">
-						{t("contract.director.free", { percent: percent(FREE_AGENT) })}
+						{t("contract.director.free", { percent: percent(freeConcession) })}
 					</span>
 				)}
 			</div>

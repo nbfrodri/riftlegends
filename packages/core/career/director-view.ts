@@ -9,7 +9,7 @@ import {
 	type MarketNegotiation,
 	type MarketTerms,
 } from "@rift-legends/contracts";
-import { concessionOf } from "../market/director";
+import { concessionOf, FREE_AGENT_CONCESSION } from "../market/director";
 import { max } from "../math/int";
 import { positionLevel } from "../staff/level";
 import type { Career, CareerState } from "./career";
@@ -61,7 +61,11 @@ export function marketDirector(state: CareerState): MarketDirector | null {
 	const { career } = market;
 	const found = directorOf(market);
 	return {
-		director: found && { ...found, concession: concessionOf(found.level) },
+		director: found && {
+			...found,
+			concession: concessionOf(found.level),
+			freeConcession: FREE_AGENT_CONCESSION,
+		},
 		away: !found && !!teamPositions(career, career.team).sportingDirector,
 		limits: career.directorLimits ?? {},
 	};
@@ -135,6 +139,8 @@ export function directorIn(
 	stopped: DirectorWork["stopped"] = null,
 ): { readonly director?: DirectorWork } {
 	if (!director) return {};
+	// Whether its instructions still hold is for `limitsFor` to say.
+	const { own: _, ...worked } = director;
 	const { maxSalary, maxFee } = director.limits;
 	const isPaid = kind === "transfer" || kind === "buyout";
 	const saved = {
@@ -142,7 +148,7 @@ export function directorIn(
 		fee: maxFee === undefined || !isPaid ? null : maxFee - fee,
 	};
 	return {
-		director: { ...director, saved: isSigned ? saved : null, stopped },
+		director: { ...worked, saved: isSigned ? saved : null, stopped },
 	};
 }
 

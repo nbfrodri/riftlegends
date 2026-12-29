@@ -5,7 +5,7 @@ import type {
 import type { TransferWindow } from "../market/windows";
 import { min } from "../math/int";
 import type { CareerState } from "./career";
-import { directorIn, stoppedBy } from "./director-view";
+import { directorIn, limitsFor, stoppedBy } from "./director-view";
 import { clubMarket } from "./market-appraisal";
 import { asksToday } from "./market-asks";
 import { awaitsAnswer } from "./market-budget";
@@ -121,7 +121,10 @@ export const openTalks = (state: MarketState) =>
 		return [{ offer, status, day: lastDay(state, offer, status) }];
 	});
 
-/** The director in it and, while it can go on, why they do not. */
+/**
+ * The director in it, whether they go on with its own instructions and, while
+ * it can go on, why they do not.
+ */
 function directorTalk(
 	state: MarketState,
 	offer: MarketNegotiation,
@@ -129,7 +132,9 @@ function directorTalk(
 ): Pick<Row, "director"> {
 	const isStopped = status === "your-turn" && offer.director;
 	const stopped = isStopped ? stoppedBy(state, offer) : null;
-	return directorIn(offer, offer.signed === true, stopped);
+	const { director } = directorIn(offer, offer.signed === true, stopped);
+	const { own } = limitsFor(state.career, offer);
+	return director ? { director: { ...director, ...(own && { own }) } } : {};
 }
 
 function rowOf(state: MarketState, offer: MarketNegotiation): Row {
