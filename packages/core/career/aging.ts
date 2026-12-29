@@ -1,9 +1,11 @@
 import {
 	AGE_ROLE_SHIFT,
-	type AnnualChanges,
 	type ContentDatabase,
 	developedPlayers,
+	PLAYER_ATTRIBUTES,
+	type PlayerAttribute,
 } from "@rift-legends/contracts";
+import { max } from "../math/int";
 import { developmentAge, roleMedianAges } from "../players/age";
 import { initialKnowledge, peakRange } from "../scouting/knowledge";
 import type { Career, CareerState } from "./career";
@@ -50,23 +52,75 @@ type Player = Pick<
 	"id" | "team" | "role" | "birthDate"
 >;
 
-type Changes = ReadonlyMap<string, AnnualChanges>;
+/** The figures a preseason changed of a player: what they were and are. */
+type Changed = Pick<
+	NonNullable<
+		NonNullable<ContentDatabase["players"][number]["development"]>["last"]
+	>,
+	"before" | "changes"
+>;
+type Changes = ReadonlyMap<string, Changed>;
 const NO_CHANGES: Changes = new Map();
-/** What each preseason changed, read once: the fact is in the career's file. */
+/** What each preseason changed, read once: the facts are in the career's file. */
 const knownChanges = new WeakMap<Career["development"], Changes>();
 
 /** What the preseason of `year` changed, by player; nothing in the first. */
-function lastChanges({ career, setup }: CareerState, year: number): Changes {
+function lastChanges(state: CareerState, year: number): Changes {
+	const { career } = state;
 	if (!career?.development.size) return NO_CHANGES;
 	const known = knownChanges.get(career.development);
 	if (known) return known;
-	const told = setup.developed?.(year);
-	const rows = told ? developedPlayers.parse(told) : [];
-	const changes = new Map<string, AnnualChanges>(
-		rows.map(({ player, attributes }) => [player, attributes]),
+	const rows = toldIn(state, year);
+	const before = figuresBefore(state, career, year, rows);
+	const changes = new Map(
+		rows.map(({ player, attributes }) => [
+			player,
+			{ before: before.get(player) ?? {}, changes: attributes },
+		]),
 	);
 	knownChanges.set(career.development, changes);
 	return changes;
+}
+
+function toldIn({ setup }: CareerState, year: number) {
+	const told = setup.developed?.(year);
+	return told ? developedPlayers.parse(told) : [];
+}
+
+/**
+ * The figures `rows` changed as they were: each from the last preseason that
+ * had changed it, or from the start of the career.
+ */
+function figuresBefore(
+	state: CareerState,
+	{ content, development }: Career,
+	year: number,
+	rows: ReturnType<typeof toldIn>,
+) {
+	const opening = new Map(
+		content.match.players.map(({ id, attributes }) => [id, attributes]),
+	);
+	const figures = new Map(
+		rows.map(({ player, attributes }) => {
+			const start = opening.get(player);
+			const own: Partial<Record<PlayerAttribute, number>> = {};
+			for (const key of PLAYER_ATTRIBUTES)
+				if (start && attributes[key]) own[key] = start[key];
+			return [player, own];
+		}),
+	);
+	let years = 0;
+	for (const { levels } of development.values())
+		years = max(years, levels.length);
+	for (let past = year - years + 1; past < year; past++)
+		for (const { player, attributes } of toldIn(state, past)) {
+			const own = figures.get(player);
+			for (const key of PLAYER_ATTRIBUTES) {
+				const change = attributes[key];
+				if (own && change && key in own) own[key] = change[0];
+			}
+		}
+	return figures;
 }
 
 /** The players with their age, their peak as the user knows it and their last year. */
@@ -101,7 +155,7 @@ export function withDevelopment<P extends Player>(
 			peak: peakRange(report, BASE_PEAK + AGE_ROLE_SHIFT[player.role]),
 			...(changed &&
 				before !== undefined && {
-					last: { levelBefore: before, changes: changed },
+					last: { levelBefore: before, ...changed },
 				}),
 		};
 		return { ...player, development };

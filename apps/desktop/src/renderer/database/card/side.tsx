@@ -315,7 +315,7 @@ function LastPreseason({ change }: { change: Change | undefined }) {
 				<ChangeArrow up={change.up} size={16} />
 				{t("development.last")}
 			</p>
-			<Causes change={change} />
+			<Causes causes={change.causes} />
 		</div>
 	);
 }

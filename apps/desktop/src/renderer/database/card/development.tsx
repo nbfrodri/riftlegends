@@ -18,9 +18,23 @@ type Development = NonNullable<
 
 export interface Change {
 	readonly up: boolean;
-	/** Part of the change each, in hundredths of a point; none is 0. */
+	readonly before: number;
+	/** Part of the change each, in hundredths of a point. */
 	readonly causes: readonly { readonly name: string; readonly part: number }[];
 }
+
+/** Those that are seen with one decimal. */
+const seen = (causes: Change["causes"]) =>
+	causes.filter(({ part }) => Math.round(Math.abs(part) / 10) > 0);
+
+/** What each cause did to `changes` on average, as they share them. */
+export const sharedCauses = (changes: readonly Change[]): Change["causes"] =>
+	(changes[0]?.causes ?? []).map(({ name }, index) => ({
+		name,
+		part:
+			changes.reduce((sum, { causes }) => sum + (causes[index]?.part ?? 0), 0) /
+			changes.length,
+	}));
 
 /** By attribute. What was left over from other years moves the figure too. */
 export function changesOf(
@@ -34,16 +48,17 @@ export function changesOf(
 	return new Map(
 		PLAYER_ATTRIBUTES.flatMap((key) => {
 			const change = last?.changes[key];
-			if (!change) return [];
+			const before = last?.before[key];
+			if (!change || before === undefined) return [];
 			const [, base, ethic, ceiling, training] = change;
 			const causes = [
 				{ name: `${ageName} (${years})`, part: base },
 				{ name: t("draft.board.attr.workEthic"), part: ethic },
 				{ name: t("development.ceiling"), part: ceiling },
 				{ name: t("shell.nav.training"), part: training },
-			].filter(({ part }) => part !== 0);
+			];
 			// The other parts never turn the age's around: the core proves it.
-			return [[key, { up: base > 0, causes }] as const];
+			return [[key, { up: base > 0, before, causes }] as const];
 		}),
 	);
 }
@@ -55,9 +70,9 @@ export function useChangeWords() {
 	return {
 		title: (name: string, value: number, up: boolean) =>
 			t(up ? "development.up" : "development.down", { name, value }),
-		causes: ({ causes }: Change) =>
+		causes: ({ causes }: Pick<Change, "causes">) =>
 			sentences(
-				causes.map(({ name, part }) =>
+				seen(causes).map(({ name, part }) =>
 					t(part > 0 ? "development.add" : "development.subtract", {
 						name,
 						value: points(part),
@@ -67,8 +82,9 @@ export function useChangeWords() {
 	};
 }
 
-const pointsIn = (language: string) => (part: number) =>
-	(Math.abs(part) / 100).toLocaleString(language);
+/** Hundredths as points with one decimal, without their sign. */
+export const pointsIn = (language: string) => (part: number) =>
+	(Math.round(Math.abs(part) / 10) / 10).toLocaleString(language);
 
 export const changeColor = (up: boolean) => (up ? "text-good" : "text-bad");
 
@@ -96,12 +112,12 @@ export function ChangeArrow({
 }
 
 /** Each cause with how much it adds or takes; `useChangeWords` reads it. */
-export function Causes({ change: { causes } }: { change: Change }) {
+export function Causes({ causes }: Pick<Change, "causes">) {
 	const { i18n } = useTranslation();
 	const points = pointsIn(i18n.language);
 	return (
 		<span aria-hidden="true" className="grid gap-1.5 text-[13px] leading-tight">
-			{causes.map(({ name, part }) => (
+			{seen(causes).map(({ name, part }) => (
 				<span key={name} className="flex items-center justify-between gap-3">
 					<span className="text-muted">{name}</span>
 					<b className="flex items-center gap-0.5 tabular-nums">

@@ -2,7 +2,7 @@
 
 Desde la segunda temporada, tus jugadores cumplen un año en cada pretemporada y sus atributos cambian con la edad.
 
-**El informe.** En Inicio, durante la pretemporada, abre **Evolución de la plantilla**. Solo salen tus jugadores con cambios, primero quien más mejora. Junto al nivel ves cuántos puntos ha ganado (flecha verde) o perdido (flecha roja). A la derecha, sus atributos nuevos en cuatro grupos: Mecánicas, Línea, Lectura y Veteranía. Pasa el ratón por una cifra para ver de qué atributo es y sus causas. Pulsa el nombre para abrir su ficha.
+**El informe.** En Inicio, durante la pretemporada, abre **Evolución de la plantilla**; el aviso ya dice cuántos mejoran y cuántos bajan. Solo salen tus jugadores con cambios, primero quien más mejora. Junto al nivel ves cuántos puntos ha ganado (flecha verde) o perdido (flecha roja). A la derecha, la media de sus atributos en cuatro grupos: Mecánicas, Línea, Lectura y Veteranía. Si un grupo cambió, lleva su flecha y sus puntos; si no, sale apagado. Pasa el ratón por un grupo para ver qué atributos cambiaron, de cuánto a cuánto, y las causas. Pulsa el nombre para abrir su ficha.
 
 **La ficha.** En **Atributos**, una flecha marca toda la temporada lo que cambió en la última pretemporada. Señala un atributo y verás las causas al lado:
 
@@ -10,7 +10,7 @@ Desde la segunda temporada, tus jugadores cumplen un año en cada pretemporada y
 | --- | --- |
 | Edad | Sube o baja según la etapa del jugador. Sin fecha de nacimiento se usa la edad mediana de su posición, marcada como estimada |
 | Ética de trabajo | Si es alta, mejora más y cae menos |
-| Techo | Cerca de 100 cuesta más mejorar |
+| Cerca del máximo | El máximo es 100: cuanto más cerca, más cuesta mejorar |
 
 Las fracciones se guardan de un año a otro: con 1,5 al año, un atributo cambia 1 punto un año y 2 el siguiente.
 

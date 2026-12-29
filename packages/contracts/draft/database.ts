@@ -6,7 +6,7 @@ import {
 	staffPositions,
 } from "../staff";
 import { positionMastery } from "./ai";
-import { annualChanges } from "./developed";
+import { annualBefore, annualChanges } from "./developed";
 import { ROLES, seriesOptions } from "./index";
 import { matchContent } from "./match";
 
@@ -77,7 +77,12 @@ export const contentDatabase = z.strictObject({
 					peak: z.strictObject({ min: z.int(), max: z.int() }),
 					/** What the last preseason changed, if anything that is seen. */
 					last: z
-						.strictObject({ levelBefore: z.int(), changes: annualChanges })
+						.strictObject({
+							levelBefore: z.int(),
+							/** The figures of `changes` in the season before. */
+							before: annualBefore,
+							changes: annualChanges,
+						})
 						.optional(),
 				})
 				.optional(),

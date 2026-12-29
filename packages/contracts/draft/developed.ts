@@ -10,7 +10,8 @@ export const annualChanges = z.partialRecord(
 	z.tuple([rating, z.int(), z.int(), z.int(), z.int()]),
 );
 
-export type AnnualChanges = z.infer<typeof annualChanges>;
+/** The figures a preseason changed, as they were. */
+export const annualBefore = z.partialRecord(z.enum(PLAYER_ATTRIBUTES), rating);
 
 export const developedPlayers = z
 	.array(
