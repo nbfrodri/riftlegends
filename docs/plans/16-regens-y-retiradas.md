@@ -1,6 +1,6 @@
 # Plan 16 (ampliación): regens y retiradas de jugadores y staff
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1686–#1688; siguen #1689–#1696. Petición del usuario del 16-12: jugadores y staff se retiran, y un jugador sin equipo puede seguir unos años como agente libre, jugando SoloQ y haciendo streaming, antes de retirarse. El palmarés frena la retirada y la popularidad se ve en la ficha (D11 y D12).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1686–#1689. Siguen #1690–#1696. Petición del usuario del 16-12: jugadores y staff se retiran, y un jugador sin equipo puede seguir unos años como agente libre, jugando SoloQ y haciendo streaming, antes de retirarse. El palmarés frena la retirada y la popularidad se ve en la ficha (D11 y D12).
 - **Fase:** 6. Segunda parte del plan 16 (jugadores, evolución y regens); la primera son las [curvas de edad](16-curvas-de-edad.md).
 - **Depende de:** curvas de edad y pico propio ([plan 16](16-curvas-de-edad.md)), segunda temporada ([plan 14 §7](14-carrera.md#7-segunda-temporada-1429)), contratos, agentes libres y personalidad ([plan 17](17-decisiones-de-jugadores.md)), SoloQ y ojeadores ([plan 19](19-scouting.md)), staff ([plan 29](29-staff.md)), finanzas ([plan 30](30-finanzas.md); el valor de mercado de su ampliación §8, #1670, en revisión), naturalezas ([plan 40](40-naturalezas-de-jugador.md)), estadísticas pro ([plan 42](42-estadisticas-pro.md)), meta y estilos regionales ([plan 18](18-meta-y-parches.md)), persistencia ([plan 13](13-persistencia.md)) y semillas ([plan 05](05-rng-determinismo.md)).
 - **Ya decidido y no se reabre:** jugadores reales al inicio y regens después (19-11); regens del SoloQ con potencial oculto, y solo los ojeadores los descubren ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim), 23-11; [plan 19](19-scouting.md#7-decisiones-del-usuario-16-12-2026)); sin potencial oculto ni retiradas hasta los regens ([plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026), D6); el pico propio sale de la semilla y está oculto (D3, D4); el staff no decae por físico y su retirada llega con la contratación ([plan 29 §5](29-staff.md#5-edad)); al acabar el contrato, agente libre ([plan 17](17-decisiones-de-jugadores.md), R5); regens y ficticios con silueta en vez de foto ([plan 11](11-datos-reales.md), «Ficha de jugador»); naturaleza de los regens por sorteo según su rol ([plan 40](40-naturalezas-de-jugador.md)); los regens no tienen estadísticas pro hasta que juegan ([plan 42](42-estadisticas-pro.md), «Sin datos»).
@@ -222,8 +222,12 @@ Ejemplo: un ADC de 29 años sin pico propio, 3 puntos por debajo de su liga, sin
 - **Estado del jugador:** con club, agente libre (con `freeSince`), o retirado. Los regens son agentes libres desde que nacen.
 - **Dónde está:** en el ladder del SoloQ de su región ([plan 19](19-scouting.md#soloq)); su rango sale de su nivel y su forma, como el de los pros.
 - **Cómo cambia (L3):** las bajadas de la curva del plan 16, sin subidas, con el grupo Mecánicas a cuota de entrenamiento 0,25, y −1 al año en Comunicación, Trabajo en equipo, Liderazgo en partida y Control de objetivos, con la ética. Al firmar, deja de bajar; recuperarlo es cosa del entrenamiento (plan 20).
-- **Mercado (L4):** su listón del plan 17 baja un paso por año sin equipo.
-- **Streaming (L5):** con popularidad 12 o más, «Hace streaming». Solo estado: retrasa la retirada (§4) y nada más (D3).
+- **Mercado (L4):** su listón baja un paso de sueldo por año sin equipo (5 % del sueldo de referencia, con el peso de su personalidad). Se respeta el mínimo de la liga que oferta.
+- **Streaming (L5):** con 12 puntos de legado o más, «Hace streaming». Solo estado: retrasa la retirada (§4) y nada más (D3).
+
+**Hecho en #1689 (L1–L5).** `market.players` da `freeAgent` con el año de salida, las pretemporadas sin club y la actividad. Cada firma reinicia la cuenta, aunque vuelva a quedar libre en la misma ventana. Si salió ya empezada la liga, ese año aún cuenta como jugado. La pretemporada y las versiones históricas usan la misma curva de `players/development.ts`. El desglose de entrenamiento recoge el SoloQ y la falta de práctica en equipo.
+
+En la ficha, junto al rango de SoloQ, #1695 mostrará «Agente libre desde 2028» y «Juega SoloQ» o «Hace streaming». El desglose dirá «Pierde juego en equipo».
 
 ### Palmarés y popularidad (D11, D12)
 
@@ -318,7 +322,7 @@ Años sin club: 2, ×2; 3 o más, ×4. Reputación de 80 o más: ×0,7. Tope del
 | `staff.retired` | `season`, `staff`: [{`person`, `age`, `chance`}] |
 | `staff.joined` | `season`, `staff`: [{`person`, `region`, `role`, `from` (`player` o `new`)}] |
 
-- **Estado:** el regen entero (identidad, atributos, potencial, pool) va en el estado de la carrera, como los jugadores del contenido, porque evoluciona. Los hechos solo dicen quién y cuándo. Estado del jugador y `freeSince`, en el estado.
+- **Estado:** el regen entero (identidad, atributos, potencial, pool) va en el estado de la carrera, como los jugadores del contenido, porque evoluciona. Los hechos solo dicen quién y cuándo. La etapa sin equipo se reconstruye de los movimientos (§5).
 - **Ámbitos RNG nuevos** en el registro: `retirement` y `regen` (este último también para el staff generado). No se mueve ningún flujo existente.
 - **`SIM_VERSION`:** no sube ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version); corregido el 26-12). La carrera da otros hechos al cierre, pero ninguna partida se juega de otra manera. El golden de la temporada no cambia; un golden nuevo cubre el primer cierre.
 - **Historial ([plan 27](00-plan-general.md#fase-8--narrativa-e-historial)):** `players.retired`, el palmarés, la popularidad y las proyecciones de carrera bastan para la despedida, el Hall of Fame y los récords. El retirado nunca se borra (H3).

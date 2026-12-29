@@ -1,6 +1,8 @@
 import { FICTIONAL_YEAR } from "../competition/exhibition";
 import { clubYearsOf } from "../content/club-years";
 import { max, min } from "../math/int";
+import type { Career } from "./career";
+import { leagueDays } from "./league-days";
 import type { MarketPlayer, MarketState } from "./market-people";
 
 // How long a player has been at his club, which ties him to it (plan 17,
@@ -39,4 +41,32 @@ export function clubSeasons(
 		before: since === undefined ? 0 : max(0, first - since),
 		inCareer: max(0, season.year - first),
 	};
+}
+
+/** Only the last move counts, even after signing and leaving in one window. */
+export function freeSpell(
+	{ clubMoves }: Pick<Career, "clubMoves">,
+	id: string,
+	year: number,
+) {
+	const last = clubMoves.get(id)?.at(-1);
+	if (last?.to !== null) return null;
+	return { freeSince: last.year, yearsFree: max(0, year - last.year) };
+}
+
+/** A midseason release still counts as competing that year (plan 16, L3). */
+export function idleSeason(
+	career: Pick<Career, "clubMoves" | "season">,
+	{ id, team }: { readonly id: string; readonly team: string },
+	year: number,
+) {
+	const moves = career.clubMoves.get(id);
+	const last = moves?.at(-1);
+	if (last?.to !== null || last.year > year) return false;
+	if (last.year < year) return true;
+	const { season } = career.season;
+	if (!season) return false;
+	const club = moves?.at(-2)?.to ?? team;
+	const league = season.graph.teams.get(club)?.competition;
+	return last.day < leagueDays(season, league, year).first;
 }

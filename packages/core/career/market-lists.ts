@@ -4,7 +4,9 @@ import {
 	playerId,
 } from "@rift-legends/contracts";
 import { transferTerms } from "../market/transfer";
+import { hostsStream, popularity } from "../players/popularity";
 import type { Career, CareerState } from "./career";
+import { freeSpell } from "./club-years";
 import { appraiserOf, viewedMarket } from "./market-appraisal";
 import {
 	contractOf,
@@ -15,6 +17,7 @@ import {
 	playsIn,
 } from "./market-people";
 import { valueIn } from "./market-value";
+import { careerRecords, NO_ROWS } from "./player-record";
 import { residencyOf } from "./residency";
 import { everyStaff, staffContractOf, staffValue } from "./staff-people";
 
@@ -61,12 +64,21 @@ function standing(
 export const marketPlayers = perState((state): MarketPlayers => {
 	const { career, season } = state;
 	const appraise = appraiserOf(state);
+	let records: ReturnType<typeof careerRecords>;
+	function activityOf(id: string) {
+		records ??= careerRecords(career, career.recordRows?.() ?? NO_ROWS);
+		const past = records?.(id);
+		return past && hostsStream(popularity(past.record).points)
+			? ("streaming" as const)
+			: ("soloq" as const);
+	}
 	const listed = new Set<string>(career.market.listed);
 	const ownLeague = leagueOf(state, career.team);
 	return everyone(season)
 		.filter((person) => playsIn(state, person))
 		.map((person) => {
 			const player = { ...person, id: playerId.parse(person.id) };
+			const spell = freeSpell(career, player.id, season.year);
 			const contract = contractOf(state, player.id);
 			const league = leagueValuing(state, player, career.team);
 			const value = appraise(player.id, valueIn(state, player, league));
@@ -77,6 +89,9 @@ export const marketPlayers = perState((state): MarketPlayers => {
 			return {
 				player: player.id,
 				...standing(player.team, contract),
+				...(spell && {
+					freeAgent: { ...spell, activity: activityOf(player.id) },
+				}),
 				...(listed.has(player.id) && { status: "listed" as const }),
 				value,
 				price: min === null || max === null ? null : { min, max },

@@ -124,6 +124,8 @@ Los años son una estimación del juego, por eso llevan asterisco: en la realida
 
 Si no renuevas a un jugador, se va al acabar su contrato. La excepción es **el único de su posición**: sigue un año más con el mismo sueldo, para que puedas jugar. Te lo dicen Inicio, hasta tu primera serie, y su ficha.
 
+Un agente libre sigue jugando SoloQ en la región de su última liga. Así conserva parte de sus mecánicas, aunque pierde juego en equipo tras una temporada entera sin club. Cada pretemporada sin equipo acepta algo menos de sueldo, siempre dentro del mínimo de la liga. Al firmar vuelve a empezar la cuenta.
+
 ## Ofertas y peticiones
 
 Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden salen en [Correo](correo.md) y, los más urgentes, en los **avisos de Inicio**, primero lo que caduca antes. Si varios clubes quieren al mismo jugador, el aviso dice la oferta más alta y cuántos más hay. El aviso abre su mensaje y el botón del mensaje, su ficha en «Contrato»; si varios jugadores piden lo mismo el mismo día, abre los contratos de Plantilla. Si hay varias cosas con el mismo jugador, eliges cuál arriba.

@@ -10,6 +10,7 @@ import { levelAfter } from "../players/level";
 import type { Emitted } from "../server/dispatcher";
 import { agingIn } from "./aging";
 import type { Career } from "./career";
+import { idleSeason } from "./club-years";
 
 // What the years of a career make of its players (plan 16, §5; #1432). The
 // career's copy of the content stays as it was; everything that reads the
@@ -41,7 +42,10 @@ const toldChange = (
  * with them, and the fact that tells whoever changed.
  */
 export function developSquads(
-	career: Pick<Career, "content" | "seed" | "development">,
+	career: Pick<
+		Career,
+		"content" | "seed" | "development" | "clubMoves" | "season"
+	>,
 	season: Pick<RunningSeason, "year" | "content">,
 ) {
 	const { content, match } = career.content;
@@ -63,6 +67,7 @@ export function developSquads(
 			level: player.level,
 			// Plan 20 will say how much of the decline his training held back.
 			trained: 0,
+			idle: idleSeason(career, player, season.year - 1),
 		});
 		// From the content's, so no rounding adds up from year to year.
 		const level = levelAfter(role, player.level, start, year.attributes);

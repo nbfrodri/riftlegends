@@ -130,6 +130,13 @@ export const marketPlayers = z.array(
 		price: moneyRange.nullable(),
 		personality: z.enum(PLAYER_PERSONALITY_IDS),
 		residency,
+		freeAgent: z
+			.strictObject({
+				freeSince: z.int(),
+				yearsFree: z.int().nonnegative(),
+				activity: z.enum(["soloq", "streaming"]),
+			})
+			.optional(),
 	}),
 );
 export type MarketPlayers = z.infer<typeof marketPlayers>;

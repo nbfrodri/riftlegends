@@ -261,8 +261,10 @@ export function careerRecords(career: Career, rows: CareerRows) {
 		graph: season.graph,
 		rows,
 	});
-	const levelsOf = ({ content }: Career["content"] | typeof season.content) =>
-		new Map(content.players.map(({ id, level }) => [id, level]));
+	const levelsOf = ({ content, roster }: Career["content"]) =>
+		new Map(
+			(roster?.players ?? content.players).map(({ id, level }) => [id, level]),
+		);
 	const opening = levelsOf(career.content);
 	const present = levelsOf(season.content);
 	return (player: string) => {

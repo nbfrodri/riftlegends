@@ -1,7 +1,8 @@
-import type {
-	MarketTerms,
-	PlayerContract,
-	Role,
+import {
+	type MarketTerms,
+	PLAYER_PERSONALITIES,
+	type PlayerContract,
+	type Role,
 } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
 import { indexContent } from "../content/content-index";
@@ -16,7 +17,7 @@ import { withSigningBuyout } from "../market/transfer";
 import { max, roundHalfEven } from "../math/int";
 import type { Career } from "./career";
 import { clubObjectives } from "./club-objectives";
-import { clubSeasons, countedSeasons } from "./club-years";
+import { clubSeasons, countedSeasons, freeSpell } from "./club-years";
 import { clubContracts } from "./contracts";
 import { ageOf, fairSalary, valueIn } from "./market-value";
 import { homeOf, residencyIn } from "./residency";
@@ -171,6 +172,10 @@ export function situationOf(
 	const contract = contractOf(state, player.id);
 	// A free agent compares every offer with the same salary: his home's.
 	const league = leagueValuing(state, player, buyer);
+	// Each year free lowers the threshold by one weighted salary step (L4).
+	const years = freeSpell(career, player.id, season.year)?.yearsFree ?? 0;
+	const concession =
+		years * PLAYER_PERSONALITIES[player.personality].weights.money;
 	const unsettled =
 		player.team === buyer && market.unsettled.includes(player.id);
 	return {
@@ -181,7 +186,7 @@ export function situationOf(
 		age: ageOf(state, player),
 		level: player.level,
 		personality: player.personality,
-		baseThreshold: BASE_THRESHOLD + (unsettled ? UNSETTLED : 0),
+		baseThreshold: BASE_THRESHOLD + (unsettled ? UNSETTLED : 0) - concession,
 		fairSalary: fairSalary(valueIn(state, player, league), league),
 		current:
 			player.team === null || !contract
