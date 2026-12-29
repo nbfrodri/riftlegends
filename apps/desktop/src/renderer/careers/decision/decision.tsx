@@ -45,9 +45,9 @@ export const isForNews = ({ asker }: Pick<OpenDilemma, "asker">) =>
 
 const useWhole = () => {
 	const { t } = useTranslation();
-	const { money } = useMoney();
+	const { short } = useMoney();
 	return (line: Parameters<typeof dilemmaText>[1]) =>
-		dilemmaText(t, line, money);
+		dilemmaText(t, line, short);
 };
 
 /** «Playoffs»: what the board asks for today in the split it is about. */

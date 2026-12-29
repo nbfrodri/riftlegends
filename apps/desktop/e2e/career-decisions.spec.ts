@@ -1,0 +1,139 @@
+import type { Locator, Page } from "@playwright/test";
+import { askedByPress, askedCareer } from "./career-decision-flow";
+import { enterCareer } from "./career-entry-flow";
+import { expectToFit } from "./fit";
+import { expect, test } from "./fixtures";
+import { openSaved } from "./team-staff-flow";
+
+// Plan 55, U1 and U2 (#2090): a decision answered in Correo and another one in
+// Noticias, with three answers that fit in the smallest window, and closed in
+// the middle.
+
+const section = (page: Page, name: RegExp) =>
+	page.getByRole("complementary").getByRole("button", { name });
+const card = (page: Page) => page.getByRole("article");
+
+/** Nothing of the card is cut or goes over anything else. */
+async function expectWhole(page: Page, article: Locator) {
+	const send = article.getByRole("button", { name: "Responder" });
+	await expectToFit(page, send);
+	await page.setViewportSize({ width: 1280, height: 720 });
+	const cut = await article.getByRole("radiogroup").evaluate((group) =>
+		[...group.querySelectorAll("label")].flatMap((label) => {
+			const box = label.getBoundingClientRect();
+			return [...label.querySelectorAll("b, li, p")].flatMap((part) => {
+				const { bottom, right } = part.getBoundingClientRect();
+				return bottom > box.bottom + 0.5 || right > box.right + 0.5
+					? [part.textContent]
+					: [];
+			});
+		}),
+	);
+	expect(cut).toEqual([]);
+}
+
+test("a decision of the board is answered in the mail with the keyboard", async ({
+	playwright,
+}, info) => {
+	test.slow();
+	const launch = {
+		profileDir: info.outputPath("profile"),
+		systemLocale: "es-ES" as const,
+	};
+	const first = await askedCareer(playwright, launch);
+	try {
+		await first.page
+			.getByRole("list", { name: "Avisos" })
+			.getByRole("button", { name: /^El reto/ })
+			.click();
+		const answers = card(first.page).getByRole("radio");
+		await expect(answers).toHaveCount(3);
+		await expectWhole(first.page, card(first.page));
+		// Chosen and not sent: closing the game leaves it as it was.
+		await answers.first().focus();
+		await first.page.keyboard.press("Space");
+		await expect(answers.first()).toBeChecked();
+	} finally {
+		await first.app.close();
+	}
+
+	const { app, page } = await openSaved(playwright, {
+		...launch,
+		currency: undefined,
+	});
+	try {
+		await section(page, /^Correo/).click();
+		const answers = card(page).getByRole("radio");
+		await expect(answers).toHaveCount(3);
+		await expect(card(page).getByRole("radio", { checked: true })).toHaveCount(
+			0,
+		);
+		const later = card(page).getByRole("radio", {
+			name: "«Acepto, sin adelanto»",
+		});
+		await expect(later).toHaveAccessibleDescription(
+			/\+[\d.]+\s\$ para fichar, el año que viene Si cumples −[\d.]+\s\$/,
+		);
+		await answers.first().focus();
+		await page.keyboard.press("ArrowDown");
+		await expect(later).toBeChecked();
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Tab");
+		await expect(
+			card(page).getByRole("button", { name: "Responder" }),
+		).toBeFocused();
+		await page.keyboard.press("Enter");
+
+		await expect(card(page).getByRole("radio")).toHaveCount(0);
+		await expect(card(page)).toContainText("«Acepto, sin adelanto»");
+		await expect(
+			card(page).getByRole("heading", { name: "El reto" }),
+		).toBeFocused();
+
+		await section(page, /^Noticias$/).click();
+		await expect(
+			page.getByRole("region", { name: "Tus promesas" }),
+		).toContainText("Hasta que acabe el split");
+		await section(page, /^Finanzas$/).click();
+		await expect(
+			page.getByRole("region", { name: "Pendiente para 2027" }),
+		).toContainText("El reto");
+	} finally {
+		await app.close();
+	}
+});
+
+test("a decision of the press is answered in the news", async ({
+	playwright,
+}, info) => {
+	test.slow();
+	const { app, page } = await askedCareer(playwright, {
+		profileDir: info.outputPath("profile"),
+		systemLocale: "es-ES",
+	});
+	try {
+		await askedByPress(app);
+		// In again: Home had already read it.
+		await section(page, /^Menú principal$/).click();
+		await enterCareer(app, () =>
+			page
+				.getByRole("region", { name: "Carrera", exact: true })
+				.getByRole("button", { name: "Continuar", exact: true })
+				.click(),
+		);
+		await page
+			.getByRole("list", { name: "Avisos" })
+			.getByRole("button", { name: /^El reto/ })
+			.click();
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Noticias" }),
+		).toBeVisible();
+		await expectWhole(page, card(page));
+		await card(page).getByText("«Acepto»").click();
+		await card(page).getByRole("button", { name: "Responder" }).click();
+		await expect(card(page).getByRole("radio")).toHaveCount(0);
+		await expect(card(page)).toContainText("«Acepto»");
+	} finally {
+		await app.close();
+	}
+});

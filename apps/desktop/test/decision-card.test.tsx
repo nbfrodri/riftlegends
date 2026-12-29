@@ -171,13 +171,13 @@ test("in English", async () => {
 	await open("mail", { open: bet(), locale: "en-US" });
 	const [accept, later] = answers().map(describedBy);
 	expect(accept).toMatch(/^\+\$208,000 for signings, now Final will be/);
-	expect(later).toContain("31% +$260,000");
+	expect(later).toContain("If it comes off 31%");
 });
 
 test("a bet says its odds", async () => {
 	await open("mail", { open: bet() });
 	expect(describedBy(answers()[1] as HTMLElement)).toBe(
-		"Apuestas por llegar a la final 31 % +260.000 $ para fichar, el año que viene Si sale bien 69 % −156.000 $ para fichar, el año que viene Si sale mal",
+		"Apuestas por llegar a la final +260.000 $ para fichar, el año que viene Si sale bien 31 % −156.000 $ para fichar, el año que viene Si sale mal 69 %",
 	);
 });
 

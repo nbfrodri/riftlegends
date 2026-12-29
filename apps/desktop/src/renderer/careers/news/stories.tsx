@@ -132,21 +132,88 @@ export function NoNews({
 const ROWS = 3;
 const NARROW_ROWS = 5;
 
+interface StoryTile {
+	readonly title: string;
+	readonly detail: string | null;
+	readonly picture: ReactNode;
+	/** Next to a decision, which needs more room than a story. */
+	readonly isNarrow: boolean;
+}
+
+const narrowTitle = "text-[clamp(14px,1.1vw,19px)]";
+
+/** The drawing at the left of its text. */
+const InRow = ({ title, detail, picture, isNarrow }: StoryTile) => (
+	<>
+		<span
+			aria-hidden="true"
+			className={cn("h-full shrink-0", isNarrow ? "w-[30%]" : "w-[39%]")}
+		>
+			{picture}
+		</span>
+		{/* A line that does not fit goes to a second column, out of sight, and
+		    never cut. */}
+		<span className="flex h-full min-w-0 flex-1 flex-col flex-wrap justify-center overflow-hidden px-4 leading-tight">
+			<b
+				className={cn(
+					"w-full py-0.5 font-semibold",
+					isNarrow ? narrowTitle : "text-[clamp(15px,1.17vw,20px)]",
+				)}
+			>
+				{title}
+			</b>{" "}
+			<span className="w-full py-0.5 text-[clamp(13px,1.02vw,17px)] text-muted">
+				{detail}
+			</span>
+		</span>
+	</>
+);
+
+/** The drawing over its text. */
+const Stacked = ({ title, detail, picture, isNarrow }: StoryTile) => (
+	<>
+		<span aria-hidden="true" className="min-h-0 w-full flex-1">
+			{picture}
+		</span>
+		<span className="grid w-full shrink-0 gap-1.5 p-[clamp(12px,1.2vw,22px)] leading-tight">
+			<b
+				className={cn(
+					"font-semibold",
+					isNarrow ? narrowTitle : "text-[clamp(18px,1.45vw,26px)]",
+				)}
+			>
+				{title}
+			</b>{" "}
+			<span
+				className={cn(
+					"text-muted",
+					isNarrow ? "text-[13px]" : "text-[clamp(14px,1.1vw,19px)]",
+				)}
+			>
+				{detail}
+			</span>
+		</span>
+	</>
+);
+
 /** The stories that do not lead; `onPick` puts one in the lead. */
 export function Others({
 	items,
 	text,
 	isNarrow = false,
+	isShort = false,
 	onPick,
 }: {
 	items: readonly NewsItem[];
 	text: NewsText;
-	/** Next to a decision, which needs more room than a story. */
 	isNarrow?: boolean;
+	/** Over the promises, which leave no height for a drawing over its text. */
+	isShort?: boolean;
 	onPick: (item: NewsItem) => void;
 }) {
 	const { t } = useTranslation();
-	const isRow = items.length >= (isNarrow ? NARROW_ROWS : ROWS);
+	const isRow = isShort || items.length >= (isNarrow ? NARROW_ROWS : ROWS);
+	const Tile = isRow ? InRow : Stacked;
 	return (
 		<ul
 			aria-label={t("career.news.more")}
@@ -167,51 +234,14 @@ export function Others({
 								!isRow && "flex-col",
 							)}
 						>
-							<span
-								aria-hidden="true"
-								className={
-									isRow ? "h-full w-[39%] shrink-0" : "min-h-0 w-full flex-1"
+							<Tile
+								{...{ title, detail, isNarrow }}
+								picture={
+									<Picture className="size-full">
+										<Drawing item={item} />
+									</Picture>
 								}
-							>
-								<Picture className="size-full">
-									<Drawing item={item} />
-								</Picture>
-							</span>
-							{isRow ? (
-								// A line that does not fit goes to a second column, out of
-								// sight, and never cut.
-								<span className="flex h-full min-w-0 flex-1 flex-col flex-wrap justify-center overflow-hidden px-4 leading-tight">
-									<b className="w-full py-0.5 font-semibold text-[clamp(15px,1.17vw,20px)]">
-										{title}
-									</b>{" "}
-									<span className="w-full py-0.5 text-[clamp(13px,1.02vw,17px)] text-muted">
-										{detail}
-									</span>
-								</span>
-							) : (
-								<span className="grid w-full shrink-0 gap-1.5 p-[clamp(12px,1.2vw,22px)] leading-tight">
-									<b
-										className={cn(
-											"font-semibold",
-											isNarrow
-												? "text-[clamp(14px,1.1vw,19px)]"
-												: "text-[clamp(18px,1.45vw,26px)]",
-										)}
-									>
-										{title}
-									</b>{" "}
-									<span
-										className={cn(
-											"text-muted",
-											isNarrow
-												? "text-[13px]"
-												: "text-[clamp(14px,1.1vw,19px)]",
-										)}
-									>
-										{detail}
-									</span>
-								</span>
-							)}
+							/>
 						</button>
 					</li>
 				);

@@ -41,27 +41,33 @@ function Line({ stake, warning }: { stake: Stake; warning: string | null }) {
 				<Icon className="size-[19px]" />
 			</span>
 			<span className="grid min-w-0 gap-0.5">
-				<span className="flex flex-row-reverse items-baseline justify-between gap-2">
-					{chance !== undefined && (
-						<b className={cn("text-[15px]", display, toneOf(stake))}>
-							{t("career.trust.percent", { percent: percent(chance) })}
-						</b>
-					)}{" "}
-					{figure && (
-						<b
-							className={cn(
-								"text-[clamp(18px,1.5vw,27px)]",
-								display,
-								toneOf(stake),
-							)}
-						>
-							{figure}
-						</b>
-					)}
-				</span>{" "}
+				{figure && (
+					<b
+						className={cn(
+							"text-[clamp(18px,1.5vw,27px)]",
+							display,
+							toneOf(stake),
+						)}
+					>
+						{figure}
+					</b>
+				)}{" "}
 				<span className="text-[clamp(13px,1vw,17px)]">{what}</span>{" "}
 				{when && (
-					<span className="text-[13px] text-muted leading-tight">{when}</span>
+					<span className="flex items-baseline justify-between gap-2 text-[13px] text-muted leading-tight">
+						{when}{" "}
+						{chance !== undefined && (
+							<b
+								className={cn(
+									"text-[clamp(17px,1.4vw,25px)]",
+									display,
+									toneOf(stake),
+								)}
+							>
+								{t("career.trust.percent", { percent: percent(chance) })}
+							</b>
+						)}
+					</span>
 				)}{" "}
 				{warning && (
 					<span className="text-[13px] text-muted leading-tight">

@@ -469,7 +469,7 @@ La tarjeta que responde (`careers/decision`), con el diseño A: una tarjeta por 
 - **Al responder** la tarjeta se queda cerrada con lo elegido. En Correo se guarda; en Noticias, hasta salir de la pantalla. No se responde mientras la carrera avanza.
 - **«Tus promesas»** en la última semana: la promesa, su avance si va de sueldos y hasta cuándo.
 - **Finanzas y la reunión** dan una línea a cada decisión en el tope que mueve. «Pendiente para {año}» suma lo ya seguro y los dos finales de cada promesa abierta.
-- **El desenlace** es la noticia `decision`: siete plantillas, según cumpla, falle, gane, pierda o quede sin efecto (cambio de club, despido o persona que se va). `dilemma.settled` lleva lo que prometías y lo que mueve, para que la noticia no dependa del estado.
+- **El desenlace** es la noticia `decision`: siete plantillas, según cumpla, falle, gane, pierda o quede sin efecto (cambio de club, despido o persona que se va). `dilemma.settled` lleva lo que prometías y el dinero sale de su `finance.adjusted`: la noticia no depende del estado.
 - **Carreras de antes:** sin migración. Ninguna tenía decisiones; las primeras salen al cerrar la semana siguiente.
 
 ### Los clubes de la IA

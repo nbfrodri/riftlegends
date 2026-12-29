@@ -223,6 +223,7 @@ function Stories({
 				items={others}
 				text={text}
 				isNarrow={!!asking}
+				isShort={!!asking && !!pending}
 				onPick={({ id }) => onStory(id)}
 			/>
 		),
