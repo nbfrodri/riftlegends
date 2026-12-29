@@ -5,11 +5,21 @@ import type { Fact } from "../server/dispatcher";
 // The weeks of a season, from Monday to Sunday, as the world ranking (plan 51)
 // and the news (plan 22) count them.
 
-/** Days since Monday on 1 January. That of the year 1 was a Monday. */
-function openingWeekday(year: number) {
+/** The days from 1 January of the year 1, a Monday, to that of `year`. */
+function daysBefore(year: number) {
 	const y = year - 1;
-	return (y + idiv(y, 4) - idiv(y, 100) + idiv(y, 400)) % DAYS_PER_WEEK;
+	return y * 365 + idiv(y, 4) - idiv(y, 100) + idiv(y, 400);
 }
+
+/** Days since Monday on 1 January. */
+const openingWeekday = (year: number) => daysBefore(year) % DAYS_PER_WEEK;
+
+/** A season day on the calendar that does not start over: a Monday is day 0. */
+export const calendarDay = (year: number, day: number) =>
+	daysBefore(year) + day;
+
+/** The week of a `calendarDay`. */
+export const calendarWeek = (day: number) => idiv(day, DAYS_PER_WEEK);
 
 /**
  * The week of season day `day`: the Mondays since 1 January, which is day 0.
