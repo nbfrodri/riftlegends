@@ -43,9 +43,11 @@ export function advisingPositions(career: Career, team: string) {
 	const away = career.searches?.running;
 	if (!away?.length || team !== career.team) return posts;
 	const busy = new Set(away.map(({ person }) => person));
-	const { assistantCoach, analysts, ...others } = posts;
+	const { assistantCoach, sportingDirector, analysts, ...others } = posts;
 	return {
 		...others,
+		...(sportingDirector &&
+			!busy.has(sportingDirector) && { sportingDirector }),
 		...(assistantCoach && !busy.has(assistantCoach) && { assistantCoach }),
 		analysts: analysts.filter((person) => !busy.has(person)),
 	};

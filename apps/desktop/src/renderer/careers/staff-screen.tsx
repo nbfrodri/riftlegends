@@ -269,7 +269,7 @@ function Posts({
 			<div className="relative grid shrink-0 grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
 				{head && <HeadCoachPost {...post(head)} />}
 				<div className="flex min-w-0 flex-col gap-[clamp(10px,1.7vh,20px)]">
-					<ul className="m-0 flex list-none flex-col gap-2 p-0">
+					<ul className="m-0 flex list-none flex-col gap-1.5 p-0">
 						{rest
 							.filter(({ slot }) => !slot.position)
 							.map((seat) => (
@@ -506,7 +506,7 @@ function PostRow({
 				"flex min-w-0 items-center",
 				small
 					? "h-[clamp(44px,6.4vh,70px)] gap-2 px-2"
-					: "h-[clamp(54px,8.2vh,92px)] gap-3 px-3",
+					: "h-[clamp(51px,7.1vh,92px)] gap-3 px-3",
 			)}
 		>
 			<CardPhoto

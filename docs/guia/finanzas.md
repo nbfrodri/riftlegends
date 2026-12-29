@@ -106,7 +106,7 @@ Está en la barra lateral, y el panel «Finanzas» de Inicio también la abre. S
 
 El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha y, los jugadores, también en el [Mercado](mercado.md).
 
-- **Es un rango** porque lo estima tu mejor analista (Detectar talento). Cuanto mejor es, más estrecho; sin analista, es el más ancho. La cifra real siempre está dentro, pero no tiene por qué estar en el centro.
+- **Es un rango** porque lo estima el mejor entre tus analistas (Detectar talento) y tu director deportivo (su nivel). Cuanto mejor es, más estrecho; sin ninguno, es el más ancho. La cifra real siempre está dentro, pero no tiene por qué estar en el centro.
 - **Por qué vale eso** sale al pasar el ratón por el valor: quién lo estima y qué sube o baja la cifra, cada cosa con una barra de una a tres partes.
 
 | Qué cuenta | Qué se lee |
@@ -126,4 +126,4 @@ El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha 
 
 ## En camino
 
-- Las instrucciones para el director deportivo ([plan 30](../plans/30-finanzas.md#4-troceado)).
+- Que el director deportivo negocie por ti con tus instrucciones ([plan 30](../plans/30-finanzas.md#4-troceado)).

@@ -188,7 +188,7 @@ Cerrada hasta el 5 mar   Quedan 1,4 M$   Margen 320.000 $   4 de 12
 
 - **Nivel** es el del puesto elegido, no el del rol conocido. El tooltip dice qué atributos cuentan (plan 29) y lo compara con quien lo ocupa: «Tu head coach: 71».
 - **Orden por defecto:** el del desglose que también usa la IA (hueco, nivel, coste y años).
-- **Puestos:** 12 con el director deportivo; 11 hasta #1621.
+- **Puestos:** 12, con el director deportivo (#1621).
 - Reutiliza la tabla y la ficha de staff (#1440), los filtros y la cabecera del Mercado (#1884) y el formulario de oferta (#1886), que cambia «Traspaso» por «Puesto» y muestra el buyout fijo.
 
 | La persona es | Acciones |
