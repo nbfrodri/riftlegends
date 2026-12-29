@@ -1,5 +1,6 @@
 import type { RealSnapshot } from "@rift-legends/contracts/real-snapshot";
 import { expect, test } from "vitest";
+import { draftLifts } from "./coach-style.ts";
 import {
 	game,
 	line,
@@ -138,6 +139,22 @@ test("J5 uses the early picks and the curve of the draft, with a minimum sample"
 		buildPlayerTeamContent([unordered]).teams.find((t) => t.id === "Alpha")
 			?.coach.personality,
 	).toBe("balanced");
+});
+
+test("only the first three bans count against the rival's most played picks", () => {
+	const games = Array.from({ length: 8 }, (_, i) => {
+		const match = game(i, [
+			line("Starter"),
+			line("Rival", { team: "Beta", champion: i < 6 ? "Jinx" : "Kaisa" }),
+		]);
+		match.teams[0].bans =
+			i < 4 ? ["Jinx", "Kaisa"] : ["Jinx", "Vi", "Zeri", "Kaisa"];
+		return match;
+	});
+	const lifts = draftLifts(games)("Alpha");
+	expect(lifts?.get("star-ban")).toBe(0.5);
+	expect(lifts?.get("pool-drain")).toBe(0.25);
+	expect(lifts?.get("comfort")).toBe(0.5);
 });
 
 test("input row order does not change the serialized output", () => {

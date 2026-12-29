@@ -42,8 +42,24 @@ export interface Turn {
 
 const K = COMPONENT_KEYS.length;
 
+/** The picks and bans of each team before `step`. */
+function boardBefore(draft: ProDraft, step: number) {
+	const picks: Record<string, string[]> = { [draft.blue]: [], [draft.red]: [] };
+	const bans: Record<string, (string | null)[]> = {
+		[draft.blue]: [],
+		[draft.red]: [],
+	};
+	for (let i = 0; i < step; i++) {
+		const turn = DRAFT_ORDER[i];
+		const owner = turn?.order === "first" ? draft.blue : draft.red;
+		const champion = draft.actions[i] ?? null;
+		if (turn?.action === "pick") picks[owner]?.push(champion as string);
+		else bans[owner]?.push(champion);
+	}
+	return { picks, bans };
+}
+
 /** The turn at `step` as the AI sees it: the draft before that action. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function turnAt(
 	draft: ProDraft,
 	step: number,
@@ -54,18 +70,7 @@ export function turnAt(
 	if (!action || !order) return null;
 	const team = order === "first" ? draft.blue : draft.red;
 	const rival = team === draft.blue ? draft.red : draft.blue;
-	const picks: Record<string, string[]> = { [draft.blue]: [], [draft.red]: [] };
-	const bans = {
-		[draft.blue]: [] as (string | null)[],
-		[draft.red]: [] as (string | null)[],
-	};
-	for (let i = 0; i < step; i++) {
-		const turn = DRAFT_ORDER[i];
-		const owner = turn?.order === "first" ? draft.blue : draft.red;
-		const champion = draft.actions[i] ?? null;
-		if (turn?.action === "pick") picks[owner]?.push(champion as string);
-		else bans[owner]?.push(champion);
-	}
+	const { picks, bans } = boardBefore(draft, step);
 	const allBans = [...(bans[draft.blue] ?? []), ...(bans[draft.red] ?? [])];
 	const ctx: AiContext = {
 		content,

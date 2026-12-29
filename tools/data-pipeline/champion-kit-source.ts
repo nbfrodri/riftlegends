@@ -62,6 +62,13 @@ export const bin = (patch: string, alias: string) => {
 export const stringtableUrl = (patch: string) =>
 	`https://raw.communitydragon.org/${patch}/game/en_us/data/menu/en_us/lol.stringtable.json`;
 
+function collectTags(spell: Json, tags: string[]) {
+	for (const tag of (spell.mSpellTags as unknown[] | undefined) ?? []) {
+		const name = String(tag).replace(/^Trait_/, "");
+		if (tagWhitelist.has(name)) tags.push(name);
+	}
+}
+
 type Json = Record<string, unknown>;
 
 function record(value: unknown, what: string): Json {
@@ -222,15 +229,11 @@ export function readKit(
 			return spell ? [spell] : [];
 		});
 	};
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const slotOf = (abilities: readonly (string | undefined)[]): KitSlot => {
 		const texts: ReturnType<typeof describe>[] = [];
 		const tags: string[] = [];
 		for (const spell of abilities.flatMap(spellsOf)) {
-			for (const tag of (spell.mSpellTags as unknown[] | undefined) ?? []) {
-				const name = String(tag).replace(/^Trait_/, "");
-				if (tagWhitelist.has(name)) tags.push(name);
-			}
+			collectTags(spell, tags);
 			const loc = (
 				(spell.mClientData as Json | undefined)?.mTooltipData as
 					| Json

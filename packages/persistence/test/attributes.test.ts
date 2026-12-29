@@ -130,6 +130,13 @@ describe("the content copy with twenty-five attributes (N22)", () => {
 		});
 	});
 
+	it("refuses a player without one of the attributes they come from", () => {
+		const { waves: _, ...attributes } = twenty();
+		expect(() => withTwentyFiveAttributes(saved(attributes))).toThrow(
+			"Player p1 has no lanes or waves",
+		);
+	});
+
 	it("does nothing to a copy that has them", () => {
 		const once = withTwentyFiveAttributes(saved(twenty(), ["lanes"]));
 		expect(withTwentyFiveAttributes(once)).toBe(once);

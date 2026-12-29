@@ -82,47 +82,66 @@ type Draft = {
 	objectives: { met: number; missed: number };
 };
 
+/** The positions of the facts a stint covers, both ends out. */
+interface Span {
+	readonly from: number;
+	until: number;
+}
+
+type Row<K extends TrajectoryRow["kind"]> = Extract<TrajectoryRow, { kind: K }>;
+
+function arrive(stints: Draft[], spans: Span[], row: Row<"arrived">) {
+	const previous = stints.at(-1);
+	if (previous?.year === row.year) previous.to ??= row.day;
+	const left = spans.at(-1);
+	if (left && row.position < left.until) left.until = row.position;
+	spans.push({ from: row.position, until: Number.POSITIVE_INFINITY });
+	stints.push({
+		year: row.year,
+		team: row.team,
+		// The rows of a season that opens are on day 0.
+		from: row.day === 0 ? null : row.day,
+		to: null,
+		results: [],
+		objectives: { met: 0, missed: 0 },
+		trophies: [],
+		sacked: null,
+	});
+}
+
+/** Adds what happened at the club to the stint it is still in. */
+function record(
+	stint: Draft,
+	span: Span,
+	row: Exclude<TrajectoryRow, { kind: "arrived" }>,
+) {
+	if (row.kind === "result") {
+		const { competition, stage, rank } = row;
+		stint.results.push({ competition, stage, rank });
+	} else if (row.kind === "objective") {
+		stint.objectives[row.met ? "met" : "missed"]++;
+	} else {
+		if (row.kind === "sacked") stint.sacked = { reason: row.reason };
+		stint.to = row.day;
+		span.until = row.position;
+	}
+}
+
 /** The trajectory the rows of the projection tell, in the order of the facts. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function trajectory({
 	trajectory: rows,
 	honours,
 }: Pick<Projections, "trajectory" | "honours">) {
 	const stints: Draft[] = [];
-	const spans: { from: number; until: number }[] = [];
+	const spans: Span[] = [];
 	for (const row of rows as readonly TrajectoryRow[]) {
 		if (row.kind === "arrived") {
-			const previous = stints.at(-1);
-			if (previous?.year === row.year) previous.to ??= row.day;
-			const left = spans.at(-1);
-			if (left && row.position < left.until) left.until = row.position;
-			spans.push({ from: row.position, until: Number.POSITIVE_INFINITY });
-			stints.push({
-				year: row.year,
-				team: row.team,
-				// The rows of a season that opens are on day 0.
-				from: row.day === 0 ? null : row.day,
-				to: null,
-				results: [],
-				objectives: { met: 0, missed: 0 },
-				trophies: [],
-				sacked: null,
-			});
+			arrive(stints, spans, row);
 			continue;
 		}
 		const stint = stints.at(-1);
 		const span = spans.at(-1);
-		if (!stint || !span || stint.to !== null) continue;
-		if (row.kind === "result") {
-			const { competition, stage, rank } = row;
-			stint.results.push({ competition, stage, rank });
-		} else if (row.kind === "objective") {
-			stint.objectives[row.met ? "met" : "missed"]++;
-		} else {
-			if (row.kind === "sacked") stint.sacked = { reason: row.reason };
-			stint.to = row.day;
-			span.until = row.position;
-		}
+		if (stint && span && stint.to === null) record(stint, span, row);
 	}
 	for (const { competition, team, position } of honours) {
 		const stint =

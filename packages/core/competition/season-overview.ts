@@ -2,8 +2,9 @@ import { max } from "../math/int";
 import { drawStatuses } from "./draw-view";
 import type { RunningSeason } from "./handlers";
 import { extraPlaces } from "./region-seats";
+import type { StageProgress } from "./season-stages";
 import { nextSlot, slotById } from "./season-views";
-import { stageKey } from "./stage-model";
+import { type StageNode, stageKey } from "./stage-model";
 
 type Status = "pending" | "live" | "finished";
 
@@ -31,6 +32,41 @@ function extraPlacesAt(
 	};
 }
 
+function stageStatus(
+	progress: StageProgress | undefined,
+	started: boolean,
+): Status {
+	if (progress?.done) return "finished";
+	return progress?.played.length || started ? "live" : "pending";
+}
+
+/** The status its stages share, or live. */
+function competitionStatus(stages: readonly { readonly status: Status }[]) {
+	const statuses = new Set(stages.map(({ status }) => status));
+	const [only] = statuses;
+	return only && statuses.size === 1 ? only : "live";
+}
+
+/** The first of the table of the stage in play, unless it is a bracket. */
+function leaderOf(
+	{ stages }: RunningSeason,
+	nodes: readonly (readonly [string, StageNode])[],
+) {
+	const live = nodes.find(([key]) => {
+		const progress = stages.get(key);
+		return progress && !progress.done && progress.played.length;
+	});
+	if (!live || live[1].bracket) return undefined;
+	const row = stages.get(live[0])?.standings.rows[0];
+	return (
+		row && {
+			team: row.team,
+			seriesWins: row.seriesWins,
+			seriesLosses: row.seriesLosses,
+		}
+	);
+}
+
 /** The `season.overview` query (plan 31, Q1). */
 export function seasonOverview(season: RunningSeason | undefined) {
 	if (!season) return { year: 0, day: null, competitions: [] };
@@ -46,58 +82,31 @@ export function seasonOverview(season: RunningSeason | undefined) {
 	const waiting =
 		season.pending === undefined ? undefined : slotById(season, season.pending);
 	const started = waiting && stageKey(waiting);
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	const competitions = season.formats.map(({ id }) => {
 		const nodes = [...season.graph.nodes.entries()]
 			.filter(([, node]) => node.ref.competition === id)
 			.sort(([, a], [, b]) => a.stageIndex - b.stageIndex);
 		const stages = nodes.map(([key, node]) => {
 			const progress = season.stages.get(key);
-			const status: Status = progress?.done
-				? "finished"
-				: progress?.played.length || key === started
-					? "live"
-					: "pending";
 			return {
 				stage: node.ref.stage,
 				play: node.stage.play.type,
 				...(node.stage.name && { name: node.stage.name }),
-				status,
+				status: stageStatus(progress, key === started),
 				...(windows.get(key) ?? { startDay: 0, endDay: 0 }),
 			};
 		});
-		const statuses = new Set(stages.map(({ status }) => status));
-		const status: Status =
-			statuses.size === 1 && statuses.has("finished")
-				? "finished"
-				: statuses.size === 1 && statuses.has("pending")
-					? "pending"
-					: "live";
-		const [lastKey, lastNode] = nodes.at(-1) ?? [];
-		const lastProgress = lastKey ? season.stages.get(lastKey) : undefined;
-		const liveKey = nodes.find(([key]) => {
-			const progress = season.stages.get(key);
-			return progress && !progress.done && progress.played.length;
-		})?.[0];
-		const top = liveKey ? season.stages.get(liveKey) : undefined;
-		const leader = !season.graph.nodes.get(liveKey ?? "")?.bracket
-			? top?.standings.rows[0]
-			: undefined;
+		const status = competitionStatus(stages);
+		const last = season.stages.get(nodes.at(-1)?.[0] ?? "");
+		const leader = leaderOf(season, nodes);
 		const champion =
-			status === "finished" && lastNode
-				? (lastProgress?.bracket?.champion ??
-					lastProgress?.standings.rows[0]?.team)
+			status === "finished"
+				? (last?.bracket?.champion ?? last?.standings.rows[0]?.team)
 				: undefined;
 		return {
 			id,
 			status,
-			...(leader && {
-				leader: {
-					team: leader.team,
-					seriesWins: leader.seriesWins,
-					seriesLosses: leader.seriesLosses,
-				},
-			}),
+			...(leader && { leader }),
 			...(champion && { champion }),
 			...extraPlacesAt(season, id),
 			stages,

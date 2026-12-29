@@ -36,6 +36,36 @@ export interface PickedChampion {
 	readonly melee: boolean;
 }
 
+function participantPicks(
+	game: RealSnapshot["games"][number],
+	sides: ReturnType<typeof rolesOf>["sides"],
+	champions: ReadonlyMap<string, PickedChampion>,
+) {
+	const found = new Map<number, ChampionPick>();
+	for (const line of game.lines) {
+		const side = game.teams.findIndex((team) => team.id === line.team);
+		const role = line.role as Role | undefined;
+		const pid = role ? sides[side]?.[role] : undefined;
+		const champion = line.champion ? champions.get(line.champion) : undefined;
+		if (!role || pid === undefined || !champion) return undefined;
+		found.set(pid, {
+			role,
+			mobile: champion.mobility >= mobileFrom,
+			melee: champion.melee,
+		});
+	}
+	return found.size === 10 ? found : undefined;
+}
+
+function fightDeaths(game: GameDigest) {
+	const deaths = new Map<number, number>();
+	for (const moment of fightsOf(game.deaths)) {
+		if (moment.length < 2) continue;
+		for (const [, pid] of moment) deaths.set(pid, (deaths.get(pid) ?? 0) + 1);
+	}
+	return deaths;
+}
+
 /**
  * The picks of each timeline game, from its scoreboard in the league
  * snapshots: the participant of each role by CS (`rolesOf`), its champion's
@@ -52,26 +82,12 @@ export function mobilityPicksOf(
 			played.map((game) => [game.id, game] as const),
 		),
 	);
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	return games.map(({ id, digest }) => {
 		const game = known.get(id);
 		if (!game) return undefined;
 		const { sides, dropped } = rolesOf(game, digest);
 		if (dropped > 0) return undefined;
-		const found = new Map<number, ChampionPick>();
-		for (const line of game.lines) {
-			const side = game.teams.findIndex((team) => team.id === line.team);
-			const role = line.role as Role | undefined;
-			const pid = role ? sides[side]?.[role] : undefined;
-			const champion = line.champion ? champions.get(line.champion) : undefined;
-			if (!role || pid === undefined || !champion) return undefined;
-			found.set(pid, {
-				role,
-				mobile: champion.mobility >= mobileFrom,
-				melee: champion.melee,
-			});
-		}
-		return found.size === 10 ? found : undefined;
+		return participantPicks(game, sides, champions);
 	});
 }
 
@@ -177,7 +193,6 @@ export function mobility(
  * melee, and the deaths of the melee ones in fights (moments of two or more
  * deaths, the whole game) against the ranged ones', by mobility.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function melee(
 	games: readonly GameDigest[],
 	picks: readonly (GamePicks | undefined)[],
@@ -187,11 +202,7 @@ export function melee(
 	for (const [index, game] of games.entries()) {
 		const found = picks[index];
 		if (!found) continue;
-		const deaths = new Map<number, number>();
-		for (const moment of fightsOf(game.deaths)) {
-			if (moment.length < 2) continue;
-			for (const [, pid] of moment) deaths.set(pid, (deaths.get(pid) ?? 0) + 1);
-		}
+		const deaths = fightDeaths(game);
 		for (const [pid, pick] of found) {
 			if (pick.role !== "support") continue;
 			const group = pick.melee ? 1 : 0;
