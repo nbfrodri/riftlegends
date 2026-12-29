@@ -73,7 +73,7 @@ Sin números en punto fijo ni signos: los factores se dicen con palabras y barra
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| R1 | Un jugador pide **renovar** cuando le queda la última temporada de contrato y quiere seguir | Quiere irse: no pide renovar |
+| R1 | Un jugador pide **renovar** cuando quiere seguir y está en su última temporada o cumple D5 del plan 49 | Quiere irse: no pide renovar |
 | R2 | Pide **jugar más** si es suplente durante la parte de la temporada que fije §3 y su factor `minutes` pesa | Suplente por lesión (cuando exista): no cuenta |
 | R3 | Pide **salir** tras la presión de N4 o si su utilidad en el club cae bajo su listón | Recién fichado: no pide salir en su primera temporada |
 | R4 | Como mucho una petición abierta por jugador, con plazo; sin respuesta al plazo, cuenta como rechazada | Dos motivos a la vez: la de más peso |
@@ -154,8 +154,8 @@ acepta    si utilidad ≥ listón
 
 | Petición | Cuándo | Si se atiende | Si se rechaza |
 | --- | --- | --- | --- |
-| Renovar | Última temporada de contrato | Abre la negociación | Más probable que se vaya libre |
-| Jugar más | Suplente más de la mitad del split | Pasa a titular | Baja su `loyalty` |
+| Renovar | Última temporada o renovación anticipada del Mercenario (D5 del plan 49) | Firma la renovación | Más probable que se vaya libre |
+| Jugar más | Suplente que se pierde más de la mitad de las series (un tercio para el Competidor) | Pasa a titular | Baja su `loyalty` |
 | Salir | Tras N4, o si su utilidad cae bajo el listón | Se pone a la venta | Le cuesta más renovar y la petición vuelve en la siguiente ventana |
 
 ### Ventanas y mercado de la IA
@@ -275,15 +275,15 @@ Issues del milestone de la Fase 6, en el tablero, cada uno con su label `area:*`
 - **Estado:** `market`, con las negociaciones de la temporada, los jugadores a disgusto y la temporada en que llegó cada fichaje. Una carrera anterior abre con el mercado vacío. Las negociaciones terminan con la temporada.
 - **El club del usuario** puede quedarse sin una posición durante la ventana, pero no pasar así de su último día (#1743). Los de la IA se completan solos (#1742).
 
-**Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts` y `contract-end.ts` (`packages/core/career/`).
+**Hecho en #1618.** Peticiones y fin de los contratos, en `requests.ts`, `request-wishes.ts`, `request-thresholds.ts` y `contract-end.ts` (`packages/core/career/`).
 
 - **En pantalla:** «Continuar» para el día en que alguien pide algo e Inicio dice quién, qué y hasta cuándo.
 - **Cuándo piden:** al abrir cada ventana de la liga del usuario y, tras N4, en el acto. Tienen 28 días de plazo. En la primera pretemporada de la carrera no pide nadie.
 - **Qué ventana toca:** `market.askedWindow` guarda la última en la que ya pidieron. Así da igual que se abra en un día sin series, que el día se juegue por partes o que lo cierre tu serie. Las ventanas que se abrieron antes de llegar tú al club no cuentan.
-- **Qué piden:** salir va antes que lo demás. Entre renovar y jugar más, lo que más pese en su personalidad; a igualdad, renovar. Renovar se pide una vez por temporada. Jugar más, quien no jugó en más de la mitad de las series del último split.
+- **Qué piden:** salir va antes que lo demás. Entre renovar y jugar más, lo que más pese en su personalidad; a igualdad, renovar. Renovar se pide una vez por temporada. Los umbrales por personalidad están en el [plan 49](49-personalidad.md#2-lista-de-tests).
 - **R3:** quiere irse quien, si estuviera libre, no aceptaría su club con su sueldo actual, contando su apego y el trato recibido. Con el contenido real y sueldos justos, al empezar no le pasa a nadie: hacen falta un sueldo atrasado, peticiones negadas o N4.
 - **Atender (`market.answerRequest`):** solo la de salir se acepta con el comando, y pone al jugador en venta. La de renovar se cumple al renovar y la de jugar más, al ser titular, así que no se puede prometer y no cumplir. La alineación llega con #1705.
-- **Rechazar o no responder:** resta 1 a su apego (atender suma 1); si pedía salir, queda además a disgusto. Al terminar la temporada, lo que siga abierto cuenta como rechazado. Si cambia de club, o el usuario deja el suyo, la petición se retira sin castigo. Si le despiden, en el acto, también a mitad de un día.
+- **Rechazar o no responder:** resta 1 a su apego (atender suma 1); si pedía salir, queda además a disgusto. Al terminar la temporada, lo que siga abierto cuenta como rechazado salvo la renovación anticipada de D5 aún en plazo. Si cambia de club, o el usuario deja el suyo, la petición se retira sin castigo. Si le despiden, en el acto, también a mitad de un día.
 - **Orden en `career.nextSeason`:** caducan ofertas y peticiones, acaban los contratos, el usuario oferta en la pretemporada y los libres eligen el primer día de mercado.
 - **Fin del contrato:** los clubes de la IA renuevan o los pierden (#1619). En el club del usuario queda libre quien tiene relevo con contrato en su posición; si la dejaría vacía, sigue un año más con el mismo sueldo (#1886).
 - **Carreras de #1613** con contratos acabados: la misma regla en su siguiente pretemporada.

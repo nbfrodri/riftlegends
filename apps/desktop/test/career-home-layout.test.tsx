@@ -40,6 +40,28 @@ const inDays = (days: number) =>
 	}));
 
 const region = (name: string | RegExp) => screen.findByRole("region", { name });
+
+test("Inicio skips the fans notice after preseason", async () => {
+	careers.create({ name: "Forge" });
+	const { core } = await open(overview(() => ({ preseason: false, day: 50 })));
+	await region("Próxima serie");
+	expect(
+		core.query.mock.calls.filter(([q]) => q.kind === "career.clubFans"),
+	).toHaveLength(0);
+});
+
+test("Inicio never reads full standings or the opponent's history", async () => {
+	careers.create({ name: "Forge" });
+	const { core } = await open();
+	await region("Próxima serie");
+	const kinds = core.query.mock.calls.map(([q]) => q.kind);
+	expect(
+		["career.ranking", "career.teamRanking"].map(
+			(kind) => kinds.filter((asked) => asked === kind).length,
+		),
+	).toEqual([0, 0]);
+});
+
 const asked = (players: string[], day: number) => ({
 	kind: "requests",
 	id: `requests-renew-${day}`,
@@ -222,11 +244,11 @@ describe("the next series", () => {
 				);
 				withView(
 					apis,
-					"career.teamRanking",
+					"career.homeRanking",
 					(ranking) =>
 						ranking && {
 							...ranking,
-							weeks: [{ year: 2026, week: 1, place: 7, points: 1500 }],
+							rival: 7,
 						},
 				);
 			}, locale);
@@ -302,15 +324,13 @@ test("asks the ranking only for the leaders and its own club", async () => {
 	await region("Ranking mundial");
 	const asked = core.query.mock.calls
 		.map(([request]) => request)
-		.filter(({ kind }) => kind === "career.ranking")
+		.filter(({ kind }) => kind === "career.homeRanking")
 		.map(({ params }) => params);
-	expect(asked).not.toHaveLength(0);
-	for (const params of asked) expect(params).toEqual({ limit: 5 });
+	expect(asked).toEqual([{ limit: 5, rival: expect.any(String) }]);
 });
 
 test.each<QueryKind>([
-	"career.ranking",
-	"career.teamRanking",
+	"career.homeRanking",
 	"career.offers",
 	"career.waitingMail",
 	"career.managerNews",
@@ -573,7 +593,7 @@ test("without what waits for an answer, the home is the error", async () => {
 });
 
 test.each<QueryKind>([
-	"career.ranking",
+	"career.homeRanking",
 	"career.finances",
 	"competition.standings",
 	"team.profile",

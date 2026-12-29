@@ -1,21 +1,21 @@
 import type { PlayerContract, PlayerRequest } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
-import type { CommandHandler, Emitted } from "../server/dispatcher";
+import type { Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
-import type { Career, CareerState } from "./career";
+import type { Career } from "./career";
+import { following } from "./follow";
 import { inMarket } from "./market-commands";
 import { inTurn, type MarketStep } from "./market-deals";
 import { isListed, markListed } from "./market-listing";
+import { contractOf, type MarketState, playerIn } from "./market-people";
 import {
-	contractOf,
-	everyone,
-	isUsers,
-	type MarketState,
-	playerIn,
-} from "./market-people";
+	benchedIn,
+	latestRequestedEnd,
+	missedPostseason,
+} from "./request-thresholds";
 import {
 	ask,
-	benchedIn,
+	forgetOthers,
 	isMine,
 	isStarter,
 	refusalUpsets,
@@ -114,8 +114,19 @@ function settle(
 	const player = playerIn(state, request.player);
 	if (!player || !isMine(career, player)) return withdraw(career, request);
 	const { untilSeason = 0 } = contractOf(state, player.id) ?? {};
-	if (kind === "renew" && untilSeason > season.year)
+	if (
+		kind === "renew" &&
+		(renewed.has(player.id) ||
+			untilSeason > latestRequestedEnd(player, season.year))
+	)
 		return meet(state, request);
+	if (
+		kind === "renew" &&
+		untilSeason > season.year &&
+		day === SEASON_OVER &&
+		until >= dayOf(career.season)
+	)
+		return withdraw(career, request);
 	if (kind === "minutes" && isStarter(state, player))
 		return meet(state, request);
 	if (kind === "leave" && renewed.has(player.id))
@@ -155,21 +166,6 @@ function renewedSince(before: Career, career: Career): ReadonlySet<string> {
 			.filter((contract) => !known.has(contract))
 			.flatMap((contract) => ("player" in contract ? [contract.player] : [])),
 	);
-}
-
-/** Only the club's own remember how it treated them. */
-function forgetOthers(state: MarketState): Career {
-	const { career } = state;
-	const treated = Object.entries(career.market.treatment);
-	if (!treated.length) return career;
-	const mine = new Set<string>(
-		everyone(state.season)
-			.filter(({ team }) => isUsers(career, team))
-			.map(({ id }) => id),
-	);
-	return withMarket(career, {
-		treatment: Object.fromEntries(treated.filter(([id]) => mine.has(id))),
-	});
 }
 
 function settleAll(state: MarketState, renewed: ReadonlySet<string>) {
@@ -214,7 +210,13 @@ export function askInPreseason(
 	if (!season) return { career, facts: [] };
 	const state = { career, season, day: dayOf(career.season) };
 	const benched = benchedIn(closed, career.team, SEASON_OVER);
-	return ask({ ...state, career: forgetOthers(state) }, { benched });
+	return ask(
+		{ ...state, career: forgetOthers(state) },
+		{
+			benched,
+			missedSeason: missedPostseason(closed, career.team),
+		},
+	);
 }
 
 /** The requests after a command took the career from `before` to `career`. */
@@ -243,23 +245,7 @@ export function followRequests(before: Career, career: Career): MarketStep {
 }
 
 /** A command after which the requests are looked at again, in its own block. */
-export const withRequests =
-	<P>(
-		handler: CommandHandler<CareerState, P>,
-	): CommandHandler<CareerState, P> =>
-	(state, payload) => {
-		const outcome = handler(state, payload);
-		if (!outcome.ok || !state.career || !outcome.state.career) return outcome;
-		const { career, facts } = followRequests(
-			state.career,
-			outcome.state.career,
-		);
-		return {
-			ok: true,
-			state: { ...outcome.state, career },
-			facts: [...outcome.facts, ...facts],
-		};
-	};
+export const withRequests = following(followRequests);
 
 /** The user's `market.answerRequest`. */
 export const answerRequest = inMarket(

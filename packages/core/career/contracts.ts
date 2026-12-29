@@ -54,25 +54,34 @@ export function signContracts(
 	return [...players, ...staff];
 }
 
+/** Who is in `team` now, with or without a contract. */
+export function clubPeople(
+	{ season }: Pick<ContractsHolder, "season">,
+	team: string,
+) {
+	const copy = season.season?.content;
+	const idsIn = (
+		people: readonly { readonly id: string; readonly team: string | null }[],
+	): ReadonlySet<string> =>
+		new Set(
+			people.filter((person) => person.team === team).map(({ id }) => id),
+		);
+	return {
+		players: idsIn(copy?.roster?.players ?? copy?.content.players ?? []),
+		staff: idsIn(copy?.roster?.staff ?? copy?.match.staff ?? []),
+	};
+}
+
 /**
  * The contracts of whoever is in `team` now, finished ones too: `wagesOf`
  * leaves those out.
  */
 export function clubContracts(
-	{ contracts, season }: ContractsHolder,
+	holder: ContractsHolder,
 	team: string,
 ): (PlayerContract | StaffContract)[] {
-	const copy = season.season?.content;
-	if (!copy) return [];
-	const idsIn = (
-		people: readonly { readonly id: string; readonly team: string | null }[],
-	) =>
-		new Set(
-			people.filter((person) => person.team === team).map(({ id }) => id),
-		);
-	const players = idsIn(copy.roster?.players ?? copy.content.players);
-	const staff = idsIn(copy.roster?.staff ?? copy.match.staff ?? []);
-	return contracts.filter((contract) =>
+	const { players, staff } = clubPeople(holder, team);
+	return holder.contracts.filter((contract) =>
 		"player" in contract
 			? players.has(contract.player)
 			: staff.has(contract.staff),
