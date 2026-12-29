@@ -3,7 +3,7 @@ import { idiv } from "../math/int";
 import { int } from "../rng/helpers";
 import type { Rng } from "../rng/streams";
 import { NICK_HEADS, NICK_TAILS } from "./nick-fragments";
-import { REGEN_HEADS, REGEN_TAILS } from "./regen-nick-fragments";
+import { REGEN_HEADS, REGEN_TAILS, REGEN_WORDS } from "./regen-nick-fragments";
 
 // Generated nicks (plan 16, N1 and N2): a head and a tail of invented
 // fragments, 3 to 12 ASCII characters. A nick is never one already taken,
@@ -16,8 +16,10 @@ export const NICK_COUNT = NICK_HEADS.length * NICK_TAILS.length;
 const REGIONS = SOLOQ_REGIONS.length;
 const TAIL_GROUPS = idiv(REGEN_TAILS.length, REGIONS);
 
-/** How many nicks the regens of each region can have. */
-export const REGEN_NICK_COUNT = REGEN_HEADS.length * TAIL_GROUPS;
+/** How many nicks of a word, and of two pieces, the regens of a region share. */
+const SHORT_COUNT = idiv(REGEN_WORDS.length, REGIONS);
+const PAIR_COUNT = REGEN_HEADS.length * TAIL_GROUPS;
+const SHORT_PERCENT = 50;
 
 /** Random draws before walking the nicks in order from the last one. */
 const RANDOM_DRAWS = 32;
@@ -30,11 +32,17 @@ export const nickKey = (nick: string) =>
 const nickAt = (n: number) =>
 	`${NICK_HEADS[idiv(n, NICK_TAILS.length)]}${NICK_TAILS[n % NICK_TAILS.length]}`;
 
+type Region = SoloqParams["region"];
+
+/** The `n`th word of a region: they are dealt in turns. */
+const shortNickAt = (region: Region) => (n: number) =>
+	REGEN_WORDS[n * REGIONS + SOLOQ_REGIONS.indexOf(region)] as string;
+
 /**
- * The `n`th nick of a region's regens. Every region uses every head and every
- * tail, but never the same pair as another.
+ * The `n`th nick of two pieces of a region. Every region uses every head and
+ * every tail, but never the same pair as another.
  */
-const regenNickAt = (region: SoloqParams["region"]) => (n: number) => {
+const pairNickAt = (region: Region) => (n: number) => {
 	const head = idiv(n, TAIL_GROUPS);
 	const inGroup = (head + SOLOQ_REGIONS.indexOf(region)) % REGIONS;
 	return `${REGEN_HEADS[head]}${REGEN_TAILS[(n % TAIL_GROUPS) * REGIONS + inGroup]}`;
@@ -45,9 +53,11 @@ const listed = (count: number, at: (n: number) => string) =>
 
 /** Every nick `drawNick` can give. */
 export const allNicks = () => listed(NICK_COUNT, nickAt);
-/** Every nick `drawRegenNick` can give in a region. */
-export const regenNicks = (region: SoloqParams["region"]) =>
-	listed(REGEN_NICK_COUNT, regenNickAt(region));
+/** Every nick of the regens of a region, before any takes a numeral. */
+export const regenNicks = (region: Region) => [
+	...listed(SHORT_COUNT, shortNickAt(region)),
+	...listed(PAIR_COUNT, pairNickAt(region)),
+];
 
 function drawFrom(
 	rng: Rng,
@@ -55,15 +65,17 @@ function drawFrom(
 	count: number,
 	at: (n: number) => string,
 ): string | undefined {
+	// Letters and digits only (N1), so its key is its lower case.
+	const isFree = (nick: string) => !taken.has(nick.toLowerCase());
 	let n = 0;
 	for (let draw = 0; draw < RANDOM_DRAWS; draw++) {
 		n = int(rng, 0, count - 1);
 		const nick = at(n);
-		if (!taken.has(nickKey(nick))) return nick;
+		if (isFree(nick)) return nick;
 	}
 	for (let step = 1; step < count; step++) {
 		const nick = at((n + step) % count);
-		if (!taken.has(nickKey(nick))) return nick;
+		if (isFree(nick)) return nick;
 	}
 	return undefined;
 }
@@ -81,15 +93,19 @@ export function drawNick(rng: Rng, taken: ReadonlySet<string>): string {
 const LONGEST_NICK = 12;
 
 /**
- * As `drawNick`, among the nicks of the regens of `region`. A career has no
- * last season: once they are all taken, they come back with a 2, then a 3...
+ * As `drawNick`, among the nicks of the regens of `region`: half of them short,
+ * until one kind runs out. A career has no last season: once they are all
+ * taken, they come back with a 2, then a 3...
  */
 export function drawRegenNick(
 	rng: Rng,
-	region: SoloqParams["region"],
+	region: Region,
 	taken: ReadonlySet<string>,
 ): string {
-	const nick = drawFrom(rng, taken, REGEN_NICK_COUNT, regenNickAt(region));
+	const short = () => drawFrom(rng, taken, SHORT_COUNT, shortNickAt(region));
+	const pair = () => drawFrom(rng, taken, PAIR_COUNT, pairNickAt(region));
+	const nick =
+		int(rng, 0, 99) < SHORT_PERCENT ? (short() ?? pair()) : (pair() ?? short());
 	if (nick !== undefined) return nick;
 	const nicks = regenNicks(region);
 	for (let numeral = 2; ; numeral++) {
