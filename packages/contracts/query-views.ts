@@ -34,6 +34,7 @@ import type {
 	MarketOverview,
 	MarketPlayers,
 	MarketQuote,
+	MarketSearches,
 	MarketStaff,
 	OpenDilemma,
 	OpenPromise,
@@ -140,6 +141,7 @@ export interface QueryViews {
 	/** Empty before `career.create`. */
 	"market.players": MarketPlayers;
 	"market.staff": MarketStaff;
+	"market.searches": MarketSearches | null;
 	/** `null` before `career.create` and for someone the season does not play. */
 	"market.appraisal": MarketAppraisal | null;
 	/** `null` for the same, and for a user without a club. */
