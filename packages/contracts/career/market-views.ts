@@ -319,15 +319,7 @@ const negotiationView = z.strictObject({
 	 */
 	day: z.int().nullable(),
 	/** The last round, if it was not the user's (plan 30, D4). */
-	director: directorWork
-		.extend({
-			/**
-			 * Why they do not pay what is asked for: an instruction of today's, or
-			 * the club's limits and its league's rules, which the quote tells apart.
-			 */
-			stopped: z.enum(["maxSalary", "maxFee", "clubLimits"]).nullable(),
-		})
-		.exactOptional(),
+	director: directorWork.exactOptional(),
 });
 /** The offers of the user's club, made and received, in this window. */
 export const marketNegotiations = z.array(

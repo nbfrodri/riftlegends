@@ -127,10 +127,9 @@ function directorTalk(
 	offer: MarketNegotiation,
 	status: Row["status"],
 ): Pick<Row, "director"> {
-	const { director } = directorIn(offer, offer.signed === true);
-	if (!director) return {};
-	const stopped = status === "your-turn" ? stoppedBy(state, offer) : null;
-	return { director: { ...director, stopped } };
+	const isStopped = status === "your-turn" && offer.director;
+	const stopped = isStopped ? stoppedBy(state, offer) : null;
+	return directorIn(offer, offer.signed === true, stopped);
 }
 
 function rowOf(state: MarketState, offer: MarketNegotiation): Row {

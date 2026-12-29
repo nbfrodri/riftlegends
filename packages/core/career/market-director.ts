@@ -3,31 +3,36 @@ import {
 	type DirectorLimits,
 	type DirectorRefusal,
 	MAX_CONTRACT_MONEY,
-	MAX_CONTRACT_YEARS,
 	type MarketNegotiation,
 	type MarketTerms,
 } from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import { limitsLeft } from "../finance/limits";
-import { conceded } from "../market/director";
+import {
+	conceded,
+	concessionOf,
+	FREE_AGENT_CONCESSION,
+} from "../market/director";
 import { max, min } from "../math/int";
 import type { Emitted, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
-import type { CareerState } from "./career";
-import { directorOf, draftFor, overLimits, type Target } from "./director-view";
-import { clubSigning } from "./market-answers";
+import type { Career, CareerState } from "./career";
+import {
+	directorOf,
+	draftFor,
+	overLimits,
+	personIn,
+	type Target,
+	yearsFor,
+} from "./director-view";
+import { answered, answeredBack, clubSigning } from "./market-answers";
 import { askedTerms, asksToday } from "./market-asks";
 import { inMarket } from "./market-commands";
-import { FIRST_YEARS, fewestYears } from "./market-opening";
-import {
-	contractOf,
-	leagueOf,
-	type MarketState,
-	playerIn,
-} from "./market-people";
+import { inTurn, type MarketStep, onItsDay } from "./market-deals";
+import { leagueOf, type MarketState } from "./market-people";
 import { type MarketOutcome, sendOffer, talksIn } from "./negotiation";
 import { offerStaffFrom } from "./staff-market";
-import { staffContractOf, staffIn } from "./staff-people";
+import { dayOf } from "./waiting";
 
 // The sporting director negotiates for the user (plan 30, D1 to D3; #1621):
 // the offers, rounds and limits of any club, without knowing more than the user
@@ -39,21 +44,11 @@ const refuse = (reason: DirectorRefusal) => reject("wrong-action", { reason });
 const idOf = (target: Target): string =>
 	"player" in target ? target.player : target.staff;
 
-/** Where they are today, their contract and the least they can be offered. */
-function personIn(state: MarketState, target: Target) {
-	if ("staff" in target)
-		return {
-			team: staffIn(state, target.staff)?.team ?? null,
-			contract: staffContractOf(state, target.staff),
-			least: 0,
-		};
-	const league = leagueOf(state, state.career.team);
-	return {
-		team: playerIn(state, target.player)?.team ?? null,
-		contract: contractOf(state, target.player),
-		least: leagueFinances(league).minimumSalary,
-	};
-}
+/** The least they can be offered. */
+const leastFor = (state: MarketState, target: Target) =>
+	"staff" in target
+		? 0
+		: leagueFinances(leagueOf(state, state.career.team)).minimumSalary;
 
 /** The most that the club's limits leave for the `part` of `terms` asked for. */
 function roomFor(
@@ -72,6 +67,21 @@ function roomFor(
 }
 
 /**
+ * What is asked for to go on with `offer`. Taking back an offer to a free agent
+ * leaves none in sight, but they said what they wanted before they liked it.
+ */
+function reopened(
+	state: MarketState,
+	target: Target,
+	offer: MarketNegotiation,
+): MarketNegotiation {
+	if (offer.asks || offer.kind !== "sign") return offer;
+	const by = "player" in offer ? ("player" as const) : ("staff" as const);
+	const asks = { by, amount: offer.salary };
+	return { ...offer, salary: leastFor(state, target), asks };
+}
+
+/**
  * The next round after `offer`: what is asked for and, if it fits, a little
  * more. `null` if there is no figure to reach.
  */
@@ -87,8 +97,10 @@ function nextTerms(
 	const part = asks.by === "club" ? "fee" : "salary";
 	const { maxFee, maxSalary } = limits;
 	const most = (part === "fee" ? maxFee : maxSalary) ?? MAX_CONTRACT_MONEY;
+	const concession =
+		offer.kind === "sign" ? FREE_AGENT_CONCESSION : concessionOf(level);
 	const wanted = min(
-		min(conceded(asks.amount, level), most),
+		min(conceded(asks.amount, concession), most),
 		MAX_CONTRACT_MONEY,
 	);
 	const room = roomFor(state, target, { ...terms, [part]: wanted }, part);
@@ -152,25 +164,45 @@ export const delegateOffer = inMarket(
 		if (previous && !isTheirs(previous)) return refuse("alreadyStarted");
 		const { directorLimits: limits = {} } = career;
 		const director = { ...found, limits };
-		const person = personIn(state, target);
-		const fewest =
-			fewestYears(state, person, person.contract) ?? MAX_CONTRACT_YEARS;
-		const { years = max(fewest, FIRST_YEARS) } = limits;
-		if (years < fewest) return refuse("years");
+		const years = yearsFor(state, target, limits);
+		if (years === null) return refuse("years");
+		const { team } = personIn(state, target);
+		const goesOn = previous?.status === "open" && previous.to === team;
 		// Whoever has changed club since is a new offer.
-		if (previous?.status !== "open" || previous.to !== person.team)
-			return negotiate(
-				state,
-				target,
-				{ fee: 0, salary: person.least, years },
-				director,
-			);
-		const terms = nextTerms(state, target, previous, director);
+		const terms = goesOn
+			? nextTerms(
+					state,
+					target,
+					reopened(state, target, { ...previous, years }),
+					director,
+				)
+			: { fee: 0, salary: leastFor(state, target), years };
 		return terms
-			? negotiate(state, target, { ...terms, years }, director)
+			? negotiate(state, target, terms, director)
 			: refuse("noFigure");
 	},
 );
+
+/**
+ * Takes back what the director has a free agent thinking about outside the new
+ * instructions (D1). The user's own offers stay, and so do the director's if
+ * they leave the post: the club made them, and they were within what it allowed.
+ */
+function takeBack(career: Career, day: number): MarketStep {
+	const { team, directorLimits = {} } = career;
+	const step = inTurn(career, career.market.negotiations, (now, offer) => {
+		const waits =
+			offer.from === team && offer.status === "interested" && offer.director;
+		const limit = waits ? overLimits(offer, directorLimits) : null;
+		return limit
+			? {
+					career: answeredBack(now, offer),
+					facts: [answered(offer, "club", "withdrawn", { limit })],
+				}
+			: { career: now, facts: [] };
+	});
+	return onItsDay(step, day);
+}
 
 /** The `market.instruct` command: what the director can agree from now on. */
 export function instructDirector(
@@ -186,9 +218,13 @@ export function instructDirector(
 		limits.maxFee === maxFee
 	)
 		return reject("no-change");
+	const step = takeBack(
+		{ ...career, directorLimits: limits },
+		dayOf(career.season),
+	);
 	return {
 		ok: true,
-		state: { ...state, career: { ...career, directorLimits: limits } },
-		facts: [{ type: "market.instructed", limits }],
+		state: { ...state, career: step.career },
+		facts: [{ type: "market.instructed", limits }, ...step.facts],
 	};
 }

@@ -10,6 +10,12 @@ import { ceilDiv } from "../math/int";
  */
 export const concessionOf = (level: number) => 100 - level;
 
-/** What a director of `level` offers when they ask for `amount`. */
-export const conceded = (amount: number, level: number) =>
-	amount + ceilDiv(amount * concessionOf(level), 1000);
+/**
+ * The same with a free agent, whatever the level: they choose between clubs, so
+ * giving less would lose people that a worse director signs.
+ */
+export const FREE_AGENT_CONCESSION = 100;
+
+/** What is offered when they ask for `amount`, with that `concession` over it. */
+export const conceded = (amount: number, concession: number) =>
+	amount + ceilDiv(amount * concession, 1000);

@@ -157,7 +157,7 @@ function closedRows(
 		ended: endedBy(facts, talk),
 		chose: chosen?.to ?? null,
 		day,
-		...directorIn(made, outcome === "signed"),
+		...directorIn(made, outcome === "signed", answers.at(-1)?.limit),
 	};
 	const { player, staff, post } = made;
 	if (player !== undefined) return [{ ...row, player }];

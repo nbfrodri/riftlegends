@@ -1,23 +1,27 @@
-import type {
-	DirectorAtWork,
-	DirectorLimits,
-	DirectorWork,
-	MarketDirector,
-	MarketNegotiation,
-	MarketTerms,
-	marketCommands,
-	PayloadOf,
+import {
+	type DirectorAtWork,
+	type DirectorLimit,
+	type DirectorLimits,
+	type DirectorWork,
+	MAX_CONTRACT_YEARS,
+	type MarketDirector,
+	type MarketNegotiation,
+	type MarketTerms,
+	type marketCommands,
+	type PayloadOf,
 } from "@rift-legends/contracts";
 import { concessionOf } from "../market/director";
+import { max } from "../math/int";
 import { positionLevel } from "../staff/level";
 import type { CareerState } from "./career";
 import { clubMarket } from "./market-appraisal";
 import { askedTerms } from "./market-asks";
-import type { MarketState } from "./market-people";
+import { FIRST_YEARS, fewestYears } from "./market-opening";
+import { contractOf, type MarketState, playerIn } from "./market-people";
 import { draftOffer } from "./negotiation";
 import { advisingPositions } from "./staff";
 import { draftStaffOffer } from "./staff-market";
-import { offeredPost, staffIn } from "./staff-people";
+import { offeredPost, staffContractOf, staffIn } from "./staff-people";
 
 // The user's sporting director and what they do in a negotiation, as the views
 // tell it (plan 30, D3 and D4; #1621). How they negotiate is in
@@ -47,6 +51,34 @@ export function marketDirector(state: CareerState): MarketDirector | null {
 	};
 }
 
+/** Where they are today and their contract. */
+export const personIn = (state: MarketState, target: Target) =>
+	"staff" in target
+		? {
+				team: staffIn(state, target.staff)?.team ?? null,
+				contract: staffContractOf(state, target.staff),
+			}
+		: {
+				team: playerIn(state, target.player)?.team ?? null,
+				contract: contractOf(state, target.player),
+			};
+
+/**
+ * The years of the next round: exactly those of the instructions and, without
+ * them, two or the fewest there can be. `null` if the rules ask for more.
+ */
+export function yearsFor(
+	state: MarketState,
+	target: Target,
+	limits: DirectorLimits,
+) {
+	const person = personIn(state, target);
+	const fewest =
+		fewestYears(state, person, person.contract) ?? MAX_CONTRACT_YEARS;
+	const { years = max(fewest, FIRST_YEARS) } = limits;
+	return years < fewest ? null : years;
+}
+
 /** What the user's club would offer on these terms, or why it cannot. */
 export function draftFor(
 	state: MarketState,
@@ -59,17 +91,21 @@ export function draftFor(
 		: draftStaffOffer(state, { ...target, ...terms, from });
 }
 
-/** The instruction these figures break, if any (D1). */
+/** The instruction these terms break, if any (D1). */
 export function overLimits(
-	{ fee, salary }: Pick<MarketTerms, "fee" | "salary">,
-	{ maxFee, maxSalary }: DirectorLimits,
-) {
+	{ fee, salary, years }: MarketTerms,
+	limits: DirectorLimits,
+): DirectorLimit | null {
+	const { maxFee, maxSalary } = limits;
 	if (maxFee !== undefined && fee > maxFee) return "maxFee";
 	if (maxSalary !== undefined && salary > maxSalary) return "maxSalary";
-	return null;
+	return limits.years !== undefined && years !== limits.years ? "years" : null;
 }
 
-/** The director in a round of the user's club and, once signed, what they kept. */
+/**
+ * The director in a round of the user's club, what stopped them and, once
+ * signed, what they kept.
+ */
 export function directorIn(
 	{
 		kind,
@@ -80,6 +116,7 @@ export function directorIn(
 		readonly director?: DirectorAtWork;
 	},
 	isSigned: boolean,
+	stopped: DirectorWork["stopped"] = null,
 ): { readonly director?: DirectorWork } {
 	if (!director) return {};
 	const { maxSalary, maxFee } = director.limits;
@@ -88,11 +125,16 @@ export function directorIn(
 		salary: maxSalary === undefined ? null : maxSalary - salary,
 		fee: maxFee === undefined || !isPaid ? null : maxFee - fee,
 	};
-	return { director: { ...director, saved: isSigned ? saved : null } };
+	return {
+		director: { ...director, saved: isSigned ? saved : null, stopped },
+	};
 }
 
 /** What keeps the director from giving what is asked for in `offer`. */
-export function stoppedBy(state: MarketState, offer: MarketNegotiation) {
+export function stoppedBy(
+	state: MarketState,
+	offer: MarketNegotiation,
+): DirectorWork["stopped"] {
 	const { career } = state;
 	const target: Target =
 		"player" in offer
@@ -101,8 +143,11 @@ export function stoppedBy(state: MarketState, offer: MarketNegotiation) {
 					staff: offer.staff,
 					...(offer.kind !== "renew" && { post: offeredPost(career, offer) }),
 				};
-	const terms = askedTerms(state, offer);
-	const over = overLimits(terms, career.directorLimits ?? {});
+	const limits = career.directorLimits ?? {};
+	const years = yearsFor(state, target, limits);
+	if (years === null) return "years";
+	const terms = askedTerms(state, { ...offer, years });
+	const over = overLimits(terms, limits);
 	if (over) return over;
 	const draft = draftFor(state, target, terms);
 	return draft.ok && draft.refusal ? "clubLimits" : null;

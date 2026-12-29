@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { contractMoney } from "../finance";
-import { directorAtWork, directorLimits } from "./market";
+import { directorAtWork, directorLimit, directorLimits } from "./market";
 
 // What the user sees of their sporting director (plan 30, D1 to D4 and U4;
 // #1621). The commands are the market's.
@@ -17,6 +17,11 @@ export const directorWork = directorAtWork.extend({
 			fee: contractMoney.nullable(),
 		})
 		.nullable(),
+	/**
+	 * What keeps them from going on, or made them take the offer back: an
+	 * instruction, or the limits of the club.
+	 */
+	stopped: z.enum([...directorLimit.options, "clubLimits"]).nullable(),
 });
 export type DirectorWork = z.infer<typeof directorWork>;
 

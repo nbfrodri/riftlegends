@@ -45,6 +45,8 @@ export const directorLimits = z.strictObject({
 	maxFee: contractMoney.exactOptional(),
 });
 export type DirectorLimits = z.infer<typeof directorLimits>;
+export const directorLimit = directorLimits.keyof();
+export type DirectorLimit = z.infer<typeof directorLimit>;
 
 /** The director who made an offer, as they were and with what they were told. */
 export const directorAtWork = z.strictObject({
@@ -118,6 +120,8 @@ const marketCatalog = defineFacts({
 			"expired",
 			"withdrawn",
 		]),
+		/** The new instruction that withdraws an offer of the user's director. */
+		limit: directorLimit.exactOptional(),
 		/** The fee or the salary a counter asks for. */
 		ask: contractMoney.exactOptional(),
 		components: z.array(component).exactOptional(),
@@ -205,6 +209,13 @@ export const marketFacts = {
 				fact.type !== "market.offerAnswered" ||
 				(fact.ask !== undefined) === (fact.answer === "counter"),
 			{ error: "only a counter asks for a figure" },
+		)
+		.refine(
+			(fact) =>
+				fact.type !== "market.offerAnswered" ||
+				fact.limit === undefined ||
+				fact.answer === "withdrawn",
+			{ error: "an instruction only withdraws an offer" },
 		)
 		.refine(
 			(fact) =>
