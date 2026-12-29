@@ -634,7 +634,7 @@ describe("the rules of schema v27, with the new blue side and without the baron 
 	});
 });
 
-describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25, 26])(
+describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28])(
 	"a saved career of schema v%i",
 	(version) => {
 		it("opens with the rules of this build in a copy the match accepts", () => {
@@ -668,6 +668,7 @@ describe.each([
 	["schema-v25.sql", "v25"],
 	["schema-v26.sql", "v26"],
 	["schema-v27.sql", "v27"],
+	["schema-v28.sql", "v28"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);

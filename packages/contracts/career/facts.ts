@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { contentSet } from "../draft/index";
+import { PLAYER_ATTRIBUTES } from "../draft/player-attributes";
 import { defineFacts } from "../facts";
 import { money, signedContract } from "../finance";
 import { playerId } from "../ids";
@@ -33,6 +34,8 @@ export const PLAYER_MOVE_FACTS = [
 	"contract.released",
 	"players.retired",
 ] as const;
+
+const rating = z.int().min(0).max(100);
 
 const factCatalog = defineFacts({
 	/** The versions the career starts with (plan 13, C1). */
@@ -68,6 +71,32 @@ const factCatalog = defineFacts({
 	 * one of the market, before 1 January below 0 (plan 17, W6 and W7).
 	 */
 	"career.dayReached": { day: z.int() },
+	/**
+	 * The players a year older as the season opens, once a year (plan 16, §5):
+	 * only whoever has an attribute that changed.
+	 */
+	"players.developed": {
+		players: z
+			.array(
+				z.strictObject({
+					player: playerId,
+					/** His age in the season that opens. */
+					age: z.int().min(0),
+					/** Nobody knows when he was born: the median of his role. */
+					estimated: z.literal(true).optional(),
+					level: rating,
+					/**
+					 * Each new value and, in hundredths of a point, what his age, his
+					 * work ethic, the ceiling and his training brought to the year.
+					 */
+					attributes: z.partialRecord(
+						z.enum(PLAYER_ATTRIBUTES),
+						z.tuple([rating, z.int(), z.int(), z.int(), z.int()]),
+					),
+				}),
+			)
+			.min(1),
+	},
 	/** The user had no club when the season started (plan 14 §6, W3). */
 	"career.ended": { reason: careerEnd },
 	/**

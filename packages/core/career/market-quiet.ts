@@ -7,6 +7,7 @@ import { everyone, isUsers } from "./market-people";
 // What the career keeps of the AI clubs' business (#1619). A negotiation in
 // which the user has no part and no rival is told only if it is signed, by its
 // last offer, the player's yes and the deal; and it leaves the state with it.
+// An offer that waits for another day is told on its own: it may be signed then.
 
 /** The players in whom the user has a part, before or after the round. */
 function usersBusiness(careers: readonly Career[]) {
@@ -71,15 +72,19 @@ export function hush(
 			.filter(({ kind, offerId }) => kind === "renew" && isQuiet(offerId))
 			.map((offer) => [offer.player, offer]),
 	);
+	const waiting = new Set<unknown>(
+		career.market.negotiations
+			.filter(awaitsAnswer)
+			.map(({ offerId }) => offerId),
+	);
 	const isTold = (fact: Emitted) => {
 		const { offerId } = fact;
 		if (offerId === undefined || !isQuiet(offerId)) return true;
 		const renews = made.get(offerId)?.kind === "renew";
-		return (
-			!renews &&
-			signed.has(offerId) &&
-			(made.get(offerId) === fact || signed.get(offerId) === fact)
-		);
+		if (renews) return false;
+		return signed.has(offerId)
+			? made.get(offerId) === fact || signed.get(offerId) === fact
+			: waiting.has(offerId) && made.get(offerId) === fact;
 	};
 	const withReasons = (fact: Emitted): Emitted => {
 		const decision =
