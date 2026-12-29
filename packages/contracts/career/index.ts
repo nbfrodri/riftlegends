@@ -151,6 +151,8 @@ export const careerQueries = defineQueries({
 	"career.waitingMail": z.strictObject({}),
 	/** The decision the user is asked for, if any (plan 55). */
 	"career.dilemma": z.strictObject({}),
+	/** The promises and bets not yet settled, and how each one goes (plan 55). */
+	"career.promises": z.strictObject({}),
 	/** The board's two limits of the season and the request for more (plan 30). */
 	"career.finances": z.strictObject({}),
 	/** The fans of `team` in its league and why they moved (plan 30, U1). */
