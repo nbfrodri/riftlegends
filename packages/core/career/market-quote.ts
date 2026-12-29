@@ -18,6 +18,7 @@ import { type DraftOffer, draftOffer } from "./negotiation";
 import { teamPositions } from "./staff";
 import { draftStaffOffer } from "./staff-market";
 import { staffValueAt } from "./staff-people";
+import { staffReasonsFor } from "./staff-seen";
 
 // The `market.quote` query (plan 17, market screen, Q6 and Q7; #1881): the
 // offer the command would send, without sending it. What the person or their
@@ -67,7 +68,7 @@ function draft(state: MarketState, payload: Payload) {
 	return {
 		...drafted,
 		value: staffValueAt(state, member, offer),
-		reasons: null,
+		reasons: staffReasonsFor(state, member, offer),
 		replaces: displaced(state, offer),
 	};
 }
@@ -93,7 +94,7 @@ function quoted(
 		Career["contracts"][number]
 	> & {
 		readonly value: number;
-		readonly reasons: readonly SeenReason[] | null;
+		readonly reasons: readonly SeenReason[];
 		readonly replaces: StaffId | undefined;
 	},
 ): MarketQuote {
@@ -111,7 +112,7 @@ function quoted(
 			round,
 			fee,
 			buyout: { min: clauseAt(worth.min), max: clauseAt(worth.max) },
-			reasons: reasons && [...reasons],
+			reasons: [...reasons],
 			replaces: replaces ?? null,
 			limits: limitsView(state, club),
 		},

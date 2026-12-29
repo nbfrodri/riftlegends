@@ -26,6 +26,7 @@ import {
 	isPresetOn,
 	type MarketFilters,
 	presetsFor,
+	STAFF_PRESETS,
 	togglePreset,
 } from "./market-filters";
 import { useMoney } from "./money";
@@ -55,6 +56,8 @@ export function MarketFilterPanel(props: {
 	/** The dearest value, in dollars, and the seasons contracts end in. */
 	worth?: number;
 	ends?: readonly number[];
+	/** The list is of the staff, who play no position. */
+	staff?: boolean;
 }) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
@@ -83,7 +86,11 @@ export function MarketFilterPanel(props: {
 			onClear={() => onChange(EMPTY_FILTERS)}
 		>
 			<PresetGroup
-				presets={presetsFor({ ages: props.age !== null, season: props.season })}
+				presets={
+					props.staff
+						? STAFF_PRESETS
+						: presetsFor({ ages: props.age !== null, season: props.season })
+				}
 				label={(preset) => t(`market.preset.${preset}`)}
 				hint={(preset) => t(`market.preset.${preset}.hint`)}
 				isOn={(preset) => isPresetOn(filters, preset, props.season)}
@@ -91,11 +98,13 @@ export function MarketFilterPanel(props: {
 					onChange(togglePreset(filters, preset, props.season))
 				}
 			/>
-			<RoleGroup
-				roles={filters.roles}
-				secondaryRoles={filters.secondaryRoles}
-				onChange={(change) => onChange({ ...filters, ...change })}
-			/>
+			{!props.staff && (
+				<RoleGroup
+					roles={filters.roles}
+					secondaryRoles={filters.secondaryRoles}
+					onChange={(change) => onChange({ ...filters, ...change })}
+				/>
+			)}
 			{props.age &&
 				slider("age", props.age, [
 					t("market.filters.age"),

@@ -593,6 +593,21 @@ Por eso `season-size.bench` y `backups.bench` miden el disco en la misma ejecuci
 - **Comprobado en el CI el 26-12:** tres ejecuciones cumplen a la primera, las tres con disco lento (p95 juzgado peor de 24,5 a 33,5 ms). Con los límites forzados a cero, repite dos veces y la tercera falla.
 - **Descartado:** medir el disco solo antes de empezar. No distingue bien: una pasada con 4 ms guardó en 151 ms y otra, con 8 ms, en 27.
 
+### CPU del año de competición (#2178)
+
+`season-year.bench` mide en el mismo proceso, antes y después del año, 160 000 rondas idénticas de cálculo con enteros, objetos y mapas. Ninguna entra en el tiempo del año. La referencia normal es **1,2 s de CPU**, fija en el código y medida en el CI el 28-12:
+
+| Runner | Referencia, antes y después | Año |
+| --- | --- | --- |
+| Normal | 1,15 y 1,18 s | 33,3 s |
+| Lento | 1,77 y 1,79 s | 57,3 s |
+
+No se recalibra con el tiempo del juego.
+
+- Solo cumple un año por debajo de **60 s de CPU**. Los 35,7 y 58,9 s de #2178 cumplen directamente.
+- Si llega al límite, se toma la referencia más rápida para descartar un pico aislado. Solo queda «no juzgado» si supera la base en más de un 25 % (margen para la variación local) y ese factor explica todo el exceso. Se repite como con [el disco](#el-disco-del-runner-2050), con dos intentos más como máximo.
+- En cualquier otro caso falla a la primera. Por ejemplo, con la misma referencia, pasar de 35,7 a 60,69 s falla. SoloQ se comprueba siempre.
+
 ### Memoria con una carrera larga (#1837)
 
 Medido el 25-12 con la misma carrera de T1 (semilla 9), jugada diez temporadas. **Lo que se tiene en memoria a la vez ya no crece con las temporadas** al comprobar las series cerradas, rehacer las proyecciones o importar.

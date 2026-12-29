@@ -65,6 +65,16 @@ Quedan fuera del recuento porque nada los lee aún: el estilo regional (`core/me
 | 21 ampliación (rama `docs/chemistry-staff`, #1759) | Confianza con el staff y el manager | Sí: palabra, tendencia, motivos y líneas en los desgloses | — |
 | #1453 (sin plan) | Forma persistente | El título dice «en la Plantilla»; falta el plan | Que el plan diga valor y desglose |
 
+## Previa de serie y mapa (#1783)
+
+| Id | Dónde se ve |
+| --- | --- |
+| P5 | [Previa de la serie](../guia/carrera.md) y «Lado y orden»: el mejor y el peor de cada equipo, con foto y barra |
+| P6 | «Lado y orden»: tooltip del lado azul |
+| P7 | «Lado y orden»: el coach que perdió el último mapa, su adaptación y la disputa que ajusta |
+| P9 | Previa de la serie: nombre, personalidad y nivel del coach rival |
+| O1 | [Plan de partida](../guia/draft.md#plan-de-partida): barras en espejo que siguen el plan elegido. El plan del rival no cuenta, porque es secreto (#1666) |
+
 ## Issues
 
 Aprobados por el usuario el 16-12.

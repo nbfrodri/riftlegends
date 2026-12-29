@@ -153,15 +153,17 @@ const movedNow = (
 		0,
 	);
 
-function affordable(effects: readonly OfferedEffect[], club: ClubNow) {
+/** The limit of `club` that `effects` go over now, if any (R5). */
+export function overLimit(
+	effects: readonly OfferedEffect[],
+	{ transfersLeft, wageCap, leagueCap }: ClubNow,
+) {
 	const cost = -movedNow(effects, "transfers");
+	if (cost > 0 && cost > transfersLeft) return "transfers";
 	const rise = movedNow(effects, "wageCap");
-	return (
-		(cost <= 0 || cost <= club.transfersLeft) &&
-		(rise <= 0 ||
-			club.leagueCap === undefined ||
-			club.wageCap + rise <= club.leagueCap)
-	);
+	return rise > 0 && leagueCap !== undefined && wageCap + rise > leagueCap
+		? "leagueCap"
+		: undefined;
 }
 
 /** `option` for `club`, or `null` when it is not possible (S5). */
@@ -170,8 +172,12 @@ export function offerOption(
 	club: ClubNow,
 ): OfferedOption | null {
 	const effects = allFigures(raw, club);
-	if (!effects || !affordable(effects, club)) return null;
+	if (!effects || overLimit(effects, club)) return null;
 	if (!pending) return { id, effects };
 	const later = laterOf(pending, club);
 	return later ? { id, effects, later } : null;
 }
+
+/** Whether `option` changes the objective of the split, or stakes it. */
+export const needsObjective = ({ effects, later }: OfferedOption) =>
+	effects.some(({ kind }) => kind === "target") || later?.on.kind === "place";

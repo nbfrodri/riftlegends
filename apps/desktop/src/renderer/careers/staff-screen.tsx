@@ -5,8 +5,12 @@ import {
 	type StaffPost,
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
+import { Button } from "@rift-legends/ui-kit/components/button";
+import { IconButton } from "@rift-legends/ui-kit/components/icon-button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { useNavigate } from "@tanstack/react-router";
+import { UserSearch } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
@@ -31,6 +35,8 @@ import {
 	staffSlots,
 } from "../database/staff-table";
 import { Areas, EstimatedNote, Name } from "../database/team-staff";
+import { useStaffTerms } from "../market/market-data";
+import { useSeasonYear } from "./career-session";
 import { useOpenOffers } from "./offers";
 import { PostSelect } from "./post-select";
 import { useSeasonCommand } from "./season-command";
@@ -38,7 +44,8 @@ import { useSeasonCommand } from "./season-command";
 // Carrera > Staff (plan 29, U6; #1441): who holds each post of the user's
 // club, with the look of the team page's Staff view. Each choice is saved at
 // once. Like that view, it does not say what a post improves: nothing in the
-// game reads the staff yet.
+// game reads the staff yet. It tells when each contract ends, and an empty post
+// leads to the candidates for it in the Market (hiring, U5; #1944).
 
 export function StaffScreen() {
 	const { t } = useTranslation();
@@ -148,6 +155,13 @@ function NoStaff() {
 
 type OnStaff = (person: Member, trigger: HTMLElement) => void;
 
+/** The last season of someone's contract, once the market tells it. */
+function useContractEnds() {
+	const { terms } = useStaffTerms();
+	return (person: Member) =>
+		terms.find(({ staff }) => staff === person.id)?.contract?.untilSeason;
+}
+
 function Posts({
 	team,
 	season,
@@ -170,6 +184,7 @@ function Posts({
 		positions: staff.positions,
 	});
 	const help = usePostHelp(staff.weights);
+	const endOf = useContractEnds();
 	const { send, sending, error } = useSeasonCommand(season);
 	const [change, setChange] = useState("");
 	// While the career plays, the core only takes the days it plays.
@@ -223,6 +238,7 @@ function Posts({
 	const post = (seat: (typeof seats)[number]): PostProps => ({
 		...seat,
 		help: help(seat.slot.role),
+		until: seat.person && endOf(seat.person),
 		onStaff: openStaff,
 		select: (className) => (
 			<PostSelect
@@ -269,6 +285,7 @@ function Posts({
 					</Group>
 					<Unassigned
 						people={people.filter(({ slot }) => !slot)}
+						endOf={endOf}
 						onStaff={openStaff}
 					/>
 					<EstimatedNote people={people} />
@@ -284,9 +301,86 @@ type PostProps = {
 	person: Member | undefined;
 	/** Which attributes count in the post. */
 	help: string;
+	/** The last season of their contract. */
+	until: number | undefined;
 	onStaff: OnStaff;
 	select: (className: string) => ReactNode;
 };
+
+/** Their level and, under it, the year their contract ends. */
+function LevelAndEnd({
+	value,
+	until,
+	className,
+}: {
+	value: number;
+	until: number | undefined;
+	className: string;
+}) {
+	return (
+		<span className="grid shrink-0 justify-items-end gap-1">
+			<Level value={value} className={className} />
+			{until !== undefined && <End year={until} />}
+		</span>
+	);
+}
+
+/** It stands out when it is this season. */
+function End({ year }: { year: number }) {
+	const { t } = useTranslation();
+	const isNow = year === useSeasonYear();
+	const said = isNow ? t("contract.ends") : t("contract.until", { year });
+	return (
+		<Tooltip heading={t("card.contract")} content={said}>
+			<span
+				className={cn(
+					"text-[13px] tabular-nums leading-none",
+					isNow ? "font-semibold text-warn" : "text-muted",
+				)}
+			>
+				<span aria-hidden="true">{year}</span>
+				<span className="sr-only">{said}</span>
+			</span>
+		</Tooltip>
+	);
+}
+
+/** To the Market, with everybody by how good they would be in the post. */
+function Candidates({
+	slot,
+	small = false,
+}: {
+	slot: Slot;
+	small?: boolean | undefined;
+}) {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const label = t("staff.candidatesFor", { post: slot.label });
+	const open = () =>
+		void navigate({
+			to: "/carrera/mercado",
+			search: { view: "staff", post: slot.role },
+		});
+	if (small)
+		return (
+			<IconButton
+				label={label}
+				icon={UserSearch}
+				onClick={open}
+				className="shrink-0"
+			/>
+		);
+	return (
+		<Button
+			variant="secondary"
+			aria-label={label}
+			onClick={open}
+			className="shrink-0 whitespace-nowrap px-3 py-[clamp(5px,0.9vh,10px)] text-[14px]"
+		>
+			{t("staff.candidates")}
+		</Button>
+	);
+}
 
 const boxOf = (person: Member | undefined) =>
 	cn(
@@ -351,7 +445,14 @@ function CardPhoto({
 	);
 }
 
-function HeadCoachPost({ slot, person, help, onStaff, select }: PostProps) {
+function HeadCoachPost({
+	slot,
+	person,
+	help,
+	until,
+	onStaff,
+	select,
+}: PostProps) {
 	return (
 		<section
 			className={`${boxOf(person)} flex flex-col gap-[clamp(12px,2vh,24px)] p-[clamp(16px,1.6vw,28px)]`}
@@ -365,11 +466,14 @@ function HeadCoachPost({ slot, person, help, onStaff, select }: PostProps) {
 					onStaff={onStaff}
 					size="h-[clamp(130px,24vh,300px)] w-[clamp(104px,19.2vh,240px)]"
 				/>
-				{person && (
-					<Level
+				{person ? (
+					<LevelAndEnd
 						value={levelIn({ person, slot })}
+						until={until}
 						className="font-bold font-display text-[clamp(56px,10.5vh,108px)]"
 					/>
+				) : (
+					<Candidates slot={slot} />
 				)}
 			</div>
 			{select(
@@ -390,6 +494,7 @@ function PostRow({
 	slot,
 	person,
 	help,
+	until,
 	onStaff,
 	select,
 	small,
@@ -431,11 +536,15 @@ function PostRow({
 			<span
 				className={cn(
 					"flex shrink-0 justify-end",
-					small ? "w-[clamp(34px,3vw,54px)]" : "w-[clamp(44px,4.2vw,72px)]",
+					small
+						? "min-w-[clamp(34px,3vw,54px)]"
+						: "min-w-[clamp(44px,4.2vw,72px)]",
 				)}
 			>
+				{!person && <Candidates slot={slot} small={small} />}
 				{person && (
-					<Level
+					<LevelAndEnd
+						until={until}
 						value={levelIn({ person, slot })}
 						className={cn(
 							"font-bold font-display",
@@ -479,9 +588,11 @@ function Group({
 /** Who has no post, with the role they are known for and their level in it. */
 function Unassigned({
 	people,
+	endOf,
 	onStaff,
 }: {
 	people: readonly Seat[];
+	endOf: ReturnType<typeof useContractEnds>;
 	onStaff: OnStaff;
 }) {
 	const { t } = useTranslation();
@@ -508,7 +619,8 @@ function Unassigned({
 							<KnownRole member={seat.person} />
 						</span>
 					</span>
-					<Level
+					<LevelAndEnd
+						until={endOf(seat.person)}
 						value={levelIn(seat)}
 						className="font-bold font-display text-[clamp(18px,2.9vh,28px)]"
 					/>

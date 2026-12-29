@@ -76,6 +76,12 @@ describe("the offseason, with «Continuar»", () => {
 			}).stops) {
 				if (kind === "due" && own === id) due.push(marketOf(game).day);
 				if (kind === "lastDay") last.push(marketOf(game).day);
+				// An offer for one of his own would be a reason to stop on the last day.
+				if (kind === "offer")
+					game.send("market.answer", {
+						offerId: own.slice(0, own.lastIndexOf("/")),
+						answer: "reject",
+					});
 			}
 		}
 		// Gen.G's league closes a week before G2's.

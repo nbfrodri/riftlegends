@@ -446,6 +446,23 @@ describe("a request", () => {
 		});
 		return game;
 	}
+	it("explains a neutral ambition only when loyalty removed a penalty", () => {
+		const game = marketCareer({ personality: "loyal" });
+		const { career, season } = marketOf(game);
+		const { content } = season;
+		const players = content.content.players.map((p) => ({ ...p, level: 10 }));
+		const weak = { ...content, content: { ...content.content, players } };
+		const market = careerOf(asking("renew")).market;
+		change(game, { market });
+		expect(requestIn(game)).not.toHaveProperty("ignoredAmbition");
+		change(game, {
+			season: { ...career.season, season: { ...season, content: weak } },
+		});
+		const view = requestIn(game);
+		expect(view?.reasons.find((r) => r.factor === "ambition")?.effect).toBe(0);
+		expect(view).toHaveProperty("ignoredAmbition", true);
+	});
+
 	const requestIn = (game: MarketGame) => opinionsOf(game, TOP).request;
 	const deny = (game: MarketGame) =>
 		game.attempt("market.answerRequest", { player: TOP, answer: "reject" });

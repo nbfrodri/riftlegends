@@ -67,9 +67,19 @@ describe("market.outlook", () => {
 		expect(accepts(change)).toBe(false);
 	});
 
-	it("asks for one player", () => {
-		const params = marketQueries["market.outlook"];
-		expect(params.safeParse({ player: "rookie" }).success).toBe(true);
-		expect(params.safeParse({}).success).toBe(false);
-	});
+	it.each(["market.outlook", "market.opening"] as const)(
+		"%s asks for one player, or one of the staff and a post",
+		(query) => {
+			const asks = (params: object) =>
+				marketQueries[query].safeParse(params).success;
+			const post = { role: "headCoach" };
+			expect(asks({ player: "rookie" })).toBe(true);
+			expect(asks({ staff: "coach" })).toBe(true);
+			expect(asks({ staff: "coach", post })).toBe(true);
+			expect(asks({})).toBe(false);
+			expect(asks({ player: "rookie", post })).toBe(false);
+			expect(asks({ player: "rookie", staff: "coach" })).toBe(false);
+			expect(asks({ staff: "coach", post: { role: "analyst" } })).toBe(false);
+		},
+	);
 });

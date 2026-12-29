@@ -10,6 +10,7 @@ import type {
 	CareerCopyStatus,
 	CareerFinances,
 	CareerHeadToHead,
+	CareerHomeRanking,
 	CareerManager,
 	CareerManagerNews,
 	CareerNews,
@@ -34,6 +35,7 @@ import type {
 	MarketPlayers,
 	MarketQuote,
 	MarketStaff,
+	OpenDilemma,
 	WaitingMail,
 } from "./career/index";
 import type {
@@ -52,6 +54,7 @@ import type {
 	DraftAdvice,
 	DraftView,
 	MatchPlan,
+	MatchPreview,
 	MatchView,
 	SeriesOptions,
 	SeriesSummary,
@@ -79,6 +82,7 @@ export interface QueryViews {
 	"draft.view": DraftView | null;
 	"draft.advice": DraftAdvice;
 	"draft.champion": ChampionCardView | null;
+	"match.preview": MatchPreview | null;
 	"match.plan": MatchPlan;
 	"match.view": MatchView;
 	"series.summary": SeriesSummary;
@@ -122,6 +126,8 @@ export interface QueryViews {
 	"career.offers": CareerOffers;
 	/** Empty before `career.create`. */
 	"career.waitingMail": WaitingMail;
+	/** `null` with none open. */
+	"career.dilemma": OpenDilemma | null;
 	/** `null` before `career.create` and for a user without a club. */
 	"career.finances": CareerFinances | null;
 	/** `null` before `career.create` and for a club out of the leagues. */
@@ -172,6 +178,7 @@ export interface QueryViews {
 	/** `null` before `career.create`, or for a manager that retired. */
 	"career.trajectory": CareerTrajectory | null;
 	"career.ranking": CareerRanking | null;
+	"career.homeRanking": CareerHomeRanking | null;
 	/** Also null for a team outside the career. */
 	"career.teamRanking": CareerTeamRanking | null;
 	/** Nothing being written nor failed before `career.create`. */
