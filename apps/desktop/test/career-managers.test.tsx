@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore, type SavedState } from "./careers-core";
-import { openCareer } from "./open-career";
+import { openCareer, openMessage } from "./open-career";
 
 // Plan 52, V1 and V3 (#1762), with the real core and a fictional career: the
 // manager on each club's page, their trajectory in the user's own page, and
@@ -225,15 +225,14 @@ describe("V3: the managers' news on Inicio", () => {
 		saved((state) => {
 			state.offers = [offerOf("shoal")];
 		});
-		const { user } = await openCareer(careers);
-		await user.click(
-			await screen.findByRole("button", { name: "Ver ofertas" }),
-		);
+		const { user, sidebar } = await openCareer(careers);
+		await user.click(await openMessage(user));
 		await user.click(
 			await screen.findByRole("button", { name: /^Aceptar la/ }),
 		);
 		await user.click(screen.getByRole("button", { name: "Aceptar oferta" }));
 		await user.click(await screen.findByRole("button", { name: "Cerrar" }));
+		await user.click(sidebar.getByRole("button", { name: "Inicio" }));
 
 		const news = within(await screen.findByRole("list", { name: "Avisos" }));
 		const [row] = news.getAllByRole("button");

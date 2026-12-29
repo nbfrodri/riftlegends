@@ -14,6 +14,7 @@ import { FinancesScreen, parseFinancesSearch } from "./careers/finances-screen";
 import { HistoryScreen } from "./careers/history/history-screen";
 import { parseHistorySearch } from "./careers/history/history-search";
 import { LoadScreen } from "./careers/load-screen";
+import { MailScreen, parseMailSearch } from "./careers/mail/mail-screen";
 import { ManagerScreen } from "./careers/manager-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
 import { NewsScreen, parseNewsSearch } from "./careers/news/news-screen";
@@ -131,6 +132,22 @@ const careerNewsRoute = createRoute({
 		const navigate = careerNewsRoute.useNavigate();
 		return (
 			<NewsScreen
+				search={search}
+				onSearch={(next) => void navigate({ search: next, replace: true })}
+			/>
+		);
+	},
+});
+
+const careerMailRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "correo",
+	validateSearch: parseMailSearch,
+	component: function Mail() {
+		const search = careerMailRoute.useSearch();
+		const navigate = careerMailRoute.useNavigate();
+		return (
+			<MailScreen
 				search={search}
 				onSearch={(next) => void navigate({ search: next, replace: true })}
 			/>
@@ -421,6 +438,7 @@ const routeTree = rootRoute.addChildren([
 		careerHomeRoute,
 		careerCalendarRoute,
 		careerCompetitionRoute,
+		careerMailRoute,
 		careerNewsRoute,
 		careerRankingRoute,
 		careerHubRoute,

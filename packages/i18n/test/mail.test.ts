@@ -5,12 +5,7 @@ import es from "../locales/es.json";
 // Plan 56, X1 (#2121): a message says who, what, how much and until when. It
 // speaks of real people, so it quotes nobody and gives no reasons.
 
-const PREFIXES = [
-	"career.requests.",
-	"career.deals.",
-	"career.offers.notice",
-	"career.extended.asks.",
-];
+const PREFIXES = ["career.mail.", "career.deals.", "career.extended.asks."];
 /** Clubs, people, posts, competitions, figures and dates. */
 const ALLOWED = [
 	...["club", "player", "post", "competition"],
