@@ -156,9 +156,11 @@ test("shutdown gold grows with a surviving spree and resets on death", async () 
 				0;
 			if (bounty) expect(shutdown.kills[0]).toHaveProperty("shutdown", bounty);
 			else expect(shutdown.kills[0]).not.toHaveProperty("shutdown");
-			expect(shutdown.gold.red).toBe(rules.kill + bounty);
+			// The kills behind the spree also raised who falls now over level 6.
+			const levelGold = shutdown.kills[0]?.levelGold ?? 0;
+			expect(shutdown.gold.red).toBe(rules.kill + levelGold + bounty);
 			expect(paidByRole(shutdown, base().context.slots, rules).red).toEqual([
-				rules.kill + bounty,
+				rules.kill + levelGold + bounty,
 				0,
 				0,
 				0,
