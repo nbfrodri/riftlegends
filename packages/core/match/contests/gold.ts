@@ -70,8 +70,10 @@ export function goldLead(
 /**
  * What a gold lead weighs until 15:00 and until 20:00, per 10,000 of what it
  * weighs later (#1301): the pros' slope in each span over the one of
- * `goldLeadPoints`, which #1926 measured from 15:00 on. The lane and the
- * jungle weigh the same all game, as the pros' lone kills do.
+ * `goldLeadPoints`, which #1926 measured from 15:00 on. The pipeline measures
+ * them again in `pro-gold.json`, from 5:00 on, the first mark of gold; here the
+ * first weight counts from 0:00. The lane and the jungle weigh the same all
+ * game, as the pros' lone kills do.
  */
 const EARLY_WEIGHT = {
 	fight: { until15: 4370, until20: 5820 },

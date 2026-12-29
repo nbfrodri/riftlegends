@@ -3393,6 +3393,17 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 
 **La regla.** `EARLY_WEIGHT` (`contests/gold.ts`) da a la pelea, al asedio y al objetivo la parte que toca de su peso: hasta el 15:00, el 43,7, el 52,5 y el 39,4 %; hasta el 20:00, el 58,2, el 64,5 y el 80,1 %. No cambian la línea ni la jungla, ni nada desde el 20:00. Las cifras salen de los pros, no de una banda. Lo de después del 20:00, algo corto, no se toca: es lo que aprobó el usuario en #1926.
 
+**Cómo se repite.** `pnpm data:timelines` lo mide (`goldWeights`, en `tools/data-pipeline/timeline-gold-weight.ts`) y lo deja en `pro-gold.json`, que el núcleo no lee. Es una regresión logística de si el azul se lleva cada disputa, con tres términos: una constante, la ventaja de oro en % de lo que tienen los dos y el nivel de los equipos (sus victorias en su liga sin contar esa serie).
+
+- **Se mide desde el 5:00**, la primera marca de oro, y se aplica **desde el 0:00**: antes del 5:00 no hay dato.
+- **Partidas.** Las seis cifras salen de 1.579, en las que el oro final y la duración decían qué equipos jugaban. El pipeline los busca por el id de la partida y encuentra 1.703. Con las mismas 1.579 da las seis cifras exactas; con las 1.703, casi las mismas, y no se cambian:
+
+| Parte de su peso (%) | Hasta el 15:00: en uso | Con 1.703 | Hasta el 20:00: en uso | Con 1.703 |
+| --- | ---: | ---: | ---: | ---: |
+| Pelea | 43,7 | 43,0 | 58,2 | 59,6 |
+| Asedio | 52,5 | 51,9 | 64,5 | 65,2 |
+| Objetivo | 39,4 | 40,2 | 80,1 | 82,0 |
+
 **Lo que no lo causa.** El nivel de los equipos explica el 12 % de la ventaja en la simulación con equipos de la misma liga y del 9 al 12 % en los pros. Ir con uno más en pie, la forma y la presión de línea mueven cada una alrededor de un 2 %.
 
 **Resultado al 15:00** (16.000 partidas del pool real, 1.030.000 a 1.045.999). La meta, escrita antes de medir: mediana y P90 a un 20 % o menos de los pros entre equipos de la misma liga, como juegan ellos.
@@ -3402,7 +3413,7 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 | Mediana | 1.611 | 1.432 | 2.302 (143 %) | 2.059 (128 %) | 2.090 (**130 %, no llega**) |
 | P90 | 4.108 | 3.372 | 5.367 (131 %) | 4.952 (121 %) | 4.888 (119 %) |
 
-**Lo que queda.** Parte viene de lo que deja de ganar un muerto: aquí pierde todo su oro pasivo, también el de ambiente (20,4 cada 10 segundos en la wiki). Medido: con ese oro mientras está muerto, la mediana bajaría unos 100 de los 450 que sobran, y el P90 unos 240 de 840. El resto parece el farmeo que pierde, sin probar. No se cambia sin el usuario: que un muerto pierda su oro pasivo es la [decisión 4 de #528](#decisiones-del-usuario-25-11-2026).
+**Lo que queda.** Parte viene de lo que deja de ganar un muerto: aquí pierde todo su oro pasivo, también el de ambiente (20,4 cada 10 segundos en la wiki). Medido: con ese oro mientras está muerto, la mediana bajaría unos 100 de los 450 que sobran, y el P90 unos 240 de 840. El resto parece el farmeo que pierde, sin probar. Que un muerto pierda su oro pasivo es la [decisión 4 de #528](#decisiones-del-usuario-25-11-2026). El cambio con el oro de ambiente, decidido por el usuario el 29-12, va en [#2186](https://github.com/nbfrodri/riftlegends/issues/2186).
 
 ### Oro real de 26.01: K15 y el barón tras una baja suelta (#1301)
 
@@ -3418,8 +3429,10 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 | 10 y 25 | 25 | 40 | 50,1 | 50,3 | 51,4 | 2,60 | 6,9 / 6,2 | Sí |
 | 10 y 25 (antes del peso ligero) | 30 | 45 | 47,2 | 51,4 | 49,7 | 2,66 | 6,7 / 6,3 | No, cruce |
 
-- **El empate.** 10 y 25 y 15 y 20 empatan en el criterio de la regla, el peor cruce (48,7), y en el siguiente. Con 25 en la fase media, un campeón temprano nunca iría por detrás de uno medio, y eso rompe lo que guarda el test de #1905: desde el 14:00 manda el medio. Se queda 15 y 20.
-- **En las semillas del test y del CI** (0, 4.000 y 8.000): cruces de 48,2 a 50,1, de 2,4 a 2,9 minutos (mínimo 2) y desgaste de 5,7 a 8,4 (mínimo 5).
+- **Lo que se probó con el código final:** sumas de 30 y 35. Las de 40 solo contaban si no pasaba ninguna de esas.
+- **El empate.** 10 y 25 y 15 y 20 empatan en el criterio de la regla, el peor cruce (48,7), y en el siguiente. En el tercero va delante 10 y 25 (a 0,11 puntos del 50 %, frente a 0,22), una diferencia dentro del ruido.
+- **Primero se construyó 10 y 25.** Cumplía en 0, 4.000 y 8.000. En su confirmación (1.010.000, 1.014.000, 1.018.000 y 1.022.000) cumplía todo salvo un desgaste de 4,9 (mínimo 5) en el 1.010.000. Se descartó después, por un test: con 25 en la fase media, un campeón temprano nunca iría por detrás de uno medio, y eso rompe lo que guarda el test de #1905: desde el 14:00 manda el medio. Se queda 15 y 20.
+- **En las semillas del test y del CI** (0, 4.000 y 8.000), que fueron un límite al elegir y no una muestra sin estrenar: cruces de 48,2 a 50,1, de 2,4 a 2,9 minutos (mínimo 2) y desgaste de 5,7 a 8,4 (mínimo 5).
 - **Confirmación**, una vez, en 1.030.000, 1.034.000, 1.038.000 y 1.042.000: cruces de 48,0 a 51,2, de 2,3 a 3,1 minutos y desgaste de 5,6 a 7,8, salvo en el 1.042.000, donde temprana contra tardía da **4,4, fuera**. Un bloque de 1.000 tiene un error de 0,7 a 0,9 puntos.
 
 **`PICK_GOT` (K35), contado otra vez y sin cambios** (decisión del usuario del 28-12: contarlo con su método). En 16.000 partidas (850.000 a 865.999), el primer barón tras una baja suelta sale 0,997 ± 0,018 veces lo que tomarían los pros con ese oro, esos minutos y esos junglas, y los siguientes, 1,035 ± 0,031. Los dos quedan a menos de dos errores.
@@ -3453,7 +3466,7 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 | K27 rachas de 7 o más (%) | 30,0 a 45,5 (39,1) | 38,7 | 39,2 | 40,0 |
 | K35 partidas con alma (%) | 39,8 a 55,8 (47,8) | 50,6 | 49,2 | 48,9 |
 
-**K5 queda más justo.** En 24.000 partidas iguales, el azul baja de 51,3 a 50,8 % en el pool real y de 51,5 a 50,9 en el empaquetado (mínimo 50). Cumple en los cuatro pools de los bloques 0, 4.000 y 8.000 (50,0 en el real del 0) y sale en uno del 1.046.000: 49,7. `blueSide` no se ha tocado.
+**K5 queda más justo.** En 24.000 partidas iguales, el azul baja de 51,3 a 50,8 % en el pool real y de 51,5 a 50,9 en el empaquetado (mínimo 50). Cumple en los cuatro pools de los bloques 0, 4.000 y 8.000 (50,0 en el real del 0) y sale en uno del 1.046.000: 49,7. `blueSide` no se ha tocado: su reajuste, decidido por el usuario el 29-12, va en [#2186](https://github.com/nbfrodri/riftlegends/issues/2186).
 
 **El oro por nivel de la víctima** (decisión del usuario del 29-12) mantiene K74 en su banda: el oro que suma quien va por delante da de 1.301 a 1.610 en siete bloques (mínimo 1.224). Con 300 y 150 fijos salía en cuatro de ocho.
 
