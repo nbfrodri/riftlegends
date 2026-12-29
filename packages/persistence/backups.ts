@@ -39,12 +39,14 @@ const monthOf = (gameDate: string) =>
  * The monthly copies of an open career whose file is at the game date
  * `gameDate`. After each save, a save that reaches another month starts a
  * copy, named by that month: one command that crosses two months makes one
- * copy. Besides the copy being written, one month waits in memory at most: on
- * a disk that has not caught up, a new month takes the place of the one that
- * waits, which gets no copy (#1837). A copy that fails goes to `onError`; if
- * the disk is to blame, `status` says why until a later one is written. The
- * saved command stays. Closing drops queued writes and their bytes. A write
- * already running can finish, and the next session's copies wait for it.
+ * copy. It holds that save, or a later one of its month if its reader starts
+ * late (#2199). Besides the copy being written, one month waits in memory at
+ * most: on a disk that has not caught up, a new month takes the place of the
+ * one that waits, which gets no copy (#1837). A copy that fails goes to
+ * `onError`; if the disk is to blame, `status` says why until a later one is
+ * written. The saved command stays. Closing drops queued writes and their
+ * bytes. A write already running can finish, and the next session's copies
+ * wait for it.
  */
 export function monthlyCopies(
 	dir: string,
@@ -60,7 +62,7 @@ export function monthlyCopies(
 	previous?.then(() => {
 		blocked = false;
 	});
-	let beforeSave: (() => void) | undefined;
+	let beforeSave: Pinned["beforeSave"] | undefined;
 	const readers = new Set<Pinned>();
 	let publishing: Pinned | undefined;
 	let waiting: Waiting | undefined;
@@ -124,12 +126,20 @@ export function monthlyCopies(
 		return { reached, pinned, result };
 	};
 
+	/** The month a save at `gameDate` reaches, if it is another one. */
+	const crossed = (gameDate: string) => {
+		const reached = monthOf(gameDate);
+		return reached === month ? undefined : reached;
+	};
+
 	return {
-		beforeSave: () => beforeSave?.(),
+		/** Call before a save writes, with the game date it saves. */
+		beforeSave: (gameDate: string) =>
+			beforeSave?.(crossed(gameDate) !== undefined),
 		/** Call after a save is on disk, with the game date it saved. */
 		saved: (gameDate: string) => {
-			const reached = monthOf(gameDate);
-			if (!reached || reached === month) return;
+			const reached = crossed(gameDate);
+			if (!reached) return;
 			month = reached;
 			const skipped = waiting;
 			waiting = read(reached);
