@@ -1,9 +1,9 @@
 import type { PlayerContract, PlayerRequest } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
-import type { CommandHandler } from "../server/dispatcher";
 import { reject } from "../server/reject";
-import type { Career, CareerState } from "./career";
+import type { Career } from "./career";
 import { hearUnsettled } from "./club-requests";
+import { following } from "./follow";
 import { inMarket } from "./market-commands";
 import { inTurn, type MarketStep } from "./market-deals";
 import { isListed, markListed } from "./market-listing";
@@ -180,23 +180,7 @@ export function followRequests(before: Career, career: Career): MarketStep {
 }
 
 /** A command after which the requests are looked at again, in its own block. */
-export const withRequests =
-	<P>(
-		handler: CommandHandler<CareerState, P>,
-	): CommandHandler<CareerState, P> =>
-	(state, payload) => {
-		const outcome = handler(state, payload);
-		if (!outcome.ok || !state.career || !outcome.state.career) return outcome;
-		const { career, facts } = followRequests(
-			state.career,
-			outcome.state.career,
-		);
-		return {
-			ok: true,
-			state: { ...outcome.state, career },
-			facts: [...outcome.facts, ...facts],
-		};
-	};
+export const withRequests = following(followRequests);
 
 /** The user's `market.answerRequest`. */
 export const answerRequest = inMarket(

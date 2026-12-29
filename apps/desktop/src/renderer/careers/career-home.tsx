@@ -116,7 +116,7 @@ function HomeOf({
 	});
 	const list = (
 		<>
-			<AlertList alerts={alerts} fallback={heading} />
+			<AlertList alerts={alerts} />
 			{call && content && (
 				<CalledPlayer
 					session={session}

@@ -25,7 +25,7 @@ import { PlayerValue } from "../market/value-in-card";
 import { type Cohort, playerGroups } from "./card/card-groups";
 import { Champions } from "./card/champions";
 import { ATTRIBUTE_FLOOR, type Chart, StatsChart } from "./card/chart";
-import { ContractView } from "./card/contract/contract-view";
+import { PlayerContract } from "./card/contract/contract-view";
 import { Honours } from "./card/honours";
 import { compareItem, PersonCard, type PersonView } from "./card/person-card";
 import { Popularity, PopularityAndHonours } from "./card/popularity";
@@ -288,7 +288,11 @@ function PlayerCard({
 			}
 			contract={
 				career && (
-					<ContractView player={player} players={players} first={open.offer} />
+					<PlayerContract
+						player={player}
+						players={players}
+						first={open.offer}
+					/>
 				)
 			}
 			view={view}

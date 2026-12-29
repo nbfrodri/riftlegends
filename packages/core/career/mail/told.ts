@@ -1,4 +1,5 @@
 import type { KeptMessage } from "@rift-legends/contracts";
+import { askerOf } from "../dilemmas/catalogue";
 import type { NewsFact } from "../news/read";
 import type { MailRow } from "./threads";
 
@@ -156,6 +157,21 @@ function toldEnding(matters: readonly Facts[]): Told<"ending"> | null {
 		: null;
 }
 
+function toldDilemma([facts = []]: readonly Facts[]): Told<"dilemma"> | null {
+	const opened = factIn(facts, "dilemma.opened");
+	const end = facts.at(-1);
+	const asker = opened && askerOf(opened.situation);
+	if (!asker || !end || end === opened) return null;
+	const { situation, text, about } = opened;
+	const option = end.type === "dilemma.answered" ? end.option : null;
+	const outcome = () => {
+		if (hasLeft(end)) return "left";
+		if (end.type === "dilemma.settled") return "void";
+		return option === null ? "silent" : "answered";
+	};
+	return { situation, asker, text, about, option, outcome: outcome() };
+}
+
 const TOLD = {
 	offers: toldOffers,
 	talks: toldTalks,
@@ -164,6 +180,7 @@ const TOLD = {
 	objective: toldObjective,
 	poached: toldPoached,
 	ending: toldEnding,
+	dilemma: toldDilemma,
 };
 
 /** The message of a row; none if its facts are not ones this build writes. */

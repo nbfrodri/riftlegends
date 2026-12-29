@@ -35,7 +35,7 @@ export const careerEnd = z.enum(["unemployed"]);
  */
 const OBJECTIVE_TARGETS = ["final", "top4", "playoffs", "notLast"] as const;
 
-const objectiveTarget = z.enum(OBJECTIVE_TARGETS);
+export const objectiveTarget = z.enum(OBJECTIVE_TARGETS);
 
 /** The decision that causes a change: the id of its dilemma (plan 55). */
 export const dilemmaId = z.string().min(1).max(128);

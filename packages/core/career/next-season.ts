@@ -11,6 +11,7 @@ import { movedFans } from "./club-fans";
 import { clubObjectives } from "./club-objectives";
 import { hearInPreseason } from "./club-requests";
 import { settleContracts } from "./contract-end";
+import { openSeasonDilemmas } from "./dilemmas/cycle";
 import { setBudgets } from "./finances";
 import { closeManagerSeasons } from "./managers";
 import { expireOffers } from "./market-deals";
@@ -77,8 +78,9 @@ const toldInNews = (
  * preseason's (plan 14 §6, O7), then the market's and the players' requests
  * that nobody answered, the contracts that end (plan 17, R5), the managers
  * that vacant clubs hire and those that retire (plan 52), what the AI clubs
- * grant their players and what the user's
- * ask of the new season, and what only the news tell (plan 22, N1).
+ * grant their players and what the user's ask of the new season, the decision
+ * that ends with the old one or comes with the new (plan 55), and what only
+ * the news tell (plan 22, N1).
  * Its seed comes from the closed season's by its own stream, so every year
  * draws apart.
  */
@@ -162,9 +164,10 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const retired = retireIdle(hired.career);
 	const heard = hearInPreseason(retired.career, closed, contracts.renewed);
 	const asked = askInPreseason(heard.career, closed);
+	const decided = openSeasonDilemmas(state.setup, career, asked.career);
 	return {
 		ok: true,
-		state: { ...state, career: asked.career },
+		state: { ...state, career: decided.career },
 		facts: [
 			...created.facts,
 			...offseason.facts,
@@ -182,6 +185,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 			...retired.facts,
 			...heard.facts,
 			...asked.facts,
+			...decided.facts,
 			...toldInNews(career, asked.career, rows),
 		],
 	};

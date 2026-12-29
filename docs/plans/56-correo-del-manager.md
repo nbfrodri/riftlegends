@@ -1,7 +1,7 @@
 # Plan 56: correo del mánager
 
 - **Estado:** aprobado por el usuario (26-12-2026), con el diseño A y las [decisiones de §7](#7-decisiones-del-usuario-26-12-2026).
-- **Fase:** 6. Troceado en #2121–#2124 ([§5](#5-troceado)). Hechos el paso 1 ([cómo quedó](#hecho-en-2121)) y el 2 ([cómo quedó](#hecho-en-2122)).
+- **Fase:** 6. Troceado en #2121–#2124 ([§5](#5-troceado)). Hechos los pasos 1 ([cómo quedó](#hecho-en-2121)), 2 ([cómo quedó](#hecho-en-2122)) y 3 ([cómo quedó](#hecho-en-2123)).
 - **Espera a:** nada; #2043 (leer hechos por trozos) y #1620 (ofertas recibidas y peticiones) están hechos.
 - **Ya decidido por el usuario (26-12):** una sección «Correo» en la barra lateral, con el número de lo que espera; Noticias cuenta el mundo y Correo lo que va dirigido a ti; cada mensaje dice quién, qué y hasta cuándo, tiene su botón y se guarda; Inicio sigue enseñando los cuatro más urgentes. Las decisiones del [plan 55](55-decisiones-en-las-noticias.md) se responden según quién pregunta, con la misma tarjeta con cifras en los dos sitios.
 
@@ -92,10 +92,10 @@ En «Correo» te llega lo que necesita algo de ti: otro club quiere a tu jugador
 
 La consulta es `career.waitingMail` y sale solo del estado. Inicio la lee en lugar de las tres fuentes que juntaba.
 
-- **Inicio:** la copia fallida va primero y los demás avisos, detrás de los mensajes. Hasta el paso 3, «N avisos más» sigue y cada aviso abre lo de siempre; el de varias peticiones iguales abre Plantilla y el de alguien del staff que pide más, las negociaciones del Mercado.
+- **Inicio:** la copia fallida va primero y los demás avisos, detrás de los mensajes. Hasta el paso 3, «N avisos más» seguía y cada aviso abría lo de siempre; el de varias peticiones iguales abre Plantilla y el de alguien del staff que pide más, las negociaciones del Mercado.
 - **Otros banquillos:** un mensaje por club. Antes iban todos en un aviso. Sin club, Inicio ya es la lista de esas ofertas y no las repite. El plazo es el último día para responder, el mismo que en la ventana de ofertas.
 - **Empates (E4):** el estado no guarda qué día empezó cada asunto. Con el mismo plazo van primero las negociaciones, después las peticiones y después los banquillos; dentro de cada grupo, en el orden en que llegaron.
-- **La decisión abierta** no está: la añade #2087, que llega después.
+- **La decisión abierta** entra desde #2087, si no la pregunta la prensa ni la afición. Al acabar se guarda como los demás: respondida, sin respuesta, sin efecto o con el club que dejaste. Hasta #2090 su mensaje solo dice que te piden una decisión.
 - **Una petición de un jugador que siguió un año más por falta de relevo** (#1886) va en el mismo aviso si es la única de ese día; si hay varias, cada cosa en el suyo.
 
 ### Cómo se lee una carrera larga
@@ -133,6 +133,19 @@ La consulta es `career.keptMail`: una página de lo que queda para leer, de lo m
 - **La marca:** Noticias y Correo usan la misma pieza (`seen-marks.ts`), cada uno con su valor. Con uno solo, abrir Noticias quitaría los «Nuevo» del correo. Al abrir una carrera restaurada, la del correo se recorta. La pone la pantalla, en el paso 3.
 - **La búsqueda de candidatos** no está: `search.finished` aún no existe y su mensaje lo añade #2117.
 
+### Hecho en #2123
+
+La pantalla está en `renderer/careers/mail`: `waiting-letters.ts` y `kept-letters.ts` dicen qué cuenta cada mensaje, y el resto lo dibuja igual sea cual sea.
+
+- **Abierto:** el más urgente o, sin nada pendiente, el último para leer. El elegido va en la dirección, así que se conserva al volver, también si es de una página anterior. Su fila se ve entera en la lista.
+- **Varias ofertas cerradas:** cada club lleva su importe y su marca. El mensaje solo dice un desenlace si se le vendió o si todas acabaron igual.
+- **Inicio** dice lo que pide un jugador con las mismas palabras que el correo.
+- **Dónde se responde:** la ficha en «Contrato», los contratos de Plantilla si piden varios, las negociaciones si es del staff y las ofertas de otros clubes. Con varias ofertas por un jugador, el mensaje las enseña y la ficha abre la más alta.
+- **Al responder** se abre el siguiente que espera, con el foco en su fila; sin ninguno, en el título.
+- **«Nuevo»** dura hasta salir de la sección. La marca se pone al abrirla.
+- **«Ver anteriores»** pide otra página.
+- **Lo que es para leer** tiene un botón para saber más: la ficha, el club, la competición, el staff o los contratos.
+
 ### Qué cuenta cada pantalla
 
 | | Correo | Mercado > Negociaciones (#1887) | Ficha > Contrato (#1620) | Noticias |
@@ -164,7 +177,7 @@ Los mensajes son avisos cortos en tercera persona, no cartas. Un jugador o técn
 
 | Plan | Qué cambia |
 | --- | --- |
-| [14](14-carrera.md) | I2: sin la ventana «N avisos más»; un aviso abre su mensaje. Lo cambia el paso 3 |
+| [14](14-carrera.md) | I2: sin la ventana «N avisos más»; un aviso abre su mensaje. Hecho en el paso 3 |
 | [17](17-mercado.md) y [17, decisiones](17-decisiones-de-jugadores.md) | Las peticiones salen en Correo y, si son de las cuatro más urgentes, en Inicio |
 | [22](22-noticias-y-rumores.md) | La marca de «visto» es la misma |
 | [29](29-staff-contratacion.md) | Sus dos avisos de Inicio (A5 y contratos que acaban) son mensajes |

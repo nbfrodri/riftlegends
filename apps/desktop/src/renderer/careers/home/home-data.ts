@@ -10,7 +10,6 @@ import { useFinances } from "../finances";
 import { useNews } from "../news/news-data";
 import { useOffers, useWaitingMail } from "../offers";
 import { useTrajectory } from "../trajectory";
-import { useRanking, useTeamRanking } from "../world-ranking";
 import { useHomeStandings } from "./home-standings";
 import { TOP } from "./ranking-card";
 
@@ -66,8 +65,19 @@ export function useHomeData(session: number) {
 	const sacked = home?.sacked;
 	const club = sacked ? undefined : home;
 	const reads = {
-		ranking: useRanking(session, TOP),
-		rivalRanking: useTeamRanking(session, club?.next?.opponent),
+		ranking: useCoreQuery(
+			{
+				v: CONTRACT_VERSION,
+				kind: "career.homeRanking",
+				sessionId: session,
+				params: { limit: TOP, rival: club?.next?.opponent ?? undefined },
+			},
+			{
+				enabled: !!home,
+				affectedBy: (fact) =>
+					careerFact(fact) || fact.type === "season.created",
+			},
+		),
 		offers: useOffers(session),
 		news: useManagerNews(session),
 		weekly: useNews(session),
@@ -78,13 +88,13 @@ export function useHomeData(session: number) {
 		rival: useTeamProfile(session, club?.next?.opponent),
 	};
 	const trajectory = useTrajectory(session, sacked !== undefined);
-	const { ranking, rivalRanking } = reads;
+	const { ranking } = reads;
 	return {
 		...reads,
 		/** Where the two teams of the next series stand in the world. */
 		places: {
 			mine: ranking.data?.rows.find(({ team }) => team === home?.team)?.place,
-			rival: rivalRanking.data?.weeks.at(-1)?.place,
+			rival: ranking.data?.rival ?? undefined,
 		},
 		trajectory,
 		teamName,

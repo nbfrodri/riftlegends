@@ -2,6 +2,7 @@ import type { PlayerPersonality } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import {
+	Briefcase,
 	CalendarDays,
 	Coins,
 	Gamepad2,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { PostIcon } from "../../staff-person";
 import { sentences } from "../card-groups";
 import { FADE, RingBand, WheelFrame } from "../wheel-frame";
 import {
@@ -28,7 +30,14 @@ import {
 } from "../wheel-geometry";
 import { WheelSlider } from "../wheel-slider";
 import type { ContractFile, Factor, Reason } from "./contract-data";
-import { doubleText, effectWords, isGuessed, whyText } from "./factor-text";
+import {
+	doubleText,
+	effectWords,
+	factorName,
+	isGuessed,
+	whyText,
+} from "./factor-text";
+import { postIn, postName } from "./posts";
 
 // What a player minds (plan 17, F1; #1885), on the wheel of the cards: as wide
 // as he minds it, out and green what is in favour of the user's club, in and
@@ -72,7 +81,7 @@ interface ContractWheelProps {
 	reasons: readonly Reason[];
 	lit: Factor | null;
 	onLight: (factor: Factor | null) => void;
-	/** In the middle with nothing lit, instead of what kind of person he is. */
+	/** In the middle with nothing lit, instead of what they are. */
 	children?: ReactNode;
 }
 
@@ -82,7 +91,7 @@ export function ContractWheel(props: ContractWheelProps) {
 	const read = useReading(file);
 	const arcs = spread(reasons.map(({ weight }) => weight));
 	const found = reasons.find(({ factor }) => factor === lit);
-	const label = t("contract.wheel", { handle: file.player.handle });
+	const label = t("contract.wheel", { handle: file.person.handle });
 	return (
 		<div className="relative size-full">
 			<WheelSlider
@@ -114,6 +123,8 @@ export function ContractWheel(props: ContractWheelProps) {
 							<Slice
 								key={reason.factor}
 								reason={reason}
+								name={factorName(reason, file, t)}
+								ofStaff={file.person.kind === "staff"}
 								arc={arc}
 								lit={lit}
 								onLight={onLight}
@@ -122,14 +133,16 @@ export function ContractWheel(props: ContractWheelProps) {
 					);
 				})}
 			</WheelFrame>
-			<p className="sr-only">
-				{t("contract.personality", {
-					personality: t(
-						`player.personality.${file.player.market.personality}`,
-					),
-				})}
-				{isGuessed(file) && ` (${t("staff.estimatedText")})`}
-			</p>
+			{file.person.kind === "player" && (
+				<p className="sr-only">
+					{t("contract.personality", {
+						personality: t(
+							`player.personality.${file.person.market.personality}`,
+						),
+					})}
+					{isGuessed(file) && ` (${t("staff.estimatedText")})`}
+				</p>
+			)}
 			<ul aria-label={label} className="sr-only">
 				{reasons.map((reason) => (
 					<li key={reason.factor}>{read(reason)}</li>
@@ -145,7 +158,7 @@ function useReading(file: ContractFile) {
 	const marked = (text: string, estimated: boolean) =>
 		estimated ? `${text} (${t("staff.estimatedText")})` : text;
 	return (reason: Reason) => {
-		const name = t(`contract.factor.${reason.factor}`);
+		const name = factorName(reason, file, t);
 		const words = effectWords(reason, file, t);
 		const effect = words?.way.toLocaleLowerCase();
 		const said =
@@ -165,17 +178,21 @@ function useReading(file: ContractFile) {
 
 function Slice({
 	reason: { factor, weight, effect, estimated },
+	name,
+	ofStaff,
 	arc,
 	lit,
 	onLight,
 }: {
 	reason: Reason;
+	name: string;
+	ofStaff: boolean;
 	arc: GroupArc;
 	lit: Factor | null;
 	onLight: (factor: Factor) => void;
 }) {
-	const { t } = useTranslation();
-	const Icon = ICONS[factor];
+	// The staff has a post where a player has the games he would play.
+	const Icon = ofStaff && factor === "minutes" ? Briefcase : ICONS[factor];
 	const isLit = lit === factor;
 	const { size } = ICON;
 	return (
@@ -191,7 +208,7 @@ function Slice({
 				band="fill-surface group-data-lit/slice:fill-line"
 				text={cn("text-[17px]", weight > 1 && "font-bold")}
 			>
-				{t(`contract.factor.${factor}`)}
+				{name}
 				{estimated && "*"}
 			</RingBand>
 			<path
@@ -246,7 +263,7 @@ function Effect({ effect, arc }: { effect: number; arc: GroupArc }) {
 	);
 }
 
-/** What kind of person he is or, with something lit, which way it goes. */
+/** What they are or, with something lit, which way it goes. */
 function Hub({
 	file,
 	reason,
@@ -276,7 +293,21 @@ function Hub({
 			</span>
 		);
 	if (children) return children;
-	const { personality } = file.player.market;
+	const { person } = file;
+	if (person.kind === "staff") {
+		const post = postIn(file, person);
+		return (
+			<span className="grid max-w-[108px] justify-items-center gap-1.5 text-center text-[15px] text-action leading-tight">
+				<PostIcon
+					post={post.role}
+					position={"position" in post ? post.position : undefined}
+					size={24}
+				/>
+				<b className="text-text">{postName(post, t)}</b>
+			</span>
+		);
+	}
+	const { personality } = person.market;
 	const Icon = PEOPLE[personality];
 	const word = t(`player.personality.${personality}`);
 	return (
