@@ -90,6 +90,9 @@ test("Q8: the user's series is played with the draft flow and recorded like the 
 	expect(started.type).toBe("series.started");
 	expect([...ai].sort()).toEqual(["coach", null].sort());
 	expect(ai[(started.teams as string[]).indexOf("forge")]).toBeNull();
+	// Its rival's decisions stay in the log, unlike an AI series' (#1750).
+	expect(started.pool).not.toHaveLength(0);
+	expect(facts.map(({ type }) => type)).toContain("ai.decided");
 	const recorded = facts.find(
 		({ type }) => type === "competition.seriesRecorded",
 	) as Fact;
@@ -358,5 +361,58 @@ test("#1035: the stage of the user's pending series is live, even with nothing p
 	expect(overview.view.competitions[0]?.stages[0]).toMatchObject({
 		stage: "split",
 		status: "live",
+	});
+});
+
+/** Plays the user's pending series with their coach in every turn. */
+function handOver(core: ReturnType<typeof client>, series: string) {
+	const facts = factsOf(core, "season.playSeries", { series });
+	while (!facts.some(({ type }) => type === "competition.seriesRecorded")) {
+		const { turn, phase } = draftView(core);
+		const mine = turn?.team === "forge";
+		if (mine && (turn.action === "ban" || turn.action === "pick"))
+			expect(core.query("draft.advice", {})).toMatchObject({
+				ok: true,
+				view: { team: "forge", action: turn.action },
+			});
+		facts.push(
+			...(phase === "result"
+				? factsOf(core, "match.play", {})
+				: factsOf(core, "draft.ai", mine ? { coach: true } : {})),
+		);
+	}
+	return facts;
+}
+
+test("plan 59, N3: handing the series over to the coach records the one «Simular» does", () => {
+	const played = dayZero().core;
+	const simulated = dayZero().core;
+	const [slot] = schedule(played);
+	const series = slot?.id as string;
+	const facts = handOver(played, series);
+	const delegated = factsOf(simulated, "season.simulateSeries", { series });
+	const ofType = (all: Fact[], kind: string) =>
+		unplaced(all.filter(({ type }) => type === kind));
+	// Only the draft played on the board tells its reasons; «Simular» no longer
+	// keeps them (#1750).
+	for (const type of ["ai.sideDecided", "ai.decided"])
+		expect(ofType(facts, type).length, type).toBeGreaterThan(0);
+	for (const type of [
+		"side.chosen",
+		"draft.banned",
+		"draft.picked",
+		"match.ended",
+		"competition.seriesRecorded",
+	]) {
+		expect(ofType(facts, type).length, type).toBeGreaterThan(0);
+		expect(ofType(facts, type), type).toEqual(ofType(delegated, type));
+	}
+});
+
+test("plan 59, N7: there is no advice without a series of the user", () => {
+	const { core } = dayZero();
+	expect(core.query("draft.advice", {})).toEqual({
+		ok: false,
+		error: { code: "wrong-action", params: { expected: "season.playSeries" } },
 	});
 });

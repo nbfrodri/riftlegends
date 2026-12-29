@@ -13,6 +13,8 @@ import { acceptOffer, declineOffer } from "./club-change";
 import { clubFansView } from "./club-fans-view";
 import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
+import { answerDilemma, dilemmaView } from "./dilemmas/answer";
+import { withDilemmas } from "./dilemmas/cycle";
 import { askMore } from "./finances";
 import { financesView } from "./finances-view";
 import { waitingMail } from "./mail/waiting";
@@ -36,14 +38,17 @@ import { marketQuote } from "./market-quote";
 import { marketAppraisal } from "./market-reasons";
 import { nextSeason } from "./next-season";
 import { updateOffers } from "./offer-flow";
-import { offersToAnswer } from "./offers";
-import { careerOffers, careerOverview } from "./overview";
+import { careerOffers, careerOverview, careerSeasonOverview } from "./overview";
 import { answerRequest, withRequests } from "./requests";
 import { enableSacking } from "./sacking-state";
+import { orRest } from "./season-days";
+import { careerSoloqView } from "./soloq";
 import { assignStaff } from "./staff";
+import { staffOpinions } from "./staff-opinions";
+import { staffOpening, staffOutlook } from "./staff-outlook";
 import { handOver } from "./succession";
 import { userBoard } from "./user-board";
-import { waitIsOver } from "./waiting";
+import { orWait } from "./waiting";
 
 // The career's catalog (plan 13, P1): `career.create` and the season's own
 // handlers, run on the season the career holds (C3).
@@ -117,37 +122,13 @@ const unlessEnded =
 	(state, payload) =>
 		state.career?.ended ? reject("career-ended") : handler(state, payload);
 
-/**
- * `season.playDay` while the user waits for a club: every open offer is
- * answered first (W2), and the season they had until does not start (W3).
- */
-const orWait =
-	<P>(
-		playDay: CommandHandler<CareerState, P>,
-	): CommandHandler<CareerState, P> =>
-	(state, payload) => {
-		const { career } = state;
-		if (!career?.sacked) return playDay(state, payload);
-		if (offersToAnswer(career.offers, false).length)
-			return reject("wrong-action", { expected: "career.acceptOffer" });
-		// The day must be the next one, as in any season, to end the career.
-		const played = playDay(state, payload);
-		if (!played.ok || !waitIsOver(career)) return played;
-		const ended = "unemployed";
-		return {
-			ok: true,
-			state: { ...state, career: { ...career, ended } },
-			facts: [{ type: "career.ended", reason: ended }],
-		};
-	};
-
 /** A command of the season in play that only the user's own club takes. */
 const inClub = <P>(handler: CommandHandler<SeasonSession, P>) =>
 	unlessEnded(withClub(inSeason(handler)));
 
 /** A command that can end the user's series, and its day with it. */
 const endsSeries = <P>(handler: CommandHandler<SeasonSession, P>) =>
-	unlessEnded(withClub(withRequests(inSeason(handler))));
+	unlessEnded(withClub(withDilemmas(withRequests(inSeason(handler)))));
 
 /** Before the career, the season's queries answer as for no season. */
 const NO_SEASON = seasonStateWith(() => []);
@@ -166,22 +147,35 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.create": unlessEnded(createCareer),
 			"career.enableSacking": unlessEnded(enableSacking),
 			"career.nextSeason": unlessEnded(nextSeason),
-			"career.acceptOffer": unlessEnded(withRequests(acceptOffer)),
+			"career.acceptOffer": unlessEnded(
+				withDilemmas(withRequests(acceptOffer)),
+			),
 			"career.declineOffer": unlessEnded(declineOffer),
 			"staff.assign": unlessEnded(assignStaff),
 			"finance.askMore": unlessEnded(withClub(askMore)),
+			"dilemma.answer": unlessEnded(withClub(answerDilemma)),
 			"market.offer": unlessEnded(withClub(withRequests(offerPlayer))),
 			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
-			"market.answer": unlessEnded(withClub(withRequests(answerOffer))),
+			"market.answer": unlessEnded(
+				withClub(withDilemmas(withRequests(answerOffer))),
+			),
 			"market.answerRequest": unlessEnded(
 				withClub(withRequests(answerRequest)),
 			),
 			"market.setListed": unlessEnded(withClub(withRequests(listPlayer))),
-			"contract.release": unlessEnded(withClub(withRequests(releasePlayer))),
+			"contract.release": unlessEnded(
+				withClub(withDilemmas(withRequests(releasePlayer))),
+			),
 			"staff.offer": unlessEnded(withClub(offerStaff)),
-			"staff.release": unlessEnded(withClub(releaseStaff)),
+			"staff.release": unlessEnded(withClub(withDilemmas(releaseStaff))),
 			"season.playDay": unlessEnded(
-				orWait(withRequests(afterMarket(inSeason(commands["season.playDay"])))),
+				orWait(
+					withDilemmas(
+						withRequests(
+							afterMarket(inSeason(orRest(commands["season.playDay"]))),
+						),
+					),
+				),
 			),
 			"season.playSeries": endsSeries(commands["season.playSeries"]),
 			"season.simulateSeries": endsSeries(commands["season.simulateSeries"]),
@@ -203,12 +197,13 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"competition.schedule": fromSeason(queries["competition.schedule"]),
 			"competition.qualified": fromSeason(queries["competition.qualified"]),
 			"competition.pickRecords": fromSeason(queries["competition.pickRecords"]),
-			"season.overview": fromSeason(queries["season.overview"]),
+			"season.overview": careerSeasonOverview,
 			"team.profile": fromSeason(queries["team.profile"]),
 			"season.seriesSummary": fromSeason(queries["season.seriesSummary"]),
 			"season.matchView": fromSeason(queries["season.matchView"]),
 			"season.seriesInPlay": fromSeason(queries["season.seriesInPlay"]),
 			"draft.view": fromSeason(queries["draft.view"]),
+			"draft.advice": fromSeason(queries["draft.advice"]),
 			"match.plan": fromSeason(queries["match.plan"]),
 			"match.view": fromSeason(queries["match.view"]),
 			"series.summary": fromSeason(queries["series.summary"]),
@@ -226,15 +221,26 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.overview": careerOverview,
 			"career.offers": careerOffers,
 			"career.waitingMail": waitingMail,
+			"career.dilemma": dilemmaView,
 			"career.finances": financesView,
 			"career.clubFans": clubFansView,
+			"career.soloq": careerSoloqView,
 			"market.overview": marketOverview,
 			"market.players": marketPlayers,
 			"market.staff": marketStaff,
 			"market.appraisal": marketAppraisal,
-			"market.outlook": marketOutlook,
-			"market.opinions": marketOpinions,
-			"market.opening": marketOpening,
+			"market.outlook": (state, asked) =>
+				"staff" in asked
+					? staffOutlook(state, asked)
+					: marketOutlook(state, asked),
+			"market.opinions": (state, asked) =>
+				"staff" in asked
+					? staffOpinions(state, asked)
+					: marketOpinions(state, asked),
+			"market.opening": (state, asked) =>
+				"staff" in asked
+					? staffOpening(state, asked)
+					: marketOpening(state, asked),
 			"market.quote": marketQuote,
 			"market.negotiations": marketNegotiations,
 			"career.manager": clubManager,

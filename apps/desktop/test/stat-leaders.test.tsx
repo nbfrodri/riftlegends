@@ -185,6 +185,48 @@ describe("leaders table (U7)", () => {
 	});
 });
 
+describe("estimates of a career season (P1, P2)", () => {
+	const marks = () =>
+		document.querySelectorAll('[data-slot="estimated-mark"]').length;
+	const why = "* Estimated: The simulation estimates it, like damage.";
+
+	test("marks damage taken and wards, and says why", async () => {
+		const { user } = await show({ season: 2027, seasons: [2027, "previous"] });
+		expect(marks()).toBe(0);
+		const groups = screen.getByRole("radiogroup", { name: "Columns" });
+		await user.click(within(groups).getByText("Gold and damage"));
+		// The three players' DTK%, and no other column.
+		expect(marks()).toBe(3);
+		const [first] = within(body()).getAllByRole("row");
+		const cells = within(first as HTMLElement).getAllByRole("cell");
+		const taken = cells.at(-1) as HTMLElement;
+		expect(taken.textContent).toBe("1.0%* (estimated)");
+		expect(
+			taken.querySelector<HTMLElement>("[data-tooltip]")?.dataset.tooltip,
+		).toBe(why);
+		expect(sort("DTK%").dataset.tooltip).toContain(why);
+		expect(sort("DMG%").dataset.tooltip).not.toContain("Estimated");
+		await user.click(within(groups).getByText("Vision"));
+		expect(marks()).toBe(9);
+	});
+
+	test("a figure the career lacks has nothing to mark", async () => {
+		const { user } = await show({
+			season: 2027,
+			lines: [line("Faker", { wpm: null, wcpm: null, cwpm: null })],
+		});
+		await user.click(screen.getByText("Vision"));
+		expect(marks()).toBe(0);
+	});
+
+	test("the real season's figures are real", async () => {
+		const { user } = await show();
+		await user.click(screen.getByText("Vision"));
+		expect(marks()).toBe(0);
+		expect(sort("WPM").dataset.tooltip).not.toContain("Estimated");
+	});
+});
+
 describe("filters", () => {
 	test("league, role and season change the query", async () => {
 		const { user, onLeagueChange, onRoleChange } = await show({

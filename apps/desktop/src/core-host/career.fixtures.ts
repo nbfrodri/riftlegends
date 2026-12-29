@@ -462,6 +462,7 @@ export function saved(folder: string, id: string) {
 				teams: rows(
 					"SELECT * FROM projections_teams ORDER BY year, competition, team",
 				),
+				mail: rows("SELECT * FROM projections_mail ORDER BY position, id"),
 				headToHead: rows(
 					"SELECT * FROM projections_head_to_head ORDER BY year, team_a, team_b",
 				),
@@ -496,8 +497,22 @@ export function saveFacts(
 	});
 }
 
-/** Plays the career's first day to its end, so it has saved series (#727). */
+/** Rests on the market's days before the next series (plan 17, W6). */
+export function restUntilSeries(game: Client) {
+	const today = () =>
+		(game.query("season.overview", {}) as { day: number }).day;
+	const series = (day: number) =>
+		game.query("competition.schedule", {
+			fromDay: day,
+			toDay: day,
+		}) as unknown as readonly unknown[];
+	for (let day = today(); !series(day).length; day = today())
+		game.send("season.playDay", { day });
+}
+
+/** Plays the first day with series to its end, so some are saved (#727). */
 export function playFirstDay(game: Client) {
+	restUntilSeries(game);
 	const today = () =>
 		(game.query("season.overview", {}) as { day: number | null }).day;
 	const first = today();

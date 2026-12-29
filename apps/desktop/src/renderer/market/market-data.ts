@@ -23,20 +23,24 @@ const noFact = () => false;
 function useMarketQuery<K extends Extract<QueryKind, `market.${string}`>>(
 	kind: K,
 	params: QueryParams<K>,
+	keepPrevious = false,
 ) {
 	const sessionId = useCareerSession()?.session;
 	return useCoreQuery(
 		{ v: CONTRACT_VERSION, kind, sessionId: sessionId ?? 0, params },
-		{ affectedBy: noFact, enabled: sessionId !== undefined },
+		{ affectedBy: noFact, enabled: sessionId !== undefined, keepPrevious },
 	);
 }
 
 export const useMarketOverview = () => useMarketQuery("market.overview", {});
 export const useAppraisal = (person: QueryParams<"market.appraisal">) =>
 	useMarketQuery("market.appraisal", person);
-/** How a player sees the user's club; `null` for a user without one. */
+/**
+ * How someone sees the user's club; `null` for a user without one. Hired, the
+ * staff has another post, which is another question: meanwhile the view stays.
+ */
 export const useOutlook = (params: QueryParams<"market.outlook">) =>
-	useMarketQuery("market.outlook", params);
+	useMarketQuery("market.outlook", params, true);
 
 /** What a player says of the offers for him, and what he asks for (#1620). */
 export const useOpinions = (params: QueryParams<"market.opinions">) =>
@@ -48,12 +52,16 @@ export const useClosedTalks = () => useMarketQuery("market.closed", {});
 /** Who has moved in the last window of each league. */
 export const useMoves = () => useMarketQuery("market.moves", {});
 
+/** The id of a player, as the queries that also take the staff want it. */
+export type PlayerId = Extract<
+	QueryParams<"market.opinions">,
+	{ readonly player: string }
+>["player"];
+
 type Said = MarketOpinions["received"][number];
 
 /** What each of these players says of the offers for him, by offer. */
-export function useReceivedOpinions(
-	players: readonly QueryParams<"market.opinions">["player"][],
-) {
+export function useReceivedOpinions(players: readonly PlayerId[]) {
 	const sessionId = useCareerSession()?.session ?? 0;
 	const views = useCoreQueries(
 		[...new Set(players)].map((player) => ({
@@ -84,25 +92,17 @@ export const useQuote = (offer: QueryParams<"market.quote">) =>
 export const useOpening = (params: QueryParams<"market.opening">) =>
 	useMarketQuery("market.opening", params);
 
-type PlayerTerms = Extract<
-	QueryParams<"market.quote">,
-	{ readonly player: string }
->;
-
 /**
  * The quote of an offer that keeps changing: the core gets one question at a
  * time, the next one is always about the last terms, and meanwhile the last
  * answer stays, with the terms it is of.
  */
-export function useLiveQuote(offer: PlayerTerms) {
+export function useLiveQuote(offer: QueryParams<"market.quote">) {
 	const [asked, setAsked] = useState(offer);
 	const { data, isFetching, error } = useQuote(asked);
-	const last = useRef<{ terms: PlayerTerms; quote: MarketQuote } | null>(null);
+	const last = useRef<{ terms: typeof offer; quote: MarketQuote } | null>(null);
 	if (data) last.current = { terms: asked, quote: data };
-	const isLast =
-		asked.fee === offer.fee &&
-		asked.salary === offer.salary &&
-		asked.years === offer.years;
+	const isLast = JSON.stringify(asked) === JSON.stringify(offer);
 	if (!isLast && !isFetching) setAsked(offer);
 	return { answer: last.current, error };
 }
@@ -125,9 +125,11 @@ function useShownValues<T extends { readonly value: MoneyRange }>(
 	);
 }
 
-/** What each one of the staff is worth. */
-export const useMarketStaff = () =>
-	useShownValues(useMarketQuery("market.staff", {}).data);
+/** What the market says of each one of the staff, once it answers. */
+export function useStaffTerms() {
+	const { data, error } = useMarketQuery("market.staff", {});
+	return { terms: useShownValues(data), ready: data !== undefined, error };
+}
 
 /**
  * The players with what the market says of each, once it answers.

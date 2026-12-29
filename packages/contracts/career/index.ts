@@ -4,15 +4,19 @@ import { contentSet } from "../draft/index";
 import { defineCommands, defineQueries } from "../envelope";
 import { staffId, staffPost } from "../staff";
 import { careerStatsQueries } from "../stats-views";
+import { dilemmaCommands } from "./dilemmas";
+import { mailCursor } from "./mail";
 import { aiManager } from "./managers";
 import { marketCommands } from "./market";
 import { marketLogQueries } from "./market-log-views";
 import { marketQueries } from "./market-views";
 import { newsWeek } from "./news";
 import { careerId, competitionId, offerId, teamId, uint32 } from "./schemas";
+import { soloqParams } from "./soloq";
 
 export * from "./club-decision";
 export * from "./club-fans";
+export * from "./dilemmas";
 export * from "./facts";
 export * from "./finances";
 export * from "./mail";
@@ -29,6 +33,7 @@ export {
 	type ObjectiveChange,
 	teamId,
 } from "./schemas";
+export * from "./soloq";
 export * from "./views";
 
 // Catalog of the career module (plan 13, P1): one state and one position that
@@ -91,8 +96,16 @@ export const careerCommands = defineCommands({
 	 * before its first day is played.
 	 */
 	"finance.askMore": z.strictObject({}),
+	...dilemmaCommands,
 	...marketCommands,
 	...seasonCommands,
+	/**
+	 * As in any season, and also the market's days without series, which before
+	 * 1 January are below 0 (plan 17, W6 and W7).
+	 */
+	"season.playDay": seasonCommands["season.playDay"].extend({
+		day: z.int().min(-366).max(1000),
+	}),
 });
 
 // Queries that only make sense outside a career.
@@ -133,10 +146,13 @@ export const careerQueries = defineQueries({
 	"career.offers": z.strictObject({}),
 	/** What waits for the user's answer, by deadline (plan 56). */
 	"career.waitingMail": z.strictObject({}),
+	/** The decision the user is asked for, if any (plan 55). */
+	"career.dilemma": z.strictObject({}),
 	/** The board's two limits of the season and the request for more (plan 30). */
 	"career.finances": z.strictObject({}),
 	/** The fans of `team` in its league and why they moved (plan 30, U1). */
 	"career.clubFans": z.strictObject({ team: teamId }),
+	"career.soloq": soloqParams,
 	...marketQueries,
 	/** Who manages `team`, or the AI manager of an id (plan 52, V1). */
 	"career.manager": z.union([
@@ -189,12 +205,18 @@ export const careerSessionQueries = defineQueries({
 	"career.managerNews": z.strictObject({}),
 	/** The news of a week that is over, the last one by default (plan 22). */
 	"career.news": z.strictObject({ at: newsWeek.optional() }),
+	/** The mail to read, from the newest or after `before` (plan 56). */
+	"career.keptMail": z.strictObject({ before: mailCursor.optional() }),
 	/** How much each week of a season told, the one in play by default. */
 	"career.newsSeason": z.strictObject({ year: z.int().optional() }),
 	/** World places, optionally filtered before taking the leaders and the user's club. */
 	"career.ranking": z.strictObject({
 		region: competitionId.optional(),
 		limit: z.int().positive().optional(),
+	}),
+	"career.homeRanking": z.strictObject({
+		limit: z.int().positive(),
+		rival: teamId.optional(),
 	}),
 	"career.teamRanking": z.strictObject({ team: teamId }),
 	/** Whether a monthly copy is being written and why the last one failed (#1367). */

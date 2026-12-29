@@ -32,9 +32,7 @@ const answering = (...answers: CareerCopyStatus[]) => {
 	return { api, query };
 };
 
-const Alerts = () => (
-	<AlertList fallback={{ current: null }} alerts={useCopyFailedAlerts(1)} />
-);
+const Alerts = () => <AlertList alerts={useCopyFailedAlerts(1)} />;
 
 const show = (api: CoreApi, locale = "es-ES") =>
 	renderInLocale(

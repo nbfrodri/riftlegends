@@ -5,6 +5,7 @@ import type {
 	Fact,
 	FinalRecord,
 	HistoryRows,
+	MailFile,
 	NewsFile,
 	PastRows,
 	PlayerSums,
@@ -22,6 +23,12 @@ import {
 	readFinalSeries,
 	readHistoryRows,
 } from "./history-reads";
+import {
+	readFactsAt,
+	readMailRows,
+	readMailThreads,
+	readWeekStart,
+} from "./mail";
 import { type LogStart, readFactsSince } from "./market-log";
 import { readNewsGames, readNewsRows, readWeeks } from "./news";
 import { readPast } from "./past";
@@ -30,12 +37,12 @@ import {
 	readManagerRows,
 	readManagers,
 	readPlayerStats,
-	readProjections,
 	readTrajectoryRows,
 } from "./projection-reads";
 import { createProjections, project, syncProjections } from "./projections";
 import {
 	type RankingWindow,
+	readHomeRanking,
 	readRankingSeries,
 	readRankingStandings,
 	readRankingWeeks,
@@ -121,7 +128,7 @@ interface LoadedCareer {
 	readonly last: LastCommand;
 }
 
-export interface CareerStore extends NewsFile {
+export interface CareerStore extends NewsFile, MailFile {
 	load(): LoadedCareer;
 	/**
 	 * Keeps the closed seasons of the last `load` as checked, once the host has
@@ -139,16 +146,14 @@ export interface CareerStore extends NewsFile {
 	factsSince(start: LogStart, types: readonly string[]): readonly Fact[];
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
-	/** Honours, player stats and head-to-head of every fact saved (#731). */
-	projections(): Projections;
 	/** The head-to-head of `year` between two teams, from its own row (#1166). */
 	headToHead(
 		year: number,
 		a: string,
 		b: string,
 	): Projections["headToHead"][number] | undefined;
-	/** The player projection rows of `players` only (#1166). */
-	playerStats(players: readonly string[]): Projections["players"];
+	/** Games and wins by player and champion for Roles. */
+	playerStats(players: readonly string[]): ReturnType<typeof readPlayerStats>;
 	/**
 	 * The rows what `player`, or everyone, won in the career is told from (plan
 	 * 27). Those of everyone are the same object until another competition ends:
@@ -176,6 +181,11 @@ export interface CareerStore extends NewsFile {
 		team: string | null,
 	): Pick<Projections, "managers" | "placings" | "honours">;
 	rankingStandings(): ReturnType<typeof readRankingStandings>;
+	homeRanking(
+		limit: number,
+		managed: string | null,
+		rival: string | null,
+	): ReturnType<typeof readHomeRanking>;
 	rankingWeeks(team: string): Projections["rankingWeeks"];
 	rankingSeries(
 		team: string,
@@ -577,7 +587,6 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 			transaction(db, () => apply(db));
 			if (record.last.facts.some(endsStage)) everyRecord = undefined;
 		},
-		projections: () => readProjections(db),
 		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 		playerStats: (players) => readPlayerStats(db, players),
 		recordRows: (player) => {
@@ -592,11 +601,17 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		newsGames: (position, count) => readNewsGames(db, position, count),
 		newsWeeks: () => readWeeks(db),
 		newsRows: (week, end, types) => readNewsRows(db, week, end, types),
+		mailRows: (before, count) => readMailRows(db, before, count),
+		mailThreads: () => readMailThreads(db),
+		factsAt: (positions) => readFactsAt(db, positions),
+		weekStart: (year, week) => readWeekStart(db, year, week),
 		trajectoryRows: () => readTrajectoryRows(db),
 		past: (before) => readPast(db, before),
 		managers: () => readManagers(db),
 		managerRows: (manager, team) => readManagerRows(db, manager, team),
 		rankingStandings: () => readRankingStandings(db),
+		homeRanking: (limit, managed, rival) =>
+			readHomeRanking(db, limit, managed, rival),
 		rankingWeeks: (team) => readRankingWeeks(db, team),
 		rankingSeries: (team, window) => readRankingSeries(db, team, window),
 		statSums: (year, filter) => readStatSums(db, year, filter),

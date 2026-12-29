@@ -14,10 +14,11 @@ import { FinancesScreen, parseFinancesSearch } from "./careers/finances-screen";
 import { HistoryScreen } from "./careers/history/history-screen";
 import { parseHistorySearch } from "./careers/history/history-search";
 import { LoadScreen } from "./careers/load-screen";
+import { MailScreen, parseMailSearch } from "./careers/mail/mail-screen";
 import { ManagerScreen } from "./careers/manager-screen";
 import { NewCareerScreen } from "./careers/new-career-screen";
 import { NewsScreen, parseNewsSearch } from "./careers/news/news-screen";
-import { SquadScreen } from "./careers/squad-screen";
+import { parseSquadSearch, SquadScreen } from "./careers/squad-screen";
 import { StaffScreen } from "./careers/staff-screen";
 import { TrajectoryScreen } from "./careers/trajectory";
 import { RankingScreen } from "./careers/world-ranking";
@@ -138,6 +139,22 @@ const careerNewsRoute = createRoute({
 	},
 });
 
+const careerMailRoute = createRoute({
+	getParentRoute: () => careerRoute,
+	path: "correo",
+	validateSearch: parseMailSearch,
+	component: function Mail() {
+		const search = careerMailRoute.useSearch();
+		const navigate = careerMailRoute.useNavigate();
+		return (
+			<MailScreen
+				search={search}
+				onSearch={(next) => void navigate({ search: next, replace: true })}
+			/>
+		);
+	},
+});
+
 const careerCompetitionRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "competicion",
@@ -208,7 +225,10 @@ const careerTeamRoute = createRoute({
 const careerSquadRoute = createRoute({
 	getParentRoute: () => careerRoute,
 	path: "plantilla",
-	component: SquadScreen,
+	validateSearch: parseSquadSearch,
+	component: function Squad() {
+		return <SquadScreen first={careerSquadRoute.useSearch().view} />;
+	},
 });
 
 const careerStaffRoute = createRoute({
@@ -259,8 +279,7 @@ const careerMarketRoute = createRoute({
 	path: "mercado",
 	validateSearch: parseMarketSearch,
 	component: function CareerMarket() {
-		const { view } = careerMarketRoute.useSearch();
-		return <MarketScreen view={view} />;
+		return <MarketScreen {...careerMarketRoute.useSearch()} />;
 	},
 });
 
@@ -419,6 +438,7 @@ const routeTree = rootRoute.addChildren([
 		careerHomeRoute,
 		careerCalendarRoute,
 		careerCompetitionRoute,
+		careerMailRoute,
 		careerNewsRoute,
 		careerRankingRoute,
 		careerHubRoute,

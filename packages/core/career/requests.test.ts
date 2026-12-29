@@ -28,8 +28,9 @@ import {
 	teamOf,
 } from "./market.fixtures";
 import { playerIn, situationOf } from "./market-people";
-import { outlookOf } from "./market-views.fixtures";
-import { benchedIn } from "./request-wishes";
+import { opinionsOf, outlookOf } from "./market-views.fixtures";
+import { benchedIn } from "./request-thresholds";
+import { outlook, withMarket } from "./request-wishes";
 import { askInPreseason, followRequests } from "./requests";
 
 // Plan 17, R1 to R4 (#1618): what the players of the user's club ask for.
@@ -83,6 +84,8 @@ const met = (game: MarketGame, player: string) => {
 	const found = playerIn(state, player as Id);
 	return found && situationOf(state, found, "forge", 0).current?.requestsMet;
 };
+/** Four weeks after 2027 opens, on 17 November. */
+const LAPSES = -45 + 28;
 /** The preseason of 2027 with the contract of the top in its last season. */
 function lastYear(personality?: PlayerPersonality) {
 	const game = atTheEnd(personality);
@@ -111,12 +114,12 @@ describe("asking to renew (R1)", () => {
 		);
 		expect(marketFacts.schema.safeParse(fact).error).toBeUndefined();
 		expect(fact?.components).toHaveLength(6);
-		expect(fact?.until).toBe(27);
+		expect(fact?.until).toBe(LAPSES);
 		expect(marketNow(game).requests).toContainEqual({
 			player: TOP,
 			kind: "renew",
 			window: 0,
-			until: 27,
+			until: LAPSES,
 			status: "open",
 		});
 	});
@@ -133,7 +136,7 @@ describe("asking to renew (R1)", () => {
 			player: TOP,
 			handle: "Emberjaw",
 			kind: "renew",
-			until: 27,
+			until: LAPSES,
 		});
 		answer(game, TOP, "reject");
 		expect(shown().map(({ player }) => player)).not.toContain(TOP);
@@ -182,7 +185,8 @@ describe("asking to renew (R1)", () => {
 	it("waits for its answer before asking for anything else", () => {
 		const { game } = lastYear();
 		change(game, { market: { ...marketNow(game), unsettled: [TOP] } });
-		expect(asked(playDay(game))).toEqual([]);
+		const { day } = game.query("season.overview", {});
+		expect(asked(game.send("season.playDay", { day }))).toEqual([]);
 	});
 
 	it("comes back the next season, whatever was said in the last", () => {
@@ -461,9 +465,9 @@ describe("a request refused (R4)", () => {
 		const { game } = unhappy();
 		change(game, { market: { ...marketNow(game), unsettled: [] } });
 		const before = careerOf(game);
-		onDay(game, 27);
+		onDay(game, LAPSES);
 		expect(followRequests(before, careerOf(game)).facts).toEqual([]);
-		onDay(game, 28);
+		onDay(game, LAPSES + 1);
 		const { career, facts } = followRequests(before, careerOf(game));
 		expect(ended(facts as Fact[])).toContainEqual([TOP, "leave", "expired"]);
 		change(game, { market: career.market });
@@ -607,7 +611,7 @@ describe("who sat out the last split", () => {
 			} as never,
 			"forge",
 			day,
-		)(SUB);
+		)(SUB, "balanced");
 	const OVER = 999;
 
 	it("is who played in less than half of its series", () => {
@@ -624,5 +628,83 @@ describe("who sat out the last split", () => {
 		expect(benched(OVER, spring, spring, summer)).toBe(false);
 		// Before the summer ends, the last one is the spring.
 		expect(benched(35, spring, summer)).toBe(true);
+	});
+});
+
+describe("personality at the November opening", () => {
+	it("only cites the missed season when it tipped the decision", () => {
+		const game = atTheEnd("ambitious");
+		const { career, season } = marketOf(game);
+		const records = new Map(
+			[...season.records].filter(([, r]) => r.stage === "regular"),
+		);
+		change(game, {
+			season: { ...career.season, season: { ...season, records } },
+		});
+		const closed = game.session();
+		opening(game);
+		const now = marketOf(game);
+		const player = playerIn(now, TOP);
+		if (!player) throw new Error("Missing top");
+		const leaves = (value: number) =>
+			outlook(
+				{
+					...now,
+					career: withMarket(now.career, { treatment: { [TOP]: value } }),
+				},
+				player,
+				0,
+			)?.wantsOut;
+		let edge = -250;
+		while (edge < 250 && leaves(edge)) edge++;
+		const askAt = (value: number) => {
+			game.restore(closed);
+			change(game, {
+				market: { ...marketNow(game), treatment: { [TOP]: value } },
+			});
+			return opening(game).find(
+				(f) => f.type === "player.requested" && f.player === TOP,
+			);
+		};
+		expect(askAt(edge + 10)).toBeUndefined();
+		const ordinary = askAt(edge - 1);
+		expect(ordinary?.kind).toBe("leave");
+		expect(ordinary).not.toHaveProperty("missedSeason");
+		const tipped = askAt(edge + 9);
+		expect(tipped?.kind).toBe("leave");
+		expect(tipped).toHaveProperty("missedSeason", true);
+		expect(marketFacts.schema.safeParse(tipped).success).toBe(true);
+		const session = game.session();
+		game.restore({ ...session, state: reread(session.state) });
+		const saved = marketNow(game).requests.find((r) => r.player === TOP);
+		expect(saved).toHaveProperty("missedSeason", true);
+		expect(opinionsOf(game, TOP).request).toHaveProperty("missedSeason", true);
+	});
+
+	it("only the competitor asks after sitting out two of five series", () => {
+		const asks = (personality: PlayerPersonality) => {
+			const game = atTheEnd(personality);
+			const { career, season } = marketOf(game);
+			let count = 0;
+			const records = new Map(season.records);
+			for (const [key, record] of records) {
+				if (!record.teams.includes("forge")) continue;
+				if (++count > 3) continue;
+				const games = record.games.map((game) => ({
+					...game,
+					lines: game.lines.map((line) =>
+						line.player === TOP ? { ...line, player: SUB } : line,
+					),
+				}));
+				records.set(key, { ...record, games });
+			}
+			expect(count).toBe(5);
+			change(game, {
+				season: { ...career.season, season: { ...season, records } },
+			});
+			return asked(opening(game));
+		};
+		expect(asks("balanced")).not.toContainEqual([SUB, "minutes"]);
+		expect(asks("competitor")).toContainEqual([SUB, "minutes"]);
 	});
 });

@@ -165,21 +165,13 @@ export const managerOf = (club: string) => {
 	return { id: manager.id, nick: manager.nick };
 };
 
-/** The career on the season day `day`: its first series left is played then. */
+/** The career resting on the season day `day`, with no series played. */
 export function careerAt(day: number): Career {
 	const { season } = opened.season;
-	const [first] = season?.calendar.flatMap(({ series }) => series) ?? [];
-	if (!season || !first) throw new Error("no calendar");
-	const calendar = season.calendar.map((entry) => ({
-		...entry,
-		series: entry.series.map((slot) => ({
-			...slot,
-			day: slot.day - first.day + day,
-		})),
-	}));
+	if (!season) throw new Error("no season");
 	const career = {
 		...opened,
-		season: { ...opened.season, season: { ...season, calendar } },
+		season: { ...opened.season, season: { ...season, reached: day } },
 	};
 	if (dayReached({ career }) !== day) throw new Error(`not on day ${day}`);
 	return career;

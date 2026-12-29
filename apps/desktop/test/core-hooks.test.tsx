@@ -128,7 +128,12 @@ test("only career roster views refresh on player moves, including signings and r
 	const { api, emit } = fakeCore();
 	await renderWithCore(
 		<>
-			<CareerSessionProvider session={1} date="2026-01-01" content="fictional">
+			<CareerSessionProvider
+				session={1}
+				date="2026-01-01"
+				year={2026}
+				content="fictional"
+			>
 				<RosterViews sessionId={1} />
 			</CareerSessionProvider>
 			<RosterViews sessionId={2} />
@@ -290,7 +295,12 @@ test("a collected view fetches again on mount", async () => {
 test("changing clubs refreshes the staff posts of the career's database (#1440)", async () => {
 	const { api, emit } = fakeCore();
 	await renderWithCore(
-		<CareerSessionProvider session={1} date="2026-01-01" content="fictional">
+		<CareerSessionProvider
+			session={1}
+			date="2026-01-01"
+			year={2026}
+			content="fictional"
+		>
 			<RosterViews sessionId={1} />
 		</CareerSessionProvider>,
 		api,
@@ -364,6 +374,11 @@ const snapshots = [
 	["market.opinions", { player: "ana" }, "player.requested"],
 	["competition.draw", { competition: "c", stage: "s" }, "season.created"],
 	["season.overview", {}, "season.created"],
+	// What of the market stops the career changes with each deal (#1743).
+	["season.overview", {}, "market.offerMade"],
+	["season.overview", {}, "market.transferred"],
+	["season.overview", {}, "contract.released"],
+	["season.overview", {}, "player.requestResolved"],
 ] as const;
 
 function Snapshot({ query }: { query: (typeof snapshots)[number] }) {

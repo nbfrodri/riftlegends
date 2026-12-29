@@ -59,6 +59,11 @@ const slow: Record<string, string[]> = {
 		// idle, past 5 s with the CPU busy (E3, #1397).
 		"packages/core/match/siege.test.ts",
 		"packages/core/match/plates.test.ts",
+		// 200 seeds of base turrets twice, 20 pushes each: 1.2 s idle, past 5 s
+		// with the CPU busy (#1951).
+		"packages/core/match/base-turrets-pushes.test.ts",
+		// 24 whole games with their maps: 1.2 s idle, 4 s with the CPU busy (#1332).
+		"packages/core/match/ended-marks.test.ts",
 		// 60 whole games and 10,000-draw contests for the plates before 15:00
 		// (#2028).
 		"packages/core/match/early-plates.test.ts",
@@ -88,6 +93,10 @@ const slow: Record<string, string[]> = {
 		// The whole real content loaded, saved and read back; a real sample formatted
 		// as the report: ~0.6 s idle, past 5 s under load (#1781).
 		"packages/core/career/saved-career-real.test.ts",
+		// Careers of one to five seasons that ask for decisions, and 16 of two for
+		// their properties (#2087).
+		"packages/core/career/dilemmas/cycle.test.ts",
+		"packages/core/career/dilemmas/cycle-season.test.ts",
 		// Creates careers with the whole real content and reads one back (#993).
 		"packages/core/career/meta-state.test.ts",
 		"packages/core/meta/patch-seasons.test.ts",
@@ -134,6 +143,10 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/requests-off.test.ts",
 		// Four years of the real market with three seeds (#1619, #1742).
 		"packages/core/career/market-years.test.ts",
+		// A whole season before each offseason, and real ones (#1741).
+		"packages/core/career/offseason-days.test.ts",
+		"packages/core/career/offseason-real.test.ts",
+		"packages/core/career/market-stops.test.ts",
 		// Twenty-five sequences of purchases in four real markets (#1742).
 		"packages/core/career/market-cover-real.test.ts",
 		// Offers to a sixth of the real players, and a week of their market (#1620).
@@ -171,11 +184,14 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/market-saves.test.ts",
 		// A season played to its end twice, with and without reading the mail (#2121).
 		"packages/core/career/mail/mail-season.test.ts",
+		// Plays a season to its end and opens the next: past 5 s with the CPU busy.
+		"packages/core/career/mail/kept-offseason.test.ts",
 		// Creates a career with the whole real content, for its leagues (#1617).
 		"packages/core/career/market-leagues.test.ts",
 		"packages/core/career/contract-end-real.test.ts",
 		// Creates a career with the whole real content, for its regions (#2046).
 		"packages/core/career/residency.test.ts",
+		"packages/core/soloq/ladder.test.ts",
 		// Creates six careers of each real league, to compare their clubs (#2007).
 		"packages/core/career/clubs-real.test.ts",
 		// Each plays a season until its end or until a club sacks its manager:
@@ -191,6 +207,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/requests.test.ts",
 		"packages/core/career/request-windows.test.ts",
 		"packages/core/career/staff-invariants.test.ts",
+		"packages/core/career/staff-outlook-invariants.test.ts",
 		"packages/core/career/staff-leagues.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
 		"packages/core/career/managers-real.test.ts",

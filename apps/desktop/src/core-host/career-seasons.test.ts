@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { careerLibrary, openCareer } from "@rift-legends/persistence";
 import { describe, expect, it } from "vitest";
+import { projections } from "../../../../packages/persistence/test/toy";
 import {
 	careerFolder,
 	client,
@@ -84,14 +85,8 @@ describe("a career that plays two seasons (#1429)", () => {
 			),
 		]);
 		expect(both.closes.all).toBeGreaterThan(0);
-		const read = (id: string) => {
-			const store = openCareer(join(hosts.folder(), `${id}.sqlite`));
-			try {
-				return store.projections();
-			} finally {
-				store.close();
-			}
-		};
+		const read = (id: string) =>
+			projections(join(hosts.folder(), `${id}.sqlite`));
 		const before = read(first.id);
 		const after = read(both.id);
 		for (const key of ["honours", "placings", "rosters", "moves"] as const) {
@@ -111,6 +106,33 @@ describe("a career that plays two seasons (#1429)", () => {
 		expect(
 			client(hosts.host()).attempt("career.load", { id: "rebuilt" }),
 		).toMatchObject({ ok: false, error: { code: "career-damaged" } });
+	});
+
+	it("is saved with the date it rests on, before 1 January too (#1741)", () => {
+		const rests: { day: number; date: string }[] = [];
+		const { saved } = playCareer(hosts, {
+			seed: 5,
+			league,
+			seasons: 2,
+			close: never,
+			done: (game) => {
+				const { year, today } = game.query("season.overview", {}) as {
+					year: number;
+					today?: number;
+				};
+				if (year === 2027 && today !== undefined)
+					rests.push({
+						day: today,
+						date: new Date(Date.UTC(2027, 0, 1 + today))
+							.toISOString()
+							.slice(0, 10),
+					});
+				return rests.length === 3;
+			},
+		});
+		expect(rests[0]).toEqual({ day: -45, date: "2026-11-17" });
+		expect(saved().meta).toMatchObject([{ game_date: rests.at(-1)?.date }]);
+		expect(rests.at(-1)?.day).toBeLessThan(0);
 	});
 
 	it("closed in the preseason and halfway through the second season, plays as if it had never closed", () => {

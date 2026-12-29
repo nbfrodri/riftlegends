@@ -92,16 +92,20 @@ function rested(
 	);
 }
 
+/** Whether something can still come from `event` on the calendar's `day`. */
+export function isRecent(event: ClubEvent, day: number) {
+	const age = day - event.day;
+	return age >= 0 && age < EVENT_DAYS;
+}
+
 function brings(
 	{ when }: Situation,
 	event: ClubEvent,
 	{ club, requests }: DilemmaInput,
 ) {
-	const age = club.day - event.day;
 	return (
 		event.kind === when.event &&
-		age >= 0 &&
-		age < EVENT_DAYS &&
+		isRecent(event, club.day) &&
 		!event.about?.some((person) => requests.includes(person)) &&
 		when.all.every((condition) => CONDITIONS[condition](club, event))
 	);

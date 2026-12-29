@@ -6,6 +6,8 @@ import type {
 	CareerPlayerHonours,
 	CareerPlayerRecords,
 	CareerTrajectory,
+	KeptMail,
+	MailCursor,
 	NewsWeekRef,
 	SeasonStats,
 	StatLeaders,
@@ -15,6 +17,7 @@ import {
 	careerNews,
 	careerNewsSeason,
 	careerRecord,
+	keptMail,
 	type LeadersFilter,
 	MARKET_LOG_FACTS,
 	managerNews,
@@ -76,17 +79,14 @@ export function playerRecords(
 	players: readonly string[],
 ): CareerPlayerRecords | null {
 	if (!session.state.career || !store) return null;
-	const rows = new Map<string, CareerPlayerRecords[number]>();
-	for (const { player, champion, games, wins } of store.playerStats(players)) {
-		const key = `${player}\u0000${champion}`;
-		const row = rows.get(key) ?? { player, champion, won: 0, lost: 0 };
-		rows.set(key, {
-			...row,
-			won: row.won + wins,
-			lost: row.lost + games - wins,
-		});
-	}
-	return [...rows.values()];
+	return store
+		.playerStats(players)
+		.map(({ player, champion, games, wins }) => ({
+			player,
+			champion,
+			won: wins,
+			lost: games - wins,
+		}));
 }
 
 /** `career.playerHonours` (plan 27, R1 to R3; plan 16, U2; #2016). */
@@ -150,6 +150,16 @@ export function weekNews(
 ): CareerNews | null {
 	const { career } = session.state;
 	return career && store ? careerNews(career, store, at) : null;
+}
+
+/** `career.keptMail` (plan 56): a page, from only the facts of its messages. */
+export function readableMail(
+	{ session, store }: OpenCareer,
+	before?: MailCursor,
+): KeptMail | null {
+	return store
+		? keptMail(session.state, store, session.position, before)
+		: null;
 }
 
 /** `career.newsSeason`: how much each week of a season told. */

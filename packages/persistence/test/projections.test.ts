@@ -25,12 +25,14 @@ import {
 	createCareer,
 	openCareer,
 } from "../index";
+import { readProjections } from "../projection-reads";
 import { syncProjections } from "../projections";
 import {
 	content,
 	label,
 	meta,
 	peek,
+	projections,
 	snapshotTo,
 	storedFacts,
 	tempDir,
@@ -157,6 +159,7 @@ function folded(): Projections {
 	const byTeam = by((r: { team: string }) => r.team);
 	return {
 		weeks: rows.weeks,
+		mail: rows.mail,
 		moves: rows.moves,
 		placings: [...rows.placings].sort(
 			by((r) => [r.year, r.competition, r.stage, r.team].join(" ")),
@@ -192,16 +195,6 @@ function folded(): Projections {
 		),
 	};
 }
-
-/** What the career's projections read, opening its file. */
-const projections = (path: string) => {
-	const store = openCareer(path);
-	try {
-		return store.projections();
-	} finally {
-		store.close();
-	}
-};
 
 /** Rosters with the splits of each competition added up. */
 function withoutSplits(rosters: Projections["rosters"]) {
@@ -242,6 +235,15 @@ const edit = (path: string, sql: string) => {
 };
 
 describe("projections saved with each command (R1)", () => {
+	it("keeps the full projection scan off the store API", () => {
+		const store = openCareer(save(file(), []));
+		try {
+			expect(store).not.toHaveProperty("projections");
+		} finally {
+			store.close();
+		}
+	});
+
 	it("add up to one fold of every fact, whatever the commands and reopens", async () => {
 		const expected = folded();
 		expect(expected.honours.length).toBeGreaterThan(0);
@@ -385,6 +387,7 @@ describe("projection tables apart from the facts (R2)", () => {
 		expect(peek(save(file(), []), projectionTables)).toEqual([
 			"projections_head_to_head",
 			"projections_honours",
+			"projections_mail",
 			"projections_managers",
 			"projections_meta",
 			"projections_moves",
@@ -504,7 +507,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 9 });
+		).toEqual({ version: 10 });
 	});
 
 	// #1733 shipped version 5 with the ranking and none of the history (#1716).
@@ -541,7 +544,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 9 });
+		).toEqual({ version: 10 });
 		for (const key of ["placings", "rosters", "rankingWeeks"] as const)
 			expect(rows[key].length).toBeGreaterThan(0);
 	});
@@ -551,7 +554,7 @@ describe("the columns of the projections", () => {
 	// The tables are a cache: changing a column without raising the version
 	// leaves old files with the old columns. When this fails, raise
 	// PROJECTIONS_VERSION and pin the new columns and version here.
-	it("are the ones of version 8", () => {
+	it("are the ones of version 10", () => {
 		const path = save(file(), [50]);
 		const columns = (table: string) =>
 			peek(path, (db) =>
@@ -574,9 +577,11 @@ describe("the columns of the projections", () => {
 			series: columns("projections_ranking_series"),
 			weeks: columns("projections_ranking_weeks"),
 			newsWeeks: columns("projections_weeks"),
+			mail: columns("projections_mail"),
 		}).toEqual({
-			version: { version: 9 },
+			version: { version: 10 },
 			newsWeeks: ["year", "week", "position"],
+			mail: ["id", "position", "row"],
 			honours: ["year", "competition", "team", "position", "mvp"],
 			titles: [
 				"year",
@@ -658,6 +663,7 @@ it("P5 applies preseason once across a reopen and a two-season export/import", a
 	] as Fact[];
 	const teams = [...(game.season()?.season?.graph.teams.values() ?? [])];
 	const careers = careerLibrary(join(dir(), "careers"));
+	const firstPath = join(dir(), "careers", "first.sqlite");
 	const original = careers.create("first", {
 		label,
 		meta,
@@ -666,7 +672,7 @@ it("P5 applies preseason once across a reopen and a two-season export/import", a
 	});
 	let last: Projections["rankingWeeks"];
 	try {
-		last = original.projections().rankingWeeks.slice(-teams.length);
+		last = peek(firstPath, readProjections).rankingWeeks.slice(-teams.length);
 		original.save(record(game.send("career.nextSeason", {}) as Fact[]));
 	} finally {
 		original.close();
@@ -680,7 +686,7 @@ it("P5 applies preseason once across a reopen and a two-season export/import", a
 	let rows: Projections;
 	try {
 		reopened.save(record(playToTheEnd(game, "forge") as Fact[]));
-		rows = reopened.projections();
+		rows = peek(firstPath, readProjections);
 	} finally {
 		reopened.close();
 	}
@@ -695,7 +701,9 @@ it("P5 applies preseason once across a reopen and a two-season export/import", a
 	await careers.import("copy", file);
 	const copy = careers.open("copy");
 	try {
-		expect(copy.projections()).toEqual(rows);
+		expect(
+			peek(join(dir(), "careers", "copy.sqlite"), readProjections),
+		).toEqual(rows);
 	} finally {
 		copy.close();
 	}
@@ -738,8 +746,37 @@ describe("queries that read only their rows (#1166)", () => {
 		}
 	});
 
-	// `career.playerRecords` (#764) sums these rows by player and champion.
-	it("playerStats gives the rows of the players asked, as the full read does (J6)", () => {
+	it("returns one row per player and champion across seasons", () => {
+		const path = save(file(), [100]);
+		const db = new DatabaseSync(path);
+		try {
+			db.exec(`CREATE TEMP TABLE extra AS SELECT * FROM projections_players
+				ORDER BY year, competition, player, role, champion LIMIT 1;
+				UPDATE extra SET year = 2100;
+				INSERT INTO projections_players SELECT * FROM extra`);
+		} finally {
+			db.close();
+		}
+		const first = folded().players[0];
+		if (!first) throw new Error("Missing player");
+		const { player, champion } = first;
+		const store = openCareer(path);
+		try {
+			const rows = store.playerStats([player]);
+			const pair = rows.filter((row) => row.champion === champion);
+			expect(pair).toHaveLength(1);
+			expect(pair[0]).toEqual({
+				player,
+				champion,
+				games: first.games * 2,
+				wins: first.wins * 2,
+			});
+		} finally {
+			store.close();
+		}
+	});
+
+	it("playerStats gives totals for only the players asked (J6)", () => {
 		const path = save(file(), [100]);
 		const all = folded().players;
 		const names = [...new Set(all.map(({ player }) => player))];
@@ -747,9 +784,20 @@ describe("queries that read only their rows (#1166)", () => {
 		expect(some.length).toBe(2);
 		const store = openCareer(path);
 		try {
-			expect(store.playerStats(some)).toEqual(
-				all.filter(({ player }) => some.includes(player)),
+			const rows = store.playerStats(some);
+			const selected = all.filter(({ player }) => some.includes(player));
+			expect(rows).toHaveLength(
+				new Set(selected.map((p) => JSON.stringify([p.player, p.champion])))
+					.size,
 			);
+			expect(new Set(rows.map(({ player }) => player))).toEqual(new Set(some));
+			for (const row of rows) {
+				const pair = selected.filter(
+					(p) => p.player === row.player && p.champion === row.champion,
+				);
+				expect(row.games).toBe(pair.reduce((n, p) => n + p.games, 0));
+				expect(row.wins).toBe(pair.reduce((n, p) => n + p.wins, 0));
+			}
 			expect(store.playerStats([])).toEqual([]);
 			expect(store.playerStats(["nobody"])).toEqual([]);
 		} finally {
@@ -990,6 +1038,7 @@ describe("queries that read only their rows (#1166)", () => {
 		for (const table of [
 			"projections_head_to_head",
 			"projections_honours",
+			"projections_mail",
 			"projections_trajectory",
 			"projections_weeks",
 		])

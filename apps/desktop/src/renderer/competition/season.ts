@@ -81,6 +81,9 @@ const seasonFact = (fact: CoreFact) =>
 	fact.type.startsWith("competition.") || fact.type.startsWith("season.");
 const noFact = () => false;
 
+/** The day the season is at: in a career, the one without series it rests on. */
+export const todayOf = ({ day, today }: SeasonOverview) => today ?? day;
+
 export function useSeasonOverview(sessionId: number) {
 	return useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "season.overview", sessionId, params: {} },

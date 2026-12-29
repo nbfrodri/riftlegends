@@ -112,3 +112,10 @@ export const LEAGUE_RULES: readonly LeagueRules[] = z.array(leagueRules).parse([
 		estimated: [],
 	},
 ]);
+
+/** The domestic parent, excluding shared import exemptions (LRN and LRS). */
+export const domesticLeagues = new Map(
+	Object.entries(TOP_LEAGUES).flatMap(([top, { seconds }]) =>
+		[top, ...seconds].map((league) => [league, top] as const),
+	),
+);

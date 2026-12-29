@@ -71,7 +71,7 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
 | I1 | `career.overview` da fecha, próxima serie del equipo (rival, competición, fase, Bo y día), objetivos con su estado y las 5 últimas series | Sin próxima serie (eliminado o fin de temporada): `next: null` |
-| I2 | Inicio lo muestra con el partido primero; un clic en el rival abre su página y uno en una serie jugada (tuya o del rival), su resultado. Todos los avisos van en una lista: primero lo que falló, luego lo que espera respuesta ([plan 56](56-correo-del-manager.md#hecho-en-2121)) y luego las novedades | Sin próxima serie o rival por decidir: lo dice en texto. Más de cuatro avisos: tres y «N avisos más», que abre la lista entera |
+| I2 | Inicio lo muestra con el partido primero; un clic en el rival abre su página y uno en una serie jugada (tuya o del rival), su resultado. Todos los avisos van en una lista: primero lo que falló, luego lo que espera respuesta ([plan 56](56-correo-del-manager.md#hecho-en-2121)) y luego las novedades | Sin próxima serie o rival por decidir: lo dice en texto. Más de cuatro avisos: los cuatro primeros; lo que espera respuesta está entero en Correo (#2123) |
 | I3 | Inicio cabe en 1280×720 y 1366×768 sin scroll de página | En inglés |
 
 ### Previa de la serie
@@ -157,6 +157,7 @@ Se reutiliza `useSeasonAdvance` con un modo nuevo, «hasta la siguiente parada»
 | Sorteo | Un sorteo pasa a `ready` (plan 33, SV20) | La ceremonia |
 | Reunión de la directiva | Un objetivo pasa a resuelto, o empieza la temporada | La reunión (O6) |
 | Plaza en Worlds (#2034, [plan 12](12-plazas-extra-de-worlds.md)) | `season.overview` trae las plazas extra y una es de tu liga | El diálogo con las dos ligas que la ganan |
+| Mercado (#1741, [plan 17](17-decisiones-de-jugadores.md#calendario-de-las-ventanas)) | `season.overview.stops` trae algo que no estaba al pulsar: abre la ventana, algo te toca o es el último día | Un diálogo con todo lo del mercado de ese día ([plan 17](17-mercado.md#hecho-en-1743)), antes de la previa |
 | Tu serie | `competition.seriesPending` (como hoy) | La previa (S1) |
 | Fin de la temporada | Todas las competiciones `finished` | El resumen (A4) |
 
@@ -233,7 +234,7 @@ Hechos nuevos en el catálogo `career`:
 | Hecho | Campos |
 | --- | --- |
 | `career.objectivesSet` | `leagueRank`, `leagueSize`, `objectives: [{ id, kind: "placement", competition, split?, target } \| { id, kind: "qualify", to: [...] }]` |
-| `career.objectiveChanged` | `team`, `season`, `objective`, `target` y `dilemma`: una decisión del club deja un objetivo de split sin resolver en otro puesto (plan 55, #2086). Todos leen los objetivos de `clubObjectives`: los del puesto más estos cambios. Nadie lo emite hasta #2087 |
+| `career.objectiveChanged` | `team`, `season`, `objective`, `target` y `dilemma`: una decisión del club deja un objetivo de split sin resolver en otro puesto (plan 55, #2086). Todos leen los objetivos de `clubObjectives`: los del puesto más estos cambios. Lo emite `dilemma.answer` (#2087) |
 | `career.objectiveResolved` | `objective`, `met` y `placement` (puesto en el split) o `qualified` (internacional o `null`) |
 
 El estado de la carrera guarda los objetivos y los ya resueltos; guardarlos en disco llega con #729.

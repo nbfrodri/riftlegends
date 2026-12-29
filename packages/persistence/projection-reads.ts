@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Projections } from "@rift-legends/core";
 import { readHistory, readHonours, readPlacings } from "./history";
+import { readMail } from "./mail";
 import { readWeeks } from "./news";
 import {
 	managerOf,
@@ -14,7 +15,6 @@ import { readRanking } from "./ranking";
 // What the store reads from the projection tables, validated row by row.
 
 type HeadToHeadRow = Projections["headToHead"][number];
-type PlayerRow = Projections["players"][number];
 
 const headToHeadOf = (row: unknown): HeadToHeadRow => {
 	const pair = pairRow.parse(row);
@@ -59,20 +59,25 @@ export function readManagerRows(
 
 const PLAYER_ORDER = "year, competition, player, role, champion";
 
-/** The rows of `players`, in the order of their keys (#1166). */
-export function readPlayerStats(
-	db: DatabaseSync,
-	players: readonly string[],
-): PlayerRow[] {
+const totals = playerRow.pick({
+	player: true,
+	champion: true,
+	games: true,
+	wins: true,
+});
+
+/** Career totals for the draft, across seasons, competitions and roles. */
+export function readPlayerStats(db: DatabaseSync, players: readonly string[]) {
 	if (players.length === 0) return [];
 	const marks = players.map(() => "?").join(", ");
 	return db
 		.prepare(
-			`SELECT * FROM projections_players WHERE player IN (${marks})
-			ORDER BY ${PLAYER_ORDER}`,
+			`SELECT player, champion, SUM(games) AS games, SUM(wins) AS wins
+			FROM projections_players WHERE player IN (${marks})
+			GROUP BY player, champion ORDER BY player, champion`,
 		)
 		.all(...players)
-		.map((row) => playerRow.parse(row));
+		.map((row) => totals.parse(row));
 }
 
 /** The head-to-head of `year` between two teams, whichever way it is stored (#1166). */
@@ -105,6 +110,7 @@ export function readProjections(db: DatabaseSync): Projections {
 		...readHistory(db),
 		...readRanking(db),
 		weeks: readWeeks(db),
+		mail: readMail(db),
 		players: db
 			.prepare(`SELECT * FROM projections_players ORDER BY ${PLAYER_ORDER}`)
 			.all()

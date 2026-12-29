@@ -75,7 +75,7 @@ test("realistic pace: the core decides first and the ban waits for the AI's hove
 	const panel = () => screen.getByRole("group", { name: "AI decisions" });
 	const decisions = () =>
 		within(panel()).queryByRole("list", {
-			name: "Rival decisions, latest first",
+			name: "Decisions, latest first",
 		});
 
 	// The tempo counts from the decision, made within the first 10 ms.

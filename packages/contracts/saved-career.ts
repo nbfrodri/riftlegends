@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { savedDilemmas } from "./career/dilemmas";
 import {
 	aiManager,
 	boardObjective,
@@ -71,6 +72,8 @@ const runningSeason = z.looseObject({
 	outcomes: z.map(z.string(), z.unknown()),
 	qualifications: z.map(z.string(), z.unknown()),
 	playedDays: z.map(z.string(), count),
+	/** The last day without series it rested on; absent before #1741. */
+	reached: z.int().optional(),
 	/** The ids of its series records, in the order they were played. */
 	records: z.array(seriesId),
 	humanTeam: teamId.optional(),
@@ -162,6 +165,8 @@ const savedCareerState = z.strictObject({
 	 * #1617). A career saved before them has none.
 	 */
 	market: savedMarket.optional(),
+	/** Absent until something of plan 55 happens in the career (#2087). */
+	dilemmas: savedDilemmas.optional(),
 	season: z.strictObject({
 		season: runningSeason.optional(),
 		human: z.unknown().optional(),

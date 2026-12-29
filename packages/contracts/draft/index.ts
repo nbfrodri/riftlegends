@@ -99,8 +99,11 @@ export const draftCommandSchemas = {
 	}),
 	"draft.pick": z.strictObject({ team: teamId, champion: championId }),
 	"draft.timeout": z.strictObject({}),
-	/** The AI of the team whose turn it is acts (plan 07). */
-	"draft.ai": z.strictObject({}),
+	/**
+	 * The AI of the team whose turn it is acts (plan 07). `coach` is for the
+	 * user's turn: the coach of their team acts in it (plan 59).
+	 */
+	"draft.ai": z.strictObject({ coach: z.literal(true).optional() }),
 	"draft.roles": z.strictObject({ team: teamId, roles: roleAssignment }),
 	/** Plays the game after the roles; its winner comes out of play (plan 08). */
 	"match.play": z.strictObject({ strategy: teamStrategy.optional() }),
@@ -110,6 +113,8 @@ export const draftCommands = defineCommands(draftCommandSchemas);
 export const draftQuerySchemas = {
 	/** `team` is who looks: with soft fearless, availability depends on it. */
 	"draft.view": z.strictObject({ team: teamId.optional() }),
+	/** What the coach would do in the user's ban or pick; it applies nothing (plan 59). */
+	"draft.advice": z.strictObject({}),
 	"draft.champion": z.strictObject({
 		champion: championId,
 		content: contentSet.optional(),
@@ -138,7 +143,8 @@ const factCatalog = defineFacts({
 		format: z.enum(FORMATS),
 		fearless: z.enum(FEARLESS),
 		timer: z.boolean(),
-		pool: z.array(championId),
+		/** Absent in an AI series, which the seed plays again (#1750). */
+		pool: z.array(championId).optional(),
 		seed: uint32,
 		ai: aiPerTeam.optional(),
 		content: contentSet.optional(),
@@ -252,6 +258,27 @@ export const draftView = z.strictObject({
 	),
 });
 
+/**
+ * What `draft.advice` answers: up to three legal options for the user's ban or
+ * pick, the coach's own choice first, each explained as `ai.decided` does.
+ */
+export const draftAdvice = z.strictObject({
+	game: aiDecidedFact.game,
+	step: aiDecidedFact.step,
+	team: aiDecidedFact.team,
+	action: aiDecidedFact.action,
+	options: z
+		.array(
+			z.strictObject({
+				champion: championId,
+				total: aiDecidedFact.total,
+				components: aiDecidedFact.components,
+				reply: aiDecidedFact.reply,
+			}),
+		)
+		.max(3),
+});
+
 /** What `series.options` answers. Teams follow the content order. */
 export const seriesOptions = z.strictObject({
 	/** After moves, past results can name players outside today's lineups. */
@@ -312,6 +339,7 @@ export const seriesOptions = z.strictObject({
 
 export type SeriesOptions = z.infer<typeof seriesOptions>;
 export type ContentSet = (typeof CONTENT_SETS)[number];
+export type DraftAdvice = z.infer<typeof draftAdvice>;
 export type DraftView = z.infer<typeof draftView>;
 export type Role = (typeof ROLES)[number];
 export type Side = (typeof SIDES)[number];

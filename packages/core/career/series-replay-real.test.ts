@@ -1,9 +1,9 @@
 import { beforeAll, expect, it } from "vitest";
 import type { SeasonSession } from "../competition/handlers";
+import { gamesOf } from "../competition/recorded-games";
 import { playDay } from "../competition/season-day";
 import {
 	closedSeriesMatch,
-	gamesOf,
 	type SeriesRecord,
 	seriesMatch,
 } from "../competition/season-records";

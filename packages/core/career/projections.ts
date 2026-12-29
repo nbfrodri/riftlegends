@@ -13,6 +13,8 @@ import {
 	type SplitRoster,
 	type Title,
 } from "./history";
+import { foldMail, MAIL_FACTS } from "./mail/fold";
+import type { MailRow } from "./mail/threads";
 import { type ManagerRow, managerRow } from "./manager-history";
 import {
 	type Candidate,
@@ -50,19 +52,17 @@ export type { ProjectionContext } from "./projection-season";
 
 /** The only facts that change a projection; the store reads just these. */
 export const PROJECTED_FACTS = [
-	...MOVE_FACTS,
-	"career.created",
-	"career.objectiveResolved",
-	"career.managerHired",
-	"career.managerLeft",
-	"career.offerAccepted",
-	"career.sacked",
-	"season.created",
-	"match.ended",
-	"competition.seriesPending",
-	"competition.seriesRecorded",
-	"competition.stageFinished",
-] as const;
+	...new Set([
+		...MOVE_FACTS,
+		...MAIL_FACTS,
+		"career.created",
+		"career.managerHired",
+		"career.managerLeft",
+		"match.ended",
+		"competition.seriesPending",
+		"competition.stageFinished",
+	] as const),
+];
 
 export interface Projections {
 	readonly rankingSeries: Readonly<RankingProjection["series"]>;
@@ -78,6 +78,8 @@ export interface Projections {
 	readonly trajectory: readonly TrajectoryRow[];
 	readonly managers: readonly ManagerRow[];
 	readonly weeks: readonly CareerWeek[];
+	/** The manager's messages that are over (plan 56). */
+	readonly mail: readonly MailRow[];
 }
 
 interface StageFinished {
@@ -94,14 +96,19 @@ interface StageFinished {
  * Folds `facts` on from `context` (`null` before the first season). Returns
  * the context after them and the rows they add, one per key: the store adds
  * them to its tables. `reached` is the season day the career is at after
- * them, which closes a ranking week before the next series (P2).
+ * them, which closes a ranking week before the next series (P2). `mailGone`
+ * are the messages saved before that are open again: their rows go.
  */
 export function projectFacts(
 	context: ProjectionContext | null,
 	facts: readonly Fact[],
 	ratings: readonly RankingTeam[] = [],
 	reached?: number,
-): { context: ProjectionContext | null; rows: Projections } {
+): {
+	context: ProjectionContext | null;
+	rows: Projections;
+	mailGone: readonly string[];
+} {
 	// The games waiting for their series live apart, summed in place, and go
 	// back into the context at the end.
 	const waiting = new WaitingGames(context?.pending);
@@ -234,6 +241,7 @@ export function projectFacts(
 				waiting.add(fact as unknown as EndedGame);
 				break;
 			case "competition.seriesPending":
+			case "career.dayReached":
 				return { ...state, day: Number(fact.day) };
 			case "competition.seriesRecorded":
 				return record(state, year, fact as unknown as SeriesRecorded);
@@ -263,12 +271,14 @@ export function projectFacts(
 	}
 	if (reached !== undefined) ranking.reach(reached);
 	const { weeks, week } = foldWeeks(facts, context);
+	const mail = foldMail(facts, context?.mail);
 	return {
 		context: current && {
 			...current,
 			week,
 			pending: waiting.toPending(),
 			ranking: ranking.context(),
+			mail: mail.context,
 		},
 		rows: {
 			rankingSeries: ranking.series,
@@ -281,6 +291,8 @@ export function projectFacts(
 			trajectory,
 			managers,
 			weeks,
+			mail: mail.rows,
 		},
+		mailGone: mail.gone,
 	};
 }

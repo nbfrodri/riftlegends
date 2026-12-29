@@ -162,9 +162,12 @@ const pastFact = (fact: CoreFact) =>
 const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.bracket": seasonFact,
 	"competition.schedule": seasonFact,
-	// It says which places are of the league of the user's club.
+	// It says which places are of the league of the user's club, and what of the
+	// market stops it.
 	"season.overview": (fact) =>
 		seasonFact(fact) ||
+		/^(market|contract|player)\./.test(fact.type) ||
+		fact.type === "career.dayReached" ||
 		fact.type === "career.offerAccepted" ||
 		fact.type === "career.sacked",
 	"career.overview": (fact) =>
@@ -189,6 +192,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"career.clubFans": (fact) =>
 		newSeason(fact) || careerFact(fact) || fact.type.startsWith("finance."),
 	// Days, deals and posts all count, and little else tells a fact.
+	"career.dilemma": anyFact,
 	"market.overview": anyFact,
 	"market.players": anyFact,
 	"market.staff": anyFact,
@@ -199,6 +203,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"market.quote": anyFact,
 	"market.negotiations": anyFact,
 	"career.waitingMail": anyFact,
+	"career.keptMail": anyFact,
 	"market.closed": anyFact,
 	"market.moves": anyFact,
 	"career.manager": (fact) => newSeason(fact) || careerFact(fact),

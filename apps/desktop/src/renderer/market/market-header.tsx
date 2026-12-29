@@ -1,4 +1,8 @@
-import type { CareerFinances, MarketOverview } from "@rift-legends/contracts";
+import type {
+	CareerFinances,
+	MarketOverview,
+	Role,
+} from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Hourglass } from "lucide-react";
 import type { ReactNode } from "react";
@@ -12,6 +16,7 @@ import {
 import { limitParts, seasonFlow } from "../careers/finance-flow";
 import { useFinances } from "../careers/finances";
 import { partStyle, TONES } from "../careers/limit-bar";
+import { useRoleList } from "../careers/market-stop/short-squad";
 import { CoreErrorMessage } from "../core";
 import { useMoney } from "../money";
 import { useMarketOverview } from "./market-data";
@@ -29,7 +34,14 @@ const BIG =
 	"font-bold font-display text-[clamp(24px,2.1vw,38px)] leading-none tracking-[-0.03em] tabular-nums";
 
 /** Nothing for a user without a club, who can only look. */
-export function MarketHeader({ session }: { session: number }) {
+export function MarketHeader({
+	session,
+	vacant,
+}: {
+	session: number;
+	/** The positions of the user's club with nobody. */
+	vacant: readonly Role[];
+}) {
 	const { t } = useTranslation();
 	const overview = useMarketOverview();
 	const finances = useFinances(session);
@@ -47,7 +59,11 @@ export function MarketHeader({ session }: { session: number }) {
 	if (!overview.data || !finances.data) return null;
 	return (
 		<section aria-label={t("market.header")} className={GRID}>
-			<Situation overview={overview.data} finances={finances.data} />
+			<Situation
+				overview={overview.data}
+				finances={finances.data}
+				vacant={vacant}
+			/>
 		</section>
 	);
 }
@@ -55,15 +71,17 @@ export function MarketHeader({ session }: { session: number }) {
 function Situation({
 	overview,
 	finances,
+	vacant,
 }: {
 	overview: MarketOverview;
 	finances: CareerFinances;
+	vacant: readonly Role[];
 }) {
 	const { t, i18n } = useTranslation();
 	const date = useGameDate();
 	const details = useFinanceDetails(finances, seasonFlow(finances));
 	const { season } = finances;
-	const { open, word, when } = windowText(
+	const { open, word, when, left } = windowText(
 		overview,
 		{ season, date },
 		t,
@@ -72,20 +90,23 @@ function Situation({
 	return (
 		<>
 			<div className={cn(BOX, "min-w-[190px]")}>
-				<b className={cn(BIG, open && "text-good")}>{word}</b>
+				<p className="flex items-baseline gap-2">
+					<b className={cn(BIG, open && "text-good")}>{word}</b>
+					{left !== null && ` ${t("market.window.left", { count: left })}`}
+				</p>
 				{when && <span>{when}</span>}
 			</div>
 			{/* Outside the window that money is there, but it buys nobody. */}
 			<Limit limit="transfers" usable={open} {...{ finances, details }} />
 			{/* Renewing pays wages at any time. */}
 			<Limit limit="wages" usable {...{ finances, details }} />
-			<Squad overview={overview} />
+			<Squad overview={overview} vacant={vacant} />
 		</>
 	);
 }
 
 /** «3,39 M$ para fichar» over its bar. */
-function Limit({
+export function Limit({
 	limit,
 	usable,
 	finances,
@@ -140,6 +161,31 @@ const Reserved = ({ children }: { children: ReactNode }) => (
 	</span>
 );
 
+/** How many posts of the staff are empty, and a mark for each. */
+export function Posts({
+	posts: { filled, total },
+}: Pick<MarketOverview, "posts">) {
+	const { t } = useTranslation();
+	const empty = total - filled;
+	return (
+		<div className={BOX}>
+			<p className="flex items-baseline gap-2">
+				<b className={BIG}>{empty}</b>{" "}
+				{t("market.posts.empty", { count: empty })}
+			</p>
+			<div aria-hidden="true" className={BAR}>
+				{Array.from({ length: total }, (_, post) => (
+					<span
+						// biome-ignore lint/suspicious/noArrayIndexKey: a post has no other name here.
+						key={post}
+						className={cn("flex-1", post < filled ? TONES.spent : "bg-line")}
+					/>
+				))}
+			</div>
+		</div>
+	);
+}
+
 /** Those signed, those with an offer, the ones missing and the rest. */
 const placeTone = (
 	place: number,
@@ -166,22 +212,29 @@ export function usePlaces({
 }
 
 /** The players signed, one mark per place, and the imports who start. */
-function Squad({ overview }: { overview: MarketOverview }) {
+function Squad({
+	overview,
+	vacant,
+}: {
+	overview: MarketOverview;
+	vacant: readonly Role[];
+}) {
 	const { t } = useTranslation();
 	const { limits } = overview;
 	const { roster } = limits;
 	const places = usePlaces(limits);
+	const roleList = useRoleList();
 	const missing = roster.min - roster.players;
+	// Who, before how many.
+	const lack = vacant.length
+		? t("market.squad.vacant", { roles: roleList(vacant) })
+		: missing > 0 && t("market.squad.missing", { count: missing });
 	return (
 		<div className={BOX}>
 			<p className="flex items-baseline gap-2">
-				<b className={cn(BIG, missing > 0 && "text-bad")}>{roster.players}</b>{" "}
+				<b className={cn(BIG, lack && "text-bad")}>{roster.players}</b>{" "}
 				{t("market.squad.players", { count: roster.players })}
-				{missing > 0 && (
-					<span className="-ms-2 text-bad">
-						{`, ${t("market.squad.missing", { count: missing })}`}
-					</span>
-				)}{" "}
+				{lack && <span className="-ms-2 text-bad">{`, ${lack}`}</span>}{" "}
 				<Imports overview={overview} />
 			</p>
 			<Figure detail={places} className="flex h-3.5 gap-[3px]">

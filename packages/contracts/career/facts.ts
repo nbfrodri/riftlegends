@@ -5,6 +5,7 @@ import { money, signedContract } from "../finance";
 import { playerId } from "../ids";
 import { metaPatchedFact } from "../meta/patch";
 import { staffId, staffPositions, staffPost } from "../staff";
+import { dilemmaFacts } from "./dilemmas";
 import { aiManager } from "./managers";
 import {
 	boardObjective,
@@ -61,6 +62,11 @@ const factCatalog = defineFacts({
 	 * the year `until` starts (plan 14 §6, W1).
 	 */
 	"career.waitingStarted": { day: z.int().min(0), until: z.int() },
+	/**
+	 * The career rests on a day without series: the one its season opens on or
+	 * one of the market, before 1 January below 0 (plan 17, W6 and W7).
+	 */
+	"career.dayReached": { day: z.int() },
 	/** The user had no club when the season started (plan 14 §6, W3). */
 	"career.ended": { reason: careerEnd },
 	/**
@@ -192,6 +198,7 @@ const factCatalog = defineFacts({
 	 * Its verdict and what missing it costs are those of any other.
 	 */
 	"career.objectiveChanged": objectiveChange.shape,
+	...dilemmaFacts,
 	/**
 	 * The verdict on one objective (plan 14, O3 and O4): the place the team
 	 * finished its split in, or the international it qualified for.
@@ -217,5 +224,11 @@ export const careerFacts = {
 				fact.type !== "career.managerLeft" ||
 				(fact.team === undefined) === (fact.reason === "retired"),
 			{ error: "only a manager that retires leaves no club" },
+		)
+		.refine(
+			(fact) =>
+				fact.type !== "dilemma.settled" ||
+				(fact.reason === undefined) === (fact.outcome !== "void"),
+			{ error: "only what comes to nothing says why" },
 		),
 };

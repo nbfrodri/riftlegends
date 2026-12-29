@@ -1,7 +1,7 @@
 import { MAX_ROUNDS } from "@rift-legends/contracts";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useGameDate } from "../../../careers/career-session";
+import { useGameDate, useSeasonYear } from "../../../careers/career-session";
 import { dayDate } from "../../../competition/names";
 import { TeamCrest } from "../../../draft/team-crest";
 import { useQuote } from "../../../market/market-data";
@@ -10,10 +10,12 @@ import { useMoney } from "../../../money";
 import { whyNotSigned } from "./action-state";
 import { Act, Acts, Rounds } from "./acts";
 import { Amounts } from "./amounts";
+import { offerCommand, offerOf } from "./commands";
 import type { ContractFile } from "./contract-data";
 import { ContractTerms } from "./contract-terms";
 import { MoneyAfter } from "./money-after";
 import { Options } from "./options";
+import { PostLine } from "./post-lane";
 import { HubSays, Scene } from "./scene";
 import type { TalkProps } from "./talk-props";
 import { offeredText } from "./talk-text";
@@ -23,7 +25,7 @@ import type { OwnOffer as Own } from "./talks";
 // his club ask for, and giving it or changing the offer (#1886).
 
 export function OwnOffer(props: TalkProps<Own>) {
-	const { talk, file, own, titleId } = props;
+	const { talk, file, titleId } = props;
 	const isMine = talk.offer.status === "your-turn";
 	return (
 		<>
@@ -40,7 +42,7 @@ export function OwnOffer(props: TalkProps<Own>) {
 				) : (
 					<div className="grid gap-5">
 						{talk.offer.day !== null && <Waits day={talk.offer.day} />}
-						<ContractTerms file={own} />
+						<ContractTerms file={file} />
 					</div>
 				)}
 			</Scene>
@@ -128,7 +130,7 @@ function Answer({
 function Waits({ day }: { day: number }) {
 	const { t, i18n } = useTranslation();
 	const today = useGameDate();
-	const year = Number(today.slice(0, 4));
+	const year = useSeasonYear() ?? 0;
 	return (
 		<p className="text-[15px] leading-snug">
 			{isBefore(year, day, today)
@@ -141,19 +143,20 @@ function Waits({ day }: { day: number }) {
 }
 
 /** The same offer with the figure asked for. */
-const metOf = ({ offer }: Own) => {
-	const { player, salary, years, fee, asks } = offer;
+const metOf = (file: ContractFile, { offer }: Own) => {
+	const { asks } = offer;
 	const amount = asks?.amount ?? 0;
-	return asks?.by === "club"
-		? { player, salary, years, fee: amount }
-		: { player, salary: amount, years, fee };
+	return offerOf(file, {
+		...offer,
+		...(asks?.by === "club" ? { fee: amount } : { salary: amount }),
+	});
 };
 
 function OnTheTable({ talk, own }: TalkProps<Own>) {
 	const { offer } = talk;
 	const { asks, salary, fee } = offer;
-	const quote = useQuote(metOf(talk)).data?.offer;
-	const now = own.player.market.contract?.salary;
+	const quote = useQuote(metOf(own, talk)).data?.offer;
+	const now = own.person.market.contract?.salary;
 	const limits = own.club?.overview.limits;
 	return (
 		<div className="grid gap-5">
@@ -161,7 +164,7 @@ function OnTheTable({ talk, own }: TalkProps<Own>) {
 			<hr className="border-line" />
 			<Amounts
 				lines={[
-					...(asks?.by === "player"
+					...(asks && asks.by !== "club"
 						? [{ of: "asks" as const, dollars: asks.amount, main: true }]
 						: []),
 					{ of: "youOffered", dollars: salary },
@@ -180,8 +183,8 @@ function OnTheTable({ talk, own }: TalkProps<Own>) {
 					)}
 					<MoneyAfter
 						what="wages"
-						now={limits.wages}
-						then={quote.limits.wages}
+						now={limits.wageLimit.left}
+						then={quote.limits.wageLimit.left}
 					/>
 				</>
 			)}
@@ -194,18 +197,23 @@ function Seller({ talk: { offer }, file }: { talk: Own; file: ContractFile }) {
 	const { t } = useTranslation();
 	const { short } = useMoney();
 	const { to, kind, years, fee, asks, round } = offer;
-	if (to === null || kind === "renew")
+	const isStaff = "staff" in offer;
+	// Nobody has a say in a clause but them.
+	if (to === null || kind === "renew" || isStaff)
 		return (
-			<div className="flex items-center justify-between gap-2">
-				<b className="text-[15px] leading-tight">
-					{t(
-						kind === "renew"
-							? "contract.answer.renewal"
-							: "contract.answer.signing",
-						{ year: file.season + years - 1 },
-					)}
-				</b>
-				<Rounds now={round} />
+			<div className="grid gap-3">
+				<div className="flex items-center justify-between gap-2">
+					<b className="text-[15px] leading-tight">
+						{t(
+							kind === "renew"
+								? "contract.answer.renewal"
+								: "contract.answer.signing",
+							{ year: file.season + years - 1 },
+						)}
+					</b>
+					<Rounds now={round} />
+				</div>
+				{isStaff && <PostLine file={file} post={offer.post} />}
 			</div>
 		);
 	const club = file.teamName(to);
@@ -251,11 +259,11 @@ const MET = {
 
 /** Gives what is asked for, if the club can. */
 function Give(props: TalkProps<Own>) {
-	const { talk, words, stateWords, off, answer } = props;
+	const { talk, own, words, stateWords, off, answer } = props;
 	const { t } = useTranslation();
 	const { money, short } = useMoney();
 	const { asks } = talk.offer;
-	const met = metOf(talk);
+	const met = metOf(own, talk);
 	const quote = useQuote(met).data;
 	if (!asks) return null;
 	const isClub = asks.by === "club";
@@ -273,9 +281,7 @@ function Give(props: TalkProps<Own>) {
 						: talk.met && t(MET[talk.met])
 				}
 				onClick={() =>
-					answer({ kind: "market.offer", payload: met }, (facts) =>
-						offeredText(facts, words),
-					)
+					answer(offerCommand(met), (facts) => offeredText(facts, words))
 				}
 			>
 				{isClub

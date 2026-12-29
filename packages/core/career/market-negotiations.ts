@@ -17,6 +17,7 @@ import {
 } from "./market-calendar";
 import { personOf } from "./market-deals";
 import type { MarketState } from "./market-people";
+import { offeredPost } from "./staff-people";
 
 // The `market.negotiations` query (plan 17, market screen; #1881). The
 // requests of the players (#1618) are not offers: they will be a list of
@@ -45,15 +46,23 @@ const isUsersToAnswer = (
 	{ status, kind, to }: MarketNegotiation,
 ) => status === "received" && kind !== "buyout" && to === career.team;
 
-/** The user was asked for more and can still send another round. */
-function canGoOn(state: MarketState, offer: MarketNegotiation) {
-	const { career, season, day } = state;
+/** Whether the window lets the talks go on on `day`. */
+export function isTradedOn(
+	season: MarketState["season"],
+	offer: MarketNegotiation,
+	day: number,
+) {
 	const { from, to, kind } = offer;
-	if (from !== career.team || !asksToday(state, offer)) return false;
 	// Free staff sign with the window closed too (plan 29, F1).
 	if (kind === "sign" && "staff" in offer) return true;
 	return canTrade(season, kind, to === null ? [from] : [from, to], day);
 }
+
+/** The user was asked for more and can still send another round. */
+const canGoOn = (state: MarketState, offer: MarketNegotiation) =>
+	offer.from === state.career.team &&
+	asksToday(state, offer) !== null &&
+	isTradedOn(state.season, offer, state.day);
 
 function statusOf(state: MarketState, offer: MarketNegotiation): Row["status"] {
 	if (isUsersToAnswer(state, offer)) return "your-turn";
@@ -98,6 +107,19 @@ export const isCurrent = (
 	offer.window ===
 	lastWindow(windowsOf(seasonWindows(season), season, offer.from), day);
 
+/**
+ * The talks of the user's club that go on, with whether they wait for the
+ * user and the last day they can.
+ */
+export const openTalks = (state: MarketState) =>
+	state.career.market.negotiations.flatMap((offer) => {
+		const { team } = state.career;
+		if (offer.from !== team && offer.to !== team) return [];
+		const status = statusOf(state, offer);
+		if (status !== "your-turn" && status !== "waiting") return [];
+		return [{ offer, status, day: lastDay(state, offer, status) }];
+	});
+
 function rowOf(state: MarketState, offer: MarketNegotiation): Row {
 	const { offerId, from, to, kind, round, fee, salary, years } = offer;
 	const status = statusOf(state, offer);
@@ -116,7 +138,7 @@ function rowOf(state: MarketState, offer: MarketNegotiation): Row {
 	};
 	return "player" in offer
 		? { ...row, player: offer.player }
-		: { ...row, staff: offer.staff, post: offer.post };
+		: { ...row, staff: offer.staff, post: offeredPost(state.career, offer) };
 }
 
 export function marketNegotiations(

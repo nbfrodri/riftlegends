@@ -1,6 +1,6 @@
 # Plan 29, ampliación: contratar, despedir y pagar al staff
 
-- **Estado:** aprobado por el usuario (22-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-22-12-2026); troceado en [§5](#5-troceado). Hechos #1938–#1941; siguen #1942–#1945. Issue [#1936](https://github.com/nbfrodri/riftlegends/issues/1936).
+- **Estado:** aprobado por el usuario (22-12-2026), con las [decisiones de §7](#7-decisiones-del-usuario-22-12-2026); troceado en [§5](#5-troceado). Hechos #1938–#1941, #1943 y #1944; siguen #1942 y #1945. Issue [#1936](https://github.com/nbfrodri/riftlegends/issues/1936).
 - **Fase:** 6. Es la ampliación de contratación que dejó pendiente el [plan 29](29-staff.md).
 - **Depende de:** puestos y nivel ([plan 29](29-staff.md)), ofertas y ventanas ([plan 17](17-decisiones-de-jugadores.md)), pantalla del Mercado ([ampliación del plan 17](17-mercado.md)), dinero, valor y buyout ([plan 30](30-finanzas.md)), staff nuevo y retiradas ([plan 16](16-regens-y-retiradas.md#6-staff-retiradas-exjugadores-y-staff-nuevo)) y clubes de la IA ([plan 52](52-ia-de-los-clubes.md)).
 - **Bloquea:** la contratación de la IA ([#1765](https://github.com/nbfrodri/riftlegends/issues/1765)) y la confianza del staff ([#1778](https://github.com/nbfrodri/riftlegends/issues/1778)).
@@ -247,7 +247,26 @@ Los comandos y hechos del usuario. Las mismas funciones (`offerStaffFrom`, en `s
 - **Día:** `staff.signed`, `staff.assigned`, `staff.promoted`, `contract.renewed` y `contract.released` llevan su `day`, como `market.transferred`, porque el mercado también se mueve entre dos días con series.
 - **Quien juega y es staff a la vez:** con contrato de jugador en vigor no se le ofrece, renueva ni despide como staff (`invalid-command`, `staff`). Si se va como staff, sale también de la plantilla.
 
-Falta: la bolsa inicial (#1942), las pantallas (#1943 y #1944) y el fin de contrato (#1945).
+Falta: la bolsa inicial (#1942) y el fin de contrato (#1945).
+
+### Hecho en #1943
+
+- **El puesto se elige encima de la tabla,** no en los filtros: cinco opciones con las caras de quien lo ocupa en tu club y un hueco por cada plaza vacía. Por eso la cabecera del Mercado no cambia ni cuenta los puestos.
+- **Nivel** es el del puesto elegido, con la diferencia frente a quien lo perdería: el más flojo, o nadie si queda una plaza libre.
+- **Orden al abrir:** nivel y, a igual nivel, el más barato. El del desglose de la IA llega con #1765.
+- **Cláusula** tiene su columna: gris con el mercado cerrado y roja si no te llega, con lo que falta en el tooltip.
+- **Equipo y liga** son sus logos, y el rol conocido, su icono, con el nombre en el tooltip.
+- **Filtros:** los de los jugadores sin posición, «En venta», «Jóvenes» ni «Top nivel». Tu staff también sale en la lista.
+
+### Hecho en #1944
+
+- **Una sola vista «Contrato»** para jugadores y staff: la misma rueda, el mismo formulario y las mismas respuestas. Las consultas `market.outlook`, `market.opening`, `market.opinions` y `market.quote` admiten staff y usan las funciones que responden a la oferta. Siguen sin dar valores exactos ni el margen oculto.
+- **«Puesto» ocupa el sitio de «Jugar» en la rueda** y el de «Para su club» en el formulario, con la cláusula fija debajo. Debajo del puesto sale a quién sustituye y la diferencia de nivel.
+- **Puesto con el que se abre:** el elegido en la pestaña «Staff» o, si no, uno como el suyo. La siguiente ronda sigue con el de la última.
+- **Alguien libre:** el botón dice si responde hoy o el siguiente día de mercado.
+- **«Elegir sustituto»** está en la confirmación del despido y lleva a Staff sin despedir.
+- **Pantalla Staff:** el año en que acaba cada contrato, bajo el nivel, y «Ver candidatos» en los puestos vacíos.
+- **La serie no enseña al head coach:** el E2E comprueba en Staff que el nuevo ocupa el puesto al llegar a la siguiente serie.
 
 ### Orden de entrega
 
@@ -288,7 +307,7 @@ E4 lo cierra #1804; A1–A5, #1765; B2, #1623 y #1766. Las consultas de staff es
 | --- | --- |
 | Mucha gestión: hasta 12 contratos | Contratos de hasta tres años, un solo aviso en Inicio y el director deportivo |
 | Todos los clubes quieren a los mismos | Buyout, tope de sueldos y elección de la persona; B2 lo mide |
-| El fichero crece: un año ya ocupa 58 de 64 MB | Solo cierres en la IA, #1750 y el bench semanal |
+| El fichero crece: un año ocupa 31 de 64 MB desde #1750 | Solo cierres en la IA y el bench semanal |
 | La función compartida cambia las respuestas de los jugadores | R4 |
 | Sueldos y atributos estimados | Marcados como estimados, como hoy |
 

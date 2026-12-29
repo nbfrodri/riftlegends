@@ -273,7 +273,10 @@ function Name({
 				{request && (
 					<Sign
 						icon={MessageCircle}
-						label={t(`career.requests.${request.kind}`, { player: row.handle })}
+						label={t(`career.mail.requests.${request.kind}`, {
+							player: row.handle,
+							count: 1,
+						})}
 						detail={until(request.until)}
 					/>
 				)}

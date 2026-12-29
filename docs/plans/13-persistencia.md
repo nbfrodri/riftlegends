@@ -151,6 +151,7 @@ Propuesta: **guardar siempre los hechos compactos y regenerar solo el timeline**
 | Qué | Series de la IA | Serie del usuario |
 | --- | --- | --- |
 | Hechos de draft, `match.started`, `match.ended` (líneas, oro, nota) y `competition.seriesRecorded` | Se guardan | Se guardan |
+| `ai.decided`, `ai.sideDecided` y el `pool` de `series.started` (#1750) | No se guardan: nadie los lee y salen otra vez de la semilla. Las carreras anteriores conservan los suyos | Se guardan |
 | `match.event` e instantáneas del mapa | No se emiten ni se guardan; se regeneran si `sim_version` y `content_version` de la carrera coinciden con los de la app | Se guardan |
 
 `season.seriesSummary`, el resultado, las estadísticas y el palmarés leen solo hechos guardados. Solo `season.matchView` de una serie de la IA vuelve a simular, y si las versiones no coinciden contesta `replay-unavailable` y la pantalla lo dice en texto. La simula una vez por apertura: el núcleo guarda la última serie repetida de cada temporada y sirve de ahí cada mapa (#1776). `SeriesRecord.human` (un `SeriesState` entero, con referencias al contenido) desaparece: las instantáneas del mapa de la serie del usuario se derivan de sus `match.event` o se guardan en su registro (lo decide #726). De paso, un día de temporada deja de mandar por IPC el timeline de todas sus series. Alternativas en [P3](#p3-detalle-de-las-series).
@@ -221,7 +222,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 **Hecho en #731:**
 
 - `projectFacts` (`core/career/projections.ts`) pliega solo `season.created`, `match.ended`, `competition.seriesRecorded` y `competition.stageFinished`. Da, por temporada: el **palmarés** (campeón de cada competición: el primero de su última fase), las **estadísticas** por jugador y campeón (partidas, victorias, K/D/A, oro, daño, participación, visión, nota y segundos, como sumas) y el **head-to-head** por pareja de equipos (series y games). Una serie sin temporada (draft rápido) no cuenta.
-- Tablas `projections_honours`, `projections_players` y `projections_head_to_head`, más `projections_meta` con la versión del pliegue, la posición y el contexto (año y última fase de cada competición). Cada guardado suma las filas de sus hechos en su misma transacción. `store.projections()` las lee; las consultas de las pantallas llegan con quien las use (#816, #764).
+- Tablas `projections_honours`, `projections_players` y `projections_head_to_head`, más `projections_meta` con la versión del pliegue, la posición y el contexto (año y última fase de cada competición). Cada guardado suma las filas de sus hechos en su misma transacción. Las pantallas consultan las filas que necesitan. Solo los tests leen el conjunto completo con `readProjections(db)` (#1754).
 - **Fuera de las migraciones:** son una caché de los hechos. Al abrir, si faltan (un fichero de #729) o su versión no es la del código, se borran y se rehacen desde `facts`, de 1.000 en 1.000 hechos y en una sola transacción (#1837). Cambiar el pliegue es subir `PROJECTIONS_VERSION`, sin migración.
 - **Copias, exportar e importar:** la copia mensual y la exportación las llevan tal cual. Al importar no se comparan con el esquema ni se fían: se borran en la copia ya comprobada y se rehacen al abrirla.
 - Medido el 02-12 con la carrera real del bench (T1, semilla 9): sumar las proyecciones de un comando cuesta 0,13 ms de mediana y 0,67 ms en el p95; rehacer las de un año entero al abrir, unos 115 ms.
@@ -232,6 +233,7 @@ Paquete nuevo, solo para el `utilityProcess`. El núcleo sigue sin `fs`: el host
 - **Historial ([plan 27 §3.2](27-historial.md#32-proyecciones-nuevas), #1716).** La caché v6 (la v5 añadió el [ranking](51-ranking-mundial.md)) añade `projections_placings`, `projections_rosters` y `projections_moves`. `projections_honours` guarda también la posición del cierre y el MVP de la final. Cada retirado conserva la posición del hecho colectivo del [plan 16](16-regens-y-retiradas.md), con una fila por persona.
   - En Windows, abrir y reconstruir un año con la caché invalidada tardó 441 ms de mediana al terminar cada una de las tres carreras de `measureCareer` (T1, semilla 9) y 297 ms al repetir tres veces sobre una copia. En el bench aislado, el p95 de guardado superó los 50 ms al cerrar el día (58,1 ms) y a mitad del día (61,3 ms).
 - **Títulos por split ([plan 27](27-historial.md#32-proyecciones-nuevas), #1722).** La caché v9 añade `projections_titles` y separa por split `projections_rosters`, que suma también nota, kills, muertes y asistencias. `projections_honours` no cambia.
+- **Correo ([plan 56](56-correo-del-manager.md#hecho-en-2122), #2122).** La caché v10 añade `projections_mail`: una fila por mensaje cerrado, con las posiciones de sus hechos. Es la única que también borra: si un asunto se vuelve a abrir, su fila se va.
 - **Managers de la IA ([plan 52](52-ia-de-los-clubes.md#45-relevo-cuando-el-usuario-cambia-de-club), #1762).** La caché v7 añade `projections_managers` (quién llega a cada club y quién se va) y la posición del cierre en `projections_placings`, para saber quién dirigía al equipo.
 
 ## 4. Entregables
@@ -382,8 +384,24 @@ Presupuestos que comprueba `season-size.bench`:
 
 | Presupuesto | Límite | Hoy |
 | --- | --- | --- |
-| Fichero de un año real con hechos compactos | 64 MB | 54,0 MB, cumple |
+| Fichero de un año real con hechos compactos | 64 MB | 30,9 MB desde #1750 ([abajo](#lo-que-nadie-lee-1332-1750)), cumple |
 | Guardar un comando (serializar y escribir estado y hechos), p95 | 50 ms | 19 ms desde #727 (60 ms antes, con el estado entero), cumple; en la carrera, 25 ms en el peor tipo de comando (#729) y 44 ms en WAL el 03-12 (#845). Se juzga sobre 3 pasadas desde #1416 (abajo) |
+
+#### Lo que nadie lee (#1332, #1750)
+
+Mismo año (semilla 9: 163 días, 990 series y 2.704 games), 28-12, `SIM_VERSION` 88. La simulación guarda más de cada game (plan 42) y las series de la IA dejan de guardar lo que nadie lee. El fichero queda en la mitad.
+
+| Medida | Antes (87) | Con las marcas del plan 42 | Con las marcas y sin lo que nadie lee |
+| --- | --- | --- | --- |
+| Fichero | 59,2 MB | 66,4 MB | **30,9 MB** |
+| Hechos | 41,7 MB (138.298 filas) | 46,1 MB (138.298) | 20,1 MB (78.810) |
+| `match.ended` | 6,6 MB | 11,0 MB | 11,0 MB |
+| Filas de las series | 6,3 MB | 10,5 MB | 4,6 MB |
+| Guardar un día de la temporada, p95 (mediana de 3 pasadas) | 48,3 ms | 14,7 ms | 16,9 ms |
+
+- **Las filas de las series** copiaban entera cada línea de `match.ended`. Ahora guardan solo los diez campos que leen el resumen, la ficha del equipo, el historial de picks y la comprobación al repetir una serie (`recorded-games.ts`). Las filas ya guardadas se leen igual.
+- **Las series de la IA** ya no guardan `ai.decided`, `ai.sideDecided` ni el `pool`: eran 26 MB de hechos al año. La serie que juega el usuario no cambia; la que simula se guarda como una de la IA.
+- **Los tiempos de guardar no se comparan entre sí:** el portátil estaba cargado, y más en la primera medida. En la carrera, la última da de 17,5 a 25,3 ms según el comando y 41,8 ms tras cuatro games de un Bo5.
 
 #### Cómo se juzga el p95 de guardar (#1416)
 
@@ -416,6 +434,8 @@ Presupuestos que comprueba `season-size.bench`:
 **Copia mensual (V2 del plan 28, `backups.bench`, #1200).** Con `backup()`, el peor comando durante la copia de 64 MB iba de 470 a 650 ms más lento en el runner de `bench.yml` (límite 100 ms): el `fsync` del comando esperaba a que el disco escribiera la copia. Con la instantánea del worker escrita en partes de 1 MB sincronizadas, 5 ejecuciones del 10-12 dieron 3,7, 6,0, 6,1, 63 y 114 ms. La de 114 ms coincidió con un disco en el que guardar sin copia tenía un p95 de 190 ms. En #1470, una copia de unos 66 MB en `/dev/shm` añadió 142 MB de memoria, unas dos veces el tamaño del fichero. Medido con el pico del kernel (#1417), la copia sola son unas 1,05 veces; el resto era basura de los comandos durante la copia.
 
 ### Crecimiento en varias temporadas (#982)
+
+Medida anterior a #1750, que deja cada temporada en la mitad ([medida](#lo-que-nadie-lee-1332-1750)).
 
 `season-size.bench` encadena 5 temporadas reales IA contra IA (semillas 9 a 13) en un mismo fichero, con las mismas tablas de arriba. Lo corre `bench.yml` cada semana. El núcleo aún no encadena temporadas (Fase 6), así que cada una es una temporada nueva cuyos hechos y series siguen a los anteriores; el estado guarda solo la abierta, como si las cerradas no se compactaran. No incluye las proyecciones ni la copia del contenido (3,5 MB). Medido el 08-12-2026 (`SIM_VERSION` 32) en el runner de `bench.yml`, sin carga; los tiempos del portátil, cargado (carga 18), salieron de 112 a 193 ms al guardar y no valen.
 
@@ -572,6 +592,21 @@ Por eso `season-size.bench` y `backups.bench` miden el disco en la misma ejecuci
 - **Cuánto cambia el estado se juzga siempre**, sea como sea el disco. Se comparan los datos de un comando y el siguiente, no el fichero; lo que se escribe de verdad lo cuenta `save-pages.test.ts` en cada PR. Presupuesto del p95 por comando: 64 KB en el draft, 1 MB en los lotes de días y 1,5 MB al empezar o simular tu serie (hoy, 13, de 497 a 784 y 1.190 KB). Varía un poco entre ejecuciones, porque los lotes se adaptan a la máquina. Cuentan las páginas del estado que cambian, los hechos y las series.
 - **Comprobado en el CI el 26-12:** tres ejecuciones cumplen a la primera, las tres con disco lento (p95 juzgado peor de 24,5 a 33,5 ms). Con los límites forzados a cero, repite dos veces y la tercera falla.
 - **Descartado:** medir el disco solo antes de empezar. No distingue bien: una pasada con 4 ms guardó en 151 ms y otra, con 8 ms, en 27.
+
+### CPU del año de competición (#2178)
+
+`season-year.bench` mide en el mismo proceso, antes y después del año, 160 000 rondas idénticas de cálculo con enteros, objetos y mapas. Ninguna entra en el tiempo del año. La referencia normal es **1,2 s de CPU**, fija en el código y medida en el CI el 28-12:
+
+| Runner | Referencia, antes y después | Año |
+| --- | --- | --- |
+| Normal | 1,15 y 1,18 s | 33,3 s |
+| Lento | 1,77 y 1,79 s | 57,3 s |
+
+No se recalibra con el tiempo del juego.
+
+- Solo cumple un año por debajo de **60 s de CPU**. Los 35,7 y 58,9 s de #2178 cumplen directamente.
+- Si llega al límite, se toma la referencia más rápida para descartar un pico aislado. Solo queda «no juzgado» si supera la base en más de un 25 % (margen para la variación local) y ese factor explica todo el exceso. Se repite como con [el disco](#el-disco-del-runner-2050), con dos intentos más como máximo.
+- En cualquier otro caso falla a la primera. Por ejemplo, con la misma referencia, pasar de 35,7 a 60,69 s falla. SoloQ se comprueba siempre.
 
 ### Memoria con una carrera larga (#1837)
 

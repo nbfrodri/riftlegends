@@ -24,7 +24,7 @@ import {
 	stageLabel,
 	stageRowOf,
 } from "./names";
-import { type SeasonOverview, useTeams } from "./season";
+import { type SeasonOverview, todayOf, useTeams } from "./season";
 
 // The season calendar with its filters (plan 31, U4; #593): the «Schedule» tab
 // of a competition hub and the Sandbox calendar. Filters, view and day live in
@@ -147,7 +147,7 @@ export function ScheduleView({
 		<Calendar
 			slots={shown}
 			year={overview.year}
-			today={overview.day}
+			today={todayOf(overview)}
 			place={filters}
 			onPlace={({ mode, day }) => onFilters({ ...filters, mode, day })}
 			showCompetition={filters.scope === ALL}

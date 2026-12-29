@@ -106,17 +106,18 @@ describe("career.overview (I1)", () => {
 		const view = overview(game);
 		const season = game.query("season.overview", {}) as {
 			year: number;
-			day: number;
+			today: number;
 		};
 		const [first] = competitionViews.schedule
 			.parse(game.query("competition.schedule", { team: "forge" }))
 			.sort((a, b) => a.day - b.day);
 		expect(view).toMatchObject({
 			team: "forge",
+			preseason: true,
 			// The set the career copied, which its screens name (plan 14, K2).
 			content: "fictional",
 			year: season.year,
-			day: season.day,
+			day: season.today,
 			next: {
 				series: first?.id,
 				competition: "rift-league",
@@ -151,6 +152,7 @@ describe("career.overview (I1)", () => {
 			recent: unknown[];
 		};
 		expect(view.day).toBeNull();
+		expect(view.preseason).toBe(false);
 		expect(view.next).toBeNull();
 		expect(view.recent).toEqual(profile.recent);
 		expect(view.recent).toHaveLength(5);

@@ -17,6 +17,7 @@ import {
 	careerStateWith,
 	dayReached,
 	type Fact,
+	lastDayOf,
 	openSession,
 	parseCareer,
 	readCareer,
@@ -39,7 +40,7 @@ import {
 	saveFailure,
 } from "@rift-legends/persistence";
 import { careerPast } from "./career-history";
-import { careerRanking, teamRanking } from "./career-ranking";
+import { careerRanking, homeRanking, teamRanking } from "./career-ranking";
 import {
 	careerLeaders,
 	careerManagerNews,
@@ -49,6 +50,7 @@ import {
 	headToHead,
 	playerHonours,
 	playerRecords,
+	readableMail,
 	seasonNews,
 	weekNews,
 	windowMoves,
@@ -74,13 +76,11 @@ export interface CareerOptions {
 	readonly report: Report;
 }
 
-/** The day the career has reached, as a date: the last day it played. */
+/** The day the career has reached, as a date: 1 January until it has any. */
 function gameDate({ career }: CareerState) {
 	const season = career?.season.season;
 	if (!season) throw new Error("A saved career has a season");
-	const played = [...season.playedDays.values()];
-	const day =
-		career.season.dayLog?.day ?? (played.length ? Math.max(...played) : 0);
+	const day = lastDayOf(career.season) ?? 0;
 	return new Date(Date.UTC(season.year, 0, 1 + day)).toISOString().slice(0, 10);
 }
 
@@ -379,8 +379,15 @@ export function careerModule(options: CareerOptions): HostModule & {
 							return { ok: true, view: careerManagerNews(open) };
 						case "career.news":
 							return { ok: true, view: weekNews(open, query.params.at) };
+						case "career.keptMail":
+							return {
+								ok: true,
+								view: readableMail(open, query.params.before),
+							};
 						case "career.newsSeason":
 							return { ok: true, view: seasonNews(open, query.params.year) };
+						case "career.homeRanking":
+							return { ok: true, view: homeRanking(open, query.params) };
 						case "career.ranking":
 							return { ok: true, view: careerRanking(open, query.params) };
 						case "career.teamRanking":

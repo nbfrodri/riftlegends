@@ -1,7 +1,8 @@
+import type { Role } from "@rift-legends/contracts";
 import { DataTable } from "@rift-legends/ui-kit/components/data-table";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCareerSession, useGameDate } from "../careers/career-session";
+import { useGameDate, useSeasonYear } from "../careers/career-session";
 import { CoreErrorMessage } from "../core";
 import type { useContentDatabase } from "../database/content-database";
 import type { DatabasePlayer } from "../database/database-filters";
@@ -21,7 +22,7 @@ import {
 	filterPlayers,
 	type MarketFilters,
 } from "../market-filters";
-import type { MarketRow } from "../market-rows";
+import type { ListedTerms } from "../market-rows";
 import { playerAge } from "../player-age";
 import { useMarketColumns } from "./market-columns";
 import { useMarketRows } from "./market-data";
@@ -29,11 +30,11 @@ import { useMarketRows } from "./market-data";
 // The players of the market and their filters (#385, #719, #1884). A row opens
 // the player card.
 
-const bounds = (values: readonly number[]): Bounds | null =>
+export const bounds = (values: readonly number[]): Bounds | null =>
 	values.length > 0 ? [Math.min(...values), Math.max(...values)] : null;
 
 /** What the filters of a career offer: up to which value, and which ends. */
-function termBounds(rows: readonly MarketRow[]) {
+export function termBounds(rows: readonly { market?: ListedTerms }[]) {
 	const terms = rows.flatMap(({ market }) => market ?? []);
 	const top = Math.max(0, ...terms.map(({ value }) => value.max));
 	return {
@@ -44,21 +45,36 @@ function termBounds(rows: readonly MarketRow[]) {
 	};
 }
 
+/** The leagues, and the clubs of the chosen one. */
+export const clubOptions = (
+	teams: ReturnType<typeof useContentDatabase>["teams"],
+	league: string | null,
+) => ({
+	leagues: [...new Set(teams.flatMap((team) => team.league ?? []))],
+	teams: teams
+		.filter((team) => !league || team.league === league)
+		.map((team) => ({ value: team.id, label: team.name })),
+});
+
 export function PlayersView({
 	content: { block, blocked, data, teams, players },
+	role,
 	onOpen,
 }: {
 	content: ReturnType<typeof useContentDatabase>;
+	/** The only position it starts with. */
+	role?: Role | undefined;
 	onOpen: (open: OpenPlayer) => void;
 }) {
 	const { t, i18n } = useTranslation();
 	const language = i18n.language;
 	const tableFilter = usePlayerTableFilter(players.length);
-	const [filters, setFilters] = useState<MarketFilters>(EMPTY_FILTERS);
+	const [filters, setFilters] = useState<MarketFilters>({
+		...EMPTY_FILTERS,
+		...(role && { roles: [role] }),
+	});
 	const date = useGameDate();
-	const career = useCareerSession();
-	// The career's date is in the year of the season it plays.
-	const season = career ? Number(date.slice(0, 4)) : undefined;
+	const season = useSeasonYear();
 	const market = useMarketRows(players);
 	const { rows } = market;
 	const shown = useMemo(
@@ -71,10 +87,7 @@ export function PlayersView({
 	);
 	const ranges = useMemo(
 		() => ({
-			leagues: [...new Set(teams.flatMap((team) => team.league ?? []))],
-			teams: teams
-				.filter((team) => !filters.league || team.league === filters.league)
-				.map((team) => ({ value: team.id, label: team.name })),
+			...clubOptions(teams, filters.league),
 			age: bounds(players.flatMap((p) => playerAge(p.birthDate, date) ?? [])),
 			rating: bounds(players.map((p) => p.level)) ?? ([0, 100] as const),
 		}),
@@ -119,7 +132,7 @@ export function PlayersView({
 					onChange={setFilters}
 					teamName={teamName}
 				/>
-				{career && !market.ready ? (
+				{season !== undefined && !market.ready ? (
 					<Pending error={market.error} />
 				) : (
 					<WantedRoles value={wantedRoles(filters)}>
@@ -150,7 +163,7 @@ export function PlayersView({
 }
 
 /** In place of the table until the core says what everybody is worth. */
-function Pending({ error }: { error: Error | null }) {
+export function Pending({ error }: { error: Error | null }) {
 	const { t } = useTranslation();
 	return (
 		<div className="flex-1 bg-panel px-3.5 py-3">

@@ -4,7 +4,13 @@ import {
 	previousStats,
 } from "@rift-legends/core";
 import { RouterProvider } from "@tanstack/react-router";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setViewportHeight } from "../../../packages/ui-kit/test/layout";
@@ -149,10 +155,15 @@ it.each(["career.overview", "career.leaders"] as const)(
 		const session = await opened;
 		if (!session.ok) throw new Error(session.error.code);
 		let attempts = 0;
+		let signalFailure!: () => void;
+		const failedRequest = new Promise<void>((resolve) => {
+			signalFailure = resolve;
+		});
 		await renderWithCore(
 			<CareerSessionProvider
 				session={session.sessionId}
 				date="2027-01-01"
+				year={2027}
 				content="real"
 			>
 				<BrowseSessionProvider>
@@ -174,8 +185,10 @@ it.each(["career.overview", "career.leaders"] as const)(
 						(request.kind === "career.overview" ||
 							(request.params as { season: unknown }).season === 2027) &&
 						attempts++ === 0
-					)
+					) {
+						signalFailure();
 						return { ok: false, error: { code: "internal-error", params: {} } };
+					}
 					if (request.kind === "career.overview")
 						return { ok: true, view: { team: "T1" } };
 					if (request.kind === "career.leaders")
@@ -189,6 +202,8 @@ it.each(["career.overview", "career.leaders"] as const)(
 			"en-US",
 			"real",
 		);
+		// The browse session loads real series options before mounting the leaders.
+		await failedRequest;
 		expect((await screen.findByRole("alert")).textContent).toContain(
 			"The core failed",
 		);
@@ -1136,6 +1151,46 @@ it("U5–U6: marks all tied values, skips neutral rows and explains a missing se
 	expect(
 		document.querySelectorAll('[data-wedge="lane"] path[fill]'),
 	).toHaveLength(2);
+});
+
+it("marks what the simulation estimates in a career season, not in the real one", async () => {
+	const { lines } = previousStats(real.previousSeason, ["Faker"]);
+	await renderWithCore(
+		<DatabaseCompare
+			players={databasePlayers(realDatabase())}
+			source={{ sessionId: 1, career: true }}
+			start={{ id: "Faker", choice: { season: 2027 } }}
+		/>,
+		{
+			...databaseCore,
+			query: async ({ kind }) => {
+				if (kind === "season.overview")
+					return { ok: true, view: { year: 2027, competitions: [] } };
+				if (kind === "career.trajectory")
+					return { ok: true, view: { stints: [] } };
+				return { ok: true, view: { year: 2027, lines } };
+			},
+		},
+	);
+	const user = userEvent.setup();
+	const table = within(await screen.findByRole("table"));
+	const marked = () =>
+		table
+			.getAllByRole("row")
+			.filter((row) => row.querySelector('[data-slot="estimated-mark"]'))
+			.map((row) => within(row).getByRole("rowheader").textContent);
+	await waitFor(() =>
+		expect(marked()).toEqual(["DTK%", "WPM", "WCPM", "CWPM"]),
+	);
+	const cell = within(table.getByRole("row", { name: /^WPM/ })).getByRole(
+		"cell",
+	);
+	expect(cell.getAttribute("aria-label")).toContain(
+		"The simulation estimates it, like damage.",
+	);
+	await user.click(screen.getByRole("combobox", { name: "Season" }));
+	await user.click(await screen.findByRole("option", { name: /^Real season/ }));
+	await waitFor(() => expect(marked()).toEqual([]));
 });
 
 it("offers portraits by role and compares the five attribute areas", async () => {

@@ -46,8 +46,9 @@
 	"career-history": [
 		"packages/core/career/history.ts",
 		"packages/core/career/[i-l]*.ts",
-		"packages/core/career/!(dilemmas|news)/**/*.ts"
+		"packages/core/career/!(dilemmas|mail|news)/**/*.ts"
 	],
+	"career-mail": ["packages/core/career/mail/**/*.ts"],
 	"career-managers": ["packages/core/career/m!(arket-*).ts"],
 	"career-market-ai": ["packages/core/career/market-a!(s*).ts"],
 	"career-market-asks": [
@@ -125,6 +126,7 @@
 		"packages/core/players/**/[r-z]*.ts",
 		"packages/core/scouting/**/*.ts"
 	],
+	"soloq": ["packages/core/soloq/**/*.ts"],
 	"staff": ["packages/core/staff/**/*.ts"],
 	"club-ai": [
 		"packages/core/club-ai/**/*.ts",
