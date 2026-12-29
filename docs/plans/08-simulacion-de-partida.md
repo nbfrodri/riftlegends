@@ -3408,6 +3408,24 @@ En los datos de los pros, seis barones contaban en dos ritmos y 276 en ninguno; 
 
 **Torres exteriores sin ventaja, contadas otra vez.** `OUTER_GOT` es lo que la simulación saca de cada empuje a una exterior ([#2005](#barones-torres-exteriores-y-peleas-2005)). Con ventajas más grandes, quien gana los empujes tiene menos exteriores por tirar, y del 20:00 al 25:00 caían 0,089 por minuto (pros, 0,107; en `main`, 0,102), fuera de su prueba. Contado con su método en 16.000 partidas (850.000 a 865.999) y corregido una vez: de 802, 479 y 272 a 771, 401 y 208. En otras 8.000 (944.000 a 951.999) caen 0,105, 0,102 y 0,068 (pros, 0,105, 0,107 y 0,074).
 
+| Banda (4.000 partidas, pool real) | Límite (pros) | Antes, bloque 0 | Ahora, bloque 0 | Ahora, 900.000 |
+| --- | --- | ---: | ---: | ---: |
+| **K74 oro que suma del 20 al 25** | 1.224 a 2.060 (1.642) | 1.554 | **1.191, fuera** | 1.369 |
+| K74 gana quien va 3.000 a 5.000 por delante (%) | 78,0 a 88,9 (83,5) | 84,4 | 82,0 | 84,6 |
+| K16 ventaja del ganador, mediana | 7.500 a 13.000 | 12.296 | 10.811 | 10.966 |
+| K16 ventaja del ganador, P90 | hasta 20.000 | 18.156 | 17.519 | 17.498 |
+| K16 ganadores por detrás en oro (%) | hasta 5 | 1,0 | 3,2 | 3,3 |
+| K4 remontadas de 3.000 o más en el 20 (%) | 7 a 15 | 11,4 | 10,1 | 9,0 |
+| K15 temprano contra medio (%) | 45 a 55 | 52,3 | 48,3 | 49,8 |
+| K15 medio contra tardío (%) | 45 a 55 | 50,5 | 50,3 | 52,1 |
+| K15 temprano contra tardío (%) | 45 a 55 | 52,6 | 50,8 | 51,1 |
+| K15 caída, temprano contra tardío (pp) | al menos 5 | 7,3 | 5,6 | 7,0 |
+| K15 minutos entre medianas | al menos 2 | 3,05 | 2,59 | 2,47 |
+| K1 +10 de nivel, pool real (%) | 60 a 75 | 71,7 | 71,4 | 71,6 |
+| K31 presión de línea (pp) | 1 a 6 | 5,5 | 5,0 | 5,0 |
+| K27 rachas de 7 o más (%) | 30,0 a 45,5 (39,1) | 38,7 | 40,9 | 41,4 |
+| K35 partidas con alma (%) | 39,8 a 55,8 (47,8) | 50,6 | 53,9 | 52,5 |
+
 **K74 se sale: la ventaja del 20:00 crece poco** (sin resolver). Quien va de 3.000 a 5.000 de oro por delante en el 20:00 suma 1.266 más hasta el 25:00, de media en ocho bloques (mínimo 1.224; pros, 1.642; `main`, unos 1.540), y sale en cuatro: 1.191 (el del test), 1.201, 1.127 y 1.199, y dentro con 1.304, 1.365, 1.378 y 1.362. Las torres interiores ya no pagan de más y sus placas quedan para [#2186](https://github.com/nbfrodri/riftlegends/issues/2186), así que esa ventaja da menos oro que en los pros. Contar otra vez `OUTER_GOT` resta unos 50.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
