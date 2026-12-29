@@ -23,11 +23,12 @@ export type Factors = Readonly<Record<string, Fixed>>;
  * (plan 08, #354 and #1926, refitted with the same rule in #2005 and #1301):
  * five of a peak against five of another win 45 to 55 %, and the early wins are
  * shorter. The lowest early points of the grid tried (30 to 45) that pass,
- * since in the pros an early champion brings some gold and no wins. A late
- * point weighs more, since it decides the game.
+ * since in the pros an early champion brings some gold and no wins, and fewer
+ * of them in the mid phase than a mid champion has. A late point weighs more,
+ * since it decides the game.
  */
 const POWER = {
-	early: { early: 10, mid: 25, late: 0 },
+	early: { early: 15, mid: 20, late: 0 },
 	mid: { early: 0, mid: 25, late: 0 },
 	late: { early: 0, mid: 0, late: 45 },
 } as const satisfies Record<Phase, Record<Phase, number>>;
