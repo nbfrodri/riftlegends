@@ -67,9 +67,13 @@ Quedan fuera del recuento porque nada los lee aún: el estilo regional (`core/me
 
 ## Previa de serie y mapa (#1783)
 
-El test compara la consulta con el coach, el lado y los ocho valores de `match.started` con la misma semilla. Los componentes cubren final, adaptación, dos derrotas y lectura de ambas barras.
-
-La [previa de carrera](../guia/carrera.md) y el [plan de partida](../guia/draft.md#plan-de-partida) comparten `match.preview`. El perfil se abre junto a la probabilidad para dejar espacio a las decisiones.
+| Id | Dónde se ve |
+| --- | --- |
+| P5 | [Previa de la serie](../guia/carrera.md) y «Lado y orden»: el mejor y el peor de cada equipo, con foto y barra |
+| P6 | «Lado y orden»: tooltip del lado azul |
+| P7 | «Lado y orden»: el coach que perdió el último mapa, su adaptación y la disputa que ajusta |
+| P9 | Previa de la serie: nombre, personalidad y nivel del coach rival |
+| O1 | [Plan de partida](../guia/draft.md#plan-de-partida): barras en espejo que siguen el plan elegido. El plan del rival no cuenta, porque es secreto (#1666) |
 
 ## Issues
 

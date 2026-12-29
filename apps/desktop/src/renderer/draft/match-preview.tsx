@@ -1,124 +1,118 @@
 import {
 	CONTRACT_VERSION,
 	type MatchPreview,
-	type PreviewScore,
-	type PreviewTeam,
+	type Personality,
+	type PreviewContest,
+	type PreviewExtremes,
+	type PreviewPlayer,
+	type QueryParams,
 } from "@rift-legends/contracts";
-import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import {
 	Ban,
-	ChartBar,
 	Crown,
 	Dices,
 	Flame,
 	Hourglass,
 	Layers,
+	type LucideIcon,
 	Scale,
 	Shuffle,
 	Split,
 	Swords,
 	Target,
-	TrendingDown,
 	TrendingUp,
 } from "lucide-react";
-import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCoreQuery } from "../core";
-import { levelOf } from "../level-scale";
-import { useModalDialog } from "../modal-dialog";
+import { levelFill, levelOf } from "../level-scale";
+import { LevelBar, PlayerPortrait } from "./board/player-card";
 import { useCoachLabel } from "./coach-label";
 
-export function useMatchPreview(sessionId: number, series?: string) {
-	return useCoreQuery(
-		{
-			v: CONTRACT_VERSION,
-			kind: "match.preview",
-			sessionId,
-			params: series ? { series } : {},
-		},
-		{ affectedBy: () => false },
-	).data;
-}
+// What the next game already counts with, before it is played (#1783).
 
-const parts = {
-	early: "draft.preview.early",
-	mid: "draft.preview.mid",
-	late: "draft.preview.late",
+const never = () => false;
+
+export const useMatchPreview = (
+	sessionId: number,
+	params: QueryParams<"match.preview"> = {},
+) =>
+	useCoreQuery(
+		{ v: CONTRACT_VERSION, kind: "match.preview", sessionId, params },
+		// The shared rule of the view says when it changes.
+		{ affectedBy: never, keepPrevious: true },
+	);
+
+export const CONTEST_NAMES = {
 	lane: "draft.match.lane",
 	jungle: "draft.roles.role.jungle",
 	fight: "draft.match.kind.fight",
 	objective: "draft.match.causeTag.objectiveControl",
 	siege: "draft.match.kind.siege",
-} as const;
+} as const satisfies Record<PreviewContest, string>;
 
-function Extremes({
-	team,
+type Attribute = "experience" | "resilience";
+
+function PressedPlayer({
 	attribute,
+	player: { id, handle, value },
+	place,
 }: {
-	team: PreviewTeam;
-	attribute: "experience" | "resilience";
+	attribute: Attribute;
+	player: PreviewPlayer;
+	place: "best" | "worst" | "same";
 }) {
 	const { t } = useTranslation();
-	const pair = team[attribute];
-	if (!pair) return null;
-	const label = t("draft.preview.extremes", { team: team.name, ...pair });
 	return (
-		<Tooltip focusable content={label}>
-			<span className="inline-flex min-w-0 items-center gap-1">
-				<span className="sr-only">{label}</span>
-				<TrendingUp aria-hidden="true" className="size-4 shrink-0 text-good" />
-				<span aria-hidden="true" className="truncate">
-					{pair.best}
-				</span>
-				<TrendingDown aria-hidden="true" className="size-4 shrink-0 text-bad" />
-				<span aria-hidden="true" className="truncate">
-					{pair.worst}
-				</span>
+		<Tooltip
+			focusable
+			heading={handle}
+			content={t(`draft.preview.${place}`, {
+				attribute: t(`draft.preview.attr.${attribute}`),
+				value,
+			})}
+		>
+			<span className="grid w-[clamp(60px,5vw,92px)] justify-items-center gap-1 text-[clamp(12px,0.85vw,16px)] leading-tight">
+				<PlayerPortrait
+					id={id}
+					handle={handle}
+					size="h-[clamp(48px,7vh,80px)] w-[clamp(40px,3.8vw,68px)]"
+				/>
+				<span className="max-w-full truncate">{handle}</span>
+				<LevelBar
+					slot="level-bar"
+					value={value}
+					fill={levelFill[levelOf(value)]}
+					className="h-1.5 w-full"
+				/>
 			</span>
 		</Tooltip>
 	);
 }
 
-export function PreviewContext({
-	data,
+/** Who has the most and the least of the attribute that counts, face to face. */
+export function PressedPlayers({
+	attribute,
+	players: { best, worst },
 }: {
-	data: MatchPreview | null | undefined;
+	attribute: Attribute;
+	players: PreviewExtremes;
 }) {
-	const { t } = useTranslation();
-	if (!data) return null;
-	const { teams, stage, adaptation } = data;
-	const level = levelOf(adaptation?.rating ?? 0);
-	const row = (key: "experience" | "resilience", text: string) => (
-		<div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm">
-			<div className="flex min-w-0">
-				<Extremes team={teams[0]} attribute={key} />
-			</div>
-			<strong>{text}</strong>
-			<div className="flex min-w-0 justify-end">
-				<Extremes team={teams[1]} attribute={key} />
-			</div>
-		</div>
-	);
 	return (
-		<>
-			{stage !== "regular" && row("experience", t(`draft.preview.${stage}`))}
-			{teams.some((team) => team.resilience) &&
-				row("resilience", t("draft.preview.slump"))}
-			{adaptation && (
-				<p className="text-center text-sm">
-					{t("draft.preview.adaptation", {
-						level: t(`draft.preview.${level === "mid" ? "midLevel" : level}`),
-					})}
-					{adaptation.contest &&
-						` (${t(parts[adaptation.contest as keyof typeof parts])})`}
-				</p>
+		<div className="flex justify-center gap-2">
+			<PressedPlayer
+				attribute={attribute}
+				player={best}
+				place={worst ? "best" : "same"}
+			/>
+			{worst && (
+				<PressedPlayer attribute={attribute} player={worst} place="worst" />
 			)}
-		</>
+		</div>
 	);
 }
 
-const styles = {
+const PERSONALITY_ICONS: Record<Personality, LucideIcon> = {
 	balanced: Scale,
 	meta: TrendingUp,
 	comfort: Crown,
@@ -133,134 +127,90 @@ const styles = {
 	"side-lane": Split,
 };
 
-export function RivalCoach({ data }: { data: MatchPreview }) {
+export function RivalCoach({ coach }: Pick<MatchPreview, "coach">) {
 	const { t } = useTranslation();
-	const { style, level, note } = useCoachLabel(data.coach);
-	const Icon = styles[data.coach.personality];
+	const { style, level, note } = useCoachLabel(coach);
+	const Icon = PERSONALITY_ICONS[coach.personality];
 	return (
-		<Tooltip focusable heading={data.coach.name} content={note}>
-			<span className="inline-flex items-center gap-2 text-sm">
+		<Tooltip focusable heading={style} content={note}>
+			<span className="inline-flex items-center gap-2 text-[15px]">
+				<span className="text-muted">{t("draft.preview.coach")}</span>
+				<b>{coach.name}</b>
 				<Icon aria-hidden="true" className="size-4 text-action" />
-				<span className="sr-only">{t("draft.coach.label")}</span>
-				{data.coach.name}
-				<strong>{style}</strong>
-				{level}
+				<span>{style}</span>
+				<span className="tabular-nums">{level}</span>
 			</span>
 		</Tooltip>
 	);
 }
 
-export function ProfileBars({ data }: { data: MatchPreview }) {
-	const { t } = useTranslation();
-	const [mine, theirs] = data.teams;
-	const totals = data.rows.flatMap(({ own, rival }) => [
-		own.total,
-		rival.total,
-	]);
-	const peak = Math.max(1, ...totals.map(Math.abs));
-	// Zero at half width keeps negative profiles comparable on the same scale.
-	const width = (score: PreviewScore) => 50 + (50 * score.total) / peak;
-	const strength = (score: PreviewScore) =>
-		t(`draft.board.level.${levelOf(width(score))}`);
-	const causes = (score: PreviewScore) =>
-		score.causes
-			.map(
-				({ key, points }) =>
-					`${points > 0 ? "+" : "−"} ${t(`draft.match.causeTag.${key}` as never)}`,
-			)
-			.join(", ");
-	return (
-		<div className="grid gap-3">
-			<div className="flex justify-between gap-6 font-bold">
-				<span className="truncate">{mine.name}</span>
-				<span className="truncate">{theirs.name}</span>
-			</div>
-			{data.rows.map(({ part, own, rival }) => {
-				const name = t(parts[part as keyof typeof parts]);
-				const label = t("draft.preview.strength", {
-					part: name,
-					own: mine.name,
-					rival: theirs.name,
-					left: strength(own),
-					right: strength(rival),
-				});
-				return (
-					<Tooltip
-						key={part}
-						focusable
-						heading={name}
-						content={`${mine.name}: ${causes(own)}`}
-						extra={`${theirs.name}: ${causes(rival)}`}
-					>
-						<div
-							role="img"
-							aria-label={label}
-							className="grid grid-cols-[1fr_8rem_1fr] items-center text-center"
-						>
-							<div className="bg-surface">
-								<div
-									className="ml-auto h-2 bg-action"
-									style={{ width: `${width(own)}%` }}
-								/>
-							</div>
-							{name}
-							<div className="bg-surface">
-								<div
-									className="h-2 bg-muted"
-									style={{ width: `${width(rival)}%` }}
-								/>
-							</div>
-						</div>
-					</Tooltip>
-				);
-			})}
-		</div>
-	);
-}
-
-function ProfileDialog({
-	data,
-	close,
+/** How well the coach who lost the last game adapts, and what he adjusts. */
+function CoachAdaptation({
+	adaptation: { rating, contest },
 }: {
-	data: MatchPreview;
-	close: () => void;
+	adaptation: NonNullable<MatchPreview["adaptation"]>;
 }) {
 	const { t } = useTranslation();
-	const dialog = useRef<HTMLDialogElement>(null);
-	useModalDialog(dialog);
+	const level = levelOf(rating);
+	const name = t(CONTEST_NAMES[contest]);
 	return (
-		<dialog
-			ref={dialog}
-			onCancel={close}
-			aria-label={t("draft.preview.profile")}
-			className="m-auto w-[min(90vw,760px)] border border-line bg-panel p-6 text-text backdrop:bg-black/65"
+		<Tooltip
+			focusable
+			content={t("draft.preview.adaptationNote", { contest: name })}
 		>
-			<div className="grid gap-4">
-				<div className="text-center">
-					<RivalCoach data={data} />
-				</div>
-				<PreviewContext data={data} />
-				<ProfileBars data={data} />
-				<Button className="justify-self-end" onClick={close}>
-					{t("career.preSeries.close")}
-				</Button>
-			</div>
-		</dialog>
+			<span className="grid w-fit gap-1 leading-tight">
+				{t("draft.preview.adaptation", {
+					level: t(`draft.preview.level.${level}`),
+				})}
+				<LevelBar
+					slot="level-bar"
+					value={rating}
+					fill={levelFill[level]}
+					className="h-1.5 w-full"
+				/>
+				<b>{name}</b>
+			</span>
+		</Tooltip>
 	);
 }
 
-export function ProfileButton({ sessionId }: { sessionId: number }) {
+/** In its card of «Lado y orden»: what weighs on a team in the next game. */
+export function TeamPressure({
+	preview,
+	team,
+}: {
+	preview: MatchPreview;
+	team: string;
+}) {
 	const { t } = useTranslation();
-	const [open, setOpen] = useState(false);
-	const data = useMatchPreview(sessionId);
-	if (!data?.rows.length) return null;
+	const { stage, adaptation } = preview;
+	const side = preview.teams.find(({ id }) => id === team);
+	const blocks = [
+		stage !== "regular" && {
+			attribute: "experience" as const,
+			players: side?.experience,
+			title: t(`draft.preview.${stage}`),
+		},
+		{
+			attribute: "resilience" as const,
+			players: side?.resilience,
+			title: t("draft.preview.slump"),
+		},
+	].filter((block) => block !== false);
 	return (
-		<>
-			<Button variant="secondary" onClick={() => setOpen(true)}>
-				<ChartBar aria-hidden="true" className="size-4" />
-				{t("draft.preview.profile")}
-			</Button>
-			{open && <ProfileDialog data={data} close={() => setOpen(false)} />}
-		</>
+		<div className="flex shrink-0 items-center gap-[clamp(12px,1.2vw,28px)] text-[clamp(13px,0.9vw,17px)]">
+			{adaptation?.team === team && <CoachAdaptation adaptation={adaptation} />}
+			{blocks.map(
+				({ attribute, players, title }) =>
+					players && (
+						<div key={attribute} className="grid justify-items-center gap-1.5">
+							<p className="max-w-[22ch] text-balance text-center leading-tight">
+								{title}
+							</p>
+							<PressedPlayers attribute={attribute} players={players} />
+						</div>
+					),
+			)}
+		</div>
 	);
 }

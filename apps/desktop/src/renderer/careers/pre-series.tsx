@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { CONTRACT_VERSION, type MatchPreview } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,7 @@ import { TeamForm } from "../competition/team/team-summary";
 import { whereText } from "../competition/team/team-text";
 import { CoreErrorMessage, type CoreRequestError, useCoreQuery } from "../core";
 import {
-	PreviewContext,
+	PressedPlayers,
 	RivalCoach,
 	useMatchPreview,
 } from "../draft/match-preview";
@@ -46,6 +46,22 @@ export function PreSeries(props: {
 	);
 }
 
+/** On a big stage, who feels it the least and the most on each side. */
+function Pressure({ preview: { stage, teams } }: { preview: MatchPreview }) {
+	const { t } = useTranslation();
+	const [own, rival] = teams;
+	if (stage === "regular" || !own.experience || !rival.experience) return null;
+	return (
+		<>
+			<PressedPlayers attribute="experience" players={own.experience} />
+			<p className="max-w-[14ch] self-center text-balance text-center font-semibold text-[15px]">
+				{t(`draft.preview.${stage}`)}
+			</p>
+			<PressedPlayers attribute="experience" players={rival.experience} />
+		</>
+	);
+}
+
 function Dialog({
 	session,
 	team,
@@ -60,7 +76,7 @@ function Dialog({
 	const dialog = useRef<HTMLDialogElement>(null);
 	const play = useRef<HTMLButtonElement>(null);
 	const teamName = useTeamNames(session);
-	const preview = useMatchPreview(session, pending.series);
+	const preview = useMatchPreview(session, { series: pending.series });
 	const rival = pending.teams.find((id) => id !== team) ?? pending.teams[1];
 	const overview = useSeasonOverview(session);
 	const career = useCoreQuery(
@@ -101,6 +117,7 @@ function Dialog({
 		overview.error ??
 		mine.error ??
 		theirs.error ??
+		preview.error ??
 		headToHead.error;
 	const place =
 		next && season
@@ -176,14 +193,12 @@ function Dialog({
 						{t("career.home.versus")}
 					</span>
 					{side(rival, theirs.data)}
+					{preview.data && <Pressure preview={preview.data} />}
 				</div>
-				{preview && (
-					<div className="grid gap-2 text-center">
-						<div>
-							<RivalCoach data={preview} />
-						</div>
-						<PreviewContext data={preview} />
-					</div>
+				{preview.data && (
+					<p className="text-center">
+						<RivalCoach coach={preview.data.coach} />
+					</p>
 				)}
 				{record && (
 					<p className="text-center text-[15px]">

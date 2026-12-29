@@ -29,8 +29,8 @@ import { useTranslation } from "react-i18next";
 import { MapIcon } from "../assets/map-icon";
 import { CoreErrorMessage, useCoreQuery } from "../core";
 import { CompositionPlans } from "./composition-plans";
-import { ProfileButton } from "./match-preview";
 import { useDraftSession } from "./session";
+import { TeamProfile } from "./team-profile";
 import { WinProbability } from "./win-probability";
 
 /** The three levers, with each option's icon, in the order shown. */
@@ -287,7 +287,9 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 					</fieldset>
 				))}
 			</div>
-			<CompositionPlans compositions={plan.compositions} />
+			<CompositionPlans compositions={plan.compositions}>
+				<TeamProfile sessionId={sessionId} strategy={strategy} />
+			</CompositionPlans>
 			<footer className="flex items-center justify-between gap-6 border-line border-t pt-[14px]">
 				<Button
 					variant="secondary"
@@ -299,7 +301,6 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 				>
 					{t("draft.plan.back")}
 				</Button>
-				<ProfileButton sessionId={sessionId} />
 				<div className="min-w-0 text-center">
 					<WinProbability
 						sessionId={sessionId}

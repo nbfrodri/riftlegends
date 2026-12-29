@@ -12,12 +12,12 @@ import {
 	ListStart,
 	Map as MapIcon,
 } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useCoreQueries, useFacts } from "../core";
+import { CoreErrorMessage, useCoreQueries, useFacts } from "../core";
 import { ChampionPortrait } from "./champion-portrait";
 import { CoachControl, pressOnce } from "./coach-control";
-import { PreviewContext, useMatchPreview } from "./match-preview";
+import { TeamPressure, useMatchPreview } from "./match-preview";
 import { type GameResult, readGame } from "./result-data";
 import { RetryTurn } from "./retry-turn";
 import { championLabel, teamName, useDraftSession } from "./session";
@@ -249,40 +249,45 @@ function Decision(props: {
 	first: boolean;
 	taken: SideChoice | undefined;
 	reason: SideDecided | undefined;
+	/** What weighs on the team in this game. */
+	children: ReactNode;
 }) {
 	const { t, i18n } = useTranslation();
 	const { options } = useDraftSession();
 	const { team, taken, reason } = props;
 	return (
-		<li className="flex min-w-0 flex-col justify-center gap-[clamp(2px,0.6vh,10px)] bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-[clamp(14px,1vw,20px)] short:py-1">
-			<p className="text-[0.9em] text-muted">
-				{t(props.first ? "draft.side.priority" : "draft.side.reply")}
-			</p>
-			<span className="flex min-w-0 items-center gap-[0.5em]">
-				<NamedCrest
-					id={team}
-					name={teamName(options, team)}
-					className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
-				/>
-			</span>
-			<p className="font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
-				{t(taken ? `draft.side.${taken}` : "draft.side.awaiting")}
-			</p>
-			{reason && taken && (
-				<small className="text-muted">
-					{t("draft.side.reason", {
-						reason: reason.components.length
-							? new Intl.ListFormat(i18n.language).format(
-									reason.components.map(({ key }) =>
-										t(
-											`draft.aiPanel.factor.${key}` as "draft.aiPanel.factor.meta",
+		<li className="flex min-w-0 items-center justify-between gap-3 bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-[clamp(14px,1vw,20px)] short:py-1">
+			<div className="flex min-w-0 flex-col gap-[clamp(2px,0.6vh,10px)]">
+				<p className="text-[0.9em] text-muted">
+					{t(props.first ? "draft.side.priority" : "draft.side.reply")}
+				</p>
+				<span className="flex min-w-0 items-center gap-[0.5em]">
+					<NamedCrest
+						id={team}
+						name={teamName(options, team)}
+						className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
+					/>
+				</span>
+				<p className="font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
+					{t(taken ? `draft.side.${taken}` : "draft.side.awaiting")}
+				</p>
+				{reason && taken && (
+					<small className="text-muted">
+						{t("draft.side.reason", {
+							reason: reason.components.length
+								? new Intl.ListFormat(i18n.language).format(
+										reason.components.map(({ key }) =>
+											t(
+												`draft.aiPanel.factor.${key}` as "draft.aiPanel.factor.meta",
+											),
 										),
-									),
-								)
-							: t("draft.side.variation"),
-					})}
-				</small>
-			)}
+									)
+								: t("draft.side.variation"),
+						})}
+					</small>
+				)}
+			</div>
+			{props.children}
 		</li>
 	);
 }
@@ -352,7 +357,7 @@ export function SideScreen() {
 					}}
 				/>
 			</p>
-			<PreviewContext data={preview} />
+			{preview.error && <CoreErrorMessage error={preview.error} />}
 			{/* #876: like the draft board (#503), the screen fills the window. */}
 			<div className="grid min-h-0 flex-[1_1_0px] grid-cols-[2fr_1fr] gap-gap">
 				<div className="flex min-h-0 min-w-0 flex-col gap-3 short:gap-1">
@@ -367,7 +372,11 @@ export function SideScreen() {
 								first={index === 0}
 								taken={view.choices[index]?.choice}
 								reason={reasons.get(team)}
-							/>
+							>
+								{preview.data && (
+									<TeamPressure preview={preview.data} team={team} />
+								)}
+							</Decision>
 						))}
 					</ol>
 					{turn && myTurn && (
@@ -380,7 +389,9 @@ export function SideScreen() {
 						>
 							{choices.map((option) => (
 								<ChoiceCard
-									blueEdge={option === "blue" && (preview?.blueSide ?? 0) > 0}
+									blueEdge={
+										option === "blue" && (preview.data?.blueSide ?? 0) > 0
+									}
 									key={option}
 									choice={option}
 									name={name}
