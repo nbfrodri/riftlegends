@@ -7,7 +7,11 @@ import { levelColor, levelOf } from "../../level-scale";
 import { ChampionPortrait } from "../champion-portrait";
 import { PortraitFrame } from "../portrait-frame";
 import { TeamCrest } from "../team-crest";
-import type { PoolChampion } from "./champion-pool";
+import {
+	type ChoiceProps,
+	type PoolChampion,
+	useUnavailableReason,
+} from "./champion-pool";
 
 type Player = SeriesOptions["teams"][number]["players"][number];
 
@@ -25,17 +29,12 @@ const KINDS = ["main", "secondary"] as const;
  * unavailable state (#417) at icon size, with its mastery. A click selects it
  * as in the pool; right click or I opens the shared card.
  */
-const PoolEntry = memo(function PoolEntry(props: {
-	id: string;
-	name: string;
-	mastery: number;
-	unavailable: PoolChampion["unavailable"];
-	selected: boolean;
-	onSelect: (id: string) => void;
-}) {
+const PoolEntry = memo(function PoolEntry(
+	props: ChoiceProps & { mastery: number },
+) {
 	const { t } = useTranslation();
 	const { id, name, unavailable } = props;
-	const reason = unavailable ? t(`draft.board.status.${unavailable}`) : null;
+	const reason = useUnavailableReason(unavailable);
 	const label = t("draft.board.pool.mastery", {
 		champion: name,
 		value: props.mastery,
@@ -48,10 +47,10 @@ const PoolEntry = memo(function PoolEntry(props: {
 				data-card-champion={id}
 				aria-keyshortcuts="I"
 				aria-pressed={props.selected}
-				aria-disabled={unavailable ? true : undefined}
+				aria-disabled={unavailable || props.locked ? true : undefined}
 				aria-label={reason ? `${label}. ${reason}` : label}
 				onClick={() => !unavailable && props.onSelect(id)}
-				className={`press group relative flex size-(--pool-tile) shrink-0 [&_[role=img]]:text-[clamp(11px,calc(var(--pool-tile)*0.42),20px)] overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable ? "cursor-default" : "cursor-pointer"}`}
+				className={`press group relative flex size-(--pool-tile) shrink-0 [&_[role=img]]:text-[clamp(11px,calc(var(--pool-tile)*0.42),20px)] overflow-hidden rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-action ${unavailable || props.locked ? "cursor-default" : "cursor-pointer"}`}
 			>
 				<ChampionPortrait
 					id={id}
@@ -89,6 +88,8 @@ export const PlayerPools = memo(function PlayerPools(props: {
 	champions: readonly PoolChampion[];
 	selected: string | null;
 	onSelect: (id: string) => void;
+	/** Only to look at, as in the champion pool. */
+	locked?: boolean;
 }) {
 	const { t } = useTranslation();
 	const byId = useMemo(
@@ -189,6 +190,7 @@ export const PlayerPools = memo(function PlayerPools(props: {
 																			mastery={mastery}
 																			unavailable={known.unavailable}
 																			selected={champion === props.selected}
+																			locked={props.locked ?? false}
 																			onSelect={props.onSelect}
 																		/>
 																	)
