@@ -684,6 +684,16 @@ describe("asking for help (#2140)", () => {
 		);
 		return within(list).getAllByRole("button");
 	};
+	/** Confirms and lets the rival's pause pass without waiting for it. */
+	const toNextTurn = async () => {
+		vi.useFakeTimers();
+		fireEvent.click(confirm());
+		expect(help()).toBeNull();
+		await advance(pacing.aiPauseMs + 10);
+		vi.useRealTimers();
+		expect(screen.getByText("Forge ban 2")).toBeTruthy();
+		expect(ask().hasAttribute("disabled")).toBe(false);
+	};
 
 	test("U6: three options with their reasons; choosing one only previews it", async () => {
 		const user = userEvent.setup();
@@ -757,9 +767,7 @@ describe("asking for help (#2140)", () => {
 			b.getAttribute("data-card-champion"),
 		);
 		await user.click((await choices())[0] as HTMLElement);
-		await user.click(confirm());
-		expect(help()).toBeNull();
-		await waitFor(() => expect(ask().hasAttribute("disabled")).toBe(false));
+		await toNextTurn();
 		expect(help()).toBeNull();
 
 		await user.click(ask());
@@ -806,8 +814,7 @@ describe("asking for help (#2140)", () => {
 		await user.click(ask());
 		await choices();
 		await user.click(firstAvailable());
-		await user.click(confirm());
-		await waitFor(() => expect(ask().hasAttribute("disabled")).toBe(false));
+		await toNextTurn();
 		const query = core.api.query.getMockImplementation();
 		core.api.query.mockImplementation((asked) =>
 			asked.kind === "draft.advice"
