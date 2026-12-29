@@ -130,11 +130,12 @@ Tú negocias siempre, salvo lo que le encargues a tu **director deportivo**. En 
 | **Sueldo máximo** | Al año |
 | **Años de contrato** | Exactos. «Sin fijar» son dos, o los mínimos que permitan las reglas |
 
-- **Nunca se pasa de ellos.** «Sin límite» es lo que puede pagar el club. Valen para todo lo que negocie, y también se cambian en **Staff**.
+- **Nunca se pasa de ellos.** «Sin límite» es lo que puede pagar el club. Lo que pones aquí vale **solo para esa operación**, hasta que se cierre.
+- **Los límites generales se ponen en Staff.** Con ellos empieza cada encargo, y si los cambias llegan a los que no tienen límites propios.
 - **Cuanto mejor es, menos regala:** da entre un 0 % y un 10 % más de lo que le piden. Con quien no tiene club, todos dan un 10 % más, para no perderlo por poco.
-- **Si algo no cabe, se para y dice por qué,** como «Pide más que tu sueldo máximo». Cambia el límite y pulsa «Que siga el director», o sigue tú.
+- **Si algo no cabe, se para y dice por qué,** como «Pide más que tu sueldo máximo». Pulsa «Que siga el director» y dale otro límite, o sigue tú. En Negociaciones verás «espera otro límite», o que le frenan los límites del club.
 - **Al firmar** dice cuánto ha ahorrado de cada límite. También sale en Negociaciones.
-- **Si bajas un límite,** retira sus ofertas que ya no entran. Las tuyas no las toca.
+- **Si bajas un límite general,** retira sus ofertas que ya no entran, salvo las que tienen límites propios. Las tuyas no las toca.
 - **El botón se apaga** si no tienes director, si está en una búsqueda, si es su propio contrato o si esa negociación la empezaste tú.
 
 **Ejemplo:** le pones 300.000 $ de sueldo máximo. El jugador pide 200.000 $ y tu director, de nivel 68, le da un 3,2 % más: firma por 206.400 $ y ha ahorrado 93.600 $ al año.

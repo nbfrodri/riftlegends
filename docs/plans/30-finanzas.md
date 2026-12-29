@@ -224,7 +224,7 @@ Un rechazo no cambia nada y dice qué límite rompe y por cuánto (`by`). Si rom
 
 - **Sexto puesto** del staff (`sportingDirector`) con atributos que ya existen: su nivel es la media de Comunicación, Reputación y Análisis ([P4](#7-decisiones-del-usuario-16-12-2026)). Un solo director por club; vacío por defecto en los equipos reales (Leaguepedia no lo lista como staff de juego), como el psicólogo.
 - **Negocia** con las funciones de decisión del [plan 17](17-decisiones-de-jugadores.md), solo lo que el usuario le encarga. Su nivel decide lo que cede en cada ronda. Nunca acepta fuera de sus instrucciones (D1).
-- **Instrucciones:** límites por operación: sueldo máximo, años y traspaso máximo ([P5](#7-decisiones-del-usuario-16-12-2026)); el usuario las cambia en Staff o al encargarle una operación.
+- **Instrucciones:** sueldo máximo, años y traspaso máximo ([P5](#7-decisiones-del-usuario-16-12-2026)). Las generales se ponen en Staff; al encargarle una operación se le pueden dar otras, solo para esa.
 
 #### Decisiones del usuario (29-12-2026)
 
@@ -236,6 +236,7 @@ Cambian el texto aprobado el 16-12:
 | El nivel contaba con todos | **Con un agente libre, todos dan un 10 % más** de lo que pide, sin pasar de la instrucción ni de los límites del club. Si no, uno muy bueno perdería al jugador que uno malo sí ficha |
 | No decía qué era el límite de años | **`years` es la duración exacta**; vacío, dos temporadas o las mínimas legales |
 | Con director, negociaba él salvo que el usuario quisiera | **Negocia el usuario** y el director solo lleva lo que le encargue |
+| No decía si unos límites valían para todo | **Cada operación puede tener los suyos.** Los de Staff son los generales: con ellos empieza cada encargo |
 
 #### Hecho en #1621
 
@@ -244,11 +245,12 @@ El núcleo y la pantalla (U4).
 | Qué | Cómo |
 | --- | --- |
 | Contratarlo | Como cualquier puesto del staff. Vacío en las carreras guardadas, sin migración |
-| Instruirle (`market.instruct`) | Valen para todas las operaciones hasta que se cambien, y se borran al cambiar de club. Sin límite, cuenta el del club. `years` es la duración exacta; vacío, dos temporadas o las mínimas que permitan las reglas |
+| Instrucciones generales (`market.instruct`) | Valen para toda operación sin límites propios, también si se cambian después, y se borran al cambiar de club. Sin límite, cuenta el del club. `years` es la duración exacta; vacío, dos temporadas o las mínimas que permitan las reglas |
 | Encargarle una operación (`market.delegate`) | Fichar, pagar una cláusula o renovar, de jugadores y de staff, salvo su propio contrato. Hace las rondas seguidas, con las mismas reglas que una oferta del usuario |
+| Límites de una operación (`instructions` en `market.delegate`) | Sustituyen a los generales solo en ella. Si se le vuelve a encargar sin decir otros, conserva los suyos. Van en la oferta (`own` en `director`) y acaban al cerrarse la negociación o la ventana. Un encargo rechazado no los guarda |
 | Cómo negocia | Abre con lo mínimo: traspaso 0 y el sueldo mínimo de la liga. Cuando le dicen una cifra, da esa cifra y algo más: un 10 % con nivel 0 y nada con nivel 100, provisional y a calibrar con M1. Con quien no tiene club, siempre un 10 %. Todos abren igual: si el nivel cambiara la apertura, D2 no se cumpliría siempre |
-| Si le piden más de lo que puede dar | Se para sin gastar otra ronda y la negociación queda abierta con el motivo (`stopped`): la instrucción o los límites del club. El usuario cambia la instrucción y se la vuelve a encargar, o sigue él |
-| Si cambian las instrucciones | Retira las ofertas suyas, aún sin decidir, que ya no entran, con el motivo (`limit` en `market.offerAnswered`). No toca las del usuario. Si queda una ronda, se le puede volver a encargar |
+| Si le piden más de lo que puede dar | Se para sin gastar otra ronda y la negociación queda abierta con el motivo (`stopped`): la instrucción o los límites del club. El usuario se la vuelve a encargar con otro límite, o sigue él |
+| Si cambian las instrucciones generales | No afectan a las operaciones con límites propios. En las demás, retira las ofertas suyas, aún sin decidir, que ya no entran, con el motivo (`limit` en `market.offerAnswered`). No toca las del usuario. Si queda una ronda, se le puede volver a encargar |
 | Si deja el puesto | La oferta ya enviada sigue: era legal y la hizo el club |
 | Quién negocia (D3) | Lo que empezó el usuario es suyo. Si hace una ronda en una del director, pasa a ser suya. Con el director en una búsqueda (plan 58), el puesto cuenta como vacío |
 | Desglose (D4) | Cada oferta guarda en `director` quién la hizo, su nivel y sus instrucciones. Al firmar, `saved` es lo que sobró de cada límite; sin límite, nada |
@@ -257,10 +259,10 @@ El núcleo y la pantalla (U4).
 
 | Dónde | Qué |
 | --- | --- |
-| Ficha > Contrato, junto a la oferta | «Que negocie el director» abre sus tres límites y lo que cede; «Encargárselo» guarda los límites y le da la operación. Si no puede, el botón dice por qué: sin director, en una búsqueda, es su contrato o ya la llevas tú |
+| Ficha > Contrato, junto a la oferta | «Que negocie el director» abre lo que cede y sus tres límites, «Solo para esta operación». Empiezan como los suyos o, si no tiene, como los generales. «Encargárselo» le da la operación. Si no puede, el botón dice por qué: sin director, en una búsqueda, es su contrato o ya la llevas tú |
 | La misma ficha, después | Quién la lleva y por qué se ha parado, con «Que siga el director». Al firmar, lo que ha ahorrado |
-| Staff > Director deportivo | Los mismos límites, sin operación. Dice cuántas ofertas ha retirado |
-| Mercado > Negociaciones | En «Tú», quién ofreció, lo que ahorró o el límite por el que la retiró |
+| Staff > Director deportivo | Los límites generales. Dice cuántas ofertas ha retirado |
+| Mercado > Negociaciones | En «Tú», quién ofreció, lo que ahorró o el límite por el que la retiró. Parado: «Nova espera otro límite» si es el tuyo, «Los límites del club frenan a Nova» si es el dinero o las reglas, o «Nova puede seguir» si ya no le para nada |
 
 - **Sin límite** es el final de la barra. La barra llega a lo que el club puede pagar hoy.
 - El control es uno solo, `market/director-brief.tsx`.
