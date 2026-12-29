@@ -137,6 +137,8 @@ En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas
 
 Con el coach al mando ves «Draftea *nombre*» y no corre el tiempo. **«Recuperar el control»** te devuelve el turno siguiente: si ya estaba decidiendo, esa elección se queda. Si no lo recuperas, sigue también en los mapas siguientes. Si cierras el draft a medias, al volver el mando es tuyo.
 
+Tu coach acierta y falla como el de cualquier equipo. La partida se juega igual, drafteara quien drafteara.
+
 En carrera te aconseja tu [assistant coach](staff.md#quién-ocupa-cada-puesto). Verás su nombre, su nivel en el puesto y que usa la lectura del meta de tu staff. Si el puesto está vacío, «Pedir ayuda» se desactiva. En draft rápido y Torneo te aconseja el coach del equipo.
 
 Puedes pedir ayuda tantas veces como quieras. En el mismo turno recibirás las mismas opciones. Al cambiar de turno se cierra el panel.
