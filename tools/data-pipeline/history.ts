@@ -115,7 +115,6 @@ function addGames(season: Season, row: CargoRow) {
  * main league, international events played and titles won. Ids that are not
  * in `ids` are dropped, so no other name is stored.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function buildHistory(
 	years: readonly YearData[],
 	ids: Iterable<string>,
@@ -137,11 +136,7 @@ export function buildHistory(
 		byYear.set(year, season);
 		return { id, season };
 	};
-	for (const { year, games, events, results } of years) {
-		for (const row of games) {
-			const found = entry(row.Link ?? null, year);
-			if (found) addGames(found.season, row);
-		}
+	function countEvents(year: number, events: YearData["events"]) {
 		const played = new Set<string>();
 		for (const row of events) {
 			const page = row.Page ?? "";
@@ -153,6 +148,15 @@ export function buildHistory(
 			played.add(`${found.id}\u0000${event}`);
 			found.season.internationalEvents++;
 		}
+	}
+
+	function awardTitle(season: Season, row: CargoRow) {
+		if (internationalLeagues.some((league) => league === row.League))
+			season.internationalTitles++;
+		else season.titles++;
+	}
+
+	function countTitles(year: number, results: YearData["results"]) {
 		const won = new Set<string>();
 		for (const row of results) {
 			const page = row.Page ?? "";
@@ -160,10 +164,17 @@ export function buildHistory(
 			const found = entry(row.Link ?? null, year);
 			if (!found || won.has(`${found.id}\u0000${page}`)) continue;
 			won.add(`${found.id}\u0000${page}`);
-			if (internationalLeagues.some((league) => league === row.League))
-				found.season.internationalTitles++;
-			else found.season.titles++;
+			awardTitle(found.season, row);
 		}
+	}
+
+	for (const { year, games, events, results } of years) {
+		for (const row of games) {
+			const found = entry(row.Link ?? null, year);
+			if (found) addGames(found.season, row);
+		}
+		countEvents(year, events);
+		countTitles(year, results);
 	}
 	return [...seasons]
 		.map(([id, byYear]) => ({

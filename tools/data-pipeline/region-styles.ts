@@ -57,7 +57,6 @@ const mean = (values: readonly number[]) =>
 	values.reduce((sum, value) => sum + value, 0) / values.length;
 
 /** Picks of each champion in each role, bans per champion and team drafts. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function countLeague(
 	games: readonly Game[],
 	known: ReadonlyMap<string, IdentityChampion>,
@@ -67,21 +66,26 @@ function countLeague(
 	const identities = new Map<string, number>();
 	let kills = 0;
 	let seconds = 0;
+	function countPicks(game: Game, teamId: string) {
+		const draft: IdentityPick[] = [];
+		for (const line of game.lines) {
+			if (line.team !== teamId) continue;
+			kills += line.kills ?? 0;
+			const champion = line.champion && known.get(line.champion);
+			if (!champion || !line.role) continue;
+			const key = `${champion.id}/${line.role}`;
+			picks.set(key, (picks.get(key) ?? 0) + 1);
+			draft.push({ champion, role: line.role });
+		}
+		return draft;
+	}
+
 	for (const game of games) {
 		seconds += game.lengthSeconds ?? 0;
 		for (const id of new Set(game.teams.flatMap((team) => team.bans)))
 			if (id) bans.set(id, (bans.get(id) ?? 0) + 1);
 		for (const team of game.teams) {
-			const draft: IdentityPick[] = [];
-			for (const line of game.lines) {
-				if (line.team !== team.id) continue;
-				kills += line.kills ?? 0;
-				const champion = line.champion && known.get(line.champion);
-				if (!champion || !line.role) continue;
-				const key = `${champion.id}/${line.role}`;
-				picks.set(key, (picks.get(key) ?? 0) + 1);
-				draft.push({ champion, role: line.role });
-			}
+			const draft = countPicks(game, team.id);
 			const primary = detectIdentities(draft).primary;
 			if (primary) identities.set(primary, (identities.get(primary) ?? 0) + 1);
 		}

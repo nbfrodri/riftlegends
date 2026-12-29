@@ -156,45 +156,56 @@ function qualifiedEntries(
 	});
 }
 
+function earlierEntries(
+	node: StageNode,
+	source: Parameters<typeof completedEntries>[0],
+	outcomes: StageOutcomes,
+	waiting: Map<string, StageRef>,
+): Entry[] {
+	const stage = sourceRef(source, node);
+	const key = stageKey(stage);
+	const outcome = outcomes.get(key);
+	const entries = outcome && completedEntries(source, stage, outcome);
+	if (!entries) waiting.set(key, stage);
+	return entries ?? [];
+}
+
 type EntryList =
 	| Exclude<Resolution, { status: "ready" }>
 	| { status: "listed"; entries: Omit<StageSeed, "seed">[] };
 
+/** The entries of known teams, with their league and region. */
+const withOrigin = (graph: StageGraph, entries: readonly Entry[]) =>
+	entries.flatMap((entry, index) => {
+		const team = graph.teams.get(entry.team);
+		if (!team) return [];
+		const { competition: league, region } = team;
+		return [{ ...entry, initialSeed: index + 1, league, region }];
+	});
+
 /** The entry list of a stage, in source order and before any draw. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function stageEntries(
 	graph: StageGraph,
 	node: StageNode,
 	outcomes: StageOutcomes,
 ): EntryList {
 	const waiting = new Map<string, StageRef>();
-	const entries: Entry[] = [];
-	for (const source of sourcesOf(node.stage)) {
-		if (source.kind === "fixed") {
-			entries.push(
-				...source.teams.map((team, index) => ({
-					team,
-					source: { kind: "fixed" as const, position: index + 1 },
-				})),
-			);
-		} else if (source.kind === "standing" || source.kind === "bracket") {
-			const stage = sourceRef(source, node);
-			const key = stageKey(stage);
-			const outcome = outcomes.get(key);
-			const resolved = outcome && completedEntries(source, stage, outcome);
-			if (resolved) entries.push(...resolved);
-			else waiting.set(key, stage);
-		} else {
-			entries.push(...qualifiedEntries(graph, node, source, outcomes, waiting));
-		}
-	}
+	const entries = sourcesOf(node.stage).flatMap((source): Entry[] => {
+		if (source.kind === "fixed")
+			return source.teams.map((team, index) => ({
+				team,
+				source: { kind: "fixed", position: index + 1 },
+			}));
+		if (source.kind === "standing" || source.kind === "bracket")
+			return earlierEntries(node, source, outcomes, waiting);
+		return qualifiedEntries(graph, node, source, outcomes, waiting);
+	});
 	if (waiting.size)
 		return { status: "pending", waitingFor: [...waiting.values()] };
 
-	if (
-		new Set(entries.map((entry) => entry.team)).size !== entries.length ||
-		entries.some((entry) => !graph.teams.has(entry.team))
-	) {
+	const listed = withOrigin(graph, entries);
+	const distinct = new Set(entries.map((entry) => entry.team));
+	if (distinct.size !== entries.length || listed.length !== entries.length) {
 		return {
 			status: "error",
 			error: stageError(node, "invalid-format", { path: "entrants" }),
@@ -211,19 +222,7 @@ export function stageEntries(
 			}),
 		};
 	}
-	return {
-		status: "listed",
-		entries: entries.map((entry, index) => {
-			const team = graph.teams.get(entry.team);
-			if (!team) throw new RangeError(`Unknown team ${entry.team}`);
-			return {
-				...entry,
-				initialSeed: index + 1,
-				league: team.competition,
-				region: team.region,
-			};
-		}),
-	};
+	return { status: "listed", entries: listed };
 }
 
 /**

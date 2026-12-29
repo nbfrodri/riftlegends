@@ -65,6 +65,10 @@ export interface SwissScope {
 	readonly stage: number;
 }
 
+/** The id of the `index`-th series (1-based) of a Swiss round. */
+export const swissFixtureId = (round: number, index: number) =>
+	`swiss-${round}-${index}`;
+
 /** Records and status after the rounds played so far. */
 export function swissStandings(
 	teams: readonly SwissTeam[],

@@ -1,6 +1,6 @@
 import type { BracketDraw } from "@rift-legends/contracts";
 import { brokenRules } from "./bracket-draw";
-import { clashing } from "./stage-draw";
+import { clashing } from "./separate-leagues";
 
 // The draw as a ceremony (plan 33, D1): the order in which each team leaves
 // its pot or tier, rebuilt from the saved result with a fixed rule. No rolls,
@@ -50,12 +50,22 @@ export function potSteps(
 	return steps;
 }
 
+/** The slot of the team of tier `a` in a series that crosses tiers `a` and `b`. */
+function crossing(
+	{ teams }: Filled,
+	tierOf: ReadonlyMap<string, number>,
+	[a, b]: readonly [number, number],
+) {
+	const [x, y] = teams.map((team) => tierOf.get(team));
+	if (x === a && y === b) return 0;
+	return x === b && y === a ? 1 : undefined;
+}
+
 /**
  * For each pair of `meet` in order, the series that cross those tiers in
  * bracket order, the team of the first tier first. Then the other series,
  * the better seed first.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function pairSteps(
 	tierOf: ReadonlyMap<string, number>,
 	meet: readonly (readonly [number, number])[],
@@ -75,12 +85,11 @@ export function pairSteps(
 			});
 		}
 	};
-	for (const [a, b] of meet)
+	for (const tiers of meet)
 		for (const entry of series) {
 			if (done.has(entry.id)) continue;
-			const [x, y] = entry.teams.map((team) => tierOf.get(team));
-			if (x === a && y === b) take(entry, 0);
-			else if (x === b && y === a) take(entry, 1);
+			const first = crossing(entry, tierOf, tiers);
+			if (first !== undefined) take(entry, first);
 		}
 	for (const entry of series) if (!done.has(entry.id)) take(entry, 0);
 	return steps;

@@ -212,6 +212,39 @@ export function withLeaguePoints(
 	};
 }
 
+function estimatedAdjustment(
+	attribute: PlayerAttribute,
+	experience: number,
+	result: number,
+) {
+	if (attribute === "experience") return 24 * experience;
+	if (!(attribute in mental)) return 0;
+	const [experienceWeight, resultWeight] =
+		mental[attribute as keyof typeof mental];
+	return experienceWeight * experience + resultWeight * result;
+}
+
+function recipeValue(
+	attribute: PlayerAttribute,
+	profile: ReturnType<typeof describe> | undefined,
+	cohort: RoleCohort | undefined,
+) {
+	const recipe = recipes[attribute];
+	if (!recipe || !profile || !cohort) return undefined;
+	let total = 0;
+	let weights = 0;
+	for (const [metric, weight] of Object.entries(recipe)) {
+		const data = profile.stats[metric];
+		if (!data) continue;
+		const peers = Array.from(cohort.values()).flatMap(
+			({ stats }) => stats[metric] ?? [],
+		);
+		total += weight * shrunkPercentile(data, peers);
+		weights += weight;
+	}
+	return weights > 0 ? bandValue(total / weights) : undefined;
+}
+
 export function cohortProfiles(
 	cohorts: Cohorts,
 	measuredPressure = new Map<string, number>(),
@@ -228,41 +261,17 @@ export function cohortProfiles(
 		const result = profile?.result ?? 0;
 		const center = bandValue(0.5);
 		const pressure = measuredPressure.get(JSON.stringify([role, player]));
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 		return PLAYER_ATTRIBUTES.map((attribute) => {
-			let value = center;
-			let measured = false;
-			const recipe = recipes[attribute];
 			const timeline = attribute === "lanePressure" ? pressure : undefined;
-			if (timeline !== undefined) {
-				value = bandValue(timeline / 10_000);
-				measured = true;
-			} else if (recipe && profile && cohort) {
-				let total = 0;
-				let weights = 0;
-				for (const [metric, weight] of Object.entries(recipe)) {
-					const data = profile.stats[metric];
-					if (!data) continue;
-					const peers = Array.from(cohort.values()).flatMap(
-						({ stats }) => stats[metric] ?? [],
-					);
-					total += weight * shrunkPercentile(data, peers);
-					weights += weight;
-				}
-				if (weights > 0) {
-					value = bandValue(total / weights);
-					measured = true;
-				}
-			}
+			const score =
+				timeline === undefined
+					? recipeValue(attribute, profile, cohort)
+					: bandValue(timeline / 10_000);
+			const measured = score !== undefined;
+			let value = score ?? center;
 			if (measured) {
 				value += (resultPoints[attribute] ?? defaultResultPoints) * 2 * result;
-			} else if (attribute === "experience") {
-				value += 24 * experience;
-			} else if (attribute in mental) {
-				const [experienceWeight, resultWeight] =
-					mental[attribute as keyof typeof mental];
-				value += experienceWeight * experience + resultWeight * result;
-			}
+			} else value += estimatedAdjustment(attribute, experience, result);
 			return {
 				attribute,
 				value,
