@@ -30,6 +30,7 @@ import { MapIcon } from "../assets/map-icon";
 import { CoreErrorMessage, useCoreQuery } from "../core";
 import { CompositionPlans } from "./composition-plans";
 import { useDraftSession } from "./session";
+import { TeamProfile } from "./team-profile";
 import { WinProbability } from "./win-probability";
 
 /** The three levers, with each option's icon, in the order shown. */
@@ -134,7 +135,7 @@ function Option(props: {
 				onChange={props.onSelect}
 				className="peer absolute size-px opacity-0"
 			/>
-			<span className="flex h-full flex-col justify-center gap-[clamp(6px,1vh,14px)] border border-line bg-panel p-[clamp(12px,1.1vw,24px)] text-[clamp(14px,0.95vw,20px)] hover:bg-surface outline-offset-[-2px] peer-checked:border-action peer-checked:bg-surface peer-checked:outline-2 peer-checked:outline-action peer-focus-visible:outline-3 peer-focus-visible:outline-action">
+			<span className="flex h-full flex-col justify-center gap-[clamp(6px,1vh,14px)] border border-line bg-panel p-[clamp(12px,1.1vw,24px)] text-[clamp(14px,0.95vw,20px)] short:py-2 hover:bg-surface outline-offset-[-2px] peer-checked:border-action peer-checked:bg-surface peer-checked:outline-2 peer-checked:outline-action peer-focus-visible:outline-3 peer-focus-visible:outline-action">
 				<span className="flex items-center gap-2 font-bold text-[1.1em]">
 					{props.objective ? (
 						<MapIcon
@@ -286,7 +287,9 @@ function PlanEditor({ plan }: { plan: MatchPlan }) {
 					</fieldset>
 				))}
 			</div>
-			<CompositionPlans compositions={plan.compositions} />
+			<CompositionPlans compositions={plan.compositions}>
+				<TeamProfile sessionId={sessionId} strategy={strategy} />
+			</CompositionPlans>
 			<footer className="flex items-center justify-between gap-6 border-line border-t pt-[14px]">
 				<Button
 					variant="secondary"

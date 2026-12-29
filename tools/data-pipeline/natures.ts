@@ -6,6 +6,7 @@ import type {
 	Role,
 } from "@rift-legends/contracts";
 import {
+	championSides,
 	NATURE_RULES,
 	PLAYER_NATURES,
 } from "@rift-legends/contracts/player-natures";
@@ -42,25 +43,11 @@ export interface Axis {
 	readonly read: (player: NatureInput, champions: Champions) => number;
 }
 
-/** Champion kinds (archetypes or kit) that play for plays: engage, pick, hook or dive. */
-export const PLAY_KINDS: ReadonlySet<string> = new Set([
-	"engage",
-	"pick",
-	"hook",
-	"dive",
-]);
-/** Champion kinds that protect: peel or enchanter. */
-export const PEEL_KINDS: ReadonlySet<string> = new Set(["peel", "enchanter"]);
-
 /** Play mains count +1 and peel mains −1, on average. */
 function engageLean({ mains }: NatureInput, champions: Champions) {
 	if (!mains.length) return 0;
 	const lean = mains.reduce((sum, id) => {
-		const champion = champions.get(id);
-		if (!champion) return sum;
-		const kinds = [...champion.archetypes, ...(champion.kit ?? [])];
-		const plays = kinds.some((kind) => PLAY_KINDS.has(kind));
-		const protects = kinds.some((kind) => PEEL_KINDS.has(kind));
+		const { plays, protects } = championSides(champions.get(id));
 		return sum + Number(plays) - Number(protects);
 	}, 0);
 	return lean / mains.length;

@@ -1,4 +1,5 @@
 import type { ROLES } from "../roles";
+import type { ARCHETYPES } from "./ai";
 
 /**
  * How a player plays, not how well (plan 40): an innate trait, fixed for the
@@ -50,6 +51,35 @@ export const NATURE_RULES: Readonly<Record<PlayerNature, NatureRule>> = {
 	specialist: { roles: ["top", "mid"], opposites: ["versatile"] },
 	versatile: { roles: ["top", "mid"], opposites: ["specialist"] },
 };
+
+/** Champion kinds (archetypes or kit) that play for plays. */
+const PLAY_KINDS: ReadonlySet<string> = new Set([
+	"engage",
+	"pick",
+	"hook",
+	"dive",
+]);
+/** Champion kinds that protect. */
+const PEEL_KINDS: ReadonlySet<string> = new Set(["peel", "enchanter"]);
+
+/** What a champion lets a support do: look for plays, protect, both or neither. */
+export function championSides(
+	champion:
+		| {
+				readonly archetypes: readonly (typeof ARCHETYPES)[number][];
+				readonly kit?: readonly string[] | undefined;
+		  }
+		| undefined,
+) {
+	const kinds: string[] = [
+		...(champion?.archetypes ?? []),
+		...(champion?.kit ?? []),
+	];
+	return {
+		plays: kinds.some((kind) => PLAY_KINDS.has(kind)),
+		protects: kinds.some((kind) => PEEL_KINDS.has(kind)),
+	};
+}
 
 /** Why a role's player cannot have this primary and secondary, if they cannot. */
 export function natureProblem(

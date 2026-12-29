@@ -38,6 +38,7 @@ import type {
 	MarketSearches,
 	MarketStaff,
 	OpenDilemma,
+	OpenPromise,
 	WaitingMail,
 } from "./career/index";
 import type {
@@ -56,6 +57,7 @@ import type {
 	DraftAdvice,
 	DraftView,
 	MatchPlan,
+	MatchPreview,
 	MatchView,
 	SeriesOptions,
 	SeriesSummary,
@@ -83,6 +85,7 @@ export interface QueryViews {
 	"draft.view": DraftView | null;
 	"draft.advice": DraftAdvice;
 	"draft.champion": ChampionCardView | null;
+	"match.preview": MatchPreview | null;
 	"match.plan": MatchPlan;
 	"match.view": MatchView;
 	"series.summary": SeriesSummary;
@@ -128,6 +131,7 @@ export interface QueryViews {
 	"career.waitingMail": WaitingMail;
 	/** `null` with none open. */
 	"career.dilemma": OpenDilemma | null;
+	"career.promises": readonly OpenPromise[];
 	/** `null` before `career.create` and for a user without a club. */
 	"career.finances": CareerFinances | null;
 	/** `null` before `career.create` and for a club out of the leagues. */

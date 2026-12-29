@@ -15,6 +15,7 @@ import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
 import { answerDilemma, dilemmaView } from "./dilemmas/answer";
 import { withDilemmas } from "./dilemmas/cycle";
+import { promisesView } from "./dilemmas/promises-view";
 import { marketDirector } from "./director-view";
 import { askMore } from "./finances";
 import { financesView } from "./finances-view";
@@ -172,9 +173,13 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"staff.assign": unlessEnded(assignStaff),
 			"finance.askMore": unlessEnded(withClub(askMore)),
 			"dilemma.answer": unlessEnded(withClub(answerDilemma)),
-			"market.offer": unlessEnded(withClub(withRequests(offerPlayer))),
+			"market.offer": unlessEnded(
+				withClub(withDilemmas(withRequests(offerPlayer))),
+			),
 			"market.instruct": unlessEnded(withClub(instructDirector)),
-			"market.delegate": unlessEnded(withClub(withRequests(delegateOffer))),
+			"market.delegate": unlessEnded(
+				withClub(withDilemmas(withRequests(delegateOffer))),
+			),
 			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
 			"market.answer": unlessEnded(
 				withClub(withDilemmas(withRequests(answerOffer))),
@@ -226,6 +231,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"season.seriesInPlay": fromSeason(queries["season.seriesInPlay"]),
 			"draft.view": fromSeason(queries["draft.view"]),
 			"draft.advice": fromSeason(queries["draft.advice"]),
+			"match.preview": fromSeason(queries["match.preview"]),
 			"match.plan": fromSeason(queries["match.plan"]),
 			"match.view": fromSeason(queries["match.view"]),
 			"series.summary": fromSeason(queries["series.summary"]),
@@ -244,6 +250,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.offers": careerOffers,
 			"career.waitingMail": waitingMail,
 			"career.dilemma": dilemmaView,
+			"career.promises": promisesView,
 			"career.finances": financesView,
 			"career.clubFans": clubFansView,
 			"career.soloq": careerSoloqView,

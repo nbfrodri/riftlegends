@@ -15,6 +15,7 @@ import {
 	type FearlessMode,
 	fearlessDefault,
 } from "../settings/fearless";
+import { useCoachLabel } from "./coach-label";
 import { useRealBlock } from "./real-content";
 import { useDraftSession } from "./session";
 import { TeamCrest } from "./team-crest";
@@ -133,7 +134,7 @@ function TeamCard(props: {
 
 /** U1: teams, format, fearless and timer. The rival's coach is information only. */
 export function SetupScreen() {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const { options, send, setMine, sessionId, content } = useDraftSession();
 	const block = useRealBlock(sessionId);
 	// Best seed first: the selectors and the default pairing follow it.
@@ -164,6 +165,7 @@ export function SetupScreen() {
 	const rival =
 		teams.find((team) => team.id === rivalId && team.id !== mine?.id) ??
 		teams.find((team) => team.id !== mine?.id);
+	const label = useCoachLabel(rival?.coach);
 	if (!mine || !rival) return null;
 
 	// A team cannot face itself: taking the rival's team gives it mine.
@@ -177,11 +179,6 @@ export function SetupScreen() {
 	};
 
 	const coach = rival.coach;
-	const level = new Intl.NumberFormat(i18n.language, {
-		minimumFractionDigits: 1,
-		maximumFractionDigits: 1,
-	}).format((coach?.rating ?? 0) / 10);
-	const personality = coach?.personality ?? "balanced";
 
 	async function start() {
 		if (!mine || !rival || (content === "real" && block)) return;
@@ -276,18 +273,14 @@ export function SetupScreen() {
 					<dl className="my-[14px] space-y-1.5 border-line border-y py-[11px]">
 						<div className="flex items-baseline justify-between gap-1">
 							<dt className="text-muted">{t("draft.coach.personality")}</dt>
-							<dd className="font-semibold">
-								{t(`draft.personality.${personality}.name`)}
-							</dd>
+							<dd className="font-semibold">{label.style}</dd>
 						</div>
 						<div className="flex items-baseline justify-between gap-1">
 							<dt className="text-muted">{t("draft.coach.level")}</dt>
-							<dd className="font-semibold">
-								{t("draft.coach.levelValue", { value: level })}
-							</dd>
+							<dd className="font-semibold">{label.level}</dd>
 						</div>
 					</dl>
-					<p>{t(`draft.personality.${personality}.note`)}</p>
+					<p>{label.note}</p>
 				</aside>
 			</div>
 			<footer className="mt-auto flex items-center justify-end gap-4 border-line border-t pt-[14px] text-muted">

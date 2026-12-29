@@ -1,14 +1,16 @@
 import type { RunningSeason } from "../../competition/handlers";
 import { projectSchedule } from "../../competition/season-views";
 import { stageKey } from "../../competition/stage-model";
-import type { Career } from "../career";
+import type { Career, CareerSetup } from "../career";
 import { midDay } from "../market-commands";
 import { nextDay } from "../season-days";
 import { dayOf } from "../waiting";
 import { calendarDay, calendarWeek } from "../weeks";
 import { clubNow, nextObjective } from "./club-now";
+import { oddsOf } from "./odds";
 import { needsObjective } from "./offer";
-import { isRecent, pickDilemma } from "./pick";
+import { type DilemmaInput, isRecent, pickDilemma } from "./pick";
+import { hasRounds } from "./renewal";
 import type { Situation } from "./shape";
 import { reservedOf, type Step, unchanged, withState } from "./state";
 
@@ -47,31 +49,53 @@ function hadBigSeries(
 	);
 }
 
+const hasBet = ({ options }: Situation) =>
+	options.some(({ later }) => later && "bet" in later);
+
+const situationsOf = ({ dilemmas = [] }: CareerSetup) => dilemmas;
+
+/** What the pick reads of the career today; `null` for a user without a club. */
+function inputOf(
+	{ setup, career }: { setup: CareerSetup; career: Career },
+	/** Whether the user stands before their next series (P6). */
+	beforeSeries: boolean,
+): DilemmaInput | null {
+	const { dilemmas, season: session, market } = career;
+	const odds = situationsOf(setup).some(hasBet)
+		? oddsOf({ setup, career })
+		: {};
+	const club = clubNow(career, odds);
+	if (!session.season || !club) return null;
+	const events = dilemmas.events.filter((event) => isRecent(event, club.day));
+	return {
+		seed: session.season.seed,
+		club,
+		events,
+		past: dilemmas.past,
+		open: dilemmas.open !== null,
+		reserved: reservedOf(dilemmas, club.id),
+		promises: dilemmas.promises.map(({ on }) => on.kind),
+		requests: market.requests.flatMap(({ player, status }) =>
+			status === "open" ? [player] : [],
+		),
+		outOfRounds: events
+			.flatMap(({ about = [] }) => about)
+			.filter((person) => !hasRounds(career, person)),
+		// The market's deadlines come with its passes (#2091).
+		reachable: beforeSeries ? ["secondSeries", "nextSeries"] : ["secondSeries"],
+	};
+}
+
 /** Opens the question that today brings, if any, and forgets what is old. */
 export const ask =
-	(situations: readonly Situation[]): Step =>
+	(setup: CareerSetup, beforeSeries = false): Step =>
 	(career) => {
 		const { dilemmas, season: session } = career;
-		const club = clubNow(career);
 		const { season } = session;
-		if (!season || !club) return unchanged(career);
-		const events = dilemmas.events.filter((event) => isRecent(event, club.day));
-		const picked = pickDilemma(situations, {
-			seed: season.seed,
-			club,
-			events,
-			past: dilemmas.past,
-			open: dilemmas.open !== null,
-			reserved: reservedOf(dilemmas, club.id),
-			promises: dilemmas.promises.flatMap(({ on }) =>
-				on.kind === "bet" ? [] : [on.kind],
-			),
-			requests: career.market.requests.flatMap(({ player, status }) =>
-				status === "open" ? [player] : [],
-			),
-			// The market's deadlines come with its passes (#2091).
-			reachable: ["secondSeries"],
-		});
+		const input = inputOf({ setup, career }, beforeSeries);
+		if (!season || !input) return unchanged(career);
+		const { club, events } = input;
+		const picked = pickDilemma(situationsOf(setup), input);
 		if (!picked)
 			return unchanged(
 				events.length < dilemmas.events.length
@@ -113,13 +137,14 @@ export const ask =
 
 /** The pass of a day that closes: each week's last, or that of a big series. */
 export const pass =
-	(situations: readonly Situation[], before: Career): Step =>
+	(setup: CareerSetup, before: Career): Step =>
 	(career) => {
 		const { season } = career.season;
 		return season &&
 			career.dilemmas.events.length &&
 			closesDay(before, career) &&
 			(endsWeek(career, season) || hadBigSeries(career, season))
-			? ask(situations)(career)
+			? // Only that series stops them: the end of a week alone does not.
+				ask(setup, before.season.season?.pending !== undefined)(career)
 			: unchanged(career);
 	};

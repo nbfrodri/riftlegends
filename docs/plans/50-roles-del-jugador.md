@@ -1,6 +1,6 @@
 # Plan 50: jugadores con varios roles y cambios de rol
 
-- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1700, #1701, #1702 y #1703. Issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684).
+- **Estado:** aprobado por el usuario (16-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-16-12-2026); troceado en [§10](#10-troceado). Hechos #1700, #1701, #1702, #1703 y #1708. Issue [#1684](https://github.com/nbfrodri/riftlegends/issues/1684).
 - **Fase:** 6. Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:` ([§7](#7-qué-cambia-la-partida-y-qué-espera)).
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md): `history.ts`), campeones fuera de posición ([plan 08, #1289](08-simulacion-de-partida.md#ampliación-16-12-campeones-fuera-de-sus-posiciones-1289)), entrenamiento ([plan 20](20-entrenamiento-y-scrims.md)), curvas de edad ([plan 16](16-curvas-de-edad.md)), staff ([plan 29](29-staff.md): coach de posición), decisiones de los jugadores ([plan 17](17-decisiones-de-jugadores.md)), scouting ([plan 19](19-scouting.md)) y regens y retiradas (ampliación del plan 16, en redacción en paralelo; [§6](#6-relación-con-regens-y-retiradas)).
 - **Ya decidido y no se reabre:** un campeón fuera de sus posiciones cuesta unos 20 puntos de victorias y la Versatilidad lo reduce hasta la mitad (16-12, [simulacion.md](../decisions/simulacion.md)); la mejora se entrena con coste de oportunidad, coach de posición, ética y edad (16-12, [plan 20](20-entrenamiento-y-scrims.md#7-decisiones-del-usuario-16-12-2026)); support +1 año en la curva de edad (11-12, [plan 16](16-curvas-de-edad.md#10-decisiones-del-usuario-11-12-2026)); un puesto de coach por posición (11-12, [plan 29](29-staff.md#7-decisiones-del-usuario-11-12-2026)); los atributos de los rivales se ven como rangos ([plan 19](19-scouting.md)).
@@ -86,6 +86,8 @@ Cada jugador tiene su posición principal y, a veces, otras en las que ya ha jug
 | --- | --- | --- |
 | G1 | Un 10 % de los regens nace con una posición secundaria de 40 a 60, elegida por las parejas de §3 con su peso; flujo `regens.roles` | Regen support: lo más probable, ADC o jungla |
 | G2 | Misma semilla, mismos secundarios | — |
+
+**Hecho en #1708** (`drawSecondRole`, en `players/regen-traits.ts`), con la hornada de #1690. El flujo `regens.roles` es el ámbito `regenRoles` = 30. El regen lleva el campo `roles` del contenido, así que la ficha y los filtros de #1703 lo leerán sin cambios. Jungla y ADC no forman pareja: ningún pro ha jugado las dos.
 
 ### 2.6 Persistencia e interfaz
 

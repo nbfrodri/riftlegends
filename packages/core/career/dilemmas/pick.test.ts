@@ -284,6 +284,58 @@ describe("options that are possible (S5, S6)", () => {
 	});
 });
 
+describe("two promises at most (P4)", () => {
+	const promise = row("a", {
+		options: [
+			...row("a").options,
+			{ id: "word", later: { promise: { kind: "signStarter" } } },
+		],
+	});
+	const having = (...promises: DilemmaInput["promises"]) => ({ promises });
+
+	it("brings no situation that offers a third one", () => {
+		expect(idOf([promise])).toBe("a");
+		expect(idOf([promise], having("place"))).toBe("a");
+		expect(idOf([promise], having("place", "wagesUnderCap"))).toBeUndefined();
+		// A bet is a word given too.
+		expect(idOf([promise], having("place", "bet"))).toBeUndefined();
+	});
+
+	it("still brings those that leave nothing pending", () => {
+		expect(idOf([promise, row("b")], having("place", "bet"))).toBe("b");
+	});
+});
+
+describe("a promise about somebody", () => {
+	const renewal = row("a", {
+		options: [
+			...row("a").options,
+			{ id: "word", later: { promise: { kind: "offerRenewal" } } },
+		],
+	});
+
+	it("needs just one person to keep it with", () => {
+		const offered = (...about: string[]) =>
+			pickDilemma(
+				[renewal],
+				input({ events: [{ ...preseason(), about }] }),
+			)?.options.map(({ id }) => id);
+		expect(offered("top")).toContain("word");
+		expect(offered()).not.toContain("word");
+		expect(offered("top", "mid")).not.toContain("word");
+	});
+
+	it("needs a round left to offer it in", () => {
+		const offered = (...outOfRounds: string[]) =>
+			pickDilemma(
+				[renewal],
+				input({ events: [{ ...preseason(), about: ["top"] }], outOfRounds }),
+			)?.options.map(({ id }) => id);
+		expect(offered("mid")).toContain("word");
+		expect(offered("top")).not.toContain("word");
+	});
+});
+
 describe("bets", () => {
 	const bet = row("a", {
 		options: [
