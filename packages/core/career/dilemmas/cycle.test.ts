@@ -326,6 +326,14 @@ describe("how it ends on its own", () => {
 		]);
 	});
 
+	it("lasts until the next series once the first of the two starts", () => {
+		const game = askedCareer({ rows: [askedBy("preseason")] });
+		untilAsked(game);
+		expect(openOf(game).until).toBe("secondSeries");
+		stepUntil(game, () => !!careerOf(game).season.pending);
+		expect(openOf(game).until).toBe("nextSeries");
+	});
+
 	it("says the last day to answer it once the series has a date", () => {
 		const game = askedCareer({ rows: [askedBy("preseason")] });
 		untilAsked(game);

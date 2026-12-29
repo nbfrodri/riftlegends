@@ -42,7 +42,7 @@ function challenged() {
 describe("a decision in the mail", () => {
 	it("waits until it is answered, and is then kept", () => {
 		const game = challenged();
-		const { id, day } = openOf(game);
+		const { id, day, objective } = openOf(game);
 		expect(waiting(game)).toEqual([
 			{
 				...{ kind: "dilemma", id, day, situation: "board-challenge" },
@@ -62,6 +62,8 @@ describe("a decision in the mail", () => {
 				...{ team: "forge", outcome: "answered" },
 				// With what it gave and cost, as the card said it (#2090).
 				option: { id: "accept", effects: [{ kind: "transfers" }, {}] },
+				// The split it changed, to be named whenever it is read.
+				objective,
 			},
 		]);
 	});

@@ -200,6 +200,57 @@ test.each([
 	expect(isOff(send())).toBe(true);
 });
 
+test("an answer that goes off after it was chosen is no longer chosen", async () => {
+	const question = challenge();
+	const [first, ...rest] = question.options;
+	const { user, apis, tellAnswer } = await open("mail", { open: question });
+	await user.click(answers()[0] as HTMLElement);
+	expect(isOff(send())).toBe(false);
+	withDecisions(
+		apis,
+		challenge({ options: [{ ...first, blocked: "transfers" }, ...rest] }),
+	);
+	tellAnswer();
+	await waitFor(() =>
+		expect(answers()[0]?.getAttribute("aria-disabled")).toBe("true"),
+	);
+	expect(answers()[0]?.checked).toBe(false);
+	expect(isOff(send())).toBe(true);
+});
+
+describe("the word of signing nobody", () => {
+	const quiet = async (change: object, locale?: "en-US") => {
+		const [first] = challenge().options;
+		const later = { on: { kind: "noSignings" }, kept: [], broken: [] };
+		await open("mail", {
+			open: challenge({
+				options: [first, { id: "same-squad", effects: [], later, ...change }],
+			}),
+			...(locale && { locale }),
+		});
+		return describedBy(answers()[1] as HTMLElement);
+	};
+
+	test("says until when", async () => {
+		expect(await quiet({ closes: 27 })).toBe(
+			"Prometes no fichar a nadie Hasta que cierre el mercado, el 28 ene",
+		);
+	});
+
+	test.each([
+		[1, "Retiras tu oferta a un agente libre que aún la piensa"],
+		[2, "Retiras tus ofertas a 2 agentes libres que aún las piensan"],
+	])("says that it takes back %i offers", async (withdraws, text) => {
+		expect(await quiet({ closes: 27, withdraws })).toContain(text);
+	});
+
+	test("in English", async () => {
+		expect(await quiet({ closes: 27, withdraws: 2 }, "en-US")).toBe(
+			"You promise to sign nobody Until the market closes, on Jan 28 You withdraw your offers to 2 free agents who are still thinking",
+		);
+	});
+});
+
 test.each([
 	[challenge(), /^Hasta el 28 ene$/],
 	[challenge({ day: null }), "Antes de tus dos próximas series"],
@@ -255,6 +306,24 @@ describe("once it is over", () => {
 		expect(within(card()).queryByRole("radio")).toBeNull();
 	});
 
+	test("the mail names the years of its money, whenever it is read", async () => {
+		await open("mail", { kept: [closed({})] });
+		const text = plain(card().textContent);
+		expect(text).toContain("para fichar en 2027");
+		expect(text).not.toContain("el año que viene");
+	});
+
+	test("the mail names the split of the objective it changed", async () => {
+		const [accept] = challenge().options;
+		const { miss: _, ...option } = accept ?? {};
+		await open("mail", {
+			kept: [closed({ option, objective: "LCK/spring" })],
+		});
+		const text = plain(card().textContent);
+		expect(text).toContain("para fichar en 2026");
+		expect(text).toContain("Final objetivo de LCK Spring Split");
+	});
+
 	test.each([
 		["silent", "Sin comentarios"],
 		["void", "Se quedó en nada"],
@@ -291,6 +360,7 @@ describe("once it is over", () => {
 		await user.click(send());
 		await waitFor(() => expect(within(card()).queryByRole("radio")).toBeNull());
 		expect(plain(card().textContent)).toContain("Acepto, sin adelanto");
+		expect(plain(card().textContent)).toContain("para fichar en 2027");
 		expect(card().contains(document.activeElement)).toBe(true);
 	});
 });
