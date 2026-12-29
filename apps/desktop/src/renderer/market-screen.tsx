@@ -1,4 +1,9 @@
-import { ROLES, type Role } from "@rift-legends/contracts";
+import {
+	ROLES,
+	type Role,
+	STAFF_ROLES,
+	type StaffRole,
+} from "@rift-legends/contracts";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useMemo, useState } from "react";
@@ -15,38 +20,47 @@ import { useNegotiations } from "./market/market-data";
 import { MarketHeader } from "./market/market-header";
 import { MovesView } from "./market/moves-view";
 import { PlayersView } from "./market/players-view";
+import { StaffView } from "./market/staff-view";
 import { type TalkCall, TalksView } from "./market/talks-view";
 
 // The market (#385) lists the players of the content (#719). In a career it
-// also has the header, the value and the contracts (plan 17, #1884), and the
-// views of the negotiations (#1887) and of the moves (#1888). Nothing is
-// negotiated in them: a row opens the card.
+// also has the header, the value and the contracts (plan 17, #1884), its staff
+// (plan 29, #1943) and the views of the negotiations (#1887) and of the moves
+// (#1888). Nothing is negotiated in them: a row opens the card.
 
-type View = "players" | "talks" | "moves";
+type View = "players" | "staff" | "talks" | "moves";
 
 /**
- * What another screen opens it on: a view, or the players of a position;
- * without either, all of them.
+ * What another screen opens it on: a view, the players of a position or the
+ * staff for a post; without any, all the players.
  */
 interface MarketSearch {
-	readonly view?: "talks" | undefined;
+	readonly view?: "talks" | "staff" | undefined;
 	readonly role?: Role | undefined;
+	readonly post?: StaffRole | undefined;
 }
 export const parseMarketSearch = ({
 	view,
 	role,
+	post,
 }: Record<string, unknown>): MarketSearch => ({
-	view: view === "talks" ? view : undefined,
+	view: view === "talks" || view === "staff" ? view : undefined,
 	role: ROLES.find((one) => one === role),
+	post: STAFF_ROLES.find((one) => one === post),
 });
 
 /** The `/mercado` screen: the career's session inside one, its own outside. */
-export function MarketScreen({ view, role }: MarketSearch) {
+export function MarketScreen({ view, role, post }: MarketSearch) {
 	const career = useCareerSession();
 	return (
 		<BrowseSessionProvider>
 			{career ? (
-				<CareerMarket session={career.session} first={view} role={role} />
+				<CareerMarket
+					session={career.session}
+					first={view}
+					role={role}
+					post={post}
+				/>
 			) : (
 				<Market />
 			)}
@@ -79,10 +93,12 @@ function CareerMarket({
 	session,
 	first = "players",
 	role,
+	post,
 }: {
 	session: number;
 	first?: View | undefined;
 	role: Role | undefined;
+	post: StaffRole | undefined;
 }) {
 	const { t } = useTranslation();
 	const { mine } = useActiveSeason();
@@ -91,6 +107,12 @@ function CareerMarket({
 	const { data, teams, players } = content;
 	const { members, openStaff, staffCard } = useStaffCard(data);
 	const [view, setView] = useState<View>(first);
+	// Nobody pays for the staff's list until it is seen.
+	const [staffSeen, setStaffSeen] = useState(view === "staff");
+	const show = (next: View) => {
+		setView(next);
+		if (next === "staff") setStaffSeen(true);
+	};
 	const names = useMemo(
 		() => new Map(teams.map(({ id, name }) => [id, name])),
 		[teams],
@@ -106,7 +128,7 @@ function CareerMarket({
 		const player = players.find((one) => one.id === id);
 		const member = members.find((one) => one.id === staff);
 		if (player) setOpen({ player, view: "contract", ...call });
-		if (member) openStaff(member, call.trigger);
+		if (member) openStaff(member, call.trigger, { view: "contract" });
 	};
 	return (
 		<section className={SCREEN}>
@@ -115,17 +137,25 @@ function CareerMarket({
 				<h1 className={cn(TITLE, "text-[clamp(24px,2.1vw,40px)]")}>
 					{t("shell.nav.market")}
 				</h1>
-				<ViewSwitch
-					view={view}
-					onChange={setView}
-					hasClub={mine !== undefined}
-				/>
+				<ViewSwitch view={view} onChange={show} hasClub={mine !== undefined} />
 			</header>
 			<MarketHeader session={session} vacant={vacant} />
 			{/* Kept in place, with its filters, sort, search and row (J3). */}
 			<div hidden={view !== "players"} className="flex min-h-0 flex-1">
 				<PlayersView content={content} role={role} onOpen={setOpen} />
 			</div>
+			{data?.staff && staffSeen && (
+				<div hidden={view !== "staff"} className="flex min-h-0 flex-1">
+					<StaffView
+						staff={data.staff}
+						members={members}
+						teams={teams}
+						mine={mine}
+						post={post}
+						onOpen={openStaff}
+					/>
+				</div>
+			)}
 			{data && view === "talks" && mine !== undefined && (
 				<TalksView
 					team={mine}
@@ -188,6 +218,7 @@ function ViewSwitch({
 			className="text-[14px]"
 			options={[
 				{ value: "players", label: t("market.view.players") },
+				{ value: "staff", label: t("market.view.staff") },
 				...(hasClub
 					? [
 							{

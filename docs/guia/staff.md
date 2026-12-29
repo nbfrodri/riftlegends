@@ -16,11 +16,29 @@ En tu carrera, **Staff** muestra los puestos de tu club: 1 head coach, 1 assista
 - **Cada persona ocupa un solo puesto.** Si asciendes a tu assistant a head coach, el puesto de assistant queda vacío y el head coach anterior se queda sin puesto. La pantalla te lo dice.
 - **«Vacío»** deja el puesto sin nadie. Quien no tiene puesto sale abajo, en «Sin puesto», y sigue en el club.
 - **No se puede cambiar mientras la carrera avanza:** pulsa «Parar» antes.
+- **Bajo cada nivel está el año en que acaba su contrato,** en naranja si es este.
+- **«Ver candidatos»,** en un puesto vacío, abre el Mercado con todo el staff ordenado por su nivel en ese puesto. En los coaches de posición es el icono de la lupa.
 
 Pulsa un retrato para abrir la ficha. Pasa el ratón por el nombre de un puesto para ver qué atributos cuentan.
+
+## Contratar, renovar y despedir
+
+En tu carrera, la ficha tiene la vista **Contrato**, como la de los jugadores. La rueda dice lo que le importa de tu club; en lugar de «Jugar» está **Puesto**: uno mejor que el suyo le atrae y uno peor le echa atrás.
+
+| Si la persona es | Puedes |
+| --- | --- |
+| De otro club | **Pagar la cláusula**, solo con el mercado abierto. Su club no puede negarse; ella sí |
+| Libre | **Ofrecer**, siempre. Con el mercado cerrado responde ese día; abierto, elige el siguiente día de mercado |
+| Tuya | **Renovar** y **Despedir**, siempre |
+
+- **La oferta** lleva un puesto, el sueldo y los años. Al cambiar el puesto ves a quién sustituye y cuánto mejora; al mover el sueldo, lo que te queda. Quien pierde el puesto sigue en el club y sigue cobrando.
+- **Si pide más,** puedes darle lo que pide o cambiar la oferta, hasta tres rondas por ventana.
+- **Pide el sueldo de su mejor puesto:** un head coach no sale barato de analista.
+- **Despedir** cuesta su sueldo de esta temporada, que sale del dinero para fichar, y deja su puesto vacío. Te lo pregunta antes, y con **«Elegir sustituto»** vas a Staff para poner a otro.
+
+**Ejemplo.** Tu head coach cobra 90.000 $. Despedirle cuesta 90.000 $ de fichajes, libera 90.000 $ para sueldos y deja vacío el puesto hasta que pongas o fiches a alguien.
 
 ## Qué cambia hoy
 
 Tu mejor analista estrecha dos rangos: el [valor de cada jugador](finanzas.md#valor-y-traspasos) y tu [probabilidad de victoria](draft.md#probabilidad-de-victoria). Las partidas aún no cambian con el staff. Cuando un puesto empiece a mejorar algo, el equipo lo dirá junto a esa persona.
 
-**En camino:** contratar, renovar y despedir staff desde el Mercado ([#1943](https://github.com/nbfrodri/riftlegends/issues/1943)).
