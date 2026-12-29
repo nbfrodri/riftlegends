@@ -11,12 +11,14 @@ import { max } from "../math/int";
 import {
 	answerOffer,
 	capRoom,
+	componentsOf,
 	type Employment,
 	factors,
 	legalTerms,
 	type Prospects,
 	type Situation,
 	type Terms,
+	type Weighed,
 } from "./decision";
 import { wageOf } from "./factors";
 import { type StaffValueInput, staffMarketValue } from "./staff-value";
@@ -49,8 +51,12 @@ export interface StaffSituation
 		| null;
 }
 
-export interface StaffOffer extends Prospects, Terms {
+/** What a club is for someone of the staff: its post is part of it. */
+export interface StaffClub extends Prospects {
 	readonly post: StaffRole;
+}
+
+export interface StaffOffer extends StaffClub, Terms {
 	/** The published minimum wages are for players only (plan 30). */
 	readonly rules: Pick<LeagueRules, "salaryCap">;
 	/** Excludes this person, also on renewal, and the club's academy. */
@@ -74,32 +80,34 @@ function postPoints(offered: StaffRole, own: StaffRole) {
 /**
  * The highest wage their value earns in the offered post or in any of their
  * own: held under this contract or known for. Whoever is worth a better post
- * is not cheaper in a lower one, to be promoted later for free.
+ * is not cheaper in a lower one, to be promoted later for free. `seen` is what
+ * is known of each value, for whoever must not know it exactly.
  */
-function fairSalary(situation: StaffSituation, offered: StaffRole) {
-	const { member, league, titles, current } = situation;
+export function fairStaffSalary(
+	{ member, league, titles, current }: StaffSituation,
+	offered: StaffRole,
+	seen: (value: number) => number = (value) => value,
+) {
 	const posts = [offered, member.knownRole.role, ...(current?.postsHeld ?? [])];
 	if (current?.post) posts.push(current.post);
 	return posts
 		.map((position) => {
 			const { value } = staffMarketValue({ member, position, league, titles });
-			return wageOf(value, league);
+			return wageOf(seen(value), league);
 		})
 		.reduce(max);
 }
 
-/** R1–R3. Only offers within the league's rules reach the person. */
-export function decideStaffOffer(situation: StaffSituation, offer: StaffOffer) {
+/** What `offer` has for and against for them, whatever the league allows. */
+function weighedBy(
+	situation: StaffSituation,
+	offer: StaffClub & Terms,
+	fairSalary: Money,
+): Weighed {
 	const { member, current } = situation;
-	const ceiling = capRoom(offer.rules.salaryCap, offer.payroll);
-	if (!legalTerms(offer, 0, ceiling)) return { answer: "league-rule" } as const;
-
-	return answerOffer({
-		situation,
-		person: member.id,
-		team: offer.team,
+	return {
 		salary: offer.salary,
-		fairSalary: fairSalary(situation, offer.post),
+		fairSalary,
 		current,
 		scores: factors(situation, offer, current, {
 			minutes: postPoints(offer.post, current?.post ?? member.knownRole.role),
@@ -108,6 +116,26 @@ export function decideStaffOffer(situation: StaffSituation, offer: StaffOffer) {
 		}),
 		// The staff has no personality when negotiating, for now.
 		weights: PLAYER_PERSONALITIES[DEFAULT_PLAYER_PERSONALITY].weights,
+	};
+}
+
+/** The components of an answer for whom `fairSalary` is the usual wage (#1944). */
+export const staffComponents = (
+	situation: StaffSituation,
+	offer: StaffClub & Terms,
+	fairSalary: Money,
+) => componentsOf(weighedBy(situation, offer, fairSalary));
+
+/** R1–R3. Only offers within the league's rules reach the person. */
+export function decideStaffOffer(situation: StaffSituation, offer: StaffOffer) {
+	const ceiling = capRoom(offer.rules.salaryCap, offer.payroll);
+	if (!legalTerms(offer, 0, ceiling)) return { answer: "league-rule" } as const;
+
+	return answerOffer({
+		...weighedBy(situation, offer, fairStaffSalary(situation, offer.post)),
+		situation,
+		person: situation.member.id,
+		team: offer.team,
 		ceiling,
 	});
 }

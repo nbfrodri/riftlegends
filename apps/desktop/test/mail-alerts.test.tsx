@@ -32,7 +32,11 @@ const NAMES: Record<string, string> = {
 	shoal: "Shoal",
 };
 const nameOf = (id: string) => NAMES[id] ?? id;
-const openPlayer = vi.fn();
+/** Where every notice leads: its message in the mail (#2123). */
+const messageOf = (id: string) => ({
+	to: "/carrera/correo",
+	search: { message: id },
+});
 
 interface Shown {
 	mail: readonly object[];
@@ -44,9 +48,8 @@ function Alerts({ mail, extended = [] }: Shown) {
 		home: home as unknown as CareerOverview,
 		teamName: nameOf,
 		nameOf,
-		openPlayer,
 	});
-	return <AlertList fallback={{ current: null }} alerts={alerts} />;
+	return <AlertList alerts={alerts} />;
 }
 
 async function show(shown: Shown, locale = "es-ES") {
@@ -89,18 +92,18 @@ test.each([
 		"es-ES",
 		"Avisos",
 		[
-			"Emberjaw quiere renovar su contrato Hasta el 28 ene",
-			"Kilnara quiere jugar más Hasta el 28 ene",
-			"Ruvo quiere irse del club Hasta el 31 mar",
+			"Emberjaw pide renovar Hasta el 28 ene",
+			"Kilnara pide jugar más Hasta el 28 ene",
+			"Ruvo pide salir Hasta el 31 mar",
 		],
 	],
 	[
 		"en-US",
 		"Alerts",
 		[
-			"Emberjaw wants to renew their contract Until Jan 28",
-			"Kilnara wants to play more Until Jan 28",
-			"Ruvo wants to leave the club Until Mar 31",
+			"Emberjaw asks to renew Until Jan 28",
+			"Kilnara asks to play more Until Jan 28",
+			"Ruvo asks to leave Until Mar 31",
 		],
 	],
 ])("in %s, what one player asks for", async (locale, title, lines) => {
@@ -112,31 +115,31 @@ test.each([
 	expect(await show({ mail }, locale)).toEqual(lines);
 	expect(screen.getByRole("status")).toBeDefined();
 	expect(screen.getByRole("list", { name: title })).toBeDefined();
-	// The whole notice is the button, and it opens the player.
+	// The whole notice is the button, and it opens its message.
 	const button = screen.getByRole("button", { name: lines[1] as string });
 	await userEvent.click(button);
-	expect(openPlayer).toHaveBeenCalledWith({ player: "b", trigger: button });
+	expect(navigate).toHaveBeenCalledWith(messageOf("requests-minutes-27"));
 });
 
 test.each([
 	[
 		"es-ES",
-		"3 jugadores quieren renovar su contrato Emberjaw, Kilnara y Ruvo Hasta el 28 ene",
+		"3 jugadores piden renovar Emberjaw, Kilnara y Ruvo Hasta el 28 ene",
 	],
-	[
-		"en-US",
-		"3 players want to renew their contracts Emberjaw, Kilnara, and Ruvo Until Jan 28",
-	],
-])(
-	"in %s, the same request names everyone and leads to the squad",
-	async (locale, line) => {
-		const mail = [requests("renew", ["a", "b", "c"])];
-		expect(await show({ mail }, locale)).toEqual([line]);
-		await userEvent.click(screen.getByRole("button"));
-		expect(navigate).toHaveBeenCalledWith({ to: "/carrera/plantilla" });
-		expect(openPlayer).not.toHaveBeenCalled();
-	},
-);
+	["en-US", "3 players ask to renew Emberjaw, Kilnara, and Ruvo Until Jan 28"],
+])("in %s, the same request names everyone", async (locale, line) => {
+	const mail = [requests("renew", ["a", "b", "c"])];
+	expect(await show({ mail }, locale)).toEqual([line]);
+	await userEvent.click(screen.getByRole("button"));
+	expect(navigate).toHaveBeenCalledWith(messageOf("requests-renew-27"));
+});
+
+test("two who ask for the same are named, as in the mail", async () => {
+	const mail = [requests("renew", ["a", "b"])];
+	expect(await show({ mail })).toEqual([
+		"Emberjaw y Kilnara piden renovar Hasta el 28 ene",
+	]);
+});
 
 test("who stays by himself and asks for something is one notice", async () => {
 	const extended = [{ player: "a", handle: "Emberjaw" }];
@@ -158,16 +161,11 @@ test.each([
 		"Shoal paga la cláusula de Emberjaw Otros 2 clubes también han hecho ofertas Hasta el 28 ene",
 	],
 ])(
-	"the offers of %i clubs for a player open the highest",
+	"the offers of %i clubs for a player are one notice",
 	async (clubs, clause, line) => {
 		expect(await show({ mail: [offers(clubs, clause)] })).toEqual([line]);
-		const button = screen.getByRole("button");
-		await userEvent.click(button);
-		expect(openPlayer).toHaveBeenCalledWith({
-			player: "a",
-			offer: "offer-0",
-			trigger: button,
-		});
+		await userEvent.click(screen.getByRole("button"));
+		expect(navigate).toHaveBeenCalledWith(messageOf("offers-a"));
 	},
 );
 
@@ -183,10 +181,7 @@ test("who asks for more in the user's offers, without a day", async () => {
 		"Kit pide 490.000 $ al año",
 	]);
 	await userEvent.click(screen.getByRole("button", { name: /^Kit/ }));
-	expect(navigate).toHaveBeenCalledWith({
-		to: "/carrera/mercado",
-		search: { view: "talks" },
-	});
+	expect(navigate).toHaveBeenCalledWith(messageOf("counter-staff"));
 });
 
 const benches = (count: number) =>
@@ -198,18 +193,16 @@ const benches = (count: number) =>
 		day: at,
 	}));
 
-// Four places: with more messages, the last one opens them all.
+// Four places: the number in the sidebar says how many more there are.
 test.each([
-	[0, 0, undefined],
-	[4, 4, undefined],
-	[5, 3, "2 avisos más"],
-	[12, 3, "9 avisos más"],
-])("of %i messages, the first %i", async (count, told, more) => {
-	const lines = await show({ mail: benches(count) });
-	expect(lines.slice(0, told)).toEqual(
+	[0, 0],
+	[4, 4],
+	[5, 4],
+	[12, 4],
+])("of %i messages, the first %i", async (count, told) => {
+	expect(await show({ mail: benches(count) })).toEqual(
 		Array.from({ length: told }, (_, at) =>
-			expect.stringMatching(new RegExp(`club ${at} quiere ficharte`)),
+			expect.stringMatching(new RegExp(`club ${at} te ofrece su banquillo`)),
 		),
 	);
-	expect(lines.slice(told)).toEqual(more ? [more] : []);
 });

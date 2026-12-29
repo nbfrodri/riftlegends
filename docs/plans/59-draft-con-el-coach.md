@@ -1,6 +1,6 @@
 # Plan 59: ayuda del coach y draft en sus manos
 
-- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §6](#6-decisiones-26-12-2026); troceado en [§4](#4-troceado-y-orden-con-1625-y-1626). Issue [#1276](https://github.com/nbfrodri/riftlegends/issues/1276), que absorbió #408.
+- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §6](#6-decisiones-26-12-2026); troceado en [§4](#4-troceado-y-orden-con-1625-y-1626). Hechos los pasos [1](#hecho-en-2139) (#2139) y [2 y 3](#hecho-en-1276-y-2140) (#1276 y #2140). Faltan #1625 y #1626. Issue [#1276](https://github.com/nbfrodri/riftlegends/issues/1276), que absorbió #408.
 - **Fase:** 6.
 - **Depende de:** nada para empezar. La IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)) y el tablero ya están hechos.
 - **Ya decidido y no se reabre:** la ayuda da tres opciones con su desglose, solo al pulsar y sin límite, y en la carrera la da el assistant: sin él, no hay ayuda ([ampliación del plan 29](29-staff-sugerencias-en-el-draft.md)). El draft delegado lo hace el head coach; sin él, dificultad Normal ([plan 29 §4](29-staff.md#4-qué-sistema-lee-cada-atributo)). «Delegar» en la previa sigue simulando la serie entera. Un draft delegado se puede ver en directo y recuperar en cualquier turno (24-11 y 09-12).
@@ -17,7 +17,7 @@ En tu turno puedes pedir ayuda: salen tres campeones con sus motivos y tú decid
 | «Lado y orden» | «Que draftee el coach», para ceder el draft antes de empezar |
 | Panel de la ayuda | Tres campeones ordenados, con «Motivos» y «En contra» en palabras y barras |
 | Tablero con el coach al mando | «Draftea *nombre*» y «Recuperar el control», siempre a la vista |
-| Lectura de la IA | Las decisiones de los dos equipos, cada una con el logo del suyo; hoy solo salen las del rival |
+| Lectura de la IA | Las decisiones de los dos equipos, cada una con el logo del suyo |
 | Guía | `docs/guia/draft.md` y `docs/guia/carrera.md` |
 
 ## 1. Lista de tests
@@ -53,9 +53,9 @@ En tu turno puedes pedir ayuda: salen tres campeones con sus motivos y tú decid
 | Pieza | Hoy | Falta |
 | --- | --- | --- |
 | Delegar la serie | Hecho: la previa y «Al llegar tu serie: Simular». Da el resultado, sin ver el draft en directo | Nada |
-| IA para el equipo del usuario | `draft.ai` responde `wrong-action` en su turno | Aceptar `coach: true` |
-| Ver decidir a la IA | Hecho para el rival: ritmo, amagos y lectura | Lo mismo con tu equipo |
-| Tres opciones con desglose | `ai.decided` trae el desglose de la elegida; de las alternativas, solo su total | Una consulta que dé el de las tres |
+| IA para el equipo del usuario | Hecho en #2139 (`draft.ai { coach: true }`) y #1276 (el botón) | Nada |
+| Ver decidir a la IA | Hecho para los dos equipos: ritmo, amagos y lectura (#1276) | Nada |
+| Tres opciones con desglose | Hecho en #2139 (la consulta `draft.advice`) y #2140 (el panel) | En la carrera, con el assistant (#1625 y #1626) |
 | Partida tras el draft | La misma, drafteara quien drafteara | Nada |
 | Nivel del head coach | La nota del coach del contenido | Sus atributos, con #1442 |
 | Meta que lee tu staff | Calculada (#997) | Usarla en la ayuda (#1625) y en la IA (#998, Fase 6 por P4) |
@@ -68,6 +68,31 @@ En tu turno puedes pedir ayuda: salen tres campeones con sus motivos y tú decid
 - **Con el coach al mando** también elige lado y orden y reparte los roles, como la IA de cualquier equipo ([P3](#6-decisiones-26-12-2026)). El plan de partida es el del equipo, sin enviar ninguno desde la pantalla; con el [plan 47](47-tactica.md) (A4) lo elegirá el coach.
 - **Paridad:** la IA rival no cambia y no sabe si drafteas tú o tu coach.
 - **Versión:** `SIM_VERSION` y goldens, sin cambios: ninguna serie que ya existe se juega distinta.
+
+### Hecho en #2139
+
+| Pieza | Qué da |
+| --- | --- |
+| `draft.ai { coach: true }` | El turno del usuario entero: lado, orden, veto, pick o roles. En el turno del rival responde `wrong-action` (`expected: "ai"`); sin `coach`, el del usuario sigue respondiendo `expected: "human"` |
+| `draft.advice` | `game`, `step`, `team`, `action` y hasta tres `options`, cada una con `champion`, `total`, `components` y `reply`. La primera es la que elegiría el coach y no siempre la de más total: un coach flojo se equivoca igual aconsejando |
+| Flujo `assist` | Ámbito 28 del registro; el 22 es del SoloQ (#1056) |
+
+- **Mismo hecho, dos equipos:** `ai.decided` y `ai.sideDecided` llevan `team`; con él, la pantalla sabe de quién es cada decisión (U4).
+- **Los roles pueden llegar en otro orden** que al delegar: el rival enseña los suyos antes que el usuario. El reparto es el mismo.
+- **Meta:** el coach lee lo mismo que la IA de cualquier equipo, hoy la tier list del contenido, porque la lectura de cada staff aún no está conectada. #998 la conecta para todos en `contextOf` (`ai-decision.ts`), también para la ayuda.
+- **Solo con un usuario:** en una serie sin IA o con dos equipos humanos no hay ayuda ni se puede ceder el turno. Ningún modo del juego la empieza así.
+- **Puesto de head coach vacío:** aún draftea el coach del contenido, también si dejas el puesto vacío con `staff.assign`. Leer quién ocupa el puesto, y la dificultad Normal sin nadie, llega con [#1442](https://github.com/nbfrodri/riftlegends/issues/1442).
+- **En la carrera,** `draft.advice` ya responde, con el head coach. #1625 lo cambia por el assistant; hasta entonces ninguna pantalla lo pide.
+
+### Hecho en #1276 y #2140
+
+- **También en los roles y entre mapas:** «Que draftee el coach» está además en el reparto de roles, y «Recuperar el control», en el resultado de cada mapa.
+- **En el turno del rival** también se puede ceder: su decisión se termina y el coach toma tu turno siguiente.
+- **Ceder y recuperar en el mismo turno** no cambia nada más: el reloj sigue donde estaba y los intercambios de roles se conservan. El segundo clic de un doble clic no cuenta.
+- **Si el núcleo rechaza el turno** del rival o del coach (disco lleno, por ejemplo), la barra del turno dice «No se pudo guardar» y ofrece «Reintentar» en el sitio de confirmar. En «Lado y orden» y los roles, en el pie. Antes, el turno del rival se quedaba parado.
+- **Tres motivos por opción**, decisión del usuario (28-12): los de más peso y todo lo que tiene en contra. El resto, en el tooltip de «+N», también con el teclado. También aprobó los dos botones de arriba, que no estaban en la tabla.
+- **Ayuda:** el panel sale sobre el pool, encima de la barra del turno, y no mueve el tablero. Se cierra con Escape, al pulsar fuera, al ceder el draft y al cambiar de turno. No enseña la respuesta que espera del rival (`reply`).
+- **«Lectura de la IA»:** en las decisiones de tu coach, `reply` se titula «Respuesta que espera del rival».
 
 ## 4. Troceado y orden con #1625 y #1626
 

@@ -152,6 +152,8 @@ export const competitionQueries = defineQueries({
 	"season.seriesInPlay": z.strictObject({}),
 	// The user's series in play, read with the draft flow's queries.
 	"draft.view": draftQuerySchemas["draft.view"],
+	"draft.advice": draftQuerySchemas["draft.advice"],
+	"match.preview": draftQuerySchemas["match.preview"],
 	"match.plan": draftQuerySchemas["match.plan"],
 	"match.view": draftQuerySchemas["match.view"],
 	"series.summary": draftQuerySchemas["series.summary"],

@@ -74,8 +74,10 @@ Antes de cada serie eliges:
 
 | Opción | Qué pasa |
 | --- | --- |
-| Jugar el draft | Haces tú el draft, los roles y el plan de partida, y ves la partida |
+| Jugar el draft | Haces tú el draft, los roles y el plan de partida, y ves la partida. Puedes [dejar el draft a tu coach](draft.md#tu-coach-ayuda-o-draft-en-sus-manos) y recuperarlo cuando quieras |
 | Que lo juegue el coach | La juega tu coach, con su personalidad y su nivel, como un equipo de la IA |
+
+En la previa ves la personalidad y el nivel del coach rival. En playoffs, finales y torneos internacionales, compara quién tiene más y menos Experiencia en cada equipo.
 
 La previa dice también tu [probabilidad de ganar la serie](draft.md#probabilidad-de-victoria), según tu analista. No hace falta esperar a que termine de calcularse.
 
@@ -85,8 +87,8 @@ En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defect
 
 | Dónde | Qué |
 | --- | --- |
-| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, Calendario, [Plantilla](plantilla.md), [Staff](staff.md#quién-ocupa-cada-puesto), [Mercado](mercado.md), [Finanzas](finanzas.md), [Competición](competicion.md), [Ranking](ranking.md), Campeones, Base de datos, Tu trayectoria, [Noticias](noticias.md) e [Historial](historial.md). Entrenamiento, «Próximamente» |
-| Inicio | Arriba, tu próxima serie: los dos equipos, sus titulares, su puesto en la liga y en el mundo y sus últimas 5 series, con la más reciente primero (clic en el rival para verlo, o en una serie para ver su resultado). Debajo, los avisos: fallos, lo que espera tu respuesta (ofertas y peticiones, primero lo que caduca antes), plazas de Worlds que ganan otras ligas y cambios de manager; si hay más de cuatro, «avisos más» abre la lista entera. Abajo, la directiva (confianza, dinero y objetivos), tu clasificación y el ranking mundial |
+| Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, [Correo](correo.md) con el número de lo que espera tu respuesta, Calendario, [Plantilla](plantilla.md), [Staff](staff.md#quién-ocupa-cada-puesto), [Mercado](mercado.md), [Finanzas](finanzas.md), [Competición](competicion.md), [Ranking](ranking.md), Campeones, Base de datos, Tu trayectoria, [Noticias](noticias.md) e [Historial](historial.md). Entrenamiento, «Próximamente» |
+| Inicio | Arriba, tu próxima serie: los dos equipos, sus titulares, su puesto en la liga y en el mundo y sus últimas 5 series, con la más reciente primero (clic en el rival para verlo, o en una serie para ver su resultado). Debajo, los avisos: fallos, lo que espera tu respuesta (ofertas y peticiones, primero lo que caduca antes), plazas de Worlds que ganan otras ligas y cambios de manager. Salen los cuatro primeros; un aviso de algo que espera tu respuesta abre su mensaje en [Correo](correo.md), que guarda el resto. Abajo, la directiva (confianza, dinero y objetivos), tu clasificación y el ranking mundial |
 | Inicio, sin equipo | Quién te despidió y por qué, qué falta para seguir, tu reputación y tus clubes |
 | Tu trayectoria | Cada temporada con su club, fechas, puestos, objetivos y trofeos; al lado, tu reputación y los totales |
 | Fin de temporada | El resumen de objetivos; «Continuar» abre la pretemporada del año siguiente |

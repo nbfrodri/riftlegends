@@ -61,6 +61,7 @@ export const SCHEMA_VERSION = 1;
 /** A career session; `sets` replaces packaged content sets. */
 export function careerCore(
 	sets: Partial<Record<ContentSet, () => SeasonContent>> = {},
+	reads: Partial<CareerSetup> = {},
 ) {
 	/** How many times each content set was loaded. */
 	const loads: Record<ContentSet, number> = { fictional: 0, real: 0 };
@@ -70,6 +71,7 @@ export function careerCore(
 			id: CAREER_ID,
 			gameVersion: GAME_VERSION,
 			schemaVersion: SCHEMA_VERSION,
+			...reads,
 			content: {
 				fictional: () => {
 					loads.fictional++;
@@ -250,14 +252,18 @@ export const noPackagedContent: CareerSetup = {
 
 /** Reads back a saved career, which the host's check must accept (#966), with
  * the `facts` its AI boards are rebuilt from. */
-export const reread = (state: CareerState, facts: readonly Fact[] = []) => {
+export const reread = (
+	state: CareerState,
+	facts: readonly Fact[] = [],
+	setup: CareerSetup = noPackagedContent,
+) => {
 	const content = careerContent(state);
 	const checked = checkSavedCareer(
 		parseCareer({ content, ...saveCareer(state) }),
 	);
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
-	return readCareer(noPackagedContent, checked, facts, [], moneyOf(facts));
+	return readCareer(setup, checked, facts, [], moneyOf(facts));
 };
 
 /** Every attribute of `player` at `value`. */

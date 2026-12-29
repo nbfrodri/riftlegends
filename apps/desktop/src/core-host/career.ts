@@ -41,7 +41,7 @@ import {
 	saveFailure,
 } from "@rift-legends/persistence";
 import { careerPast } from "./career-history";
-import { careerRanking, teamRanking } from "./career-ranking";
+import { careerRanking, homeRanking, teamRanking } from "./career-ranking";
 import {
 	careerLeaders,
 	careerManagerNews,
@@ -387,6 +387,8 @@ export function careerModule(options: CareerOptions): HostModule & {
 							};
 						case "career.newsSeason":
 							return { ok: true, view: seasonNews(open, query.params.year) };
+						case "career.homeRanking":
+							return { ok: true, view: homeRanking(open, query.params) };
 						case "career.ranking":
 							return { ok: true, view: careerRanking(open, query.params) };
 						case "career.teamRanking":

@@ -38,6 +38,24 @@ Plan: [17, mercado](../plans/17-mercado.md). Decisiones: [índice](../decisions/
 - **Libre** en verde, en lugar del equipo, es quien no tiene club. **En venta** marca a quien su club quiere vender.
 - **Atajos:** «Libres», «Fin de contrato» y «En venta» filtran con un clic. También puedes filtrar por valor y por el año en que acaba el contrato.
 
+## Staff
+
+En **Mercado > Staff** buscas a quien te falta. Arriba eliges el **puesto**: cada uno enseña a quien lo ocupa en tu club y un hueco por cada plaza vacía.
+
+| Columna | Qué dice |
+| --- | --- |
+| **Rol** | El puesto por el que se le conoce. Puede valer más en otro |
+| **Nivel** | Lo bueno que sería en el puesto elegido. Al lado, cuánto mejor o peor que el tuyo; si tienes varios, que el más flojo. Con una plaza vacía no se compara con nadie |
+| **Valor** | Un rango, como el de los jugadores |
+| **Cláusula** | Lo que cuesta llevárselo de su club. En gris, el mercado está cerrado; en rojo, no te llega el dinero |
+| **Contrato** | El año en que acaba; en amarillo si es este |
+
+- Al abrir va primero el mejor en ese puesto y, a igual nivel, el más barato.
+- **Libre** en verde es quien no tiene club: no hay cláusula que pagar.
+- Pulsa una fila para ver su ficha. En la vista **Contrato** le ofreces el puesto elegido, le renuevas o le despides: [cómo se hace](staff.md#contratar-renovar-y-despedir).
+
+**Ejemplo:** tu head coach tiene nivel 71. Uno de nivel 78 sale con «78 +7».
+
 ## El contrato de un jugador
 
 En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de tu club, qué contrato tiene y qué costaría. Si hay una oferta o una petición suya pendiente, la vista es de eso ([abajo](#ofertas-y-peticiones)).
@@ -108,7 +126,7 @@ Si no renuevas a un jugador, se va al acabar su contrato. La excepción es **el 
 
 ## Ofertas y peticiones
 
-Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden salen en los **avisos de Inicio**, primero lo que caduca antes. Si varios clubes quieren al mismo jugador, el aviso dice la oferta más alta y cuántos más hay. Pulsa el aviso y se abre su ficha en «Contrato»; si varios jugadores piden lo mismo el mismo día, se abre Plantilla. Si hay varias cosas con el mismo jugador, eliges cuál arriba.
+Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden salen en [Correo](correo.md) y, los más urgentes, en los **avisos de Inicio**, primero lo que caduca antes. Si varios clubes quieren al mismo jugador, el aviso dice la oferta más alta y cuántos más hay. El aviso abre su mensaje y el botón del mensaje, su ficha en «Contrato»; si varios jugadores piden lo mismo el mismo día, abre los contratos de Plantilla. Si hay varias cosas con el mismo jugador, eliges cuál arriba.
 
 **Te ofrecen por un jugador tuyo.** La rueda es la del club que lo quiere: verde es lo que le atrae de irse. En el centro, si se iría o por cuánto al año. Al lado, lo que pagan frente a lo normal y a su cláusula, quién te queda en su posición, su popularidad y lo que tendrías para fichar.
 
@@ -131,6 +149,11 @@ Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden sa
 | **Renovar** | Si le renuevas antes, desde ahí mismo | Lo recuerda al negociar |
 | **Jugar más** | Si pasa a ser titular antes | Lo recuerda al negociar |
 | **Irse** | Si lo pones en venta, desde ahí mismo. Si lo quitas en esa ventana, rompes tu promesa: el botón te avisa antes | Se enfada, si no lo estaba ya |
+
+- **Competidor**. Si es suplente, pide jugar tras perderse más de un tercio de las series del último split. Los demás esperan a superar la mitad.
+- **Leal**. El nivel y los objetivos del club pueden animarlo a quedarse, pero nunca empujarlo a salir. El detalle de «Ganar» indica cuándo los descarta.
+- **Ambicioso**. Si el club no jugó playoffs ni torneos internacionales, en noviembre exige más para quedarse. Si eso decide su salida, lo verás en la petición.
+- **Mercenario**. Puede pedir renovar con dos temporadas por delante si el sueldo habitual para su valor supera al suyo en más de un 25 %. Si acaba la temporada antes del plazo, no hay penalización.
 
 **Ejemplo:** CTBC Flying Oyster ofrece 0,61 M$ por Vladi, más de lo normal (0,34 a 0,49 M$) y menos que su cláusula (0,85 M$). Se iría por 359.824 $ al año. Si lo vendes, te quedas sin Mid.
 

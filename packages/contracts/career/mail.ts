@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { contractMoney, money } from "../finance";
 import { playerId, staffId } from "../ids";
+import { dilemmaAbout } from "./dilemmas";
 import { marketOfferId, offerAsk, openRequest } from "./market";
 import { boardObjective, competitionId, offerId, teamId } from "./schemas";
 
@@ -49,6 +50,12 @@ const benchMessage = message.extend({
 	club: teamId,
 });
 
+/** The open decision of plan 55, unless the press or the fans ask. */
+const dilemmaMessage = message.extend({
+	kind: z.literal("dilemma"),
+	...dilemmaAbout,
+});
+
 /** What waits for the user's answer, by deadline (E1 to E4). */
 export const waitingMail = z.array(
 	z.union([
@@ -57,6 +64,7 @@ export const waitingMail = z.array(
 		counterMessage.extend({ staff: staffId }),
 		requestsMessage,
 		benchMessage,
+		dilemmaMessage,
 	]),
 );
 export type WaitingMail = z.infer<typeof waitingMail>;
@@ -159,6 +167,16 @@ const keptPoached = kept.extend({
 	fee: money,
 });
 
+/** A decision the user was asked for. */
+const keptDilemma = kept.extend({
+	kind: z.literal("dilemma"),
+	...dilemmaAbout,
+	/** What they chose; `null` if nothing. */
+	option: z.string().nullable(),
+	/** `void`: the question came to nothing. */
+	outcome: z.enum(["answered", "silent", "left", "void"]),
+});
+
 /** Whose contracts end with the season, or have ended with it (N4). */
 const keptEnding = kept.extend({
 	kind: z.literal("ending"),
@@ -181,6 +199,7 @@ export const keptMail = z.strictObject({
 				keptObjective,
 				keptPoached,
 				keptEnding,
+				keptDilemma,
 			]),
 		)
 		.max(MAIL_PAGE),

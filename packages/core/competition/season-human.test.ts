@@ -363,3 +363,75 @@ test("#1035: the stage of the user's pending series is live, even with nothing p
 		status: "live",
 	});
 });
+
+/** Plays the user's pending series with their coach in every turn. */
+function handOver(core: ReturnType<typeof client>, series: string) {
+	const facts = factsOf(core, "season.playSeries", { series });
+	while (!facts.some(({ type }) => type === "competition.seriesRecorded")) {
+		const { turn, phase } = draftView(core);
+		const mine = turn?.team === "forge";
+		if (mine && (turn.action === "ban" || turn.action === "pick"))
+			expect(core.query("draft.advice", {})).toMatchObject({
+				ok: true,
+				view: { team: "forge", action: turn.action },
+			});
+		facts.push(
+			...(phase === "result"
+				? factsOf(core, "match.play", {})
+				: factsOf(core, "draft.ai", mine ? { coach: true } : {})),
+		);
+	}
+	return facts;
+}
+
+test("plan 59, N3: handing the series over to the coach records the one «Simular» does", () => {
+	const played = dayZero().core;
+	const simulated = dayZero().core;
+	const [slot] = schedule(played);
+	const series = slot?.id as string;
+	const facts = handOver(played, series);
+	const delegated = factsOf(simulated, "season.simulateSeries", { series });
+	const ofType = (all: Fact[], kind: string) =>
+		unplaced(all.filter(({ type }) => type === kind));
+	// Only the draft played on the board tells its reasons; «Simular» no longer
+	// keeps them (#1750).
+	for (const type of ["ai.sideDecided", "ai.decided"])
+		expect(ofType(facts, type).length, type).toBeGreaterThan(0);
+	for (const type of [
+		"side.chosen",
+		"draft.banned",
+		"draft.picked",
+		"match.ended",
+		"competition.seriesRecorded",
+	]) {
+		expect(ofType(facts, type).length, type).toBeGreaterThan(0);
+		expect(ofType(facts, type), type).toEqual(ofType(delegated, type));
+	}
+});
+
+test("plan 59, N7: there is no advice without a series of the user", () => {
+	const { core } = dayZero();
+	expect(core.query("draft.advice", {})).toEqual({
+		ok: false,
+		error: { code: "wrong-action", params: { expected: "season.playSeries" } },
+	});
+});
+
+test("#1783: the pending series tells its preview before and after it starts, and no other does", () => {
+	const { core } = dayZero();
+	const series = schedule(core)[0]?.id as string;
+	const preview = (params: object) => core.query("match.preview", params);
+	const before = preview({ series });
+	expect(before).toMatchObject({
+		ok: true,
+		view: { teams: [{ id: "forge" }, {}] },
+	});
+	// Asking starts nothing: no series is in play yet.
+	expect(preview({})).toMatchObject({ ok: false });
+	expect(preview({ series: "nope" })).toMatchObject({ ok: false });
+
+	accepted(core.send("season.playSeries", { series }));
+	expect(preview({ series })).toEqual(before);
+	expect(preview({})).toEqual(before);
+	expect(preview({ series: "nope" })).toMatchObject({ ok: false });
+});

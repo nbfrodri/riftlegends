@@ -55,7 +55,7 @@ export function marketLogStart(state: CareerState) {
 	if (!market) return null;
 	const { year } = market.season;
 	const days = currentWindows(market).map(({ openDay }) => openDay);
-	return { year, week: weekOf(year, days.reduce(min, 0)) };
+	return { year, week: weekOf(year, days.length ? days.reduce(min) : 0) };
 }
 
 /**

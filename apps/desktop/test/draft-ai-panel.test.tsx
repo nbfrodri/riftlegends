@@ -125,7 +125,7 @@ test("shows each rival decision with portrait, role, player and reasons by weigh
 		throw new Error("Expected a pick with a reply after the bans");
 
 	const entries = within(panel())
-		.getByRole("list", { name: "Rival decisions, latest first" })
+		.getByRole("list", { name: "Decisions, latest first" })
 		.querySelectorAll(":scope > li");
 	expect([...entries].map((entry) => entry.textContent)).toEqual(
 		decisions.map((d) =>
@@ -229,9 +229,7 @@ test("remembers opening and closing the panel across draft sessions", async () =
 	expect(panel().hasAttribute("open")).toBe(false);
 	await user.click(within(panel()).getByText("AI decisions"));
 	await waitFor(() =>
-		expect(
-			within(panel()).getByText("The rival has not made a decision yet."),
-		).toBeTruthy(),
+		expect(within(panel()).getByText("No decisions yet.")).toBeTruthy(),
 	);
 	first.unmount();
 

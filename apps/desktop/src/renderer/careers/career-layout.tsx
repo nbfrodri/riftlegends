@@ -3,6 +3,7 @@ import { seasonDate } from "@rift-legends/contracts/age";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+	type RefObject,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -47,7 +48,12 @@ import { useCareerSeason, useLeaveCareer } from "./careers";
 import { MarketStop } from "./market-stop/market-stop";
 import { useShortSquad } from "./market-stop/short-squad";
 import { OpenMeetingProvider } from "./meeting-button";
-import { OffersDialog, OpenOffersProvider, useOffers } from "./offers";
+import {
+	OffersDialog,
+	OpenOffersProvider,
+	useOffers,
+	useWaitingMail,
+} from "./offers";
 import { PreSeries } from "./pre-series";
 import { useSeasonCommand } from "./season-command";
 import { useWonPlace, WonPlaceDialog } from "./won-place";
@@ -148,7 +154,11 @@ function Career({
 	const board = useBoardMeeting(session, career.data, overview.data);
 	const place = useWonPlace(session, overview.data);
 	const offers = useOffers(session);
+	const mail = useWaitingMail(session);
 	const [offersOpen, setOffersOpen] = useState(false);
+	/** Of the screen that opened the offers, if it has one. */
+	const [offersFallback, setOffersFallback] =
+		useState<RefObject<HTMLElement | null>>();
 	// The user's series was just played, with the draft or by the coach: back
 	// on Inicio, a verdict it gave opens its meeting at once (O6, user's
 	// decision of 02-12).
@@ -220,7 +230,13 @@ function Career({
 		board.meeting !== null;
 	const canAnswer = !busy && !advance.run && !career.data?.ended;
 	const openOffers = useMemo(
-		() => (canAnswer ? () => setOffersOpen(true) : null),
+		() =>
+			canAnswer
+				? (fallback?: RefObject<HTMLElement | null>) => {
+						setOffersFallback(fallback);
+						setOffersOpen(true);
+					}
+				: null,
 		[canAnswer],
 	);
 
@@ -381,6 +397,7 @@ function Career({
 			<CareerSidebar
 				team={team === "" ? undefined : team}
 				date={date}
+				mail={mail.data?.length ?? 0}
 				advance={
 					overview.data && {
 						running: advance.run !== null,
@@ -469,9 +486,12 @@ function Career({
 										season={season}
 										career={career.data}
 										offers={offers.data}
-										fallback={continueButton}
+										fallback={offersFallback ?? continueButton}
 										onAccepted={() => void onAccepted()}
-										onClose={() => setOffersOpen(false)}
+										onClose={() => {
+											setOffersOpen(false);
+											setOffersFallback(undefined);
+										}}
 									/>
 								)}
 							{/* The ceremony reads the career's content (K2). */}
