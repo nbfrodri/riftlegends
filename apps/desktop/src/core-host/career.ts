@@ -220,6 +220,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 				store.moves(),
 				saved.financeFacts,
 				store.staffFacts(),
+				saved.careerSeed,
 			),
 			last: saved.last,
 		};

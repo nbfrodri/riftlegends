@@ -72,6 +72,12 @@ interface CareerVersions {
 export interface Career {
 	/** Names the career's file. */
 	readonly id: string;
+	/**
+	 * The seed the career was created with, for the draws that last longer than
+	 * a season (plan 18, M21): each season draws from its own. It comes from the
+	 * facts, never from the save.
+	 */
+	readonly seed: number;
 	readonly team: string;
 	readonly versions: CareerVersions;
 	/** The set the career copied, and its copy: later loads never change it. */
@@ -229,6 +235,7 @@ export function createCareer(
 			...state,
 			career: {
 				id: state.setup.id,
+				seed,
 				team,
 				versions,
 				set,

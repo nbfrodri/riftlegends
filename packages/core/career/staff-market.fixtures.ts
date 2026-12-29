@@ -244,5 +244,6 @@ export function reopened(game: StaffGame) {
 		moves,
 		moneyOf(game.told),
 		staff,
+		state.career?.seed,
 	);
 }

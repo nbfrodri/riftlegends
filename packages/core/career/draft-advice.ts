@@ -27,7 +27,7 @@ export function careerAdvice(career: Career, human: Human) {
 	const { season } = career.season;
 	const posts = human.staffPositions;
 	if (!posts?.assistantCoach || !season) return viewAdvice(human.state, null);
-	const staff = career.content.match.staff ?? [];
+	const staff = season.content.match.staff ?? [];
 	const assistant = staff.find((member) => member.id === posts.assistantCoach);
 	if (!assistant) return viewAdvice(human.state, null);
 
@@ -35,7 +35,7 @@ export function careerAdvice(career: Career, human: Human) {
 	const league = season.graph.teams.get(team)?.competition;
 	const reading = metaReading(
 		{
-			careerSeed: season.seed,
+			careerSeed: career.seed,
 			team,
 			style: regionStyleFor(
 				career.set === "real" ? regions : undefined,
