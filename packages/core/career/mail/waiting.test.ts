@@ -79,7 +79,7 @@ const mattersIn = (mail: WaitingMail) =>
 			if (message.kind === "offers") return message.offers;
 			if (message.kind === "requests")
 				return message.players.map((player) => `${message.asks} ${player}`);
-			return [message.offerId];
+			return [message.kind === "dilemma" ? message.id : message.offerId];
 		})
 		.sort();
 const daysOf = (mail: WaitingMail) => mail.map(({ day }) => day);

@@ -6,6 +6,8 @@ import type {
 } from "@rift-legends/contracts";
 import { min } from "../../math/int";
 import type { Career, CareerState } from "../career";
+import { dilemmaView } from "../dilemmas/answer";
+import { isMail } from "../dilemmas/shape";
 import { marketNegotiations } from "../market-negotiations";
 import { lastDayOf } from "../offers";
 import { openRequests } from "../overview";
@@ -110,6 +112,14 @@ function benchMessages({ offers, season }: Career): MailMessage[] {
 		}));
 }
 
+/** The decision they are asked for, unless it is answered in the news. */
+function dilemmaMessage(state: CareerState): MailMessage[] {
+	const open = dilemmaView(state);
+	if (!open || !isMail(open.asker)) return [];
+	const { id, day, situation, asker, text, about } = open;
+	return [{ kind: "dilemma", id, day, situation, asker, text, about }];
+}
+
 const byDay = (a: MailMessage, b: MailMessage) => {
 	if (a.day === b.day) return 0;
 	if (a.day === null) return 1;
@@ -132,5 +142,7 @@ export function waitingMail(state: CareerState): WaitingMail {
 				...requestMessages(openRequests(career)),
 			]
 		: [];
-	return [...ofClub, ...benchMessages(career)].sort(byDay);
+	return [...ofClub, ...benchMessages(career), ...dilemmaMessage(state)].sort(
+		byDay,
+	);
 }
