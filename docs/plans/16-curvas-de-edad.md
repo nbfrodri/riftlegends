@@ -1,6 +1,6 @@
 # Plan 16: curvas de edad por grupo de atributos
 
-- **Estado:** aprobado por el usuario (11-12-2026; [decisiones](#10-decisiones-del-usuario-11-12-2026)). Hechos #1430, [#1431](#hecho-en-1431) y #1435. Pendientes #1432–#1434. Issue [#1057](https://github.com/nbfrodri/riftlegends/issues/1057) (petición del usuario del 04-12).
+- **Estado:** aprobado por el usuario (11-12-2026; [decisiones](#10-decisiones-del-usuario-11-12-2026)). Hechos #1430, [#1431](#hecho-en-1431), [#1432 y #1433](#hecho-en-1432-y-1433) y #1435. Pendiente #1434. Issue [#1057](https://github.com/nbfrodri/riftlegends/issues/1057) (petición del usuario del 04-12).
 - **Fase:** 6. Es la primera parte del plan 16 (jugadores, evolución y regens); [regens y retiradas](16-regens-y-retiradas.md) tienen su propio fichero, y la forma, en el [plan 57](57-forma-de-los-jugadores.md).
 - **Depende de:** [plan 34](34-atributos-nuevos.md) (25 atributos), [plan 11](11-datos-reales.md) (fecha de nacimiento y nivel), [plan 14](14-carrera.md) (pretemporada y «Continuar»), [plan 05](05-rng-determinismo.md) (semillas y punto fijo) y la segunda temporada de la carrera ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)).
 
@@ -181,15 +181,15 @@ Todo en punto fijo (escala 10.000) y centésimas de punto enteras, redondeo mita
 
 ### Nivel
 
-El nivel no se recalcula de cero (el del pipeline lleva un término de carrera que el núcleo no tiene): **nivel nuevo = nivel + media ponderada de los cambios visibles × 1,3**. Cada rol tiene siete atributos clave, salvo bot, que tiene seis. Cada atributo clave pesa 3 y los demás pesan 1. Los pesos y el factor ×1,3 están en `packages/contracts` para que núcleo y pipeline usen los mismos.
+El nivel no se recalcula de cero (el del pipeline lleva un término de carrera que el núcleo no tiene): **nivel = nivel del contenido + media ponderada de los cambios visibles desde entonces × 1,3**. Parte siempre del contenido, así que el redondeo no se acumula de un año a otro. Cada rol tiene siete atributos clave, salvo bot, que tiene seis. Cada atributo clave pesa 3 y los demás pesan 1. Los pesos y el factor ×1,3 están en `packages/contracts` para que núcleo y pipeline usen los mismos.
 
 ## 5. Carrera, hechos y persistencia
 
-- **Cuándo:** una vez al año, al empezar la pretemporada de la segunda temporada y siguientes ([P2](#9-preguntas-para-el-usuario)), con la edad de ese día (`ageOn` con la fecha de la carrera, nunca el reloj).
-- **Hecho `players.developed`:** compacto, una entrada por jugador con cambios visibles (id, atributos nuevos, causas en centésimas). El estado guarda atributos, nivel y restos de todos los jugadores del contenido de la carrera.
+- **Cuándo:** una vez al año, al empezar la pretemporada de la segunda temporada y siguientes ([P2](#9-preguntas-para-el-usuario)), con la edad del 15 de enero de la temporada que se abre. La pretemporada empieza en noviembre en un día que cambia cada año: con la edad de ese día, un cumpleaños de noviembre podría contar dos veces o ninguna. Es también la edad del valor de mercado y de las bandas A1–A6.
+- **Hecho `players.developed`:** compacto, una entrada por jugador con cambios visibles (id, edad, nivel, atributos nuevos y causas en centésimas). El estado guarda atributos, restos y el nivel de cada temporada de todos los jugadores del contenido de la carrera.
 - **Sin azar** en la evolución anual ([P6](#9-preguntas-para-el-usuario)): solo el pico propio sale de la semilla. Lo mismo con cualquier orden de aplicación.
 - **Versión:** `SIM_VERSION` no sube ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version); corregido el 26-12): cambian los atributos, no cómo se juega. Antes hace falta #1595, para que una serie de otro año se vuelva a ver con los atributos de entonces. El golden de la temporada (3 primeros días) no cambia; un golden nuevo cubre la primera pretemporada.
-- **Migración:** las carreras guardadas reciben restos 0 (E16).
+- **Migración:** las carreras guardadas reciben restos 0 (E16): esquema v29.
 
 ## 6. UI
 
@@ -223,8 +223,40 @@ Detalles que el plan no fijaba:
 
 - **Causas en centésimas:** edad, ética, techo y entrenamiento; suman el cambio del año. El techo solo resta en las subidas y el entrenamiento solo en las bajadas.
 - **Mediana con un número par de jugadores:** la media de los dos centrales, redondeada mitad hacia par. Un rol sin ninguna fecha (contenido ficticio) usa 23.
-- **Nivel:** el cambio se redondea al entero cada año, sin resto propio.
+- **Nivel:** `developPlayer` redondea el cambio de un año; la carrera lo calcula desde el contenido ([#1432](#hecho-en-1432-y-1433)).
 - **En los límites:** un atributo en 100 no guarda resto positivo, y uno en 0 no lo guarda negativo.
+
+### Hecho en #1432 y #1433
+
+`career/player-years.ts` (`developSquads`) envejece a todos los jugadores del contenido, también suplentes y agentes libres. Orden de `career.nextSeason`:
+
+1. Temporada nueva (`season.created`) y su primer día (`career.dayReached`).
+2. **Evolución** (`players.developed`).
+3. Afición y presupuestos, objetivos y directivas de la IA. La afición y la reputación leen lo que pasó en la temporada cerrada, con el nivel de entonces.
+4. Ofertas al usuario, contratos que acaban, relevos y retiradas de managers, y peticiones. Los valores y sueldos ya son los del año nuevo.
+5. Noticias: estrellas y leyendas nuevas. El mercado abre después, día a día.
+
+- **Quién lee qué:** mercado, valores, sueldos, IA, Base de datos y partida leen el contenido de la temporada (`season.content`), ya evolucionado. Leen el original (`career.content`) las repeticiones de series cerradas y el nivel con el que empezó cada jugador.
+- **Popularidad:** cada temporada cerrada cuenta con el nivel que tuvo el jugador en ella, y su mejor nivel es el mayor de todos: quien pasa de 80 a 90 y a 85 conserva el 90. Los años anteriores a la carrera usan el nivel inicial.
+- **Series de otro año:** cada registro guarda lo que sus jugadores tenían distinto del contenido. Un test con contenido real repite series de la primera y la segunda temporada tras dos pretemporadas.
+- **Mercado:** los fichajes de la IA cambian con los niveles. Salió un caso sin contar: un agente libre que firmaba días después de la oferta dejaba el fichaje sin su `market.offerMade`. Ahora la oferta que espera respuesta se cuenta el día que se hace.
+- **Migración v29:** añade la semilla de la carrera, leída de `career.created`, y la evolución vacía. Una carrera guardada en su tercera temporada empieza a envejecer en la siguiente pretemporada; sus temporadas anteriores cuentan con el nivel inicial.
+
+Medido el 28-12 con contenido real (385 jugadores), cinco pretemporadas y las semillas 7, 11 y 23, sin jugar los games:
+
+| Qué | Medida |
+| --- | --- |
+| `players.developed` | 136 a 176 KB por temporada |
+| Evolución en el estado | 63 a 73 KB, al principio del JSON: guardar un comando cuesta lo mismo con ella que sin ella (mediana de 1,4 ms al serializar) |
+| CPU de `career.nextSeason` | De 130–165 a 172–235 ms |
+
+Nivel medio de los titulares, de 2026 a 2031 (las tres semillas):
+
+| LCK | LPL | LEC | LCP | LCS | CBLOL | Todos los jugadores |
+| --- | --- | --- | --- | --- | --- | --- |
+| 82,5 → 82,2–82,5 | 79,9 → 80,5–81,5 | 76,0 → 76,7–77,3 | 73,5 → 75,6–76,8 | 72,9 → 73,0–74,7 | 67,7 → 69,7–70,8 | 74,9 → 75,0 |
+
+Ni se hunde ni se infla. Sin retiradas ni regens, la media general ya baja desde 2029 (semilla 7: de 75,6 a 75,0). Las bandas, en #2021.
 
 ## 8. Riesgos
 

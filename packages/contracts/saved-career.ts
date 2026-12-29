@@ -9,11 +9,13 @@ import {
 	teamId,
 } from "./career/index";
 import { directorLimits, savedMarket } from "./career/market";
-import { competitionId, offerId, offerKind } from "./career/schemas";
+import { competitionId, offerId, offerKind, uint32 } from "./career/schemas";
 import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
+import { PLAYER_ATTRIBUTES } from "./draft/player-attributes";
 import { savedContracts } from "./finance";
+import { playerId } from "./ids";
 import { realHonours } from "./player-honours";
 import { DEFAULT_PLAYER_PERSONALITY } from "./player-personalities";
 import { previousSeason } from "./previous-season";
@@ -90,6 +92,19 @@ const verdict = z.union([
 	}),
 ]);
 
+const rating = z.int().min(0).max(100);
+/**
+ * A player since the career's second season (plan 16, §5): his attributes and
+ * the hundredths not shown yet, in the order of `PLAYER_ATTRIBUTES`, and his
+ * level in each season since his first preseason.
+ */
+const savedPlayerYears = z.tuple([
+	playerId,
+	z.array(rating).length(PLAYER_ATTRIBUTES.length),
+	z.array(z.int().min(-99).max(99)).length(PLAYER_ATTRIBUTES.length),
+	z.array(rating).min(1),
+]);
+
 /** A career's saved state (plan 13, P5), of the schema this build writes. */
 const savedCareerState = z.strictObject({
 	id: careerId,
@@ -101,6 +116,10 @@ const savedCareerState = z.strictObject({
 		schema: z.int().min(1),
 	}),
 	set: contentSet,
+	/** The seed the career was created with. */
+	seed: uint32,
+	/** What its years made of the players; empty until its second season. */
+	development: z.array(savedPlayerYears),
 	/** Whether the board can sack the user (plan 14 §6, D1). */
 	sacking: z.boolean(),
 	/** False in a career saved before the option, which can turn it on once. */
@@ -185,6 +204,7 @@ const savedCareerState = z.strictObject({
 	}),
 });
 type SavedCareerState = z.infer<typeof savedCareerState>;
+export type SavedPlayerYears = SavedCareerState["development"];
 
 /** A career's state and series records once read from their JSON. */
 export interface ParsedCareer {
@@ -275,10 +295,10 @@ function closedSeasons(
 /**
  * Whether the state and the content copy agree on the people of the clubs: in
  * a season, every club's player has the attributes his contract is valued
- * from, and the saved contracts, if any, are of people of the copy.
+ * from, and the saved contracts, if any, and years are of people of the copy.
  */
 function agreeOnPeople(
-	{ season: { season }, contracts }: SavedCareerState,
+	{ season: { season }, contracts, development }: SavedCareerState,
 	{ content, match }: ContentCopy,
 ): boolean {
 	const attributes = new Set(match.players.map(({ id }) => id));
@@ -286,7 +306,8 @@ function agreeOnPeople(
 	const valued = content.players.every(
 		({ id, team }) => !clubs?.has(team) || attributes.has(id),
 	);
-	if (!valued || !contracts) return valued;
+	if (!valued || !development.every(([id]) => attributes.has(id))) return false;
+	if (!contracts) return true;
 	const players = new Set(content.players.map(({ id }) => id));
 	const staff = new Set(match.staff?.map(({ id }) => id));
 	return (

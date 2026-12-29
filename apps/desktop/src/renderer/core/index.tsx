@@ -247,17 +247,21 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 export const rosterFact = (fact: CoreFact) =>
 	PLAYER_MOVE_FACTS.some((type) => type === fact.type);
 
+/** Who plays where, and how good he is: a preseason makes everyone older. */
+const squadFact = (fact: CoreFact) =>
+	rosterFact(fact) || fact.type === "players.developed";
+
 const careerRules: typeof sharedRules = {
 	...sharedRules,
-	"series.options": rosterFact,
+	"series.options": squadFact,
 	"content.database": (fact) =>
-		rosterFact(fact) ||
+		squadFact(fact) ||
 		fact.type.startsWith("staff.") ||
 		// The club that is left gets its AI's posts back.
 		fact.type === "career.offerAccepted",
-	"team.profile": (fact) => profileFact(fact) || rosterFact(fact),
+	"team.profile": (fact) => profileFact(fact) || squadFact(fact),
 	"match.preview": (fact) =>
-		previewFact(fact) || rosterFact(fact) || fact.type.startsWith("staff."),
+		previewFact(fact) || squadFact(fact) || fact.type.startsWith("staff."),
 };
 
 function useQueryRules() {
