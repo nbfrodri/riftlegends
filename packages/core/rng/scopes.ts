@@ -59,6 +59,10 @@ export const SCOPES = {
 	dilemmas: 27,
 	/** The advice on a ban or pick of the user, apart from the AI's own draws (plan 59). */
 	assist: 28,
+	/** The regens of a year, by season, number (0, their positions) and region (plan 16). */
+	regen: 29,
+	/** The secondary position of a regen, by season, number and region (plan 50). */
+	regenRoles: 30,
 } as const;
 
 /**

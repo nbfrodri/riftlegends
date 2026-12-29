@@ -7,7 +7,7 @@ import {
 import { weakPointsOf } from "../club-ai/profiles";
 import { lineupsOf } from "../content/content-index";
 import { roundHalfEven } from "../math/int";
-import { everyone, type MarketPlayer, type MarketState } from "./market-people";
+import type { MarketPlayer, MarketState } from "./market-people";
 
 // The squads as the AI clubs read them to look for players (plan 17, M1;
 // #1619): who plays, who is free and what each club lacks.
@@ -41,6 +41,9 @@ export interface Squads {
 }
 
 const slot = (team: string, role: Role) => `${team}/${role}`;
+
+export const everyone = ({ content }: MarketState["season"]) =>
+	content.roster?.players ?? content.content.players;
 
 const known = new WeakMap<MarketState["season"], Squads>();
 

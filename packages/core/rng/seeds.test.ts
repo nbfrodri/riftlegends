@@ -105,6 +105,8 @@ describe("SCOPES", () => {
 			retirement: 26,
 			dilemmas: 27,
 			assist: 28,
+			regen: 29,
+			regenRoles: 30,
 		});
 	});
 });
