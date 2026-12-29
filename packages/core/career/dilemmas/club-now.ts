@@ -6,6 +6,7 @@ import { limitsLeft } from "../../finance/limits";
 import { userBoardView } from "../board-view";
 import type { Career } from "../career";
 import { clubFinances, seasonWages } from "../market-budget";
+import { seasonWindows, windowsOf } from "../market-calendar";
 import { dayOf } from "../waiting";
 import { calendarDay } from "../weeks";
 import type { ClubNow, SplitObjective } from "./shape";
@@ -44,8 +45,35 @@ export const nextObjective = ({
 export const today = (career: Career, { year }: RunningSeason) =>
 	calendarDay(year, dayOf(career.season));
 
+/** The last days of the windows the club has ahead (plan 17, W1). */
+function windowCloses(
+	season: RunningSeason,
+	team: string,
+	day: number,
+): ClubNow["windowCloses"] {
+	const { year } = season;
+	const ahead = [year, year + 1].flatMap((of) =>
+		windowsOf(seasonWindows({ ...season, year: of }), season, team)
+			.map(({ kind, closeDay }) => ({
+				...{ kind, of },
+				closes: calendarDay(of, closeDay),
+			}))
+			.filter(({ closes }) => closes >= day),
+	);
+	const between = ahead.find(
+		({ kind, of }) => kind === "between-splits" && of === year,
+	);
+	return {
+		next: ahead[0]?.closes ?? null,
+		betweenSplits: between?.closes ?? null,
+	};
+}
+
 /** `null` for a user without a club, or a club without a budget. */
-export function clubNow(career: Career): ClubNow | null {
+export function clubNow(
+	career: Career,
+	odds: ClubNow["odds"] = {},
+): ClubNow | null {
 	const { team, finances, sacked } = career;
 	const { season } = career.season;
 	const budget = finances?.clubs.get(team)?.budget;
@@ -55,10 +83,11 @@ export function clubNow(career: Career): ClubNow | null {
 		season.graph.teams.get(team)?.competition ?? "",
 	);
 	const objective = nextObjective(career);
+	const day = today(career, season);
 	return {
 		id: team,
 		season: season.year,
-		day: today(career, season),
+		day,
 		transferBudget: budget.transferBudget.value,
 		transfersLeft: limitsLeft(club).transfers,
 		wageCap: club.wageCap,
@@ -66,7 +95,7 @@ export function clubNow(career: Career): ClubNow | null {
 		wages: seasonWages(club).value,
 		nextSplit: objective ? splitObjective(season, objective) : null,
 		inDanger: userBoardView(career)?.inDanger ?? false,
-		// No bet is offered until its odds are known (#2088).
-		odds: {},
+		windowCloses: windowCloses(season, team, day),
+		odds,
 	};
 }
