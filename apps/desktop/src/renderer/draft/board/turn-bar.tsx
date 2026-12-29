@@ -24,7 +24,10 @@ const WAITING =
 
 export const HELP_BUTTON = "[data-help-button]";
 
-/** The big text: the user's selection, whose turn it is or why it stopped. */
+/**
+ * The big text: the user's selection, whose turn it is or why it stopped. The
+ * user's shrinks with the room Confirm leaves it, so it is never cut.
+ */
 function TurnText(props: {
 	team: string;
 	mine: boolean;
@@ -34,9 +37,12 @@ function TurnText(props: {
 	const { rejection } = useDraftSession();
 	return (
 		// The failed save's dialog, or an alert, has already said a refusal.
-		<div aria-live={rejection ? "off" : "polite"} className="min-w-0">
+		<div
+			aria-live={rejection ? "off" : "polite"}
+			className="@container min-w-0 flex-1"
+		>
 			{props.mine ? (
-				<h2 className="truncate font-bold font-display text-[clamp(24px,2.5vw,38px)] leading-[1.15] tracking-champion">
+				<h2 className="truncate font-bold font-display text-[min(clamp(24px,2.5vw,38px),8.3cqi)] leading-[1.15] tracking-champion">
 					{props.selected?.name ?? t("draft.board.choose")}
 				</h2>
 			) : rejection ? (
