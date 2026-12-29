@@ -75,7 +75,7 @@ export function TurnBar(props: {
 	const { options, coached, inSeason, rejection } = useDraftSession();
 	const { turn, view, mine, selected, helpOpen } = props;
 	const [confirmedView, setConfirmedView] = useState<DraftView | null>(null);
-	const missing = !!inSeason?.career && !view.hasAssistant;
+	const missing = !!inSeason?.career && view.assistant !== "ready";
 	const busy = confirmedView === view;
 	const confirm = async () => {
 		setConfirmedView(view);
@@ -127,7 +127,11 @@ export function TurnBar(props: {
 					{!coached && (
 						<Tooltip
 							disabled={!missing}
-							content={t("draft.help.missing")}
+							content={t(
+								view.assistant === "searching"
+									? "draft.help.searching"
+									: "draft.help.missing",
+							)}
 							focusable
 						>
 							<Button

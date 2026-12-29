@@ -26,7 +26,8 @@ export function careerAdvice(career: Career, human: Human) {
 	const { team, meta } = career;
 	const { season } = career.season;
 	const posts = human.staffPositions;
-	if (!posts?.assistantCoach || !season) return viewAdvice(human.state, null);
+	if (!posts?.assistantCoach || human.assistantAway || !season)
+		return viewAdvice(human.state, null);
 	const staff = season.content.match.staff ?? [];
 	const assistant = staff.find((member) => member.id === posts.assistantCoach);
 	if (!assistant) return viewAdvice(human.state, null);

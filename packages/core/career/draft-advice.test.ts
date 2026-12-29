@@ -293,6 +293,8 @@ describe("career draft advice (plan 29)", () => {
 			);
 			expect(view(game)).toMatchObject({ assistant: "ready" });
 			finish(game);
+			const { day } = game.query("season.overview", {});
+			game.send("season.playDay", { day });
 			search(game, "bo");
 			startSeries(game);
 			reach(game, "ban");

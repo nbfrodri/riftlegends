@@ -173,8 +173,11 @@ export const humanSeriesQueries = {
 		const { human } = state;
 		if (!human) return null;
 		const view = viewDraft(human.state, params);
-		if (!view || !human.staffPositions) return view;
-		return { ...view, hasAssistant: !!human.staffPositions.assistantCoach };
+		const { staffPositions, assistantAway } = human;
+		if (!view || !staffPositions) return view;
+		if (assistantAway) return { ...view, assistant: "searching" as const };
+		const assistant = staffPositions.assistantCoach ? "ready" : "none";
+		return { ...view, assistant } as const;
 	},
 	// The card reads the content of the user's series; with no series, the
 	// content sets the season's screens browse.

@@ -139,7 +139,7 @@ Con el coach al mando ves «Draftea *nombre*» y no corre el tiempo. **«Recuper
 
 Tu coach acierta y falla como el de cualquier equipo. La partida se juega igual, drafteara quien drafteara.
 
-En carrera te aconseja tu [assistant coach](staff.md#quién-ocupa-cada-puesto). Verás su nombre, su nivel en el puesto y que usa la lectura del meta de tu staff. Si el puesto está vacío, «Pedir ayuda» se desactiva. En draft rápido y Torneo te aconseja el coach del equipo.
+En carrera te aconseja tu [assistant coach](staff.md#quién-ocupa-cada-puesto). Verás su nombre, su nivel en el puesto y que usa la lectura del meta de tu staff. Si el puesto está vacío, o tu assistant estaba buscando candidatos al empezar la serie, «Pedir ayuda» se desactiva y te dice por qué. La serie entera sigue así, aunque vuelva a mitad. En draft rápido y Torneo te aconseja el coach del equipo.
 
 Puedes pedir ayuda tantas veces como quieras. En el mismo turno recibirás las mismas opciones. Al cambiar de turno se cierra el panel.
 

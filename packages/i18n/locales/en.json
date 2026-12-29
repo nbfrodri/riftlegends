@@ -2006,6 +2006,7 @@
 	"draft.help.assistant": "Your assistant coach",
 	"draft.help.meta": "Uses your staff’s read of the meta",
 	"draft.help.missing": "No assistant coach",
+	"draft.help.searching": "Your assistant coach is searching for candidates",
 	"draft.help.title": "{{coach}} recommends",
 	"draft.help.titleUnnamed": "Your coach recommends",
 	"draft.board.playerCard": "Player card",
