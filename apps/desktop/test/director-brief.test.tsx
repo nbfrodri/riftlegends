@@ -202,6 +202,17 @@ describe("handing an operation over", () => {
 		expect(screen.queryByRole("alert")).toBeNull();
 	});
 
+	test("what new instructions withdraw is said even if this one is refused", async () => {
+		const card = await openCard("Cy", [appoint, free, toKit]);
+		await card.press("Renovar");
+		await card.press("Que negocie el director");
+		await write(card, SALARY, "1000");
+		await card.user.click(screen.getByRole("radio", { name: "1" }));
+		await card.press("Encargárselo");
+		await screen.findByRole("alert");
+		expect(card.text()).toContain("Ha retirado 1 oferta que ya no entraba.");
+	});
+
 	test.each<[string, string, readonly Sent[], string]>([
 		["without a director", "Cy", [], "Sin director deportivo"],
 		[

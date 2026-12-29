@@ -20,7 +20,7 @@ import { TeamCrest } from "../../../draft/team-crest";
 import { useMoney } from "../../../money";
 import { offerCommand, offerOf } from "./commands";
 import type { Club, ContractFile } from "./contract-data";
-import { delegatedText } from "./director-text";
+import { delegatedText, withdrawnText } from "./director-text";
 import { HandOver } from "./hand-over";
 import { OfferForm } from "./offer-form";
 import type { OptionsProps } from "./options";
@@ -51,6 +51,7 @@ export function ContractTalks({
 		props: Pick<OptionsProps, "off" | "offer" | "answer"> & { titleId: string },
 	) => ReactNode;
 }) {
+	const { t } = useTranslation();
 	const titleId = useId();
 	const [chosen, setChosen] = useState(first);
 	const [told, setTold] = useState("");
@@ -70,7 +71,11 @@ export function ContractTalks({
 		const facts: CoreFact[] = [];
 		for (const command of [commands].flat()) {
 			const told = await send(command);
-			if (!told) return;
+			if (!told) {
+				// What was refused is the operation: the instructions did change.
+				setTold(withdrawnText(facts, t) ?? "");
+				return;
+			}
 			facts.push(...told);
 		}
 		setAnswered(talk?.step);

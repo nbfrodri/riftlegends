@@ -22,11 +22,12 @@ function closedText(
 ) {
 	const offer = last(facts, "market.offerMade");
 	const { data } = directorAtWork.safeParse(offer?.director);
-	const { maxSalary, maxFee } = data?.limits ?? {};
+	const { maxSalary = 0, maxFee = 0 } = data?.limits ?? {};
+	const salary = maxSalary - Number(offer?.salary);
 	const paid = Number(offer?.fee ?? 0);
 	const saved = {
-		salary: maxSalary && money(maxSalary - Number(offer?.salary)),
-		fee: maxFee && paid > 0 && short(maxFee - paid),
+		salary: salary > 0 && money(salary),
+		fee: paid > 0 && maxFee > paid && short(maxFee - paid),
 	};
 	if (saved.salary && saved.fee)
 		return t("contract.director.savedBoth", { ...saved, name });
