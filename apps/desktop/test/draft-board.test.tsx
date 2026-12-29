@@ -325,9 +325,7 @@ describe("#546: dismissing the AI decisions panel", () => {
 		await user.click(bar());
 		expect(panel().open).toBe(true);
 
-		await user.click(
-			within(panel()).getByText("The rival has not made a decision yet."),
-		);
+		await user.click(within(panel()).getByText("No decisions yet."));
 		expect(panel().open).toBe(true);
 
 		await user.click(bar());

@@ -177,9 +177,9 @@ export function nextFixtures(
 }
 
 /**
- * The series that settle the ties of `pending`, in a drawn order. `ties` keeps
- * the ones already announced, so a pair always plays under the same id, after
- * every `calendar` series of the stage already played.
+ * The series that settle the ties of `pending`, in a drawn order. A pair
+ * already `announced` always plays under the same id, after every `calendar`
+ * series of the stage already played.
  */
 export function tiebreakerFixtures(
 	stage: StageRun,

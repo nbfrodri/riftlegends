@@ -1,11 +1,6 @@
-import {
-	appendFileSync,
-	closeSync,
-	fsyncSync,
-	openSync,
-	writeSync,
-} from "node:fs";
+import { closeSync, fsyncSync, openSync, writeSync } from "node:fs";
 import { join } from "node:path";
+import { reportTime } from "../../../scripts/bench-time";
 
 /**
  * The disk of the machine that runs a bench (#2050). A save waits for the
@@ -64,7 +59,7 @@ export function judgeTime({
 	fits,
 	disk,
 	skip,
-	notJudged = process.env.RIFT_BENCH_NOT_JUDGED,
+	notJudged,
 }: {
 	/** What was measured, with its figures. */
 	readonly label: string;
@@ -76,12 +71,12 @@ export function judgeTime({
 	/** The file where the workflow reads what was not judged. */
 	readonly notJudged?: string | undefined;
 }): void {
-	if (fits) return;
-	const figures = `disk alone: p95 ${disk.toFixed(1)} ms, normal up to ${NORMAL_DISK_MS} ms`;
-	if (disk <= NORMAL_DISK_MS)
-		throw new Error(`${label}: over its budget (${figures})`);
-	const note = `${label}: not judged, the disk is slow (${figures})`;
-	console.log(note);
-	if (notJudged) appendFileSync(notJudged, `${note}\n`);
-	skip(note);
+	reportTime({
+		label,
+		verdict: fits ? "fits" : disk <= NORMAL_DISK_MS ? "fails" : "not judged",
+		reason: "the disk is slow",
+		figures: `disk alone: p95 ${disk.toFixed(1)} ms, normal up to ${NORMAL_DISK_MS} ms`,
+		skip,
+		notJudged,
+	});
 }

@@ -174,6 +174,8 @@ function requestView(
 		until,
 		refusal: halted?.error ?? null,
 		upsets: refusalUpsets(state.career, request),
+		...(request.missedSeason && { missedSeason: true }),
+		...(view.ignoredAmbition && { ignoredAmbition: true }),
 		reasons: reasonsOf(view.components),
 	};
 }
