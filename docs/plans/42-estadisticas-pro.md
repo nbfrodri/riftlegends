@@ -463,20 +463,21 @@ Antes de #1301, en 600 partidas del pool real.
 
 ### Resultado (#1301)
 
-`SIM_VERSION` 89. La causa era el oro: una baja pagaba 100 y las asistencias 50, y en el LoL de 2026 son de 300 a 420, según el nivel de la víctima, y la mitad. Con el [oro del parche](38-estructuras-economia-y-cierre.md#oro-real-de-2601-1301-28-12-2026) y las primeras bajas [en los minutos de los pros](45-variedad-de-eventos.md#cuándo-llegan-las-primeras-bajas-1301), los cinco roles quedan dentro del ±20 %, sin ningún factor de ajuste. En 8.000 partidas del pool real (semillas 940.000 a 947.999):
+`SIM_VERSION` 89. La causa era el oro: una baja pagaba 100 y las asistencias 50, y en el LoL de 2026 son de 300 a 420, según el nivel de la víctima, y la mitad. Con el [oro del parche](38-estructuras-economia-y-cierre.md#oro-real-de-2601-1301-28-12-2026) y las primeras bajas [en los minutos de los pros](45-variedad-de-eventos.md#cuándo-llegan-las-primeras-bajas-1301), los cinco roles quedan dentro del ±20 %, sin ningún factor de ajuste. En 8.000 partidas del pool real (semillas 940.000 a 947.999, media de sus dos bloques):
 
 | P90 de GD@15 | Pros | Antes (88) | Ahora (89) |
 | --- | ---: | ---: | ---: |
-| Top | 1.133 | 913 (81 %) | 1.235 (109 %) |
-| Jungla | 964 | 454 (47 %) | 900 (93 %) |
-| Mid | 1.024 | 833 (81 %) | 1.199 (117 %) |
-| ADC | 1.309 | 836 (64 %) | 1.257 (96 %) |
-| Support | 552 | 319 (58 %) | 590 (107 %) |
-| Equipo, mediana | 1.611 | 1.432 | 2.302 |
-| Equipo, P90 | 4.108 | 3.372 | 5.367 |
+| Top | 1.133 | 913 (81 %) | 1.170 (103 %) |
+| Jungla | 964 | 454 (47 %) | 852 (88 %) |
+| Mid | 1.024 | 833 (81 %) | 1.154 (113 %) |
+| ADC | 1.309 | 836 (64 %) | 1.196 (91 %) |
+| Support | 552 | 319 (58 %) | 562 (102 %) |
+| Equipo, mediana | 1.611 | 1.432 | 2.053 |
+| Equipo, P90 | 4.108 | 3.372 | 4.989 |
 
-**La ventaja del equipo se pasa.** Cada rol queda como en los pros, pero en el juego los cinco van por delante o por detrás a la vez más a menudo, y la suma sale entre un 31 y un 43 % mayor. No tiene banda; el usuario decidió el 29-12 anotarlo y seguir.
+En 16.000 partidas nuevas (1.010.000 a 1.025.999), los roles dan del 86 al 114 %.
 
+**La ventaja del equipo baja, pero aún se pasa.** Con el oro real llegó a 2.302 y 5.367, porque los cinco roles iban por delante a la vez demasiado a menudo. El usuario pidió el 29-12 corregirla en este paso, y ahora [el oro pesa menos antes del 20:00](08-simulacion-de-partida.md#el-oro-pesa-menos-antes-del-2000-1301), como en los pros. Entre equipos de la misma liga, en las 16.000 nuevas, el P90 queda en el 118 % de los pros y la mediana en el 126 %. No tiene banda.
 
 - **G1:** un mapa que acaba antes de las 15:00 no cuenta.
 - **G3:** el MVP y la nota no leen estas dos cifras; lo vigila un test.

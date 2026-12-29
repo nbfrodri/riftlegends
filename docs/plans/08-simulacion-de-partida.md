@@ -803,7 +803,7 @@ Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `early
 | Pico | Fase temprana (antes de 14:00) | Media (de 14:00 a 26:00) | Tardía (desde 26:00) |
 | --- | ---: | ---: | ---: |
 | Temprano | 10 | 25 | 0 |
-| Medio | 0 | 30 | 0 |
+| Medio | 0 | 25 | 0 |
 | Tardío | 0 | 0 | 45 |
 
 **Por qué cambian los valores iniciales.** Con 2 puntos por campeón en su fase y 0,5 de desgaste, K15 daba 0,03 min de diferencia de duración y un desgaste de 0,5–0,7 pp: el pico casi no se notaba. Un punto tardío pesa más porque decide la partida. Para que gane antes necesita también fuerza en la fase media: solo con la temprana, las victorias tempranas y las tardías duraban casi lo mismo.
@@ -2591,6 +2591,8 @@ Paso E27 de la cadena, `SIM_VERSION` 75, esquema v25 de las carreras guardadas. 
 | Objetivo | 61,9 M ± 1,6 | 6,2 | 49,5 M |
 | Asedio y estructuras | 49,3 M ± 0,8 | 4,9 | 39,4 M |
 
+Desde #1301 valen así desde el 20:00; antes, [pesan menos](#el-oro-pesa-menos-antes-del-2000-1301).
+
 En un dive, quién ataca se sortea con el peso de la pelea; su duelo, con el de la línea.
 
 **La persecución.** Desde el 14:00, un equipo con dos o más vivos de ventaja va a por los que quedan. Suma a la probabilidad de cazada de ese minuto (20 % con planes neutros) 17 puntos con dos vivos más, 47 con tres o más y 31 si al rival le queda uno o ninguno. Es otro umbral para la misma tirada, así que no mueve ningún otro sorteo (`chaseOf`, en `contests/hunt.ts`).
@@ -3391,39 +3393,46 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 
 **La regla.** `EARLY_WEIGHT` (`contests/gold.ts`) da a la pelea, al asedio y al objetivo la parte que toca de su peso: hasta el 15:00, el 43,7, el 52,5 y el 39,4 %; hasta el 20:00, el 58,2, el 64,5 y el 80,1 %. Desde el 20:00, la línea y la jungla siguen igual. Las cifras salen de los pros, no de una banda. Lo de después del 20:00, algo corto, no se toca: es lo que aprobó el usuario en #1926.
 
-**Lo que no lo causa.** El nivel de los equipos explica el 12 % de la ventaja en la simulación con equipos de la misma liga y del 9 al 12 % en los pros. Ir con uno más en pie, la forma y la presión de línea mueven cada una un 2 % o menos.
+**Lo que no lo causa.** El nivel de los equipos explica el 12 % de la ventaja en la simulación con equipos de la misma liga y del 9 al 12 % en los pros. Ir con uno más en pie, la forma y la presión de línea mueven cada una alrededor de un 2 %.
+
+**Resultado al 15:00** (16.000 partidas del pool real, 1.010.000 a 1.025.999). La meta, escrita antes de medir: mediana y P90 a un 20 % o menos de los pros entre equipos de la misma liga, como juegan ellos.
+
+| Ventaja del equipo | Pros | `main` (88) | Con el oro real | Ahora | Ahora, misma liga (2.614) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mediana | 1.611 | 1.432 | 2.302 (143 %) | 2.085 (129 %) | 2.030 (**126 %, no llega**) |
+| P90 | 4.108 | 3.372 | 5.367 (131 %) | 4.948 (120 %) | 4.835 (118 %) |
+
+**Lo que queda.** Parte viene de lo que deja de ganar un muerto: aquí pierde todo su oro pasivo, también el de ambiente (20,4 cada 10 segundos en la wiki). Medido: con ese oro mientras está muerto, la mediana bajaría unos 100 de los 420 que sobran, y el P90 unos 240 de 730. El resto parece el farmeo que pierde, sin probar. No se cambia sin el usuario: que un muerto pierda su oro pasivo es la [decisión 4 de #528](#decisiones-del-usuario-25-11-2026).
 
 ### Oro real de 26.01: K15 y el barón tras una baja suelta (#1301)
 
 `SIM_VERSION` 89. Bajas, asistencias, torres e inhibidores pagan lo del parche ([plan 38](38-estructuras-economia-y-cierre.md#oro-real-de-2601-1301-28-12-2026)) y las primeras bajas llegan en los minutos de los pros ([plan 45](45-variedad-de-eventos.md#cuándo-llegan-las-primeras-bajas-1301)). Las ventajas al 15:00 pasan de la mitad de las de los pros a las suyas ([plan 42 §10](42-estadisticas-pro.md#resultado-1301)). Aquí, las dos cosas que hubo que volver a ajustar.
 
-**`POWER` (K15), reajustado** (decisión del usuario del 28-12). Con más oro por baja, una ventaja temprana vale más: las composiciones tempranas ganaban a las tardías entre el 56 y el 57 % (máximo, 55). Se aplicó la [regla de #1926](#el-oro-pesa-según-la-disputa-y-quien-queda-con-más-vivos-caza-1926), con el desempate de #2005, en nueve bloques de 1.000 partidas por lado (de 790.000 a 820.000). La suma temprana más baja que pasa es 35:
+**`POWER` (K15), reajustado** (decisión del usuario del 28-12). El oro nuevo cambia lo que vale una ventaja temprana. Se aplicó la [regla de #1926](#el-oro-pesa-según-la-disputa-y-quien-queda-con-más-vivos-caza-1926), con el desempate de #2005, en nueve bloques de 1.000 partidas por lado (de 790.000 a 820.000), ya con el [oro más ligero antes del 20:00](#el-oro-pesa-menos-antes-del-2000-1301). La suma temprana más baja que pasa es 35:
 
 | `early` | `mid` | `late` | Temprana–media | Media–tardía | Temprana–tardía | Minutos | Desgaste temprana–media / temprana–tardía | Pasa |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 15 y 15 (suma 30) | 25 | 40 | 49,7 | 49,7 | 50,2 | 2,26 | 6,0 / 6,4 | No, minutos |
-| **10 y 25** | **30** | **45** | **49,2** | **50,8** | **50,7** | **2,63** | **6,2 / 5,8** | **Sí, elegido** |
-| 15 y 20 | 30 | 50 | 49,5 | 49,1 | 49,7 | 2,75 | 6,3 / 6,1 | Sí |
-| 20 y 15 | 30 | 50 | 50,1 | 49,1 | 50,4 | 2,66 | 6,4 / 5,8 | Sí |
-| 10 y 25 | 30 | 50 | 49,2 | 49,1 | 49,1 | 2,81 | 6,2 / 5,8 | Sí |
+| 10 y 20 (suma 30) | 25 | 40 | 47,2 | 50,3 | 48,8 | 2,36 | 6,7 / 6,2 | No, cruce y minutos |
+| **10 y 25** | **25** | **45** | **50,1** | **48,7** | **49,7** | **2,66** | **6,9 / 6,3** | **Sí, elegido** |
+| 15 y 20 | 25 | 45 | 49,8 | 48,7 | 49,7 | 2,52 | 6,8 / 6,3 | Sí |
+| 10 y 25 | 25 | 40 | 50,1 | 50,3 | 51,4 | 2,60 | 6,9 / 6,2 | Sí |
+| 10 y 25 (antes del peso ligero) | 30 | 45 | 47,2 | 51,4 | 49,7 | 2,66 | 6,7 / 6,3 | No, cruce |
 
-- **En las semillas del test** (0 a 999): 48,3, 50,3 y 50,8 %, 2,6 minutos (mínimo 2) y desgaste de 6,7 y 5,6 (mínimo 5).
-- **Confirmación**, una vez, en 890.000, 894.000, 898.000 y 902.000: cruces de 48,0 a 52,0, 2,5 minutos de media (2,4, 2,8, 2,0 y 2,9) y desgaste medio de 6,6 y 5,8 (el más bajo, 5,1). Cumple la regla; el bloque de 2,0 minutos queda justo en el mínimo del test.
-- **Es el segundo ajuste.** El primero se hizo antes de los dos cambios de abajo. Con tres bloques eligió 15 y 20, 30 y 50, que no se confirmó: desgaste medio de 5,4 (la regla pide 5,5) y 4,4 en las semillas del test. Con nueve seguía primero, y de las cinco parejas que pasaban solo 10 y 25, 30 y 45 cumplía el test. Al repetirlo con el código final, esa sale primera por la regla sola.
-- **El desgaste es ruidoso:** un bloque de 1.000 tiene un error de 0,7 a 0,9 puntos y la media está a 0,8 del mínimo, así que alrededor de uno de cada seis bloques puede bajar de 5 por azar.
+- **En las semillas del test y del CI** (0, 4.000 y 8.000): cruces de 48,2 a 50,5, de 2,8 a 2,9 minutos (mínimo 2) y desgaste de 5,1 a 8,8 (mínimo 5).
+- **Confirmación**, una vez, en 1.010.000, 1.014.000, 1.018.000 y 1.022.000: cruces de 48,0 a 52,5, de 2,6 a 3,2 minutos y desgaste de 5,8 a 7,0, salvo en el 1.010.000, donde temprana contra tardía da **4,9, fuera**. Un bloque de 1.000 tiene un error de 0,7 a 0,9 puntos.
 
-**`PICK_GOT` (K35), contado otra vez y sin cambios** (decisión del usuario del 28-12: contarlo con su método). En 16.000 partidas (850.000 a 865.999), el primer barón tras una baja suelta sale 1,006 ± 0,018 veces lo que tomarían los pros con ese oro, esos minutos y esos junglas, así que se queda en 8.420. Los siguientes salen 1,070 ± 0,032 veces; no se tocan aquí.
+**`PICK_GOT` (K35), contado otra vez y sin cambios** (decisión del usuario del 28-12: contarlo con su método). En 16.000 partidas (850.000 a 865.999), el primer barón tras una baja suelta sale 0,989 ± 0,018 veces lo que tomarían los pros con ese oro, esos minutos y esos junglas, y los siguientes, 1,047 ± 0,032. Los dos quedan a menos de dos errores.
 
-**La causa estaba en cuándo se mira el oro.** Aun así, caía el barón tras el 24,2 a 25,4 % de las bajas sueltas (pros, 20,5; máximo, unos 24,5). Los pros van a por él 1,20 veces más por cada 1 % de oro, contado con la **última marca de cinco minutos** de su timeline, que no incluye la baja ni lo que llevó a ella. El juego lo leía en el momento, con esa baja ya cobrada, y el oro nuevo de una baja triplicaba el error. Ahora lee también la última marca (`goldMark`). Las peleas no cambian.
+**Cuándo se mira el oro.** Los pros van a por ese barón 1,20 veces más por cada 1 % de oro, contado con la **última marca de cinco minutos** de su timeline, que no incluye la baja ni lo que llevó a ella. El juego lo leía en el momento, con esa baja ya cobrada, y el oro nuevo de una baja triplicaba el error. Ahora lee también la última marca (`goldMark`). Las peleas no cambian.
 
-| Barones por cada 100 bajas sueltas (pros, 20,5), bloques de 4.000 | 0 | 4.000 | 8.000 | 870.000 | 900.000 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Con el oro del momento | 25,2, fuera | 24,8, fuera | 24,2 | 24,4 | 25,4, fuera |
-| Con el de la última marca, y 300 por baja | 24,5 | 23,9 | 23,2 | 24,2 | 24,6, fuera |
+**K35 tras una baja suelta** (pros, 20,5 barones por cada 100; el test admite 4 errores). La cuenta del barón era la de los pros, pero no la ventaja de oro con la que se hacía. Comprobado: con la ventaja del cazador reducida a la de los pros, y nada más, bajaba a 21,6 y 20,8. Al corregir la ventaja vuelve a su banda en los siete bloques:
 
-**Con 300 fijos quedaba al borde de su límite** (4 errores): 3,99 en las semillas del test y 4,02 en el bloque que se sale. Con el oro por nivel se sale (ver el final). No es por las ligas mezcladas del pool: solo con partidas entre equipos de la misma liga da 24,0. Lo que queda es que las ventajas de equipo crecen más que en los pros: en el 20:00 la desviación es de 5.400 de oro (pros, 4.000).
+| Barones por cada 100 (errores) | 0 | 4.000 | 8.000 | 1.010.000 | 1.014.000 | 1.018.000 | 1.022.000 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Con el oro pesando igual toda la partida | 25,3 (4,75), fuera | 24,0 (3,48) | 23,9 (3,38) | | | | |
+| Ahora | 23,6 (3,15) | 22,4 (1,88) | 22,6 (2,12) | 23,1 (2,60) | 23,6 (3,05) | 23,4 (2,90) | 23,7 (3,23) |
 
-**Torres exteriores sin ventaja, contadas otra vez.** `OUTER_GOT` es lo que la simulación saca de cada empuje a una exterior ([#2005](#barones-torres-exteriores-y-peleas-2005)). Con ventajas más grandes, quien gana los empujes tiene menos exteriores por tirar, y del 20:00 al 25:00 caían 0,089 por minuto (pros, 0,107; en `main`, 0,102), fuera de su prueba. Contado con su método en 16.000 partidas (850.000 a 865.999) y corregido una vez: de 802, 479 y 272 a 771, 401 y 208. En otras 8.000 (944.000 a 951.999) caen 0,105, 0,102 y 0,068 (pros, 0,105, 0,107 y 0,074).
+**Torres exteriores sin ventaja, contadas otra vez.** `OUTER_GOT` es lo que la simulación saca de cada empuje a una exterior ([#2005](#barones-torres-exteriores-y-peleas-2005)). Contado con su método en 16.000 partidas (850.000 a 865.999): de 802, 479 y 272 a 771, 427 y 208. El segundo valor se contó dos veces, porque con el peso ligero las ventajas son menores y con 401 caían 0,114 por minuto. En otras 8.000 (944.000 a 951.999) caen 0,109, 0,106 y 0,073 (pros, 0,105, 0,107 y 0,074).
 
 | Banda (4.000 partidas, pool real) | Límite (pros) | Antes, bloque 0 | Ahora, bloque 0 | Ahora, 990.000 |
 | --- | --- | ---: | ---: | ---: |
@@ -3443,9 +3452,7 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 | K27 rachas de 7 o más (%) | 30,0 a 45,5 (39,1) | 38,7 | 41,3 | 41,5 |
 | K35 partidas con alma (%) | 39,8 a 55,8 (47,8) | 50,6 | 53,8 | 52,7 |
 
-**Con el oro por nivel de la víctima** (decisión del usuario del 29-12) K74 vuelve a su banda: en ocho bloques, de 1.249 a 1.610. Con 300 y 150 fijos salía en cuatro de ocho. `POWER` y `PICK_GOT` se han vuelto a medir con él y siguen cumpliendo su regla, así que no cambian: 49,2, 51,3 y 51,4 %, 2,59 minutos y desgaste de 6,0 y 5,8 en los nueve bloques del ajuste, y 1,001 ± 0,018 veces los barones de los pros. Confirmado en 970.000, 974.000, 978.000 y 982.000: cruces de 48,5 a 51,8, de 2,4 a 2,7 minutos y desgaste mínimo de 5,4. En el 990.000 los minutos bajan a 1,97 (mínimo del test, 2). De los bloques del CI, en el 4.000 el desgaste queda en 4,8 (mínimo del test, 5) y el 8.000 cumple.
-
-**K35 se sale, sin resolver.** Tras una baja suelta cae el barón el 25,3 % de las veces en las semillas del test (4,75 errores, máximo 4). En los cuatro bloques nuevos, 24,7 (4,16, fuera), 23,7, 25,3 (4,78, fuera) y 23,1. La cuenta del barón es la de los pros para el oro que hay; lo que sobra es oro: las ventajas de equipo son mayores que las suyas ([plan 42 §10](42-estadisticas-pro.md#resultado-1301)). Con 300 fijos, en los mismos cinco bloques: 24,5 (3,97), 24,5, 23,2, 24,6 (4,10, fuera) y 22,7; el nivel de la víctima añade medio punto.
+**El oro por nivel de la víctima** (decisión del usuario del 29-12) mantiene K74 en su banda: el oro que suma quien va por delante da de 1.283 a 1.633 en siete bloques (mínimo 1.224). Con 300 y 150 fijos salía en cuatro de ocho.
 
 **Una definitiva o un hechizo se gasta una sola vez.** Dos sucesos del mismo minuto podían gastar lo mismo: un roam tras la baja que lo trae, el empuje tras un asedio del nexo y la caída de los últimos defensores. Pasaba en el 18 % de las partidas, también en `main`. Ahora cada uno ve lo que gastó el anterior (`withPlayersOf`).
 
