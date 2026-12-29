@@ -178,6 +178,14 @@ export function useWaitingLetters(context: MailContext) {
 		};
 	}
 
+	/** Its own words and options come with its card (#2090). */
+	const dilemma = ({ about }: MessageOf<"dilemma">): Letter => ({
+		title: t("career.mail.decision"),
+		team: home.team,
+		people: about.map(mine),
+		clubs: [],
+	});
+
 	return (message: MailMessage): Letter => {
 		switch (message.kind) {
 			case "offers":
@@ -188,6 +196,8 @@ export function useWaitingLetters(context: MailContext) {
 				return requests(message);
 			case "bench":
 				return bench(message);
+			case "dilemma":
+				return dilemma(message);
 		}
 	};
 }
