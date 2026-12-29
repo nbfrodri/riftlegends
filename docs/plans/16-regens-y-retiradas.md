@@ -314,7 +314,7 @@ Ejemplo: mid sin pico propio, nivel 58 a los 16, atributos a 52 y potencial 72. 
 | SoloQ, sin coach | 50 / 70 / 90 | 62 / 62 / 63 | 66 / 67 / 68 | 68 / 70 / 71 | 70 / 72 / 74 | 73 / 74 / 76 | 74 / 76 / 78 |
 | Titular, coach con 70 | 50 / 70 / 90 | 64 / 65 / 66 | 69 / 70 / 72 | 71 / 72 / 74 | 73 / 74 / 77 | 75 / 76 / 79 | 77 / 77 / 80 |
 
-**A calibrar en #1696:** la curva sola ya da unos 14 niveles entre los 17 y los 24, así que un regen típico llega a su potencial hacia los 19–20 y después lo pasa.
+**A calibrar en #1696, por decisión del usuario (29-12): el potencial es un techo real.** Un regen no lo pasará nunca, tampoco con la curva; bien cuidado, lo alcanzará hacia los 23–24 años y, mal cuidado, se quedará por debajo. Aún no es así: la curva sola ya da unos 14 niveles entre los 17 y los 24, y un regen típico llega a los 19–20 y después lo pasa.
 
 **Para #1693:**
 
