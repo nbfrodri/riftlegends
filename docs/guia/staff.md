@@ -19,7 +19,7 @@ En tu carrera, **Staff** muestra los puestos de tu club: 1 head coach, 1 assista
 - **Bajo cada nivel está el año en que acaba su contrato,** en naranja si es este.
 - **«Ver candidatos»,** en un puesto vacío, abre el Mercado con todo el staff ordenado por su nivel en ese puesto. En los coaches de posición es el icono de la lupa.
 
-**El director deportivo empieza vacío** en todos los clubes, porque nadie llega con ese rol conocido. Puedes ponerlo de tu propio staff o ficharlo: cuentan Claridad, Análisis y Reputación.
+**El director deportivo empieza vacío** en todos los clubes, porque nadie llega con ese rol conocido. Puedes ponerlo de tu propio staff o ficharlo: cuentan Claridad, Análisis y Reputación. Negocia lo que le encargues; el botón de ajustes de su fila abre [sus instrucciones](mercado.md#que-negocie-el-director).
 
 Pulsa un retrato para abrir la ficha. Pasa el ratón por el nombre de un puesto para ver qué atributos cuentan.
 

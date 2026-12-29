@@ -120,6 +120,25 @@ Los años son una estimación del juego, por eso llevan asterisco: en la realida
 
 **Ejemplo:** ofreces por Humanoid 0,56 M$ y 230.000 $ al año. Team Vitality lo vende y él pide 273.216 $. Puedes dárselos o cambiar la oferta en la ronda 2.
 
+## Que negocie el director
+
+Tú negocias siempre, salvo lo que le encargues a tu **director deportivo**. En el formulario de la oferta, **«Que negocie el director»** abre sus límites:
+
+| Límite | Qué es |
+| --- | --- |
+| **Traspaso máximo** | Solo si hay que pagar a un club |
+| **Sueldo máximo** | Al año |
+| **Años de contrato** | Exactos. «Sin fijar» son dos, o los mínimos que permitan las reglas |
+
+- **Nunca se pasa de ellos.** «Sin límite» es lo que puede pagar el club. Valen para todo lo que negocie, y también se cambian en **Staff**.
+- **Cuanto mejor es, menos regala:** da entre un 0 % y un 10 % más de lo que le piden. Con quien no tiene club, todos dan un 10 % más, para no perderlo por poco.
+- **Si algo no cabe, se para y dice por qué,** como «Pide más que tu sueldo máximo». Cambia el límite y pulsa «Que siga el director», o sigue tú.
+- **Al firmar** dice cuánto ha ahorrado de cada límite. También sale en Negociaciones.
+- **Si bajas un límite,** retira sus ofertas que ya no entran. Las tuyas no las toca.
+- **El botón se apaga** si no tienes director, si está en una búsqueda, si es su propio contrato o si esa negociación la empezaste tú.
+
+**Ejemplo:** le pones 300.000 $ de sueldo máximo. El jugador pide 200.000 $ y tu director, de nivel 68, le da un 3,2 % más: firma por 206.400 $ y ha ahorrado 93.600 $ al año.
+
 ## Cuando acaba un contrato
 
 Si no renuevas a un jugador, se va al acabar su contrato. La excepción es **el único de su posición**: sigue un año más con el mismo sueldo, para que puedas jugar. Te lo dicen Inicio, hasta tu primera serie, y su ficha.

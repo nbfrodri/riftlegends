@@ -123,7 +123,3 @@ El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha 
 - **El contrato no cambia el valor**, solo el precio de traspaso: cuantos más años le quedan, más pide su club, y nunca más que su [cláusula](mercado.md#el-contrato-de-un-jugador).
 
 **Ejemplo:** «1,6–2,1 M$» y «2.º ADC*» quiere decir que vale entre 1,6 y 2,1 millones y que, por lo que se ve, solo hay un ADC más caro en su liga.
-
-## En camino
-
-- Que el director deportivo negocie por ti con tus instrucciones ([plan 30](../plans/30-finanzas.md#4-troceado)).

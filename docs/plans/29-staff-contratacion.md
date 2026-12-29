@@ -152,7 +152,7 @@ El usuario decide, o su director deportivo dentro de sus instrucciones. El club 
 - **Límites:** las mismas funciones que los jugadores ([plan 30](30-finanzas.md#límites-de-cada-operación)).
 - **Orden de magnitud** en la LEC: un head coach de nivel 78 vale unos 376.000 $, cobra unos 132.000 $ al año y, con dos años firmados, su buyout es de unos 564.000 $.
 
-Con el contenido de hoy y ese 35 %, el staff de un club de liga top cuesta de unos 14.000 $ a 1,5 M$ al año (cálculo aproximado, por rol conocido). Llenar los seis puestos que empiezan vacíos con gente de nivel 66 cuesta unos 100.000 $ más en la LCK.
+Con el contenido de hoy y ese 35 %, el staff de un club de liga top cuesta de unos 14.000 $ a 1,5 M$ al año (cálculo aproximado, por rol conocido). Llenar los siete puestos que empiezan vacíos con gente de nivel 66 cuesta unos 130.000 $ más en la LCK (unos 33.000 $ son del director deportivo).
 
 ### Puestos vacíos
 

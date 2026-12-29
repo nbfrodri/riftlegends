@@ -200,7 +200,7 @@ En el estado van la búsqueda en marcha y las cinco últimas listas, en campos o
 
 **Paso 2 (#2117).** `search.start` y `search.cancel` permiten un encargo por analista, assistant o director deportivo (#1621). `market.searches` devuelve quién está disponible, los encargos y las cinco últimas listas. La lista se hace tras los fichajes de ayer y antes de las series de hoy. Se excluye a quien ya fichó esta temporada. Si cambia el puesto o el club, o se abre otra temporada, el encargo se cierra sin lista y el hecho indica el motivo. El correo queda para #2118.
 
-Cada texto de «Mientras busca» sale cuando su sistema existe: el del assistant, con #1626; el del director, con la pantalla de sus instrucciones (U4 del plan 30). El paso 1 separa de `market-shortlist.ts` la parte que puntúa; la disponibilidad del día se queda allí. El paso 3 actualiza `docs/guia/mercado.md` y pide el visto bueno del diseño con capturas.
+Cada texto de «Mientras busca» sale cuando su sistema existe: el del assistant, con #1626; el del director ya sale, en el botón de encargarle una oferta y en sus instrucciones de Staff ([plan 30](30-finanzas.md#hecho-en-1621)). El paso 1 separa de `market-shortlist.ts` la parte que puntúa; la disponibilidad del día se queda allí. El paso 3 actualiza `docs/guia/mercado.md` y pide el visto bueno del diseño con capturas.
 
 ## 6. Riesgos
 
