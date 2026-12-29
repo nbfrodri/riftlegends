@@ -54,7 +54,7 @@ interface PersonCardProps {
 	stats?: (draw: (chart: Chart) => ReactNode) => ReactNode;
 	/** His life year by year, only of a player (plan 27, #1724). */
 	career?: ReactNode;
-	/** The view of the contract, only of a player and in a career (J4). */
+	/** The view of the contract, only in a career (J4). */
 	contract?: ReactNode;
 	/** Beside the wheel of the profile; nothing outside a career. */
 	worth: ReactNode;

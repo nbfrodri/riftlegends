@@ -61,3 +61,17 @@ export const openingOf = (
 	player: string,
 ): MarketOpening | null =>
 	marketOpening.nullable().parse(game.query("market.opening", { player }));
+
+/** Someone of the staff and, to hire them, the post offered. */
+export interface StaffAsked {
+	readonly staff: string;
+	readonly post?: object;
+}
+export const staffOutlookOf = (game: MarketGame, asked: StaffAsked) =>
+	marketOutlook.nullable().parse(game.query("market.outlook", asked));
+
+export const staffOpeningOf = (game: MarketGame, asked: StaffAsked) =>
+	marketOpening.nullable().parse(game.query("market.opening", asked));
+
+export const staffOpinionsOf = (game: MarketGame, staff: string) =>
+	marketOpinions.nullable().parse(game.query("market.opinions", { staff }));
