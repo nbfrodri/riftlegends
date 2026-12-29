@@ -307,7 +307,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; troceado en #2112–#2115) | 7 |
 | 58 | [Búsqueda de candidatos](58-busqueda-de-candidatos.md) (aprobado; troceado en #2116–#2119 para la Fase 6, #1638 y #2120 para la 7) | 6 y 7 |
 | 59 | [Ayuda del coach y draft en sus manos](59-draft-con-el-coach.md) (aprobado; troceado en #2139, #1276 y #2140, antes que #1625 y #1626) | 6 |
-| 60 | [Tensión y lo que te juegas: «Por poco», reintentar el draft, qué te da cada serie y tres jugadas en las pausas](60-tension-y-lo-que-te-juegas.md) (propuesta, pendiente de aprobar) | 7 |
+| 60 | [Tensión y lo que te juegas: «Por poco», reintentar el draft, qué te da cada serie y tres jugadas en las pausas](60-tension-y-lo-que-te-juegas.md) (aprobado) | 7 |
 
 ## Riesgos y dependencias clave
 

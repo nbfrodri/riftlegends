@@ -1,6 +1,6 @@
 # Plan 60: tensión y lo que te juegas
 
-- **Estado:** propuesta, pendiente de aprobar. El usuario aprobó las cuatro ideas el 29-12-2026; los detalles que le tocan están en [§8](#8-decisiones-para-el-usuario).
+- **Estado:** aprobado por el usuario el 29-12-2026, sin empezar. Decisiones, en [§8](#8-decisiones-del-usuario-29-12-2026).
 - **Fase:** 7 ([orden](#6-orden-en-la-fase-7)). Solo la idea 4 cambia la partida (`sim:`).
 - **Depende de:** probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)), formatos ([plan 12](12-formatos-de-competicion.md)), carrera ([plan 14](14-carrera.md)) y táctica ([plan 47](47-tactica.md)).
 - **Ya decidido y no se reabre:** nunca una cifra exacta de probabilidad, solo rango o palabra (plan 37); pausas en los minutos 15 y 25, y lo que cambia el usuario manda (plan 47); sin assets nuevos ni texto de relleno.
@@ -221,7 +221,7 @@ En los minutos 15 y 25 la partida se para. Ves cómo va el mapa y tres jugadas: 
 
 | Dónde | Qué ve |
 | --- | --- |
-| Pausa | El mapa, el oro, los objetivos vivos y tu situación en rango o palabra; tres tarjetas y «Seguir con el plan» |
+| Pausa | El mapa, el oro, los objetivos vivos y tu situación en rango o palabra; tres tarjetas, «Seguir con el plan» y «Ajustar el plan», un desplegable con las palancas de hoy |
 | Tarjeta | Icono, nombre, una línea de lo que gana y otra de lo que arriesga |
 | Registro | «Jugada: forzar el barón» en lo que decidió, con su línea en el desglose |
 | Resultado | Las jugadas elegidas en cada pausa y quién las eligió |
@@ -245,6 +245,7 @@ En los minutos 15 y 25 la partida se para. Ves cómo va el mapa y tres jugadas: 
 | P14 | La IA elige entre las mismas tres; mejor Pausas tácticas, mejor elección (fast-check); la partida de la IA no se para | Sin head coach |
 | P15 | Bandas K en verde sin ensancharlas, con las dos IA usando jugadas | 1.000 partidas por pool |
 | P16 | La situación que se ve no usa lo que el jugador no sabe | Tipos de dragón por salir |
+| P17 | «Ajustar el plan» cambia palancas sueltas y manda sobre las de la jugada elegida | Elegir una jugada después de ajustar |
 
 ### Diseño
 
@@ -275,19 +276,19 @@ Más de dos pausas, pausas a petición, órdenes a un jugador y un tiempo límit
 
 ## 5. Troceado
 
-Los issues se crean al aprobar el plan. Todos en el milestone de la Fase 7.
+Todos en el milestone de la Fase 7.
 
 | # | Issue | Label | Tests | `sim:` |
 | --- | --- | --- | --- | --- |
-| 1 | `odds`: play on from a key moment with the other outcome | `area:match` | M1–M7, M9, M10 | No |
-| 2 | `ui`: how much the key moment weighed | `area:ui` | M8, M11 | No |
-| 3 | `competition`: what a series decides in leagues and groups | `area:competition` | S1–S6, S11, S12 | No |
-| 4 | `competition`: what a series decides in Swiss, brackets and event slots | `area:competition` | S7–S10 | No |
-| 5 | `ui`: what is at stake in the series preview and Home | `area:ui` | S13 | No |
-| 6 | `draft`: retry a quick draft against the same rival | `area:draft` | G1–G4, G7 | No |
-| 7 | `ui`: compare both draft attempts | `area:ui` | G5, G6, G8 | No |
-| 8 | `sim`: three tactical calls at each pause, for the user and the AI (con #1664) | `area:match` | P8–P15 | Sí |
-| 9 | `ui`: the three calls in the pause screen (amplía #1666) | `area:ui` | P16 y V3 del plan 47 | No |
+| 1 | [#2210](https://github.com/nbfrodri/riftlegends/issues/2210). `odds`: play on from a key moment with the other outcome | `area:match` | M1–M7, M9, M10 | No |
+| 2 | [#2211](https://github.com/nbfrodri/riftlegends/issues/2211). `ui`: how much the key moment weighed | `area:ui` | M8, M11 | No |
+| 3 | [#2212](https://github.com/nbfrodri/riftlegends/issues/2212). `competition`: what a series decides in leagues and groups | `area:competition` | S1–S6, S11, S12 | No |
+| 4 | [#2213](https://github.com/nbfrodri/riftlegends/issues/2213). `competition`: what a series decides in Swiss, brackets and event slots | `area:competition` | S7–S10 | No |
+| 5 | [#2214](https://github.com/nbfrodri/riftlegends/issues/2214). `ui`: what is at stake in the series preview and Home | `area:ui` | S13 | No |
+| 6 | [#2215](https://github.com/nbfrodri/riftlegends/issues/2215). `draft`: retry a quick draft against the same rival | `area:draft` | G1–G4, G7 | No |
+| 7 | [#2216](https://github.com/nbfrodri/riftlegends/issues/2216). `ui`: compare both draft attempts | `area:ui` | G5, G6, G8 | No |
+| 8 | [#1664](https://github.com/nbfrodri/riftlegends/issues/1664). `sim`: three tactical calls at each pause, for the user and the AI | `area:match` | P8–P15 | Sí |
+| 9 | [#1666](https://github.com/nbfrodri/riftlegends/issues/1666). `ui`: the three calls in the pause screen | `area:ui` | P16, P17 y V3 del plan 47 | No |
 
 ## 6. Orden en la Fase 7
 
@@ -312,20 +313,16 @@ El scouting ya era el primer bloque (usuario, 29-12) y no toca la partida. Las p
 | Reintentar hasta que salga bien | No da nada; «Antes» es siempre el draft jugado |
 | Las jugadas descalibran la partida | Un solo paso `sim:`, pesos neutros por defecto y P15 |
 
-## 8. Decisiones para el usuario
+## 8. Decisiones del usuario (29-12-2026)
 
-| # | Pregunta | Recomendación | Alternativa |
-| --- | --- | --- | --- |
-| D1 | ¿«Por poco» también cuando ganas? | **Sí**, con su frase: da alivio | Solo al perder |
-| D2 | ¿Qué enseña «Por poco»? | **Una palabra** («favoritos», «igualada») | El rango del analista |
-| D3 | ¿Con qué frecuencia? | **Poca:** solo si movía 20 puntos o más, cerca de un mapa de cada cuatro | Más a menudo, con menos peso |
-| D4 | ¿El rival repite su draft al reintentar? | **No:** mismo coach, semilla nueva | Sí: mismas respuestas si repites las tuyas |
-| D5 | ¿El reintento se juega? | **No:** acaba en la comparación | Botón «Jugar» después |
-| D6 | ¿Qué mapas se pueden reintentar? | **Cualquiera de la serie**, con los campeones bloqueados que tenía | Solo el último |
-| D7 | ¿Desde cuándo sale «Lo que te juegas»? | **Con 10 series o menos por jugar en la fase**: las dos últimas jornadas en una liga de 10 | Solo la última jornada |
-| D8 | ¿Y si depende de varios partidos? | **«Dependes de otros resultados»**, sin lista | Lista de combinaciones |
-| D9 | ¿Qué se ve en la pausa? | **Tu situación ahora**, y de cada jugada lo que gana y arriesga, en palabras | Un rango por jugada, que señala la mejor |
-| D10 | ¿Se puede no elegir? | **Sí**, «Seguir con el plan» | Elegir siempre una |
-| D11 | ¿Se cambian además palancas sueltas en la pausa, como dice el plan 47? | **Sí, en un desplegable**, «Ajustar el plan» | Solo las tres jugadas |
-| D12 | ¿Orden de la Fase 7? | **Scouting y pausas a la vez**, en dos carriles | Scouting entero antes |
-| D13 | ¿Cuándo van las ideas 1 a 3? | **Al abrir la Fase 7**, para no alargar la 6 | En la Fase 6: no dependen de nada pendiente |
+| # | Decisión |
+| --- | --- |
+| D1 | «Por poco» sale también cuando ganas, con su frase |
+| D2, D3 | Dice una palabra, nunca una cifra, y sale poco: cerca de un mapa de cada cuatro |
+| D4 | Al reintentar, el mismo rival y el mismo lado, pero sin repetir sus elecciones de memoria |
+| D5 | El reintento no se juega: acaba en la comparación |
+| D9 | En la pausa, cada jugada dice en palabras lo que gana y lo que arriesga, sin cifra: señalaría la mejor |
+| D10, D11 | Se puede seguir con el plan. Las palancas sueltas van en un desplegable, «Ajustar el plan», cerrado de entrada |
+| D12, D13 | Todo al abrir la Fase 7: scouting y pausas a la vez, y las otras tres ideas en los huecos |
+
+Detalles propuestos por el plan, que el usuario verá en las capturas de cada pantalla: se puede reintentar cualquier mapa de la serie (D6); «Lo que te juegas» sale con 10 series o menos por jugar en la fase (D7); si depende de varios partidos, dice «dependes de otros resultados», sin lista (D8).
