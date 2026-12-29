@@ -7,6 +7,7 @@ import {
 	type PlayerContract,
 	type SavedMarket,
 	type SavedSearches,
+	type SavedStaffYears,
 	type StaffContract,
 	type StaffPositions,
 } from "@rift-legends/contracts";
@@ -83,6 +84,7 @@ export interface Career {
 	readonly seed: number;
 	/** What the years made of its players (plan 16, §5). */
 	readonly development: PlayersYears;
+	readonly staffDevelopment?: SavedStaffYears;
 	/** Whether boards can sack managers: fixed, but for `enableSacking` (plan 14 §6). */
 	readonly sacking: boolean;
 	/**

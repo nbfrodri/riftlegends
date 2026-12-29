@@ -5,7 +5,13 @@ import { defineFacts } from "../facts";
 import { money, signedContract } from "../finance";
 import { playerId } from "../ids";
 import { metaPatchedFact } from "../meta/patch";
-import { staffId, staffPositions, staffPost } from "../staff";
+import {
+	STAFF_YEAR_ATTRIBUTES,
+	staffId,
+	staffPositions,
+	staffPost,
+	staffRole,
+} from "../staff";
 import { dilemmaFacts } from "./dilemmas";
 import { aiManager } from "./managers";
 import {
@@ -92,6 +98,24 @@ const factCatalog = defineFacts({
 					attributes: z.partialRecord(
 						z.enum(PLAYER_ATTRIBUTES),
 						z.tuple([rating, z.int(), z.int(), z.int(), z.int()]),
+					),
+				}),
+			)
+			.min(1),
+	},
+	/** One row per person whose ratings or known role changed (plan 29, §5). */
+	"staff.developed": {
+		staff: z
+			.array(
+				z.strictObject({
+					person: staffId,
+					age: z.int().min(0).optional(),
+					estimated: z.literal(true).optional(),
+					knownRole: staffRole.optional(),
+					/** New value, change from age, change from the club's season. */
+					attributes: z.partialRecord(
+						z.enum(STAFF_YEAR_ATTRIBUTES),
+						z.tuple([rating, z.int().min(-2).max(3), rating]),
 					),
 				}),
 			)

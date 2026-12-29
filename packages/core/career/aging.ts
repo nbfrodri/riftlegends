@@ -4,6 +4,9 @@ import type { Career } from "./career";
 // How old the players of a career are in a season: the same age for what they
 // are worth (plan 30) and for what the year makes of them (plan 16).
 
+/** The same date for staff and players, including in the preseason. */
+export const ageDate = (year: number) => `${year}-01-15`;
+
 type AgedPlayers = Parameters<typeof roleMedianAges>[0];
 /** The medians of a career's players, of the last day they were asked for. */
 const knownMedians = new WeakMap<
@@ -30,7 +33,7 @@ export function agingIn(
 	year: number,
 	player: AgedPlayers[number],
 ) {
-	const today = `${year}-01-15`;
+	const today = ageDate(year);
 	const medians = mediansOf(content.content.players, today);
 	return developmentAge(player, today, medians);
 }
