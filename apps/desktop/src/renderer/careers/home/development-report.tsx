@@ -274,7 +274,8 @@ function Group({
 		return change ? [{ key, name, value: attributes[key], ...change }] : [];
 	});
 	const [first] = moved;
-	const figure = "block font-bold font-display text-[26px] tabular-nums leading-none";
+	const figure =
+		"block font-bold font-display text-[26px] tabular-nums leading-none";
 	if (!first) return <span className={cn(figure, "text-muted")}>{mean}</span>;
 	const { up } = first;
 	const points = pointsIn(i18n.language)(
