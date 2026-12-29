@@ -7,7 +7,8 @@ import type {
 import { ageOn } from "@rift-legends/contracts/age";
 import { ROLES } from "@rift-legends/contracts/roles";
 import { drawRegenNick, nickKey } from "../identity/nick";
-import { ceilDiv, max, min, roundHalfEven } from "../math/int";
+import { ceilDiv, max, min } from "../math/int";
+import { medianOf } from "../math/median";
 import { int, pick } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed, idWords } from "../rng/seeds";
@@ -119,14 +120,6 @@ function drawBirthDate(rng: ReturnType<typeof createRng>, season: number) {
 	return `${year}-${two(int(rng, 1, 12))}-${two(int(rng, 2, 28))}`;
 }
 
-function medianLevel(starters: readonly RegionPlayer[]) {
-	const levels = starters.map(({ level }) => level).sort((a, b) => a - b);
-	const half = levels.length >> 1;
-	const upper = levels[half] ?? 0;
-	const lower = levels.length % 2 ? upper : (levels[half - 1] ?? upper);
-	return roundHalfEven(lower + upper, 2);
-}
-
 /** What the regens of a region take from it, read once for the whole batch. */
 function readRegion({ region, players }: RegenRegion) {
 	const starters = players.filter(({ sub }) => !sub);
@@ -134,7 +127,7 @@ function readRegion({ region, players }: RegenRegion) {
 		ROLES.map((role) => [role, starters.filter((row) => row.role === role)]),
 	);
 	return {
-		median: medianLevel(starters),
+		median: medianOf(starters.map(({ level }) => level)) ?? 0,
 		startersIn: (role: Role) => {
 			const inRole = byRole.get(role);
 			if (!inRole?.length) throw new RangeError(`${region} has no ${role}`);

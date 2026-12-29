@@ -5,6 +5,7 @@ import type {
 	Role,
 } from "@rift-legends/contracts";
 import {
+	championSides,
 	natureProblem,
 	PLAYER_NATURES,
 } from "@rift-legends/contracts/player-natures";
@@ -70,16 +71,11 @@ const SECONDARY_NATURE_PERCENT = 20;
 const NEUTRAL_LEAN = 24;
 const STRONGEST_LEAN = 12;
 
-const PLAY_KINDS: readonly string[] = ["engage", "pick", "hook", "dive"];
-const PEEL_KINDS: readonly string[] = ["peel", "enchanter"];
-
 /** From −12, all his mains protect, to 12, all of them look for plays. */
 function engageLean(mains: readonly Champion[]) {
-	const sides = mains.map(({ archetypes, kit = [] }) => {
-		const kinds: string[] = [...archetypes, ...kit];
-		const has = (list: readonly string[]) =>
-			Number(kinds.some((kind) => list.includes(kind)));
-		return has(PLAY_KINDS) - has(PEEL_KINDS);
+	const sides = mains.map((champion) => {
+		const { plays, protects } = championSides(champion);
+		return Number(plays) - Number(protects);
 	});
 	const total = sides.reduce((sum, side) => sum + side, 0);
 	return mains.length ? idiv(total * STRONGEST_LEAN, mains.length) : 0;
