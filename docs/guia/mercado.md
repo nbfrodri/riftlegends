@@ -117,6 +117,7 @@ Los años son una estimación del juego, por eso llevan asterisco: en la realida
 - **«Pide 0,56 M$»:** si cambias una cifra que te han pedido, este botón la vuelve a poner exacta.
 - **Quién contesta:** su club y él, hoy. Un agente libre elige el próximo día de mercado entre todas sus ofertas; hasta entonces puedes cambiarla o retirarla.
 - **Tres rondas** por jugador y ventana. Tras cada respuesta, «Cambiar la oferta» sigue desde lo que te pidieron.
+- **Un no que él quería evitar:** si su club te rechaza en la tercera ronda y el jugador quería venir, se enfada y pide salir, como los tuyos. A un suplente lo ponen **En venta**.
 
 **Ejemplo:** ofreces por Humanoid 0,56 M$ y 230.000 $ al año. Team Vitality lo vende y él pide 273.216 $. Puedes dárselos o cambiar la oferta en la ronda 2.
 
@@ -196,6 +197,8 @@ En **Mercado > Negociaciones** están todas tus ofertas y las que te hacen, una 
 
 En **Mercado > Movimientos** ves quién se refuerza en cada liga durante su última ventana. En cada club, arriba, quien llega; debajo, en gris, quien se va; y al lado, lo que ha gastado.
 
-Elige una cara y abajo verás de dónde viene, a dónde va, cuándo, por cuánto y **por qué**: «Mejoran en ADC», «Necesitaban un Top» o «Acabó su contrato». Pulsa ese pie para abrir su ficha.
+Elige una cara y abajo verás de dónde viene, a dónde va, cuándo, por cuánto y **por qué**: «Mejoran en ADC», «Necesitaban un Top» o «No le renovaron: su manager cuida el gasto». La segunda parte sale cuando el [perfil de su manager](carrera.md) inclinó la decisión. En un fichaje, ves el estilo si un manager Estable no habría elegido al mismo jugador en esa ronda. También puede decidir al comparar a dos jugadores que no encajan del todo con su estilo. Pulsa ese pie para abrir su ficha.
+
+Sus jugadores también les piden renovar o salir, y cada club contesta el día en que se abre su mercado.
 
 **Ejemplo:** Hanwha Life Esports ficha a Aiming, de Kiwoom DRX, por 2,45 M$ porque mejora en ADC.

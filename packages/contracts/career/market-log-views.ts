@@ -61,7 +61,11 @@ export const MOVE_REASONS = [
 	"experience",
 	"forSale",
 	"expired",
+	/** Its AI club did not want to renew him. */
+	"letGo",
 	"released",
+	/** Its AI club needed his place or his wage. */
+	"room",
 	/** The facts of an earlier version do not tell. */
 	"unknown",
 ] as const;
@@ -81,7 +85,7 @@ export const marketMoves = z.strictObject({
 			day: z.int().nullable(),
 			reason: z.strictObject({
 				kind: z.enum(MOVE_REASONS),
-				/** The buying manager's, if it tipped the balance his way. */
+				/** The profile of whoever decided it, if it tipped the balance. */
 				profile: managerProfile.nullable(),
 			}),
 		}),

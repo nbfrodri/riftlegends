@@ -84,6 +84,9 @@ const met = (game: MarketGame, player: string) => {
 	const found = playerIn(state, player as Id);
 	return found && situationOf(state, found, "forge", 0).current?.requestsMet;
 };
+/** Those of the user's club; the AI ones answer theirs by themselves (#1763). */
+const requestsOfForge = (game: MarketGame) =>
+	marketNow(game).requests.filter(({ player }) => player.startsWith("forge-"));
 /** Four weeks after 2027 opens, on 17 November. */
 const LAPSES = -45 + 28;
 /** The preseason of 2027 with the contract of the top in its last season. */
@@ -518,7 +521,10 @@ describe("whoever leaves the user's club", () => {
 		change(game, { offers: [offer] as never });
 		const facts = game.send("career.acceptOffer", { offerId: "o1" });
 		expect(ended(facts)).toContainEqual([TOP, "leave", "withdrawn"]);
-		expect(marketNow(game).requests).toEqual([]);
+		// He still wants out, and asks who manages the club now (#1763).
+		expect(requestsOfForge(game)).toEqual([
+			expect.objectContaining({ player: TOP, status: "met" }),
+		]);
 	});
 
 	it("neither does anyone once the user is sacked", () => {
@@ -531,7 +537,10 @@ describe("whoever leaves the user's club", () => {
 		const { day } = game.query("season.overview", {});
 		const facts = game.send("season.playDay", { day });
 		expect(ended(facts)).toContainEqual([TOP, "leave", "withdrawn"]);
-		expect(marketNow(game).requests).toEqual([]);
+		// He still wants out, and asks who manages the club now (#1763).
+		expect(requestsOfForge(game)).toEqual([
+			expect.objectContaining({ player: TOP, status: "met" }),
+		]);
 		expect(asked(facts)).toEqual([]);
 	});
 });

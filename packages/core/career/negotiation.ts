@@ -18,10 +18,10 @@ import {
 	keepNegotiation,
 	limitRefusal,
 	type Rejected,
-	resolveOffer,
 	termsOf,
 } from "./market-answers";
 import { canTrade } from "./market-calendar";
+import { resolveOffer } from "./market-club-answer";
 import { isClausePaid, lossRefusal } from "./market-cover";
 import type { MarketStep, PlayerNegotiation } from "./market-deals";
 import {
