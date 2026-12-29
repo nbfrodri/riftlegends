@@ -138,8 +138,13 @@ function closedWeeks(career: Career, file: NewsFile): readonly WeekSpan[] {
 }
 
 /** The items a week keeps, without what only its own page draws. */
-function toldIn(career: Career, file: NewsFile, row: WeekSpan) {
-	const week = readWeek(career, file, row, FACTS);
+function toldIn(
+	career: Career,
+	file: NewsFile,
+	row: WeekSpan,
+	history?: ReturnType<NewsFile["trajectoryRows"]>,
+) {
+	const week = readWeek(career, file, row, FACTS, history);
 	const { items, figures } = storiesOf(week);
 	return { items: chosenOf(items), figures };
 }
@@ -178,20 +183,6 @@ export function careerNews(
  */
 const weights = new WeakMap<NewsFile, Map<number, number>>();
 
-function weightOf(career: Career, file: NewsFile, row: WeekSpan) {
-	if (row.end === row.position) return 0;
-	const known = weights.get(file) ?? new Map<number, number>();
-	weights.set(file, known);
-	const weight =
-		known.get(row.position) ??
-		toldIn(career, file, row).items.reduce(
-			(sum, { importance }) => sum + importance,
-			0,
-		);
-	if (row.end !== undefined) known.set(row.position, weight);
-	return weight;
-}
-
 /** How much each week of `year` that is over told; `null` if it has none. */
 export function careerNewsSeason(
 	career: Career,
@@ -199,6 +190,19 @@ export function careerNewsSeason(
 	year = career.season.season?.year,
 ): CareerNewsSeason | null {
 	if (!file.newsWeeks().some((row) => row.year === year)) return null;
+	const known = weights.get(file) ?? new Map<number, number>();
+	weights.set(file, known);
+	let history: ReturnType<NewsFile["trajectoryRows"]> | undefined;
+	const weightOf = (row: WeekSpan) => {
+		if (row.end === row.position) return 0;
+		const cached = known.get(row.position);
+		if (cached !== undefined) return cached;
+		history ??= file.trajectoryRows();
+		const { items } = toldIn(career, file, row, history);
+		const weight = items.reduce((sum, item) => sum + item.importance, 0);
+		if (row.end !== undefined) known.set(row.position, weight);
+		return weight;
+	};
 	return {
 		year: year as number,
 		weeks: closedWeeks(career, file)
@@ -206,7 +210,7 @@ export function careerNewsSeason(
 			.map((row) => ({
 				week: row.week,
 				monday: mondayOf(row.year, row.week),
-				weight: weightOf(career, file, row),
+				weight: weightOf(row),
 			})),
 	};
 }

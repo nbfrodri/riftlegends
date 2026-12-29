@@ -103,7 +103,7 @@ Una noticia lleva: id fijo (`clase:posición del hecho`, y el sujeto si el hecho
 
 Las demás se dibujan con su persona y su club. Una clase nueva reutiliza una de estas o añade la suya. El texto tiene un titular y, casi siempre, una línea debajo.
 
-**La línea de la temporada** (`career.newsSeason`) da un peso por semana: la suma de la importancia de sus noticias, o cero si no hubo. Las semanas sin ningún hecho también están, con peso cero.
+**La línea de la temporada** (`career.newsSeason`) da un peso por semana: la suma de la importancia de sus noticias, o cero si no hubo. Las semanas sin ningún hecho también están, con peso cero. Cada petición lee la trayectoria y el palmarés una sola vez si necesita calcular algún peso (#2159).
 
 **Añadir una clase** es una función que lee la semana y devuelve sus noticias (`packages/core/career/news`), sus textos ES y EN y sus tests. Los valores son de una lista cerrada, así que un texto no puede colar una opinión ni una causa (N5).
 

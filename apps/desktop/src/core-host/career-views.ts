@@ -79,17 +79,7 @@ export function playerRecords(
 	players: readonly string[],
 ): CareerPlayerRecords | null {
 	if (!session.state.career || !store) return null;
-	const rows = new Map<string, CareerPlayerRecords[number]>();
-	for (const { player, champion, games, wins } of store.playerStats(players)) {
-		const key = `${player}\u0000${champion}`;
-		const row = rows.get(key) ?? { player, champion, won: 0, lost: 0 };
-		rows.set(key, {
-			...row,
-			won: row.won + wins,
-			lost: row.lost + games - wins,
-		});
-	}
-	return [...rows.values()];
+	return store.playerRecords(players);
 }
 
 /** `career.playerHonours` (plan 27, R1 to R3; plan 16, U2; #2016). */

@@ -36,6 +36,7 @@ import {
 	readHeadToHead,
 	readManagerRows,
 	readManagers,
+	readPlayerRecords,
 	readPlayerStats,
 	readTrajectoryRows,
 } from "./projection-reads";
@@ -153,6 +154,10 @@ export interface CareerStore extends NewsFile, MailFile {
 	): Projections["headToHead"][number] | undefined;
 	/** The player projection rows of `players` only (#1166). */
 	playerStats(players: readonly string[]): Projections["players"];
+	/** Wins and losses across all seasons by player and champion. */
+	playerRecords(
+		players: readonly string[],
+	): ReturnType<typeof readPlayerRecords>;
 	/**
 	 * The rows what `player`, or everyone, won in the career is told from (plan
 	 * 27). Those of everyone are the same object until another competition ends:
@@ -583,6 +588,7 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		},
 		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 		playerStats: (players) => readPlayerStats(db, players),
+		playerRecords: (players) => readPlayerRecords(db, players),
 		recordRows: (player) => {
 			if (player !== undefined) return readRecordRows(db, { player });
 			everyRecord ??= readRecordRows(db);

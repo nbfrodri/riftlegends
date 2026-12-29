@@ -103,11 +103,11 @@ export function readWeek(
 	file: NewsFile,
 	{ end, ...week }: CareerWeek & { readonly end: number | undefined },
 	types: readonly string[],
+	{ trajectory, honours } = file.trajectoryRows(),
 ): NewsWeek {
 	const { season } = career.season;
 	if (!season) throw new RangeError("No season has no news");
 	const { facts, ...rows } = file.newsRows(week, end, types);
-	const { trajectory, honours } = file.trajectoryRows();
 	const all = dated(facts, firstDay(week, facts));
 	return {
 		...week,

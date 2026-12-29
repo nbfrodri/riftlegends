@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { careerViews } from "@rift-legends/contracts";
 import type { Projections } from "@rift-legends/core";
 import { readHistory, readHonours, readPlacings } from "./history";
 import { readMail } from "./mail";
@@ -59,6 +60,27 @@ export function readManagerRows(
 }
 
 const PLAYER_ORDER = "year, competition, player, role, champion";
+
+/** Keep the first appearance of each pair in projection order (#2159). */
+export function readPlayerRecords(
+	db: DatabaseSync,
+	players: readonly string[],
+) {
+	if (players.length === 0) return [];
+	const marks = players.map(() => "?").join(", ");
+	const rows = db
+		.prepare(
+			`SELECT player, champion, SUM(wins) AS won, SUM(games) - SUM(wins) AS lost
+			FROM (
+				SELECT player, champion, games, wins,
+					ROW_NUMBER() OVER (ORDER BY ${PLAYER_ORDER}) AS ordinal
+				FROM projections_players WHERE player IN (${marks})
+			)
+			GROUP BY player, champion ORDER BY MIN(ordinal)`,
+		)
+		.all(...players);
+	return careerViews.playerRecords.parse(rows);
+}
 
 /** The rows of `players`, in the order of their keys (#1166). */
 export function readPlayerStats(
