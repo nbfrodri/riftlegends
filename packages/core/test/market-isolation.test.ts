@@ -24,6 +24,7 @@ test("the pattern sees static and dynamic imports of market", () => {
 /** The career signs its contracts (#1613), trades (#1617, #1619) and shows it (#1881). */
 const SIGNERS = [
 	"career/contracts.ts",
+	"career/free-agents.test.ts",
 	"career/market-answers.ts",
 	"career/market-appraisal.ts",
 	"career/market-calendar.ts",
