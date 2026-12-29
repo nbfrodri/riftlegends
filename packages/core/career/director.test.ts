@@ -318,6 +318,89 @@ describe("D1 when the instructions change", () => {
 	});
 });
 
+describe("the instructions of one operation", () => {
+	/** Talks that stop at once for want of salary, with their own limits. */
+	const stopped = (own: DirectorLimits, general: DirectorLimits = {}) => {
+		const game = directorGame(general);
+		expect(delegate(game, { player, instructions: own }).ok).toBe(true);
+		return game;
+	};
+	const row = (game: StaffGame) => negotiationsOf(game)[0];
+
+	it("count for it alone, and the general ones stay as they were", () => {
+		const general = { maxSalary: 900_000 };
+		const own = { maxSalary: 20_000, years: 3 };
+		const game = stopped(own, general);
+		expect(row(game)).toMatchObject({
+			years: 3,
+			director: { limits: own, own: true, stopped: "maxSalary" },
+		});
+		expect(directorIn(game)?.limits).toEqual(general);
+		expect(careerOf(game).directorLimits).toEqual(general);
+		known(game.told);
+		expect(reopened(game).career?.market.negotiations).toEqual(
+			careerOf(game).market.negotiations,
+		);
+		// The next operation starts from the general ones.
+		expect(delegate(game, { player: "forge-mid" }).ok).toBe(true);
+		const other = negotiationOf(game, "forge-mid")?.director;
+		expect(other).toMatchObject({ limits: general });
+		expect(other).not.toHaveProperty("own");
+	});
+
+	it("lift a general limit without changing it", () => {
+		const game = directorGame({ maxFee: 0, maxSalary: 0 });
+		expect(delegate(game, { player })).toEqual(refused("maxSalary"));
+		expect(delegate(game, { player, instructions: {} }).ok).toBe(true);
+		expect(negotiationOf(game, player)).toMatchObject({ signed: true });
+	});
+
+	it("do not follow the general ones, which reach every other talk", () => {
+		const game = stopped({ maxSalary: 20_000 });
+		instruct(game, { years: 1 });
+		expect(row(game)?.director?.stopped).toBe("maxSalary");
+		expect(delegate(game, { player })).toEqual(refused("maxSalary"));
+		const plain = directorGame({ maxSalary: 20_000 });
+		delegate(plain, { player });
+		instruct(plain, {});
+		expect(row(plain)?.director?.stopped).toBeNull();
+		expect(delegate(plain, { player }).ok).toBe(true);
+		expect(negotiationOf(plain, player)).toMatchObject({ signed: true });
+	});
+
+	it("are replaced on going on, and kept without new ones", () => {
+		const game = stopped({ maxFee: 0 });
+		const asked = negotiationOf(game, player)?.asks?.amount ?? 0;
+		const next = { maxFee: asked, maxSalary: 20_000 };
+		expect(delegate(game, { player, instructions: next }).ok).toBe(true);
+		expect(row(game)?.director).toMatchObject({ limits: next, own: true });
+		expect(delegate(game, { player })).toEqual(refused("maxSalary"));
+	});
+
+	it("keep an offer that waits, whatever the general ones say", () => {
+		const game = directorGame();
+		delegate(game, { ...free, instructions: { years: 3 } });
+		const before = careerOf(game).market.negotiations;
+		expect(before).toMatchObject([{ status: "interested" }]);
+		instruct(game, { maxSalary: 1, years: 1 });
+		expect(careerOf(game).market.negotiations).toEqual(before);
+	});
+
+	it("go once the talks close", () => {
+		const game = directorGame({ years: 2 });
+		delegate(game, { ...free, instructions: { years: 3 } });
+		const [pending] = careerOf(game).market.negotiations;
+		game.send("market.withdraw", { offerId: pending?.offerId });
+		expect(delegate(game, free).ok).toBe(true);
+		const [offer] = careerOf(game).market.negotiations;
+		expect(offer).toMatchObject({
+			years: 2,
+			director: { limits: { years: 2 } },
+		});
+		expect(offer?.director).not.toHaveProperty("own");
+	});
+});
+
 describe("D2 the level of the director", () => {
 	it.each([
 		[100, 0],

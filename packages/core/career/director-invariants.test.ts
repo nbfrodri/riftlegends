@@ -1,4 +1,7 @@
-import type { DirectorLimits } from "@rift-legends/contracts";
+import type {
+	DirectorLimits,
+	MarketNegotiation,
+} from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { beforeAll, expect, it } from "vitest";
 import { max, min } from "../math/int";
@@ -220,6 +223,7 @@ const step = fc.oneof(
 		arbitrary: fc.record({
 			do: fc.constant("delegate" as const),
 			target: fc.constantFrom(...TARGETS, ...FREE),
+			own: fc.option(limits, { nil: undefined }),
 		}),
 	},
 	{
@@ -239,7 +243,10 @@ const step = fc.oneof(
 function take(next: typeof step extends fc.Arbitrary<infer S> ? S : never) {
 	switch (next.do) {
 		case "delegate":
-			return void delegate(game, next.target);
+			return void delegate(game, {
+				...next.target,
+				...(next.own && { instructions: next.own }),
+			});
 		case "instruct":
 			return void game.attempt("market.instruct", next.limits);
 		case "leave":
@@ -251,24 +258,38 @@ function take(next: typeof step extends fc.Arbitrary<infer S> ? S : never) {
 	}
 }
 
-it("D1: nothing the director starts is signed outside the instructions of that day", async () => {
+const isWith = (person: string) => (offer: MarketNegotiation) =>
+	("player" in offer ? offer.player : offer.staff) === person;
+
+it("D1: nothing the director starts is signed outside its instructions of that day", async () => {
 	let signed = 0;
 	let withdrawn = 0;
+	let owned = 0;
 	await fc.assert(
 		fc.property(fc.array(step, { minLength: 2, maxLength: 12 }), (steps) => {
 			game.restore(start);
 			game.told.length = 0;
 			let before = new Set<string>();
+			/** What each operation was told on its own, by offer. */
+			const told = new Map<string, DirectorLimits>();
 			for (const next of steps) {
+				const since = game.told.length;
 				take(next);
 				const { market, directorLimits = {} } = careerOf(game);
-				const { maxSalary, maxFee, years } = directorLimits;
+				if (next.do === "delegate" && offersIn(game.told.slice(since)).length) {
+					const [person = ""] = Object.values(next.target);
+					const offer = market.negotiations.find(isWith(person as string));
+					if (offer && next.own) told.set(offer.offerId, next.own);
+				}
 				const own = market.negotiations.filter(({ director }) => director);
 				for (const offer of own) {
+					const limits = told.get(offer.offerId) ?? directorLimits;
+					const { maxSalary, maxFee, years } = limits;
 					const isNew = offer.signed && !before.has(offer.offerId);
 					// What waits can still be signed, so it has to fit too.
 					if (!isNew && offer.status !== "interested") continue;
 					if (isNew) signed++;
+					if (isNew && told.has(offer.offerId)) owned++;
 					expect(offer.salary).toBeLessThanOrEqual(maxSalary ?? Infinity);
 					expect(offer.fee).toBeLessThanOrEqual(maxFee ?? Infinity);
 					expect(offer.years).toBe(years ?? offer.years);
@@ -276,6 +297,9 @@ it("D1: nothing the director starts is signed outside the instructions of that d
 				before = new Set(
 					own.flatMap(({ offerId, signed }) => (signed ? [offerId] : [])),
 				);
+				// The talks that close leave their own instructions behind.
+				for (const { offerId, status, asks } of own)
+					if (status === "open" && !asks) told.delete(offerId);
 				const { transfers, wages } = limitsOf(game, "forge");
 				expect(min(transfers, wages)).toBeGreaterThanOrEqual(0);
 			}
@@ -284,5 +308,6 @@ it("D1: nothing the director starts is signed outside the instructions of that d
 		{ numRuns: 200 },
 	);
 	expect(signed).toBeGreaterThan(20);
+	expect(owned).toBeGreaterThan(10);
 	expect(withdrawn).toBeGreaterThan(5);
 });
