@@ -1,4 +1,3 @@
-import { type DecisionOption, rankOptions } from "../club-ai/decide";
 import type { TransferWindow } from "../market/windows";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
@@ -12,8 +11,9 @@ import {
 	type MarketState,
 } from "./market-people";
 import { pursuerFor, type Values } from "./market-pursuit";
+import { rankPursuits } from "./market-ranking";
 import { type Gap, profileOf, type Squad, squadsOf } from "./market-squads";
-import { optionsFor, type Purse, type Pursuit } from "./market-talks";
+import type { Purse, Pursuit } from "./market-talks";
 
 // Whom an AI club goes for (plan 17, M1 and M2; #1619): who can leave where he
 // is, who improves the club and who it can pay, by its manager's breakdown.
@@ -132,8 +132,7 @@ export function shortlist(
 	const pursuit = pursuerFor(state, squad, round.values);
 	const need = gap.starter ? "weakness" : round.vacancy;
 	const than = gap.starter?.level ?? squad.level;
-	const wanted = new Map<string, Pursuit>();
-	const options: DecisionOption[] = [];
+	const wanted: Pursuit[] = [];
 	for (const player of squadsOf(state).byRole.get(gap.role) ?? []) {
 		if (
 			!fits(state, squad, gap, player) ||
@@ -141,14 +140,9 @@ export function shortlist(
 		)
 			continue;
 		const own = pursuit(player, need, than);
-		if (wouldStrand(state, own)) continue;
-		for (const option of optionsFor(own, purse)) {
-			wanted.set(option.id, own);
-			options.push(option);
-		}
+		if (!wouldStrand(state, own)) wanted.push(own);
 	}
-	const ranked = rankOptions(options, profileOf(state, squad.team))
-		.filter(({ blocked, total }) => !blocked.length && total > 0)
-		.flatMap(({ id }) => wanted.get(id) ?? []);
-	return [...new Set(ranked)];
+	return rankPursuits(wanted, purse, profileOf(state, squad.team))
+		.filter(({ score }) => !score.blocked.length && score.total > 0)
+		.map(({ own }) => own);
 }
