@@ -1,5 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
-import { describe, expect, it } from "vitest";
+import { marketLogStart } from "@rift-legends/core";
+import { describe, expect, it, vi } from "vitest";
+import { marketCareer, onDay } from "../../core/career/market.fixtures";
+import * as calendar from "../../core/career/market-calendar";
 import { readFactsSince } from "../market-log";
 import { createProjections } from "../projections";
 
@@ -24,7 +27,12 @@ const SEASONS = [
 	},
 ] as const;
 
-function career() {
+function career(
+	seasons: readonly {
+		year: number;
+		facts: readonly (string | number)[];
+	}[] = SEASONS,
+) {
 	const db = new DatabaseSync(":memory:");
 	db.exec(
 		"CREATE TABLE facts (position INTEGER PRIMARY KEY, type TEXT, fact TEXT)",
@@ -36,7 +44,7 @@ function career() {
 		VALUES (?, ?, 'a', ?, 'b', 'c', 's', 1, 0, 0, 0, 0, 0, 0)`,
 	);
 	let position = 0;
-	for (const { year, facts } of SEASONS)
+	for (const { year, facts } of seasons)
 		for (const entry of facts) {
 			const type =
 				typeof entry === "number" ? "competition.seriesRecorded" : entry;
@@ -50,6 +58,38 @@ function career() {
 }
 
 describe("the facts since a week", () => {
+	it("reads only offers since the earliest current window, including preseason", () => {
+		const game = marketCareer();
+		onDay(game, 200);
+		const facts = Array.from({ length: 30 }, (_, week) => [
+			"market.offerMade",
+			week,
+		]).flat();
+		const { db, since } = career([{ year: 2026, facts }]);
+		const windows = vi.spyOn(calendar, "seasonWindows");
+		try {
+			const offers = (days: number[]) => {
+				windows.mockReturnValue(
+					days.map((openDay, i) => ({
+						league: String(i),
+						kind: "between-splits",
+						openDay,
+						closeDay: 210,
+					})),
+				);
+				const start = marketLogStart(game.session().state);
+				if (!start) throw new Error("Missing market");
+				return since(start.year, start.week).length;
+			};
+			expect(offers([160, -10])).toBe(30);
+			expect(offers([])).toBe(30);
+			expect(offers([160, 137])).toBe(10);
+		} finally {
+			windows.mockRestore();
+			db.close();
+		}
+	});
+
 	it("start after the last series before it", () => {
 		const { since } = career();
 		expect(since(2027, 9)).toEqual([8, 10]);
