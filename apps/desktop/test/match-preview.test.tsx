@@ -14,6 +14,7 @@ import {
 } from "../../../packages/core/draft/match-test-fixture";
 import { useOpenSession } from "../src/renderer/core";
 import {
+	CoachAdaptation,
 	TeamPressure,
 	useMatchPreview,
 } from "../src/renderer/draft/match-preview";
@@ -34,11 +35,12 @@ function finalAfter(winners: readonly string[]): MatchPreview {
 }
 
 describe("what weighs on a team before a game", () => {
-	const show = (winners: readonly string[], team: string) =>
-		renderInLocale(
-			<TeamPressure preview={finalAfter(winners)} team={team} />,
-			"es-ES",
-		);
+	const show = async (winners: readonly string[], team: string) => {
+		const { stage, teams } = finalAfter(winners);
+		const side = teams.find(({ id }) => id === team);
+		if (!side) throw new Error(`no ${team}`);
+		await renderInLocale(<TeamPressure stage={stage} team={side} />, "es-ES");
+	};
 
 	test("in a final, who has the most and the least Experience, with their level", async () => {
 		await show([], "shoal");
@@ -55,16 +57,28 @@ describe("what weighs on a team before a game", () => {
 		expect(screen.queryByText(/Resiliencia|Adaptación/)).toBeNull();
 	});
 
-	test("two losses in a row add Resilience and the coach's adaptation, only for who lost them", async () => {
+	test("two losses in a row add Resilience, only for who lost them", async () => {
 		await show(["shoal", "shoal"], "forge");
-		expect(
-			screen.getByText("Tras dos derrotas: pesa la Resiliencia"),
-		).toBeTruthy();
-		expect(screen.getByText(/^Adaptación del coach: /)).toBeTruthy();
-		expect(screen.getByText("Asedio")).toBeTruthy();
+		// Both weigh: each has its pair, and the names stay in the tooltips.
+		expect(screen.getByText("Experiencia")).toBeTruthy();
+		expect(screen.getByText("Resiliencia")).toBeTruthy();
+		expect(document.querySelectorAll('[data-slot="level-bar"]')).toHaveLength(
+			4,
+		);
 		cleanup();
 		await show(["shoal", "shoal"], "shoal");
-		expect(screen.queryByText(/Resiliencia|Adaptación/)).toBeNull();
+		expect(screen.getByText("Final: pesa la Experiencia")).toBeTruthy();
+		expect(screen.queryByText(/Resiliencia/)).toBeNull();
+	});
+
+	test("the coach who lost says how well he adapts, and in what", async () => {
+		const { adaptation } = finalAfter(["shoal"]);
+		if (!adaptation) throw new Error("no adaptation");
+		expect(adaptation.team).toBe("forge");
+		await renderInLocale(<CoachAdaptation adaptation={adaptation} />, "es-ES");
+		expect(
+			screen.getByText(/^Coach: adaptación (alta|media|baja) en Asedio$/),
+		).toBeTruthy();
 	});
 });
 
