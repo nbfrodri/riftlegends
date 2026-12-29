@@ -98,26 +98,98 @@ export async function askedCareer(
 	});
 }
 
-/** The same question, asked by the press: no situation of theirs yet (#2091). */
-export const askedByPress = (app: ElectronApplication) =>
-	app.evaluate(() => {
-		const query = riftCore.query.bind(riftCore);
-		riftCore.query = async (body) => {
+/** What to change of a question; `undefined` takes its figures away. */
+type Asked = Omit<Partial<OpenDilemma>, "figures"> & {
+	readonly figures?: OpenDilemma["figures"] | undefined;
+};
+
+/**
+ * The question that is open, with `change`: one that this career would not be
+ * asked today. Each call replaces the one before.
+ */
+export const askedInstead = (app: ElectronApplication, change: Asked) =>
+	app.evaluate((_, change) => {
+		const core = riftCore as typeof riftCore & { change?: typeof change };
+		const isFirst = core.change === undefined;
+		core.change = change;
+		if (!isFirst) return;
+		const query = core.query.bind(core);
+		core.query = async (body) => {
 			const answer = (await query(body)) as { ok: boolean; view: unknown };
 			const { kind } = JSON.parse(body);
 			if (!answer.ok || !answer.view) return answer as never;
+			const { asker, situation, figures } = core.change ?? {};
 			if (kind === "career.dilemma")
 				return {
 					...answer,
-					view: { ...(answer.view as OpenDilemma), asker: "press" },
+					view: { ...(answer.view as OpenDilemma), ...core.change },
 				} as never;
 			if (kind === "career.waitingMail")
 				return {
 					...answer,
-					view: (answer.view as { kind: string }[]).filter(
-						(message) => message.kind !== "dilemma",
-					),
+					view: (answer.view as { kind: string }[]).flatMap((message) => {
+						if (message.kind !== "dilemma") return [message];
+						return asker === "press"
+							? []
+							: [{ ...message, ...(situation && { situation, figures }) }];
+					}),
 				} as never;
 			return answer as never;
 		};
-	});
+	}, change);
+
+const money = (
+	kind: "transfers" | "wageCap",
+	season: "this" | "next",
+	amount: number,
+) => ({ kind, season, amount, share: 0 });
+const objective = (target: "final" | "playoffs") => ({
+	...{ kind: "target" as const, target, harder: target === "final" },
+});
+
+/** The other two of the board, with all that their answers can say. */
+export const LAST_CHANCE: Asked = {
+	situation: "last-chance",
+	figures: undefined,
+	options: [
+		{
+			id: "stake-the-job",
+			effects: [money("transfers", "this", 1_360_000), objective("final")],
+			miss: "sacking",
+		},
+		{
+			id: "need-time",
+			effects: [objective("playoffs"), money("transfers", "next", -1_360_000)],
+			miss: "sacking",
+		},
+		{
+			id: "same-squad",
+			effects: [objective("playoffs")],
+			later: { on: { kind: "noSignings" }, kept: [], broken: [] },
+			...{ miss: "sacking", closes: 270, withdraws: 12 },
+		},
+	],
+};
+export const WAGES_OVER_CAP: Asked = {
+	situation: "wages-over-cap",
+	figures: { wages: 8_900_000, wageCap: 8_500_000 },
+	options: [
+		{
+			id: "move-money",
+			effects: [
+				money("wageCap", "this", 340_000),
+				money("transfers", "this", -680_000),
+			],
+		},
+		{
+			id: "promise-cuts",
+			effects: [{ ...money("wageCap", "this", 340_000), until: "splitWindow" }],
+			later: {
+				on: { kind: "wagesUnderCap" },
+				kept: [],
+				broken: [money("transfers", "next", -1_700_000)],
+			},
+			closes: 270,
+		},
+	],
+};

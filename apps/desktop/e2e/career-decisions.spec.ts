@@ -1,5 +1,10 @@
-import type { Locator, Page } from "@playwright/test";
-import { askedByPress, askedCareer } from "./career-decision-flow";
+import type { ElectronApplication, Locator, Page } from "@playwright/test";
+import {
+	askedCareer,
+	askedInstead,
+	LAST_CHANCE,
+	WAGES_OVER_CAP,
+} from "./career-decision-flow";
 import { enterCareer } from "./career-entry-flow";
 import { expectToFit } from "./fit";
 import { expect, test } from "./fixtures";
@@ -13,9 +18,22 @@ const section = (page: Page, name: RegExp) =>
 	page.getByRole("complementary").getByRole("button", { name });
 const card = (page: Page) => page.getByRole("article");
 
+/** Out to the menu and in again: Home had already read the question. */
+async function enterAgain(app: ElectronApplication, page: Page) {
+	await section(page, /^(Menú principal|Main menu)$/).click();
+	await enterCareer(app, () =>
+		page
+			.getByRole("region", { name: /^(Carrera|Career)$/ })
+			.getByRole("button", { name: /^(Continuar|Continue)$/ })
+			.click(),
+	);
+}
+
 /** Nothing of the card is cut or goes over anything else. */
 async function expectWhole(page: Page, article: Locator) {
-	const send = article.getByRole("button", { name: "Responder" });
+	const send = article.getByRole("button", {
+		name: /^(Responder|Answer)$/,
+	});
 	await expectToFit(page, send);
 	await page.setViewportSize({ width: 1280, height: 720 });
 	const cut = await article.getByRole("radiogroup").evaluate((group) =>
@@ -112,15 +130,9 @@ test("a decision of the press is answered in the news", async ({
 		systemLocale: "es-ES",
 	});
 	try {
-		await askedByPress(app);
-		// In again: Home had already read it.
-		await section(page, /^Menú principal$/).click();
-		await enterCareer(app, () =>
-			page
-				.getByRole("region", { name: "Carrera", exact: true })
-				.getByRole("button", { name: "Continuar", exact: true })
-				.click(),
-		);
+		// No situation of theirs yet (#2091).
+		await askedInstead(app, { asker: "press" });
+		await enterAgain(app, page);
 		await page
 			.getByRole("list", { name: "Avisos" })
 			.getByRole("button", { name: /^El reto/ })
@@ -137,3 +149,50 @@ test("a decision of the press is answered in the news", async ({
 		await app.close();
 	}
 });
+
+for (const [systemLocale, last, cap, word] of [
+	[
+		"es-ES",
+		"La última oportunidad",
+		"Los sueldos no caben",
+		/Hasta que cierre el mercado, el 28 sept Retiras tus ofertas a 12/,
+	],
+	[
+		"en-US",
+		"The last chance",
+		"The wages do not fit",
+		/Until the market closes, on Sep 28 You withdraw your offers to 12/,
+	],
+] as const)
+	test(`the other decisions of the board fit in ${systemLocale}`, async ({
+		playwright,
+	}, info) => {
+		test.slow();
+		const { app, page } = await askedCareer(playwright, {
+			profileDir: info.outputPath("profile"),
+			systemLocale,
+		});
+		try {
+			for (const [change, name] of [
+				[LAST_CHANCE, last],
+				[WAGES_OVER_CAP, cap],
+			] as const) {
+				await askedInstead(app, change);
+				await enterAgain(app, page);
+				await section(page, /^(Correo|Mail)/).click();
+				await expect(
+					card(page).getByRole("heading", { name, exact: true }),
+				).toBeVisible();
+				await expect(card(page).getByRole("radio")).toHaveCount(
+					change.options?.length ?? 0,
+				);
+				if (change === LAST_CHANCE)
+					await expect(
+						card(page).getByRole("radio").last(),
+					).toHaveAccessibleDescription(word);
+				await expectWhole(page, card(page));
+			}
+		} finally {
+			await app.close();
+		}
+	});
