@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CompetitionLogo } from "../../competition/competition-logo";
 import { competitionName } from "../../competition/names";
 import { Stand, StandCrests } from "../../fans/stand";
+import { useMoney } from "../../money";
 import { Crest, type Drawn, display } from "./drawing-parts";
 import { useCast } from "./news-data";
 
@@ -16,9 +17,10 @@ export const Table = (drawn: Table) =>
 /** How tall a column is, in percent of the drawing. */
 const COLUMN = { least: 26, most: 62 };
 
-/** The first clubs of the ranking and the user's, as tall as their points. */
-function Podium({ figure: { rows }, isLarge }: Table) {
+/** The first clubs and the user's, as tall as their points or what they paid. */
+function Podium({ figure: { rows, unit }, isLarge }: Table) {
 	const { t } = useTranslation();
+	const { short } = useMoney();
 	const points = rows.map(({ value }) => value);
 	const least = Math.min(...points);
 	const range = Math.max(1, Math.max(...points) - least);
@@ -46,7 +48,7 @@ function Podium({ figure: { rows }, isLarge }: Table) {
 						</b>
 						{isLarge && (
 							<span className="mt-[2cqh] text-[max(14px,min(2.8cqw,6cqh))] tabular-nums leading-none">
-								{value}
+								{unit === "spent" ? short(value) : value}
 							</span>
 						)}
 					</span>
