@@ -223,6 +223,45 @@ describe("handing an operation over", () => {
 		expect(shown(SALARY)).toBe("1 $");
 	});
 
+	test("sends the limits it shows, not the ones the talks kept", async () => {
+		const card = await openCard("Cy", [
+			appoint,
+			["market.delegate", { staff: "cy", instructions: { maxSalary: 1 } }],
+		]);
+		await card.press("Que siga el director");
+		await write(card, SALARY, "300000");
+		await write(card, SALARY, "1");
+		await card.press("Encargárselo");
+		await screen.findByRole("alert");
+		expect(card.sent()).toEqual([
+			["market.delegate", { staff: "cy", instructions: { maxSalary: 1 } }],
+		]);
+	});
+
+	test("starts from the general limits once the offer is withdrawn", async () => {
+		const own = { maxSalary: 15_100, years: 3 };
+		const card = await openCard("Kit", [
+			appoint,
+			free,
+			["market.delegate", { ...toKit[1], instructions: own }],
+		]);
+		await card.press("Retirar la oferta");
+		await screen.findByText(/Has retirado tu oferta/);
+		await card.press(/Ofrecer|Cambiar la oferta/);
+		await card.press(/director$/);
+		expect(shown(SALARY)).toBe("Sin límite");
+		expect(screen.getByRole("radio", { name: "Sin fijar" })).toHaveProperty(
+			"checked",
+			true,
+		);
+		await card.press("Encargárselo");
+		await screen.findByText(/Kit se lo piensa/);
+		const [, [, last] = []] = card.sent();
+		expect(last).not.toHaveProperty("instructions");
+		// Without a limit they get a tenth more than they ask for, in two years.
+		await waitFor(() => expect(card.text()).toMatch(/16\.517/));
+	});
+
 	test.each<[string, string, readonly Sent[], string]>([
 		["without a director", "Cy", [], "Sin director deportivo"],
 		[

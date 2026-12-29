@@ -1,7 +1,4 @@
-import type {
-	DirectorLimits,
-	MarketNegotiation,
-} from "@rift-legends/contracts";
+import { type DirectorLimits, marketDirector } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { beforeAll, expect, it } from "vitest";
 import { max, min } from "../math/int";
@@ -14,6 +11,7 @@ import {
 	setDirectorLevel,
 } from "./director.fixtures";
 import { careerOf, enrich, limitsOf, offerBy, spend } from "./market.fixtures";
+import { negotiationsOf } from "./market-views.fixtures";
 import type { ClubOffer } from "./negotiation";
 import { need } from "./search/search.fixtures";
 import { offerStaffFrom } from "./staff-market";
@@ -233,11 +231,25 @@ const step = fc.oneof(
 	{
 		weight: 1,
 		arbitrary: fc.record({
-			do: fc.constantFrom("leave" as const, "back" as const),
+			do: fc.constantFrom(...(["leave", "back", "withdraw"] as const)),
 		}),
 	},
 	{ weight: 1, arbitrary: fc.record({ do: fc.constant("play" as const) }) },
 );
+
+const isWith =
+	(person: string) =>
+	(offer: { readonly player?: unknown } | { readonly staff?: unknown }) =>
+		("player" in offer ? offer.player : "staff" in offer && offer.staff) ===
+		person;
+
+/** What the views say that handing `target` over again would keep to. */
+function shownFor(target: Target) {
+	const [person = ""] = Object.values(target);
+	const last = negotiationsOf(game).find(isWith(person as string))?.director;
+	const general = marketDirector.parse(game.query("market.director", {}));
+	return last?.own ? last.limits : general.limits;
+}
 
 /** Sends one step; a refusal changes nothing. */
 function take(next: typeof step extends fc.Arbitrary<infer S> ? S : never) {
@@ -253,13 +265,17 @@ function take(next: typeof step extends fc.Arbitrary<infer S> ? S : never) {
 			return void game.attempt("search.start", { person: "bo", need });
 		case "back":
 			return void game.attempt("search.cancel", { person: "bo" });
+		case "withdraw": {
+			const waits = careerOf(game).market.negotiations.find(
+				({ status, from }) => status === "interested" && from === "forge",
+			);
+			if (waits) game.send("market.withdraw", { offerId: waits.offerId });
+			return;
+		}
 		default:
 			return playMarketDay(game);
 	}
 }
-
-const isWith = (person: string) => (offer: MarketNegotiation) =>
-	("player" in offer ? offer.player : offer.staff) === person;
 
 it("D1: nothing the director starts is signed outside its instructions of that day", async () => {
 	let signed = 0;
@@ -274,9 +290,13 @@ it("D1: nothing the director starts is signed outside its instructions of that d
 			const told = new Map<string, DirectorLimits>();
 			for (const next of steps) {
 				const since = game.told.length;
+				const shown =
+					next.do === "delegate" ? (next.own ?? shownFor(next.target)) : null;
 				take(next);
 				const { market, directorLimits = {} } = careerOf(game);
 				if (next.do === "delegate" && offersIn(game.told.slice(since)).length) {
+					for (const { director } of offersIn(game.told.slice(since)))
+						expect(director).toMatchObject({ limits: shown });
 					const [person = ""] = Object.values(next.target);
 					const offer = market.negotiations.find(isWith(person as string));
 					if (offer && next.own) told.set(offer.offerId, next.own);

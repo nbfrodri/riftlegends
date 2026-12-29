@@ -52,7 +52,10 @@ describe("the instructions (P5)", () => {
 	it("hold for every operation, are saved and can be taken back", () => {
 		const game = directorGame();
 		expect(directorIn(game)).toEqual({
-			director: { person: "bo", level: 68, concession: 32 },
+			director: {
+				...{ person: "bo", level: 68 },
+				...{ concession: 32, freeConcession: 100 },
+			},
 			away: false,
 			limits: {},
 		});
@@ -390,7 +393,11 @@ describe("the instructions of one operation", () => {
 		const game = directorGame({ years: 2 });
 		delegate(game, { ...free, instructions: { years: 3 } });
 		const [pending] = careerOf(game).market.negotiations;
+		expect(row(game)?.director).toMatchObject({ own: true });
 		game.send("market.withdraw", { offerId: pending?.offerId });
+		// Its last round was made with them; the next one is not.
+		expect(row(game)?.director?.limits).toEqual({ years: 3 });
+		expect(row(game)?.director).not.toHaveProperty("own");
 		expect(delegate(game, free).ok).toBe(true);
 		const [offer] = careerOf(game).market.negotiations;
 		expect(offer).toMatchObject({
