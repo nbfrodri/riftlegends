@@ -36,8 +36,8 @@ import { drawFor } from "./siege-chances";
  * Counted as the pros' in 16,000 games of the real pool (seeds 404,000 to
  * 419,999): 2590 and 1081 with 8650 and 7130, 0.973 and 0.942 times what the
  * pros would take with those spans, that gold and those junglers. Counted again
- * with the gold of #1301 (850,000 to 865,999): @@PICK@@ times with the first, so
- * it stays.
+ * with the gold of #1301 (850,000 to 865,999): 3198, 1.006 times with the first,
+ * so it stays.
  */
 export const PICK_GOT = { first: 8420, later: 6720 } as const;
 

@@ -96,7 +96,7 @@ Cada campeón tiene un pico (temprano, medio o tardío) y da fuerza a su equipo 
 
 | Pico | Hasta el minuto 14 | Del 14 al 26 | Desde el 26 |
 | --- | ---: | ---: | ---: |
-| Temprano | +20 | +25 | 0 |
+| Temprano | +10 | +25 | 0 |
 | Medio | 0 | +30 | 0 |
 | Tardío | 0 | 0 | +45 |
 

@@ -798,11 +798,11 @@ Ningún rasgo se cura a mano. Salen de los **datos de juego** (issue #340), con 
 
 Las reglas `earlyConvertLead`, `earlyFadeFrom` (20), `earlyFadeTo` (30) y `earlyFadePoints` (150.000) viven en `rules.json`; las carreras guardadas las reciben con el esquema v18. La causa `earlyFade` aparece en el desglose.
 
-**Puntos de cada campeón según su pico** ([reajustados en #2005](#barones-torres-exteriores-y-peleas-2005); en #1926 eran 20 y 20, 25 y 50, y en #354, 70 y 40, 45 y 32):
+**Puntos de cada campeón según su pico** ([reajustados en #1301](#oro-real-de-2601-k15-y-el-barón-tras-una-baja-suelta-1301); en #2005 eran 20 y 25, 30 y 45, en #1926, 20 y 20, 25 y 50, y en #354, 70 y 40, 45 y 32):
 
 | Pico | Fase temprana (antes de 14:00) | Media (de 14:00 a 26:00) | Tardía (desde 26:00) |
 | --- | ---: | ---: | ---: |
-| Temprano | 20 | 25 | 0 |
+| Temprano | 10 | 25 | 0 |
 | Medio | 0 | 30 | 0 |
 | Tardío | 0 | 0 | 45 |
 
@@ -3375,6 +3375,40 @@ El noveno era un caso de test que no entraba en su rama. La ayuda del barón ped
 En los datos de los pros, seis barones contaban en dos ritmos y 276 en ninguno; con la definición única, ninguno y 73. En una partida de cada 1.000, dos disputas del mismo segundo comparten tiradas; `main` ya lo hacía y no se toca aquí.
 
 **Queda lejos del pro:** las partidas sin barón (7,6 %; pros, 4,1) y las muertes del que cierra (0,01 por cierre; pros, 0,17). El peso del alma en las peleas va en [#2155](https://github.com/nbfrodri/riftlegends/issues/2155).
+
+### Oro real de 26.01: K15 y el barón tras una baja suelta (#1301)
+
+`SIM_VERSION` 89. Bajas, asistencias, torres e inhibidores pagan lo del parche ([plan 38](38-estructuras-economia-y-cierre.md#oro-real-de-2601-1301-28-12-2026)) y las primeras bajas llegan en los minutos de los pros ([plan 45](45-variedad-de-eventos.md#cuándo-llegan-las-primeras-bajas-1301)). Las ventajas al 15:00 pasan de la mitad de las de los pros a las suyas ([plan 42 §10](42-estadisticas-pro.md#resultado-1301)). Aquí, las dos cosas que hubo que volver a ajustar.
+
+**`POWER` (K15), reajustado** (decisión del usuario del 28-12). Con más oro por baja, una ventaja temprana vale más: las composiciones tempranas ganaban a las tardías entre el 56 y el 57 % (máximo, 55). Se aplicó la [regla de #1926](#el-oro-pesa-según-la-disputa-y-quien-queda-con-más-vivos-caza-1926), con el desempate de #2005, en nueve bloques de 1.000 partidas por lado (de 790.000 a 820.000). La suma temprana más baja que pasa es 35:
+
+| `early` | `mid` | `late` | Temprana–media | Media–tardía | Temprana–tardía | Minutos | Desgaste temprana–media / temprana–tardía | Pasa |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 15 y 15 (suma 30) | 25 | 40 | 49,7 | 49,7 | 50,2 | 2,26 | 6,0 / 6,4 | No, minutos |
+| **10 y 25** | **30** | **45** | **49,2** | **50,8** | **50,7** | **2,63** | **6,2 / 5,8** | **Sí, elegido** |
+| 15 y 20 | 30 | 50 | 49,5 | 49,1 | 49,7 | 2,75 | 6,3 / 6,1 | Sí |
+| 20 y 15 | 30 | 50 | 50,1 | 49,1 | 50,4 | 2,66 | 6,4 / 5,8 | Sí |
+| 10 y 25 | 30 | 50 | 49,2 | 49,1 | 49,1 | 2,81 | 6,2 / 5,8 | Sí |
+
+- **En las semillas del test** (0 a 999): 48,3, 50,3 y 50,8 %, 2,6 minutos (mínimo 2) y desgaste de 6,7 y 5,6 (mínimo 5).
+- **Confirmación**, una vez, en 890.000, 894.000, 898.000 y 902.000: cruces de 48,0 a 52,0, 2,5 minutos de media (2,4, 2,8, 2,0 y 2,9) y desgaste medio de 6,6 y 5,8 (el más bajo, 5,1). Cumple la regla; el bloque de 2,0 minutos queda justo en el mínimo del test.
+- **Es el segundo ajuste.** El primero se hizo antes de los dos cambios de abajo. Con tres bloques eligió 15 y 20, 30 y 50, que no se confirmó: desgaste medio de 5,4 (la regla pide 5,5) y 4,4 en las semillas del test. Con nueve seguía primero, y de las cinco parejas que pasaban solo 10 y 25, 30 y 45 cumplía el test. Al repetirlo con el código final, esa sale primera por la regla sola.
+- **El desgaste es ruidoso:** un bloque de 1.000 tiene un error de 0,7 a 0,9 puntos y la media está a 0,8 del mínimo, así que alrededor de uno de cada seis bloques puede bajar de 5 por azar.
+
+**`PICK_GOT` (K35), contado otra vez y sin cambios** (decisión del usuario del 28-12: contarlo con su método). En 16.000 partidas (850.000 a 865.999), el primer barón tras una baja suelta sale 1,006 ± 0,018 veces lo que tomarían los pros con ese oro, esos minutos y esos junglas, así que se queda en 8.420. Los siguientes salen 1,070 ± 0,032 veces; no se tocan aquí.
+
+**La causa estaba en cuándo se mira el oro.** Aun así, caía el barón tras el 24,2 a 25,4 % de las bajas sueltas (pros, 20,5; máximo, unos 24,5). Los pros van a por él 1,20 veces más por cada 1 % de oro, contado con la **última marca de cinco minutos** de su timeline, que no incluye la baja ni lo que llevó a ella. El juego lo leía en el momento, con esa baja ya cobrada, y el oro nuevo de una baja triplicaba el error. Ahora lee también la última marca (`goldMark`). Las peleas no cambian.
+
+| Barones por cada 100 bajas sueltas (pros, 20,5), bloques de 4.000 | 0 | 4.000 | 8.000 | 870.000 | 900.000 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Con el oro del momento | 25,2, fuera | 24,8, fuera | 24,2 | 24,4 | 25,4, fuera |
+| Con el de la última marca (código final) | 24,5 | 23,9 | 23,2 | 24,2 | 24,6, fuera |
+
+**Sigue por encima de los pros y al borde de su límite** (4 errores): 3,99 en las semillas del test y 4,02 en el bloque que se sale. No es por las ligas mezcladas del pool: solo con partidas entre equipos de la misma liga da 24,0. Lo que queda es que las ventajas de equipo crecen más que en los pros: en el 20:00 la desviación es de 5.400 de oro (pros, 4.000).
+
+**Torres exteriores sin ventaja, contadas otra vez.** `OUTER_GOT` es lo que la simulación saca de cada empuje a una exterior ([#2005](#barones-torres-exteriores-y-peleas-2005)). Con ventajas más grandes, quien gana los empujes tiene menos exteriores por tirar, y del 20:00 al 25:00 caían 0,089 por minuto (pros, 0,107; en `main`, 0,102), fuera de su prueba. Contado con su método en 16.000 partidas (850.000 a 865.999) y corregido una vez: de 802, 479 y 272 a 771, 401 y 208. En otras 8.000 (944.000 a 951.999) caen 0,105, 0,102 y 0,068 (pros, 0,105, 0,107 y 0,074).
+
+@@BANDS@@
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
