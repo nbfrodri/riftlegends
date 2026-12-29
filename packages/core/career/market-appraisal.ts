@@ -10,7 +10,7 @@ import { emptyPositions } from "../staff/positions";
 import type { Career, CareerState } from "./career";
 import { roomOf } from "./market-budget";
 import { leagueOf, type MarketState } from "./market-people";
-import { teamPositions } from "./staff";
+import { advisingPositions } from "./staff";
 import { dayOf } from "./waiting";
 
 // What the market's views share (plan 17, market screen; #1881): the state
@@ -32,7 +32,7 @@ export function clubMarket(state: CareerState): MarketState | null {
 
 /** The staff who tell the user the values; without a club there is nobody. */
 const userPositions = (career: Career) =>
-	career.sacked ? emptyPositions() : teamPositions(career, career.team);
+	career.sacked ? emptyPositions() : advisingPositions(career, career.team);
 
 /** The analyst who tells the user the values, if any. */
 export const analystOf = ({ career, season }: MarketState) =>
@@ -45,7 +45,7 @@ export const analystOf = ({ career, season }: MarketState) =>
 export function clubAppraiser(
 	{ career, season }: MarketState,
 	team: string,
-	positions = teamPositions(career, team),
+	positions = advisingPositions(career, team),
 ) {
 	const quality = appraiserQuality(positions, season.content.match.staff ?? []);
 	return (person: string, value: number): MoneyRange =>

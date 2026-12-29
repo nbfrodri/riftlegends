@@ -84,6 +84,7 @@ export function saveCareer(
 		managers,
 		contracts,
 		market,
+		searches,
 		dilemmas,
 		season,
 	} = careerOf(state);
@@ -110,6 +111,7 @@ export function saveCareer(
 			managers,
 			...(dilemmas !== NO_DILEMMAS && { dilemmas }),
 			market,
+			...(searches && { searches }),
 		}),
 		...rows,
 	};

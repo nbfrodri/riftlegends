@@ -4,6 +4,7 @@ import type { MarketStep } from "./market-deals";
 import { isUsers, type MarketState } from "./market-people";
 import { endContract, owedOn, releaseRefusal } from "./market-release";
 import type { MarketOutcome } from "./negotiation";
+import { closeSearches } from "./search/state";
 import { coverHeadCoach, keepPosts, teamPositions } from "./staff";
 import {
 	playsUnderContract,
@@ -38,7 +39,15 @@ export function afterLeaving(
 	{ career, facts }: MarketStep,
 	team: string | null,
 ): MarketStep {
-	if (team === null || isUsers(career, team)) return { career, facts };
+	if (team === null) return { career, facts };
+	if (isUsers(career, team)) {
+		const members = career.season.season?.content.match.staff;
+		return closeSearches(
+			{ career, facts },
+			"leftClub",
+			(id) => !members?.some((m) => m.id === id && m.team === team),
+		);
+	}
 	const covered = coverHeadCoach(career, team, {
 		day,
 		before: teamPositions(old, team),
