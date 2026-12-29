@@ -1,4 +1,5 @@
 import type { Role } from "@rift-legends/contracts";
+import { ratingText } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Crown, Star } from "lucide-react";
@@ -210,12 +211,60 @@ export function Five({
 	);
 }
 
-/** The five of the season; in small, or if they left the MVP out, the MVP and where. */
+/** The five of a week in two rows, each with their club and rating beside them. */
+function FiveOfWeek({ figure: { players } }: Pick<Drawn<"lineup">, "figure">) {
+	const { i18n } = useTranslation();
+	const cast = useCast();
+	return (
+		<span className="absolute inset-0 grid grid-cols-6 grid-rows-2">
+			{players.map(({ player: id, club, role, rating }, place) => {
+				const person = cast.person(id, club);
+				return (
+					<span
+						key={id}
+						className={cn(
+							"col-span-2 flex min-h-0 min-w-0 flex-col",
+							// The two of the second row, in the middle.
+							place === 3 && "col-start-2",
+						)}
+					>
+						<span className="relative min-h-0 flex-1">
+							<Person
+								person={person}
+								kind="player"
+								className="left-[2%] h-[95%] w-[60%]"
+							/>
+							<span className="absolute inset-y-0 right-[4%] left-[63%] flex flex-col items-center justify-center gap-[3cqh]">
+								<Crest club={club} className="h-[14cqh] w-[10cqw]" />
+								{rating !== undefined && (
+									<b className={cn("text-[max(16px,3.6cqw)]", display)}>
+										{ratingText(rating, i18n.language)}
+									</b>
+								)}
+							</span>
+						</span>
+						<span className="flex items-center justify-center gap-x-1.5 bg-canvas px-1 py-2 text-[max(13px,1.8cqw)] leading-none">
+							<GameRoleIcon role={role} size={16} />
+							<b className="min-w-0 break-words">{person.handle}</b>
+						</span>
+					</span>
+				);
+			})}
+		</span>
+	);
+}
+
+/**
+ * The five of the season or the week; in small, or if they left the MVP out,
+ * the best one and where.
+ */
 export function Lineup({ figure, item, isLarge }: Drawn<"lineup">) {
 	const cast = useCast();
-	const { player, club, competition } = item.values;
-	const isInFive = figure.players.some((one) => one.player === player);
-	if (player === undefined || (isLarge && isInFive))
+	const { player, competition } = item.values;
+	const inFive = figure.players.find((one) => one.player === player);
+	const club = item.values.club ?? inFive?.club;
+	if (isLarge && item.class === "weekly") return <FiveOfWeek figure={figure} />;
+	if (player === undefined || (isLarge && inFive))
 		return <Five players={figure.players} mvp={player} />;
 	return (
 		<>
