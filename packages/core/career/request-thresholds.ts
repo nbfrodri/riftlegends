@@ -12,10 +12,10 @@ export const rulesFor = (personality: PlayerPersonality) =>
 	PLAYER_REQUEST_RULES[personality];
 
 /**
- * Whether he sat out enough series of the club's last split to
- * end by `day` (R2). Nobody joins between a split's end and the next window.
+ * The series of the club's last split to end by `day`, and how many of them
+ * a player played.
  */
-export function benchedIn(season: RunningSeason, team: string, day: number) {
+export function lastSplitOf(season: RunningSeason, team: string, day: number) {
 	const league = season.formats.find(
 		({ id }) => id === season.graph.teams.get(team)?.competition,
 	);
@@ -35,12 +35,23 @@ export function benchedIn(season: RunningSeason, team: string, day: number) {
 			last?.ids.has(stage) &&
 			teams.includes(team),
 	);
-	return (player: string, personality: PlayerPersonality) => {
+	return (player: string) => {
 		const played = series.filter(({ games }) =>
 			games.some(({ lines }) => lines.some((line) => line.player === player)),
 		);
-		const missed = series.length - played.length;
-		return missed * rulesFor(personality).benchDivisor > series.length;
+		return { played: played.length, series: series.length };
+	};
+}
+
+/**
+ * Whether he sat out enough series of the club's last split to
+ * end by `day` (R2). Nobody joins between a split's end and the next window.
+ */
+export function benchedIn(season: RunningSeason, team: string, day: number) {
+	const lastSplit = lastSplitOf(season, team, day);
+	return (player: string, personality: PlayerPersonality) => {
+		const { played, series } = lastSplit(player);
+		return (series - played) * rulesFor(personality).benchDivisor > series;
 	};
 }
 

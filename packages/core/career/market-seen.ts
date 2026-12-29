@@ -59,12 +59,12 @@ export function usualSalary(state: MarketState, player: MarketPlayer) {
 export function seenBy(
 	state: MarketState,
 	player: MarketPlayer,
+	salary = usualSalary(state, player).middle,
 ): PlayerSituation {
 	const { team } = state.career;
-	const { current, ...situation } = situationOf(state, player, team, 0);
+	const { current, ...situation } = situationOf(state, player, team, 0, salary);
 	return {
 		...situation,
-		fairSalary: usualSalary(state, player).middle,
 		current:
 			current && player.team !== team
 				? { ...current, requestsMet: 0 }
