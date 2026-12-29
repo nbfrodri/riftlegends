@@ -19,6 +19,7 @@ import {
 	view,
 	withAttributes,
 } from "./draft-advice.fixtures";
+import { need } from "./search/search.fixtures";
 import { staffedCareer, staffPerson } from "./staff.fixtures";
 
 const team = "forge";
@@ -185,7 +186,7 @@ describe("career draft advice (plan 29)", () => {
 		});
 		startSeries(game);
 		reach(game, "ban");
-		expect(view(game)).toMatchObject({ hasAssistant: false });
+		expect(view(game)).toMatchObject({ assistant: "none" });
 		expect(ask(game)).toMatchObject({ assistant: null, options: [] });
 	});
 
@@ -239,14 +240,78 @@ describe("career draft advice (plan 29)", () => {
 			person: "bo",
 		});
 		reopen(game);
-		expect(view(game)).toMatchObject({ hasAssistant: true });
+		expect(view(game)).toMatchObject({ assistant: "ready" });
 		expect(ask(game)).toEqual(advice);
 		reach(game, "pick");
 		expect(ask(game).assistant).toEqual({ name: "bo", level: 50 });
 		while (game.season()?.human?.state.phase !== "over") draftTurn(game, team);
 		startSeries(game);
 		reach(game, "ban");
-		expect(view(game)).toMatchObject({ hasAssistant: false });
+		expect(view(game)).toMatchObject({ assistant: "none" });
 		expect(ask(game)).toMatchObject({ assistant: null, options: [] });
+	});
+
+	describe("with a search (plan 58, E2)", () => {
+		const search = (game: AdviceGame, person: string) =>
+			game.send("search.start", { person, need });
+		const finish = (game: AdviceGame) => {
+			while (game.season()?.human?.state.phase !== "over")
+				draftTurn(game, team);
+		};
+
+		it("gives no advice in a series that starts with the assistant away, also reopened or back in the middle", () => {
+			const { game } = staffedCareer();
+			search(game, "bo");
+			startSeries(game);
+			const posts = game.season()?.human?.staffPositions;
+			expect(posts?.assistantCoach).toBe("bo");
+			reach(game, "ban");
+			const away = () => {
+				expect(view(game)).toMatchObject({ assistant: "searching" });
+				expect(ask(game)).toMatchObject({ assistant: null, options: [] });
+			};
+			away();
+			reopen(game);
+			away();
+			game.send("search.cancel", { person: "bo" });
+			away();
+			reach(game, "pick");
+			away();
+			finish(game);
+			startSeries(game);
+			reach(game, "ban");
+			expect(view(game)).toMatchObject({ assistant: "ready" });
+			expect(ask(game).assistant).toMatchObject({ name: "bo" });
+		});
+
+		it("cannot start in the middle: it counts from the next series", () => {
+			const { game } = staffedCareer();
+			startSeries(game);
+			reach(game, "ban");
+			expect(game.attempt("search.start", { person: "bo", need }).ok).toBe(
+				false,
+			);
+			expect(view(game)).toMatchObject({ assistant: "ready" });
+			finish(game);
+			search(game, "bo");
+			startSeries(game);
+			reach(game, "ban");
+			expect(view(game)).toMatchObject({ assistant: "searching" });
+		});
+
+		it("keeps the reading of the meta and every fact of the series", () => {
+			const play = (person?: string) => {
+				const { game } = staffedCareer();
+				if (person) search(game, person);
+				startSeries(game);
+				reach(game, "ban");
+				const advice = ask(game);
+				finish(game);
+				return { advice, facts: game.season()?.human?.facts };
+			};
+			const plain = play();
+			expect(play("cy")).toEqual(plain);
+			expect(play("bo").facts).toEqual(plain.facts);
+		});
 	});
 });

@@ -1,4 +1,8 @@
-import { CONTRACT_VERSION, draftFacts } from "@rift-legends/contracts";
+import {
+	CONTRACT_VERSION,
+	type DraftView,
+	draftFacts,
+} from "@rift-legends/contracts";
 import { QueryClient } from "@tanstack/react-query";
 import {
 	act,
@@ -584,7 +588,11 @@ function SeasonSeries({
 	);
 }
 
-async function season(career: boolean, hasAssistant = true, locale = "en-US") {
+async function season(
+	career: boolean,
+	assistant: DraftView["assistant"] = "ready",
+	locale = "en-US",
+) {
 	let core: Awaited<ReturnType<typeof renderWithDraftCore>> | undefined;
 	let ready = () => {};
 	const mounted = new Promise<void>((resolve) => {
@@ -635,7 +643,7 @@ async function season(career: boolean, hasAssistant = true, locale = "en-US") {
 			const answer = await query(asked);
 			if (!answer.ok || !answer.view) return answer;
 			if (asked.kind === "draft.view")
-				Object.assign(answer.view, { hasAssistant });
+				Object.assign(answer.view, { assistant });
 			if (asked.kind === "draft.advice")
 				Object.assign(answer.view, { assistant: { name: "Bo", level: 82 } });
 			return answer;
@@ -870,7 +878,7 @@ describe("asking for help (#2140)", () => {
 		"U1–U3 (#1626): career advice in %s",
 		async (locale, label, turn, title, meta) => {
 			const user = userEvent.setup();
-			const core = await season(true, true, locale);
+			const core = await season(true, "ready", locale);
 			await screen.findByRole("heading", { name: turn });
 			const button = screen.getByRole("button", { name: label });
 			expect(
@@ -919,19 +927,29 @@ describe("asking for help (#2140)", () => {
 		expect(within(panel).queryByRole("list")).toBeNull();
 	});
 
-	test("#1626: an empty assistant post explains why help is disabled on focus", async () => {
-		const core = await season(true, false);
-		await screen.findByRole("heading", { name: "Choose a champion" });
-		const button = ask();
-		expect(button.getAttribute("aria-disabled")).toBe("true");
-		expect(button.getAttribute("aria-description")).toBe("No assistant coach");
-		button.focus();
-		expect((await screen.findByRole("tooltip")).textContent).toContain(
-			"No assistant coach",
-		);
-		await userEvent.setup().keyboard("{Enter}");
-		expect(
-			core.api.query.mock.calls.some(([q]) => q.kind === "draft.advice"),
-		).toBe(false);
-	});
+	test.each([
+		["none", "en-US", "No assistant coach"],
+		["none", "es-ES", "Sin assistant coach"],
+		["searching", "en-US", "Your assistant coach is searching for candidates"],
+		["searching", "es-ES", "Tu assistant coach está buscando candidatos"],
+	] as const)(
+		"#1626: with the assistant %s, help says why it is disabled on focus (%s)",
+		async (assistant, locale, why) => {
+			const core = await season(true, assistant, locale);
+			const button = await screen.findByRole("button", {
+				name: locale === "en-US" ? "Ask for help" : "Pedir ayuda",
+			});
+			await waitFor(() =>
+				expect(document.querySelector("[data-turn-bar] h2")).not.toBeNull(),
+			);
+			expect(button.getAttribute("aria-disabled")).toBe("true");
+			expect(button.getAttribute("aria-description")).toBe(why);
+			button.focus();
+			expect((await screen.findByRole("tooltip")).textContent).toContain(why);
+			await userEvent.setup().keyboard("{Enter}");
+			expect(
+				core.api.query.mock.calls.some(([q]) => q.kind === "draft.advice"),
+			).toBe(false);
+		},
+	);
 });
