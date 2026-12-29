@@ -52,15 +52,15 @@ export interface Purse {
 	readonly transferBudget: number;
 }
 
-/** The part of a club's limits left for one player, keeping `reserve`. */
+/** The part of a club's limits left for one player, keeping `others` more. */
 export const purseOf = (
 	left: ReturnType<typeof limitsLeft>,
 	board: { readonly wageCap: number; readonly transferBudget: number },
-	reserve: number,
+	others: { readonly wages: number; readonly players: number },
 ): Purse => ({
 	transfers: left.transfers,
-	wages: min(left.wages, left.leagueWages ?? left.wages) - reserve,
-	rosterSpots: left.rosterSpots,
+	wages: min(left.wages, left.leagueWages ?? left.wages) - others.wages,
+	rosterSpots: left.rosterSpots - others.players,
 	wageCap: board.wageCap,
 	transferBudget: board.transferBudget,
 });
