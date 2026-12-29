@@ -2,7 +2,17 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Fact } from "../career.fixtures";
 import { pressContinue } from "../continue.fixtures";
-import { type AskedGame, askedCareer, dilemmaOf, ROWS } from "./cycle.fixtures";
+import {
+	type AskedGame,
+	answer,
+	askedBy,
+	askedCareer,
+	dilemmaOf,
+	openOf,
+	ROWS,
+	settledIn,
+} from "./cycle.fixtures";
+import type { Option } from "./shape";
 
 // Whole seasons of a user who only presses «Continuar» (plan 55, S7 and K3;
 // #2087): from the offseason in November, through a gap between splits of a
@@ -28,10 +38,16 @@ interface Stop {
 }
 
 /** From stop to stop until the end of the second season. */
-function playOn(game: AskedGame, maxSeries?: () => number): Stop[] {
+function playOn(
+	game: AskedGame,
+	maxSeries?: () => number,
+	choose?: (game: AskedGame) => void,
+): Stop[] {
 	const seen: Stop[] = [];
-	const stop = (told: readonly Fact[], stops: unknown = []) =>
+	const stop = (told: readonly Fact[], stops: unknown = []) => {
 		seen.push({ told, stops, asks: dilemmaOf(game)?.id });
+		if (dilemmaOf(game)) choose?.(game);
+	};
 	for (;;) {
 		const { season } = game.season() ?? {};
 		const { day } = game.query("season.overview", {});
@@ -53,6 +69,31 @@ const bare = (facts: readonly Fact[]) =>
 	facts
 		.filter((fact) => !ofDilemmas(fact))
 		.map(({ position: _, ...fact }) => fact);
+
+/** Rows that leave something pending, whatever the user chooses. */
+const wordsFor = (promise: "place" | "noSignings"): readonly Option[] => [
+	{
+		id: "word",
+		later: {
+			promise: { kind: promise },
+			kept: [{ kind: "transfers", share: 200, season: "next" }],
+			broken: [{ kind: "transfers", share: -200, season: "next" }],
+		},
+	},
+	{
+		id: "bet",
+		later: { bet: "final", stake: { kind: "transfers", share: 300 } },
+	},
+	{ id: "nothing" },
+];
+const pledges = [
+	askedBy("objectiveMet", { options: wordsFor("noSignings") }),
+	askedBy("objectiveMissed", {
+		family: "staff",
+		options: wordsFor("noSignings"),
+	}),
+	askedBy("preseason", { family: "manager", options: wordsFor("place") }),
+].map((row) => ({ ...row, neverRests: true as const }));
 
 describe("a season of «Continuar»", () => {
 	it("S7: nothing lapses before the user has seen it", async () => {
@@ -102,5 +143,57 @@ describe("a season of «Continuar»", () => {
 			),
 			{ numRuns: 4 },
 		);
+	}, 120_000);
+
+	it("P1, P4: settles each promise once, two at most, in any batches", async () => {
+		const outcomes = new Set<unknown>();
+		await fc.assert(
+			fc.property(
+				calendars,
+				fc.array(fc.integer({ min: 1, max: 9 }), { minLength: 1 }),
+				fc.constantFrom("word", "bet"),
+				(calendar, sizes, wanted) => {
+					const play = (maxSeries?: () => number) => {
+						const game = askedCareer({
+							...{ rows: pledges, sacking: false },
+							...calendar,
+						});
+						const given: string[] = [];
+						const stops = playOn(game, maxSeries, () => {
+							const { id, options } = openOf(game);
+							const [first] = options;
+							answer(
+								game,
+								options.some((option) => option.id === wanted)
+									? wanted
+									: (first?.id ?? null),
+							);
+							const open = game.query("career.promises", {});
+							expect(open.length).toBeLessThanOrEqual(2);
+							given.push(id);
+						});
+						return { game, given, stops };
+					};
+					const whole = play();
+					let turn = 0;
+					const batches = play(() => sizes[turn++ % sizes.length] ?? 1);
+					expect(batches.stops).toEqual(whole.stops);
+					const { game, given } = whole;
+					const settled = settledIn(game.told);
+					const ids = settled.map(({ id }) => id);
+					expect(new Set(ids).size).toBe(ids.length);
+					const open = game.query("career.promises", {}) as unknown as {
+						dilemma: string;
+					}[];
+					const pending = open.map(({ dilemma }) => dilemma);
+					expect(
+						[...ids, ...pending].every((id) => given.includes(`${id}`)),
+					).toBe(true);
+					for (const { outcome } of settled) outcomes.add(outcome);
+				},
+			),
+			{ numRuns: 6 },
+		);
+		expect(outcomes).toContain("kept");
 	}, 120_000);
 });
