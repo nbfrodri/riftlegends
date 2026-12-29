@@ -71,7 +71,7 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
 | I1 | `career.overview` da fecha, próxima serie del equipo (rival, competición, fase, Bo y día), objetivos con su estado y las 5 últimas series | Sin próxima serie (eliminado o fin de temporada): `next: null` |
-| I2 | Inicio lo muestra con el partido primero; un clic en el rival abre su página y uno en una serie jugada (tuya o del rival), su resultado. Todos los avisos van en una lista: primero lo que falló, luego lo que espera respuesta ([plan 56](56-correo-del-manager.md#hecho-en-2121)) y luego las novedades | Sin próxima serie o rival por decidir: lo dice en texto. Más de cuatro avisos: tres y «N avisos más», que abre la lista entera |
+| I2 | Inicio lo muestra con el partido primero; un clic en el rival abre su página y uno en una serie jugada (tuya o del rival), su resultado. Todos los avisos van en una lista: primero lo que falló, luego lo que espera respuesta ([plan 56](56-correo-del-manager.md#hecho-en-2121)) y luego las novedades | Sin próxima serie o rival por decidir: lo dice en texto. Más de cuatro avisos: los cuatro primeros; lo que espera respuesta está entero en Correo (#2123) |
 | I3 | Inicio cabe en 1280×720 y 1366×768 sin scroll de página | En inglés |
 
 ### Previa de la serie
@@ -234,7 +234,7 @@ Hechos nuevos en el catálogo `career`:
 | Hecho | Campos |
 | --- | --- |
 | `career.objectivesSet` | `leagueRank`, `leagueSize`, `objectives: [{ id, kind: "placement", competition, split?, target } \| { id, kind: "qualify", to: [...] }]` |
-| `career.objectiveChanged` | `team`, `season`, `objective`, `target` y `dilemma`: una decisión del club deja un objetivo de split sin resolver en otro puesto (plan 55, #2086). Todos leen los objetivos de `clubObjectives`: los del puesto más estos cambios. Nadie lo emite hasta #2087 |
+| `career.objectiveChanged` | `team`, `season`, `objective`, `target` y `dilemma`: una decisión del club deja un objetivo de split sin resolver en otro puesto (plan 55, #2086). Todos leen los objetivos de `clubObjectives`: los del puesto más estos cambios. Lo emite `dilemma.answer` (#2087) |
 | `career.objectiveResolved` | `objective`, `met` y `placement` (puesto en el split) o `qualified` (internacional o `null`) |
 
 El estado de la carrera guarda los objetivos y los ya resueltos; guardarlos en disco llega con #729.
@@ -497,7 +497,7 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 
 | Tema | Cómo |
 | --- | --- |
-| Comando | `career.nextSeason {}`, solo en la parada final (si no, `wrong-action`); sin club, ver la espera en [§6.3](#63-diseño). Crea la temporada del año siguiente con `season.create`, los formatos y equipos que guardó la temporada cerrada (una versión nueva de la app con otros formatos no cambia una carrera en curso) y `career.team` como equipo del usuario, y emite `career.objectivesSet` con los objetivos del año. Es la **pretemporada**: la temporada creada, sin días jugados. Ahí se engancharán las curvas de edad (plan 16) y la offseason (plan 17) |
+| Comando | `career.nextSeason {}`, solo en la parada final (si no, `wrong-action`); sin club, ver la espera en [§6.3](#63-diseño). Crea la temporada del año siguiente con `season.create`, los formatos y equipos que guardó la temporada cerrada (una versión nueva de la app con otros formatos no cambia una carrera en curso) y `career.team` como equipo del usuario, y emite `career.objectivesSet` con los objetivos del año. Es la **pretemporada**: la temporada creada, sin días jugados. Ahí los jugadores cumplen un año ([plan 16](16-curvas-de-edad.md#hecho-en-1432-y-1433)) y empieza la offseason (plan 17) |
 | Semilla | `deriveSeed(semilla de la temporada cerrada, SCOPES.season, año)`, un flujo nuevo (`season: 15`; el 14 es de #1585); no cambia ningún flujo existente ni los goldens |
 | Directiva | La temporada cerrada pasa a `history` con sus veredictos; la primera con cada club (o con la opción apagada) va con `protected: true` (D10, #1159), así que el despido de la segunda solo llega con un fallo grave. Los veredictos vuelven a empezar |
 | Series | Los ids de serie no llevan el año ([plan 13](13-persistencia.md#persistencia-packagespersistence)): el guardado que cierra una temporada (`closedSeason` en el registro del comando) mueve sus filas de `series` a `<año>:<id>` en la misma transacción. Las de la temporada en juego siguen con el id tal cual. La carga lee todas: el host comprueba también las archivadas al abrir, importar y restaurar (registro válido, con el id de su clave y años seguidos desde la primera temporada hasta la anterior a la que está en juego), y el núcleo solo recibe las de la temporada en juego. Los formatos y equipos guardados de la temporada se comprueban igual, con el esquema de `season.create`, para que un fichero dañado no se descubra en la parada final; si aun así llegan mal, `career.nextSeason` responde `career-damaged` |

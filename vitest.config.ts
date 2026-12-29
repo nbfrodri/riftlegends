@@ -93,6 +93,10 @@ const slow: Record<string, string[]> = {
 		// The whole real content loaded, saved and read back; a real sample formatted
 		// as the report: ~0.6 s idle, past 5 s under load (#1781).
 		"packages/core/career/saved-career-real.test.ts",
+		// Careers of one to five seasons that ask for decisions, and 16 of two for
+		// their properties (#2087).
+		"packages/core/career/dilemmas/cycle.test.ts",
+		"packages/core/career/dilemmas/cycle-season.test.ts",
 		// Creates careers with the whole real content and reads one back (#993).
 		"packages/core/career/meta-state.test.ts",
 		"packages/core/meta/patch-seasons.test.ts",
@@ -197,10 +201,15 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/request-windows-real.test.ts",
 		// Plays 36 days of the real content and replays their series (#1595).
 		"packages/core/career/series-replay-real.test.ts",
+		// Two seasons of the short league to their end; two of the real content,
+		// with four days of games played and replayed (#1432).
+		"packages/core/career/player-years.test.ts",
+		"packages/core/career/player-years-real.test.ts",
 		// A season played to its end for each personality or club (#1618).
 		"packages/core/career/requests.test.ts",
 		"packages/core/career/request-windows.test.ts",
 		"packages/core/career/staff-invariants.test.ts",
+		"packages/core/career/staff-outlook-invariants.test.ts",
 		"packages/core/career/staff-leagues.test.ts",
 		// Creates a career with the whole real content (plan 52, G3; #1758).
 		"packages/core/career/managers-real.test.ts",

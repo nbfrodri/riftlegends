@@ -1,5 +1,7 @@
 import type { Fact } from "../../server/dispatcher";
 import { byId } from "../awards";
+import { askerOf } from "../dilemmas/catalogue";
+import { isMail } from "../dilemmas/shape";
 import { knownFact, type NewsFact } from "../news/read";
 import { type FactOf, OfferThreads } from "./offer-threads";
 import {
@@ -7,8 +9,6 @@ import {
 	isOver,
 	type MailContext,
 	type MailThread,
-	MailThreads,
-	type Matter,
 	waits,
 } from "./threads";
 
@@ -39,6 +39,9 @@ export const MAIL_FACTS = [
 	"career.objectivesSet",
 	"career.objectiveChanged",
 	"career.objectiveResolved",
+	"dilemma.opened",
+	"dilemma.answered",
+	"dilemma.settled",
 ] as const;
 
 class MailFold extends OfferThreads {
@@ -217,6 +220,27 @@ class MailFold extends OfferThreads {
 				return;
 			case "career.objectiveResolved":
 				return this.verdict(fact);
+			default:
+				return this.dilemmaStep(fact);
+		}
+	}
+
+	/** What an answer left pending has no message of its own (plan 56, G1). */
+	private dilemmaStep(fact: NewsFact) {
+		const { position } = fact;
+		const isDilemma = ({ kind }: MailThread) => kind === "dilemma";
+		switch (fact.type) {
+			case "dilemma.opened": {
+				const asker = askerOf(fact.situation);
+				if (!asker || !isMail(asker)) return;
+				const thread = this.open("dilemma", fact.id, position);
+				const matter = { of: fact.id, facts: [position] };
+				return this.put(thread, { ...matter, turn: "user" }, true);
+			}
+			case "dilemma.answered":
+				return this.end(isDilemma, fact.id, position, () => false);
+			case "dilemma.settled":
+				return this.end(isDilemma, fact.id, position, () => true);
 		}
 	}
 

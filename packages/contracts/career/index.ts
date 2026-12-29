@@ -4,6 +4,7 @@ import { contentSet } from "../draft/index";
 import { defineCommands, defineQueries } from "../envelope";
 import { staffId, staffPost } from "../staff";
 import { careerStatsQueries } from "../stats-views";
+import { dilemmaCommands } from "./dilemmas";
 import { mailCursor } from "./mail";
 import { aiManager } from "./managers";
 import { marketCommands } from "./market";
@@ -15,6 +16,7 @@ import { soloqParams } from "./soloq";
 
 export * from "./club-decision";
 export * from "./club-fans";
+export * from "./dilemmas";
 export * from "./facts";
 export * from "./finances";
 export * from "./mail";
@@ -94,6 +96,7 @@ export const careerCommands = defineCommands({
 	 * before its first day is played.
 	 */
 	"finance.askMore": z.strictObject({}),
+	...dilemmaCommands,
 	...marketCommands,
 	...seasonCommands,
 	/**
@@ -143,6 +146,8 @@ export const careerQueries = defineQueries({
 	"career.offers": z.strictObject({}),
 	/** What waits for the user's answer, by deadline (plan 56). */
 	"career.waitingMail": z.strictObject({}),
+	/** The decision the user is asked for, if any (plan 55). */
+	"career.dilemma": z.strictObject({}),
 	/** The board's two limits of the season and the request for more (plan 30). */
 	"career.finances": z.strictObject({}),
 	/** The fans of `team` in its league and why they moved (plan 30, U1). */
@@ -208,6 +213,10 @@ export const careerSessionQueries = defineQueries({
 	"career.ranking": z.strictObject({
 		region: competitionId.optional(),
 		limit: z.int().positive().optional(),
+	}),
+	"career.homeRanking": z.strictObject({
+		limit: z.int().positive(),
+		rival: teamId.optional(),
 	}),
 	"career.teamRanking": z.strictObject({ team: teamId }),
 	/** Whether a monthly copy is being written and why the last one failed (#1367). */

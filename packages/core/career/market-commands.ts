@@ -36,7 +36,7 @@ type Command<
 >["payload"];
 
 /** The log of a day closes before the user's series: the rest is still to play. */
-const midDay = (session: SeasonSession) =>
+export const midDay = (session: SeasonSession) =>
 	session.season?.pending !== undefined ||
 	session.dayLog !== undefined ||
 	(session.season !== undefined &&

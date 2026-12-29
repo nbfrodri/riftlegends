@@ -163,8 +163,8 @@ Repetir una serie de la IA usa el contenido con el que empezó la carrera, no el
 - **Química:** hasta el primer movimiento de un jugador cuentan todas las parejas del contenido, también las de quien no es titular; después, solo las de la alineación. `lineupChemistry` marca las series jugadas con la química recortada. Sin la marca, el registro puede ser anterior a ella: se prueba con todas las parejas y, si no sale la misma serie, con la recortada.
 - **Nunca se enseña otra serie:** la repetición se compara con lo guardado (ganador, duración y las cifras de cada jugador). Si no coincide, por lo que sea, la respuesta es `replay-unavailable`, como en #1302.
 - **Sin migración:** los dos campos son opcionales y las carreras guardadas siguen valiendo.
-- **Tamaño:** hoy, 0 bytes, porque nadie cambia de atributos. En el peor caso (los diez jugadores con todo cambiado), unos 4,7 KB por serie y 3,3 MB por año, que cabe en los 64 MB.
-- **Con las curvas de edad (#1432):** `season.content.roster.original` tiene que seguir siendo la copia de la carrera. De ahí sale la diferencia.
+- **Tamaño:** 0 bytes en la primera temporada. Desde la segunda, con las curvas de edad, 4,0 KB de media por serie (4,4 como mucho en 38 series medidas): unos 4 MB por año. Con los 54 MB de un año, cabe en los 64.
+- **Con las curvas de edad (#1432):** `season.content.roster.original` sigue siendo la copia de la carrera. De ahí sale la diferencia.
 
 **Hecho en #726** (`SIM_VERSION` 28):
 
@@ -592,6 +592,21 @@ Por eso `season-size.bench` y `backups.bench` miden el disco en la misma ejecuci
 - **Cuánto cambia el estado se juzga siempre**, sea como sea el disco. Se comparan los datos de un comando y el siguiente, no el fichero; lo que se escribe de verdad lo cuenta `save-pages.test.ts` en cada PR. Presupuesto del p95 por comando: 64 KB en el draft, 1 MB en los lotes de días y 1,5 MB al empezar o simular tu serie (hoy, 13, de 497 a 784 y 1.190 KB). Varía un poco entre ejecuciones, porque los lotes se adaptan a la máquina. Cuentan las páginas del estado que cambian, los hechos y las series.
 - **Comprobado en el CI el 26-12:** tres ejecuciones cumplen a la primera, las tres con disco lento (p95 juzgado peor de 24,5 a 33,5 ms). Con los límites forzados a cero, repite dos veces y la tercera falla.
 - **Descartado:** medir el disco solo antes de empezar. No distingue bien: una pasada con 4 ms guardó en 151 ms y otra, con 8 ms, en 27.
+
+### CPU del año de competición (#2178)
+
+`season-year.bench` mide en el mismo proceso, antes y después del año, 160 000 rondas idénticas de cálculo con enteros, objetos y mapas. Ninguna entra en el tiempo del año. La referencia normal es **1,2 s de CPU**, fija en el código y medida en el CI el 28-12:
+
+| Runner | Referencia, antes y después | Año |
+| --- | --- | --- |
+| Normal | 1,15 y 1,18 s | 33,3 s |
+| Lento | 1,77 y 1,79 s | 57,3 s |
+
+No se recalibra con el tiempo del juego.
+
+- Solo cumple un año por debajo de **60 s de CPU**. Los 35,7 y 58,9 s de #2178 cumplen directamente.
+- Si llega al límite, se toma la referencia más rápida para descartar un pico aislado. Solo queda «no juzgado» si supera la base en más de un 25 % (margen para la variación local) y ese factor explica todo el exceso. Se repite como con [el disco](#el-disco-del-runner-2050), con dos intentos más como máximo.
+- En cualquier otro caso falla a la primera. Por ejemplo, con la misma referencia, pasar de 35,7 a 60,69 s falla. SoloQ se comprueba siempre.
 
 ### Memoria con una carrera larga (#1837)
 

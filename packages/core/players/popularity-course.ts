@@ -25,21 +25,25 @@ export interface KnownPlayer {
 	/** The first one of the career. */
 	readonly firstSeason: number;
 	readonly level: number;
-	/** The one the career opened with. */
-	readonly openingLevel: number;
+	/** The ones of the closed seasons of the career, from its first. */
+	readonly pastLevels: readonly number[];
 }
 
 /**
  * How popular he was when `season` started: nothing he won in it counts yet.
- * Nobody kept his level before the career, so those years take its first one.
+ * Each closed season counts the level he played it with. Nobody kept those of
+ * before the career, so they take its first one.
  */
 export function popularityAt(
-	{ won, firstSeason, level, openingLevel }: KnownPlayer,
+	{ won, firstSeason, level, pastLevels }: KnownPlayer,
 	season: number,
 ) {
 	return todayPopularity(
 		wonIn(won, (year) => year < season),
-		{ season, level: season < firstSeason ? openingLevel : level },
+		{
+			season,
+			level: pastLevels[max(0, season - firstSeason)] ?? level,
+		},
 	);
 }
 

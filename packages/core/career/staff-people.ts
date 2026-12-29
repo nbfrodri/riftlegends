@@ -10,12 +10,14 @@ import { leagueFinances } from "../content/league-finances";
 import { wagesOf } from "../finance/limits";
 import {
 	decideStaffOffer,
+	fairStaffSalary,
 	type StaffSituation,
+	staffComponents,
 } from "../market/staff-decision";
 import { staffMarketValue } from "../market/staff-value";
 import { withSigningBuyout } from "../market/transfer";
 import { max } from "../math/int";
-import { postOf } from "../staff/positions";
+import { postOf, postToTake } from "../staff/positions";
 import type { Career } from "./career";
 import type { StaffNegotiation } from "./market-deals";
 import {
@@ -85,10 +87,21 @@ export function ownPost(career: Career, member: StaffPerson): StaffPost {
 	return role === "analyst" ? { role, slot: 0 } : { role };
 }
 
+/**
+ * The post of an offer still open as the club's are today: the one held in a
+ * renewal and, for who would arrive, the one they would take.
+ */
+export function offeredPost(career: Career, offer: StaffNegotiation) {
+	const { from, staff, post, replaces, signed } = offer;
+	if (signed) return post;
+	const posts = teamPositions(career, from);
+	return postOf(posts, staff) ?? postToTake(posts, post, replaces) ?? post;
+}
+
 /** Whoever has no known birth date weighs long contracts as an adult does. */
 const UNKNOWN_AGE = 30;
 
-function situationOf(
+export function staffSituation(
 	state: MarketState,
 	member: StaffPerson,
 	{ from, window }: Pick<StaffNegotiation, "from" | "window">,
@@ -127,19 +140,37 @@ function situationOf(
  */
 const WAGE_CONCESSION = 5;
 
+/** What `offer` is for them, before what the league allows. */
+const clubOf = (
+	state: MarketState,
+	member: StaffPerson,
+	{ from, post, salary, years }: StaffNegotiation,
+) => ({ ...prospects(state, member, from), salary, years, post: post.role });
+
+/** What weighs in an offer for them, whatever they answer (#1944). */
+export function weighedIn(
+	state: MarketState,
+	member: StaffPerson,
+	offer: StaffNegotiation,
+) {
+	const situation = staffSituation(state, member, offer);
+	return staffComponents(
+		situation,
+		clubOf(state, member, offer),
+		fairStaffSalary(situation, offer.post.role),
+	);
+}
+
 /** What the person thinks of a legal offer, whatever its round. */
 export function weigh(
 	state: MarketState,
 	member: StaffPerson,
 	offer: StaffNegotiation,
 ) {
-	const { from, post, salary, years } = offer;
-	const situation = situationOf(state, member, offer);
+	const { from } = offer;
+	const situation = staffSituation(state, member, offer);
 	const terms = {
-		...prospects(state, member, from),
-		salary,
-		years,
-		post: post.role,
+		...clubOf(state, member, offer),
 		rules: leagueFinances(leagueOf(state, from)),
 		payroll: wagesOf(
 			contractsWithout(state, from, member.id),

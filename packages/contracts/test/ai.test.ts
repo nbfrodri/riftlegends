@@ -77,11 +77,13 @@ describe("AI settings in series.start", () => {
 });
 
 describe("draft.ai", () => {
-	it("takes no payload", () => {
-		expect(parseCommand(draftCommands, command("draft.ai", {})).ok).toBe(true);
-		expect(
-			parseCommand(draftCommands, command("draft.ai", { team: "t1" })).ok,
-		).toBe(false);
+	it("takes nothing, or the user's coach (plan 59)", () => {
+		const parses = (payload: object) =>
+			parseCommand(draftCommands, command("draft.ai", payload)).ok;
+		expect(parses({})).toBe(true);
+		expect(parses({ coach: true })).toBe(true);
+		expect(parses({ coach: false })).toBe(false);
+		expect(parses({ team: "t1" })).toBe(false);
 	});
 });
 

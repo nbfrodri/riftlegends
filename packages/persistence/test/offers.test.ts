@@ -62,6 +62,9 @@ describe("a saved career of schema v13", () => {
 			offers: [],
 			records: [],
 			staffPositions: {},
+			// v29 (#1433).
+			seed: 5,
+			development: [],
 		});
 		expect(after.facts).toEqual(before.facts);
 	});

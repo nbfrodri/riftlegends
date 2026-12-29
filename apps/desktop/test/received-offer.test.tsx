@@ -48,7 +48,7 @@ const alerts = () => screen.findByRole("list", { name: /Avisos|Alerts/ });
 const notice = async (name: string | RegExp) =>
 	within(await alerts()).findByRole("button", { name });
 
-/** Opens the card from its notice in Inicio. */
+/** Opens the card from its notice in Inicio, through its message (#2123). */
 async function openCard(
 	seed: Seed,
 	name: string | RegExp = /ofrece/,
@@ -56,7 +56,9 @@ async function openCard(
 	enter: (seed: Seed, locale?: string) => ReturnType<typeof open> = open,
 ) {
 	const opened = await enter(seed, locale);
-	const trigger = await notice(name);
+	await opened.user.click(await notice(name));
+	const message = within(await screen.findByRole("article"));
+	const trigger = message.getByRole("button");
 	await opened.user.click(trigger);
 	const dialog = await screen.findByRole("dialog");
 	const view = await within(dialog).findByRole("region", {
@@ -130,7 +132,7 @@ describe("Inicio", () => {
 			expect.stringMatching(
 				/^Breakwater pide [\d,]+ M\$ por breakwater sub Hasta el 5 ene$/,
 			),
-			"Kilnara quiere renovar su contrato Hasta el 10 feb",
+			"Kilnara pide renovar Hasta el 10 feb",
 		]);
 	});
 
@@ -198,49 +200,36 @@ describe("Inicio", () => {
 					}
 				: home,
 		);
-		const { user } = await openCareer({ ...careers, apis: () => apis });
+		const { user, sidebar } = await openCareer({
+			...careers,
+			apis: () => apis,
+		});
 		await notice(/^forge sub ya es residente/);
 		await user.click(await notice(/ofrece/));
+		await user.click(
+			await screen.findByRole("button", { name: "Ver la oferta" }),
+		);
 		await user.click(await screen.findByRole("button", { name: "Vender" }));
 		await waitFor(() => expect(isOwn).toBe(false));
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await user.click(sidebar.getByRole("button", { name: "Inicio" }));
+		await screen.findByRole("heading", { level: 1, name: "Inicio" });
 		await waitFor(() =>
 			expect(screen.queryByText(/ya es residente/)).toBeNull(),
 		);
 	});
 
-	test("the focus goes to the heading if the notice is gone", async () => {
-		const { user, press, text } = await openCard(offers({}));
+	test("the focus goes to the heading if nothing else waits", async () => {
+		// He would not go, so a no does not upset him.
+		const { user, press, text } = await openCard(offers({ salary: 20_000 }));
 		await press("Rechazar");
 		await waitFor(() => expect(text()).toContain("Has rechazado"));
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(document.activeElement).toBe(
-			screen.getByRole("heading", { level: 1, name: "Inicio" }),
+			screen.getByRole("heading", { level: 1, name: "Correo" }),
 		);
-	});
-
-	test("from «N avisos más», the focus goes back to that button", async () => {
-		const { user } = await open(() => ({
-			negotiations: [PLAYER, "forge-bot", "forge-support"].map((player) =>
-				offer({ player }),
-			),
-			requests: [
-				request({ player: "forge-mid" }),
-				request({ player: "forge-top", kind: "minutes" }),
-			],
-		}));
-		const more = await notice("2 avisos más");
-		await user.click(more);
-		const all = within(await screen.findByRole("dialog", { name: "Avisos" }));
-		await user.click(
-			all.getAllByRole("button", { name: /quiere/ })[0] as Element,
-		);
-		await screen.findByRole("region", { name: / y / });
-		await user.keyboard("{Escape}");
-		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		expect(document.activeElement).toBe(more);
 	});
 
 	test("without offers nor requests, nothing", async () => {
@@ -515,7 +504,9 @@ describe("the answer to an offer of the user's", () => {
 			own({}),
 			/^shoal sub pide/,
 		);
-		const asked = / ([\d.]+ \$)/.exec(plain(trigger.textContent))?.[1];
+		const asked = /([\d.]+ \$)al año/.exec(
+			plain(trigger.closest("article")?.textContent),
+		)?.[1];
 		expect(asked).toBeTruthy();
 		expect(asked).not.toBe("32.000 $");
 		expect(hub()).toBe(`Pide${asked}al año`);
@@ -539,7 +530,7 @@ describe("the answer to an offer of the user's", () => {
 			...own({}, { joined: { [SUB]: 1990 } as SavedMarket["joined"] })(state),
 			requests: [request()],
 		}));
-		await notice(/forge sub quiere irse/);
+		await notice(/forge sub pide salir/);
 		expect(
 			within(await alerts()).queryByRole("button", { name: /shoal sub/ }),
 		).toBeNull();
@@ -607,8 +598,8 @@ describe("a request", () => {
 		});
 
 	test.each([
-		["minutes", "competitor", /quiere jugar/, "más de un tercio"],
-		["renew", "mercenary", /quiere renovar/, "más de un 25"],
+		["minutes", "competitor", /pide jugar/, "más de un tercio"],
+		["renew", "mercenary", /pide renovar/, "más de un 25"],
 	] as const)(
 		"explains the %s threshold in the existing text",
 		async (kind, personality, name, reason) => {
@@ -632,7 +623,7 @@ describe("a request", () => {
 	test("explains a departure decided by the missed season", async () => {
 		const { text } = await openCard(
 			() => ({ requests: [request({ missedSeason: true })] }),
-			/quiere irse/,
+			/pide salir/,
 		);
 		expect(text()).toContain("Como Ambicioso, pide irse porque");
 	});
@@ -640,7 +631,7 @@ describe("a request", () => {
 	test("explains why loyalty cancels the ambition penalty", async () => {
 		const { text } = await openCard(
 			asks("renew"),
-			/quiere renovar/,
+			/pide renovar/,
 			undefined,
 			(seed) => {
 				careerWith(careers, seed);
@@ -659,9 +650,10 @@ describe("a request", () => {
 	test("to leave is met by putting him up for sale", async () => {
 		const { press, text, hub, noteOf, warns } = await openCard(
 			asks("leave"),
-			/quiere irse/,
+			/pide salir/,
 		);
 		expect(hub()).toBe("Pideirse");
+		expect(text()).toContain("forge sub pide salir");
 		expect(text()).not.toContain("Como Ambicioso");
 		expect(text()).toContain("Hasta el 29 ene");
 		expect(await noteOf("Negarse")).toBe("Se enfadará");
@@ -673,14 +665,14 @@ describe("a request", () => {
 	test("that ends before the next day played says its day, still to come (#1741)", async () => {
 		const { text } = await openCard(
 			() => ({ requests: [request({ kind: "leave", until: 1 })] }),
-			/quiere irse/,
+			/pide salir/,
 		);
 		expect(text()).toContain("Hasta el 2 ene");
 	});
 
 	test.each([
-		["renew", /quiere renovar/, "Se cumple si le renuevas antes."],
-		["minutes", /quiere jugar/, "Se cumple si pasa a ser titular antes."],
+		["renew", /pide renovar/, "Se cumple si le renuevas antes."],
+		["minutes", /pide jugar/, "Se cumple si pasa a ser titular antes."],
 	])("to %s says what meets it and can be denied", async (kind, name, how) => {
 		const { press, text, view } = await openCard(asks(kind), name);
 		expect(text()).toContain(how);
@@ -697,7 +689,7 @@ describe("a request", () => {
 				requests: [request()],
 				unsettled: [PLAYER] as unknown as SavedMarket["unsettled"],
 			}),
-			/quiere irse/,
+			/pide salir/,
 		);
 		expect(await noteOf("Negarse")).toBe("Lo recordará al negociar");
 		expect(await warns("Negarse")).toBe(false);
@@ -706,7 +698,7 @@ describe("a request", () => {
 	test("waits until the day half played is over", async () => {
 		const { isOff, noteOf, warns } = await openCard(
 			asks("leave"),
-			/quiere irse/,
+			/pide salir/,
 			undefined,
 			openMidDay,
 		);

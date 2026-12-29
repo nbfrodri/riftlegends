@@ -14,6 +14,7 @@ test("closed weeks show world movements that survive reopening", async ({
 			{ profileDir, systemLocale: "en-US", env: { RIFT_E2E_CORE: "1" } },
 		);
 	const first = await launch();
+	let homeMoves = 0;
 	try {
 		await expect(
 			(await first.firstWindow()).getByRole("navigation", {
@@ -41,6 +42,11 @@ test("closed weeks show world movements that survive reopening", async ({
 				await game.send("season.simulateSeries", { series: pending });
 			const { week, rows } = await game.query<CareerRanking>("career.ranking");
 			if (week !== null) weeks.add(week);
+			homeMoves = rows.filter(
+				({ place, team, placeChange: { direction } }) =>
+					(place <= 5 || team === "forge") &&
+					(direction === "up" || direction === "down"),
+			).length;
 			moved = rows.some(
 				({ placeChange: { direction } }) =>
 					direction === "up" || direction === "down",
@@ -67,6 +73,9 @@ test("closed weeks show world movements that survive reopening", async ({
 		const table = page.getByRole("table", { name: "World ranking" });
 		const ranking = sidebar.getByRole("button", { name: "Ranking" });
 		await expect(card).toBeVisible();
+		await expect(card.getByRole("img", { name: /^(Up|Down) / })).toHaveCount(
+			homeMoves,
+		);
 		const sizes = [
 			[1280, 720],
 			[1366, 768],
