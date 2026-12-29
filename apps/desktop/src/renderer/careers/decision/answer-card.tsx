@@ -80,7 +80,7 @@ function Line({ stake, warning }: { stake: Stake; warning: string | null }) {
 }
 
 /** What an answer brings; next to each other if it `isWide`. */
-export function StakeList({
+function StakeList({
 	stakes: { pledge, odds, lines },
 	warning,
 	isWide = false,
