@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { CareerRanking, CareerTeamRanking } from "@rift-legends/contracts";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
 	careerFolder,
 	careerId,
@@ -130,6 +130,35 @@ const history = `
 		(2030,6,'forge',1,'breakwater','rift-league','regular',0,1,1518,5000,16,10000,-8),
 		(2030,7,'forge',2,'shoal','rift-league','regular',1,0,1510,5000,16,10000,8);
 `;
+
+it("reads Home places and movements in one query without historical bests", () => {
+	const game = career(history);
+	const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+	try {
+		const view = game.query("career.homeRanking", {
+			limit: 1,
+			rival: "breakwater",
+		});
+		const reads = prepare.mock.calls.filter(([sql]) =>
+			sql.includes("projections_ranking"),
+		);
+		expect(reads).toHaveLength(1);
+		expect(reads[0]?.[0]).not.toMatch(/MIN\s*\(|ranking_series/i);
+		expect(view).toEqual({
+			rival: 2,
+			rows: [
+				{ team: "shoal", place: 1, placeChange: { direction: "up", value: 2 } },
+				{
+					team: "forge",
+					place: 3,
+					placeChange: { direction: "down", value: 1 },
+				},
+			],
+		});
+	} finally {
+		prepare.mockRestore();
+	}
+});
 
 const defeat = {
 	year: 2030,

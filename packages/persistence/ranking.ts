@@ -165,26 +165,50 @@ const standing = rankingWeekRow.extend({
 });
 
 /** The last two weeks with results, even across a break or a change of year. */
-export function readRankingStandings(db: DatabaseSync) {
-	return db
-		.prepare(`
-		WITH latest AS (
+const weeks = `WITH latest AS (
 			SELECT year, week FROM projections_ranking_weeks
 			ORDER BY year DESC, week DESC LIMIT 1
 		), previous AS (
 			SELECT year, week FROM projections_ranking_weeks
 			WHERE (year, week) < (SELECT year, week FROM latest)
 			ORDER BY year DESC, week DESC LIMIT 1
-		)
+		)`;
+const current = `WHERE (w.year, w.week) = (SELECT year, week FROM latest)`;
+
+export function readRankingStandings(db: DatabaseSync) {
+	return db
+		.prepare(`${weeks}
 		SELECT w.*, p.place AS previousPlace, p.points AS previousPoints,
 			(SELECT MIN(place) FROM projections_ranking_weeks WHERE team = w.team) AS bestPlace
 		FROM projections_ranking_weeks w
 		LEFT JOIN projections_ranking_weeks p ON p.team = w.team
 			AND (p.year, p.week) = (SELECT year, week FROM previous)
-		WHERE (w.year, w.week) = (SELECT year, week FROM latest)
+		${current}
 		ORDER BY w.place`)
 		.all()
 		.map((row) => standing.parse(row));
+}
+
+const homeRow = standing.pick({ team: true, place: true, previousPlace: true });
+
+export function readHomeRanking(
+	db: DatabaseSync,
+	limit: number,
+	managed: string | null,
+	rival: string | null,
+) {
+	return db
+		.prepare(`${weeks}
+		SELECT w.team, w.place,
+			CASE WHEN w.place <= :limit OR w.team = :managed THEN (
+				SELECT p.place FROM projections_ranking_weeks p
+				WHERE p.team = w.team AND (p.year, p.week) = (SELECT year, week FROM previous)
+			) END AS previousPlace
+		FROM projections_ranking_weeks w
+		${current} AND (w.place <= :limit OR w.team IN (:managed, :rival))
+		ORDER BY w.place`)
+		.all({ limit, managed, rival })
+		.map((row) => homeRow.parse(row));
 }
 
 export function readRankingWeeks(db: DatabaseSync, team: string) {

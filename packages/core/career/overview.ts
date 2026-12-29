@@ -14,7 +14,7 @@ import { standingOf } from "./offer-flow";
 import { lastDayOf, workingLanguage } from "./offers";
 import { type Reputation, reputationOf } from "./reputation";
 import { newResidents } from "./residency-news";
-import { idleOn, nextDay } from "./season-days";
+import { idleOn, isPreseason, nextDay } from "./season-days";
 
 // The career's own queries (plan 14): its home and the offers it gets.
 
@@ -130,6 +130,7 @@ export function careerOverview(state: CareerState): CareerOverview | null {
 	return {
 		team,
 		content: set,
+		preseason: isPreseason(season),
 		year,
 		day,
 		next: career.sacked ? null : nextSeries(season.season, team),
