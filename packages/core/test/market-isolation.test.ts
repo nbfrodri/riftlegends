@@ -55,6 +55,7 @@ const SIGNERS = [
 	"career/staff-outlook.ts",
 	"career/staff-people.ts",
 	"career/staff-seen.ts",
+	"career/staff-years.test.ts",
 ];
 
 // V10 (plan 30 §8): the value is read on request and nothing the match or the

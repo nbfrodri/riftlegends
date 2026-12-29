@@ -16,6 +16,7 @@ const FROZEN = join(__dirname, "careers/news.rlcareer");
 interface Launch {
 	profileDir: string;
 	systemLocale: "es-ES" | "en-US";
+	prepare?: (db: DatabaseSync) => void;
 }
 
 const NAMES = {
@@ -24,25 +25,30 @@ const NAMES = {
 };
 
 /** Leaves the frozen career in the profile, as if it had been played there. */
-export function placeCareer(profileDir: string) {
+export function placeCareer(profileDir: string, prepare?: Launch["prepare"]) {
 	const folder = join(profileDir, "careers");
 	const loose = join(folder, "loose");
 	mkdirSync(folder, { recursive: true });
 	writeFileSync(loose, gunzipSync(readFileSync(FROZEN)));
 	const db = new DatabaseSync(loose);
-	const row = db.prepare("SELECT state FROM state").get();
-	db.close();
-	const { id } = JSON.parse(String(row?.state));
+	let id: string;
+	try {
+		prepare?.(db);
+		const row = db.prepare("SELECT state FROM state").get();
+		id = JSON.parse(String(row?.state)).id;
+	} finally {
+		db.close();
+	}
 	renameSync(loose, join(folder, `${id}.sqlite`));
 }
 
 /** Opens the app on the frozen career, at its home. */
 export async function careerWithNews(
 	playwright: PlaywrightWorkerArgs["playwright"],
-	{ profileDir, systemLocale }: Launch,
+	{ profileDir, systemLocale, prepare }: Launch,
 ) {
 	const says = NAMES[systemLocale];
-	placeCareer(profileDir);
+	placeCareer(profileDir, prepare);
 	const app = await launchApp(
 		{ playwright },
 		{ profileDir, systemLocale, env: { RIFT_E2E_CORE: "1" } },
