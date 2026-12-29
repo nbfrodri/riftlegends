@@ -82,8 +82,13 @@ const best = (counts: Counts) =>
 	];
 const roles: readonly Role[] = ["top", "jungle", "mid", "bot", "support"];
 
+function countPair<K>(map: Map<K, Counts>, key: K, pair: string) {
+	const counts = map.get(key) ?? new Map();
+	counts.set(pair, (counts.get(pair) ?? 0) + 1);
+	map.set(key, counts);
+}
+
 /** Rows with `Champion`, `Role`/`IngameRole` and `Spells`, as Cargo returns them. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function aggregatePairs(
 	input: readonly Readonly<Record<string, string | null>>[],
 	catalog: readonly CatalogChampion[],
@@ -110,14 +115,8 @@ export function aggregatePairs(
 		}
 		rows++;
 		const pair = spells.join(",");
-		for (const [map, key] of [
-			[byChampion, `${champion}/${role}`],
-			[byRole, role],
-		] as const) {
-			const counts = map.get(key as never) ?? new Map();
-			counts.set(pair, (counts.get(pair) ?? 0) + 1);
-			map.set(key as never, counts);
-		}
+		countPair(byChampion, `${champion}/${role}`, pair);
+		countPair(byRole, role, pair);
 	}
 	const pairs: Pair[] = [];
 	for (const [key, counts] of byChampion) {

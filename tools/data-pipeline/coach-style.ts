@@ -57,14 +57,61 @@ const tags: Readonly<Record<string, readonly Tag[]>> = {
 	TwistedFate: ["splitpush"],
 };
 
+function compositionFlags(
+	first: string,
+	picks: Game["teams"][number]["picks"],
+) {
+	const flags = new Set<Personality>();
+	const firstTags = tags[first] ?? [];
+	const comp = picks.flatMap((id) => (id ? (tags[id] ?? []) : []));
+	if (
+		firstTags.includes("early") &&
+		comp.filter((tag) => tag === "early").length >= 2
+	)
+		flags.add("early");
+	if (
+		firstTags.includes("late") &&
+		comp.filter((tag) => tag === "late").length >= 2
+	)
+		flags.add("scaling");
+	if (
+		comp.includes("splitpush") &&
+		(comp.includes("peel") || firstTags.includes("splitpush"))
+	)
+		flags.add("side-lane");
+	if (
+		comp.includes("engage") &&
+		comp.includes("peel") &&
+		comp.includes("carry")
+	)
+		flags.add("architect");
+	return flags;
+}
+
+function addBanFlags(
+	flags: Set<Personality>,
+	pool: readonly { id: string; games: number }[],
+	bans: ReadonlySet<string | null>,
+) {
+	const best = pool[0];
+	if (
+		best &&
+		best.games >= 3 &&
+		best.games >= 2 * (pool[1]?.games ?? 0) &&
+		bans.has(best.id)
+	)
+		flags.add("star-ban");
+	if (
+		pool.slice(0, 3).filter((pick) => pick.games >= 2 && bans.has(pick.id))
+			.length >= 2
+	)
+		flags.add("pool-drain");
+}
+
 const minDrafts = 8;
 const minLift = 0.06;
 
-/**
- * How far each draft signal of a team sits above its league's average rate,
- * or nothing with fewer than `minDrafts` drafts of known order.
- */
-export function draftLifts(games: readonly Game[]) {
+function draftEvidence(games: readonly Game[]) {
 	const ordered = games.filter((game) => game.draftOrder);
 	const lines = games.flatMap((game) => game.lines);
 	const playerPools = new Map(
@@ -102,77 +149,55 @@ export function draftLifts(games: readonly Game[]) {
 		),
 	);
 
-	const evidence = groupBy(
+	function addPickFlags(
+		game: Game,
+		team: string,
+		first: string,
+		flags: Set<Personality>,
+	) {
+		const frequency = pickFrequency.get(first)?.length ?? 0;
+		if (frequency * 5 >= games.length) flags.add("meta");
+		const picker = game.lines.find(
+			(line) => line.team === team && line.champion === first,
+		);
+		const main = picker && playerPools.get(picker.player)?.[0];
+		if (main?.id === first && main.games >= 3) {
+			flags.add("comfort");
+			if (frequency * 20 <= games.length) flags.add("pocket");
+		}
+	}
+
+	return groupBy(
 		ordered.flatMap((game) =>
-			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 			game.teams.flatMap((side, index) => {
 				const first = side.picks[0];
 				const rival = game.teams[index === 0 ? 1 : 0];
 				if (!first) return [];
-				const flags = new Set<Personality>();
-				const firstTags = tags[first] ?? [];
-				const comp = side.picks.flatMap((id) => (id ? (tags[id] ?? []) : []));
-				if (
-					firstTags.includes("early") &&
-					comp.filter((tag) => tag === "early").length >= 2
-				)
-					flags.add("early");
-				if (
-					firstTags.includes("late") &&
-					comp.filter((tag) => tag === "late").length >= 2
-				)
-					flags.add("scaling");
-				if (
-					comp.includes("splitpush") &&
-					(comp.includes("peel") || firstTags.includes("splitpush"))
-				)
-					flags.add("side-lane");
-				if (
-					comp.includes("engage") &&
-					comp.includes("peel") &&
-					comp.includes("carry")
-				)
-					flags.add("architect");
+				const flags = compositionFlags(first, side.picks);
 				if (flex.has(first)) flags.add("flex");
 
-				const frequency = pickFrequency.get(first)?.length ?? 0;
-				if (frequency * 5 >= games.length) flags.add("meta");
-				const picker = game.lines.find(
-					(line) => line.team === side.id && line.champion === first,
-				);
-				const main = picker && playerPools.get(picker.player)?.[0];
-				if (main?.id === first && main.games >= 3) {
-					flags.add("comfort");
-					if (frequency * 20 <= games.length) flags.add("pocket");
-				}
+				addPickFlags(game, side.id, first, flags);
 
 				const bans = new Set(side.bans.slice(0, 3));
 				for (const opponent of game.lines.filter(
 					(line) => line.team === rival.id,
 				)) {
 					const pool = playerPools.get(opponent.player) ?? [];
-					const best = pool[0];
-					if (
-						best &&
-						best.games >= 3 &&
-						best.games >= 2 * (pool[1]?.games ?? 0) &&
-						bans.has(best.id)
-					)
-						flags.add("star-ban");
-					if (
-						pool
-							.slice(0, 3)
-							.filter((pick) => pick.games >= 2 && bans.has(pick.id)).length >=
-						2
-					)
-						flags.add("pool-drain");
+					addBanFlags(flags, pool, bans);
 				}
 				return [{ team: side.id, flags }];
 			}),
 		),
 		({ team }) => team,
 	);
+}
 
+/**
+ * How far each draft signal of a team sits above its league's average rate,
+ * or nothing with fewer than `minDrafts` drafts of known order.
+ */
+export function draftLifts(games: readonly Game[]) {
+	const evidence = draftEvidence(games);
 	// Tie-break favors more specific signals over generic priority picks.
 	// TODO(#249): "counterpick" needs real matchup data; any last pick answers
 	// the rival's earlier pick, so by itself it cannot tell teams apart.

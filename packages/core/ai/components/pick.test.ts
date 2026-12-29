@@ -1,7 +1,9 @@
 import { expect, it } from "vitest";
+import type { Champion } from "../../content/content-index";
 import { SCALE } from "../../math";
 import type { AiContext } from "../context";
 import { points, scenario } from "../fixtures/scenario";
+import { compositionFor } from "./composition";
 import { scorePick } from "./pick";
 
 const score = (key: string, id: string, overrides: Partial<AiContext> = {}) =>
@@ -80,6 +82,39 @@ it("A4 balances physical and magic sources, counting mixed damage and ignoring u
 		after([], "cinderlens"),
 	);
 	expect(after(["shellward"], "prismoth")).toBe(after([], "prismoth"));
+});
+
+it("A4 takes points from a third source of one type, not from mixed damage", () => {
+	const [toy] = scenario().content.champions;
+	const dealing = (damage: "physical" | "magic" | "mixed") =>
+		({ ...toy, damage, archetypes: [] }) as unknown as Champion;
+	const after = compositionFor([dealing("physical"), dealing("physical")]);
+	expect(after(dealing("physical"))).toBe(-5 * SCALE);
+	expect(after(dealing("mixed"))).toBe(3 * SCALE);
+	expect(after(dealing("magic"))).toBe(3 * SCALE);
+});
+
+it("A1 reads the lane worth more, whichever the content lists first", () => {
+	const content = scenario().content;
+	const listing = (positions: { role: "mid" | "top"; tier: "S" | "D" }[]) => ({
+		...content,
+		champions: content.champions.map((champion) =>
+			champion.id === "cragbell" ? { ...champion, positions } : champion,
+		),
+		players: content.players.map((player) => ({
+			...player,
+			mains: [],
+			secondary: [],
+			weak: [],
+		})),
+	});
+	const mid = { role: "mid", tier: "S" } as const;
+	const top = { role: "top", tier: "D" } as const;
+	const meta = (...positions: (typeof mid | typeof top)[]) =>
+		score("meta", "cragbell", { content: listing(positions) });
+	expect(meta(mid)).toBeGreaterThan(meta(top));
+	expect(meta(mid, top)).toBe(meta(mid));
+	expect(meta(top, mid)).toBe(meta(mid));
 });
 
 it("A5 scores directed lane matchups only where both champions can still play", () => {

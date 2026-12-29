@@ -76,7 +76,54 @@ function gameDate(row: CargoRow) {
 	return `${date.replace(" ", "T")}Z`;
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+function recordSide(
+	sides: Map<string, GameTeam["side"]>,
+	team: string,
+	side: string | undefined,
+	id: string,
+) {
+	if (side === "1" || side === "2") {
+		const name = side === "1" ? "blue" : "red";
+		if (sides.has(team) && sides.get(team) !== name)
+			throw new Error(`Conflicting side for ${team} in ${id}`);
+		sides.set(team, name);
+	}
+}
+
+function winnerOf(
+	row: CargoRow,
+	first: string,
+	second: string,
+	resolveTeam: ResolveTeam,
+) {
+	const winTeam = field(row, "WinTeam");
+	const winSlot = field(row, "Winner");
+	if (winTeam) return resolveTeam(winTeam);
+	if (winSlot === "1") return first;
+	if (winSlot === "2") return second;
+}
+
+function draftTeam(
+	draft: CargoRow | undefined,
+	first: string,
+	second: string,
+	resolveTeam: ResolveTeam,
+	id: string,
+) {
+	const draftFirst = draft && resolveTeam(required(draft, "Team1"));
+	const draftSecond = draft && resolveTeam(required(draft, "Team2"));
+	if (
+		draft &&
+		!(
+			(draftFirst === first && draftSecond === second) ||
+			(draftFirst === second && draftSecond === first)
+		)
+	) {
+		throw new Error(`Draft teams differ from scoreboard in ${id}`);
+	}
+	return draftFirst;
+}
+
 export function normalizeGames(
 	source: Pick<SourceData, "games" | "lines" | "drafts">,
 	resolveTeam: ResolveTeam,
@@ -108,13 +155,7 @@ export function normalizeGames(
 		missingWinner: 0,
 		missingPatch: 0,
 	};
-	const output: Game[] = [];
-	// Read the latest public handle for each player, using game id to break ties.
-	for (const row of orderBy(source.games, (row) =>
-		key(gameDate(row), required(row, "GameId")),
-	)) {
-		const id = required(row, "GameId");
-		const draft = drafts.get(id);
+	function readLines(id: string) {
 		const gameLines: GameLine[] = [];
 		const sides = new Map<string, GameTeam["side"]>();
 		const records = orderBy(byGame.get(id) ?? [], (row) =>
@@ -124,13 +165,7 @@ export function normalizeGames(
 			const player = person(required(record, "Link"), field(record, "Name"));
 			people.set(player.id, player.name);
 			const team = resolveTeam(required(record, "Team"));
-			const side = field(record, "Side");
-			if (side === "1" || side === "2") {
-				const name = side === "1" ? "blue" : "red";
-				if (sides.has(team) && sides.get(team) !== name)
-					throw new Error(`Conflicting side for ${team} in ${id}`);
-				sides.set(team, name);
-			}
+			recordSide(sides, team, field(record, "Side"), id);
 			gameLines.push({
 				player: player.id,
 				team,
@@ -146,23 +181,44 @@ export function normalizeGames(
 				visionScore: stat(record, "VisionScore"),
 			});
 		}
+		return { gameLines, sides };
+	}
+
+	function countOddities(
+		winner: string | undefined,
+		patch: string | undefined,
+		draft: CargoRow | undefined,
+		firstTeam: GameTeam,
+		secondTeam: GameTeam,
+		gameLines: GameLine[],
+	) {
+		if (!winner) oddities.missingWinner++;
+		if (!patch) oddities.missingPatch++;
+		if (!draft) oddities.missingDraft++;
+		else if (
+			[firstTeam, secondTeam].some(
+				(team) => team.picks.includes(null) || team.bans.includes(null),
+			)
+		)
+			oddities.partialDraft++;
+		if (gameLines.length !== 10) oddities.incompleteLines++;
+	}
+
+	const output: Game[] = [];
+	// Read the latest public handle for each player, using game id to break ties.
+	for (const row of orderBy(source.games, (row) =>
+		key(gameDate(row), required(row, "GameId")),
+	)) {
+		const id = required(row, "GameId");
+		const draft = drafts.get(id);
+		const { gameLines, sides } = readLines(id);
 		const first = resolveTeam(required(row, "Team1"));
 		const second = resolveTeam(required(row, "Team2"));
 		const firstSide =
 			sides.get(first) ?? (sides.get(second) === "blue" ? "red" : "blue");
 		const secondSide =
 			sides.get(second) ?? (firstSide === "blue" ? "red" : "blue");
-		const draftFirst = draft && resolveTeam(required(draft, "Team1"));
-		const draftSecond = draft && resolveTeam(required(draft, "Team2"));
-		if (
-			draft &&
-			!(
-				(draftFirst === first && draftSecond === second) ||
-				(draftFirst === second && draftSecond === first)
-			)
-		) {
-			throw new Error(`Draft teams differ from scoreboard in ${id}`);
-		}
+		const draftFirst = draftTeam(draft, first, second, resolveTeam, id);
 		function gameTeam(
 			team: string,
 			side: GameTeam["side"],
@@ -186,26 +242,9 @@ export function normalizeGames(
 		}
 		const firstTeam = gameTeam(first, firstSide, "Team1");
 		const secondTeam = gameTeam(second, secondSide, "Team2");
-		const winTeam = field(row, "WinTeam");
-		const winSlot = field(row, "Winner");
-		const winner = winTeam
-			? resolveTeam(winTeam)
-			: winSlot === "1"
-				? first
-				: winSlot === "2"
-					? second
-					: undefined;
+		const winner = winnerOf(row, first, second, resolveTeam);
 		const patch = field(row, "Patch");
-		if (!winner) oddities.missingWinner++;
-		if (!patch) oddities.missingPatch++;
-		if (!draft) oddities.missingDraft++;
-		else if (
-			[firstTeam, secondTeam].some(
-				(team) => team.picks.includes(null) || team.bans.includes(null),
-			)
-		)
-			oddities.partialDraft++;
-		if (gameLines.length !== 10) oddities.incompleteLines++;
+		countOddities(winner, patch, draft, firstTeam, secondTeam, gameLines);
 		output.push({
 			id,
 			tournament: required(row, "OverviewPage"),

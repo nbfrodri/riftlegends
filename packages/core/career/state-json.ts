@@ -9,7 +9,22 @@ const SET = "$set";
 const UNDEFINED = "$undefined";
 const TAGS = [MAP, SET, UNDEFINED];
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+/** `value`, or its tag. Only what JSON writes as it is gets through. */
+function writtenObject(key: string, value: object): unknown {
+	if (Array.isArray(value)) return value;
+	if (value instanceof Map) return { [MAP]: [...value] };
+	if (value instanceof Set) return { [SET]: [...value] };
+	const prototype = Object.getPrototypeOf(value);
+	if (prototype !== Object.prototype)
+		throw new Error(
+			`A state cannot hold a ${prototype?.constructor?.name ?? "null-prototype object"} (at "${key}")`,
+		);
+	for (const tag of TAGS)
+		if (Object.hasOwn(value, tag))
+			throw new Error(`A state cannot use the key ${tag} (at "${key}")`);
+	return value;
+}
+
 function written(key: string, value: unknown): unknown {
 	if (value === undefined) return { [UNDEFINED]: 0 };
 	switch (typeof value) {
@@ -20,20 +35,8 @@ function written(key: string, value: unknown): unknown {
 			if (!Number.isFinite(value))
 				throw new Error(`A state cannot hold ${value} (at "${key}")`);
 			return value;
-		case "object": {
-			if (value === null || Array.isArray(value)) return value;
-			if (value instanceof Map) return { [MAP]: [...value] };
-			if (value instanceof Set) return { [SET]: [...value] };
-			const prototype = Object.getPrototypeOf(value);
-			if (prototype !== Object.prototype)
-				throw new Error(
-					`A state cannot hold a ${prototype?.constructor?.name ?? "null-prototype object"} (at "${key}")`,
-				);
-			for (const tag of TAGS)
-				if (Object.hasOwn(value, tag))
-					throw new Error(`A state cannot use the key ${tag} (at "${key}")`);
-			return value;
-		}
+		case "object":
+			return value === null ? value : writtenObject(key, value);
 		default:
 			throw new Error(`A state cannot hold a ${typeof value} (at "${key}")`);
 	}

@@ -1,6 +1,6 @@
 import type { CatalogChampion } from "./champion-content.ts";
 import { recordPick, type SeasonPresence } from "./champion-presence.ts";
-import { type Client, OfflineCacheMiss } from "./client.ts";
+import { type CargoRow, type Client, OfflineCacheMiss } from "./client.ts";
 import { historicalLeagueFilter } from "./history.ts";
 import { roleOf } from "./normalization.ts";
 
@@ -29,7 +29,22 @@ export function championResolver(catalog: readonly CatalogChampion[]) {
 	};
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+function addPicks(
+	picks: readonly CargoRow[],
+	ids: ReadonlyMap<string, string>,
+	season: SeasonPresence,
+) {
+	for (const row of picks) {
+		const name = normalize(row.Champion ?? "");
+		if (!name || name === "none") continue;
+		const id = ids.get(aliases.get(name) ?? name);
+		if (!id) throw new Error(`Unmapped historical champion: ${row.Champion}`);
+		const role =
+			roleOf(row.IngameRole ?? undefined) ?? roleOf(row.Role ?? undefined);
+		recordPick(season, id, role, count(row.Games));
+	}
+}
+
 export async function championHistory(
 	client: Client,
 	catalog: readonly CatalogChampion[],
@@ -68,16 +83,7 @@ export async function championHistory(
 					group_by: "SP.Champion,SP.IngameRole,SP.Role",
 				},
 			);
-			for (const row of picks) {
-				const name = normalize(row.Champion ?? "");
-				if (!name || name === "none") continue;
-				const id = ids.get(aliases.get(name) ?? name);
-				if (!id)
-					throw new Error(`Unmapped historical champion: ${row.Champion}`);
-				const role =
-					roleOf(row.IngameRole ?? undefined) ?? roleOf(row.Role ?? undefined);
-				recordPick(season, id, role, count(row.Games));
-			}
+			addPicks(picks, ids, season);
 			for (const entry of season.champions.values())
 				entry.bans = entry.picks * currentBanRatio;
 			seasons.push(season);

@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
 import { indexContent } from "../content/content-index";
-import { pickScorer, pickTotal } from "./components/pick";
+import { pickScorer, pickTotal, scorePick } from "./components/pick";
 import type { AiContext } from "./context";
-import { scenario } from "./fixtures/scenario";
+import { fixedParts } from "./fixed-parts";
+import { points, scenario } from "./fixtures/scenario";
 import { replyScorer } from "./reply-scorer";
 
 // The shared search must name the champion that scoring every free champion
@@ -117,3 +118,34 @@ it.each([
 			expect(best(last), last).toBe(bruteForce(base, open, last));
 	},
 );
+
+// The search stops at the first bound below the best total, so a bound under
+// the total of its champion could lose the winner.
+it.each([
+	{ step: 6, order: "first", picks: { shoal: ["waxblade"] } },
+	{ step: 9, order: "first", picks: { forge: ["reedclaw"] } },
+	{ step: 11, order: "last", picks: { shoal: ["silkflare", "mosshelm"] } },
+	{
+		step: 19,
+		order: "last",
+		picks: { forge: ["glasswake"], shoal: ["waxblade", "mosshelm"] },
+	},
+] as const)("no champion scores above its bound at step $step", (turn) => {
+	const ctx = scenario(turn);
+	const parts = fixedParts(ctx);
+	const score = pickScorer(ctx);
+	for (const { id } of ctx.content.champions)
+		expect(pickTotal(score, id)).toBeLessThanOrEqual(parts(id).bound);
+});
+
+it("a champion with several lanes open never scores more flex than its bound", () => {
+	const ctx = scenario({ step: 6 });
+	const parts = fixedParts(ctx);
+	const flex = ctx.content.champions.map(({ id }) => ({
+		scored: points(scorePick(ctx, id), "flex"),
+		bound: parts(id).flexBound,
+	}));
+	expect(flex.some(({ scored }) => scored > 0)).toBe(true);
+	for (const { scored, bound } of flex)
+		expect(scored).toBeLessThanOrEqual(bound);
+});
