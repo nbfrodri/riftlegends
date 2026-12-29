@@ -1,7 +1,7 @@
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { enterCareer } from "./career-entry-flow";
-import { layout, sizes } from "./draft-layout";
+import { barFits, layout, sizes } from "./draft-layout";
 import { expect, test } from "./fixtures";
 import { toPreSeries } from "./pre-series-flow";
 import {
@@ -190,27 +190,6 @@ test("U8, U5: the career, handed over from «Lado y orden», reopened mid-draft 
 	await button(page, "Volver a Inicio").click();
 	await expect(heading(page, "Inicio")).toBeVisible();
 });
-
-/** Every button of the bar is inside it, and its big text is whole. */
-const barFits = (page: Page) =>
-	page.locator("[data-turn-bar]").evaluate((bar) => {
-		const edge = bar.getBoundingClientRect();
-		const inside = [...bar.querySelectorAll("[data-slot=button]")].every(
-			(button) => {
-				const box = button.getBoundingClientRect();
-				return (
-					box.left >= edge.left &&
-					box.right <= edge.right &&
-					box.top >= edge.top &&
-					box.bottom <= edge.bottom
-				);
-			},
-		);
-		const text = bar.querySelector(
-			"h2, [role=status], [data-rejection]",
-		) as HTMLElement;
-		return inside && text.scrollWidth <= text.clientWidth;
-	});
 
 test("U7: the help and the coach fit at every size and never move the board, even with a long name", async ({
 	appWindow: page,
