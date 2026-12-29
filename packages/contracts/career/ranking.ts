@@ -46,6 +46,11 @@ export interface CareerRanking extends RankingDate {
 	readonly rows: readonly RankingRow[];
 }
 
+export interface CareerHomeRanking {
+	readonly rows: readonly Pick<RankingRow, "team" | "place" | "placeChange">[];
+	readonly rival: number | null;
+}
+
 export interface CareerTeamRanking {
 	readonly team: string;
 	/** Oldest first. Just the initial standing until a week closes. */

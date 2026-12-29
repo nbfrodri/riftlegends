@@ -42,6 +42,7 @@ describe("the line of a season", () => {
 
 	it("reads again only the last week, the one that may still grow", () => {
 		const read: number[] = [];
+		let records = 0;
 		const file = fileOf(
 			inPositions([
 				...opening,
@@ -51,6 +52,10 @@ describe("the line of a season", () => {
 		);
 		const counted: NewsFile = {
 			...file,
+			trajectoryRows: () => {
+				records++;
+				return file.trajectoryRows();
+			},
 			newsRows: (week, ...rest) => {
 				read.push(week.week);
 				return file.newsRows(week, ...rest);
@@ -58,8 +63,10 @@ describe("the line of a season", () => {
 		};
 		const first = careerNewsSeason(over, counted);
 		expect(read).toEqual([0, 2, 3]);
+		expect(records).toBe(1);
 		expect(careerNewsSeason(over, counted)).toEqual(first);
 		expect(read).toEqual([0, 2, 3, 3]);
+		expect(records).toBe(2);
 	});
 
 	it("has only the weeks of its year, up to its last one", () => {

@@ -4,12 +4,8 @@ import {
 	type PlayerRequest,
 	type PlayerRequestKind,
 } from "@rift-legends/contracts";
-import { stageDays } from "../competition/calendar-windows";
-import type { RunningSeason } from "../competition/handlers";
-import { splitsOf } from "../competition/stage-model";
 import { indexContent } from "../content/content-index";
 import { decidePlayerOffer } from "../market/decision";
-import { max } from "../math/int";
 import type { Career } from "./career";
 import { lastWindow, seasonWindows } from "./market-calendar";
 import type { MarketStep } from "./market-deals";
@@ -23,6 +19,7 @@ import {
 	playerIn,
 	situationOf,
 } from "./market-people";
+import { type benchedIn, rulesFor, wantsRenewal } from "./request-thresholds";
 
 // Who asks the user's club for something, and for what (plan 17, R1 to R3;
 // #1618): to renew, to play more or to leave.
@@ -40,6 +37,21 @@ export const withMarket = (
 	...career,
 	market: { ...career.market, ...market },
 });
+
+/** Only the club's own remember how it treated them. */
+export function forgetOthers(state: MarketState): Career {
+	const { career } = state;
+	const treated = Object.entries(career.market.treatment);
+	if (!treated.length) return career;
+	const mine = new Set<string>(
+		everyone(state.season)
+			.filter(({ team }) => isUsers(career, team))
+			.map(({ id }) => id),
+	);
+	return withMarket(career, {
+		treatment: Object.fromEntries(treated.filter(([id]) => mine.has(id))),
+	});
+}
 
 /** Whether a no to a request unsettles him: he wants to leave (R3). */
 export const refusalUpsets = (
@@ -86,50 +98,6 @@ export function promiseTo(state: MarketState, player: string) {
 }
 
 /**
- * The series of the club's last split to end by `day`, and how many of them
- * a player played.
- */
-export function lastSplitOf(season: RunningSeason, team: string, day: number) {
-	const league = season.formats.find(
-		({ id }) => id === season.graph.teams.get(team)?.competition,
-	);
-	const splits = (league ? splitsOf(league) : [])
-		.map(([, stages]) => ({
-			ids: new Set(stages.map(({ id }) => id)),
-			end: stages
-				.map((stage) => stageDays(stage.window, season.year).endDay)
-				.reduce(max, 0),
-		}))
-		.filter(({ end }) => end <= day)
-		.sort((a, b) => a.end - b.end);
-	const last = splits.at(-1);
-	const series = [...season.records.values()].filter(
-		({ competition, stage, teams }) =>
-			competition === league?.id &&
-			last?.ids.has(stage) &&
-			teams.includes(team),
-	);
-	return (player: string) => {
-		const played = series.filter(({ games }) =>
-			games.some(({ lines }) => lines.some((line) => line.player === player)),
-		);
-		return { played: played.length, series: series.length };
-	};
-}
-
-/**
- * Whether he sat out more than half the series of the club's last split to
- * end by `day` (R2). Nobody joins between a split's end and the next window.
- */
-export function benchedIn(season: RunningSeason, team: string, day: number) {
-	const lastSplit = lastSplitOf(season, team, day);
-	return (player: string) => {
-		const { played, series } = lastSplit(player);
-		return played * 2 < series;
-	};
-}
-
-/**
  * How he sees his club: its place and his salary as if he were free to choose
  * them, plus what ties him to it. Below his threshold, he wants out (R3).
  */
@@ -137,6 +105,7 @@ export function outlook(
 	state: MarketState,
 	player: MarketPlayer,
 	window: number,
+	missedSeason = false,
 ) {
 	const { team } = state.career;
 	const situation = situationOf(state, player, team, window);
@@ -158,18 +127,32 @@ export function outlook(
 	if (decision.answer === "league-rule") return null;
 	const { weights } = PLAYER_PERSONALITIES[player.personality];
 	const ties = (current.yearsAtClub + current.requestsMet) * weights.loyalty;
+	const rules = rulesFor(player.personality);
+	const ignoredAmbition =
+		rules.ignoreAmbitionLoss &&
+		decision.components.some((c) => c.factor === "ambition" && c.points < 0);
+	const components = decision.components.map((component) => {
+		if (component.factor === "loyalty") return { ...component, points: ties };
+		if (component.factor === "ambition" && ignoredAmbition)
+			return { ...component, points: 0 };
+		return component;
+	});
+	const utility = components.reduce((sum, part) => sum + part.points, 0);
+	const extra = missedSeason ? rules.missedSeasonPoints : 0;
 	return {
-		wantsOut: decision.utility + ties < decision.threshold,
-		components: decision.components.map((component) =>
-			component.factor === "loyalty"
-				? { ...component, points: ties }
-				: component,
-		),
+		wantsOut: utility < decision.threshold + extra,
+		ordinaryStay: utility >= decision.threshold,
+		ignoredAmbition,
+		components,
+		fairSalary: situation.fairSalary,
 	};
 }
 
 /** What is asked as a window opens; `null` between openings. */
-type Opening = { readonly benched: (player: string) => boolean } | null;
+type Opening = {
+	readonly benched: ReturnType<typeof benchedIn>;
+	readonly missedSeason?: boolean;
+} | null;
 
 /** What he asks for: to leave first, and then what he minds more (R4). */
 function wish(
@@ -179,7 +162,13 @@ function wish(
 		opening,
 		window,
 		wantsOut,
-	}: { opening: Opening; window: number; wantsOut: boolean },
+		fairSalary,
+	}: {
+		opening: Opening;
+		window: number;
+		wantsOut: boolean;
+		fairSalary: number;
+	},
 ): PlayerRequestKind | null {
 	const { career, season } = state;
 	const { listed, joined, requests } = career.market;
@@ -190,16 +179,26 @@ function wish(
 				other.kind === kind &&
 				other.window >= since,
 		);
+	const settlingIn = joined[player.id] === season.year;
 	if (wantsOut) {
-		const settlingIn = joined[player.id] === season.year;
 		return settlingIn || listed.includes(player.id) || asked("leave", window)
 			? null
 			: "leave";
 	}
 	if (!opening) return null;
-	const { untilSeason = 0 } = contractOf(state, player.id) ?? {};
-	const renews = untilSeason <= season.year && !asked("renew", 0);
-	const sits = !isStarter(state, player) && opening.benched(player.id);
+	const { untilSeason = 0, salary = 0 } = contractOf(state, player.id) ?? {};
+	const renews =
+		!asked("renew", 0) &&
+		wantsRenewal(
+			player.personality,
+			untilSeason - season.year + 1,
+			salary,
+			fairSalary,
+		);
+	const sits =
+		!(window === 0 && settlingIn) &&
+		!isStarter(state, player) &&
+		opening.benched(player.id, player.personality);
 	const { minutes, loyalty } = PLAYER_PERSONALITIES[player.personality].weights;
 	if (sits && (!renews || minutes > loyalty)) return "minutes";
 	return renews ? "renew" : null;
@@ -213,11 +212,22 @@ function requestOf(
 ) {
 	const upset = state.career.market.unsettled.includes(player.id);
 	if (!opening && !upset) return null;
-	const view = outlook(state, player, window);
+	const view = outlook(state, player, window, opening?.missedSeason);
 	if (!view) return null;
 	const wantsOut = upset || view.wantsOut;
-	const kind = wish(state, player, { opening, window, wantsOut });
-	return kind && { kind, components: view.components };
+	const kind = wish(state, player, {
+		opening,
+		window,
+		wantsOut,
+		fairSalary: view.fairSalary,
+	});
+	if (!kind) return null;
+	const tipped = kind === "leave" && !upset && view.ordinaryStay;
+	return {
+		kind,
+		components: view.components,
+		...(tipped && { missedSeason: true as const }),
+	};
 }
 
 /** What the user's players ask for on the day of `state`. */
@@ -242,9 +252,8 @@ export function ask(state: MarketState, opening: Opening): MarketStep {
 		});
 	if (!asking.length) return { career, facts: [] };
 	const added = asking.map(
-		({ player, kind }): PlayerRequest => ({
-			player,
-			kind,
+		({ components: _, ...request }): PlayerRequest => ({
+			...request,
 			window,
 			until,
 			status: "open",
@@ -252,12 +261,10 @@ export function ask(state: MarketState, opening: Opening): MarketStep {
 	);
 	return {
 		career: withMarket(career, { requests: [...requests, ...added] }),
-		facts: asking.map(({ player, kind, components }) => ({
+		facts: asking.map((request) => ({
 			type: "player.requested",
-			player,
-			kind,
+			...request,
 			until,
-			components,
 		})),
 	};
 }

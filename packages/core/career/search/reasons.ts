@@ -1,7 +1,7 @@
 import type { BreakdownLine } from "../../club-ai/decide";
 import { ceilDiv, idiv } from "../../math/int";
 import type { MarketState } from "../market-people";
-import { lastSplitOf } from "../request-wishes";
+import { lastSplitOf } from "../request-thresholds";
 import type { Assessed } from "./report";
 
 // Why a candidate is in the list (plan 58, L5): each reason comes from the

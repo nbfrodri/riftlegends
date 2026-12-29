@@ -1,12 +1,10 @@
 import type { DraftView, SeriesOptions, Side } from "@rift-legends/contracts";
-import { Button } from "@rift-legends/ui-kit/components/button";
 import {
 	Tab,
 	Tabs,
 	TabsList,
 	TabsPanel,
 } from "@rift-legends/ui-kit/components/tabs";
-import { Check } from "lucide-react";
 import {
 	type KeyboardEvent,
 	type MouseEvent,
@@ -28,6 +26,7 @@ import {
 import { ChampionCardHint } from "./champion-card-hint";
 import { ChampionInspection } from "./champion-inspection";
 import { ChampionPool, type PoolChampion } from "./champion-pool";
+import { HELP_PANEL_ID } from "./coach-help";
 import {
 	InspectionPanel,
 	PlayerAttributes,
@@ -36,6 +35,7 @@ import {
 } from "./player-card";
 import { PlayerPools } from "./player-pools";
 import { type PlayerRef, TeamColumn } from "./team-column";
+import { HELP_BUTTON, stepOf, type Turn, TurnBar } from "./turn-bar";
 
 const BOARD_TABS = ["champions", "pools"] as const;
 // The pool's tabs sit inside its panel: Caja segments with a full border and
@@ -44,11 +44,6 @@ const TAB =
 	"rounded-control px-2.5 py-0.5 font-bold font-display text-[19px] tracking-heading data-active:bg-surface";
 const PANEL =
 	"flex min-h-0 flex-1 flex-col border-0 bg-transparent focus-visible:outline-0";
-
-type Turn = Extract<
-	NonNullable<DraftView["turn"]>,
-	{ action: "ban" | "pick" | "roles" }
->;
 
 const draftTurn = (view: DraftView): Turn | null =>
 	view.turn && "side" in view.turn && view.turn.action !== "roles"
@@ -74,85 +69,28 @@ const KEEPS_ON_CLICK =
 /** Escape here keeps the selection: search, inspection bars and the champion card. */
 const KEEPS_ON_ESCAPE =
 	"input, select, textarea, details, [data-champion-card]";
+/** The card of an option is over the help, and gives the focus back to it. */
+const KEEPS_HELP = `#${HELP_PANEL_ID}, ${HELP_BUTTON}, [data-champion-card]`;
 const inside = (target: EventTarget, selector: string) =>
 	target instanceof Element && !!target.closest(selector);
-
-/** The bar under the grid: whose turn it is, the selection and Confirm. */
-function TurnBar(props: {
-	turn: Turn;
-	view: DraftView;
-	mine: boolean;
-	selectedName: string | null;
-	onConfirm: () => Promise<boolean>;
-}) {
-	const { t } = useTranslation();
-	const { options } = useDraftSession();
-	const { turn, view } = props;
-	const [confirmedView, setConfirmedView] = useState<DraftView | null>(null);
-	const busy = confirmedView === view;
-	const confirm = async () => {
-		setConfirmedView(view);
-		// Keep this turn disabled until its new view arrives, or allow a retry on rejection.
-		if (!(await props.onConfirm())) {
-			setConfirmedView((previous) => (previous === view ? null : previous));
-		}
-	};
-	const team = teamName(options, turn.team);
-	const side = view[turn.side];
-	const label =
-		turn.action === "ban"
-			? t("draft.board.turn.ban", { n: side.bans.length + 1, team })
-			: t("draft.board.turn.pick", {
-					slot: `${turn.side === "blue" ? "B" : "R"}${side.picks.length + 1}`,
-					team,
-				});
-	return (
-		<div
-			data-keep-selection
-			className="-mx-[15px] mt-auto flex items-center justify-between gap-3.5 border-line border-t bg-surface px-[15px] py-[9px]"
-		>
-			<div aria-live="polite" className="min-w-0">
-				<p className="font-semibold text-[11px] text-action uppercase tracking-[0.055em]">
-					{label}
-				</p>
-				{props.mine ? (
-					<h2 className="truncate font-bold font-display text-[clamp(24px,2.5vw,38px)] leading-tight tracking-champion">
-						{props.selectedName ?? t("draft.board.choose")}
-					</h2>
-				) : (
-					<p
-						role="status"
-						className="font-bold font-display text-[clamp(20px,2vw,30px)] text-muted leading-tight tracking-champion"
-					>
-						{t("draft.board.theirTurn", { team })}
-					</p>
-				)}
-			</div>
-			<Button
-				data-silent-click
-				disabled={!props.mine || !props.selectedName || busy}
-				onClick={() => void confirm()}
-			>
-				<Check aria-hidden="true" className="size-4" />
-				{t(`draft.board.confirm.${turn.action === "ban" ? "ban" : "pick"}`)}
-			</Button>
-		</div>
-	);
-}
 
 /**
  * U3 and U5: the draft board. Both sides' picks and bans, the champion pool
  * and, on the user's turn, Confirm sends `draft.ban` or `draft.pick`. On the
- * AI's turn the board shows the acting team until the core confirms its move.
+ * AI's turn, or the coach's (plan 59), the board shows the acting team until
+ * the core confirms its move.
  */
 export function DraftBoard() {
 	const { t } = useTranslation();
-	const { view, options, mine, send, aiTurn } = useDraftSession();
+	const { view, options, mine, send, aiTurn, coached, coachTurn } =
+		useDraftSession();
 	const [selected, setSelected] = useState<string | null>(null);
 	// No player is selected until a click (user request, 03-12).
 	const [player, setPlayer] = useState<PlayerRef | null>(null);
 	const [cardOpen, setCardOpen] = useState(false);
 	const [aiOpen, setAiOpen] = useAiPanelOpen();
+	// The turn the user asked about: the help closes when it passes (#2140).
+	const [helpTurn, setHelpTurn] = useState<string | null>(null);
 	if (!view) throw new Error("The draft board needs a series");
 	const pool = usePool(view, options);
 	const teams = useMemo(
@@ -162,10 +100,15 @@ export function DraftBoard() {
 			),
 		[view.blue.team, view.red.team, options.teams],
 	);
-	const select = useCallback((id: string) => {
-		setSelected(id);
-		playSound("select");
-	}, []);
+	const select = useCallback(
+		(id: string) => {
+			// The coach chooses while they hold the draft (plan 59, U3).
+			if (coached) return;
+			setSelected(id);
+			playSound("select");
+		},
+		[coached],
+	);
 
 	const showPlayer = useCallback((ref: PlayerRef) => {
 		setPlayer(ref);
@@ -180,8 +123,13 @@ export function DraftBoard() {
 		setPlayer(null);
 		setCardOpen(false);
 	};
+	const turn = draftTurn(view);
+	const myTurn = turn !== null && turn.team === mine && !coachTurn;
+	const thisTurn = `${view.game}:${stepOf(view)}`;
+	const helpOpen = myTurn && helpTurn === thisTurn;
 	const clearOnClick = (event: MouseEvent) => {
 		if (aiOpen && !inside(event.target, `#${AI_PANEL_ID}`)) setAiOpen(false);
+		if (!inside(event.target, KEEPS_HELP)) setHelpTurn(null);
 		if (!inside(event.target, KEEPS_ON_CLICK)) clear();
 	};
 	const clearOnEscape = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -195,11 +143,12 @@ export function DraftBoard() {
 			event.currentTarget
 				.querySelector<HTMLElement>("#player-card > summary")
 				?.focus();
+		} else if (helpOpen) {
+			setHelpTurn(null);
+			event.currentTarget.querySelector<HTMLElement>(HELP_BUTTON)?.focus();
 		} else if (aiOpen) setAiOpen(false);
 		else if (!inside(event.target, KEEPS_ON_ESCAPE)) clear();
 	};
-	const turn = draftTurn(view);
-	const myTurn = turn !== null && turn.team === mine;
 	const choice = pool.find((c) => c.id === selected && c.unavailable === null);
 
 	const confirm = () => {
@@ -243,9 +192,9 @@ export function DraftBoard() {
 		>
 			<Inspection
 				player={shown}
-				rivalSide={mine ? (mine === view.blue.team ? "red" : "blue") : null}
-				rival={mine === view.blue.team ? view.red.team : view.blue.team}
-				rivalPicks={mine === view.blue.team ? view.red.picks : view.blue.picks}
+				mine={mine}
+				blue={view.blue}
+				red={view.red}
 				game={view.game}
 				options={options}
 				cardOpen={cardOpen}
@@ -281,6 +230,7 @@ export function DraftBoard() {
 								champions={pool}
 								selected={choice?.id ?? null}
 								onSelect={select}
+								locked={coached}
 							/>
 						</TabsPanel>
 						<TabsPanel value="pools" className={PANEL}>
@@ -289,6 +239,7 @@ export function DraftBoard() {
 								champions={pool}
 								selected={choice?.id ?? null}
 								onSelect={select}
+								locked={coached}
 							/>
 						</TabsPanel>
 					</Tabs>
@@ -297,8 +248,15 @@ export function DraftBoard() {
 							turn={turn}
 							view={view}
 							mine={myTurn}
-							selectedName={choice?.name ?? null}
+							selected={choice ?? null}
+							onSelect={select}
 							onConfirm={confirm}
+							helpOpen={helpOpen}
+							onHelpOpen={(open) => setHelpTurn(open ? thisTurn : null)}
+							onHandOver={() => {
+								setSelected(null);
+								setHelpTurn(null);
+							}}
 						/>
 					)}
 				</section>
@@ -311,9 +269,9 @@ export function DraftBoard() {
 /** The collapsible bars above the board: player card (U5) and AI read (#194). */
 const Inspection = memo(function Inspection(props: {
 	player: PlayerRef | null;
-	rivalSide: Side | null;
-	rival: string;
-	rivalPicks: readonly string[];
+	mine: string | null;
+	blue: DraftView["blue"];
+	red: DraftView["red"];
 	game: number;
 	options: SeriesOptions;
 	cardOpen: boolean;
@@ -324,7 +282,8 @@ const Inspection = memo(function Inspection(props: {
 	shownBefore: number | null;
 }) {
 	const { t } = useTranslation();
-	const { options, player } = props;
+	const { options, player, blue, red } = props;
+	const teams = useMemo(() => [blue, red], [blue, red]);
 	const championNames = useMemo(
 		() => new Map(options.champions.map((c) => [c.id, c.name])),
 		[options.champions],
@@ -378,8 +337,8 @@ const Inspection = memo(function Inspection(props: {
 				key={props.game}
 				game={props.game}
 				options={options}
-				rival={props.rivalSide ? props.rival : null}
-				picks={props.rivalPicks}
+				mine={props.mine}
+				teams={teams}
 				open={props.aiOpen}
 				onOpenChange={props.onAiOpen}
 				shownBefore={props.shownBefore}
