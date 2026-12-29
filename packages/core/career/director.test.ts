@@ -53,6 +53,7 @@ describe("the instructions (P5)", () => {
 		const game = directorGame();
 		expect(directorIn(game)).toEqual({
 			director: { person: "bo", level: 68, concession: 32 },
+			away: false,
 			limits: {},
 		});
 		expect(careerOf(game)).not.toHaveProperty("directorLimits");
@@ -72,7 +73,11 @@ describe("the instructions (P5)", () => {
 	it("can be given before there is a director, but not without a club", () => {
 		const game = staffMarket();
 		instruct(game, { years: 1 });
-		expect(directorIn(game)).toEqual({ director: null, limits: { years: 1 } });
+		expect(directorIn(game)).toEqual({
+			director: null,
+			away: false,
+			limits: { years: 1 },
+		});
 	});
 
 	it.each<[string, object]>([
