@@ -108,7 +108,7 @@ Si no renuevas a un jugador, se va al acabar su contrato. La excepción es **el 
 
 ## Ofertas y peticiones
 
-Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden salen en los **avisos de Inicio**, primero lo que caduca antes. Si varios clubes quieren al mismo jugador, el aviso dice la oferta más alta y cuántos más hay. Pulsa el aviso y se abre su ficha en «Contrato»; si varios jugadores piden lo mismo el mismo día, se abre Plantilla. Si hay varias cosas con el mismo jugador, eliges cuál arriba.
+Las ofertas por tus jugadores, lo que contestan a las tuyas y lo que te piden salen en [Correo](correo.md) y, los más urgentes, en los **avisos de Inicio**, primero lo que caduca antes. Si varios clubes quieren al mismo jugador, el aviso dice la oferta más alta y cuántos más hay. El aviso abre su mensaje y el botón del mensaje, su ficha en «Contrato»; si varios jugadores piden lo mismo el mismo día, abre los contratos de Plantilla. Si hay varias cosas con el mismo jugador, eliges cuál arriba.
 
 **Te ofrecen por un jugador tuyo.** La rueda es la del club que lo quiere: verde es lo que le atrae de irse. En el centro, si se iría o por cuánto al año. Al lado, lo que pagan frente a lo normal y a su cláusula, quién te queda en su posición, su popularidad y lo que tendrías para fichar.
 

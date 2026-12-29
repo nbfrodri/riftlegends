@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore } from "./careers-core";
-import { openCareer } from "./open-career";
+import { openCareer, openMessage } from "./open-career";
 import { hold, withView } from "./with-view";
 
 // Plan 12, D1 (#2034): the MSI gives two leagues a place at Worlds. If one is
@@ -338,7 +338,7 @@ describe("other leagues win the places", () => {
 		});
 		await user.click(await sidebar.findByRole("button", { name: "Un día" }));
 		expect(await screen.findByText(NOTICE)).toBeTruthy();
-		const offers = await screen.findByRole("button", { name: "Ver ofertas" });
+		const offers = await openMessage(user);
 		await waitFor(() => expect(offers).toHaveProperty("disabled", false));
 		await user.click(offers);
 		await user.click(

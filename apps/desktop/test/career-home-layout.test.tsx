@@ -384,22 +384,19 @@ describe("the alerts", () => {
 	test("the item of the news goes before the managers", async () => {
 		careers.create({ name: "Forge" });
 		const item = newsItem({ closeness: "own" });
-		const { user } = await open((apis: Core) => {
+		await open((apis: Core) => {
 			four(apis);
 			withNews(apis, [{ year: 2026, monday: -3, weeks: [[item]] }], item.id);
 		});
-		await screen.findByRole("button", { name: "2 avisos más" });
-		const list = screen.getByRole("list", { name: "Avisos" });
-		const texts = within(list)
-			.getAllByRole("listitem")
-			.map(({ textContent }) => textContent ?? "");
-		expect(texts[0]).toMatch(/^No se pudo hacer la copia/);
-		await user.click(screen.getByRole("button", { name: "2 avisos más" }));
-		const all = within(screen.getByRole("dialog", { name: "Avisos" }))
-			.getAllByRole("listitem")
-			.map(({ textContent }) => textContent ?? "");
-		expect(all[3]).toMatch(/^Forge, número 1 del mundo/);
-		expect(all[4]).toMatch(/^Orbit es el nuevo manager/);
+		const list = await screen.findByRole("list", { name: "Avisos" });
+		const texts = () =>
+			within(list)
+				.getAllByRole("listitem")
+				.map(({ textContent }) => textContent ?? "");
+		// The managers' does not fit: each has a screen of its own.
+		await waitFor(() => expect(texts()).toHaveLength(4));
+		expect(texts()[0]).toMatch(/^No se pudo hacer la copia/);
+		expect(texts()[3]).toMatch(/^Forge, número 1 del mundo/);
 	});
 
 	test("four fit: first the warning, then what waits for an answer, then the news", async () => {
@@ -413,8 +410,8 @@ describe("the alerts", () => {
 			.getAllByRole("listitem")
 			.map(({ textContent }) => textContent ?? "");
 		expect(texts[0]).toMatch(/^No se pudo hacer la copia/);
-		expect(texts[1]).toMatch(/^Emberjaw quiere renovar.*Hasta el 28 ene/);
-		expect(texts[2]).toMatch(/^\w+ quiere ficharte.*Hasta el 31 ene/);
+		expect(texts[1]).toMatch(/^Emberjaw pide renovar.*Hasta el 28 ene/);
+		expect(texts[2]).toMatch(/^\w+ te ofrece su banquillo.*Hasta el 31 ene/);
 		expect(texts[3]).toMatch(/^Orbit es el nuevo manager.*Sustituye a Kestrel/);
 		await user.click(
 			within(list).getByRole("button", { name: /^Orbit es el nuevo manager/ }),
@@ -468,45 +465,37 @@ describe("the alerts", () => {
 			mail(apis, ...["a", "b", "c", "d"].map((club, at) => bench(club, at)));
 		});
 		const list = await screen.findByRole("list", { name: "Avisos" });
-		await within(list).findByRole("button", { name: "3 avisos más" });
+		await waitFor(() =>
+			expect(within(list).getAllByRole("listitem")).toHaveLength(4),
+		);
 		const texts = within(list)
 			.getAllByRole("listitem")
 			.map(({ textContent }) => textContent ?? "");
 		expect(texts[0]).toMatch(/^No se pudo hacer la copia/);
-		expect(texts[1]).toMatch(/a quiere ficharte/);
-		expect(texts[2]).toMatch(/b quiere ficharte/);
+		expect(texts[1]).toMatch(/a te ofrece su banquillo/);
+		expect(texts[2]).toMatch(/b te ofrece su banquillo/);
+		expect(texts[3]).toMatch(/c te ofrece su banquillo/);
 	});
 
-	test("with more, the fourth place says how many are left and opens them all", async () => {
+	test("a notice of the mail opens its message there (#2123)", async () => {
 		careers.create({ name: "Forge" });
-		const { user } = await open((apis) => {
-			four(apis);
-			mail(
-				apis,
-				...["forge-top", "forge-mid", "forge-bot"].map((name, at) =>
-					asked([name], 27 + at),
-				),
-				bench("breakwater", 30),
-			);
-		});
+		const { user, router } = await open((apis) =>
+			mail(apis, asked(["forge-top"], 27), bench("breakwater", 30)),
+		);
 		const list = await screen.findByRole("list", { name: "Avisos" });
-		const more = await within(list).findByRole("button", {
-			name: "3 avisos más",
-		});
-		expect(within(list).getAllByRole("listitem")).toHaveLength(4);
-		await user.click(more);
-		const all = within(await screen.findByRole("dialog", { name: "Avisos" }));
-		expect(all.getAllByRole("listitem")).toHaveLength(6);
-		await user.click(all.getByRole("button", { name: "Cerrar" }));
-		expect(screen.queryByRole("dialog")).toBeNull();
-		await user.click(more);
 		await user.click(
-			within(screen.getByRole("dialog")).getByRole("button", {
-				name: /^Ruvo quiere renovar/,
+			await within(list).findByRole("button", {
+				name: /te ofrece su banquillo/,
 			}),
 		);
-		const view = await screen.findByRole("radio", { name: "Contrato" });
-		expect((view as HTMLInputElement).checked).toBe(true);
+		await screen.findByRole("heading", { level: 1, name: "Correo" });
+		expect(router.state.location.search).toMatchObject({
+			message: "bench-breakwater",
+		});
+		expect(
+			(await screen.findByRole("heading", { level: 2, name: /banquillo/ }))
+				.textContent,
+		).toBe("Breakwater te ofrece su banquillo");
 	});
 });
 

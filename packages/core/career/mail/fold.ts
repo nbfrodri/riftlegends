@@ -7,8 +7,6 @@ import {
 	isOver,
 	type MailContext,
 	type MailThread,
-	MailThreads,
-	type Matter,
 	waits,
 } from "./threads";
 
