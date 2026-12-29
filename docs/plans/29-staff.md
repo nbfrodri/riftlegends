@@ -274,6 +274,7 @@ Cuenta la edad del 15 de enero de la temporada que empieza. Al crear la carrera 
 | Resto | Las otras 18 | No cambian con la edad; las cambian la experiencia vivida y, en su plan, el entrenamiento del staff |
 
 - **Lo vivido:** Experiencia y Reputación suben por los resultados del club al cierre (E4). A calibrar, +1 por playoffs de liga, final, participación internacional y título, hasta +4 al año por atributo. El campeón suma también la final si la hubo.
+- **Dónde se ve:** el nivel y los atributos nuevos, en la ficha y la Base de datos; las causas de cada cambio, en [#2207](https://github.com/nbfrodri/riftlegends/issues/2207).
 - **Sin declive físico** (E1) y sin retirada forzada por edad: la retirada del staff llega con la contratación.
 
 ## 6. Staff real y ficticio
