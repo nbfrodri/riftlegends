@@ -1,6 +1,6 @@
 # Plan 55: decisiones en las noticias
 
-- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)). Hechos #2084–#2086.
+- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)). Hechos #2084–#2087.
 - **Fase:** por partes. De 48 situaciones, 21 caben en la Fase 6, 24 en la 7 y 3 en la 8 ([catálogo](#3-catálogo)).
 - **Espera a:** #2043 y #2044 (noticias y su pantalla, Fase 6) y #1886 (ofertas). Cada situación espera, además, a los sistemas que mueve ([troceado](#6-troceado)).
 - **Ya decidido por el usuario:** cuatro familias (prensa, rumores, afición y patrocinadores, directiva), ampliadas el 26-12 con vestuario, staff, veteranos y jóvenes, tu futuro, preparar torneos, proyecto del club, crisis con la afición, y exhibiciones y retos; solo si pasa algo grande, de 8 a 10 al año; no responder es «sin comentarios», sin castigo; «Continuar» nunca se para por una.
@@ -122,14 +122,14 @@ Sin comentarios: no cambia nada.
 
 | Pasada | Para qué |
 | --- | --- |
-| Al cerrar cada semana, por fecha, también en días sin partidos | Lo normal |
-| Al día siguiente de tu serie, si es de playoffs, final o internacional | No llegar tarde: la siguiente puede ser al otro día |
+| Al cerrar el último día que se juega de cada semana: con series o, sin partidos, de mercado. Una semana sin ninguno no tiene pasada | Lo normal |
+| Al cerrar el día de tu serie, si es de playoffs, final o internacional | No llegar tarde: la siguiente puede ser al otro día |
 | Dentro de «Continuar» a la pretemporada (`career.nextSeason`) | C1, D5, D7 y H3 |
 | Al abrir y cerrar cada ventana, y tras una operación o una oferta por un jugador tuyo | Todo lo del mercado: ahí estás delante |
 
 En cada pasada:
 
-1. **Candidatas:** los sucesos de esta semana y de la anterior. Una que pierde su turno espera una semana; después se olvida.
+1. **Candidatas:** los sucesos de las dos últimas semanas. Una que pierde su turno espera a la siguiente pasada; a las dos semanas se olvida, aunque no haya habido ninguna.
 2. **Opciones:** se quitan las imposibles, las que chocan con una promesa abierta y las que no caben en el [tope](#4-efectos).
 3. **Fuera:** las situaciones que descansan, repiten familia o tipo, se quedan con menos de dos opciones o caducarían sin una parada tuya.
 4. **Gana la de más importancia.** Empate, por la semilla.
@@ -382,18 +382,31 @@ El lector da lo que había **al cerrar el día anterior.** Si leyera «hasta el 
 
 | Hecho | Campos |
 | --- | --- |
-| `dilemma.opened` | `id`, `situation`, `team`, `day`, `about` (personas y clubes), `options` con sus cifras y su `p` ya calculadas |
+| `dilemma.opened` | `id`, `situation`, `team`, `day`, `about` (personas y clubes), `text` (cuál de sus tres textos), `objective` (el split que cambia o se juega, si lo hay), `options` con sus cifras y su `p` ya calculadas |
 | `dilemma.answered` | `id`, `option`, o `null` si no respondes |
 | `dilemma.settled` | `id`, `outcome` (`kept`, `broken`, `won`, `lost` o `void`) y, si es `void`, el motivo |
 | `finance.adjusted` | `team`, `season`, `kind` (`transfers` o `wageCap`), `amount`, `dilemma`. `finance.moved` no sirve: exige una persona |
 | `career.objectiveChanged` | `team`, `season`, `objective`, `target` y `dilemma`: el puesto que pasa a pedir la directiva en un split sin resolver |
 
-- **Estado:** la abierta, los sucesos pendientes, las promesas, las dos últimas familias y tipos, y la última temporada de cada situación. En un campo opcional, **sin migración.** Una versión anterior de la app no abre la carrera.
+- **Estado:** la abierta, los sucesos pendientes, las promesas, las decisiones de esta temporada y la anterior, el último texto de cada situación y el tope reservado de cada club. En un campo opcional, **sin migración.** Una versión anterior de la app no abre la carrera.
 - **Lo que se debe al año siguiente y los objetivos cambiados** no van en el estado: salen de sus hechos al reabrir, como el resto del dinero (#2086).
 - **Objetivos.** Hoy presupuesto, managers de la IA, llegada a un club, perspectivas de un fichaje y fichas llaman a `boardObjectives` con la semilla. Todas pasan a una función, `clubObjectives`, que suma los objetivos cambiados.
 - **Al reabrir,** las consultas `boardFacts` y `financeFacts` de `persistence/store.ts` leen listas cerradas de tipos: se les añaden los nuevos. `foldFinances` trata hoy cualquier hecho desconocido como la respuesta a «Pedir más»: gana una rama por tipo.
 - **La noticia** es la de siempre (#2043): sale del hecho que la causa, se responda donde se responda. **El mensaje** del correo sale de `dilemma.opened` ([plan 56](56-correo-del-manager.md#de-dónde-sale-cada-mensaje)). El desenlace es noticia propia y sale de `dilemma.settled`. Las dos cuentan en las ocho por semana.
 - **Coste estimado:** tus decisiones, unos 10 KB al año; las de los clubes de la IA, unos 120 KB. Lo miden `season-size.bench` y `season-year.bench`.
+
+### Hecho en #2087
+
+El núcleo abre, cierra y guarda la decisión: `packages/core/career/dilemmas` (`open.ts`, `cycle.ts` y `answer.ts`).
+
+- **Aún no sale ninguna en el juego.** La carrera recibe sus situaciones en `CareerSetup.dilemmas` y la app no se las pasa: hoy una promesa quedaría sin resolver (#2088) y la tarjeta no existe (#2090). El último de los pasos 5 a 7 pasa `DILEMMAS` desde `core-host/career.ts`. Hasta entonces una carrera no guarda nada de esto.
+- **Plazo:** la decisión caduca al empezar tu segunda serie desde que se abrió, o con la temporada. La primera es la parada en la que la ves.
+- **Responder** es el comando `dilemma.answer`. También vale con una serie tuya esperando. «Sin comentarios» y caducar dejan el mismo hecho.
+- **Consulta:** `career.dilemma` da las opciones, el último día si ya se sabe y, en cada opción, por qué ya no se puede elegir: el dinero para fichar, el tope de la liga o un objetivo ya resuelto.
+- **Si alguien se va** (venta, despido o fin de contrato, tenga contrato o no), la decisión abierta sobre esa persona se cierra sin efecto y lo que aún no se había preguntado se olvida.
+- **Al irte del club** la abierta y las promesas acaban sin efecto (`clubLeft` o `sacked`). El dinero y los objetivos se quedan en el club.
+- **Falta para D5:** su tope «hasta cerrar la ventana entre splits» (`until: "splitWindow"`) sube al responder, pero nada lo devuelve aún. Va con su promesa, que se resuelve ese mismo día (#2088); sin eso, D5 no puede salir.
+- **Medido** en dos temporadas de la liga ficticia, con decisiones de prueba: unos 550 bytes de hechos por decisión respondida, 0,8 KB más en el estado como mucho y menos de 1 ms por comando. Sin situaciones, el estado no cambia ni un byte y mirarlo cuesta 0,02 ms.
 
 ### Los clubes de la IA
 

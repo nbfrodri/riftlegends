@@ -1,6 +1,7 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
+import { toPreSeries } from "./pre-series-flow";
 import { chooseLastSide, makeDraftMoves, recordCore } from "./quick-draft-flow";
 
 // Plan 14, #816, with the real core: «Continuar» stops at the user's series
@@ -11,37 +12,23 @@ import { chooseLastSide, makeDraftMoves, recordCore } from "./quick-draft-flow";
 
 test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
 
+const fits = (dialog: Locator) =>
+	dialog.evaluate(
+		(el) =>
+			el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+	);
+
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true });
 const heading = (page: Page, name: string) =>
 	page.getByRole("heading", { level: 1, name, exact: true });
-
-/**
- * «Continuar» until the pre-series of the user's series opens, past the
- * board's meeting at the start of the season.
- */
-async function toPreSeries(page: Page) {
-	const sidebar = page.getByRole("complementary", { name: "Barra lateral" });
-	const dialog = page.getByRole("dialog", { name: /^Tu serie contra / });
-	const meeting = page.getByRole("dialog", {
-		name: "Reunión con la directiva",
-	});
-	await sidebar.getByRole("button", { name: "Continuar" }).click();
-	await expect(dialog.or(meeting)).toBeVisible({ timeout: 60_000 });
-	// The board meets first at the start of the season (#817).
-	if (await meeting.isVisible()) {
-		await meeting.getByRole("button", { name: "Cerrar" }).click();
-		await sidebar.getByRole("button", { name: "Continuar" }).click();
-	}
-	await expect(dialog).toBeVisible({ timeout: 60_000 });
-	return dialog;
-}
 
 test("S1 to S3: the pre-series plays the draft or hands the series to the coach", async ({
 	appWindow: page,
 	electronApp,
 }) => {
 	test.setTimeout(240_000);
+	await page.setViewportSize({ width: 1280, height: 720 });
 	const core = await recordCore(electronApp);
 	await page
 		.getByRole("navigation", { name: "Menú principal" })
@@ -55,6 +42,8 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 
 	// S1: the first meeting of the season, with both choices.
 	let dialog = await toPreSeries(page);
+	await expect(dialog.getByText("Coach rival")).toBeVisible();
+	expect(await fits(dialog)).toBe(true);
 	await expect(
 		dialog.getByText("Primer enfrentamiento de la temporada."),
 	).toBeVisible();
@@ -81,6 +70,9 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	await expect(heading(page, "Roles")).toBeVisible();
 	await button(page, "Confirmar reparto").click();
 	await expect(heading(page, "Plan de partida")).toBeVisible();
+	const profile = page.getByRole("region", { name: "Perfil de los equipos" });
+	await expect(profile.getByRole("img", { name: /: / })).toHaveCount(8);
+	expect(await fits(page.locator("main"))).toBe(true);
 	await button(page, "Jugar").click();
 	await button(page, "Saltar al final").click();
 	await button(page, "Ver resultado").click();

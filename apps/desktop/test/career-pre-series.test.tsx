@@ -270,6 +270,15 @@ describe("S2: «Jugar el draft»", { timeout: 60_000 }, () => {
 		);
 		await screen.findByRole("heading", { level: 1, name: "Lado y orden" });
 		expect(screen.queryByRole("dialog")).toBeNull();
+		// The dialog's preview outlives the start of its own series (#1783).
+		const previews = opened.core.query.mock.calls.flatMap(([query], i) =>
+			query.kind === "match.preview"
+				? [opened.core.query.mock.results[i]?.value]
+				: [],
+		);
+		expect(previews.length).toBeGreaterThan(1);
+		for (const answer of await Promise.all(previews))
+			expect(answer).toMatchObject({ ok: true });
 		expect(sent(opened, "season.playSeries").map((c) => c.payload)).toEqual([
 			{ series: next.series, timer: true },
 		]);

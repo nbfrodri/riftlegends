@@ -19,7 +19,7 @@ test("keeps the AI panel preference when the draft screen is reopened", async ({
 
 	await openDraft();
 	const panel = appWindow.getByRole("group", { name: "AI decisions" });
-	const empty = panel.getByText("The rival has not made a decision yet.");
+	const empty = panel.getByText("No decisions yet.");
 	await expect(panel).not.toHaveAttribute("open", "");
 	await panel.getByText("AI decisions").click();
 	await expect(empty).toBeVisible();
