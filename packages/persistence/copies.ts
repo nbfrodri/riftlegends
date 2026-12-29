@@ -34,7 +34,7 @@ export function careerCopies(
 		return {
 			...store,
 			save: (record) => {
-				months.beforeSave();
+				months.beforeSave(record.gameDate);
 				store.save(record);
 				months.saved(record.gameDate);
 			},
