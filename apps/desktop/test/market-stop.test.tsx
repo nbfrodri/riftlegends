@@ -245,7 +245,7 @@ describe("the last day", () => {
 				sidebar.getByRole("button", { name: /^Correo/ }).textContent;
 			const due = (name: RegExp) => screen.queryByRole("region", { name });
 			await pastMeeting(opened);
-			expect(mailCount()).toBe("Correo2");
+			expect(mailCount()).toBe("2Correo");
 			if (place === "the stop") {
 				await next();
 				await stopOf(NAMES.last);
@@ -256,7 +256,7 @@ describe("the last day", () => {
 					/^Shoal ofrece/,
 					/^Ofertas que acaban hoy/,
 					"Rechazar",
-					"Correo1",
+					"1Correo",
 				],
 				[
 					/Kilnara/,

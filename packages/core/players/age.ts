@@ -2,7 +2,7 @@ import type { Role } from "@rift-legends/contracts";
 import { ageOn } from "@rift-legends/contracts/age";
 import { AGE_ROLE_SHIFT } from "@rift-legends/contracts/player-development";
 import { ROLES } from "@rift-legends/contracts/roles";
-import { roundHalfEven } from "../math/int.ts";
+import { medianOf } from "../math/median.ts";
 import { weighted } from "../rng/helpers.ts";
 import { SCOPES } from "../rng/scopes.ts";
 import { deriveSeed, idWords } from "../rng/seeds.ts";
@@ -31,13 +31,6 @@ export function agePeak(careerSeed: number, player: string): number {
 	return weighted(rng, PEAK_WEIGHTS) - 2;
 }
 
-function median(sorted: readonly number[]): number {
-	const upper = sorted[sorted.length >> 1] ?? FALLBACK_AGE;
-	if (sorted.length % 2 === 1) return upper;
-	const lower = sorted[(sorted.length >> 1) - 1] ?? upper;
-	return roundHalfEven(lower + upper, 2);
-}
-
 /** Median age on `today` of each role's players with a known birth date (E8). */
 export function roleMedianAges(
 	players: readonly AgedPlayer[],
@@ -49,10 +42,7 @@ export function roleMedianAges(
 		if (age !== undefined) ages.get(player.role)?.push(age);
 	}
 	return Object.fromEntries(
-		ROLES.map((role) => [
-			role,
-			median((ages.get(role) ?? []).sort((a, b) => a - b)),
-		]),
+		ROLES.map((role) => [role, medianOf(ages.get(role) ?? []) ?? FALLBACK_AGE]),
 	) as Record<Role, number>;
 }
 

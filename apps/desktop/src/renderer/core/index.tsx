@@ -159,6 +159,12 @@ const profileFact = (fact: CoreFact) =>
 	competitionFact(fact) || newSeason(fact);
 const pastFact = (fact: CoreFact) =>
 	profileFact(fact) || rosterFact(fact) || fact.type.startsWith("staff.");
+/** What a game counts with: the last results and, once drafted, the roles. */
+const previewFact = (fact: CoreFact) =>
+	newSeason(fact) ||
+	fact.type === "series.started" ||
+	fact.type === "game.finished" ||
+	fact.type === "draft.rolesAssigned";
 const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.bracket": seasonFact,
 	"competition.schedule": seasonFact,
@@ -193,6 +199,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 		newSeason(fact) || careerFact(fact) || fact.type.startsWith("finance."),
 	// Days, deals and posts all count, and little else tells a fact.
 	"career.dilemma": anyFact,
+	"career.promises": anyFact,
 	"market.overview": anyFact,
 	"market.players": anyFact,
 	"market.staff": anyFact,
@@ -214,6 +221,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.standings": careerFact,
 	"team.profile": profileFact,
 	// These keys also outlive the game or season shown by their last reader.
+	"match.preview": previewFact,
 	"match.plan": (fact) =>
 		fact.type === "game.started" || fact.type === "draft.rolesAssigned",
 	"competition.draw": newSeason,
@@ -252,6 +260,8 @@ const careerRules: typeof sharedRules = {
 		// The club that is left gets its AI's posts back.
 		fact.type === "career.offerAccepted",
 	"team.profile": (fact) => profileFact(fact) || squadFact(fact),
+	"match.preview": (fact) =>
+		previewFact(fact) || squadFact(fact) || fact.type.startsWith("staff."),
 };
 
 function useQueryRules() {

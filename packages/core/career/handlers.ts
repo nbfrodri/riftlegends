@@ -16,8 +16,10 @@ import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
 import { answerDilemma, dilemmaView } from "./dilemmas/answer";
 import { withDilemmas } from "./dilemmas/cycle";
+import { promisesView } from "./dilemmas/promises-view";
 import { askMore } from "./finances";
 import { financesView } from "./finances-view";
+import { following } from "./follow";
 import { waitingMail } from "./mail/waiting";
 import {
 	afterMarket,
@@ -42,6 +44,8 @@ import { updateOffers } from "./offer-flow";
 import { careerOffers, careerOverview, careerSeasonOverview } from "./overview";
 import { answerRequest, withRequests } from "./requests";
 import { enableSacking } from "./sacking-state";
+import { cancelSearch, marketSearches, startSearch } from "./search/orders";
+import { closeSearches } from "./search/state";
 import { orRest } from "./season-days";
 import { careerSoloqView } from "./soloq";
 import { assignStaff } from "./staff";
@@ -115,6 +119,15 @@ const withClub =
 	(state, payload) =>
 		state.career?.sacked ? reject("wrong-action") : handler(state, payload);
 
+const withSearches = following((before, career) => {
+	const step = { career, facts: [] };
+	if (before.season.season?.year !== career.season.season?.year)
+		return closeSearches(step, "seasonEnded");
+	return before.team !== career.team || career.sacked
+		? closeSearches(step, "changedClub")
+		: step;
+});
+
 /** A career that ended is read-only (W3). */
 const unlessEnded =
 	<P>(
@@ -129,7 +142,9 @@ const inClub = <P>(handler: CommandHandler<SeasonSession, P>) =>
 
 /** A command that can end the user's series, and its day with it. */
 const endsSeries = <P>(handler: CommandHandler<SeasonSession, P>) =>
-	unlessEnded(withClub(withDilemmas(withRequests(inSeason(handler)))));
+	unlessEnded(
+		withClub(withDilemmas(withRequests(withSearches(inSeason(handler))))),
+	);
 
 /** Before the career, the season's queries answer as for no season. */
 const NO_SEASON = seasonStateWith(() => []);
@@ -147,15 +162,19 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 		commands: {
 			"career.create": unlessEnded(createCareer),
 			"career.enableSacking": unlessEnded(enableSacking),
-			"career.nextSeason": unlessEnded(nextSeason),
+			"career.nextSeason": unlessEnded(withSearches(nextSeason)),
 			"career.acceptOffer": unlessEnded(
-				withDilemmas(withRequests(acceptOffer)),
+				withDilemmas(withRequests(withSearches(acceptOffer))),
 			),
 			"career.declineOffer": unlessEnded(declineOffer),
+			"search.start": unlessEnded(withClub(startSearch)),
+			"search.cancel": unlessEnded(withClub(cancelSearch)),
 			"staff.assign": unlessEnded(assignStaff),
 			"finance.askMore": unlessEnded(withClub(askMore)),
 			"dilemma.answer": unlessEnded(withClub(answerDilemma)),
-			"market.offer": unlessEnded(withClub(withRequests(offerPlayer))),
+			"market.offer": unlessEnded(
+				withClub(withDilemmas(withRequests(offerPlayer))),
+			),
 			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
 			"market.answer": unlessEnded(
 				withClub(withDilemmas(withRequests(answerOffer))),
@@ -173,7 +192,9 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 				orWait(
 					withDilemmas(
 						withRequests(
-							afterMarket(inSeason(orRest(commands["season.playDay"]))),
+							withSearches(
+								afterMarket(inSeason(orRest(commands["season.playDay"]))),
+							),
 						),
 					),
 				),
@@ -205,6 +226,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"season.seriesInPlay": fromSeason(queries["season.seriesInPlay"]),
 			"draft.view": fromSeason(queries["draft.view"]),
 			"draft.advice": fromSeason(queries["draft.advice"]),
+			"match.preview": fromSeason(queries["match.preview"]),
 			"match.plan": fromSeason(queries["match.plan"]),
 			"match.view": fromSeason(queries["match.view"]),
 			"series.summary": fromSeason(queries["series.summary"]),
@@ -225,10 +247,12 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.offers": careerOffers,
 			"career.waitingMail": waitingMail,
 			"career.dilemma": dilemmaView,
+			"career.promises": promisesView,
 			"career.finances": financesView,
 			"career.clubFans": clubFansView,
 			"career.soloq": careerSoloqView,
 			"market.overview": marketOverview,
+			"market.searches": marketSearches,
 			"market.players": marketPlayers,
 			"market.staff": marketStaff,
 			"market.appraisal": marketAppraisal,

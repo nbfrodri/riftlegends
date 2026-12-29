@@ -1,3 +1,4 @@
+import type { SavedSearches } from "@rift-legends/contracts";
 import type { RunningSeason, SeasonSession } from "../competition/handlers";
 import { nextSlot } from "../competition/season-views";
 import { max, min } from "../math/int";
@@ -31,10 +32,10 @@ export const isPreseason = ({ season, dayLog }: Days) =>
 	season !== undefined && !dayLog && season.playedDays.size === 0;
 
 /**
- * The next day the season plays: a market day without series, or that of the
- * next series, which one half played still is. None once the season is over.
+ * The next series, market round or search return. A half-played day stays
+ * current. There are no more days once the season is over.
  */
-export function nextDay(session: Days) {
+export function nextDay(session: Days, searches?: SavedSearches) {
 	const { season, dayLog } = session;
 	const series = season && nextSlot(season)?.day;
 	if (series === undefined || dayLog || season?.pending) return series;
@@ -44,7 +45,10 @@ export function nextDay(session: Days) {
 		from,
 		series,
 	);
-	return market ?? series;
+	let next = market ?? series;
+	for (const { until } of searches?.running ?? [])
+		if (from <= until) next = min(next, until);
+	return next;
 }
 
 /**
@@ -68,17 +72,17 @@ export const restOn = (season: RunningSeason, day: number) => ({
 	facts: [{ type: "career.dayReached", day }] satisfies Emitted[],
 });
 
-/** `season.playDay` that rests on a day of the market when it has no series. */
+/** `season.playDay` that rests for a market round or report without series. */
 export const orRest =
 	<P extends { readonly day: number }>(
 		playDay: CommandHandler<SeasonSession, P>,
 	): CommandHandler<SeasonSession, P> =>
 	(session, payload) => {
 		const { season } = session;
-		const rests =
-			nextDay(session) === payload.day &&
-			(season && nextSlot(season))?.day !== payload.day;
-		if (!season || !rests) return playDay(session, payload);
+		// afterMarket already checked the next day, including search returns.
+		const series = season && nextSlot(season)?.day;
+		if (!season || series === undefined || series === payload.day)
+			return playDay(session, payload);
 		const { facts, ...rested } = restOn(season, payload.day);
 		return { ok: true, state: { ...session, ...rested }, facts };
 	};

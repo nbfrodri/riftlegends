@@ -57,6 +57,8 @@ const disk = vi.hoisted(() => ({
 	/** The bytes each worker gave, held weakly: what is let go is collected. */
 	snapshots: [] as WeakRef<Uint8Array>[],
 	reader: new Int32Array(new SharedArrayBuffer(4)),
+	/** Where `reader` stops the worker: after its first read, or once pinned. */
+	stopAt: "pinned" as "read" | "pinned",
 }));
 
 vi.mock("node:worker_threads", async (importOriginal) => {
@@ -68,12 +70,24 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 			const hold = `
 				const gate = require("node:worker_threads").workerData.gate;
 				const proto = require("node:sqlite").DatabaseSync.prototype;
-				const serialize = proto.serialize;
-				proto.serialize = function () {
+				const stop = () => {
 					Atomics.store(gate, 0, 2);
 					Atomics.notify(gate, 0);
 					Atomics.wait(gate, 0, 2, ${HANG_GUARD});
+				};
+				const { prepare, serialize } = proto;
+				if (${disk.stopAt === "pinned"}) proto.serialize = function () {
+					stop();
 					return serialize.call(this);
+				};
+				else proto.prepare = function (sql) {
+					const statement = prepare.call(this, sql);
+					if (!sql.includes("FROM meta")) return statement;
+					return { get: () => {
+						const row = statement.get();
+						stop();
+						return row;
+					} };
 				};
 			`;
 			return new threads.Worker(hold + args[0], {
@@ -162,6 +176,7 @@ afterEach(() => {
 	disk.snapshotTaken = false;
 	disk.snapshots = [];
 	Atomics.store(disk.reader, 0, 0);
+	disk.stopAt = "pinned";
 });
 
 setFlagsFromString("--expose-gc");
@@ -240,6 +255,14 @@ const save = (store: CareerFile, session: Session<Toy>, gameDate: string) =>
 		state: JSON.stringify(state),
 		gameDate,
 	})).session;
+
+/** Saves while the month's worker has not pinned its read in time. */
+const missPin = (store: CareerFile, from: Session<Toy>, gameDate: string) => {
+	using wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+	const next = save(store, from, gameDate);
+	expect(wait).toHaveBeenCalledOnce();
+	return next;
+};
 
 describe("the monthly copy on the disk (#1200)", () => {
 	it("writes 1 MB at a time and syncs each part before the next", async () => {
@@ -475,26 +498,147 @@ describe("the monthly copy on the disk (#1200)", () => {
 		expect(storedFacts(copyOf("2026-04"))).toHaveLength(april.position);
 	});
 
-	it("continues the next save and drops the copy when waiting for the pin times out", async () => {
+	it("continues the next save and reports why the worker failed when the pin times out", async () => {
 		const errors: unknown[] = [];
 		const { store, session } = bigCareer((error) => errors.push(error));
-		disk.snapshotFails = new Error("worker exited without taking a snapshot");
+		const failure = new Error("worker exited without taking a snapshot");
+		disk.snapshotFails = failure;
 		const february = save(store, session, "2026-02-01");
-		const wait = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
-		try {
-			const next = save(store, february, "2026-02-02");
-			expect(wait).toHaveBeenCalledOnce();
-			expect(store.load().position).toBe(next.position);
-		} finally {
-			wait.mockRestore();
-		}
+		const next = missPin(store, february, "2026-02-02");
+		expect(store.load().position).toBe(next.position);
 		await store.backedUp();
 		expect(existsSync(copyOf("2026-02"))).toBe(false);
-		expect(errors).toEqual([
-			expect.objectContaining({ code: "ERR_SQLITE_ERROR", errcode: 5 }),
-		]);
+		expect(errors).toEqual([failure]);
 		expect(store.copyStatus()).toEqual({ copying: false, failed: null });
 		store.close();
+	});
+
+	describe("a worker that starts after the next save gave up on it (#2199)", () => {
+		/** February is reached and its worker has not started two saves later. */
+		const late = () => {
+			const errors: unknown[] = [];
+			const career = bigCareer((error) => errors.push(error));
+			disk.holdWorker = true;
+			const february = save(career.store, career.session, "2026-02-01");
+			const second = missPin(career.store, february, "2026-02-02");
+			return { ...career, errors, second };
+		};
+
+		it("copies the month as the last save left it, and no other save waits", async () => {
+			const { store, second, errors } = late();
+			using wait = vi.spyOn(Atomics, "wait");
+			const third = save(store, second, "2026-02-03");
+			expect(wait).not.toHaveBeenCalled();
+			expect(store.copyStatus()).toEqual({ copying: true, failed: null });
+			disk.startWorker();
+			await store.backedUp();
+			store.close();
+			expect(errors).toEqual([]);
+			expect(storedFacts(copyOf("2026-02"))).toHaveLength(third.position);
+		});
+
+		it("never copies the next month under its name", async () => {
+			const { store, second, errors } = late();
+			const startFebruary = disk.startWorker;
+			disk.holdWorker = false;
+			const march = save(store, second, "2026-03-01");
+			startFebruary();
+			await store.backedUp();
+			store.close();
+			expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([
+				"month-2026-03.sqlite",
+			]);
+			expect(storedFacts(copyOf("2026-03"))).toHaveLength(march.position);
+			// The log says that February has no copy.
+			expect(errors).toEqual([
+				expect.objectContaining({ code: "ERR_SQLITE_ERROR", errcode: 5 }),
+			]);
+		});
+
+		it.each(["reopen", "remove"] as const)(
+			"reads nothing once the career closes, to %s it",
+			async (action) => {
+				const { careers, store, second } = late();
+				{
+					// The close gives up on a worker that has not started.
+					using _ = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+					store.close();
+				}
+				if (action === "remove") {
+					await careers.remove("c1");
+					disk.startWorker();
+					await disk.workerExit;
+					expect(careers.list()).toEqual([]);
+				} else {
+					const reopened = careers.open("c1");
+					save(reopened, second, "2026-02-03");
+					disk.startWorker();
+					await disk.workerExit;
+					await reopened.backedUp();
+					reopened.close();
+				}
+				expect(disk.snapshotTaken).toBe(false);
+				expect(existsSync(join(folder(), "backups", "c1"))).toBe(false);
+			},
+		);
+	});
+
+	describe("a worker stopped between its first read and its pin (#2199)", () => {
+		const release = () => {
+			Atomics.store(disk.reader, 0, 3);
+			Atomics.notify(disk.reader, 0);
+		};
+		const timedOut = expect.objectContaining({
+			code: "ERR_SQLITE_ERROR",
+			errcode: 5,
+		});
+		/** The worker has read February's first save, but not pinned it. */
+		const stopped = () => {
+			const errors: unknown[] = [];
+			const career = bigCareer((error) => errors.push(error));
+			disk.stopAt = "read";
+			Atomics.store(disk.reader, 0, 1);
+			const february = save(career.store, career.session, "2026-02-01");
+			Atomics.wait(disk.reader, 0, 1, HANG_GUARD);
+			expect(Atomics.load(disk.reader, 0)).toBe(2);
+			return { ...career, errors, february };
+		};
+
+		it("copies what it read when another save of the month goes ahead", async () => {
+			const { store, february, errors } = stopped();
+			missPin(store, february, "2026-02-02");
+			release();
+			await store.backedUp();
+			store.close();
+			expect(errors).toEqual([]);
+			expect(storedFacts(copyOf("2026-02"))).toHaveLength(february.position);
+		});
+
+		it("gives no copy when the next month's save goes ahead", async () => {
+			const { store, february, errors } = stopped();
+			const march = missPin(store, february, "2026-03-01");
+			release();
+			await store.backedUp();
+			store.close();
+			expect(errors).toEqual([timedOut]);
+			expect(readdirSync(join(folder(), "backups", "c1"))).toEqual([
+				"month-2026-03.sqlite",
+			]);
+			expect(storedFacts(copyOf("2026-03"))).toHaveLength(march.position);
+		});
+
+		it("gives no copy when the close gives up on it", async () => {
+			const { store, february, errors } = stopped();
+			missPin(store, february, "2026-02-02");
+			{
+				using _ = vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+				store.close();
+			}
+			release();
+			await store.backedUp();
+			expect(errors).toEqual([timedOut]);
+			expect(existsSync(copyOf("2026-02"))).toBe(false);
+		});
 	});
 
 	// #975: a process killed in the middle of a copy leaves a half-written
