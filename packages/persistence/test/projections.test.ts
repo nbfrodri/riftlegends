@@ -861,7 +861,8 @@ describe("queries that read only their rows (#1166)", () => {
 	});
 
 	it("keeps recent and full records separate until a new award arrives", () => {
-		const store = createCareer(file(), {
+		const path = file();
+		const store = createCareer(path, {
 			meta,
 			content,
 			record: record(log.slice(0, 100)),
@@ -881,6 +882,13 @@ describe("queries that read only their rows (#1166)", () => {
 			expect(store.recordRows()).toBe(full);
 			expect(recent()).toEqual(full);
 			expect(recent()).toBe(recent());
+			// The same rows whether they come from the file or from all of them.
+			const reopened = openCareer(path);
+			try {
+				expect(reopened.recordRows(undefined, year)).toEqual(recent());
+			} finally {
+				reopened.close();
+			}
 		} finally {
 			store.close();
 		}

@@ -17,7 +17,12 @@ import type {
 } from "@rift-legends/core";
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
-import { readMoves, readRecordRows, readTitles } from "./history";
+import {
+	readMoves,
+	readRecordRows,
+	readTitles,
+	recordRowsSince,
+} from "./history";
 import {
 	type HistoryOf,
 	readFinalSeries,
@@ -599,7 +604,11 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 			if (player !== undefined) return readRecordRows(db, { player, fromYear });
 			const cached = records.get(fromYear);
 			if (cached) return cached;
-			const rows = readRecordRows(db, { fromYear });
+			const all = records.get(undefined);
+			const rows =
+				all && fromYear !== undefined
+					? recordRowsSince(all, fromYear)
+					: readRecordRows(db, { fromYear });
 			records.set(fromYear, rows);
 			return rows;
 		},

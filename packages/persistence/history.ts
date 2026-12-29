@@ -341,6 +341,22 @@ export function readRecordRows(
 	};
 }
 
+/** What is left of `rows` from a season on, as reading them from it gives. */
+export function recordRowsSince(
+	rows: ReturnType<typeof readRecordRows>,
+	fromYear: number,
+): ReturnType<typeof readRecordRows> {
+	const since = <R extends { readonly year: number }>(all: readonly R[]) =>
+		all.filter(({ year }) => year >= fromYear);
+	return {
+		honours: since(rows.honours),
+		placings: since(rows.placings),
+		rosters: since(rows.rosters),
+		players: since(rows.players),
+		teams: since(rows.teams),
+	};
+}
+
 export function moveOf(row: unknown) {
 	const { post, coach, ...fields } = moveRow.parse(row);
 	return {
