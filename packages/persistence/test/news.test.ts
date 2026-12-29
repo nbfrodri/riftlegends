@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { Fact } from "@rift-legends/core";
 import * as fc from "fast-check";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	fileOf,
 	game,
@@ -41,7 +41,7 @@ const folded = fileOf(facts);
 
 describe("the earlier facts the news read", () => {
 	let store: CareerStore;
-	beforeAll(() => {
+	beforeEach(() => {
 		store = createCareer(join(dir(), "news.sqlite"), {
 			meta,
 			content: "{}",
@@ -53,7 +53,8 @@ describe("the earlier facts the news read", () => {
 			},
 		});
 	});
-	afterAll(() => store.close());
+	// `tempDir` clears the folder after each test: Windows needs it closed first.
+	afterEach(() => store.close());
 	const before = fc.integer({ min: 0, max: facts.length });
 
 	it("are the signings since a week, and nothing else", async () => {
