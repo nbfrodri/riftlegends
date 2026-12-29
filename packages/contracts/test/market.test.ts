@@ -213,6 +213,11 @@ describe("the requests of a player (R1 to R5, #1618)", () => {
 		},
 	);
 
+	it("can name a missed season as the reason for leaving", () => {
+		const leave = { ...requested, kind: "leave", missedSeason: true };
+		expect(accepts(leave)).toBe(true);
+	});
+
 	it("never tell the hidden threshold", () => {
 		expect(accepts({ ...requested, threshold: 3 })).toBe(false);
 		expect(accepts({ ...resolved, answer: "counter" })).toBe(false);
@@ -250,6 +255,7 @@ describe("the requests of a player (R1 to R5, #1618)", () => {
 			reads({ requests: [request], listed: ["b"], treatment: { b: -2 } }),
 		).toBe(true);
 		const leave = { ...request, kind: "leave" };
+		expect(reads({ requests: [{ ...leave, missedSeason: true }] })).toBe(true);
 		expect(reads({ requests: [request, leave] })).toBe(false);
 		expect(reads({ requests: [{ ...request, status: "met" }, leave] })).toBe(
 			true,
