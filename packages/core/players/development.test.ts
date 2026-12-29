@@ -2,7 +2,6 @@ import {
 	AGE_GROUPS,
 	PLAYER_ATTRIBUTES,
 	type PlayerAttribute,
-	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
 import * as fc from "fast-check";
@@ -12,57 +11,17 @@ import {
 	developPlayer,
 	workEthicFactors,
 } from "./development";
-
-const flat = (value: number) =>
-	Object.fromEntries(PLAYER_ATTRIBUTES.map((key) => [key, value])) as Record<
-		PlayerAttribute,
-		number
-	>;
-
-const withEthic = (
-	attributes: Record<PlayerAttribute, number>,
-	ethic: number,
-) => ({
-	...attributes,
-	workEthic: ethic,
-});
-
-function input(overrides: Partial<DevelopmentInput> = {}): DevelopmentInput {
-	return {
-		role: "mid",
-		age: 22,
-		peak: 0,
-		attributes: withEthic(flat(50), 70),
-		remainders: {},
-		level: 70,
-		trained: 0,
-		...overrides,
-	};
-}
-
-const attributesArb = fc.record(
-	Object.fromEntries(
-		PLAYER_ATTRIBUTES.map((key) => [key, fc.integer({ min: 0, max: 100 })]),
-	) as Record<PlayerAttribute, fc.Arbitrary<number>>,
-);
-const remaindersArb = fc.record(
-	Object.fromEntries(
-		PLAYER_ATTRIBUTES.map((key) => [key, fc.integer({ min: -99, max: 99 })]),
-	) as Record<PlayerAttribute, fc.Arbitrary<number>>,
-);
-const roleArb = fc.constantFrom<Role>(...ROLES);
-const peakArb = fc.integer({ min: -2, max: 2 });
-const trainedArb = fc.integer({ min: 0, max: 5000 });
-
-const change = (
-	result: ReturnType<typeof developPlayer>,
-	key: PlayerAttribute,
-) => {
-	const causes = result.causes[key];
-	return causes
-		? causes.age + causes.workEthic + causes.ceiling + causes.training
-		: 0;
-};
+import {
+	attributesArb,
+	change,
+	flat,
+	input,
+	peakArb,
+	remaindersArb,
+	roleArb,
+	trainedArb,
+	withEthic,
+} from "./development.fixtures";
 
 describe("E1 and E2: the age part by group", () => {
 	test("E1: at 28 or older the mechanics group never gains from age", async () => {
