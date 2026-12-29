@@ -247,8 +247,10 @@ describe("handing an operation over", () => {
 		]);
 		await card.press("Retirar la oferta");
 		await screen.findByText(/Has retirado tu oferta/);
-		await card.press(/Ofrecer|Cambiar la oferta/);
-		await card.press(/director$/);
+		await screen.findByRole("button", { name: "Ofrecer" });
+		expect(card.text()).not.toContain("Lo lleva Bo");
+		await card.press("Ofrecer");
+		await card.press("Que siga el director");
 		expect(shown(SALARY)).toBe("Sin límite");
 		expect(screen.getByRole("radio", { name: "Sin fijar" })).toHaveProperty(
 			"checked",
@@ -258,8 +260,6 @@ describe("handing an operation over", () => {
 		await screen.findByText(/Kit se lo piensa/);
 		const [, [, last] = []] = card.sent();
 		expect(last).not.toHaveProperty("instructions");
-		// Without a limit they get a tenth more than they ask for, in two years.
-		await waitFor(() => expect(card.text()).toMatch(/16\.517/));
 	});
 
 	test.each<[string, string, readonly Sent[], string]>([

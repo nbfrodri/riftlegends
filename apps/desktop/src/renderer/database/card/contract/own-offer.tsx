@@ -44,7 +44,7 @@ export function OwnOffer(props: TalkProps<Own>) {
 					<OnTheTable {...props} />
 				) : (
 					<div className="grid gap-5">
-						<Handled offer={talk.offer} />
+						{talk.offer.status === "waiting" && <Handled offer={talk.offer} />}
 						{talk.offer.day !== null && <Waits day={talk.offer.day} />}
 						<ContractTerms file={file} />
 					</div>
