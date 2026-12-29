@@ -256,8 +256,9 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 
 | Qué | Antes | Ahora | Fuente (consultada el 28-12-2026) |
 | --- | ---: | ---: | --- |
-| Baja | 100 | 300 | [Wiki «Champion gold bounties»](https://wiki.leagueoflegends.com/en-us/Champion_gold_bounties): 300 de base hasta el nivel 6 |
-| Asistencias, a repartir | 50 | 150 | La misma: la mitad de la baja, 150 como mucho con 300 de base |
+| Baja | 100 | 300 hasta el nivel 6 de la víctima y 10 más por nivel, hasta 420 en el 18 | [Wiki «Champion gold bounties»](https://wiki.leagueoflegends.com/en-us/Champion_gold_bounties), cambio de V25.09 (mirada otra vez el 29-12) |
+| Asistencias, a repartir a partes iguales | 50 | La mitad de la baja: de 150 a 210 | La misma |
+| Primera sangre | 100 más, y 50 a repartir entre quienes asisten | Igual | La misma, V26.01: 100 más a quien mata. Los 50 de las asistencias ya estaban y no constan en la wiki |
 | Torre exterior | 850 | 850 | [Wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret): 50 a cada uno y 5 placas de 120 |
 | Torre interior | 850 | 125 | La misma: 25 a cada uno |
 | Torre de inhibidor | 850 | 125 | La misma: 25 a cada uno |
@@ -267,9 +268,12 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 **Lo que no se copia, a propósito:**
 
 - **Las placas de las torres interiores y de inhibidor.** En 26.01 también tienen cinco de 120, así que con ellas darían 725. La torre no paga las que se lleva al caer: esos 600 quedan fuera hasta [#2186](https://github.com/nbfrodri/riftlegends/issues/2186), porque con 725 el ganador acaba con demasiada ventaja (K16: 13.515 de mediana, y el máximo es 13.000). Las que le quita un asedio suelto siguen pagando 120 cada una, como antes: sin ellas, una ventaja del 20:00 crece 927 de oro hasta el 25:00 y K74 pide 1.224.
-- **La subida con el nivel** (hasta 420 por baja en el 18) y la rebaja de las asistencias de los primeros minutos.
+- **La rebaja de las asistencias al principio.** La wiki dice que pagan del 50 al 100 % según el minuto, pero no en qué minutos cambia. No se inventa: aquí pagan siempre el 100 %.
+- **Las bajas de un nivel mayor que 18.** La wiki no da cifra. Aquí ningún campeón pasa del 18.
 
-**Regla.** `economy.tower` pasa a cuatro valores: exterior, interior, de inhibidor y del nexo. Solo la exterior resta las placas ya pagadas. `rebuiltNexusTower` desaparece: toda torre del nexo paga 250.
+**El nivel de la víctima** (decisión del usuario del 29-12, en lugar de 300 y 150 fijos). Sin él, una ventaja del 20:00 crecía muy poco hasta el 25:00 (K74 1.191; mínimo 1.224). Es el nivel que tiene cuando empieza la jugada, el mismo que decide cuánto tarda en volver. Lo que añade va en la propia baja (`levelGold`), como las recompensas por cortar una racha.
+
+**Regla.** `economy.killLevel` dice desde qué nivel sube la baja y cuánto. `economy.tower` pasa a cuatro valores: exterior, interior, de inhibidor y del nexo. Solo la exterior resta las placas ya pagadas. `rebuiltNexusTower` desaparece: toda torre del nexo paga 250.
 
 **Carreras guardadas.** La migración pone siempre estos valores, con constantes congeladas.
 
