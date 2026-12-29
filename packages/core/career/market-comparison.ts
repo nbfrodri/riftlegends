@@ -1,36 +1,47 @@
-import type { ClubDecision } from "@rift-legends/contracts";
+import type { ClubDecision, ManagerProfile } from "@rift-legends/contracts";
 import type { Emitted } from "../server/dispatcher";
 import type { Career } from "./career";
 import { awaitsAnswer } from "./market-budget";
 import type { MarketStep } from "./market-deals";
 import type { Day } from "./market-shortlist";
 
-/** Keep the breakdown, omitting only the profile for choices made anyway. */
-function omitProfile(
+/**
+ * Names `profile` in the facts that `matches` picks only where it decided: not
+ * if a neutral manager would do the same, and also if it adds nothing to who
+ * was chosen, as it can have ruled out someone else.
+ */
+function tellStyle(
 	{ career, facts }: MarketStep,
+	profile: ManagerProfile,
 	matches: (fact: Emitted) => boolean,
+	anyway: ReadonlySet<unknown>,
 ): MarketStep {
 	return {
 		career,
 		facts: facts.map((fact) => {
 			const decision = fact.decision as ClubDecision | undefined;
-			return decision?.profile && matches(fact)
-				? { ...fact, decision: { points: decision.points } }
-				: fact;
+			if (!decision || !matches(fact)) return fact;
+			const { points, profile: own = { profile, points: 0 } } = decision;
+			const isNamed = profile !== "steady" && !anyway.has(fact.player);
+			return {
+				...fact,
+				decision: { points, ...(isNamed && { profile: own }) },
+			};
 		}),
 	};
 }
 
 /** Which releases would a neutral manager have made too? */
-export function toldAgainst(step: MarketStep, neutral: MarketStep | null) {
+export function toldAgainst(
+	step: MarketStep,
+	neutral: MarketStep | null,
+	profile: ManagerProfile,
+) {
 	const isRelease = ({ type }: Emitted) => type === "contract.released";
 	const anyway = new Set(
 		neutral?.facts.filter(isRelease).map(({ player }) => player),
 	);
-	return omitProfile(
-		step,
-		(fact) => isRelease(fact) && anyway.has(fact.player),
-	);
+	return tellStyle(step, profile, isRelease, anyway);
 }
 
 /** A free agent or the user's player can answer after this turn. */
@@ -55,14 +66,9 @@ export function clubTurn(start: Career, day: Day, club: string, play: Turn) {
 		fact.type === "market.offerMade" &&
 		fact.from === club &&
 		fact.player !== undefined;
-	const weighted = actual.facts.some(
-		(fact) =>
-			offered(fact) &&
-			((fact.decision as ClubDecision | undefined)?.profile?.points ?? 0) !== 0,
-	);
-	if (!weighted) return actual;
 	const manager = start.managers.find(({ team }) => team === club);
-	if (!manager || manager.profile === "steady") return actual;
+	if (!manager || manager.profile === "steady" || !actual.facts.some(offered))
+		return actual;
 	const managers = start.managers.map((own) =>
 		own === manager ? { ...own, profile: "steady" as const } : own,
 	);
@@ -71,9 +77,5 @@ export function clubTurn(start: Career, day: Day, club: string, play: Turn) {
 		{ ...day, values: new Map(day.values) },
 		club,
 	);
-	const chosen = chosenBy(neutral, club);
-	return omitProfile(
-		actual,
-		(fact) => offered(fact) && chosen.has(fact.player),
-	);
+	return tellStyle(actual, manager.profile, offered, chosenBy(neutral, club));
 }

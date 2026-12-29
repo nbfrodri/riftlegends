@@ -49,8 +49,8 @@ function reasonOf(
 	const ground = decision ? groundOf(decision) : "unknown";
 	const kind = offer.kind === "buyout" ? "clause" : ground;
 	const { profile = "steady", points = 0 } = decision?.profile ?? {};
-	// The least old of the veterans is no bet on the young.
-	const isVeteran = profile === "youth" && points < 0;
+	// Whoever has no room to grow is no bet on the young.
+	const isVeteran = profile === "youth" && points <= 0;
 	return {
 		kind,
 		profile: profile === "steady" || isVeteran ? null : profile,

@@ -1,5 +1,10 @@
-import type { ClubDecision, Role } from "@rift-legends/contracts";
+import type {
+	ClubDecision,
+	ManagerProfile,
+	Role,
+} from "@rift-legends/contracts";
 import { NEEDS } from "../club-ai/signing";
+import { leagueFinances } from "../content/league-finances";
 import { min } from "../math/int";
 import type { Career } from "./career";
 import { isMarketDay, windowsOf } from "./market-calendar";
@@ -9,13 +14,8 @@ import { expireOffers, inTurn, type MarketStep } from "./market-deals";
 import { chooseClub, on } from "./market-free-agents";
 import { signLastResort } from "./market-last-resort";
 import { setListedFrom } from "./market-listing";
-import {
-	type Parting,
-	partings,
-	releaseAll,
-	trimSquad,
-} from "./market-partings";
-import { isUsers, type MarketState, playerIn } from "./market-people";
+import { partings, releaseFewest, trimSquad } from "./market-partings";
+import { isUsers, leagueOf, type MarketState, playerIn } from "./market-people";
 import { purseFor } from "./market-pursuit";
 import {
 	type Day,
@@ -210,9 +210,9 @@ const hasSomeone = (career: Career, { day }: Day, club: string, gap: Gap) =>
 	squadsOf(on(career, day)).clubs.get(club)?.starters.has(gap.role) === true;
 
 /**
- * Fills a vacancy and, if the club can pay nobody, releases substitutes, the
- * one it misses least first, until it can (plan 52, K2). If it still cannot,
- * none leaves.
+ * Fills a vacancy and, if the club can pay nobody, releases the fewest
+ * substitutes that let it, those it misses least among equals (plan 52, K2). If
+ * it still cannot, none leaves.
  */
 function fillReleasing(
 	start: Career,
@@ -225,18 +225,24 @@ function fillReleasing(
 	const paid = fill(start, round, club, gap, others);
 	if (isFilled(paid.career)) return paid;
 	const state = on(start, round.day);
-	const releasing = (order: readonly Parting[]): MarketStep | null => {
-		for (const index of order.keys()) {
-			const gone = releaseAll(state, club, order.slice(0, index + 1));
-			const signed = fill(gone.career, round, club, gap, others);
-			if (isFilled(signed.career))
-				return { ...signed, facts: [...gone.facts, ...signed.facts] };
-		}
-		return null;
-	};
-	const filled = releasing(partings(state, club));
+	// Whoever comes earns the minimum at least, as do the others still to come.
+	const { minimumSalary } = leagueFinances(leagueOf(state, club));
+	const releasing = (profile?: ManagerProfile) =>
+		releaseFewest(
+			state,
+			club,
+			partings(state, club, profile),
+			(others + 1) * minimumSalary,
+			(gone) => {
+				const signed = fill(gone.career, round, club, gap, others);
+				return isFilled(signed.career)
+					? { ...signed, facts: [...gone.facts, ...signed.facts] }
+					: null;
+			},
+		);
+	const filled = releasing();
 	return filled
-		? toldAgainst(filled, releasing(partings(state, club, "steady")))
+		? toldAgainst(filled, releasing("steady"), profileOf(state, club))
 		: paid;
 }
 

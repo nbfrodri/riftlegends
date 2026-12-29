@@ -60,7 +60,7 @@ export function partings(
 }
 
 /** Releases `chosen`, except whoever cannot go. */
-export const releaseAll = (
+const releaseAll = (
 	start: MarketState,
 	team: string,
 	chosen: readonly Parting[],
@@ -115,12 +115,15 @@ function* groupsOf(
 
 /**
  * Releases the fewest substitutes, the first of the `order` among equals, that
- * leave the club within its limits and it can pay; null if none do.
+ * the club can pay and leave it `wages` or more; null if none do. `then` says
+ * what comes of it, or null if they are not enough.
  */
-function releaseFewest(
+export function releaseFewest(
 	state: MarketState,
 	team: string,
 	order: readonly Parting[],
+	wages: number,
+	then: (gone: MarketStep) => MarketStep | null,
 ): MarketStep | null {
 	const room = roomOf(state, team);
 	if (!room) return null;
@@ -131,11 +134,11 @@ function releaseFewest(
 		for (const group of groupsOf(
 			free,
 			index + 1,
-			-room.wages,
+			wages - room.wages,
 			room.transfers,
 		)) {
-			const step = releaseAll(state, team, group);
-			if (!isOver({ ...state, career: step.career }, team)) return step;
+			const done = then(releaseAll(state, team, group));
+			if (done) return done;
 		}
 	return null;
 }
@@ -147,9 +150,11 @@ function releaseFewest(
  */
 export function trimSquad(state: MarketState, team: string): MarketStep {
 	const release = (profile?: ManagerProfile) =>
-		releaseFewest(state, team, partings(state, team, profile));
+		releaseFewest(state, team, partings(state, team, profile), 0, (gone) =>
+			isOver({ ...state, career: gone.career }, team) ? null : gone,
+		);
 	const trimmed = isOver(state, team) ? release() : null;
 	return trimmed
-		? toldAgainst(trimmed, release("steady"))
+		? toldAgainst(trimmed, release("steady"), profileOf(state, team))
 		: { career: state.career, facts: [] };
 }
