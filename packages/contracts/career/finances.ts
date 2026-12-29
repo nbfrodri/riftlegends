@@ -90,6 +90,11 @@ const adjustment = {
 export const seasonAdjustment = z.strictObject({
 	season: z.int(),
 	...adjustment,
+	/**
+	 * The last season day it counts: then another line with the same decision
+	 * gives it back (plan 55, D5).
+	 */
+	until: z.int().exactOptional(),
 });
 
 const moveKind = z.enum(["transfer", "buyout", "sale", "release"]);

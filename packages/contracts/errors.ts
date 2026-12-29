@@ -66,6 +66,8 @@ export const ERROR_CODES = [
 	"league-rule",
 	"negotiation-over",
 	"roster-minimum",
+	// The manager gave their word not to sign anybody (plan 55, #2088)
+	"promised-no-signings",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

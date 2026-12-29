@@ -1,3 +1,4 @@
+import type { Role } from "@rift-legends/contracts";
 import type { Career } from "../career";
 import type { MarketStep } from "../market-deals";
 import { NOTHING_RESERVED, type Reserved, reserve } from "./caps";
@@ -24,11 +25,17 @@ export interface OpenDilemma {
 }
 
 /** What an answer left pending until the career's facts settle it. */
-type Promised = NonNullable<OfferedOption["later"]> & {
+export type Promised = NonNullable<OfferedOption["later"]> & {
 	readonly dilemma: string;
 	readonly situation: string;
 	readonly season: number;
 	readonly objective?: string;
+	/** Whom it is about. */
+	readonly person?: string;
+	/** The last day of its window, on a calendar that does not start over. */
+	readonly until?: number;
+	/** The level of each starter as it was given: what a new one has to beat. */
+	readonly bar?: Readonly<Partial<Record<Role, number>>>;
 };
 
 export interface DilemmaState {
@@ -53,18 +60,13 @@ export const NO_DILEMMAS: DilemmaState = {
 export const reservedOf = ({ reserved }: DilemmaState, team: string) =>
 	reserved[team] ?? NOTHING_RESERVED;
 
-/** `state` once `team` chose `option` in the season `season`. */
+/** `state` once `team` chose `option`, which leaves `promised` pending. */
 export function withAnswer(
 	state: DilemmaState,
-	{ id, situation, objective }: OpenDilemma,
+	team: string,
 	option: OfferedOption,
-	{ team, season }: { readonly team: string; readonly season: number },
+	promised: Promised | null,
 ): DilemmaState {
-	const promised = option.later && {
-		...{ dilemma: id, situation, season },
-		...(objective !== undefined && { objective }),
-		...option.later,
-	};
 	return {
 		...state,
 		open: null,
