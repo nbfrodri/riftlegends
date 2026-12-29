@@ -130,7 +130,7 @@ export function careerOverview(state: CareerState): CareerOverview | null {
 	return {
 		team,
 		content: set,
-		...(career.development.size && isPreseason(season) && { preseason: true }),
+		preseason: isPreseason(season),
 		year,
 		day,
 		next: career.sacked ? null : nextSeries(season.season, team),

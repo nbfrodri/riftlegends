@@ -123,6 +123,16 @@ function useBenchText({ teamName }: MailContext) {
 	};
 }
 
+/** Its own words and figures come with its card (#2090). */
+function useDecision({ home, teamName }: MailContext): Told {
+	const { t } = useTranslation();
+	const club = teamName(home.team);
+	return {
+		picture: <TeamCrest id={home.team} name={club} className={crest} />,
+		text: t("career.mail.decision"),
+	};
+}
+
 export function useMailAlerts(
 	mail: readonly MailMessage[],
 	context: MailContext,
@@ -133,6 +143,7 @@ export function useMailAlerts(
 	const counter = useCounterText(context);
 	const requests = useRequestsAlert(context);
 	const bench = useBenchText(context);
+	const decision = useDecision(context);
 	const told = (message: MailMessage): Told => {
 		switch (message.kind) {
 			case "offers":
@@ -143,6 +154,8 @@ export function useMailAlerts(
 				return requests(message);
 			case "bench":
 				return bench(message);
+			case "dilemma":
+				return decision;
 		}
 	};
 	return mail.map((message) => ({

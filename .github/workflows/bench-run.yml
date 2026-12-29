@@ -1,7 +1,7 @@
 name: Bench run
 
 # One run of the benches on one runner, for bench.yml. A time over its budget
-# on a slow disk is not judged (packages/persistence/test/disk-probe.ts).
+# on a slow disk or CPU is not judged (scripts/bench-time.ts).
 on:
   workflow_call:
     inputs:
@@ -11,7 +11,7 @@ on:
         default: false
     outputs:
       not_judged:
-        description: Whether the disk was too slow to judge a time over its budget
+        description: Whether the runner was too slow to judge a time over its budget
         value: ${{ jobs.run.outputs.not_judged }}
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
-      not_judged: ${{ steps.disk.outputs.not_judged }}
+      not_judged: ${{ steps.runner_speed.outputs.not_judged }}
     env:
       RIFT_BENCH: "1"
       # Plan 12: a real AI-vs-AI year in <= 60 s of CPU (#584).
@@ -51,17 +51,17 @@ jobs:
           --project desktop --project persistence --project core
           season-size.bench library.bench backups.bench season-year.bench
           filters.bench odds.bench long-career.bench
-      - name: Tell what the disk did not let judge
-        id: disk
+      - name: Tell what the runner did not let judge
+        id: runner_speed
         env:
           NOT_JUDGED: ${{ runner.temp }}/not-judged
           LAST: ${{ inputs.last }}
         run: |
           [ -f "$NOT_JUDGED" ] || exit 0
-          { echo "### Not judged: slow disk"; sed 's/^/- /' "$NOT_JUDGED"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### Not judged: slow runner"; sed 's/^/- /' "$NOT_JUDGED"; } >> "$GITHUB_STEP_SUMMARY"
           echo "not_judged=true" >> "$GITHUB_OUTPUT"
           if [ "$LAST" = "true" ]; then
-            echo "::error::Three runners in a row had a slow disk: the times over budget are still not judged"
+            echo "::error::Three runners in a row were slow: the times over budget are still not judged"
             exit 1
           fi
-          echo "::warning::Times over budget on a slow disk: not judged, the benches run again on another runner"
+          echo "::warning::Times over budget on a slow runner: not judged, the benches run again on another runner"

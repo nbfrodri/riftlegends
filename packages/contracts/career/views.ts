@@ -81,6 +81,7 @@ export type CareerBoard = z.infer<typeof board>;
 export const careerViews = {
 	overview: z.strictObject({
 		team: teamId,
+		preseason: z.boolean(),
 		/** The content set the career copied; its screens read that copy (K2). */
 		content: contentSet,
 		year: z.int(),

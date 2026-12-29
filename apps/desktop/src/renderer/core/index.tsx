@@ -192,6 +192,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"career.clubFans": (fact) =>
 		newSeason(fact) || careerFact(fact) || fact.type.startsWith("finance."),
 	// Days, deals and posts all count, and little else tells a fact.
+	"career.dilemma": anyFact,
 	"market.overview": anyFact,
 	"market.players": anyFact,
 	"market.staff": anyFact,

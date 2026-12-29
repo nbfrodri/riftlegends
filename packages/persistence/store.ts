@@ -42,6 +42,7 @@ import {
 import { createProjections, project, syncProjections } from "./projections";
 import {
 	type RankingWindow,
+	readHomeRanking,
 	readRankingSeries,
 	readRankingStandings,
 	readRankingWeeks,
@@ -153,8 +154,8 @@ export interface CareerStore extends NewsFile, MailFile {
 		a: string,
 		b: string,
 	): Projections["headToHead"][number] | undefined;
-	/** The player projection rows of `players` only (#1166). */
-	playerStats(players: readonly string[]): Projections["players"];
+	/** Games and wins by player and champion for Roles. */
+	playerStats(players: readonly string[]): ReturnType<typeof readPlayerStats>;
 	/**
 	 * The rows what `player`, or everyone, won in the career is told from (plan
 	 * 27). Those of everyone are the same object until another competition ends:
@@ -182,6 +183,11 @@ export interface CareerStore extends NewsFile, MailFile {
 		team: string | null,
 	): Pick<Projections, "managers" | "placings" | "honours">;
 	rankingStandings(): ReturnType<typeof readRankingStandings>;
+	homeRanking(
+		limit: number,
+		managed: string | null,
+		rival: string | null,
+	): ReturnType<typeof readHomeRanking>;
 	rankingWeeks(team: string): Projections["rankingWeeks"];
 	rankingSeries(
 		team: string,
@@ -607,6 +613,8 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		managers: () => readManagers(db),
 		managerRows: (manager, team) => readManagerRows(db, manager, team),
 		rankingStandings: () => readRankingStandings(db),
+		homeRanking: (limit, managed, rival) =>
+			readHomeRanking(db, limit, managed, rival),
 		rankingWeeks: (team) => readRankingWeeks(db, team),
 		rankingSeries: (team, window) => readRankingSeries(db, team, window),
 		statSums: (year, filter) => readStatSums(db, year, filter),

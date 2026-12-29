@@ -14,6 +14,8 @@ import { acceptOffer, declineOffer } from "./club-change";
 import { clubFansView } from "./club-fans-view";
 import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
+import { answerDilemma, dilemmaView } from "./dilemmas/answer";
+import { withDilemmas } from "./dilemmas/cycle";
 import { askMore } from "./finances";
 import { financesView } from "./finances-view";
 import { waitingMail } from "./mail/waiting";
@@ -127,7 +129,7 @@ const inClub = <P>(handler: CommandHandler<SeasonSession, P>) =>
 
 /** A command that can end the user's series, and its day with it. */
 const endsSeries = <P>(handler: CommandHandler<SeasonSession, P>) =>
-	unlessEnded(withClub(withRequests(inSeason(handler))));
+	unlessEnded(withClub(withDilemmas(withRequests(inSeason(handler)))));
 
 /** Before the career, the season's queries answer as for no season. */
 const NO_SEASON = seasonStateWith(() => []);
@@ -146,24 +148,33 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.create": unlessEnded(createCareer),
 			"career.enableSacking": unlessEnded(enableSacking),
 			"career.nextSeason": unlessEnded(nextSeason),
-			"career.acceptOffer": unlessEnded(withRequests(acceptOffer)),
+			"career.acceptOffer": unlessEnded(
+				withDilemmas(withRequests(acceptOffer)),
+			),
 			"career.declineOffer": unlessEnded(declineOffer),
 			"staff.assign": unlessEnded(assignStaff),
 			"finance.askMore": unlessEnded(withClub(askMore)),
+			"dilemma.answer": unlessEnded(withClub(answerDilemma)),
 			"market.offer": unlessEnded(withClub(withRequests(offerPlayer))),
 			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
-			"market.answer": unlessEnded(withClub(withRequests(answerOffer))),
+			"market.answer": unlessEnded(
+				withClub(withDilemmas(withRequests(answerOffer))),
+			),
 			"market.answerRequest": unlessEnded(
 				withClub(withRequests(answerRequest)),
 			),
 			"market.setListed": unlessEnded(withClub(withRequests(listPlayer))),
-			"contract.release": unlessEnded(withClub(withRequests(releasePlayer))),
+			"contract.release": unlessEnded(
+				withClub(withDilemmas(withRequests(releasePlayer))),
+			),
 			"staff.offer": unlessEnded(withClub(offerStaff)),
-			"staff.release": unlessEnded(withClub(releaseStaff)),
+			"staff.release": unlessEnded(withClub(withDilemmas(releaseStaff))),
 			"season.playDay": unlessEnded(
 				orWait(
-					withRequests(
-						afterMarket(inSeason(orRest(commands["season.playDay"]))),
+					withDilemmas(
+						withRequests(
+							afterMarket(inSeason(orRest(commands["season.playDay"]))),
+						),
 					),
 				),
 			),
@@ -213,6 +224,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"career.overview": careerOverview,
 			"career.offers": careerOffers,
 			"career.waitingMail": waitingMail,
+			"career.dilemma": dilemmaView,
 			"career.finances": financesView,
 			"career.clubFans": clubFansView,
 			"career.soloq": careerSoloqView,

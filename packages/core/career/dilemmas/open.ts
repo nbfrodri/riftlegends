@@ -1,0 +1,122 @@
+import type { RunningSeason } from "../../competition/handlers";
+import { projectSchedule } from "../../competition/season-views";
+import { stageKey } from "../../competition/stage-model";
+import type { Career } from "../career";
+import { midDay } from "../market-commands";
+import { nextDay } from "../season-days";
+import { dayOf } from "../waiting";
+import { calendarDay, calendarWeek } from "../weeks";
+import { clubNow, nextObjective } from "./club-now";
+import { needsObjective } from "./offer";
+import { isRecent, pickDilemma } from "./pick";
+import type { Situation } from "./shape";
+import { reservedOf, type Step, unchanged, withState } from "./state";
+
+// How a question opens (plan 55, §2; #2087): a pass once a day is over, at the
+// end of each week and after the user's big series.
+
+const TEXTS = 3;
+
+/** Whether the command that led from `before` closed a day (K4). */
+const closesDay = (before: Career, { season }: Career) =>
+	!midDay(season) &&
+	(dayOf(before.season) !== dayOf(season) || midDay(before.season));
+
+/** Whether the season has no other day in this week. */
+function endsWeek({ season: session }: Career, { year }: RunningSeason) {
+	const next = nextDay(session);
+	const weekOf = (day: number) => calendarWeek(calendarDay(year, day));
+	return next === undefined || weekOf(next) !== weekOf(dayOf(session));
+}
+
+/** Whether the user's club has played a series of a bracket or an event today. */
+function hadBigSeries(
+	{ team, season: session }: Career,
+	season: RunningSeason,
+) {
+	const day = dayOf(session);
+	return projectSchedule(season, { team, fromDay: day, toDay: day }).some(
+		({ competition, stage }) =>
+			season.formats.find(({ id }) => id === competition)?.kind ===
+				"international" ||
+			season.stages.get(stageKey({ competition, stage }))?.bracket !==
+				undefined,
+	);
+}
+
+/** Opens the question that today brings, if any, and forgets what is old. */
+export const ask =
+	(situations: readonly Situation[]): Step =>
+	(career) => {
+		const { dilemmas, season: session } = career;
+		const club = clubNow(career);
+		const { season } = session;
+		if (!season || !club) return unchanged(career);
+		const events = dilemmas.events.filter((event) => isRecent(event, club.day));
+		const picked = pickDilemma(situations, {
+			seed: season.seed,
+			club,
+			events,
+			past: dilemmas.past,
+			open: dilemmas.open !== null,
+			reserved: reservedOf(dilemmas, club.id),
+			promises: dilemmas.promises.flatMap(({ on }) =>
+				on.kind === "bet" ? [] : [on.kind],
+			),
+			requests: career.market.requests.flatMap(({ player, status }) =>
+				status === "open" ? [player] : [],
+			),
+			// The market's deadlines come with its passes (#2091).
+			reachable: ["secondSeries"],
+		});
+		if (!picked)
+			return unchanged(
+				events.length < dilemmas.events.length
+					? withState(career, { events })
+					: career,
+			);
+		const { situation, event, options } = picked;
+		const { id, family, pattern } = situation;
+		const day = dayOf(session);
+		const told = dilemmas.texts[id];
+		const text = told === undefined ? 0 : (told + 1) % TEXTS;
+		const objective = options.some(needsObjective)
+			? nextObjective(career)?.id
+			: undefined;
+		const question = {
+			id: `dilemma-${season.year}-${day}-${club.id}`,
+			situation: id,
+			about: event.about ?? [],
+			text,
+			...(objective !== undefined && { objective }),
+			options,
+		};
+		return {
+			career: withState(career, {
+				events,
+				open: { ...question, begun: false },
+				past: [
+					...dilemmas.past,
+					{
+						...{ situation: id, family, season: season.year, day: club.day },
+						...(pattern && { pattern }),
+					},
+				],
+				texts: { ...dilemmas.texts, [id]: text },
+			}),
+			facts: [{ type: "dilemma.opened", ...question, team: club.id, day }],
+		};
+	};
+
+/** The pass of a day that closes: each week's last, or that of a big series. */
+export const pass =
+	(situations: readonly Situation[], before: Career): Step =>
+	(career) => {
+		const { season } = career.season;
+		return season &&
+			career.dilemmas.events.length &&
+			closesDay(before, career) &&
+			(endsWeek(career, season) || hadBigSeries(career, season))
+			? ask(situations)(career)
+			: unchanged(career);
+	};
