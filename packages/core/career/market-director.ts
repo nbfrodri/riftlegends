@@ -33,8 +33,9 @@ import { askedTerms, asksToday } from "./market-asks";
 import { inMarket } from "./market-commands";
 import { inTurn, type MarketStep, onItsDay } from "./market-deals";
 import { leagueOf, type MarketState } from "./market-people";
-import { type MarketOutcome, sendOffer, talksIn } from "./negotiation";
+import { type MarketOutcome, sendOffer } from "./negotiation";
 import { offerStaffFrom } from "./staff-market";
+import { talksIn } from "./talks";
 import { dayOf } from "./waiting";
 
 // The sporting director negotiates for the user (plan 30, D1 to D3; #1621):
@@ -195,8 +196,9 @@ export const delegateOffer = inMarket(
 
 /**
  * Takes back what the director has a free agent thinking about outside the new
- * general instructions (D1), unless it has its own. The user's own offers stay, and so do the director's if
- * they leave the post: the club made them, and they were within what it allowed.
+ * general instructions (D1), unless it has its own. The user's own offers stay,
+ * and so do the director's if they leave the post: the club made them, and they
+ * were within what it allowed.
  */
 function takeBack(career: Career, day: number): MarketStep {
 	const { team } = career;

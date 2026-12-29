@@ -33,7 +33,6 @@ import {
 	isShortRenewal,
 	type MarketOutcome,
 	madeFact,
-	nextRound,
 } from "./negotiation";
 import { keepPosts, placeHired, teamPositions } from "./staff";
 import {
@@ -47,6 +46,7 @@ import {
 	weigh,
 } from "./staff-people";
 import { afterLeaving, beforeLeaving, leftSquad } from "./staff-release";
+import { nextRound } from "./talks";
 
 // How a club hires and renews its staff (plan 29, hiring, F1 to F7; #1941),
 // with the offers, limits and contracts of the players. The rules are the same

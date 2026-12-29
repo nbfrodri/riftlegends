@@ -1,11 +1,10 @@
-import {
-	type ClubDecision,
-	type DirectorAtWork,
-	MAX_ROUNDS,
-	type MarketNegotiation,
-	type MarketOfferKind,
-	type MarketTerms,
-	type PlayerContract,
+import type {
+	ClubDecision,
+	DirectorAtWork,
+	MarketNegotiation,
+	MarketOfferKind,
+	MarketTerms,
+	PlayerContract,
 } from "@rift-legends/contracts";
 import { min } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
@@ -22,19 +21,18 @@ import {
 	resolveOffer,
 	termsOf,
 } from "./market-answers";
-import { canTrade, lastWindow, seasonWindows } from "./market-calendar";
+import { canTrade } from "./market-calendar";
 import { isClausePaid, lossRefusal } from "./market-cover";
 import type { MarketStep, PlayerNegotiation } from "./market-deals";
 import {
 	contractFor,
 	contractOf,
 	isUsers,
-	leagueOf,
 	type MarketPlayer,
 	type MarketState,
-	offerIdOf,
 	playerIn,
 } from "./market-people";
+import { nextRound } from "./talks";
 
 // How a club makes an offer for a player, or its next round (plan 17, N1 to
 // N3; #1617). The rules are the same for the user's clubs and the AI's. Whoever
@@ -93,39 +91,6 @@ function kindOf(
 	if (player.team === null) return "sign";
 	if (player.team === from) return "renew";
 	return buyout !== null && fee >= buyout ? "buyout" : "transfer";
-}
-
-/**
- * The negotiation of `from` with a person in its window: its id and how it
- * stands. They have only one, as a player or as staff. If they signed for
- * another club, it starts again with that one.
- */
-export function talksIn(state: MarketState, from: string, person: string) {
-	const { season, career, day } = state;
-	const league = leagueOf(state, from);
-	const window = lastWindow(
-		seasonWindows(season).filter((own) => own.league === league),
-		day,
-	);
-	const offerId = offerIdOf(season.year, window, from, person);
-	const previous = career.market.negotiations.find(
-		(offer) => offer.offerId === offerId && !offer.lost,
-	);
-	return { offerId, window, previous };
-}
-
-/**
- * The offer's place among the ones of its window: its id and its round. There
- * is no next round while the user has to answer it, nor after a deal or the last
- * one (P3), which can leave a free person still to choose.
- */
-export function nextRound(state: MarketState, from: string, person: string) {
-	const { offerId, window, previous } = talksIn(state, from, person);
-	const round = (previous?.round ?? 0) + 1;
-	if (previous?.status === "received") return reject("wrong-action");
-	if (previous?.status === "over" || round > MAX_ROUNDS)
-		return reject("negotiation-over");
-	return { ok: true as const, offerId, window, round };
 }
 
 /**

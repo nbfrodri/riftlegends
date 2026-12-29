@@ -21,7 +21,8 @@ import {
 import { openMarket } from "./market-quote";
 import { usualSalary } from "./market-seen";
 import { valueIn } from "./market-value";
-import { draftOffer, isShortRenewal, talksIn } from "./negotiation";
+import { draftOffer, isShortRenewal } from "./negotiation";
+import { talksIn } from "./talks";
 
 // The `market.opening` query (plan 17, market screen, O1 and O3; #1886): the
 // terms the form of the user's next offer for a player starts from.
