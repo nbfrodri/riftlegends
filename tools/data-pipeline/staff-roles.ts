@@ -73,8 +73,24 @@ export function knownRole(
 const onStaff = (label: string | null | undefined) =>
 	/coach|analyst|psycholog/i.test(label ?? "");
 
+function latestRosters(snapshot: StaffSnapshot) {
+	const starts = new Map(
+		snapshot.tournaments.map((row) => [row.id, row.startsOn ?? ""]),
+	);
+	const ends = new Map(snapshot.tournaments.map((row) => [row.id, row.endsOn]));
+	const latest = new Map<string, StaffSnapshot["rosters"][number]>();
+	for (const roster of snapshot.rosters) {
+		if (!roster.coaches.length) continue;
+		const previous = latest.get(roster.team);
+		const later = (a: string, b: string) =>
+			compare(starts.get(a) ?? "", starts.get(b) ?? "") || compare(a, b);
+		if (!previous || later(roster.tournament, previous.tournament) > 0)
+			latest.set(roster.team, roster);
+	}
+	return { starts, ends, latest };
+}
+
 /** Each person once, on the team of their latest roster with coaches. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function latestStaffs(snapshots: readonly StaffSnapshot[]) {
 	const people = new Map<
 		string,
@@ -88,21 +104,7 @@ function latestStaffs(snapshots: readonly StaffSnapshot[]) {
 		}
 	>();
 	for (const snapshot of snapshots) {
-		const starts = new Map(
-			snapshot.tournaments.map((row) => [row.id, row.startsOn ?? ""]),
-		);
-		const ends = new Map(
-			snapshot.tournaments.map((row) => [row.id, row.endsOn]),
-		);
-		const latest = new Map<string, StaffSnapshot["rosters"][number]>();
-		for (const roster of snapshot.rosters) {
-			if (!roster.coaches.length) continue;
-			const previous = latest.get(roster.team);
-			const later = (a: string, b: string) =>
-				compare(starts.get(a) ?? "", starts.get(b) ?? "") || compare(a, b);
-			if (!previous || later(roster.tournament, previous.tournament) > 0)
-				latest.set(roster.team, roster);
-		}
+		const { starts, ends, latest } = latestRosters(snapshot);
 		for (const [team, roster] of latest) {
 			const start = starts.get(roster.tournament) ?? "";
 			for (const coach of roster.coaches) {

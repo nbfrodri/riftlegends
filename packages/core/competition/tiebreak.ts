@@ -49,6 +49,12 @@ export interface TiebreakContext {
 	};
 }
 
+interface Comparison {
+	readonly values: ReadonlyMap<string, number>;
+	/** 1 when the fewest go first. */
+	readonly direction?: 1 | -1;
+}
+
 /** Round index of the final draw, apart from the rounds Swiss and fixtures use. */
 const DRAW_ROUND = 0xfffffffe;
 
@@ -143,8 +149,7 @@ export function orderTies(
 	const split = (
 		group: readonly string[],
 		criterion: Criterion,
-		values: ReadonlyMap<string, number>,
-		direction = -1,
+		{ values, direction = -1 }: Comparison,
 	): string[][] | null => {
 		const distinct = [...new Set(group.map((id) => values.get(id) ?? 0))].sort(
 			(x, y) => direction * (x - y),
@@ -189,81 +194,94 @@ export function orderTies(
 		return order;
 	};
 
-	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-	const resolve = (group: readonly string[], start: number): string[] => {
-		if (group.length === 1) return [...group];
-		const members = new Set(group);
-		for (const criterion of ctx.criteria) {
-			let values: ReadonlyMap<string, number>;
-			let direction = -1;
-			if (criterion === "draw") {
-				return draw(group, start);
-			}
-			if (criterion === "tiebreakerSeries") {
-				if (!straddlesCut(start, group.length)) continue;
-				const fixtures = group.flatMap((a, i) =>
-					group.slice(i + 1).map((b) => ({ a, b })),
-				);
-				const unplayed = fixtures.filter(
-					({ a, b }) =>
-						!ctx.tiebreakerResults.some((series) => samePair(series, a, b)),
-				);
-				if (unplayed.length > 0) {
-					pending.push(...unplayed);
-					for (const id of group) {
-						explanations.set(id, {
-							criterion: "none",
-							tied: group,
-							values: {},
-						});
-					}
-					return [...group];
-				}
-				values = seriesWins(ctx.tiebreakerResults, group, members);
-			} else if (criterion === "headToHead") {
-				values = seriesWins(ctx.results, group, members);
-			} else if (criterion === "seriesWins") {
-				values = wins;
-			} else if (criterion === "seriesLosses") {
-				values = losses;
-				direction = 1;
-			} else if (criterion === "priorSplitRank") {
-				const ranks = ctx.priorSplitRanks?.find(
+	const unplayedTies = (group: readonly string[]) =>
+		group
+			.flatMap((a, i) => group.slice(i + 1).map((b) => ({ a, b })))
+			.filter(
+				({ a, b }) =>
+					!ctx.tiebreakerResults.some((series) => samePair(series, a, b)),
+			);
+
+	/** Leaves the group as it is if it still has series to play for the tie. */
+	const waitsForTies = (group: readonly string[]) => {
+		const unplayed = unplayedTies(group);
+		if (unplayed.length === 0) return false;
+		pending.push(...unplayed);
+		for (const id of group)
+			explanations.set(id, { criterion: "none", tied: group, values: {} });
+		return true;
+	};
+
+	/** What a criterion compares in the group, the most first unless it says so. */
+	const compared = (
+		criterion: Exclude<Criterion, "draw">,
+		group: readonly string[],
+	): Comparison | undefined => {
+		switch (criterion) {
+			case "tiebreakerSeries":
+				return {
+					values: seriesWins(ctx.tiebreakerResults, group, new Set(group)),
+				};
+			case "headToHead":
+				return { values: seriesWins(ctx.results, group, new Set(group)) };
+			case "seriesWins":
+				return { values: wins };
+			case "seriesLosses":
+				return { values: losses, direction: 1 };
+			case "priorSplitRank": {
+				const values = ctx.priorSplitRanks?.find(
 					(table) =>
 						group.every((team) => table.has(team)) &&
 						new Set(group.map((team) => table.get(team))).size > 1,
 				);
-				if (!ranks) continue;
-				values = ranks;
-				direction = 1;
-			} else if (criterion === "strengthOfVictory") {
-				values = strength;
-			} else if (criterion === "victoryTime") {
-				if (group.some((team) => incompleteTime.has(team))) continue;
-				values = time;
-				direction = 1;
-			} else if (criterion === "gameWins") {
-				values = total.won;
-			} else {
-				values = new Map(
-					group.map((id) => [
-						id,
-						(total.won.get(id) ?? 0) - (total.lost.get(id) ?? 0),
-					]),
-				);
+				return values && { values, direction: 1 };
 			}
-			const parts = split(group, criterion, values, direction);
-			if (parts === null) continue;
-			// A partial split sends each remaining tie back to the first criterion.
-			let offset = start;
-			const order: string[] = [];
-			for (const part of parts) {
-				order.push(...resolve(part, offset));
-				offset += part.length;
-			}
-			return order;
+			case "strengthOfVictory":
+				return { values: strength };
+			case "victoryTime":
+				return group.some((team) => incompleteTime.has(team))
+					? undefined
+					: { values: time, direction: 1 };
+			case "gameWins":
+				return { values: total.won };
+			case "gameDiff":
+				return {
+					values: new Map(
+						group.map((id) => [
+							id,
+							(total.won.get(id) ?? 0) - (total.lost.get(id) ?? 0),
+						]),
+					),
+				};
+		}
+	};
+
+	const resolve = (group: readonly string[], start: number): string[] => {
+		if (group.length === 1) return [...group];
+		const criteria = ctx.criteria.filter(
+			(criterion) =>
+				criterion !== "tiebreakerSeries" || straddlesCut(start, group.length),
+		);
+		for (const criterion of criteria) {
+			if (criterion === "draw") break;
+			if (criterion === "tiebreakerSeries" && waitsForTies(group))
+				return [...group];
+			const comparison = compared(criterion, group);
+			const parts = comparison && split(group, criterion, comparison);
+			if (parts) return resolveParts(parts, start);
 		}
 		return draw(group, start);
+	};
+
+	/** A partial split sends each remaining tie back to the first criterion. */
+	const resolveParts = (parts: readonly string[][], start: number) => {
+		let offset = start;
+		const order: string[] = [];
+		for (const part of parts) {
+			order.push(...resolve(part, offset));
+			offset += part.length;
+		}
+		return order;
 	};
 
 	return { order: resolve(teams, 0), explanations, pending };

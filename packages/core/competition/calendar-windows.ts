@@ -97,8 +97,47 @@ function qualifiersOf(
 	});
 }
 
+/** The teams that can still play a stage, once its feeders have a window. */
+function possibleTeamsOf(
+	graph: StageGraph,
+	node: StageNode,
+	windows: ReadonlyMap<string, StageWindow>,
+	outcomes: StageOutcomes,
+): ReadonlySet<string> {
+	return new Set(
+		sourcesOf(node.stage).flatMap((source) => {
+			if (source.kind === "fixed") return source.teams;
+			if (source.kind === "standing" || source.kind === "bracket") {
+				const origin = windows.get(stageKey(sourceRef(source, node)));
+				return [...(origin?.possibleTeams ?? [])];
+			}
+			return qualifiersOf(graph, node, source, outcomes);
+		}),
+	);
+}
+
+/** From the first to the last day of each event outside the leagues, and who can go. */
+function internationalEvents(
+	graph: StageGraph,
+	windows: ReadonlyMap<string, StageWindow>,
+) {
+	const events = new Map<string, { window: Window; teams: Set<string> }>();
+	for (const { node, startDay, endDay, possibleTeams } of windows.values()) {
+		const id = node.ref.competition;
+		if (graph.leagues.has(id)) continue;
+		const known = events.get(id);
+		events.set(id, {
+			window: {
+				startDay: min(startDay, known?.window.startDay ?? startDay),
+				endDay: max(endDay, known?.window.endDay ?? endDay),
+			},
+			teams: new Set([...(known?.teams ?? []), ...possibleTeams]),
+		});
+	}
+	return events.values();
+}
+
 /** Calendar week 0 starts January 1, including for the Leaguepedia windows. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function stageWindows(
 	graph: StageGraph,
 	year: number,
@@ -119,7 +158,6 @@ export function stageWindows(
 		(a, b) => a.endDay - b.endDay || a.startDay - b.startDay,
 	);
 	const windows = new Map<string, StageWindow>();
-	const internationalTeams = new Map<string, Set<string>>();
 	while (pending.length > 0) {
 		const index = pending.findIndex(({ after }) =>
 			[...after].every((key) => windows.has(key)),
@@ -128,50 +166,18 @@ export function stageWindows(
 		const item = pending.splice(index, 1)[0];
 		if (!item) break;
 		const { node } = item;
-		const possibleTeams = new Set<string>();
-		const sources = sourcesOf(node.stage);
-		for (const source of sources) {
-			if (source.kind === "fixed") {
-				for (const team of source.teams) possibleTeams.add(team);
-			} else if (source.kind === "standing" || source.kind === "bracket") {
-				const origin = sourceRef(source, node);
-				for (const team of windows.get(stageKey(origin))?.possibleTeams ?? [])
-					possibleTeams.add(team);
-			} else {
-				for (const team of qualifiersOf(graph, node, source, outcomes))
-					possibleTeams.add(team);
-			}
-		}
-		const separateQualifiers = sources.every(
-			({ kind }) => kind === "qualified" || kind === "pots",
-		);
-		windows.set(item.key, { ...item, possibleTeams, separateQualifiers });
-		if (!graph.leagues.has(node.ref.competition)) {
-			const teams =
-				internationalTeams.get(node.ref.competition) ?? new Set<string>();
-			for (const team of possibleTeams) teams.add(team);
-			internationalTeams.set(node.ref.competition, teams);
-		}
+		windows.set(item.key, {
+			...item,
+			possibleTeams: possibleTeamsOf(graph, node, windows, outcomes),
+			separateQualifiers: sourcesOf(node.stage).every(
+				({ kind }) => kind === "qualified" || kind === "pots",
+			),
+		});
 	}
 
-	const events = new Map<string, Window>();
-	for (const { node, startDay, endDay } of windows.values()) {
-		const id = node.ref.competition;
-		if (!internationalTeams.has(id)) continue;
-		const event = events.get(id);
-		events.set(
-			id,
-			event
-				? {
-						startDay: min(startDay, event.startDay),
-						endDay: max(endDay, event.endDay),
-					}
-				: { startDay, endDay },
-		);
-	}
 	const absences = new Map<string, Window[]>();
-	for (const [event, window] of events) {
-		for (const team of internationalTeams.get(event) ?? []) {
+	for (const { window, teams } of internationalEvents(graph, windows)) {
+		for (const team of teams) {
 			const current = absences.get(team) ?? [];
 			current.push(window);
 			absences.set(team, current);

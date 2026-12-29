@@ -89,7 +89,28 @@ function recordOpponents(
 
 const yearOf = (date: string) => Number(date.slice(0, 4));
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+function recordLanes(
+	bluePicks: ReturnType<typeof teamPicks>,
+	redPicks: ReturnType<typeof teamPicks>,
+	blueWon: boolean,
+	opponents: Samples,
+	teamOpponents: Samples,
+) {
+	const lanes = roles.map((role) => ({
+		role,
+		a: inRole(bluePicks, role),
+		b: inRole(redPicks, role),
+	}));
+	for (const { role, a, b } of lanes) {
+		if (!a) continue;
+		if (b) recordOpponents(opponents, a, b, blueWon, role);
+		for (const enemy of lanes) {
+			if (enemy.role !== role && enemy.b)
+				recordOpponents(teamOpponents, a, enemy.b, blueWon);
+		}
+	}
+}
+
 function observations(
 	catalog: readonly CatalogChampion[],
 	games: readonly Game[],
@@ -131,19 +152,7 @@ function observations(
 		const blueWon = game.winner === blue.id;
 		recordAllies(allies, bluePicks, blueWon);
 		recordAllies(allies, redPicks, !blueWon);
-		const lanes = roles.map((role) => ({
-			role,
-			a: inRole(bluePicks, role),
-			b: inRole(redPicks, role),
-		}));
-		for (const { role, a, b } of lanes) {
-			if (!a) continue;
-			if (b) recordOpponents(opponents, a, b, blueWon, role);
-			for (const enemy of lanes) {
-				if (enemy.role !== role && enemy.b)
-					recordOpponents(teamOpponents, a, enemy.b, blueWon);
-			}
-		}
+		recordLanes(bluePicks, redPicks, blueWon, opponents, teamOpponents);
 	}
 	return { seasons, opponents, teamOpponents, allies };
 }
@@ -165,7 +174,6 @@ const rangedClass = (classes: readonly string[]) =>
 /** Ultimate cooldown by rank when the game data has none (#622). */
 const estimatedUltCooldownTenths = [1200, 1000, 800] as const;
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function deriveChampionContent(
 	catalog: readonly CatalogChampion[],
 	games: readonly Game[],
@@ -258,52 +266,63 @@ export function deriveChampionContent(
 	const matchups: AiContent["matchups"] = [];
 	const counters: NonNullable<AiContent["counters"]> = [];
 	const synergies: AiContent["synergies"] = [];
-	for (const [index, left] of entries.entries()) {
+	type Entry = (typeof entries)[number];
+	function addMatchups(left: Entry, right: Entry) {
 		const a = left.champion.id;
-		for (const right of entries.slice(index + 1)) {
-			const b = right.champion.id;
-			for (const role of left.roles) {
-				if (!right.roles.has(role)) continue;
-				const lane = score(
-					laneHits(left.profile, right.profile, role),
-					20,
-					priorGames,
-					opponents.get(key(a, b, role)),
+		const b = right.champion.id;
+		for (const role of left.roles) {
+			if (!right.roles.has(role)) continue;
+			const lane = score(
+				laneHits(left.profile, right.profile, role),
+				20,
+				priorGames,
+				opponents.get(key(a, b, role)),
+			);
+			if (lane.value) {
+				matchups.push(
+					{ champion: a, against: b, role, ...lane },
+					{ champion: b, against: a, role, ...lane, value: -lane.value },
 				);
-				if (lane.value) {
-					matchups.push(
-						{ champion: a, against: b, role, ...lane },
-						{ champion: b, against: a, role, ...lane, value: -lane.value },
-					);
-				}
 			}
-			const teamRules = teamHits(left.profile, right.profile);
-			if (teamRules.length) {
-				const team = score(
-					teamRules,
-					12,
-					priorGames,
-					teamOpponents.get(key(a, b)),
-				);
-				if (team.value)
-					counters.push(
-						{ champion: a, against: b, ...team },
-						{ champion: b, against: a, ...team, value: -team.value },
-					);
-			}
-			if (
-				left.roles.size === 1 &&
-				right.roles.size === 1 &&
-				[...left.roles].some((role) => right.roles.has(role))
-			)
-				continue;
-			const duo = score(
-				synergyHits(left.profile, right.profile, left.roles, right.roles),
+		}
+	}
+
+	function addTeamPairs(left: Entry, right: Entry) {
+		const a = left.champion.id;
+		const b = right.champion.id;
+		const teamRules = teamHits(left.profile, right.profile);
+		if (teamRules.length) {
+			const team = score(
+				teamRules,
 				12,
 				priorGames,
-				allies.get(key(a, b)),
+				teamOpponents.get(key(a, b)),
 			);
-			if (duo.value > 0) synergies.push({ a, b, ...duo });
+			if (team.value)
+				counters.push(
+					{ champion: a, against: b, ...team },
+					{ champion: b, against: a, ...team, value: -team.value },
+				);
+		}
+		if (
+			left.roles.size === 1 &&
+			right.roles.size === 1 &&
+			[...left.roles].some((role) => right.roles.has(role))
+		)
+			return;
+		const duo = score(
+			synergyHits(left.profile, right.profile, left.roles, right.roles),
+			12,
+			priorGames,
+			allies.get(key(a, b)),
+		);
+		if (duo.value > 0) synergies.push({ a, b, ...duo });
+	}
+
+	for (const [index, left] of entries.entries()) {
+		for (const right of entries.slice(index + 1)) {
+			addMatchups(left, right);
+			addTeamPairs(left, right);
 		}
 	}
 	const champions = entries.map(({ champion }) => champion);
