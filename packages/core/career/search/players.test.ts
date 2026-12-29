@@ -2,9 +2,9 @@ import * as fc from "fast-check";
 import { afterEach, expect, it, vi } from "vitest";
 import { rankOptions } from "../../club-ai/decide";
 import { max, min } from "../../math/int";
-import { enrich, marketCareer, marketOf, sign } from "../market.fixtures";
+import { marketCareer, marketOf, sign } from "../market.fixtures";
 import { clubAppraiser } from "../market-appraisal";
-import { leagueValuing, type MarketState } from "../market-people";
+import { leagueValuing } from "../market-people";
 import { setLevels } from "../market-players.fixtures";
 import { purseFor, pursuerFor } from "../market-pursuit";
 import { squadsOf } from "../market-squads";
@@ -12,43 +12,7 @@ import { optionsFor } from "../market-talks";
 import * as values from "../market-value";
 import { playerRow } from "../market-views.fixtures";
 import { type PlayerNeed, searchPlayers } from "./players";
-
-const need: PlayerNeed = {
-	role: "top",
-	minLevel: 70,
-	maxAge: 25,
-	transfers: 20_000_000,
-	wages: 20_000_000,
-	profile: "winNow",
-};
-
-const target = "shoal-top";
-const others = [
-	"shoal-sub",
-	"sunspoke-top",
-	"sunspoke-sub",
-	"breakwater-top",
-	"breakwater-sub",
-];
-
-function league(level = 80, free = false) {
-	const game = marketCareer({ free });
-	if (!free)
-		game.move({
-			type: "contract.released",
-			player: "sunspoke-mid",
-			team: "sunspoke",
-		});
-	enrich(game, "forge");
-	setLevels(game, {
-		"forge-top": 70,
-		"forge-sub": 65,
-		[target]: level,
-		...Object.fromEntries(others.map((id) => [id, 60])),
-	});
-	sign(game, target, { buyout: 50_000, untilSeason: 2026 });
-	return game;
-}
+import { edge, league, need, others, target } from "./search.fixtures";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -75,21 +39,6 @@ it("L1: every limit is inclusive, including a buyout at the budget", async () =>
 		}),
 	);
 });
-
-// Choose the two edges of the preimage of a public range. Changing the seed
-// also changes the player's own peak and his secret acceptance threshold.
-function edge(state: MarketState, id: string, high: boolean) {
-	const appraise = clubAppraiser(state, "forge");
-	let lo = 50_000;
-	let hi = 200_000;
-	while (lo < hi) {
-		const mid = (lo + hi) >> 1;
-		const range = appraise(id, mid);
-		if (high ? range.max <= 130_000 : range.min < 70_000) lo = mid + 1;
-		else hi = mid;
-	}
-	return high ? lo - 1 : lo;
-}
 
 it("L2: exact values, thresholds, treatment and own peaks cannot change the report", async () => {
 	const game = league();
