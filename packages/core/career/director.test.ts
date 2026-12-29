@@ -11,6 +11,7 @@ import {
 	directorGame,
 	instruct,
 	offersIn,
+	playMarketDay,
 	refused,
 	setDirectorLevel,
 } from "./director.fixtures";
@@ -19,17 +20,20 @@ import {
 	contractIn,
 	limitsOf,
 	negotiationOf,
+	sign,
 	spend,
 } from "./market.fixtures";
 import { marketClosed } from "./market-closed";
 import { negotiationsOf } from "./market-views.fixtures";
 import { need } from "./search/search.fixtures";
 import {
+	agree,
 	closeWindows,
 	known,
 	postsIn,
 	reopened,
 	type StaffGame,
+	staffIn,
 	staffMarket,
 } from "./staff-market.fixtures";
 
@@ -37,6 +41,10 @@ import {
 // The properties of D1 and D2 are in `director-invariants.test.ts`.
 
 const player = "breakwater-sub";
+/** Someone of the staff without a club. */
+const free = { staff: "kit", post: { role: "psychologist" } } as const;
+const closed = (game: StaffGame) =>
+	closedView.parse(marketClosed(game.session().state, game.told as never));
 const directorIn = (game: StaffGame) =>
 	marketDirector.nullable().parse(game.query("market.director", {}));
 
@@ -214,6 +222,97 @@ describe("D1 within the instructions", () => {
 	});
 });
 
+describe("D1 when the instructions change", () => {
+	it("asks for the years of today before giving a figure", () => {
+		const game = directorGame({ maxSalary: 20_000, years: 2 });
+		delegate(game, { player });
+		expect(negotiationsOf(game)).toMatchObject([{ round: 2 }]);
+		instruct(game, { years: 3 });
+		expect(delegate(game, { player }).ok).toBe(true);
+		expect(negotiationOf(game, player)).toMatchObject({
+			signed: true,
+			round: 3,
+			years: 3,
+		});
+	});
+
+	it("says that the years are what stops them", () => {
+		const game = directorGame({ maxSalary: 20_000 });
+		sign(game, "forge-mid", { untilSeason: 2027 });
+		expect(delegate(game, { player: "forge-mid" }).ok).toBe(true);
+		instruct(game, { years: 1 });
+		expect(negotiationsOf(game)).toMatchObject([
+			{ status: "your-turn", director: { stopped: "years" } },
+		]);
+		expect(delegate(game, { player: "forge-mid" })).toEqual(refused("years"));
+	});
+
+	it.each<[string, DirectorLimits]>([
+		["maxSalary", { maxSalary: 1 }],
+		["years", { years: 1 }],
+	])("takes back an offer outside the new %s, and says it", (limit, limits) => {
+		const game = directorGame({ years: 3 });
+		delegate(game, free);
+		const [pending] = careerOf(game).market.negotiations;
+		expect(pending?.status).toBe("interested");
+		const facts = instruct(game, limits);
+		known(facts);
+		expect(facts).toMatchObject([
+			{ type: "market.instructed" },
+			{ type: "market.offerAnswered", answer: "withdrawn", limit },
+		]);
+		expect(closed(game)).toMatchObject([
+			{ outcome: "withdrawn", director: { stopped: limit } },
+		]);
+		playMarketDay(game);
+		expect(staffIn(game, "kit")).toBeNull();
+		// The round is spent, but there is another once the instruction fits.
+		instruct(game, { years: 3 });
+		expect(delegate(game, free).ok).toBe(true);
+		// With the window closed the free staff sign at once (plan 29, F1).
+		expect(careerOf(game).market.negotiations).toMatchObject([
+			{ signed: true, round: 3, salary: pending?.salary },
+		]);
+	});
+
+	it("goes on after the user takes back an offer of theirs", () => {
+		const game = directorGame();
+		delegate(game, free);
+		const [pending] = careerOf(game).market.negotiations;
+		game.send("market.withdraw", { offerId: pending?.offerId });
+		expect(closed(game)).toMatchObject([
+			{ outcome: "withdrawn", director: { stopped: null } },
+		]);
+		expect(delegate(game, free).ok).toBe(true);
+		expect(careerOf(game).market.negotiations).toMatchObject([
+			{ status: "interested", round: 3, salary: pending?.salary },
+		]);
+	});
+
+	it("leaves the offers that still fit, and those of the user", () => {
+		const game = directorGame({ years: 3 });
+		delegate(game, free);
+		const [pending] = careerOf(game).market.negotiations;
+		instruct(game, { years: 3, maxSalary: pending?.salary ?? 0 });
+		expect(careerOf(game).market.negotiations).toEqual([pending]);
+		const own = directorGame();
+		agree(own, { ...free, years: 3 });
+		const before = careerOf(own).market;
+		expect(before.negotiations).toMatchObject([{ status: "interested" }]);
+		instruct(own, { maxSalary: 1, years: 1 });
+		expect(careerOf(own).market).toEqual(before);
+	});
+
+	it("stands by what they had sent when they leave the post", () => {
+		const game = directorGame({ maxSalary: 300_000 });
+		delegate(game, free);
+		game.send("staff.release", { staff: "bo" });
+		expect(directorIn(game)?.director).toBeNull();
+		playMarketDay(game);
+		expect(staffIn(game, "kit")).toBe("forge");
+	});
+});
+
 describe("D2 the level of the director", () => {
 	it.each([
 		[100, 0],
@@ -231,6 +330,25 @@ describe("D2 the level of the director", () => {
 		expect(third).toMatchObject({ fee: raised(price), salary: raised(wage) });
 		expect(contractIn(game, player)?.salary).toBe(raised(wage));
 	});
+
+	it.each([0, 68, 100])(
+		"at level %i gives a free agent the same tenth over what they ask",
+		(level) => {
+			const game = directorGame();
+			setDirectorLevel(game, level);
+			expect(delegate(game, free).ok).toBe(true);
+			const { price: ask } = asksOf(game);
+			expect(offersIn(game.told)).toMatchObject([
+				{ salary: 0 },
+				{ salary: ceilDiv(ask * 11, 10) },
+			]);
+			// Nor past an instruction, or a limit of the club.
+			const tight = directorGame({ maxSalary: ask + 1 });
+			setDirectorLevel(tight, level);
+			expect(delegate(tight, free).ok).toBe(true);
+			expect(offersIn(tight.told).at(-1)).toMatchObject({ salary: ask + 1 });
+		},
+	);
 
 	it("never offers over an instruction to give in", () => {
 		const open = directorGame();
@@ -257,9 +375,6 @@ function asksOf(game: StaffGame) {
 }
 
 describe("D4 the breakdown of a deal", () => {
-	const closed = (game: StaffGame) =>
-		closedView.parse(marketClosed(game.session().state, game.told as never));
-
 	const deal = (limits: DirectorLimits) => {
 		const game = directorGame(limits);
 		expect(delegate(game, { player }).ok).toBe(true);

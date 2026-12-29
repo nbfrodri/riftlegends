@@ -7,10 +7,14 @@ import {
 	directorGame,
 	instruct,
 	offersIn,
+	playMarketDay,
 	setDirectorLevel,
 } from "./director.fixtures";
-import { careerOf, enrich, limitsOf, spend } from "./market.fixtures";
-import type { StaffGame } from "./staff-market.fixtures";
+import { careerOf, enrich, limitsOf, offerBy, spend } from "./market.fixtures";
+import type { ClubOffer } from "./negotiation";
+import { need } from "./search/search.fixtures";
+import { offerStaffFrom } from "./staff-market";
+import { asClub, type StaffGame } from "./staff-market.fixtures";
 
 // Whatever the instructions, the money and the level (plan 30, D1 and D2;
 // #1621), the director keeps to them, and a better one never pays more.
@@ -19,12 +23,14 @@ type Target = { readonly [K in "player" | "staff"]?: string } & {
 	readonly post?: object;
 };
 const BACKUP: Target = { player: "breakwater-sub" };
+/** Without a club, as the player `shoal-sub`. */
+const PSYCHOLOGIST: Target = { staff: "kit", post: { role: "psychologist" } };
 const TARGETS: readonly Target[] = [
 	BACKUP,
 	{ player: "shoal-mid" },
 	{ player: "forge-mid" },
 	{ staff: "cy" },
-	{ staff: "kit", post: { role: "psychologist" } },
+	PSYCHOLOGIST,
 	{ staff: "gus", post: { role: "assistantCoach" } },
 ];
 const target = fc.constantFrom(...TARGETS);
@@ -45,7 +51,12 @@ let game: StaffGame;
 let start: ReturnType<StaffGame["session"]>;
 beforeAll(() => {
 	game = directorGame();
-	enrich(game, "forge");
+	enrich(game, "forge", "breakwater");
+	game.move({
+		type: "contract.released",
+		player: "shoal-sub",
+		team: "shoal",
+	});
 	start = game.session();
 });
 
@@ -57,7 +68,10 @@ interface Case {
 }
 
 /** The same career, with this director under these instructions. */
-function negotiate({ target, limits, level, room }: Case) {
+function negotiate(
+	{ target, limits, level, room }: Case,
+	compete: () => void = () => {},
+) {
 	game.restore(start);
 	game.told.length = 0;
 	setDirectorLevel(game, level);
@@ -65,6 +79,7 @@ function negotiate({ target, limits, level, room }: Case) {
 	const { wages } = limitsOf(game, "forge");
 	if (room !== null) spend(game, "forge", max(0, wages - room));
 	const before = limitsOf(game, "forge");
+	compete();
 	const answer = delegate(game, target);
 	const person = Object.values(target)[0] as string;
 	const deal = careerOf(game).market.negotiations.find(
@@ -107,19 +122,69 @@ it("D1: every round and every deal is within the instructions and the limits", a
 	);
 });
 
-it("D2: with the rest equal, a better director never pays more", async () => {
+/** What the user's club has with the person of `target` in the end. */
+function signedIn(person: string) {
+	const { market } = careerOf(game);
+	const deal = market.negotiations.find(
+		(offer) =>
+			offer.from === "forge" &&
+			("player" in offer ? offer.player : offer.staff) === person,
+	);
+	return deal?.signed ? { salary: deal.salary, fee: deal.fee } : null;
+}
+
+const FREE: readonly Target[] = [{ player: "shoal-sub" }, PSYCHOLOGIST];
+const rival = fc.option(
+	fc.record({
+		// Around what each asks for, where a tenth more or less can decide.
+		salary: fc.oneof(
+			fc.integer({ min: 12_000, max: 24_000 }),
+			fc.integer({ min: 60_000, max: 400_000 }),
+		),
+		years: fc.integer({ min: 1, max: 3 }),
+	}),
+	{ nil: null },
+);
+
+/** The same talks to the end, against what another club offers a free person. */
+function compete({
+	rival,
+	...input
+}: Case & { rival: { salary: number; years: number } | null }) {
+	const person = Object.values(input.target)[0] as string;
+	const { answer } = negotiate(input, () => {
+		if (!rival || !FREE.includes(input.target)) return;
+		const offer = { ...input.target, ...rival, from: "breakwater" };
+		if (input.target.player) {
+			const salary = max(rival.salary, 20_000);
+			offerBy(game, { ...offer, salary, fee: 0 } as unknown as ClubOffer);
+		} else asClub(game, offerStaffFrom, offer);
+	});
+	if (FREE.includes(input.target)) playMarketDay(game);
+	return { ok: answer.ok, deal: signedIn(person) };
+}
+
+it("D2: with the rest equal, a better director never ends up worse", async () => {
 	let cheaper = 0;
+	const free = { signed: 0, lost: 0 };
 	await fc.assert(
 		fc.property(
-			fc.record({ target, limits, room }),
+			fc.record({
+				target: fc.constantFrom(...TARGETS, ...FREE),
+				limits,
+				room,
+				rival,
+			}),
 			level,
 			level,
 			(input, a, b) => {
-				const worse = negotiate({ ...input, level: min(a, b) });
-				const better = negotiate({ ...input, level: max(a, b) });
-				// Neither does the level decide whether there is a deal.
-				expect(better.answer.ok).toBe(worse.answer.ok);
-				expect(better.deal?.signed).toBe(worse.deal?.signed);
+				const worse = compete({ ...input, level: min(a, b) });
+				const better = compete({ ...input, level: max(a, b) });
+				// The level decides neither whether there is a deal.
+				expect(better.ok).toBe(worse.ok);
+				expect(better.deal === null).toBe(worse.deal === null);
+				if (FREE.includes(input.target) && better.ok)
+					free[better.deal ? "signed" : "lost"]++;
 				if (!better.deal || !worse.deal) return;
 				expect(better.deal.salary).toBeLessThanOrEqual(worse.deal.salary);
 				expect(better.deal.fee).toBeLessThanOrEqual(worse.deal.fee);
@@ -128,8 +193,96 @@ it("D2: with the rest equal, a better director never pays more", async () => {
 		),
 		{
 			numRuns: 200,
-			examples: [[{ target: BACKUP, limits: {}, room: null }, 0, 100]],
+			examples: [
+				[{ target: BACKUP, limits: {}, room: null, rival: null }, 0, 100],
+				// Without the tenth of any other director, this rival wins (#1621).
+				[
+					{
+						target: PSYCHOLOGIST,
+						limits: {},
+						room: null,
+						rival: { salary: 19_635, years: 3 },
+					},
+					0,
+					100,
+				],
+			],
 		},
 	);
-	expect(cheaper).toBeGreaterThan(20);
+	expect(cheaper).toBeGreaterThan(10);
+	expect(free.signed).toBeGreaterThan(0);
+	expect(free.lost).toBeGreaterThan(0);
+});
+
+const step = fc.oneof(
+	{
+		weight: 5,
+		arbitrary: fc.record({
+			do: fc.constant("delegate" as const),
+			target: fc.constantFrom(...TARGETS, ...FREE),
+		}),
+	},
+	{
+		weight: 4,
+		arbitrary: fc.record({ do: fc.constant("instruct" as const), limits }),
+	},
+	{
+		weight: 1,
+		arbitrary: fc.record({
+			do: fc.constantFrom("leave" as const, "back" as const),
+		}),
+	},
+	{ weight: 1, arbitrary: fc.record({ do: fc.constant("play" as const) }) },
+);
+
+/** Sends one step; a refusal changes nothing. */
+function take(next: typeof step extends fc.Arbitrary<infer S> ? S : never) {
+	switch (next.do) {
+		case "delegate":
+			return void delegate(game, next.target);
+		case "instruct":
+			return void game.attempt("market.instruct", next.limits);
+		case "leave":
+			return void game.attempt("search.start", { person: "bo", need });
+		case "back":
+			return void game.attempt("search.cancel", { person: "bo" });
+		default:
+			return playMarketDay(game);
+	}
+}
+
+it("D1: nothing the director starts is signed outside the instructions of that day", async () => {
+	let signed = 0;
+	let withdrawn = 0;
+	await fc.assert(
+		fc.property(fc.array(step, { minLength: 2, maxLength: 12 }), (steps) => {
+			game.restore(start);
+			game.told.length = 0;
+			let before = new Set<string>();
+			for (const next of steps) {
+				take(next);
+				const { market, directorLimits = {} } = careerOf(game);
+				const { maxSalary, maxFee, years } = directorLimits;
+				const own = market.negotiations.filter(({ director }) => director);
+				for (const offer of own) {
+					const isNew = offer.signed && !before.has(offer.offerId);
+					// What waits can still be signed, so it has to fit too.
+					if (!isNew && offer.status !== "interested") continue;
+					if (isNew) signed++;
+					expect(offer.salary).toBeLessThanOrEqual(maxSalary ?? Infinity);
+					expect(offer.fee).toBeLessThanOrEqual(maxFee ?? Infinity);
+					expect(offer.years).toBe(years ?? offer.years);
+				}
+				before = new Set(
+					own.flatMap(({ offerId, signed }) => (signed ? [offerId] : [])),
+				);
+				const { transfers, wages } = limitsOf(game, "forge");
+				expect(min(transfers, wages)).toBeGreaterThanOrEqual(0);
+			}
+			withdrawn += game.told.filter(({ limit }) => limit).length;
+		}),
+		{ numRuns: 200 },
+	);
+	expect(signed).toBeGreaterThan(20);
+	expect(withdrawn).toBeGreaterThan(5);
 });

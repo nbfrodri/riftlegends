@@ -1,6 +1,8 @@
 import type { DirectorLimits, StaffMember } from "@rift-legends/contracts";
 import type { Fact } from "./career.fixtures";
-import { careerOf, change } from "./market.fixtures";
+import { careerOf, change, marketOf, onDay } from "./market.fixtures";
+import { marketDays, seasonWindows } from "./market-calendar";
+import { playMarket } from "./market-rounds";
 import { type StaffGame, staffMarket } from "./staff-market.fixtures";
 
 // Careers with a sporting director (plan 30, D1 to D4; #1621): `bo`, the
@@ -30,6 +32,22 @@ export const refused = (reason: string) => ({
 	ok: false,
 	error: { code: "wrong-action", params: { reason } },
 });
+
+/** The market's days up to the next one with a round, that one included. */
+export function playMarketDay(game: StaffGame) {
+	const { season, day } = marketOf(game);
+	const windows = seasonWindows(season);
+	const [next = day] = marketDays(windows, day, day + 30);
+	const { career, facts } = playMarket(careerOf(game), next + 1);
+	change(game, { ...career });
+	onDay(game, next + 1);
+	const session = game.session();
+	const { position } = session;
+	game.told.push(
+		...facts.map((fact, i) => ({ ...fact, position: position + i })),
+	);
+	game.restore({ ...session, position: position + facts.length });
+}
 
 /** The rounds the user's club has sent. */
 export const offersIn = (facts: readonly Fact[]) =>
