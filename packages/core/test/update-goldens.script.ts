@@ -1,6 +1,7 @@
 import { test } from "vitest";
 import { writeGoldens } from "./golden";
 import { goldenCases } from "./golden-cases";
+import { yearsGoldenCase } from "./player-years-golden";
 import { proCrossingsGoldenCase } from "./pro-golden";
 import { writeScheduleToday } from "./schedule-today-golden";
 import { seasonGoldenCase, yearGoldenCases } from "./season-golden";
@@ -13,6 +14,7 @@ test("regenerate goldens", () => {
 		seasonGoldenCase,
 		...yearGoldenCases(),
 		proCrossingsGoldenCase,
+		yearsGoldenCase,
 	]);
 	writeScheduleToday();
 	// Playing the whole year takes about a minute (#429).

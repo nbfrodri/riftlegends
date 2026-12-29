@@ -204,6 +204,10 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/request-windows-real.test.ts",
 		// Plays 36 days of the real content and replays their series (#1595).
 		"packages/core/career/series-replay-real.test.ts",
+		// Two seasons of the short league to their end; two of the real content,
+		// with four days of games played and replayed (#1432).
+		"packages/core/career/player-years.test.ts",
+		"packages/core/career/player-years-real.test.ts",
 		// A season played to its end for each personality or club (#1618).
 		"packages/core/career/requests.test.ts",
 		"packages/core/career/request-windows.test.ts",

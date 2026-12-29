@@ -100,7 +100,13 @@ describe("a saved career of schema v14", () => {
 		openCareer(path).close();
 		const after = read(path);
 		expect(after.schema).toBe(SCHEMA_VERSION);
-		expect(after.state).toEqual({ ...before.state, staffPositions: {} });
+		expect(after.state).toEqual({
+			...before.state,
+			staffPositions: {},
+			// v29 (#1433).
+			seed: 5,
+			development: [],
+		});
 		// Its content is the fictional set, which has no staff: only the early
 		// fade of v18 (#354), the plays of v19 (#1347), the drake effects of v20
 		// (#911), the objectives of v21 (#893, #1254), the lane kills of v22
