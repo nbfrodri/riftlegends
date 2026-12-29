@@ -21,7 +21,7 @@ test("the pattern sees static and dynamic imports of market", () => {
 	);
 });
 
-/** The career signs its contracts (#1613), trades (#1617, #1619) and shows it (#1881). */
+/** The career signs its contracts (#1613), trades (#1617, #1619), shows it (#1881) and searches (#2116). */
 const SIGNERS = [
 	"career/contracts.ts",
 	"career/market-answers.ts",
@@ -48,6 +48,7 @@ const SIGNERS = [
 	"career/recent-honours.ts",
 	"career/request-wishes.ts",
 	"career/saved-career-real.test.ts",
+	"career/search/report.ts",
 	"career/staff-market.ts",
 	"career/staff-outlook.test.ts",
 	"career/staff-outlook.ts",
