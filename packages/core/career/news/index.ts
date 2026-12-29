@@ -10,8 +10,10 @@ import { byId } from "../awards";
 import type { Career } from "../career";
 import { dayReached } from "../day-reached";
 import { everyWeek, mondayOf, type WeekSpan, weekOf } from "../weeks";
+import { balance } from "./balance";
 import { awards, titles, upsets } from "./competitions";
 import { acclaimed, inDanger, managers, transfers } from "./people";
+import { reunion, teamOfTheWeek, youngster } from "./players";
 import { type NewsFile, type NewsWeek, readWeek } from "./read";
 import { extraPlaces, fans, numberOne } from "./standings";
 import { itemOf, type NewsSource } from "./story";
@@ -23,6 +25,10 @@ import { itemOf, type NewsSource } from "./story";
 const SOURCES: Readonly<Record<NewsClass, NewsSource>> = {
 	title: titles,
 	awards,
+	weekly: teamOfTheWeek,
+	balance,
+	reunion,
+	youngster,
 	transfer: transfers,
 	manager: managers,
 	upset: upsets,
@@ -46,12 +52,19 @@ const FACTS = [
 	]),
 ];
 
+/** Any week with games has one: it leaves its place to whatever else happened. */
+const isFiller = (item: NewsItem) => Number(item.class === "weekly");
+
 /** The most important first, then the closest and the latest. */
 const inOrder = (a: NewsItem, b: NewsItem) =>
 	b.importance - a.importance ||
+	isFiller(a) - isFiller(b) ||
 	CLOSENESS.indexOf(a.closeness) - CLOSENESS.indexOf(b.closeness) ||
 	b.day - a.day ||
 	byId(a.id, b.id);
+
+/** A reunion tells less of its series than whatever else happened in it. */
+const isAside = (item: NewsItem) => Number(item.class === "reunion");
 
 /** The best item of each event, in order, and how to draw each one. */
 function storiesOf(week: NewsWeek) {
@@ -59,12 +72,15 @@ function storiesOf(week: NewsWeek) {
 	const told = Object.values(SOURCES)
 		.flatMap(({ tell }) => tell(week))
 		.map((story) => ({ story, item: itemOf(week, story) }))
-		.sort((a, b) => inOrder(a.item, b.item))
+		.sort(
+			(a, b) => isAside(a.item) - isAside(b.item) || inOrder(a.item, b.item),
+		)
 		.filter(({ story: { event } }) => {
 			const isNew = !events.has(event);
 			events.add(event);
 			return isNew;
-		});
+		})
+		.sort((a, b) => inOrder(a.item, b.item));
 	return {
 		items: told.map(({ item }) => item),
 		figures: new Map(told.map(({ story, item }) => [item.id, story.figure])),

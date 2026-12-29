@@ -7,7 +7,8 @@ import { enterCareer } from "./career-entry-flow";
 import { launchApp } from "./fixtures";
 
 // Plan 22 (#2044): a fictional career whose last week, at the end of its
-// season, tells three things of the user's club; the week before is quiet.
+// season, tells three things of the user's club and the team of the week of its
+// league; the week before is quiet.
 // It is frozen, as the game exported it with SIM_VERSION 83: other rules never
 // change what was played, and its ranking and news are told from its facts.
 
