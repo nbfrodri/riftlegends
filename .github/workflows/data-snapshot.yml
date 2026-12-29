@@ -16,7 +16,7 @@ jobs:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     # Cold timelines take at least 58 min. Allow 90 with retries, the original
-    # 45 for the snapshot and 15 for cache saves and recovery.
+    # 45 for the snapshot and 15 for setup, content, saves and recovery.
     timeout-minutes: 150
     permissions:
       contents: write
@@ -39,23 +39,26 @@ jobs:
         id: date
         run: |
           echo "utc=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-          echo "RIFT_LEGENDS_DATA_CACHE=$RUNNER_TEMP/leaguepedia-raw" >> "$GITHUB_ENV"
-          echo "RIFT_LEGENDS_HISTORY_CACHE=$RUNNER_TEMP/leaguepedia-history" >> "$GITHUB_ENV"
-          echo "RIFT_LEGENDS_TIMELINES_CACHE=$RUNNER_TEMP/leaguepedia-timelines" >> "$GITHUB_ENV"
-          echo "RIFT_LEGENDS_SNAPSHOT_WARNINGS=$RUNNER_TEMP/snapshot-warnings.md" >> "$GITHUB_ENV"
+          {
+            echo "RIFT_LEGENDS_DATA_CACHE=$RUNNER_TEMP/leaguepedia-raw"
+            echo "RIFT_LEGENDS_HISTORY_CACHE=$RUNNER_TEMP/leaguepedia-history"
+            echo "RIFT_LEGENDS_TIMELINES_CACHE=$RUNNER_TEMP/leaguepedia-timelines"
+            echo "RIFT_LEGENDS_SNAPSHOT_WARNINGS=$RUNNER_TEMP/snapshot-warnings.md"
+          } >> "$GITHUB_ENV"
       - name: Restore Leaguepedia responses
         id: raw
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.RIFT_LEGENDS_DATA_CACHE }}
-          key: leaguepedia-raw-${{ steps.date.outputs.utc }}
-      # Restore the latest closed-season cache and save a new key as it grows.
+          key: leaguepedia-raw-${{ steps.date.outputs.utc }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            leaguepedia-raw-${{ steps.date.outputs.utc }}
       - name: Restore closed-season responses
         id: history
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.RIFT_LEGENDS_HISTORY_CACHE }}
-          key: leaguepedia-history-v2-${{ steps.date.outputs.utc }}
+          key: leaguepedia-history-v2-${{ steps.date.outputs.utc }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             leaguepedia-history-v2-
             leaguepedia-history-
@@ -68,11 +71,17 @@ jobs:
           key: leaguepedia-timelines-v1-${{ steps.date.outputs.utc }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             leaguepedia-timelines-v1-
+      - name: Count restored Leaguepedia responses
+        id: before
+        run: |
+          mkdir -p "$RIFT_LEGENDS_DATA_CACHE" "$RIFT_LEGENDS_HISTORY_CACHE"
+          echo "raw=$(find "$RIFT_LEGENDS_DATA_CACHE" -type f -name '*.json' | wc -l)" >> "$GITHUB_OUTPUT"
+          echo "history=$(find "$RIFT_LEGENDS_HISTORY_CACHE" -type f -name '*.json' | wc -l)" >> "$GITHUB_OUTPUT"
       - name: Regenerate snapshot
         id: snapshot
+        timeout-minutes: 45
         run: |
-          mkdir -p "$RIFT_LEGENDS_HISTORY_CACHE" "$RIFT_LEGENDS_TIMELINES_CACHE"
-          echo "history=$(find "$RIFT_LEGENDS_HISTORY_CACHE" -type f | wc -l)" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RIFT_LEGENDS_TIMELINES_CACHE"
           cp -R packages/core/content/real "$RUNNER_TEMP/snapshot-before"
           pnpm data:snapshot
           cp -a packages/core/content/real "$RUNNER_TEMP/timelines-before"
@@ -101,7 +110,7 @@ jobs:
         run: |
           mv packages/core/content/real "$RUNNER_TEMP/timelines-incomplete"
           cp -a "$RUNNER_TEMP/timelines-before/." packages/core/content/real
-          printf '\n**Aviso:** falló o se agotó el tiempo de `data:timelines`. Se conservan todos los agregados publicados.\n' >> "$RIFT_LEGENDS_SNAPSHOT_WARNINGS"
+          printf "\n**Aviso:** falló o se agotó el tiempo de \`data:timelines\`. Se conservan todos los agregados publicados.\n" >> "$RIFT_LEGENDS_SNAPSHOT_WARNINGS"
       # These decide or calibrate matches: they only change in a `sim:` pull
       # request, which raises SIM_VERSION and calibrates again.
       - name: Keep the published simulation references
@@ -120,18 +129,31 @@ jobs:
           pnpm data:internationals
           pnpm data:league-formats
           pnpm data:region-styles
-          after=$(find "$RIFT_LEGENDS_HISTORY_CACHE" -type f 2>/dev/null | wc -l || true)
-          if [[ "${{ steps.snapshot.outputs.history }}" != "$after" ]]; then
-            echo "history-changed=true" >> "$GITHUB_OUTPUT"
+      # Keep the directory paths for existing cache versions. The client only
+      # reads atomically renamed JSON files, never interrupted .tmp writes.
+      - name: Count completed Leaguepedia downloads
+        id: downloads
+        if: always() && steps.before.outcome == 'success'
+        env:
+          RAW_BEFORE: ${{ steps.before.outputs.raw }}
+          HISTORY_BEFORE: ${{ steps.before.outputs.history }}
+        run: |
+          raw=$(find "$RIFT_LEGENDS_DATA_CACHE" -type f -name '*.json' | wc -l)
+          history=$(find "$RIFT_LEGENDS_HISTORY_CACHE" -type f -name '*.json' | wc -l)
+          if (( raw > RAW_BEFORE )); then
+            echo "raw=true" >> "$GITHUB_OUTPUT"
+          fi
+          if (( history > HISTORY_BEFORE )); then
+            echo "history=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Save Leaguepedia responses
-        if: steps.raw.outputs.cache-hit != 'true'
+        if: always() && steps.downloads.outputs.raw == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.RIFT_LEGENDS_DATA_CACHE }}
           key: ${{ steps.raw.outputs.cache-primary-key }}
       - name: Save closed-season responses
-        if: steps.history.outputs.cache-hit != 'true' && steps.content.outputs.history-changed == 'true'
+        if: always() && steps.downloads.outputs.history == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.RIFT_LEGENDS_HISTORY_CACHE }}
