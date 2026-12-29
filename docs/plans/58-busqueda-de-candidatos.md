@@ -130,6 +130,31 @@ La cuenta de `market.outlook`, con el sueldo estimado y los mejores años, sin e
 
 **Motivos posibles:** mejora al titular; acaba contrato; está libre o en venta; fue suplente más de la mitad del último split; jugaría en su región; cuesta menos que otros de su nivel; joven que aún mejora. Que alguien esté descontento con su club **no se sabe** y no se dice: solo los signos públicos.
 
+Se enseñan como mucho tres, por este orden de utilidad, igual para los tres perfiles:
+
+| # | Motivo | Cifra |
+| --- | --- | --- |
+| 1 | Cubre el hueco, o mejora al titular | Su nivel, o los puntos que le saca |
+| 2 | Está libre | — |
+| 3 | Acaba contrato | La temporada |
+| 4 | Está en venta | Lo que pediría su club |
+| 5 | Cuesta menos que otros de su nivel | Cuánto menos, en %: traspaso más un año de sueldo, frente al del medio de los demás de su posición y nivel. Desde un 20 %, y con tres con quienes comparar |
+| 6 | Joven que aún mejora | Su edad |
+| 7 | Fue suplente más de la mitad del último split | El % de series que no jugó. No se dice de quien ha llegado al club esta temporada |
+| 8 | Volvería a su región | Los puntos de «Su región» en su decisión |
+
+- **Su región** es la del club donde empezó la carrera, como en su decisión. Por eso no sale al empezar: solo cuando alguien se ha ido a otra.
+- **El último split** sale de las series de la temporada en juego. En la offseason aún no hay ninguna, y el motivo no sale.
+
+**Sin candidatos**, el límite es uno de estos:
+
+| Límite | Cuándo |
+| --- | --- |
+| `squadFull` | No queda plaza en la plantilla. No se mira a nadie |
+| `importSlots` | Alguien cumple todo lo pedido, pero sería un importado de más |
+| Dinero, sueldo, edad o nivel | La cifra más cercana con la que habría alguien |
+| `noMatch` | Nadie, tampoco cambiando lo pedido. Incluye a quien necesita a la vez otra cifra y una plaza de importado |
+
 ### Un solo sistema con los ojeadores
 
 | Quiero | Con qué |

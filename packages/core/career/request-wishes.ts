@@ -86,10 +86,10 @@ export function promiseTo(state: MarketState, player: string) {
 }
 
 /**
- * Whether he sat out more than half the series of the club's last split to
- * end by `day` (R2). Nobody joins between a split's end and the next window.
+ * The series of the club's last split to end by `day`, and how many of them
+ * a player played.
  */
-export function benchedIn(season: RunningSeason, team: string, day: number) {
+export function lastSplitOf(season: RunningSeason, team: string, day: number) {
 	const league = season.formats.find(
 		({ id }) => id === season.graph.teams.get(team)?.competition,
 	);
@@ -113,7 +113,19 @@ export function benchedIn(season: RunningSeason, team: string, day: number) {
 		const played = series.filter(({ games }) =>
 			games.some(({ lines }) => lines.some((line) => line.player === player)),
 		);
-		return played.length * 2 < series.length;
+		return { played: played.length, series: series.length };
+	};
+}
+
+/**
+ * Whether he sat out more than half the series of the club's last split to
+ * end by `day` (R2). Nobody joins between a split's end and the next window.
+ */
+export function benchedIn(season: RunningSeason, team: string, day: number) {
+	const lastSplit = lastSplitOf(season, team, day);
+	return (player: string) => {
+		const { played, series } = lastSplit(player);
+		return played * 2 < series;
 	};
 }
 
