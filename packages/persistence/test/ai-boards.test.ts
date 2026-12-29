@@ -69,7 +69,7 @@ it.each(cases)("reopens the AI board after %s", (scenario) => {
 	const { game, facts } = career;
 	const { checked, boardFacts } = reopen(career, facts);
 	const { state } = game.session();
-	const back = readCareer(state.setup, checked, boardFacts);
+	const back = readCareer(state.setup, checked, undefined, boardFacts);
 	const board = back.career?.aiBoards.get("forge");
 	// Only the current season's hirings are read back.
 	const types = boardFacts.map(({ type }) => type);
@@ -133,7 +133,7 @@ it.each([
 				since: 2026,
 			}));
 		const old = { ...checked, state: { ...checked.state, managers } };
-		const reopened = readCareer(state.setup, old, boardFacts).career;
+		const reopened = readCareer(state.setup, old, undefined, boardFacts).career;
 		expect(reopened?.managers.map(({ team }) => team)).toEqual([
 			null,
 			"forge",

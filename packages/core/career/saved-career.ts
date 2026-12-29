@@ -158,11 +158,11 @@ const withoutReplaced = (
 export function readCareer(
 	setup: CareerSetup,
 	saved: CheckedCareer,
+	seed: number | undefined,
 	boardFacts: readonly Emitted[] = [],
 	moves: readonly Move[] = [],
 	financeFacts: readonly Emitted[] = [],
 	staffFacts: readonly StaffFact[] = [],
-	seed?: number,
 ): CareerState {
 	const { content } = saved;
 	const {

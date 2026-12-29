@@ -327,7 +327,7 @@ describe("D1 the same takeovers, closing the app or not", () => {
 			}),
 		);
 		if (!checked) throw new Error("not a career this build writes");
-		const back = readCareer(session.state.setup, checked, [
+		const back = readCareer(session.state.setup, checked, undefined, [
 			{
 				type: "career.managerLeft",
 				position: 1,
@@ -355,7 +355,7 @@ describe("D1 the same takeovers, closing the app or not", () => {
 			parseCareer({ content: careerContent(state), ...saveCareer(state) }),
 		);
 		if (!checked) throw new Error("not a career this build writes");
-		const back = readCareer(state.setup, checked);
+		const back = readCareer(state.setup, checked, undefined);
 		expect(back.career?.managers).toContainEqual({ ...stale, team: null });
 		game.restore({ ...game.session(), state: back });
 		expect(hires(playDay(game))).toMatchObject([{ team: "forge" }]);

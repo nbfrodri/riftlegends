@@ -261,7 +261,7 @@ export const reread = (
 	if (!checked)
 		throw new Error("The saved career is not one this build writes");
 	const { seed } = state.career ?? {};
-	return readCareer(setup, checked, facts, [], moneyOf(facts), [], seed);
+	return readCareer(setup, checked, seed, facts, [], moneyOf(facts));
 };
 
 /** Every attribute of `player` at `value`. */

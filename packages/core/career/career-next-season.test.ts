@@ -717,7 +717,7 @@ describe("the board at each split (plan 14 §6, plan 52)", () => {
 				parseCareer({ content: careerContent(state), ...saveCareer(state) }),
 			);
 			if (!checked) throw new Error("invalid career");
-			const back = readCareer(state.setup, checked, facts);
+			const back = readCareer(state.setup, checked, undefined, facts);
 			expect(back.career?.aiBoards).toEqual(career(game).aiBoards);
 			game.restore({ ...game.session(), state: back });
 		}
@@ -754,7 +754,7 @@ function reopen(state: CareerState, previous: CareerState) {
 		parseCareer({ content: careerContent(state), ...saved }),
 	);
 	if (!checked) throw new Error("not a career this build writes");
-	return { saved, back: readCareer({ ...state.setup }, checked) };
+	return { saved, back: readCareer({ ...state.setup }, checked, undefined) };
 }
 
 describe("saving the career that opens the next season", () => {
