@@ -1,92 +1,119 @@
-import { CONTRACT_VERSION, type MatchPreview } from "@rift-legends/contracts";
-import { cleanup, screen, within } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
-import { draftDispatcher } from "../../../packages/core/draft";
+import {
+	CONTRACT_VERSION,
+	type DraftView,
+	type MatchPreview,
+} from "@rift-legends/contracts";
+import { packagedDraftContent } from "@rift-legends/core";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { useEffect, useState } from "react";
+import { afterEach, describe, expect, test } from "vitest";
+import { viewPreview } from "../../../packages/core/draft/match-preview";
 import {
 	drafted,
 	loaded,
-	ok,
-	run,
 } from "../../../packages/core/draft/match-test-fixture";
-import { openSession } from "../../../packages/core/server/dispatcher";
+import { useOpenSession } from "../src/renderer/core";
+import {
+	TeamPressure,
+	useMatchPreview,
+} from "../src/renderer/draft/match-preview";
+import { forgeDraftStep, renderWithDraftCore } from "./draft-core";
 import { renderInLocale } from "./render-in-locale";
 
 afterEach(cleanup);
 
-function preview(game = 1) {
-	const base = drafted(loaded(), [null, "coach"], { format: "bo5" });
-	if (!base.config) throw new Error();
-	const state = {
-		...base,
-		config: { ...base.config, stage: "final" as const },
-		game,
-		outcomes: Array.from({ length: game - 1 }, () => ({
-			winner: "forge",
-			edge: "siege" as const,
-		})),
-	};
-	const result = draftDispatcher.query(openSession(1, state), {
-		v: CONTRACT_VERSION,
-		kind: "match.preview",
-		sessionId: 1,
-		params: {},
+/** Before game `winners.length + 1` of a final of Forge against Shoal's coach. */
+function finalAfter(winners: readonly string[]): MatchPreview {
+	const view = viewPreview({
+		...drafted(loaded(), [null, "coach"], { format: "bo5", stage: "final" }),
+		game: winners.length + 1,
+		outcomes: winners.map((winner) => ({ winner, edge: "siege" })),
 	});
-	if (!result.ok) throw new Error(JSON.stringify(result));
-	return { state, data: result.view as MatchPreview };
+	if (!view) throw new Error("no preview");
+	return view;
 }
 
-test("the preview agrees with the coach, rules and match.started for the same draft and seed", () => {
-	const { state, data } = preview();
-	expect(data.coach).toMatchObject(
-		state.match?.teams.find((t) => t.id === "shoal")?.coach ?? {},
-	);
-	expect(data.blueSide).toBe(state.match?.rules.blueSide);
-	expect(data.stage).toBe("final");
-	const played = ok(run(state, "match.play", {}));
-	const start = played.facts.find((f) => f.type === "match.started");
-	expect(data.rows).toHaveLength(8);
-	for (const { part, group, own, rival } of data.rows) {
-		expect(start).toMatchObject({
-			profiles: {
-				blue: { [group]: { [part]: own.total } },
-				red: { [group]: { [part]: rival.total } },
-			},
-		});
-		expect(own.causes.length).toBeLessThanOrEqual(3);
-	}
-});
+describe("what weighs on a team before a game", () => {
+	const show = (winners: readonly string[], team: string) =>
+		renderInLocale(
+			<TeamPressure preview={finalAfter(winners)} team={team} />,
+			"es-ES",
+		);
 
-test("the final names both extremes, then the losing coach adapts and resilience counts", async () => {
-	const { PreviewContext } = await import(
-		"../src/renderer/draft/match-preview"
-	);
-	for (const game of [1, 2, 3]) {
-		const { data } = preview(game);
-		await renderInLocale(<PreviewContext data={data} />, "es-ES");
-		const row = screen.getByText("Final: pesa la Experiencia").parentElement;
-		if (!row) throw new Error();
-		for (const team of data.teams) {
-			expect(within(row).getByText(team.experience.best)).toBeTruthy();
-			expect(within(row).getByText(team.experience.worst)).toBeTruthy();
+	test("in a final, who has the most and the least Experience, with their level", async () => {
+		await show([], "shoal");
+		expect(screen.getByText("Final: pesa la Experiencia")).toBeTruthy();
+		const { experience } = finalAfter([]).teams[1];
+		const { best, worst } = experience ?? {};
+		for (const player of [best, worst]) {
+			if (!player) throw new Error("no extremes");
+			expect(screen.getByText(player.handle)).toBeTruthy();
 		}
+		expect(document.querySelectorAll('[data-slot="level-bar"]')).toHaveLength(
+			2,
+		);
+		expect(screen.queryByText(/Resiliencia|Adaptación/)).toBeNull();
+	});
+
+	test("two losses in a row add Resilience and the coach's adaptation, only for who lost them", async () => {
+		await show(["shoal", "shoal"], "forge");
 		expect(
-			Boolean(screen.queryByText(/Adaptación de su coach: .*Asedio/)),
-		).toBe(game > 1);
-		expect(
-			Boolean(screen.queryByText("Tras dos derrotas: pesa la Resiliencia")),
-		).toBe(game === 3);
+			screen.getByText("Tras dos derrotas: pesa la Resiliencia"),
+		).toBeTruthy();
+		expect(screen.getByText(/^Adaptación del coach: /)).toBeTruthy();
+		expect(screen.getByText("Asedio")).toBeTruthy();
 		cleanup();
-	}
+		await show(["shoal", "shoal"], "shoal");
+		expect(screen.queryByText(/Resiliencia|Adaptación/)).toBeNull();
+	});
 });
 
-test("mirrored rows announce both strengths for every phase and contest", async () => {
-	const { ProfileBars } = await import("../src/renderer/draft/match-preview");
-	await renderInLocale(<ProfileBars data={preview().data} />, "es-ES");
-	expect(screen.getAllByRole("img")).toHaveLength(8);
-	for (const phase of ["Inicio", "Medio", "Final"]) {
-		const row = screen.getByRole("img", {
-			name: new RegExp(`${phase}.*Forge.*Shoal`),
+/** The team whose coach adapts, as any screen of the series would read it. */
+function Adapting() {
+	const open = useOpenSession("quick");
+	const [session, setSession] = useState<number>();
+	useEffect(() => void open().then(setSession), [open]);
+	return session === undefined ? null : <Reader session={session} />;
+}
+function Reader({ session }: { session: number }) {
+	const { data } = useMatchPreview(session);
+	return <output>{data ? (data.adaptation?.team ?? "none") : ""}</output>;
+}
+
+test("the preview is asked again after each game", async () => {
+	const core = await renderWithDraftCore(<Adapting />);
+	const told = () => screen.getByRole("status").textContent;
+	const start = () =>
+		core.act("series.start", {
+			teams: ["forge", "shoal"],
+			format: "bo3",
+			fearless: "soft",
+			timer: false,
+			pool: packagedDraftContent.champions.map(({ id }) => id),
+			seed: 2,
+			ai: [null, "coach"],
 		});
-		expect(row.querySelectorAll("[style*=width]")).toHaveLength(2);
+	const view = async () => {
+		const result = await core.api.query({
+			v: CONTRACT_VERSION,
+			kind: "draft.view",
+			sessionId: 1,
+			params: {},
+		});
+		if (!result.ok) throw new Error(JSON.stringify(result));
+		return result.view as DraftView;
+	};
+	await screen.findByRole("status");
+	act(start);
+	await waitFor(() => expect(told()).toBe("none"));
+
+	for (let now = await view(); now.game === 1; now = await view()) {
+		const step =
+			now.phase === "result"
+				? { kind: "match.play", payload: {} }
+				: forgeDraftStep(now as never);
+		if (!step) throw new Error("no step");
+		act(() => core.act(step.kind, step.payload));
 	}
+	await waitFor(() => expect(told()).toMatch(/forge|shoal/));
 });

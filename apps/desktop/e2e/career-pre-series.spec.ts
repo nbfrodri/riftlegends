@@ -70,12 +70,9 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	await expect(heading(page, "Roles")).toBeVisible();
 	await button(page, "Confirmar reparto").click();
 	await expect(heading(page, "Plan de partida")).toBeVisible();
-	await button(page, "Perfil de los equipos").click();
-	const profile = page.getByRole("dialog", { name: "Perfil de los equipos" });
-	await expect(profile.getByRole("img")).toHaveCount(8);
-	expect(await fits(profile)).toBe(true);
-	await page.keyboard.press("Escape");
-	await expect(profile).toBeHidden();
+	const profile = page.getByRole("region", { name: "Perfil de los equipos" });
+	await expect(profile.getByRole("img", { name: /: / })).toHaveCount(8);
+	expect(await fits(page.locator("main"))).toBe(true);
 	await button(page, "Jugar").click();
 	await button(page, "Saltar al final").click();
 	await button(page, "Ver resultado").click();

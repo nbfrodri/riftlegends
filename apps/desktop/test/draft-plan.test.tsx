@@ -3,11 +3,11 @@ import {
 	CONTRACT_VERSION,
 	type DraftView,
 	type MatchPlan,
-	ROLES,
+	type MatchPreview,
 	type WinChance,
 } from "@rift-legends/contracts";
 import { packagedDraftContent } from "@rift-legends/core";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
 import { afterEach, describe, expect, test } from "vitest";
@@ -19,7 +19,12 @@ import {
 	useDraftSession,
 } from "../src/renderer/draft/session";
 import { draftStages, stageOf } from "../src/renderer/draft/stages";
-import { oddsAnswer, oddsRange, renderWithDraftCore } from "./draft-core";
+import {
+	forgeDraftStep,
+	oddsAnswer,
+	oddsRange,
+	renderWithDraftCore,
+} from "./draft-core";
 import { fakeAssets } from "./fake-assets";
 
 const en: Record<string, string> = enCatalog;
@@ -56,39 +61,7 @@ function Driver() {
 const toPlan: NonNullable<Parameters<typeof renderWithDraftCore>[4]> = {
 	advanceAfter: (kind) =>
 		kind === "series.start"
-			? (view) => {
-					if (view.phase === "result") return null;
-					if (view.turn?.team !== "forge")
-						return { kind: "draft.ai", payload: {} };
-					if (view.phase === "side")
-						return {
-							kind: "side.choose",
-							payload: { team: "forge", choice: "blue" },
-						};
-					if (view.phase === "roles") {
-						const picks =
-							view.blue.team === "forge" ? view.blue.picks : view.red.picks;
-						return {
-							kind: "draft.roles",
-							payload: {
-								team: "forge",
-								roles: Object.fromEntries(
-									ROLES.map((role, i) => [role, picks[i]]),
-								),
-							},
-						};
-					}
-					if (view.turn.action === "ban")
-						return {
-							kind: "draft.ban",
-							payload: { team: "forge", champion: null },
-						};
-					const free = view.availability.find((a) => a.status === "free");
-					return {
-						kind: "draft.pick",
-						payload: { team: "forge", champion: free?.champion },
-					};
-				}
+			? (view) => (view.phase === "result" ? null : forgeDraftStep(view))
 			: undefined,
 };
 
@@ -402,14 +375,41 @@ test("U2: the chance before the draft shows while the other one is on its way", 
 	expect(live?.textContent).toContain("60–75%");
 });
 
-test("the profile opens from the plan with the opponent coach and all eight comparisons", async () => {
+test("the profile compares both teams on the plan, and each lever moves only the user's side (#1783)", async () => {
 	const user = userEvent.setup();
-	await render();
-	const trigger = await screen.findByRole("button", { name: "Team profiles" });
-	await user.click(trigger);
-	const dialog = within(screen.getByRole("dialog", { name: "Team profiles" }));
-	expect(dialog.getAllByRole("img")).toHaveLength(8);
-	expect(dialog.getByText(en["draft.coach.label"] as string)).toBeTruthy();
-	await user.click(dialog.getByRole("button", { name: "Close" }));
-	expect(document.activeElement).toBe(trigger);
+	const core = await render();
+	const profile = within(
+		await screen.findByRole("region", { name: "Team profiles" }),
+	);
+	expect(profile.getAllByRole("img", { name: /^\w+: / })).toHaveLength(8);
+	const shown = async () => {
+		const last = core.api.query.mock.calls
+			.map(([query]) => query)
+			.filter(({ kind }) => kind === "match.preview")
+			.at(-1);
+		if (!last) throw new Error("no preview asked");
+		const result = await core.api.query(last);
+		if (!result.ok) throw new Error(JSON.stringify(result));
+		return result.view as MatchPreview;
+	};
+	const widths = () =>
+		profile
+			.getAllByRole("img", { name: /^\w+: / })
+			.map((row) => row.innerHTML.match(/width: \d+%/g)?.join());
+	const before = { view: await shown(), bars: widths() };
+	// The plan starts on the suggestion: pick another tempo.
+	const [tempo] = checked("tempo");
+	await user.click(
+		choice("tempo").getByRole("radio", {
+			name: tempo === "fast" ? /^Slow/ : /^Fast/,
+		}),
+	);
+	await waitFor(() => expect(widths()).not.toEqual(before.bars));
+	// The bars never leave the screen while the new ones arrive.
+	expect(profile.getAllByRole("img", { name: /^\w+: / })).toHaveLength(8);
+	const after = await shown();
+	const then = before.view.profile?.phases[0];
+	const now = after.profile?.phases[0];
+	expect(now?.own.total).not.toBe(then?.own.total);
+	expect(now?.rival).toEqual(then?.rival);
 });
