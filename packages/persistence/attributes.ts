@@ -86,30 +86,39 @@ const inOrder = (keys: Iterable<string>) => {
 	];
 };
 
+/** The player's attributes with the ones `missing`, in the order of a new career. */
+function completed(
+	id: string,
+	attributes: Readonly<Attributes>,
+	missing: readonly string[],
+): Attributes {
+	const all: Attributes = { ...attributes };
+	for (const key of missing) {
+		const [a, b] = FORMULA[key] ?? [key, key];
+		const x = attributes[a];
+		const y = attributes[b];
+		if (x === undefined || y === undefined)
+			throw new Error(`Player ${id} has no ${a} or ${b}`);
+		all[key] = mean(x, y);
+	}
+	return Object.fromEntries(
+		inOrder(Object.keys(all)).flatMap((key) => {
+			const value = all[key];
+			return value === undefined ? [] : [[key, value]];
+		}),
+	);
+}
+
 /** The content copy with the five for each player that lacks them. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function withTwentyFiveAttributes(json: string): string {
 	const copy = copySchema.parse(JSON.parse(json));
 	const added = new Map<string, string[]>();
 	for (const player of copy.match?.players ?? []) {
-		const { attributes } = player;
-		const missing = Object.keys(FORMULA).filter((key) => !(key in attributes));
-		if (missing.length === 0) continue;
-		const all: Attributes = { ...attributes };
-		for (const key of missing) {
-			const pair = FORMULA[key];
-			const [x, y] = pair ? [attributes[pair[0]], attributes[pair[1]]] : [];
-			const [a, b] = pair ?? [key, key];
-			if (x === undefined || y === undefined)
-				throw new Error(`Player ${player.id} has no ${a} or ${b}`);
-			all[key] = mean(x, y);
-		}
-		player.attributes = Object.fromEntries(
-			inOrder(Object.keys(all)).flatMap((key) => {
-				const value = all[key];
-				return value === undefined ? [] : [[key, value]];
-			}),
+		const missing = Object.keys(FORMULA).filter(
+			(key) => !(key in player.attributes),
 		);
+		if (missing.length === 0) continue;
+		player.attributes = completed(player.id, player.attributes, missing);
 		added.set(player.id, missing);
 	}
 	if (added.size === 0) return json;

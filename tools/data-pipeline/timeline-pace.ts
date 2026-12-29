@@ -55,7 +55,6 @@ function comebacksOf(games: readonly GameDigest[]): Pace["comebacks"] {
  * Team gold every 5 minutes and at the end, structures per 5-minute span,
  * towers per game, and the first tower and inhibitor (plan 38, #1113).
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 export function paceAggregate(games: readonly GameDigest[]): Pace {
 	const minutes: Pace["gold"]["minutes"] = [];
 	for (let mark = 1; ; mark++) {
@@ -79,7 +78,7 @@ export function paceAggregate(games: readonly GameDigest[]): Pace {
 	const winnerToEnd: number[] = [];
 	let winnerTowers = 0;
 	let loserTowers = 0;
-	for (const { objectives, winner, end } of games) {
+	function countStructures(objectives: GameDigest["objectives"], winner: Team) {
 		let count = 0;
 		for (const [second, kind, team] of objectives) {
 			if (kind !== "tower" && kind !== "inhibitor") continue;
@@ -90,11 +89,15 @@ export function paceAggregate(games: readonly GameDigest[]): Pace {
 			if (kind === "tower") {
 				towers[span] = (towers[span] ?? 0) + 1;
 				count++;
-				if (team === winner) winnerTowers++;
-				else loserTowers++;
+				winnerTowers += Number(team === winner);
+				loserTowers += Number(team !== winner);
 			} else inhibitors[span] = (inhibitors[span] ?? 0) + 1;
 		}
-		perGame.push(count);
+		return count;
+	}
+
+	for (const { objectives, winner, end } of games) {
+		perGame.push(countStructures(objectives, winner));
 		const seconds = (kind: string, team?: Team) =>
 			objectives.flatMap(([second, k, taker]) =>
 				k === kind && (!team || taker === team) ? [second] : [],

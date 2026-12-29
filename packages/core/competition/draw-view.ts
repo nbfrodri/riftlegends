@@ -10,8 +10,8 @@ import {
 } from "./draw-steps";
 import type { RunningSeason, SeasonSession } from "./handlers";
 import { stageEntries } from "./season";
-import { swissFixtureId } from "./season-stages";
-import { clashing, split } from "./stage-draw";
+import { clashing } from "./separate-leagues";
+import { split } from "./stage-draw";
 import {
 	drawnGroup,
 	drawPots,
@@ -20,7 +20,7 @@ import {
 	sourcesOf,
 	stageKey,
 } from "./stage-model";
-import { swissStandings } from "./swiss";
+import { swissFixtureId, swissStandings } from "./swiss";
 
 // `competition.draw` (plan 33): a draw step by step, rebuilt from the state
 // of the season. It rolls nothing and emits nothing (D1, SV4).

@@ -1,11 +1,14 @@
 import type { Personality } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { planOf } from "../ai/components/map-side";
+import { scorePick } from "../ai/components/pick";
 import { fictionalContent } from "../ai/fixtures/content";
+import { scenario } from "../ai/fixtures/scenario";
 import { PROFILES } from "../ai/profiles";
 import { mul, SCALE } from "../math";
 import type { ProDraft } from "./bank";
 import { fastMul } from "./metric";
-import { COMPONENT_KEYS, replay } from "./replay";
+import { COMPONENT_KEYS, replay, turnAt } from "./replay";
 import { syntheticDrafts } from "./synthetic";
 
 const teams = fictionalContent.players
@@ -45,6 +48,37 @@ describe("replay", () => {
 		const last = turns[19];
 		expect(last?.candidates).not.toContain(draft.actions[0]);
 		expect(last?.candidates).not.toContain(draft.actions[6]);
+	});
+
+	it("scores a turn on the board its team saw, with each pick and ban on its side", () => {
+		// The third pick of red: blue has one champion and red has two.
+		const step = 11;
+		const turn = turnAt(draft, step, fictionalContent, personalityOf);
+		const at = (...steps: number[]) =>
+			steps.map((i) => draft.actions[i] as string);
+		const board = scenario({
+			team: draft.red,
+			rival: draft.blue,
+			order: "last",
+			side: "red",
+			step,
+			plan: planOf("balanced", undefined),
+			picks: { [draft.blue]: at(6, 9, 10), [draft.red]: at(7, 8) },
+			bans: at(0, 2, 4, 1, 3, 5),
+			fearless: draft.fearless,
+			game: draft.game,
+			winsNeeded: draft.winsNeeded,
+		});
+		const width = COMPONENT_KEYS.length;
+		expect(turn?.candidates.length).toBeGreaterThan(0);
+		turn?.candidates.forEach((champion, row) => {
+			const scored = Object.fromEntries(
+				scorePick(board, champion).map(({ key, points }) => [key, points]),
+			);
+			expect([...turn.points.slice(row * width, (row + 1) * width)]).toEqual(
+				COMPONENT_KEYS.map((key) => scored[key] ?? 0),
+			);
+		});
 	});
 
 	it("only emits known component keys", () => {

@@ -50,41 +50,48 @@ const SEARCH_TURNS = 6_000;
 const score = (report: Report) =>
 	report.overall.top3 * (report.overall.turns + 1) + report.overall.top1;
 
+/** A weight under search: one of a personality, or of the base without it. */
+interface WeightSlot {
+	readonly key: string;
+	readonly personality?: Personality;
+}
+
+const weightOf = ({ base, own }: Setup, { key, personality }: WeightSlot) =>
+	(personality ? own[personality]?.[key] : base[key]) ?? SCALE;
+
+const withWeight = (
+	setup: Setup,
+	{ key, personality }: WeightSlot,
+	value: number,
+): Setup =>
+	personality
+		? {
+				...setup,
+				own: {
+					...setup.own,
+					[personality]: { ...setup.own[personality], [key]: value },
+				},
+			}
+		: { ...setup, base: { ...setup.base, [key]: value } };
+
 /** Coordinate descent: the best strictly improving step per weight, in a seeded order. */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function descend(
 	turns: readonly Turn[],
 	setup: Setup,
-	slots: readonly { key: string; personality?: Personality }[],
+	slots: readonly WeightSlot[],
 	steps: readonly number[],
 	range: (start: number) => readonly [number, number],
 	rng: Rng,
 ): Setup {
-	const startOf = (slot: (typeof slots)[number], from: Setup) =>
-		(slot.personality
-			? from.own[slot.personality]?.[slot.key]
-			: from.base[slot.key]) ?? SCALE;
-	const originals = new Map(slots.map((s) => [s, startOf(s, setup)]));
+	const originals = new Map(slots.map((s) => [s, weightOf(setup, s)]));
 	const run = (s: Setup) => score(evaluate(turns, resolver(s)));
-	const withWeight = (s: Setup, slot: (typeof slots)[number], value: number) =>
-		slot.personality
-			? {
-					...s,
-					own: {
-						...s.own,
-						[slot.personality]: {
-							...s.own[slot.personality],
-							[slot.key]: value,
-						},
-					},
-				}
-			: { ...s, base: { ...s.base, [slot.key]: value } };
 	let best = setup;
 	let bestScore = run(best);
-	for (let sweep = 0; sweep < SWEEPS; sweep++) {
-		let improved = false;
+	let improved = true;
+	for (let sweep = 0; improved && sweep < SWEEPS; sweep++) {
+		improved = false;
 		for (const slot of shuffle(rng, slots)) {
-			const current = startOf(slot, best);
+			const current = weightOf(best, slot);
 			const [low, high] = range(originals.get(slot) as number);
 			for (const step of steps) {
 				const value = min(high, max(low, scaled(current, step)));
@@ -98,7 +105,6 @@ function descend(
 				}
 			}
 		}
-		if (!improved) break;
 	}
 	return best;
 }

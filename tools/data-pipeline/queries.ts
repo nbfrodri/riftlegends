@@ -163,10 +163,7 @@ function imageTitle(title: string) {
 	return title.replaceAll("_", " ");
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
-function readImages(body: unknown, titles: string[]) {
-	const result = new Map<string, Logo>();
-	const query = object(object(body).query);
+function imageAliases(query: Record<string, unknown>) {
 	const aliases = new Map<string, string>();
 	for (const value of [query.normalized, query.redirects]) {
 		if (!Array.isArray(value)) continue;
@@ -175,6 +172,13 @@ function readImages(body: unknown, titles: string[]) {
 				aliases.set(imageTitle(from), imageTitle(to));
 		}
 	}
+	return aliases;
+}
+
+function readImages(body: unknown, titles: string[]) {
+	const result = new Map<string, Logo>();
+	const query = object(object(body).query);
+	const aliases = imageAliases(query);
 	const pages = new Map<string, Logo>();
 	for (const value of Object.values(object(query.pages))) {
 		const { title, imageinfo } = object(value);

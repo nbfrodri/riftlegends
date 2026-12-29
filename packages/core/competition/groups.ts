@@ -87,52 +87,76 @@ function sameRegionPairs(group: readonly GroupTeam[]): number {
 	return pairs;
 }
 
+interface Swap {
+	/** Group and place of each of the two teams. */
+	readonly from: readonly [number, number];
+	readonly to: readonly [number, number];
+	/** Same-region pairs it removes. */
+	readonly gain: number;
+	/** Between the two seeds. */
+	readonly distance: number;
+}
+
+function* swaps(
+	groups: readonly GroupTeam[][],
+	seedOf: ReadonlyMap<string, number>,
+): Generator<Swap> {
+	for (const [g, one] of groups.entries()) {
+		for (const [offset, other] of groups.slice(g + 1).entries()) {
+			const before = sameRegionPairs(one) + sameRegionPairs(other);
+			for (const [i, x] of one.entries()) {
+				for (const [j, y] of other.entries()) {
+					yield {
+						from: [g, i],
+						to: [g + 1 + offset, j],
+						gain:
+							before -
+							sameRegionPairs(replaceAt(one, i, y)) -
+							sameRegionPairs(replaceAt(other, j, x)),
+						distance: abs(
+							(seedOf.get(x.id) as number) - (seedOf.get(y.id) as number),
+						),
+					};
+				}
+			}
+		}
+	}
+}
+
 /**
- * Swaps teams between groups while a swap lowers the same-region pairs. It
- * takes the swap that lowers them most and, on a tie, the one that moves the
- * seeds the least, so the snake survives wherever regions do not clash. The
- * result is never worse than the snake it starts from.
+ * The swap that lowers the same-region pairs most and, on a tie, the one that
+ * moves the seeds the least; none if every swap leaves them as they are.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
+function bestSwap(
+	groups: readonly GroupTeam[][],
+	seedOf: ReadonlyMap<string, number>,
+) {
+	let best: Swap | undefined;
+	for (const swap of swaps(groups, seedOf)) {
+		const bestGain = best?.gain ?? 0;
+		const isCloser = best !== undefined && swap.distance < best.distance;
+		if (swap.gain > bestGain || (swap.gain === bestGain && isCloser))
+			best = swap;
+	}
+	return best;
+}
+
+/**
+ * Swaps teams between groups while a swap helps, so the snake survives wherever
+ * regions do not clash. The result is never worse than the snake it starts from.
+ */
 function separateRegions(
 	groups: GroupTeam[][],
 	seedOf: ReadonlyMap<string, number>,
 ): void {
-	for (;;) {
-		let best: { g: number; i: number; h: number; j: number } | null = null;
-		let bestGain = 0;
-		let bestDistance = 0;
-		for (let g = 0; g < groups.length; g++) {
-			for (let h = g + 1; h < groups.length; h++) {
-				const before =
-					sameRegionPairs(groups[g] as GroupTeam[]) +
-					sameRegionPairs(groups[h] as GroupTeam[]);
-				for (const [i, x] of (groups[g] as GroupTeam[]).entries()) {
-					for (const [j, y] of (groups[h] as GroupTeam[]).entries()) {
-						const left = replaceAt(groups[g] as GroupTeam[], i, y);
-						const right = replaceAt(groups[h] as GroupTeam[], j, x);
-						const gain =
-							before - sameRegionPairs(left) - sameRegionPairs(right);
-						const distance = abs(
-							(seedOf.get(x.id) as number) - (seedOf.get(y.id) as number),
-						);
-						if (
-							gain > bestGain ||
-							(gain === bestGain && gain > 0 && distance < bestDistance)
-						) {
-							best = { g, i, h, j };
-							bestGain = gain;
-							bestDistance = distance;
-						}
-					}
-				}
-			}
-		}
-		if (best === null) return;
-		const { g, i, h, j } = best;
+	let swap = bestSwap(groups, seedOf);
+	while (swap) {
+		const [g, i] = swap.from;
+		const [h, j] = swap.to;
 		const x = (groups[g] as GroupTeam[])[i] as GroupTeam;
 		(groups[g] as GroupTeam[])[i] = (groups[h] as GroupTeam[])[j] as GroupTeam;
 		(groups[h] as GroupTeam[])[j] = x;
+		swap = bestSwap(groups, seedOf);
 	}
 }
 
