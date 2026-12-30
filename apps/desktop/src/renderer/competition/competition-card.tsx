@@ -48,7 +48,7 @@ export function CompetitionCard({
 	const startDay = stages[0]?.startDay ?? 0;
 	const days = stage && matchdays.get(stageKeyOf(competition.id, stage.stage));
 	const stageLive = stage?.status === "live";
-	const share = days && days.total > 0 ? days.played / days.total : 0;
+	const share = days && days.total > 0 ? days.finished / days.total : 0;
 
 	return (
 		<li
@@ -77,7 +77,7 @@ export function CompetitionCard({
 							<span className="shrink-0 text-muted tabular-nums">
 								{stageLive && days
 									? t("competition.matchday", {
-											played: days.played,
+											played: days.current,
 											total: days.total,
 										})
 									: t("competition.status.pending")}

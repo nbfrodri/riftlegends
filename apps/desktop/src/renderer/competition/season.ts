@@ -93,11 +93,13 @@ export function useSeasonOverview(sessionId: number) {
 }
 
 /**
- * How far a stage is: the matchday it is on and how many it has, numbered as
- * its series are. A bracket or a Swiss has none, so its match days count.
+ * How far a stage is: the matchday it is on, how many are over and how many it
+ * has, numbered as its series are. A Swiss counts its rounds; a bracket has
+ * neither, so its match days count.
  */
 export interface Matchdays {
-	readonly played: number;
+	readonly current: number;
+	readonly finished: number;
 	readonly total: number;
 }
 
@@ -111,24 +113,25 @@ export interface SeasonSchedule {
 export const stageKeyOf = (competition: string, stage: string) =>
 	`${competition}/${stage}`;
 
-/** The matchday `slots`, the series of one stage by day, are on, and their total. */
+/** How far `slots`, the series of one stage by day, are. */
 export function matchdaysOf(slots: ScheduleView): Matchdays {
 	const numbered = slots.flatMap(({ round, status }) =>
-		round?.kind === "matchday" ? [{ n: round.n ?? 0, status }] : [],
+		round?.kind === "matchday" || round?.kind === "swiss"
+			? [{ n: round.n ?? 0, status }]
+			: [],
 	);
-	if (numbered.length)
-		return {
-			played: Math.max(
-				0,
-				...numbered.flatMap(({ n, status }) => (status === "played" ? n : [])),
-			),
-			total: Math.max(...numbered.map(({ n }) => n)),
-		};
-	const days = new Set(slots.map(({ day }) => day));
+	const units = numbered.length
+		? numbered
+		: slots.map(({ day, status }) => ({ n: day, status }));
+	const all = new Set(units.map(({ n }) => n));
 	const toPlay = new Set(
-		slots.flatMap(({ day, status }) => (status === "played" ? [] : day)),
+		units.flatMap(({ n, status }) => (status === "played" ? [] : n)),
 	);
-	return { played: days.size - toPlay.size, total: days.size };
+	const finished = all.size - toPlay.size;
+	const started = numbered.flatMap(({ n, status }) =>
+		status === "played" ? n : [],
+	);
+	return { current: Math.max(finished, ...started), finished, total: all.size };
 }
 
 /** The whole calendar, read again after each day, as match days per stage. */
