@@ -145,7 +145,7 @@ function AiPaceSettings() {
  * change in the match lasts for that series and leaves this setting alone.
  */
 function SpeedSettings() {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const speed = useSyncExternalStore(matchSpeed.subscribe, matchSpeed.get);
 	return (
 		<section aria-labelledby="settings-speed" className="max-w-[640px]">
@@ -159,7 +159,7 @@ function SpeedSettings() {
 					label={t("settings.speed.title")}
 					value={speed}
 					onChange={matchSpeed.set}
-					options={speedOptions(t)}
+					options={speedOptions(t, i18n.language)}
 					className="text-[13px]"
 				/>
 			</div>

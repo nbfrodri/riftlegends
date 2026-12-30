@@ -2597,7 +2597,7 @@ En un dive, quién ataca se sortea con el peso de la pelea; su duelo, con el de 
 
 **La persecución.** Desde el 14:00, un equipo con dos o más vivos de ventaja va a por los que quedan. Suma a la probabilidad de cazada de ese minuto (20 % con planes neutros) 17 puntos con dos vivos más, 47 con tres o más y 31 si al rival le queda uno o ninguno. Es otro umbral para la misma tirada, así que no mueve ningún otro sorteo (`chaseOf`, en `contests/hunt.ts`).
 
-**Dónde se ve.** Si el equipo que caza tiene en pie al menos dos jugadores más que el rival, la cazada lleva la causa `chase`, sin puntos, y su línea en el registro: «Fueron a por los que quedaban: iban con más vivos». El tooltip de una pelea, un asedio, una estructura o un objetivo con el oro entre sus causas dice que el oro pesa mucho más ahí.
+**Dónde se ve.** Si el equipo que caza tiene en pie al menos dos jugadores más que el rival, la cazada lleva la causa `chase`, sin puntos, y la etiqueta «Persecución». La frase completa se lee al pasar el ratón o enfocar la etiqueta (#2230). El tooltip de una pelea, un asedio, una estructura o un objetivo con el oro entre sus causas dice «Aquí el oro pesa más que en las líneas».
 
 **Antes y después** (4.000 partidas por bloque, bloques 0, 4.000 y 8.000; antes es E26). En negrita, lo que está fuera:
 
@@ -2730,7 +2730,7 @@ Paso E28 de la cadena, `SIM_VERSION` 76, sin migración.
 
 La tercera baja no se ajusta y sirve de comprobación: 19,7 % frente a 18,8 en el pro con dos vivos más, y 3,5 % frente a 6,0 con tres o más.
 
-**Dónde se ve.** La cazada lleva la causa `chaseAgain`, sin puntos, y su línea en el registro: «La persecución siguió y cayó más de uno». Las bajas seguidas del mismo jugador llevan su multikill, y si muere un support melee, la causa `melee`, como en una pelea.
+**Dónde se ve.** La cazada lleva la causa `chaseAgain`, sin puntos, y la etiqueta «Siguió la caza». Las bajas seguidas del mismo jugador llevan su multikill, y si muere un support melee, la causa `melee`, como en una pelea.
 
 **Límite conocido: bajas después del nexo.** Las bajas de una persecución o de una pelea caen hasta 15 s después de la anterior, y el nexo puede caer entre medias. Esas bajas siguen contando. En 1.500 partidas del pool real hay 11 de persecuciones y 16 de peleas, que ya lo hacían. No cambian quién gana. Cuando cae el nexo ya han entrado en el oro, las rachas, la experiencia y lo que leen las disputas siguientes, así que quitarlas pide rehacer el minuto y va aparte.
 
