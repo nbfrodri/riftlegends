@@ -31,6 +31,16 @@ const window = z.strictObject({
 		.min(1)
 		.max(MAX_SERIES_PER_DAY)
 		.default(MAX_SERIES_PER_DAY),
+	/**
+	 * How many series the stage plays each day of its weeks, whose first day is
+	 * a Thursday, as in 2026 (#2246). The days after the last one are for
+	 * tiebreakers. Without it, any day is good.
+	 */
+	seriesByDay: z
+		.array(z.int().min(0).max(MAX_SERIES_PER_DAY))
+		.max(60 * 7)
+		.refine((days) => days.some((series) => series > 0))
+		.optional(),
 });
 
 const teamCount = z.int().min(2).max(32);

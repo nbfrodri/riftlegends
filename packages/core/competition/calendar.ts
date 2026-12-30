@@ -1,6 +1,11 @@
 import type { CoreError } from "@rift-legends/contracts";
 import { ceilDiv, max, min } from "../math/int";
-import { allocate, type CalendarSeries, type Job } from "./calendar-allocation";
+import {
+	allocate,
+	type CalendarSeries,
+	capacityOf,
+	type Job,
+} from "./calendar-allocation";
 import { type FixtureSlot, stageFixtures } from "./calendar-fixtures";
 import {
 	DAILY_CAPACITY,
@@ -8,6 +13,7 @@ import {
 	type StageWindow,
 	stageWindows,
 } from "./calendar-windows";
+import { matchdayOrder } from "./matchday-order";
 import type { StageOutcomes } from "./qualification";
 import type { StageDraw } from "./stage-draw";
 import { type StageGraph, type StageRef, stageError } from "./stage-model";
@@ -88,6 +94,20 @@ function teamsAt({ teams: [home, away] }: FixtureSlot, stage: StageWindow) {
 		: stage.possibleTeams;
 }
 
+/** The fixtures in the order to place them: by matchday, if it has match days. */
+function inOrder(stage: StageWindow, fixtures: readonly FixtureSlot[]) {
+	if (!stage.seriesByDay || fixtures[0]?.matchday === undefined)
+		return fixtures;
+	const matchdays: FixtureSlot[][] = [];
+	for (const fixture of fixtures) {
+		const { matchday = 0 } = fixture;
+		matchdays[matchday] = [...(matchdays[matchday] ?? []), fixture];
+	}
+	return matchdayOrder(matchdays, (day) =>
+		capacityOf(stage, stage.startDay + day),
+	);
+}
+
 /**
  * A stage whose competition has more series between two dates than it can play.
  * A cheap necessary check before searching.
@@ -109,6 +129,43 @@ function crowdedStage(jobs: readonly Job[]): StageWindow | undefined {
 		}
 	}
 	return undefined;
+}
+
+/** What the allocator has to place for a stage, whose jobs start at `first`. */
+function jobsOf(
+	stage: StageWindow,
+	fixtures: readonly FixtureSlot[],
+	{
+		first,
+		previousStages,
+		playedDays,
+		fromDay,
+	}: {
+		readonly playedDays: CalendarOptions["playedDays"] | undefined;
+		readonly fromDay: number | undefined;
+		readonly first: number;
+		readonly previousStages: readonly number[];
+	},
+): Job[] {
+	const { competition, stage: id } = stage.node.ref;
+	const placeOf = new Map(
+		fixtures.map((fixture, index) => [fixture.id, first + index]),
+	);
+	return fixtures.map((fixture, index) => ({
+		fixedDay: playedDays?.get(JSON.stringify([competition, id, fixture.id])),
+		fromDay,
+		stage,
+		fixture,
+		after: [
+			...previousStages,
+			...fixture.after.flatMap((before) => placeOf.get(before) ?? []),
+		],
+		notBefore:
+			stage.seriesByDay && fixture.matchday !== undefined && index > 0
+				? first + index - 1
+				: undefined,
+		teams: teamsAt(fixture, stage),
+	}));
 }
 
 /** Plan the season within its fixed Gregorian year. Pending series use slots
@@ -152,37 +209,24 @@ export function buildCalendar(
 			open?.get(key)?.draw,
 		);
 		if (result.error) return { ok: false, error: result.error };
-		const fixtureKey = (id: string) =>
-			JSON.stringify([stage.node.ref.competition, stage.node.ref.stage, id]);
 		const fixtures = [
-			...result.fixtures,
+			...inOrder(stage, result.fixtures),
 			...(extraFixtures?.get(key) ?? []),
 		].filter(({ id }) => !skipFixture?.(stage.node.ref, id));
 		const minimum = minimumDays(stage, fixtures);
 		if (minimum > availableDays(stage)) return tooLong(stage, minimum);
 
-		const previousStages = [...stage.after].flatMap(
-			(id) => stageJobs.get(id) ?? [],
+		const own = jobsOf(stage, fixtures, {
+			first: jobs.length,
+			previousStages: [...stage.after].flatMap((id) => stageJobs.get(id) ?? []),
+			playedDays,
+			fromDay,
+		});
+		stageJobs.set(
+			key,
+			own.map((_, index) => jobs.length + index),
 		);
-		const local = new Map<string, number>();
-		const indexes: number[] = [];
-		for (const fixture of fixtures) {
-			const after = fixture.after.flatMap((id) => {
-				const index = local.get(id);
-				return index === undefined ? [] : [index];
-			});
-			local.set(fixture.id, jobs.length);
-			indexes.push(jobs.length);
-			jobs.push({
-				fixedDay: playedDays?.get(fixtureKey(fixture.id)),
-				fromDay,
-				stage,
-				fixture,
-				after: [...previousStages, ...after],
-				teams: teamsAt(fixture, stage),
-			});
-		}
-		stageJobs.set(key, indexes);
+		jobs.push(...own);
 	}
 
 	const crowded = crowdedStage(jobs);

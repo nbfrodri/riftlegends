@@ -1,5 +1,5 @@
 import { MAX_SERIES_PER_DAY } from "@rift-legends/contracts";
-import { max, min } from "../math/int";
+import { idiv, max, min } from "../math/int";
 import { awardPlaces, type StageOutcomes } from "./qualification";
 import { enteringPlaces } from "./region-seats";
 import {
@@ -13,6 +13,12 @@ import {
 export const DAYS_PER_WEEK = 7;
 export const DAILY_CAPACITY = MAX_SERIES_PER_DAY;
 
+/**
+ * Days a stage with its own match days can run past its weeks, so its
+ * tiebreakers always fit: they start the day after its last series.
+ */
+const SPARE_DAYS = 14;
+
 export interface Window {
 	readonly startDay: number;
 	readonly endDay: number;
@@ -23,6 +29,8 @@ export interface StageWindow extends Window {
 	readonly after: ReadonlySet<string>;
 	readonly matchDays: number;
 	readonly maxSeriesPerDay: number;
+	/** The series planned from `startDay` on, if the format has its match days. */
+	readonly seriesByDay: readonly number[] | undefined;
 	readonly possibleTeams: ReadonlySet<string>;
 	readonly separateQualifiers: boolean;
 }
@@ -30,14 +38,36 @@ export interface StageWindow extends Window {
 export const daysInYear = (year: number) =>
 	year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 366 : 365;
 
-/** Day zero is January 1. The end of the last week is exclusive. */
-export function stageDays(
-	{ startWeek, weeks }: StageNode["stage"]["window"],
-	year: number,
-): Window {
+type StageWeeks = StageNode["stage"]["window"];
+
+/** The weekday of January 1, with Monday as 0. */
+export function januaryFirst(year: number): number {
+	// Each completed year shifts it by one weekday, plus another for each leap year.
+	const previous = year - 1;
+	const leaps = idiv(previous, 4) - idiv(previous, 100) + idiv(previous, 400);
+	return (previous + leaps) % DAYS_PER_WEEK;
+}
+
+/** From January 1 to the nearest Thursday, the day the weeks of 2026 start. */
+const toThursday = (year: number) => 3 - januaryFirst(year);
+
+const matchDaysFrom = ({ seriesByDay }: StageWeeks) =>
+	seriesByDay?.findIndex((series) => series > 0) ?? 0;
+
+/**
+ * Day zero is January 1. The end of the last week is exclusive. A stage with
+ * its own match days starts on the first of them and keeps their weekdays
+ * whatever the year.
+ */
+export function stageDays(window: StageWeeks, year: number): Window {
+	const { startWeek, weeks, seriesByDay } = window;
+	const weekStart = seriesByDay ? toThursday(year) : 0;
+	const startDay =
+		startWeek * DAYS_PER_WEEK + weekStart + matchDaysFrom(window);
+	const endDay = (startWeek + weeks) * DAYS_PER_WEEK + weekStart;
 	return {
-		startDay: min(startWeek * DAYS_PER_WEEK, daysInYear(year)),
-		endDay: min((startWeek + weeks) * DAYS_PER_WEEK, daysInYear(year)),
+		startDay: min(startDay, daysInYear(year)),
+		endDay: min(endDay, daysInYear(year)),
 	};
 }
 
@@ -144,14 +174,18 @@ export function stageWindows(
 	outcomes: StageOutcomes,
 ) {
 	const configured = stageOrder(graph).map(({ key, node, after }) => {
-		const { matchDays, maxSeriesPerDay } = node.stage.window;
+		const { window } = node.stage;
+		const { matchDays, maxSeriesPerDay, seriesByDay } = window;
+		const { startDay, endDay } = stageDays(window, year);
 		return {
 			key,
 			node,
 			after,
 			matchDays,
 			maxSeriesPerDay,
-			...stageDays(node.stage.window, year),
+			seriesByDay: seriesByDay?.slice(matchDaysFrom(window)),
+			startDay,
+			endDay: seriesByDay ? min(endDay + SPARE_DAYS, daysInYear(year)) : endDay,
 		};
 	});
 	const pending = configured.sort(

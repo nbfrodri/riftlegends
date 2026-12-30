@@ -25,6 +25,8 @@ export interface FixtureSlot {
 	readonly bestOf?: 1 | 3 | 5;
 	readonly groupPoints?: number;
 	readonly earliestWeek?: number;
+	/** Its matchday, from 0, in a round robin or a group stage. */
+	readonly matchday?: number;
 }
 
 function bracketSlots(
@@ -168,6 +170,7 @@ function matchdaySlots(
 				teams: ready ? [a, b] : [null, null],
 				entrants: [a, b],
 				after,
+				matchday: round,
 				...(special && {
 					bestOf: final?.bestOf ?? groups.inner.bestOf,
 					groupPoints: final?.groupPoints ?? 1,

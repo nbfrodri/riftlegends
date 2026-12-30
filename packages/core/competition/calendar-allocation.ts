@@ -11,6 +11,7 @@ type Delay =
 	| "international-window"
 	| "team-busy"
 	| "day-full"
+	| "rest-day"
 	| "weekly-limit"
 	| "preserve-capacity";
 export interface CalendarSeries {
@@ -32,10 +33,26 @@ export interface Job {
 	readonly stage: StageWindow;
 	readonly fixture: FixtureSlot;
 	readonly after: readonly number[];
+	/** The series of its stage it cannot be played before, though it can share its day. */
+	readonly notBefore: number | undefined;
 	readonly teams: ReadonlySet<string>;
 }
 
 const weekOf = (day: number) => (day - (day % DAYS_PER_WEEK)) / DAYS_PER_WEEK;
+const isPending = ({ fixture }: Job) => fixture.teams.includes(null);
+
+/** Stages of one parallel group with their own match days, planned together. */
+function areParallel(a: StageWindow, b: StageWindow): boolean {
+	const group = a.node.stage.parallelGroup;
+	return (
+		group !== undefined &&
+		group === b.node.stage.parallelGroup &&
+		a.node.ref.competition === b.node.ref.competition &&
+		a.seriesByDay !== undefined &&
+		b.seriesByDay !== undefined
+	);
+}
+
 function conflict(a: Job, b: Job): boolean {
 	if (a.stage === b.stage) {
 		// Unresolved bracket paths and Swiss rounds are ordered by their feeders.
@@ -47,11 +64,18 @@ function conflict(a: Job, b: Job): boolean {
 		b.stage.separateQualifiers
 	)
 		return false; // Qualification places are exclusive within an event.
+	// Parallel stages have different teams, even before they are known.
+	if (areParallel(a.stage, b.stage) && (isPending(a) || isPending(b)))
+		return false;
 	return [...a.teams].some((team) => b.teams.has(team));
 }
 
 const during = ({ startDay, endDay }: Window, day: number) =>
 	startDay <= day && day < endDay;
+
+/** The series the stage can play on `day`: those planned, and any after them. */
+export const capacityOf = (stage: StageWindow, day: number): number =>
+	stage.seriesByDay?.[day - stage.startDay] ?? stage.maxSeriesPerDay;
 
 /** Keeps the first day of each delay. */
 function noteDelay(skipped: Map<Delay, number>, reason: Delay, day: number) {
@@ -125,29 +149,31 @@ export function allocate(
 		if (blocked(index, day)) return "international-window";
 		const today = byDay[day] as Job[];
 		if (today.some((other) => conflict(job, other))) return "team-busy";
+		const capacity = capacityOf(job.stage, day);
+		if (capacity === 0) return "rest-day";
 		const stageCount = today.filter(({ stage }) => stage === job.stage).length;
 		const competition = job.stage.node.ref.competition;
 		const competitionCount = today.filter(
 			({ stage }) => stage.node.ref.competition === competition,
 		).length;
-		if (
-			competitionCount >= DAILY_CAPACITY ||
-			stageCount >= job.stage.maxSeriesPerDay
-		)
+		if (competitionCount >= DAILY_CAPACITY || stageCount >= capacity)
 			return "day-full";
 		if (stageCount === 0 && played >= job.stage.matchDays)
 			return "weekly-limit";
 	}
 
 	/** After its feeders, in its own week and not before the days asked for. */
-	const earliestDayOf = ({ stage, fixture, after, fixedDay, fromDay }: Job) =>
-		after.reduce(
+	const earliestDayOf = (job: Job) => {
+		const { stage, fixture, after, notBefore, fixedDay, fromDay } = job;
+		const previous = notBefore === undefined ? undefined : placed[notBefore];
+		return after.reduce(
 			(day, prior) => max(day, (placed[prior]?.day as number) + 1),
 			max(
 				stage.startDay + (fixture.earliestWeek ?? 0) * DAYS_PER_WEEK,
-				fixedDay ?? fromDay ?? 0,
+				max(fixedDay ?? fromDay ?? 0, previous?.day ?? 0),
 			),
 		);
+	};
 
 	let furthest = 0;
 	function place(index: number): boolean {

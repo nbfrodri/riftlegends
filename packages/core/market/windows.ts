@@ -2,10 +2,11 @@ import type { Competition, LeagueRules } from "@rift-legends/contracts";
 import {
 	DAYS_PER_WEEK,
 	daysInYear,
+	januaryFirst,
 	stageDays,
 } from "../competition/calendar-windows";
 import { splitsOf } from "../competition/stage-model";
-import { idiv, max, min } from "../math/int";
+import { max, min } from "../math/int";
 
 /** Both dates are playable, relative to January 1 of the incoming season. */
 export interface TransferWindow {
@@ -23,16 +24,11 @@ interface LeagueSeason extends Pick<LeagueRules, "rosterLockDays"> {
 }
 
 function offseasonStart(year: number, previousFinalDay: number) {
-	const previous = year - 1;
-	// Gregorian January 1, Monday = 0. Each completed year shifts it by
-	// one weekday, plus another for each leap year.
-	const leaps = idiv(previous, 4) - idiv(previous, 100) + idiv(previous, 400);
-	const januaryFirst = (previous + leaps) % DAYS_PER_WEEK;
 	// The third Tuesday is the first Tuesday on or after November 15.
 	const november15 = -(16 + 31);
 	const tuesday = 1;
-	const offset = (tuesday - januaryFirst - november15) % DAYS_PER_WEEK;
-	return max(november15 + offset, previousFinalDay + 1 - daysInYear(previous));
+	const offset = (tuesday - januaryFirst(year) - november15) % DAYS_PER_WEEK;
+	return max(november15 + offset, previousFinalDay + 1 - daysInYear(year - 1));
 }
 
 export function windowsForLeague({
