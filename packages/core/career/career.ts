@@ -4,7 +4,6 @@ import {
 	type ContentSet,
 	competitionCommands,
 	type DirectorLimits,
-	type ObjectiveChange,
 	type PlayerContract,
 	type SavedMarket,
 	type SavedSearches,
@@ -26,6 +25,7 @@ import { reject } from "../server/reject";
 import { SIM_VERSION } from "../version";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
 import type { CareerReads } from "./career-past";
+import type { AskedRules } from "./club-objectives";
 import type { Situation } from "./dilemmas/shape";
 import { type DilemmaState, NO_DILEMMAS } from "./dilemmas/state";
 import { initialManagers } from "./managers";
@@ -72,7 +72,7 @@ interface CareerVersions {
 	readonly schema: number;
 }
 
-export interface Career {
+export interface Career extends AskedRules {
 	/** Names the career's file. */
 	readonly id: string;
 	readonly team: string;
@@ -94,13 +94,6 @@ export interface Career {
 	readonly season: SeasonSession;
 	/** The board's objectives for the season (plan 14, O1). */
 	readonly objectives: readonly BoardObjective[];
-	/**
-	 * What decisions changed in the objectives of any club, last season and this
-	 * one (plan 55, B1). It comes from the facts, never from the save.
-	 */
-	readonly objectiveChanges: readonly ObjectiveChange[];
-	/** The first season whose boards ask by place (#2236); none, if not yet. */
-	readonly askedByPlaceSince?: number;
 	/** The board's verdicts, in the order they came (plan 14, O3). */
 	readonly verdicts: readonly ObjectiveVerdict[];
 	/** The earlier seasons' verdicts, oldest first; the offseason fills it (plan 14 §6). */

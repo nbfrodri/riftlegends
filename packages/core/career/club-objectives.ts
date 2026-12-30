@@ -19,11 +19,19 @@ import { prestigeContent } from "./prestige";
 // signings and screens read them here; only what comes before any career reads
 // `boardObjectives` itself.
 
+/** What a career keeps of how its boards ask. */
+export interface AskedRules {
+	/**
+	 * What decisions changed in the objectives of any club, last season and this
+	 * one (plan 55, B1). It comes from the facts, never from the save.
+	 */
+	readonly objectiveChanges: readonly ObjectiveChange[];
+	/** The first season whose boards ask by place (#2236); none, if not yet. */
+	readonly askedByPlaceSince?: number;
+}
+
 /** What a club's objectives read of the career, besides its season. */
-export type Asked = Pick<
-	Career,
-	"finances" | "objectiveChanges" | "askedByPlaceSince"
->;
+export type Asked = AskedRules & Pick<Career, "finances">;
 
 const withChange = (
 	objectives: readonly BoardObjective[],
