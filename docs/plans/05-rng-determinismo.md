@@ -80,6 +80,7 @@
 | Hechos de una serie, flujos de azar o bytes de un golden que ya existe | Fichajes, renovaciones, staff y academias, también los de la IA (precedente: #2030) |
 
 - **Una carrera que sigue de otra manera no es otra simulación.** Los cambios de la derecha cambian quién juega y con qué atributos, no cómo se juega. Un golden nuevo tampoco la sube. Tampoco van por la cadena `sim:` ni esperan al cierre de la Fase 3.5.
+- **Un golden que solo cambia por el contenido empaquetado no la sube** (#656), si con el contenido anterior y el código nuevo sale idéntico: en #2246 se pusieron los formatos de liga anteriores y `season-year.test.ts` y `season-replay.test.ts` pasaron contra los goldens sin regenerar.
 - **Condición:** volver a ver una serie de la IA la juega otra vez, así que tiene que leer los datos del día en que se jugó. Por eso #1595 (series de temporadas cerradas, con los atributos de ese año) va antes que #1432 (los atributos cambian con la edad). Y desde #1442, una serie se repite con el head coach que tenía ese día.
 
 ### CI
