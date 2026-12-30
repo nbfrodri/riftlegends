@@ -25,7 +25,7 @@ Las directivas de los demás clubes también se cansan. En la ficha de cada club
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | M1 | La ficha dice la confianza de cada club de la IA con las palabras y los cortes de la tuya | Tu club: la tuya, como hoy |
-| M2 | «En peligro» equivale a esto: otra temporada con más de la mitad de los objetivos fallados lo despide (fast-check contra `sackingReason`) | Justo en el 50 % |
+| M2 | «En peligro» equivale a esto: otra temporada con más de la mitad de los objetivos fallados (uno por poco cuenta medio, #2236) lo despide (fast-check contra `sackingReason`) | Justo en el 50 % |
 | M3 | Sin manager, recién llegado o con la opción de despido apagada, no sale la palabra | Relevo a mitad de temporada: no hereda los fallos |
 | M4 | La consulta solo lee: no cambia hechos ni despidos | Reabrir da lo mismo |
 | M5 | La oferta muestra la confianza del club que la hace | Vacante: «Despidió a su manager» |

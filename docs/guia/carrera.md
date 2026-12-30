@@ -16,12 +16,15 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. El pr
 
 | Puesto en su liga | En cada split | En la temporada |
 | --- | --- | --- |
-| Primer cuarto | Llegar a la final | Clasificarse para Worlds |
-| Segundo cuarto | Acabar entre los cuatro primeros | Clasificarse para MSI o Worlds |
-| Resto, con plaza de playoffs | Llegar a los playoffs | Ninguno |
+| 1.º | Llegar a la final | Clasificarse para Worlds |
+| 2.º y 3.º (y 4.º en la LPL) | Acabar entre los cuatro primeros | Clasificarse para Worlds si su puesto entra en las plazas de su liga; en el último que entra, para MSI o Worlds |
+| Resto de la mitad alta | Acabar entre los seis primeros, o llegar a los playoffs si caben menos de seis | Ninguno |
+| Los demás que caben en los playoffs | Llegar a los playoffs | Ninguno |
 | Resto | No acabar último | Ninguno |
 
-**Ejemplo:** en la LCK (10 equipos), del 1.º al 3.º están en el primer cuarto y el 4.º y el 5.º, en el segundo. Con un equipo del primer cuarto, la directiva pide la final en los 3 splits y clasificarse para Worlds.
+**Ejemplo:** en la LCK (10 equipos, 6 en playoffs y 3 plazas fijas para Worlds), al 1.º se le pide la final en los 3 splits y Worlds; al 2.º, top 4 y Worlds; al 3.º, top 4 y MSI o Worlds; al 4.º y al 5.º, top 6; al 6.º, playoffs, y a los demás, no acabar últimos.
+
+Una carrera guardada antes de esta tabla conserva los objetivos de la temporada en juego y la estrena en la siguiente.
 
 - **Puesto en el split:** va delante quien llegó más lejos; en la misma fase, su puesto en ella.
 - **Clasificación:** cumplido al conseguir plaza; no cumplido cuando tu liga ya repartió todas las plazas.
@@ -32,8 +35,9 @@ Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. El pr
 La opción «Despido y cambios de club» está activada por defecto al crear la carrera.
 
 - **Confianza de la directiva.** La directiva revisa su confianza tras cada veredicto, también a mitad de temporada. Si llega a cero, te despide. Tu primer año con cada club está protegido y tampoco cuenta en tu contra después. En Inicio ves la confianza (alta, media o baja, con su porcentaje) y cuánto la movió cada temporada que cuenta. Ejemplo: «2025: 1 de 3 objetivos», con una flecha roja y un 63: perdiste 63 puntos.
-- **Fallo grave.** Si ya se han resuelto al menos dos objetivos esta temporada y los has incumplido todos, te despiden.
-- **Fallo repetido.** Si incumpliste más de la mitad de los objetivos el año anterior y vuelves a incumplir más de la mitad de los resueltos, te despiden. En ese caso basta con fallar el primer split. Un fallo aislado nunca basta.
+- **Cuenta lo cerca que te quedaste.** Un fallo a un solo puesto o a una sola ronda de playoffs es «por poco» y cuenta como medio. Ser campeón suma más que cumplir sin más. Clasificarse es sí o no, y acabar último siempre es un fallo entero. La reunión te lo dice con lo que movió la confianza: «Por poco: a un puesto de cumplirlo. Cuenta como medio fallo».
+- **Fallo grave.** Si ya se han resuelto al menos dos objetivos esta temporada y los has incumplido todos, ninguno por poco, te despiden.
+- **Fallo repetido.** Si incumpliste más de la mitad de los objetivos el año anterior y vuelves a incumplir más de la mitad de los resueltos, te despiden. En ese caso basta con fallar el primer split, si no es por poco. Un fallo aislado nunca basta.
 - **Vacantes a mitad de temporada.** Las directivas de los demás clubes aplican las mismas reglas. Si despiden a su manager y tu reputación alcanza el nivel del club, puedes recibir una oferta ese mismo día. Si ya tienes una oferta de ese club, no se duplica.
 - **Relevos.** Un club sin manager contrata a otro: el de mejor reputación de los que están sin club o, si ninguno da el nivel, uno nuevo. Si te ha hecho una oferta, espera a tu respuesta o a que caduque. Lo mismo hace tu antiguo club cuando te vas. Sus objetivos y su staff no cambian. Inicio te avisa de los despidos y relevos de tu liga y de tus antiguos clubes hasta que juegas tu siguiente serie o cambia la temporada.
 - **El manager de cada club.** La ficha de un club muestra quién lo dirige, desde cuándo, su reputación y su perfil; pasa el ratón por el perfil para ver qué significa. «Ver trayectoria» abre sus clubes, resultados, trofeos y despidos.
@@ -42,7 +46,7 @@ La opción «Despido y cambios de club» está activada por defecto al crear la 
   - **Ganar ya:** busca nivel actual y veteranos, con contratos cortos.
   - **Ahorrador:** renueva barato, deja ir a los caros y guarda dinero.
   - **Estable:** decide por lo que más necesita el equipo.
-- **La directiva de cada club.** Junto a su manager ves si confía en él (alta, media o baja), con los mismos cortes que la tuya. **«En peligro»** quiere decir que otra temporada con más de la mitad de los objetivos sin cumplir supone su despido, así que ahí puede quedar un puesto libre. Cuando basta con un fallo más, el detalle dice «Si falla el próximo objetivo, lo despide». Una confianza baja sin ese aviso es la de un club que falló el año pasado y ya ha salvado este. «Primer año» es un manager recién llegado: no lo despiden esta temporada. El detalle, al pasar el ratón o con el teclado: cada objetivo que cuenta y si se cumplió. Ejemplo: 1 de 3 cumplidos deja la confianza en el 37 % y al manager en peligro.
+- **La directiva de cada club.** Junto a su manager ves si confía en él (alta, media o baja), con los mismos cortes que la tuya. **«En peligro»** quiere decir que otra temporada con más de la mitad de los objetivos sin cumplir supone su despido, así que ahí puede quedar un puesto libre. Cuando basta con un fallo más, el detalle dice «Si falla el próximo objetivo, lo despide». Una confianza baja sin ese aviso es la de un club que falló el año pasado y ya ha salvado este. «Primer año» es un manager recién llegado: no lo despiden esta temporada. El detalle, al pasar el ratón o con el teclado: cada objetivo que cuenta y si se cumplió. Ejemplo: 1 de 3 cumplidos, sin ningún fallo por poco, deja la confianza en el 37 % y al manager en peligro.
 - **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. Cada una dice el nivel del club en su liga, cuánto confía en su manager actual (o si acaba de despedirlo), si su idioma de trabajo es nuevo para ti y el último día para responder. En la pretemporada, un club con el manager en peligro tiene el doble de peso en el sorteo de ofertas. Aceptes la que aceptes, su directiva empieza con toda la confianza en ti. Aceptar y rechazar te explican antes qué pasa. Con club, puedes ignorarlas: Inicio te avisa.
 - **Cambiar de club:** al aceptar una oferta, las demás caducan y la carrera sigue con el club nuevo: mismo fichero, fecha y palmarés. A mitad de temporada sigues su temporada desde ese día, y su directiva solo te pide lo que queda por decidir. Si ya estaba todo decidido, te lo dice en la reunión y tendrás objetivos nuevos la temporada siguiente. Si tienes una serie pendiente, juégala antes de aceptar. Si llegas con un split empezado, su objetivo sale en la lista: cumplirlo sube la confianza y fallarlo no la baja. Lo mismo vale para el objetivo de clasificarse si la liga del club ya había empezado. Es una directiva nueva: lo que hiciste con el club anterior no cuenta para su confianza.
 - **Despedido sin ofertas:** esperas hasta el inicio de la próxima temporada, y «Continuar» se para en cada oferta y no sigue hasta que respondas a todas. Mientras tanto, la temporada sigue sin ti. Cuanto más esperas, más modestos son los clubes que te llaman. Las últimas ofertas son las de la pretemporada: si las rechazas todas o no llega ninguna, la carrera termina. Al abrirla ves su resumen y tus clubes, y puedes consultar todas sus pantallas.

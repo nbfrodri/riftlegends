@@ -218,10 +218,21 @@ Submódulo puro `career/objectives.ts`, sin RNG. Los objetivos dependen del pues
 
 | Puesto en su liga | Objetivo de cada split | Objetivo de temporada |
 | --- | --- | --- |
-| Primer cuarto: `(rank − 1) × 4 < N` | Llegar a la final (`final`) | Clasificarse a Worlds |
-| Segundo cuarto: `(rank − 1) × 2 < N` | Top 4 (`top4`) | Clasificarse a MSI o Worlds |
+| 1.º | Llegar a la final (`final`) | Worlds |
+| Hasta el primer cuarto, con 3 puestos como mínimo y 4 como máximo | Top 4 (`top4`) | Worlds si su puesto entra en las plazas de la liga; en el último que entra, MSI o Worlds |
+| Resto de la mitad alta: `(rank − 1) × 2 < N` | Top 6 (`top6`), o playoffs si caben menos de 6 | Igual: solo si su puesto entra |
 | Resto, con `rank` ≤ plazas de la última fase del split | Llegar a playoffs (`playoffs`) | Ninguno |
 | Resto | No acabar último (`notLast`) | Ninguno |
+
+**Cambiado en #2236** (usuario, 30-12): antes se pedía la final a todo el primer cuarto y se cumplía el 62 %. La regla vive en `career/objective-rules.ts` y solo lee datos de los formatos: plazas de playoffs y plazas internacionales al empezar la temporada (la extra de Worlds aún no se sabe). `askedByPlaceSince`, en el estado y opcional, dice desde qué temporada se usa: una ya empezada conserva la regla por cuartos (`BY_QUARTER`). Sin migración ni cambios en los hechos.
+
+| Medido (336 temporadas de club, dos carreras reales) | Antes | Ahora | Banda |
+| --- | --- | --- | --- |
+| Objetivos cumplidos | 62 % | 72 % | |
+| Por puesto: 1.º, 2.º, 3.º, 4.º, resto de la mitad alta, los demás | 78, 53, 50, 45, 43, 74 % | 78, 77, 65, 61, 68, 74 % | 60–80 % |
+| Por liga: CBLOL, LCK, LCP, LCS, LEC, LPL | 68, 60, 64, 67, 62, 57 % | 77, 72, 72, 75, 71, 68 % | ≥ 65 % |
+| Despidos de la IA por temporada (58 clubes) | 12,8 | 4,5 | |
+| Recorte del presupuesto por objetivos fallados | 19,2 % | 13,7 % | |
 
 - El puesto en su liga (`rank`) es el sembrado el primer año. Después es su [prestigio](30-aficion-y-prestigio.md), que cambia cada pretemporada (#2015). Una temporada se juzga con el puesto con el que empezó.
 - El objetivo de temporada solo nombra los internacionales a los que la liga tiene plaza; si no queda ninguno, no hay objetivo de temporada.
@@ -341,7 +352,7 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
 | T1 | `boardTrust(career)` es una función pura de los veredictos (`career/sacking.ts`, sin RNG): sube con cada objetivo cumplido y baja con cada incumplido, con el desglose por objetivo. Misma entrada, mismo valor con cualquier semilla (propiedad) | Sin objetivos (liga sin splits y sin objetivo de temporada): no cambia |
-| T2 | **Calibración:** la confianza solo llega a cero con un fallo grave (al menos dos objetivos resueltos en la temporada y todos incumplidos) o repetido (más de la mitad incumplidos dos temporadas seguidas); un fallo aislado, nunca (propiedad sobre todas las combinaciones de veredictos de una y dos temporadas) | Justo en el umbral: un incumplimiento menos no despide, uno más sí |
+| T2 | **Calibración:** la confianza solo llega a cero con un fallo grave (al menos dos objetivos resueltos en la temporada y todos incumplidos, ninguno por poco) o repetido (más de la mitad incumplidos dos temporadas seguidas, donde uno por poco cuenta medio); un fallo aislado, nunca (propiedad sobre todas las combinaciones de veredictos de una y dos temporadas) | Justo en el umbral: un incumplimiento menos no despide, uno más sí |
 | T3 | Una temporada cumplida entre dos malas no las suma como seguidas | Cumplir solo el objetivo de temporada |
 | T4 | Inicio muestra el medidor y lo que lo movió; el lector anuncia el valor | Opción desactivada: no hay medidor |
 | D7 | **Cambiado el 16-12 ([plan 52](52-ia-de-los-clubes.md#44-despido-de-managers-de-la-ia-1604), P2):** la directiva mira la confianza en **cada veredicto de split**, igual para el usuario y los clubes de la IA. Con confianza a cero, `career.sacked { season, reason }` se emite una vez, en el mismo bloque que ese `career.objectiveResolved`; la reunión muestra veredicto y despido juntos. La temporada en curso solo cuenta como fallo grave con dos o más objetivos resueltos, todos incumplidos, así que un fallo aislado nunca despide (T2) | Un solo split incumplido con más de la mitad de los objetivos incumplidos el año anterior sin protección: despide a mitad de temporada. El mismo split sin temporada anterior mala: no |
@@ -433,6 +444,8 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 
 **Hecho en #1103 (Y1 a Y3):** proyección `projections_trajectory` (caché de los hechos, versión 2 de las proyecciones: se rehace al abrir): filas «llegada a un club», «puesto en una fase», «objetivo resuelto» y «despido», con el día de la temporada, de `career.created`, `season.created`, `career.objectiveResolved`, `career.offerAccepted` y `career.sacked`. `trajectory(proyecciones)` (`career/trajectory.ts`) las une en tramos por temporada y club, con fechas, resultados, objetivos, trofeos (del palmarés; cada título, al tramo en que se ganó, y ninguno si ya no dirigías el club) y despido; los hechos de ofertas y despido aún no existen, así que solo los cubren los tests de la proyección. La consulta `career.trajectory` la responde el host desde la proyección (`null` antes de la carrera). La reputación no va: se recalcula de los hechos (R3, #1099). Y4 (página) es de #1104.
 
+**Lo cerca que te quedas (#2236, usuario 30-12).** `career/verdict-grade.ts` gradúa cada veredicto de puesto con los hechos que ya había: `champion`, `onePlace` (un puesto) u `oneRound` (la ronda de playoffs justo por debajo). Un fallo por poco cuenta medio y ser campeón suma media ganancia más si la temporada no es mala. Clasificarse sigue en sí o no. Acabar último es siempre un fallo entero: si no, un club que siempre acaba último nunca pasaría de la mitad y no habría despido. `board.steps` y los objetivos de `career.overview` dicen lo que movió cada veredicto (`moved`).
+
 **Confianza y despido (#1098, #1159 y #1760).** `career/sacking.ts` calcula la confianza de 0 a 10.000 con enteros, sin azar. Empieza llena. Cada veredicto actualiza el balance de la temporada y se aplica T2 con la anterior. Al llegar a cero, `career.sacked { season, reason: "grave" | "repeated" }` se emite una sola vez en el mismo bloque del veredicto, aunque queden objetivos pendientes. Despedido, los comandos de temporada dan `wrong-action`. Con la opción activa, `career.overview` incluye `board { trust, steps }`.
 
 `Career.history` y `Career.sacked` se guardan desde la migración v7. Al cerrar el primer año de cada club o un año con la opción apagada, `career.nextSeason` marca la temporada con `protected: true`. No cuenta para un fallo repetido. La [IA](52-ia-de-los-clubes.md#44-despido-de-managers-de-la-ia-1604) aplica la misma regla. Sin cambios de esquema en #1760.
@@ -481,7 +494,7 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 
 | # | Tema | Decisión |
 | --- | --- | --- |
-| S1 | Despido | **Confianza de la directiva**, visible en Inicio: sube con cada objetivo cumplido, baja con cada incumplido y a cero hay despido. Calibrada para llegar a cero solo con un fallo grave (dos o más objetivos resueltos y todos incumplidos) o repetido (más de la mitad dos temporadas seguidas); uno aislado, nunca. Determinista, sin RNG. **Desde el 16-12** ([plan 52](52-ia-de-los-clubes.md), P2) se mira en cada veredicto de split, también para la IA |
+| S1 | Despido | **Confianza de la directiva**, visible en Inicio: sube con cada objetivo cumplido, baja con cada incumplido y a cero hay despido. Calibrada para llegar a cero solo con un fallo grave (dos o más objetivos resueltos y todos incumplidos) o repetido (más de la mitad dos temporadas seguidas); uno aislado, nunca. Determinista, sin RNG. Desde el 30-12, un fallo por poco cuenta medio (#2236). **Desde el 16-12** ([plan 52](52-ia-de-los-clubes.md), P2) se mira en cada veredicto de split, también para la IA |
 | S2 | Protección | Sin despido en tu primera temporada de la carrera ni en la primera con un club nuevo |
 | S3 | Espera | Tras un despido sin ofertas, esperas **hasta el inicio de la próxima temporada**; si entonces no tienes club, fin de la carrera (solo lectura). Mientras esperas, «Continuar» avanza hasta la siguiente oferta |
 | S4 | Ofertas | Ventana principal: la **pretemporada**, tengas club o no. A mitad de temporada, solo de clubes que acaban de despedir a su manager. Calidad según reputación, más baja cuanto más esperas. Se puede cambiar de club a mitad de temporada y su directiva te fija objetivos al llegar. Cualquier liga y región, también segunda división; en otra región aplica el idioma de trabajo (IDEA §7). El ascenso desde segunda, solo con ascensos activados (23-11); por defecto, franquicias |
