@@ -103,7 +103,7 @@ El jugador ve las estadísticas que se usan en pro play y compara jugadores con 
 | --- | --- | --- | --- |
 | J1 | Propiedad: partir los hechos en lotes cualesquiera da las mismas filas que plegarlos de una vez | — | R4 |
 | J2 | Cada `match.ended` cuenta en la competición del `competition.seriesRecorded` que lo sigue | Serie del usuario y serie de la IA | R4 |
-| J3 | Dragón, heraldo, barón y anciano dan 3 CS a quien los remata, y cada larva, 1; el oro no cambia | Nadie los remata; larvas repartidas |
+| J3 | Rol por posición en `players` (azul en orden de rol, después rojo) | — | R4 |
 | J4 | Un `match.ended` antiguo suma `games` y `seconds`, pero no `detailedGames` | — | R2 |
 | J5 | `PROJECTIONS_VERSION` 4: una carrera con la versión 3 rehace las tablas al abrir | Carreras congeladas de `schema-v<N>.sql` (#968) | R4 |
 | J6 | `career.playerRecords` (#764) da lo mismo que antes | — | R4 |
@@ -509,11 +509,11 @@ El campeón concreto explica un 4 % más (Skarner o Pantheon farmean menos; Jayc
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | K75 | La desviación típica de la diferencia de CS de los junglas a las 15:00, en el pool real y 4.000 partidas, va de 6,7 (lo que explican las causas, menos un 20 % como en K61) a 15,4 (la de los pros) | Un mapa que acaba antes de las 15:00 no cuenta |
-| J1 | El jungla con más Farmeo que su rival gana más CS y más oro; la suma de los dos no cambia | Iguales: como hoy |
-| J2 | El oro de un jugador es el mismo contado por el estado y desde los hechos | Muerto, partida que acaba a mitad de minuto |
-| J3 | Dragón, heraldo, barón y anciano dan 3 CS a quien los remata, y cada larva, 1 | Nadie los remata; larvas repartidas |
-| J4 | Una partida de una simulación anterior conserva su CS | — |
-| J5 | Una muerte del jungla le quita 7 segundos más de farmeo que lo que pasa abajo, en oro y en CS, en el minuto en que caen | Otro rol: como hoy. Vuelve a morir antes de llegar a sus campos: los segundos no se cuentan dos veces, y nunca pierde más de lo que farmea |
+| FJ1 | El jungla con más Farmeo que su rival gana más CS y más oro; la suma de los dos no cambia | Iguales: como hoy |
+| FJ2 | El oro de un jugador es el mismo contado por el estado y desde los hechos | Muerto; partida que acaba a mitad de minuto o justo al empezar uno |
+| FJ3 | Dragón, heraldo, barón y anciano dan 3 CS a quien los remata, y cada larva, 1 | Nadie los remata; larvas repartidas |
+| FJ4 | Una partida de una simulación anterior conserva su CS | — |
+| FJ5 | Una muerte del jungla le quita 7 segundos más de farmeo que lo que pasa abajo, en oro y en CS, en el minuto en que caen | Otro rol: como hoy. Vuelve a morir antes de llegar a sus campos: los segundos no se cuentan dos veces, y nunca pierde más de lo que farmea. La baja se cuenta en un minuto y cae en el siguiente: el final de la vuelta anterior también se descuenta |
 
 **Resultado.** Mismas partidas, pool real, dos bloques de 4.000 (0 y 4.000). Ninguna banda queda fuera.
 

@@ -12,7 +12,7 @@ import { MATCH_CONTESTS, matchDuration, playEvents } from "./loop";
 import { applyEvents, createMatch, type MatchSetup, minuteOf } from "./state";
 import { trackPlayerStats } from "./stats";
 
-// J1–J5 of plan 42 §10 (#2247): why a jungler farms more than his rival.
+// FJ1–FJ5 of plan 42 §10 (#2247): why a jungler farms more than his rival.
 
 const JUNGLE = ROLES.indexOf("jungle");
 const MID = ROLES.indexOf("mid");
@@ -57,7 +57,7 @@ const event = (change: Partial<MatchEvent>): MatchEvent => ({
 	...change,
 });
 
-describe("J1 · the jungler with more Farming farms more, his rival less", () => {
+describe("FJ1 · the jungler with more Farming farms more, his rival less", () => {
 	it("equal junglers farm what their role does", () => {
 		const farm = jungleFarm(PASSIVE, { blue: 70, red: 70 });
 		expect(farm.gold).toEqual({ blue: farmed(PASSIVE), red: farmed(PASSIVE) });
@@ -108,7 +108,7 @@ describe("J1 · the jungler with more Farming farms more, his rival less", () =>
 	});
 });
 
-describe("J2 · the state and the facts pay the same", () => {
+describe("FJ2 · the state and the facts pay the same", () => {
 	/** The gold of the ten players by the state and by the facts, as the game ends. */
 	const goldOf = (setup: MatchSetup) => {
 		const { state, events } = playEvents(setup, MATCH_CONTESTS);
@@ -138,7 +138,7 @@ describe("J2 · the state and the facts pay the same", () => {
 	});
 });
 
-describe("J3 · an epic monster counts for who finishes it", () => {
+describe("FJ3 · an epic monster counts for who finishes it", () => {
 	const finishers = { blue: { role: "jungle", gold: 100 } } as const;
 	it.each(["dragon", "herald", "baron", "elder"] as const)(
 		"3 CS for a %s",
@@ -186,7 +186,7 @@ describe("J3 · an epic monster counts for who finishes it", () => {
 	});
 });
 
-describe("J4 · a game of an older simulation keeps its CS", () => {
+describe("FJ4 · a game of an older simulation keeps its CS", () => {
 	it("counts its camps as before, with no epics nor walks", () => {
 		expect(creepScore("jungle", 30_000, 300, { sim: 89 })).toBe(746);
 		expect(creepScore("jungle", 30_000, 300)).toBe(716);
@@ -213,7 +213,7 @@ describe("J4 · a game of an older simulation keeps its CS", () => {
 	});
 });
 
-describe("J5 · a dead jungler walks back to his camps", () => {
+describe("FJ5 · a dead jungler walks back to his camps", () => {
 	const falls = (
 		role: "jungle" | "mid",
 		second: number,
