@@ -55,7 +55,7 @@ export function FiveCover({
 			{players.length > 0 && (
 				<ClubFive
 					{...{ club, players, best }}
-					className="absolute! inset-x-[1.5%] bottom-0 h-[80%]"
+					className="absolute! inset-x-0 bottom-0 h-[80%]"
 				/>
 			)}
 		</>

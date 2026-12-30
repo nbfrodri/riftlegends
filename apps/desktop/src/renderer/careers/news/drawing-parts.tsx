@@ -15,6 +15,10 @@ import { useCast } from "./news-data";
 export const display =
 	"font-bold font-display leading-none tracking-[-0.03em] whitespace-nowrap";
 
+/** Out or left behind: grey, and light enough to be told on the dark. */
+export const DIM =
+	"opacity-65 [filter:grayscale(1)_contrast(.6)_brightness(1.7)]";
+
 export const Crest = ({
 	club,
 	className,

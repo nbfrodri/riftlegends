@@ -12,29 +12,82 @@ import { TileArt } from "./tile-art";
 /** Longer than this, a figure is a word and goes smaller. */
 const SHORT = 5;
 
-/** The block of the figure and the headline, by the shape of the tile. */
-const SHAPES: Readonly<
-	Record<TileShape, { tile: string; foot: string; mark: string }>
-> = {
+interface Look {
+	readonly tile: string;
+	/** The place of the picture; none, where it has no room. */
+	readonly picture?: string;
+	/** The figure and the text. */
+	readonly foot: string;
+	readonly mark: string;
+	readonly figure: { readonly short: string; readonly long: string };
+	readonly text: string;
+	readonly title: string;
+	readonly detail: string;
+}
+
+const SMALL = "[font-size:max(13px,calc(13.5*var(--u)))]";
+const FIGURE = {
+	short: "[font-size:calc(25*var(--u))]",
+	long: "[font-size:calc(17*var(--u))]",
+};
+const same = (size: string) => ({ short: size, long: size });
+/** The figure in a block at the left of the text. */
+const BLOCK =
+	"flex-col items-center justify-center gap-[calc(3*var(--u))] px-[calc(10*var(--u))]";
+const BESIDE = "mx-[calc(13*var(--u))] justify-center";
+const UNDER = "mx-[calc(14*var(--u))] mt-[calc(11*var(--u))]";
+const TITLE = "[font-size:calc(16*var(--u))]";
+
+const LOOKS: Readonly<Record<TileShape, Look>> = {
 	side: {
 		tile: "flex-row-reverse",
+		picture: "h-full w-[52%] shrink-0",
 		foot: "min-w-0 flex-1 flex-col",
-		mark: "h-[37%] max-h-[calc(74*var(--u))] items-baseline gap-[calc(8*var(--u))] px-[calc(14*var(--u))]",
+		mark: "h-[37%] max-h-[calc(74*var(--u))] items-center gap-[calc(8*var(--u))] px-[calc(14*var(--u))]",
+		figure: same("[font-size:calc(32*var(--u))]"),
+		text: UNDER,
+		title: TITLE,
+		detail: SMALL,
+	},
+	tall: {
+		tile: "flex-col",
+		picture: "w-full flex-1",
+		foot: "h-[42%] shrink-0 flex-col",
+		mark: "h-[calc(82*var(--u))] items-center gap-[calc(9*var(--u))] px-[calc(16*var(--u))]",
+		figure: same("[font-size:calc(42*var(--u))]"),
+		text: UNDER,
+		title: "[font-size:calc(21*var(--u))]",
+		detail: "[font-size:calc(15*var(--u))]",
 	},
 	low: {
 		tile: "flex-col",
+		picture: "w-full flex-1",
 		foot: "h-[calc(92*var(--u))] shrink-0",
-		mark: "min-w-[calc(86*var(--u))] flex-col items-center gap-[calc(3*var(--u))] px-[calc(10*var(--u))]",
+		mark: cn("min-w-[calc(86*var(--u))]", BLOCK),
+		figure: FIGURE,
+		text: BESIDE,
+		title: TITLE,
+		detail: SMALL,
 	},
 	slim: {
 		tile: "flex-col",
-		foot: "h-[calc(80*var(--u))] shrink-0",
-		mark: "min-w-[calc(78*var(--u))] flex-col items-center gap-[calc(3*var(--u))] px-[calc(10*var(--u))]",
+		picture: "w-full flex-1",
+		// It grows with the headline, which is all it says.
+		foot: "min-h-[calc(80*var(--u))] shrink-0",
+		mark: cn("min-w-[calc(76*var(--u))]", BLOCK),
+		figure: FIGURE,
+		text: "mx-[calc(10*var(--u))] justify-center py-1",
+		title: "[font-size:calc(15*var(--u))]",
+		detail: "sr-only",
 	},
 	line: {
 		tile: "flex-row",
 		foot: "min-w-0 flex-1",
-		mark: "min-w-[calc(86*var(--u))] flex-col items-center gap-[calc(3*var(--u))] px-[calc(8*var(--u))]",
+		mark: cn("min-w-[calc(86*var(--u))]", BLOCK),
+		figure: FIGURE,
+		text: BESIDE,
+		title: TITLE,
+		detail: SMALL,
 	},
 };
 
@@ -51,44 +104,39 @@ export function Tile({
 }) {
 	const { title, detail } = text(item);
 	const { figure, label } = useStoryKey()(item);
-	const { tile, foot, mark } = SHAPES[shape];
+	const look = LOOKS[shape];
 	return (
 		<button
 			type="button"
 			onClick={() => onPick(item)}
 			className={cn(
 				"group press flex size-full min-h-0 min-w-0 cursor-pointer overflow-hidden bg-panel text-left hover:bg-surface",
-				tile,
+				look.tile,
 			)}
 		>
-			{shape !== "line" && (
+			{look.picture && (
 				<span
 					aria-hidden="true"
 					className={cn(
 						"relative block min-h-0 overflow-hidden bg-surface [container-type:size] group-hover:bg-line",
-						shape === "side" ? "h-full w-[52%] shrink-0" : "w-full flex-1",
+						look.picture,
 					)}
 				>
 					<TileArt item={item} shape={shape} />
 				</span>
 			)}
-			<span className={cn("flex", foot)}>
+			<span className={cn("flex", look.foot)}>
 				<span
 					className={cn(
-						"flex shrink-0 justify-center text-on-action",
-						shape === "side" && "justify-start pt-[calc(18*var(--u))]",
+						"flex shrink-0 text-on-action",
 						TONES[toneOf(item)],
-						mark,
+						look.mark,
 					)}
 				>
 					<span
 						className={cn(
 							display,
-							shape === "side"
-								? "[font-size:calc(32*var(--u))]"
-								: figure.length > SHORT
-									? "[font-size:calc(17*var(--u))]"
-									: "[font-size:calc(25*var(--u))]",
+							look.figure[figure.length > SHORT ? "long" : "short"],
 						)}
 					>
 						{figure}
@@ -103,18 +151,23 @@ export function Tile({
 				    and never cut: a margin, as padding would show its edge. */}
 				<span
 					className={cn(
-						"mx-[calc(13*var(--u))] flex min-h-0 min-w-0 flex-1 flex-col flex-wrap overflow-hidden leading-tight",
-						shape === "side" ? "mt-[calc(10*var(--u))]" : "justify-center",
+						"flex min-h-0 min-w-0 flex-1 flex-col flex-wrap overflow-hidden",
+						look.text,
 					)}
 				>
-					<b className="w-full text-balance py-px font-semibold leading-[1.18] [font-size:calc(16*var(--u))]">
+					<b
+						className={cn(
+							"w-full text-balance py-px font-semibold leading-[1.18]",
+							look.title,
+						)}
+					>
 						{title}
 					</b>{" "}
 					{detail && (
 						<span
 							className={cn(
-								"w-full py-px text-muted leading-[1.3] [font-size:max(13px,calc(13.5*var(--u)))]",
-								shape === "slim" && "sr-only",
+								"w-full py-px text-muted leading-[1.3]",
+								look.detail,
 							)}
 						>
 							{detail}

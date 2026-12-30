@@ -6,9 +6,10 @@ export const ROWS = 6;
 
 /**
  * How a tile is laid out: its picture beside its text, over it, or over the
- * headline alone; or, where many share a column, without one.
+ * headline alone, and tall if it has the whole column; or, where many share a
+ * column, without a picture.
  */
-export type TileShape = "side" | "low" | "slim" | "line";
+export type TileShape = "side" | "low" | "tall" | "slim" | "line";
 
 interface Place {
 	readonly column: { readonly from: number; readonly span: number };
@@ -42,7 +43,7 @@ const FOUR = [1, 3].flatMap((row) =>
 
 const PLACES: readonly (readonly Place[])[] = [
 	[at("cover", [1, 12], [1, 6])],
-	[at("cover", [1, 8], [1, 6]), at("low", [9, 4], [1, 6])],
+	[at("cover", [1, 8], [1, 6]), at("tall", [9, 4], [1, 6])],
 	[
 		at("cover", [1, 8], [1, 6]),
 		at("low", [9, 4], [1, 3]),

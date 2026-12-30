@@ -10,7 +10,7 @@ import type { Ending } from "../mail/letter";
 import { CLUB_CARRY, hasPlayer, usePlayersOf } from "./cover-art";
 import { CellCrest, ClubFive, Portrait } from "./cover-parts";
 import type { FigureOf, Side } from "./cover-people";
-import { Crest, display } from "./drawing-parts";
+import { Crest, DIM, display } from "./drawing-parts";
 import { TONES, toneOf } from "./kinds";
 import type { TileShape } from "./mosaic";
 import { useCast } from "./news-data";
@@ -26,7 +26,7 @@ interface Art {
 
 /** The winner and, smaller and grey, the other one. */
 const Pair = ({ sides: [winner, loser] }: { sides: readonly [Side, Side] }) => (
-	<span className="absolute inset-0 flex items-end justify-center gap-[2%]">
+	<span className="absolute inset-0 mx-auto flex max-w-[320cqh] items-end justify-center gap-[2%]">
 		<Portrait
 			id={winner.player}
 			club={winner.club}
@@ -90,7 +90,7 @@ function InAndOut({ clubs }: Pick<FigureOf<"clubs">, "clubs">) {
 					<CrestGrid
 						clubs={out}
 						columns={columnsOf(out.length, 6)}
-						className="flex-1 opacity-50 brightness-170 grayscale"
+						className={cn("flex-1", DIM)}
 					/>
 				</span>
 			)}
@@ -113,14 +113,12 @@ const Between = ({
 	children: ReactNode;
 }) => (
 	<span className="absolute inset-x-[5%] inset-y-0 flex items-end justify-between">
-		<span className="flex h-[42%] w-[18%] self-center">{left}</span>
+		<span className="flex w-[18%] self-center">{left}</span>
 		{children}
-		<span className="flex h-[42%] w-[18%] justify-end self-center">
-			{right}
-		</span>
+		<span className="flex w-[18%] justify-end self-center">{right}</span>
 	</span>
 );
-const inSlot = "size-full";
+const IN_SLOT = "h-[42cqh] w-[17cqw]";
 const MIDDLE = "h-full w-1/2";
 
 function Move({ item, from, to }: Pick<Art, "item"> & FigureOf<"move">) {
@@ -129,16 +127,10 @@ function Move({ item, from, to }: Pick<Art, "item"> & FigureOf<"move">) {
 		<Between
 			left={
 				from !== null && (
-					<Crest
-						club={from}
-						className={cn(
-							inSlot,
-							to !== null && "opacity-60 brightness-140 grayscale",
-						)}
-					/>
+					<Crest club={from} className={cn(IN_SLOT, to !== null && DIM)} />
 				)
 			}
-			right={to !== null && <Crest club={to} className={inSlot} />}
+			right={to !== null && <Crest club={to} className={IN_SLOT} />}
 		>
 			{who && (
 				<Portrait
@@ -156,10 +148,21 @@ function Move({ item, from, to }: Pick<Art, "item"> & FigureOf<"move">) {
 function Best({
 	players,
 	best,
-}: { best: string | undefined } & Pick<FigureOf<"lineup">, "players">) {
+	isTall,
+}: { best: string | undefined; isTall: boolean } & Pick<
+	FigureOf<"lineup">,
+	"players"
+>) {
 	const { i18n } = useTranslation();
 	return (
-		<span className="absolute inset-x-[calc(6*var(--u))] inset-y-0 flex items-end gap-0.5">
+		<span
+			className={cn(
+				"absolute inset-x-[calc(6*var(--u))] inset-y-0 mx-auto flex max-w-[560cqh] items-end gap-0.5",
+				// Three over two: in a line they would be small in so tall a place.
+				isTall &&
+					"flex-wrap justify-center *:h-[49.5%]! *:w-[calc(33.3%-2px)] *:flex-none!",
+			)}
+		>
 			{players.map(({ player, club, rating }) => {
 				const isBest = player === best;
 				return (
@@ -228,8 +231,10 @@ function Table({
 						<Crest
 							club={row.club}
 							className={cn(
-								"w-[calc(52*var(--u))] shrink-0",
-								isTold ? "h-full" : "h-[76%]",
+								"w-[calc(48*var(--u))]",
+								isTold
+									? "h-[min(24cqh,calc(38*var(--u)))]"
+									: "h-[min(18cqh,calc(28*var(--u)))]",
 							)}
 						/>
 						{unit === "spent" ? (
@@ -277,7 +282,7 @@ function Beside({ item }: Pick<Art, "item">) {
 		);
 	if (figure?.kind === "trust")
 		return (
-			<span className="flex h-[185%] w-[calc(26*var(--u))] items-end self-center bg-line">
+			<span className="flex h-[78cqh] w-[calc(26*var(--u))] items-end self-center bg-line">
 				<i
 					className="w-full bg-bad"
 					style={{ height: `${figure.share / 100}%` }}
@@ -287,7 +292,7 @@ function Beside({ item }: Pick<Art, "item">) {
 	if (item.class !== "popularity") return null;
 	const level = item.template === "legend" ? 4 : 3;
 	return (
-		<span className="grid h-[185%] gap-[calc(5*var(--u))] self-center">
+		<span className="grid h-[78cqh] gap-[calc(5*var(--u))] self-center">
 			{STEPS.map((step) => (
 				<i
 					key={step}
@@ -306,7 +311,7 @@ function Someone({ item }: Pick<Art, "item">) {
 	const who = item.people.at(-1);
 	const isManager = item.class === "manager" || item.class === "danger";
 	const known = toneOf(item) === "bad" ? manager : (hired ?? manager);
-	const crest = club !== undefined && <Crest club={club} className={inSlot} />;
+	const crest = club !== undefined && <Crest club={club} className={IN_SLOT} />;
 	if (!isManager && (!who || who.kind === "manager"))
 		return <Five item={item} club={club} />;
 	const isIn = isManager && toneOf(item) === "good";
@@ -358,7 +363,7 @@ function Clubs({
 		return { club: id, player: players[CLUB_CARRY] ?? players[0] ?? null };
 	});
 	return sides.every(hasPlayer) ? (
-		<span className="absolute inset-0 flex items-end justify-center gap-[2%]">
+		<span className="absolute inset-0 mx-auto flex max-w-[320cqh] items-end justify-center gap-[2%]">
 			{sides.map((side) => (
 				<Portrait
 					key={side.club}
@@ -420,7 +425,7 @@ const Fans = ({
 	/>
 );
 
-/** From this many on, a streak goes in two lines where there is little room. */
+/** The most series of a streak in one line where there is little room. */
 const LINE = 5;
 
 export function TileArt({ item, shape }: Art) {
@@ -441,10 +446,11 @@ export function TileArt({ item, shape }: Art) {
 		case "move":
 			return <Move item={item} {...figure} />;
 		case "run": {
-			const isTwoLines = shape !== "low" && figure.series.length > LINE;
+			const isTwoLines =
+				(shape === "side" || shape === "tall") && figure.series.length > LINE;
 			return (
 				<RunChain
-					series={figure.series}
+					series={shape === "slim" ? figure.series.slice(-LINE) : figure.series}
 					className={cn(
 						"absolute inset-x-[calc(10*var(--u))] inset-y-0 content-center items-center justify-center *:min-w-0",
 						isTwoLines
@@ -454,12 +460,18 @@ export function TileArt({ item, shape }: Art) {
 				/>
 			);
 		}
-		case "lineup":
-			return <Best players={figure.players} best={values.player} />;
 		case "clubs":
 			return <Clubs item={item} clubs={figure.clubs} />;
 		case "places":
 			return <Places item={item} leagues={figure.leagues} />;
+		case "lineup":
+			return (
+				<Best
+					players={figure.players}
+					best={values.player}
+					isTall={shape === "tall"}
+				/>
+			);
 		case "table":
 			return figure.unit === "fans" ? (
 				<Fans rows={figure.rows} club={values.club} />

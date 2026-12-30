@@ -11,7 +11,7 @@ import {
 } from "../../database/card/person-photo";
 import { TeamCrest } from "../../draft/team-crest";
 import { DrawnPlayer, FramedPlayer } from "../history/drawn-player";
-import { Crest } from "./drawing-parts";
+import { Crest, DIM } from "./drawing-parts";
 import { useCast } from "./news-data";
 
 // What the pictures of the news are made of (plan 22; #2255). Places are parts
@@ -72,7 +72,7 @@ export const Emblem = ({
 				: isBig
 					? "left-[5%]"
 					: "left-[3%]",
-			isDim && "opacity-60 brightness-150 grayscale",
+			isDim && DIM,
 		)}
 	>
 		<Crest club={club} className={isBig ? BIG : CORNER} />

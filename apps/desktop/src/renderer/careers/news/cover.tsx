@@ -18,6 +18,8 @@ import { RunChain } from "./run-chain";
 
 /** Longer than this, a figure is smaller to leave room for the headline. */
 const LONG = 7;
+/** And longer than this, a headline. */
+const LONG_TITLE = 42;
 
 function Front({
 	art,
@@ -84,7 +86,9 @@ function Front({
 								"text-balance font-bold font-display leading-[1.08] tracking-[-0.035em]",
 								isAlone
 									? "[font-size:calc(32*var(--u))]"
-									: "[font-size:clamp(calc(20*var(--u)),4.15cqi,calc(27*var(--u)))]",
+									: title.length > LONG_TITLE
+										? "[font-size:clamp(calc(18*var(--u)),3.4cqi,calc(23*var(--u)))]"
+										: "[font-size:clamp(calc(20*var(--u)),4.15cqi,calc(27*var(--u)))]",
 							)}
 						>
 							{title}

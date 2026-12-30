@@ -4,7 +4,7 @@
 // it where a program cannot tell it from their edges. It is not content: a
 // change here never makes a new version of it.
 
-export interface ClubColours {
+interface ClubColours {
 	readonly field: string;
 	readonly zone: string;
 }

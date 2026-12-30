@@ -9,7 +9,7 @@ import { Stand, StandCrests } from "../../fans/stand";
 import { useMoney } from "../../money";
 import { CellCrest, Night, Slab, Zone } from "./cover-parts";
 import type { FigureOf } from "./cover-people";
-import { Crest } from "./drawing-parts";
+import { Crest, DIM } from "./drawing-parts";
 import { useCast } from "./news-data";
 
 // The covers with clubs and no people (plan 22; #2255).
@@ -17,24 +17,35 @@ import { useCast } from "./news-data";
 /** The lit side, where the clubs that go on are. */
 const LIT = "#151a28";
 
-/** The widest and tallest a crest is among others, and with one more at most. */
-const CELL = { width: 84, height: 60 };
-const FEW = { width: 150, height: 120 };
+/** Up to how many clubs a crest is this wide and this tall. */
+const SIZES = [
+	[1, 260, 200],
+	[2, 200, 150],
+	[4, 124, 92],
+] as const;
+const CELL = [Number.POSITIVE_INFINITY, 88, 64] as const;
 
 /** Crests in `columns`, over the box of `className`. */
 function Crests({
 	clubs,
 	columns,
+	isDim = false,
 	className,
 }: {
 	clubs: readonly string[];
 	columns: number;
+	isDim?: boolean;
 	className: string;
 }) {
-	const { width, height } = clubs.length <= 2 ? FEW : CELL;
+	const [, width, height] =
+		SIZES.find(([most]) => clubs.length <= most) ?? CELL;
 	return (
 		<span
-			className={cn("absolute grid [container-type:size]", className)}
+			className={cn(
+				"absolute grid [container-type:size]",
+				isDim && DIM,
+				className,
+			)}
 			style={
 				{
 					gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
@@ -90,7 +101,8 @@ export function ClubsCover({
 			<Crests
 				clubs={out}
 				columns={columnsOf(out.length, [3, 8])}
-				className="inset-y-[8%] right-[5%] left-[66%] opacity-70 brightness-170 grayscale"
+				className="inset-y-[8%] right-[5%] left-[66%]"
+				isDim
 			/>
 		</>
 	);
@@ -110,10 +122,10 @@ export function VersusCover({
 			<Slab colour={clubColours(other).field} left={50} width={6} />
 			<Slab colour={clubColours(other).zone} left={57.4} />
 			<span className={cn(place, "left-[11%]")}>
-				<Crest club={one} className="h-full w-[24cqw]" />
+				<Crest club={one} className="h-[54cqh] w-[24cqw]" />
 			</span>
 			<span className={cn(place, "right-[9%]")}>
-				<Crest club={other} className="h-full w-[24cqw]" />
+				<Crest club={other} className="h-[54cqh] w-[24cqw]" />
 			</span>
 		</>
 	);
