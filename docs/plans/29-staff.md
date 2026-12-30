@@ -224,7 +224,7 @@ Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quie
 
 | Sistema | Puesto | Atributos | Base sin staff | Desde |
 | --- | --- | --- | --- | --- |
-| Dificultad de la IA de draft y draft delegado | Head coach | Media del área Draft | Normal | Este plan |
+| Dificultad de la IA de draft y draft delegado | Head coach; si falta, assistant (30-12) | Media del área Draft | Normal | #1442 |
 | Comodín de la IA (pockets) | Head coach | Creatividad | Comodín actual | Este plan |
 | Adaptación entre games (`team.adaptation`, `match/mental.ts`) | Head coach | Ajustes entre games | 50 | Este plan |
 | Lectura del meta (`analysis` del plan 18) | Mejor analista o head coach | Lectura del meta, Análisis | 50 | #997 (`metaAnalysis`); su nombre en el desglose, [#1455](https://github.com/nbfrodri/riftlegends/issues/1455) |
