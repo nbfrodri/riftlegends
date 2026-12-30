@@ -2,7 +2,7 @@
 
 Plan: [15, plantilla](../plans/15-plantilla.md).
 
-Abre **Plantilla** en la barra lateral de la [carrera](carrera.md). Primero aparecen los cinco titulares por posición. Debajo están los suplentes, marcados con el icono de su posición y un cuadrado.
+Abre **Plantilla** en la barra lateral de la [carrera](carrera.md). Primero aparecen los cinco titulares por posición. Debajo están los suplentes, marcados con el icono de su posición y un cuadrado. Una posición sin nadie sale arriba, con [«Encargar búsqueda»](mercado.md#encargar-una-búsqueda).
 
 La tabla muestra la edad, el nivel y las partidas de esta temporada. El KDA mide las bajas y asistencias por muerte. El DPM es el daño por minuto. Si alguien aún no ha jugado, verás cero partidas y guiones en esas dos columnas.
 
