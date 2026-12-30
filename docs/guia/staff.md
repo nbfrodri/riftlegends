@@ -10,7 +10,7 @@ La vista **Atributos** muestra los 25 en [la rueda](estadisticas.md#la-rueda), y
 
 ## Quién ocupa cada puesto
 
-En tu carrera, **Staff** muestra los puestos de tu club: 1 head coach, 1 assistant, hasta 3 analistas, 1 coach por posición y 1 psicólogo. Cada uno tiene un selector con tu gente, de mayor a menor nivel **en ese puesto**, con su puesto actual. La misma persona puede valer 82 de assistant y 74 de head coach.
+En tu carrera, **Staff** muestra los puestos de tu club: 1 head coach, 1 assistant, hasta 3 analistas, 1 coach por posición, 1 psicólogo y 1 director deportivo. Cada uno tiene un selector con tu gente, de mayor a menor nivel **en ese puesto**, con su puesto actual. La misma persona puede valer 82 de assistant y 74 de head coach.
 
 - **El cambio se guarda al momento** y vale desde la próxima serie.
 - **Cada persona ocupa un solo puesto.** Si asciendes a tu assistant a head coach, el puesto de assistant queda vacío y el head coach anterior se queda sin puesto. La pantalla te lo dice.
@@ -18,6 +18,8 @@ En tu carrera, **Staff** muestra los puestos de tu club: 1 head coach, 1 assista
 - **No se puede cambiar mientras la carrera avanza:** pulsa «Parar» antes.
 - **Bajo cada nivel está el año en que acaba su contrato,** en naranja si es este.
 - **«Ver candidatos»,** en un puesto vacío, abre el Mercado con todo el staff ordenado por su nivel en ese puesto. En los coaches de posición es el icono de la lupa.
+
+**El director deportivo empieza vacío** en todos los clubes, porque nadie llega con ese rol conocido. Puedes ponerlo de tu propio staff o ficharlo: cuentan Claridad, Análisis y Reputación. Negocia lo que le encargues; el botón de ajustes de su fila abre [sus límites generales](mercado.md#que-negocie-el-director).
 
 Pulsa un retrato para abrir la ficha. Pasa el ratón por el nombre de un puesto para ver qué atributos cuentan.
 
@@ -48,5 +50,5 @@ En tu carrera, la ficha tiene la vista **Contrato**, como la de los jugadores. L
 
 ## Qué cambia hoy
 
-Tu mejor analista estrecha dos rangos: el [valor de cada jugador](finanzas.md#valor-y-traspasos) y tu [probabilidad de victoria](draft.md#probabilidad-de-victoria). Las partidas aún no cambian con el staff. Cuando un puesto empiece a mejorar algo, el equipo lo dirá junto a esa persona.
+Tu mejor analista estrecha dos rangos: el [valor de cada jugador](finanzas.md#valor-y-traspasos) y tu [probabilidad de victoria](draft.md#probabilidad-de-victoria). El valor lo estima tu director deportivo si lo hace mejor. Las partidas aún no cambian con el staff. Cuando un puesto empiece a mejorar algo, el equipo lo dirá junto a esa persona.
 

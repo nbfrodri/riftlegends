@@ -1,10 +1,15 @@
+import type { StaffPost } from "@rift-legends/contracts";
 import type { CoreFact } from "../../../../shared/bridge";
 import type { SeasonCommand } from "../../../careers/season-command";
 import type { Words } from "./action-state";
 import type { ContractFile } from "./contract-data";
 import type { TalkWords } from "./talk-text";
 
-export type FormStart = "offer" | "clause";
+export type FormStart =
+	| "offer"
+	| "clause"
+	/** The director's hand-over, with the post offered to the staff. */
+	| { readonly post: StaffPost | undefined };
 
 /** What each kind of talk is drawn and answered with (#1620). */
 export interface TalkProps<T> {

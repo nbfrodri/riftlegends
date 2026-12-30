@@ -83,8 +83,12 @@ export function developStaff(career: Career, closed: RunningSeason) {
 	const roles = new Map<string, Role>();
 	for (const team of teams) {
 		if (!team) continue;
-		for (const { person, post } of heldPosts(teamPositions(career, team)))
-			roles.set(person, post.role === "analyst" ? { role: "analyst" } : post);
+		for (const { person, post } of heldPosts(teamPositions(career, team))) {
+			// Not a known role: who negotiates for the club keeps their own.
+			const { role } = post;
+			if (role === "sportingDirector") continue;
+			roles.set(person, role === "positionalCoach" ? post : { role });
+		}
 	}
 	const styles = new Map(
 		closed.content.match.teams.map(({ id, coach }) => [id, coach?.personality]),

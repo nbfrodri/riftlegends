@@ -25,7 +25,7 @@ export function PostChoice({
 			label={t("market.staff.post")}
 			value={value}
 			onChange={onChange}
-			className="flex shrink-0 text-[14px] [&>label]:flex-auto [&>label>span]:h-full [&>label>span]:px-2"
+			className="flex shrink-0 text-[clamp(13px,1.02vw,14px)] [&>label]:flex-auto [&>label>span]:h-full [&>label>span]:px-1.5"
 			options={STAFF_ROLES.map((role) => {
 				const own = holders.filter(({ slot }) => slot.role === role);
 				return {

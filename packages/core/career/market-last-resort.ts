@@ -21,7 +21,8 @@ import {
 } from "./market-people";
 import { reasonsFor } from "./market-pursuit";
 import { squadsOf } from "./market-squads";
-import { madeFact, talksIn } from "./negotiation";
+import { madeFact } from "./negotiation";
+import { talksIn } from "./talks";
 
 // The last resort of an AI club (plan 17, M2 and W5; #1742): nobody can play a
 // day without a position, so whoever is left signs, whatever he would answer,

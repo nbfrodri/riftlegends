@@ -2,15 +2,18 @@ import type { ErrorCode, OpenDilemma as View } from "@rift-legends/contracts";
 import { projectSchedule } from "../../competition/season-views";
 import type { Outcome } from "../../server/dispatcher";
 import { reject } from "../../server/reject";
+import { userMissRisk } from "../board-view";
 import type { Career, CareerState } from "../career";
+import type { MarketState } from "../market-people";
 import { dayOf } from "../waiting";
+import { calendarDay } from "../weeks";
 import { clubNow } from "./club-now";
 import { applyFacts, effectFacts, splitWindowDay } from "./effects";
 import { isLate, needsObjective, type OfferedOption, overLimit } from "./offer";
 import { hasRounds } from "./renewal";
 import { promiseOf } from "./settle";
 import type { Deadline } from "./shape";
-import { withdrawSignings } from "./signings";
+import { forbiddenOffers, withdrawSignings } from "./signings";
 import { type OpenDilemma, withAnswer, withState } from "./state";
 
 // The open decision as the user reads it and what their answer does (plan 55,
@@ -49,6 +52,18 @@ function blockedBy(
 	const club = clubNow(career);
 	if (!club) return undefined;
 	return isLate(option, club) ? "window" : overLimit(option.effects, club);
+}
+
+/** What missing the objective that `option` changes can do (B3). */
+function missOf(
+	career: Career,
+	{ effects }: OfferedOption,
+): View["options"][number]["miss"] {
+	const target = effects.find(({ kind }) => kind === "target");
+	if (target?.kind !== "target") return undefined;
+	const risk = userMissRisk(career);
+	// A sacking is told even by an option that asks for less.
+	return target.harder || risk === "sacking" ? risk : undefined;
 }
 
 /** The user's `dilemma.answer`. It also takes one in the middle of a day. */
@@ -112,22 +127,44 @@ function lastDay(
 	return ends ? ends.day - 1 : null;
 }
 
+/** Until when the promise of `option` lasts and which offers it takes back. */
+function wordOf(state: MarketState, open: OpenDilemma, option: OfferedOption) {
+	const { career, season } = state;
+	const promised = promiseOf(state, open, option);
+	if (promised?.until === undefined) return {};
+	const promises = [...career.dilemmas.promises, promised];
+	const given = { ...state, career: withState(career, { promises }) };
+	const withdraws = forbiddenOffers(given).length;
+	return {
+		closes: promised.until - calendarDay(season.year, 0),
+		...(withdraws > 0 && { withdraws }),
+	};
+}
+
 /** The `career.dilemma` query. */
 export function dilemmaView({ setup, career }: CareerState): View | null {
 	const open = career?.dilemmas.open;
 	const row = setup.dilemmas?.find(({ id }) => id === open?.situation);
-	if (!career || !open || !row) return null;
-	const { begun: _, about, options, ...question } = open;
+	const season = career?.season.season;
+	if (!career || !season || !open || !row) return null;
+	const { begun, about, options, ...question } = open;
+	const state = { career, season, day: dayOf(career.season) };
 	return {
 		...question,
 		about: [...about],
 		team: career.team,
 		asker: row.asker,
-		until: row.until,
+		until: begun && row.until === "secondSeries" ? "nextSeries" : row.until,
 		day: lastDay(career, open, row.until),
 		options: options.map((option) => {
 			const blocked = blockedBy(career, open, option);
-			return { ...option, ...(blocked && { blocked }) };
+			const miss = missOf(career, option);
+			return {
+				...option,
+				...(blocked && { blocked }),
+				...(miss && { miss }),
+				...wordOf(state, open, option),
+			};
 		}) as View["options"],
 	};
 }

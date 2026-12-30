@@ -189,7 +189,7 @@ function PersonRow({ seat, onStaff }: { seat: Seat; onStaff: OnStaff }) {
 	const { t } = useTranslation();
 	const { person, slot } = seat;
 	return (
-		<li className="min-h-[clamp(54px,13vh-40px,100px)] flex-1 [container-type:size]">
+		<li className="min-h-[clamp(44px,15.5vh-68px,100px)] flex-1 [container-type:size]">
 			<button
 				type="button"
 				onClick={(event) => onStaff(person, event.currentTarget)}
@@ -247,7 +247,7 @@ function OpenPost({
 }) {
 	const { t } = useTranslation();
 	return (
-		<div className="flex h-[clamp(54px,7.4vh,76px)] min-w-0 flex-col justify-center gap-0.5 self-start rounded-control border border-line px-3 text-[13px] text-muted">
+		<div className="flex h-[clamp(44px,6.1vh,76px)] min-w-0 flex-col justify-center gap-0.5 self-start rounded-control border border-line px-3 text-[13px] text-muted">
 			<span className="flex items-center gap-1.5 font-semibold text-[14px] text-text">
 				<PostIcon post={post} position={position} />
 				<span className="truncate">{children}</span>

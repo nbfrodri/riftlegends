@@ -58,14 +58,17 @@ export const STAFF_YEAR_ATTRIBUTES = [
 	"openMindedness",
 ] as const satisfies readonly StaffAttribute[];
 
-/** The known roles, which are also the positions of a team. */
-export const STAFF_ROLES = [
+/** The roles a member can bring from the content. */
+export const KNOWN_STAFF_ROLES = [
 	"headCoach",
 	"assistantCoach",
 	"analyst",
 	"positionalCoach",
 	"psychologist",
 ] as const;
+
+/** Only the manager can give someone the sporting director post. */
+export const STAFF_ROLES = [...KNOWN_STAFF_ROLES, "sportingDirector"] as const;
 
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
@@ -83,7 +86,12 @@ export const staffRole = z.discriminatedUnion("role", [
 /** One post of a team (#1439); analysts have three slots, in order. */
 export const staffPost = z.discriminatedUnion("role", [
 	z.strictObject({
-		role: z.enum(["headCoach", "assistantCoach", "psychologist"]),
+		role: z.enum([
+			"headCoach",
+			"assistantCoach",
+			"psychologist",
+			"sportingDirector",
+		]),
 	}),
 	z.strictObject({
 		role: z.literal("analyst"),
@@ -127,7 +135,7 @@ export type StaffMember = z.output<typeof staffMember>;
 
 /**
  * The positions of a team, with their quotas: one head coach, one assistant,
- * up to three analysts, one coach per position and one psychologist. An
+ * up to three analysts, one coach per position, a psychologist and a director. An
  * absent position is empty. Nobody holds two positions.
  */
 export const staffPositions = z
@@ -138,6 +146,7 @@ export const staffPositions = z
 		/** At most one per position; any other key is rejected. */
 		positionalCoaches: z.partialRecord(z.enum(ROLES), staffId),
 		psychologist: staffId.optional(),
+		sportingDirector: staffId.optional(),
 	})
 	.superRefine((positions, ctx) => {
 		const held = [
@@ -146,6 +155,7 @@ export const staffPositions = z
 			...positions.analysts,
 			...Object.values(positions.positionalCoaches),
 			positions.psychologist,
+			positions.sportingDirector,
 		].filter((person) => person !== undefined);
 		const seen = new Set<string>();
 		for (const person of held) {

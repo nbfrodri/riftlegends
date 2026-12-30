@@ -75,6 +75,7 @@ describe("weights of each position (R3, §3)", () => {
 				recovery: 1,
 				communication: 1,
 			},
+			sportingDirector: { communication: 1, reputation: 1, analysis: 1 },
 			psychologist: {
 				motivation: 2,
 				egoManagement: 2,

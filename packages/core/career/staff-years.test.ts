@@ -87,6 +87,17 @@ it("P9: a position changes the role, an analyst slot does not", () => {
 	]);
 });
 
+it("P9: the sporting director post gives no known role", () => {
+	const { game } = staffedCareer([
+		{ ...staffPerson("ana", "forge", head), estimated: ["role"] },
+	]);
+	const post = { role: "sportingDirector" };
+	game.send("staff.assign", { team: "forge", person: "ana", post });
+	const { career, season } = marketOf(game);
+	const closed = { ...season, stages: new Map() };
+	expect(developStaff(career, closed).facts).toEqual([]);
+});
+
 it("E4–E6: one fact, years and the closing club's results, even without an age", () => {
 	const game = atClose();
 	const final = [...marketOf(game).season.stages.values()].at(-1);
