@@ -12,7 +12,7 @@ import {
 	MSI_FINAL,
 } from "./region-seats.fixtures";
 import { seasonOverview } from "./season-overview";
-import { destinationsView, standingsView } from "./season-views";
+import { bracketView, destinationsView, standingsView } from "./season-views";
 import { stageKey } from "./stage-model";
 
 // Plan 12, extra Worlds places from the MSI (#2032, #2033), over whole real
@@ -77,6 +77,18 @@ const toWorlds = (season: RunningSeason, league: string) => {
 };
 
 describe("a year with the MSI's places", { timeout: 120_000 }, () => {
+	it("Q3: real brackets keep places through play-ins, draws and Swiss", () => {
+		const seen = new Set<string>();
+		for (const days of years()) checkBracketSeeds(last(days), seen);
+		expect([...seen].sort()).toEqual([
+			"extra",
+			"first-stand",
+			"msi",
+			"tiebreak",
+			"worlds",
+		]);
+	});
+
 	it("W1, W2: sends 19 teams, four of the two leagues that won a place", () => {
 		const seen = new Set<string | undefined>();
 		for (const days of years()) {
@@ -409,3 +421,59 @@ it.each([2027, 2030])(
 	},
 	120_000,
 );
+
+function checkBracketSeeds(season: RunningSeason, seen: Set<string>) {
+	for (const [key, node] of season.graph.nodes) {
+		if (!node.bracket) continue;
+		const { competition } = node.ref;
+		const view = competitionViews.bracket.parse(
+			bracketView({ season } as never, node.ref),
+		);
+		const seeds = view.entrySeeds;
+		expect(seeds, key).toBeDefined();
+		for (const { team } of season.stages.get(key)?.standings.rows ?? []) {
+			const seed = seeds?.[team];
+			expect(seed, team).toBeDefined();
+			if (season.graph.leagues.has(competition)) {
+				const tables = [...season.graph.nodes.values()].filter(
+					(other) =>
+						other.ref.competition === competition &&
+						!other.bracket &&
+						other.stage.name?.split === node.stage.name?.split,
+				);
+				const ranks = tables.flatMap(({ ref }) => {
+					const outcome = season.outcomes.get(stageKey(ref));
+					const groups = outcome?.groups;
+					return (
+						groups ? [groups.winner, groups.loser] : [outcome?.standings]
+					).flatMap(
+						(table) =>
+							table?.rows
+								.filter((row) => row.team === team)
+								.map((row) => {
+									if (row.explanation.criterion === "tiebreakerSeries")
+										seen.add("tiebreak");
+									return row.rank;
+								}) ?? [],
+					);
+				});
+				expect(ranks, key).toContain(seed?.place);
+				expect(seed?.league).toBeUndefined();
+			} else {
+				seen.add(competition);
+				if (competition === "worlds" && seed?.place === 4) seen.add("extra");
+				const seat = JSON.stringify([competition, seed?.league, seed?.place]);
+				expect(season.qualifications.get(seat)?.team, key).toBe(team);
+				expect(seed?.split).toBe(
+					(
+						{
+							"first-stand": "winter",
+							msi: "spring",
+							worlds: "summer",
+						} as Record<string, string>
+					)[competition],
+				);
+			}
+		}
+	}
+}

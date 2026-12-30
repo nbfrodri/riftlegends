@@ -467,3 +467,18 @@ test("the champion card of my series in a real tournament shows the real champio
 		view: { id: real.id, positions: real.positions, damage: real.damage },
 	});
 });
+
+test("the MSI preset keeps the actual play-in slots", () => {
+	const core = client();
+	const slots = slotsOf(core, "msi").filter((slot) => slot.stage === "playin");
+	created(core, preset("msi"));
+	expect(
+		core.query("competition.bracket", { competition: "msi", stage: "playin" }),
+	).toMatchObject({
+		view: {
+			entrySeeds: Object.fromEntries(
+				slots.map(({ team, league, place }) => [team, { league, place }]),
+			),
+		},
+	});
+});
