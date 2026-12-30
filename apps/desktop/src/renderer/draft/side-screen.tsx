@@ -18,15 +18,11 @@ import { Trans, useTranslation } from "react-i18next";
 import { CoreErrorMessage, useCoreQueries, useFacts } from "../core";
 import { ChampionPortrait } from "./champion-portrait";
 import { CoachControl, pressOnce } from "./coach-control";
-import {
-	CoachAdaptation,
-	TeamPressure,
-	useMatchPreview,
-} from "./match-preview";
+import { CoachAdaptation, useMatchPreview } from "./match-preview";
 import { type GameResult, readGame } from "./result-data";
 import { RetryTurn } from "./retry-turn";
 import { championLabel, teamName, useDraftSession } from "./session";
-import { SideSeriesPanel } from "./side-series-panel";
+import { SeriesPressure, SideSeriesPanel } from "./side-series-panel";
 import { NamedCrest } from "./team-crest";
 
 const panel = "flex flex-col gap-2 bg-panel p-3";
@@ -255,32 +251,28 @@ function Decision(props: {
 	first: boolean;
 	taken: SideChoice | undefined;
 	reason: SideDecided | undefined;
-	/** What weighs in this game. */
+	/** For the coach who adapts. */
 	preview: MatchPreview | null | undefined;
 }) {
 	const { t, i18n } = useTranslation();
 	const { options } = useDraftSession();
 	const { team, taken, reason, preview } = props;
-	const pressed = preview?.teams.find(({ id }) => id === team);
 	return (
-		// What weighs on the team goes in equal columns on both sides, so the
-		// decision stays in the middle of the card (#2229).
-		<li className="group grid min-w-0 content-center items-center justify-items-center gap-x-1 bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-center text-[clamp(14px,1vw,20px)] short:py-1 [--aside:calc(2*clamp(48px,4vw,92px)+8px)] has-[>[data-aside]]:grid-cols-[minmax(var(--aside),1fr)_auto_minmax(var(--aside),1fr)] has-[>[data-aside]]:px-2">
-			<div
-				data-middle=""
-				className="row-start-1 flex min-w-0 flex-col items-center gap-[clamp(2px,0.6vh,10px)] group-has-[>[data-aside]]:col-start-2"
-			>
-				<p className="text-[0.9em] text-muted">
-					{t(props.first ? "draft.side.priority" : "draft.side.reply")}
-				</p>
+		<li className="row-span-6 grid min-w-0 grid-rows-subgrid justify-items-center gap-y-[clamp(2px,0.6vh,10px)] bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-center text-[clamp(14px,1vw,20px)] short:py-1">
+			<p className="row-start-2 text-[0.9em] text-muted">
+				{t(props.first ? "draft.side.priority" : "draft.side.reply")}
+			</p>
+			<span className="row-start-3 flex">
 				<NamedCrest
 					id={team}
 					name={teamName(options, team)}
 					className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
 				/>
-				<p className="font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
-					{t(taken ? `draft.side.${taken}` : "draft.side.awaiting")}
-				</p>
+			</span>
+			<p className="row-start-4 font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
+				{t(taken ? `draft.side.${taken}` : "draft.side.awaiting")}
+			</p>
+			<div className="row-start-5 flex flex-col items-center gap-[clamp(2px,0.6vh,10px)]">
 				{reason && taken && (
 					<small className="text-muted">
 						{t("draft.side.reason", {
@@ -300,9 +292,6 @@ function Decision(props: {
 					<CoachAdaptation adaptation={preview.adaptation} />
 				)}
 			</div>
-			{preview && pressed && (
-				<TeamPressure stage={preview.stage} team={pressed} />
-			)}
 		</li>
 	);
 }
@@ -328,6 +317,9 @@ function SideFooter(props: {
 	);
 }
 
+const userFirst = (teams: string[], mine: string | null | undefined) =>
+	teams[1] === mine ? [...teams].reverse() : teams;
+
 export function SideScreen() {
 	const { t } = useTranslation();
 	const { view, options, mine, coachTurn, rules, send, present, sessionId } =
@@ -342,7 +334,8 @@ export function SideScreen() {
 	const turn = view.turn?.action === "side" ? view.turn : null;
 	const priority = view.choices[0]?.team ?? turn?.team;
 	if (!priority) return null;
-	const teams = [view.blue.team, view.red.team];
+	// The user's team first, as in the header score.
+	const teams = userFirst([view.blue.team, view.red.team], mine);
 	const rival = priority === view.blue.team ? view.red.team : view.blue.team;
 	const myTurn = turn?.team === mine && !coachTurn;
 	const choices = turn?.options ?? [];
@@ -378,7 +371,8 @@ export function SideScreen() {
 				<div className="flex min-h-0 min-w-0 flex-col gap-3 short:gap-1">
 					<ol
 						aria-label={t("draft.side.decisions")}
-						className="grid min-h-fit flex-1 grid-cols-2 gap-gap"
+						// Both cards share their rows, so what one adds moves neither (#2229).
+						className="grid min-h-fit flex-1 grid-cols-2 grid-rows-[1fr_repeat(4,auto)_1fr] gap-x-gap"
 					>
 						{[priority, rival].map((team, index) => (
 							<Decision
@@ -414,13 +408,14 @@ export function SideScreen() {
 						</div>
 					)}
 					{rules && rules.fearless !== "off" && view.game > 1 && (
-						<LockedChampions
-							games={games}
-							teams={teams[1] === mine ? teams.reverse() : teams}
-						/>
+						<LockedChampions games={games} teams={teams} />
 					)}
 				</div>
-				{rules && <SideSeriesPanel rules={rules} games={games} />}
+				{rules && (
+					<SideSeriesPanel rules={rules} games={games}>
+						<SeriesPressure preview={preview.data} teams={teams} />
+					</SideSeriesPanel>
+				)}
 			</div>
 			<SideFooter
 				choosing={turn !== null}
