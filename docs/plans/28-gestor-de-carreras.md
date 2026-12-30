@@ -388,6 +388,7 @@ Diseño aprobado por el usuario el 24-12-2026, combinado de tres versiones.
 | Alturas | El póster y el cara a cara miden lo mismo: lo que piden sus fotos según el ancho de la ventana. La escalera se queda con el resto, así que al pulsar «Comparar» no se mueve nada (#2066) |
 | Póster | Retrato o silueta con el escudo, nivel, staff que hay (los puestos vacíos no se dibujan) y dos barras, a escala del club más rico de la liga |
 | Comparar | Empieza con el siguiente club de la liga. La escalera y las ligas eligen entonces el rival; «Elegir este club» los intercambia. Entre ligas, las barras usan la escala de las dos |
+| Al azar (#2240) | Un botón con dados elige un club de cualquier liga, todos con la misma probabilidad menos el que ya está elegido, y lo muestra como si se hubiera elegido a mano. Si se estaba comparando, cierra la comparación. Solo pantalla: el azar es del renderer y la carrera se crea igual |
 | Estimado | Un * en los niveles del staff y en los sueldos; el tooltip dice por qué |
 
 | ID | Comportamiento | Caso límite |
@@ -396,3 +397,4 @@ Diseño aprobado por el usuario el 24-12-2026, combinado de tres versiones.
 | J13 | Escalera, póster y cara a cara con el ratón y con el teclado; el foco no se pierde al cambiar de vista | Último club de la liga; liga con un solo club; rival de otra liga |
 | J14 | Sin staff, sin suplentes y sin fotos la pantalla sigue completa | Contenido ficticio |
 | J15 | Mientras llegan los datos dice «Cargando los clubes» y «Siguiente» está desactivado | Error de carga: su mensaje y «Reintentar» |
+| J16 | «Al azar» puede sacar cualquier club de cualquier liga y nunca repite el elegido; el lector dice el club y su liga, y el foco se queda en el botón | Un solo club: no hay botón. Comparando con otro club |
