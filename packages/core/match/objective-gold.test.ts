@@ -116,9 +116,9 @@ describe("objective gold of patch 26.1 (#893)", () => {
 	});
 
 	it("pays the first tower of the game 300 more, and no other", () => {
-		const tower = event("tower", { gold: { blue: economy.tower, red: 0 } });
+		const tower = event("tower", { gold: { blue: economy.tower[0], red: 0 } });
 		const [first, second] = withFirstTower(start, [tower, tower]);
-		expect(first?.gold.blue).toBe(economy.tower + 300);
+		expect(first?.gold.blue).toBe(economy.tower[0] + 300);
 		expect(first?.firstTower).toBe(300);
 		expect(second).toEqual(tower);
 		const after = applyEvents(start, [tower]);
@@ -128,7 +128,7 @@ describe("objective gold of patch 26.1 (#893)", () => {
 	});
 
 	it("splits the 300 of the first tower among the five, 60 each, in any lane", () => {
-		const tower = event("tower", { gold: { blue: economy.tower, red: 0 } });
+		const tower = event("tower", { gold: { blue: economy.tower[0], red: 0 } });
 		const [first] = withFirstTower(start, [tower]) as [MatchEvent];
 		expect(earned(start, first)).toEqual(
 			earned(start, tower).map((gold) => gold + 60),

@@ -30,36 +30,47 @@ const FAR = 40;
  */
 const FIGHT_SLOPE_GOT = 10_170;
 
-/** The lead of `side` in points of 1 % of the gold of both, as many as it takes to get the pros' slope. */
-function leadPoints(state: MatchState, side: Side, got = SCALE) {
-	const lead = relativeLead(
-		state[side].paid,
-		state[other(side)].paid,
-		state.context.rules,
-	);
+type Golds = Readonly<Record<Side, readonly number[]>>;
+
+/** The lead of `side` with `golds` in points of 1 % of the gold of both, as many as it takes to get the pros' slope. */
+function leadPoints(
+	{ context }: MatchState,
+	golds: Golds,
+	side: Side,
+	got = SCALE,
+) {
+	const lead = relativeLead(golds[side], golds[other(side)], context.rules);
 	return clamp(roundHalfEven(lead * SCALE, 100 * got), -FAR, FAR);
 }
 
+/** The gold of both sides now. */
+const goldNow = ({ blue, red }: MatchState): Golds => ({
+	blue: blue.paid,
+	red: red.paid,
+});
+
 /** Whether its gold makes `side`, which picked off a rival, go for the baron more often. */
 export const goldInvites = (state: MatchState, side: Side) =>
-	leadPoints(state, side) > 0;
+	leadPoints(state, state.goldMark, side) > 0;
 
 /**
  * The `share`, per 10,000, of the lone kills of `side` after which the pros
  * take the baron, by the gold it is ahead (#2069, #2073): their odds with level
  * gold, 1.20 times as much for each 1 % ahead with the first one and 1.14 with a
- * later one, and as much less behind.
+ * later one, and as much less behind. The gold is that of the last five-minute
+ * mark, as theirs was counted: with that of now, the kill itself and what led
+ * to it would count, and theirs leaves them out (#1301).
  */
 export function byPickersGold(state: MatchState, side: Side, share: number) {
 	const order = baronOrder(state);
 	const { levelBp, perPercentBp } = leads.baronAfterPick.gold[order];
-	const points = leadPoints(state, side);
+	const points = leadPoints(state, state.goldMark, side);
 	return shareScaled(share, points, perPercentBp, levelBp);
 }
 
 /** Whether its gold makes `side`, which won a fight, go for the first baron more often (#2073). */
 export const goldInvitesWinner = (state: MatchState, side: Side) =>
-	leadPoints(state, side, FIGHT_SLOPE_GOT) > 0;
+	leadPoints(state, goldNow(state), side, FIGHT_SLOPE_GOT) > 0;
 
 /**
  * The `share`, per 10,000, of the fights won by `side` after which the pros
@@ -68,7 +79,7 @@ export const goldInvitesWinner = (state: MatchState, side: Side) =>
  */
 export function byWinnersGold(state: MatchState, side: Side, share: number) {
 	const { levelBp, perPercentBp } = leads.baronAfterFight;
-	const points = leadPoints(state, side, FIGHT_SLOPE_GOT);
+	const points = leadPoints(state, goldNow(state), side, FIGHT_SLOPE_GOT);
 	return shareScaled(share, points, perPercentBp, levelBp);
 }
 

@@ -3,6 +3,7 @@ import timelines from "../../content/real/timelines.json";
 import { idiv } from "../../math/int";
 import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
 import { gameBandRows } from "./game-bands";
+import { goldAt15Rows } from "./gold-at-15";
 import { killerFit } from "./killer-fit";
 import { kindBandRows } from "./kind-bands";
 import { paceAggregate } from "./pace";
@@ -50,6 +51,7 @@ export function reportBandRows(pool: string, games: readonly Game[]) {
 		...bandRows(games, pool),
 		...gameBandRows(pool, games),
 		...roleBandRows(games),
+		...goldAt15Rows(pool, games),
 		...takenRows(pool, games),
 		...kindBandRows(pool, games),
 		...varietyBandRows(pool, games),
