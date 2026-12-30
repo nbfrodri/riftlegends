@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { max, min } from "../math/int";
-import { stageOrder } from "./calendar-windows";
+import { idiv, max, min } from "../math/int";
+import { januaryFirst, stageOrder } from "./calendar-windows";
 import { quickYear, type RunningSeason } from "./quick-season.fixtures";
 import { seriesRound } from "./schedule-rounds";
 import { stageKey } from "./stage-model";
@@ -9,16 +9,22 @@ import { stageKey } from "./stage-model";
 // tiebreakers and other weekdays: 2034 starts on a Sunday, the furthest from
 // the Thursday of 2026.
 
-/** The most series a team played in one real week of 2026, from its snapshot. */
+/**
+ * The most series a team played in one real week of a group stage or a round
+ * robin of 2026, from its snapshot. In a bracket it depends on who wins.
+ * The LCK played two, but its rounds 3 and 4 have a team of each group resting,
+ * so two matchdays and a half a week give some teams three.
+ */
 const BUSIEST_WEEK: Record<string, number> = {
 	LCK: 3,
 	LPL: 4,
 	LEC: 4,
-	LCP: 3,
-	LCS: 3,
+	LCP: 2,
+	LCS: 2,
 	CBLOL: 3,
 };
-const weekOf = (day: number) => (day + 3 - ((day + 3) % 7)) / 7;
+/** From Monday to Sunday. */
+const weekOf = (day: number, year: number) => idiv(day + januaryFirst(year), 7);
 
 it.each([
 	[2026, 0],
@@ -42,8 +48,8 @@ it.each([
 		for (const team of teams) {
 			const key = `${team} on ${day}`;
 			played.set(key, (played.get(key) ?? 0) + 1);
-			if (!end.graph.leagues.has(competition) || fixture.tiebreaker) continue;
-			const week = `${competition} ${team} ${weekOf(day)}`;
+			if (seriesRound(fixture.id)?.kind !== "matchday") continue;
+			const week = `${competition} ${team} ${weekOf(day, year)}`;
 			perWeek.set(week, (perWeek.get(week) ?? 0) + 1);
 		}
 	expect([...played.values()].reduce(max)).toBe(1);

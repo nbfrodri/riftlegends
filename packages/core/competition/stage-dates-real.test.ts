@@ -54,7 +54,8 @@ it.each([0, 1])(
 		expect(ends(last.flatMap(({ days: shown }) => shown))[1]).toBe(
 			lastDayOf({ season: end }),
 		);
-		// Until then, those of the calendar the player sees, in the weeks of the format.
+		// Until then, those of the calendar the player sees, in the weeks of the format
+		// or, after a tiebreaker, in the 14 days they can run past them.
 		const weeks = new Map(
 			[...end.graph.nodes.values()].map(({ ref, stage }) => [
 				`${ref.competition}/${ref.stage}`,
@@ -68,7 +69,7 @@ it.each([0, 1])(
 				expect([key, ...shown]).toEqual([key, ...ends(own)]);
 				const { startDay = 0, endDay = 0 } = weeks.get(key) ?? {};
 				expect(shown[0]).toBeGreaterThanOrEqual(startDay);
-				expect(shown[1]).toBeLessThan(endDay);
+				expect(shown[1]).toBeLessThan(endDay + 14);
 			}
 		}
 	},

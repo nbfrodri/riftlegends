@@ -197,12 +197,12 @@ describe("a stage with its own match days", () => {
 			{ numRuns: 60 },
 		));
 
-	it("D5 the days left free by the teams of two matchdays are few", () => {
+	it("D5 fills its days although a matchday takes more than one", () => {
 		// LEC Versus: matchdays of five series on days of up to four.
 		const versus = plan(graphOf([...LEAGUES, ...EVENTS])).get(
 			stageKey({ competition: "LEC", stage: "versus" }),
 		) as CalendarStage;
-		expect(daysOf(versus).at(-1)).toBe(39); // The real one ended on day 38.
+		expect(daysOf(versus).at(-1)).toBe(38);
 	});
 });
 
