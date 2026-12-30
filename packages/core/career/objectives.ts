@@ -70,10 +70,26 @@ export interface BoardSeason
 	readonly stages: ReadonlyMap<string, BoardStage>;
 }
 
+/** What the place in a split is read from. */
+export type PlayedSplits = Pick<BoardSeason, "formats" | "stages">;
+
 /** The stages of the split of `objective`, in order. */
-function splitStages(season: BoardSeason, { competition, split }: Placement) {
+function splitStages(season: PlayedSplits, { competition, split }: Placement) {
 	const format = season.formats.find(({ id }) => id === competition);
 	return format ? (new Map(splitsOf(format)).get(split) ?? []) : [];
+}
+
+/** The last stage each team of a split reached, once every one is done. */
+export function splitField(season: PlayedSplits, objective: Placement) {
+	const { competition } = objective;
+	const reached = new Map<string, { stage: number; rank: number }>();
+	for (const [index, { id }] of splitStages(season, objective).entries()) {
+		const progress = season.stages.get(stageKey({ competition, stage: id }));
+		if (!progress?.done) return undefined;
+		for (const { team: entrant, rank } of progress.standings.rows)
+			reached.set(entrant, { stage: index, rank });
+	}
+	return reached;
 }
 
 /**
@@ -86,17 +102,9 @@ function splitPlacement(
 	objective: Placement,
 	team: string,
 ) {
-	const { competition } = objective;
-	const stages = splitStages(season, objective);
-	const reached = new Map<string, { stage: number; rank: number }>();
-	for (const [index, { id }] of stages.entries()) {
-		const progress = season.stages.get(stageKey({ competition, stage: id }));
-		if (!progress?.done) return undefined;
-		for (const { team: entrant, rank } of progress.standings.rows)
-			reached.set(entrant, { stage: index, rank });
-	}
-	const own = reached.get(team);
-	if (!own) return undefined;
+	const reached = splitField(season, objective);
+	const own = reached?.get(team);
+	if (!reached || !own) return undefined;
 	let ahead = 0;
 	for (const other of reached.values())
 		if (
@@ -107,7 +115,7 @@ function splitPlacement(
 	return {
 		placement: ahead + 1,
 		teams: reached.size,
-		playoffs: own.stage === stages.length - 1,
+		playoffs: own.stage === splitStages(season, objective).length - 1,
 	};
 }
 

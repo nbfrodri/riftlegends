@@ -1,7 +1,9 @@
 import type { BoardObjective, Competition } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { stageKey } from "../competition/stage-model";
 import { min } from "../math/int";
+import type { BoardStage, PlayedSplits } from "./objectives";
 import { boardTrust, type Judged } from "./sacking";
 import { judged } from "./verdict-grade";
 
@@ -29,17 +31,25 @@ const league = (size: number, type = "doubleElim") =>
 		],
 	}) as unknown as Competition;
 
-/** The season of `format`, a league of `teams` clubs. */
-const season = (format: Competition, teams = 14) => ({
+const playedBy = (teams: number) =>
+	({
+		done: true,
+		standings: {
+			rows: Array.from({ length: teams }, (_, n) => ({
+				...{ team: `${n}`, rank: n + 1 },
+			})),
+		},
+	}) as unknown as BoardStage;
+
+/** The season of `format`, whose split `teams` clubs played. */
+const season = (format: Competition, teams = 14): PlayedSplits => ({
 	formats: [format],
-	graph: {
-		teams: new Map(
-			Array.from({ length: teams }, (_, n) => [
-				`${n}`,
-				{ id: `${n}`, competition: format.id, region: "R", rank: n },
-			]),
-		),
-	},
+	stages: new Map(
+		format.stages.map(({ id, play }, n) => [
+			stageKey({ competition: format.id, stage: id }),
+			playedBy(n ? play.size : teams),
+		]),
+	),
 });
 
 const asked = (target: Target): Placement => ({
@@ -87,7 +97,7 @@ describe("how near a verdict was", () => {
 		["top6", 9, undefined],
 		["playoffs", 9, "onePlace"],
 		["playoffs", 10, undefined],
-		// The last of its league is not near anything: it always missed by far.
+		// The last of its split is not near anything: it always missed by far.
 		["notLast", 14, undefined],
 	])("judges %s in place %i: %s", (target, place, grade) => {
 		expect(gradeOf(target, place)).toBe(grade);
@@ -103,7 +113,7 @@ describe("how near a verdict was", () => {
 		expect(gradeOf("top4", 6, league(8, "roundRobin"))).toBeUndefined();
 	});
 
-	it("never finds the last of its league near, however close the target is", () => {
+	it("never finds the last of its split near, however close the target is", () => {
 		const four = league(4, "singleElim");
 		expect(gradeOf("final", 3, four, 4)).toBe("onePlace");
 		expect(gradeOf("final", 4, four, 4)).toBeUndefined();
