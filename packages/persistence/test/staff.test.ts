@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { staffMember } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { MIGRATIONS, openCareer, SCHEMA_VERSION } from "../index";
+import { withEmptyPeople } from "../people";
 import {
 	withBaronAfterPick,
 	withDrakeEffects,
@@ -113,16 +114,19 @@ describe("a saved career of schema v14", () => {
 		// (#911), the objectives of v21 (#893, #1254), the lane kills of v22
 		// (#540), the gold weights of v25 (#1926) are added to it, and the
 		// baron after a pick of v26 (#1982) goes with the rest of its chances in
-		// v27 (#2005), and the gold of v30 (#1301) replaces the old one.
+		// v27 (#2005), and the gold of v30 (#1301) replaces the old one. The
+		// people of v31 (#1800) are empty lists.
 		expect(after.content).toBe(
-			withPatchGold(
-				withSideAndNoBaronPlays(
-					withBaronAfterPick(
-						withGoldWeights(
-							withLaneKills(
-								withObjectiveRules(
-									withDrakeEffects(
-										withPlayChances(withEarlyFade(String(before.content))),
+			withEmptyPeople(
+				withPatchGold(
+					withSideAndNoBaronPlays(
+						withBaronAfterPick(
+							withGoldWeights(
+								withLaneKills(
+									withObjectiveRules(
+										withDrakeEffects(
+											withPlayChances(withEarlyFade(String(before.content))),
+										),
 									),
 								),
 							),

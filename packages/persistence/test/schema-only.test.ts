@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { openCareer, SCHEMA_VERSION } from "../index";
+import { withEmptyPeople } from "../people";
 import {
 	withBaronAfterPick,
 	withDrakeEffects,
@@ -61,14 +62,16 @@ it.each([15, 16])(
 				seed: createdSeed(before.facts),
 				development: [],
 			}),
-			content: withPatchGold(
-				withSideAndNoBaronPlays(
-					withBaronAfterPick(
-						withGoldWeights(
-							withLaneKills(
-								withObjectiveRules(
-									withDrakeEffects(
-										withPlayChances(withEarlyFade(String(before.content))),
+			content: withEmptyPeople(
+				withPatchGold(
+					withSideAndNoBaronPlays(
+						withBaronAfterPick(
+							withGoldWeights(
+								withLaneKills(
+									withObjectiveRules(
+										withDrakeEffects(
+											withPlayChances(withEarlyFade(String(before.content))),
+										),
 									),
 								),
 							),

@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { MIGRATIONS, openCareer } from "../index";
+import { withEmptyPeople } from "../people";
 import { withPatchGold } from "../rules";
 import { peek, tempDir, writeFrozen } from "./toy";
 
@@ -39,10 +40,11 @@ describe("a career of schema v28", () => {
 			seed,
 			development: [],
 		});
-		// Its rules get the gold of v30 (#1301).
+		// Its rules get the gold of v30 (#1301), and its copy the empty
+		// lists of v31 (#1800).
 		expect({ ...after, state: before.state }).toEqual({
 			...before,
-			content: withPatchGold(String(before.content)),
+			content: withEmptyPeople(withPatchGold(String(before.content))),
 		});
 	});
 

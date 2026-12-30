@@ -66,6 +66,30 @@ describe("a career with them", () => {
 		expect(career?.content.people).toEqual(peopleOf());
 	});
 
+	it("goes on with empty lists, as an older career has them (C11)", () => {
+		const { state } = game.session();
+		const { career } = state;
+		if (!career) throw new Error("no career");
+		const people = {
+			secondDivisions: { teams: [], players: [], staff: [], academies: [] },
+			legends: [],
+			freeAgents: [],
+		};
+		const content = { ...career.content, people };
+		const older = careerCore();
+		older.restore({
+			...game.session(),
+			state: reread({ ...state, career: { ...career, content } }),
+		});
+		const played = older.send("season.playDay", {
+			day: (older.query("season.overview", {}) as { day: number }).day,
+		});
+		expect(played.length).toBeGreaterThan(0);
+		expect(reread(older.session().state).career?.content.people).toEqual(
+			people,
+		);
+	});
+
 	it("is not read with one of its players outside the top leagues too", () => {
 		const { state } = game.session();
 		const { career } = state;
@@ -108,6 +132,24 @@ describe("a career with them", () => {
 				kind,
 			).toEqual([]);
 	});
+});
+
+it("every champion they play is in the catalogue", () => {
+	const { secondDivisions, legends, freeAgents } = peopleOf();
+	const catalogue = new Set(
+		loadRealCareerContent().content.champions.map(({ id }) => String(id)),
+	);
+	const played = [
+		...secondDivisions.players,
+		...legends,
+		...freeAgents,
+	].flatMap(({ mains, secondary, weak, mastery }) => [
+		...mains,
+		...secondary,
+		...weak,
+		...mastery.map(({ champion }) => champion),
+	]);
+	expect(played.filter((champion) => !catalogue.has(champion))).toEqual([]);
 });
 
 describe("the people of a career are not valid", () => {
