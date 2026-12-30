@@ -152,7 +152,9 @@ try {
 			for (const line of honoursReport(result)) console.log(line);
 		} else if (positionals[0] === "photos") {
 			const result = await writePhotos(imageOptions);
-			console.log(`${result.photos} of ${result.players} player photos`);
+			console.log(
+				`${result.photos} photos: ${result.photos - result.past} of ${result.players} players and ${result.past} more of past finals`,
+			);
 			for (const miss of result.unmatched)
 				console.log(`unmatched ${miss.player}: ${miss.reason}`);
 			for (const { player, reason } of result.kept)

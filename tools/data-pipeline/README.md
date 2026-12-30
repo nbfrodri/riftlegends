@@ -130,7 +130,7 @@ El mismo comando escribe `player-careers.json`: por jugador de `players.json` y 
 
 ## Palmarés real desde 2011 (plan 27)
 
-`pnpm data:honours` escribe a mano `player-honours.json`: títulos (`titles`), finales perdidas (`lostFinals`), premios (`awards`) y años de titular (`starterYears`) desde 2011, con la temporada del contenido. Es de quien está o puede estar en una carrera: `players.json`, `staff.json` (lo que ganaron como jugadores) y `legends.json`. Quien no tiene nada no sale.
+`pnpm data:honours` se ejecuta a mano y escribe dos ficheros. El primero, `player-honours.json`, tiene lo que ganó cada persona y es lo que cuenta para popularidad, valor y retirada: títulos (`titles`), finales perdidas (`lostFinals`), premios (`awards`) y años de titular (`starterYears`) desde 2011, con la temporada del contenido. Es de quien está o puede estar en una carrera: `players.json`, `staff.json` (lo que ganaron como jugadores) y `legends.json`. Quien no tiene nada no sale.
 
 Cada competición va una sola vez en `competitions`, con su año, evento, campeón y subcampeón; los jugadores la citan por su puesto en la lista. Los nombres de competición y equipo son los de entonces («EU LCS 2018 Spring», «SK Telecom T1»), y `id` es el club actual ([club-names.ts](club-names.ts)), que coincide con el id de `teams.json` si sigue en una liga principal. La app copia esos datos en cada carrera nueva, sin la procedencia (#1721).
 
@@ -145,7 +145,16 @@ Cada competición va una sola vez en `competitions`, con su año, evento, campe�
 | Año de titular | 20 o más partidas en ligas principales ese año, desde 2011. `history.json` solo cuenta sus siete temporadas |
 | Premios | Los cinco de `honours`. Lo que no consta no sale; no se estima: Leaguepedia no tiene el MVP de Worlds de 2012, 2013, 2015, 2016 ni de 2018 a 2020 |
 
-- **Consultas:** cuatro por año (fases, dos primeros puestos, quién jugó y premios), sin nombrar a ningún jugador. La caché de los clubes no sirve: no dice el torneo. La primera descarga tarda una media hora por la espera de Cargo. Se guardan en `<RIFT_LEGENDS_HISTORY_CACHE>/honours` y constan en su `provenance.queries`; para actualizar la temporada en juego, usa una caché vacía.
+- **Consultas:** cuatro por año (fases, puestos, quién jugó y premios), sin nombrar a ningún jugador. La caché de los clubes no sirve: no dice el torneo. La primera descarga tarda una media hora por la espera de Cargo. Se guardan en `<RIFT_LEGENDS_HISTORY_CACHE>/honours` y constan en su `provenance.queries`; para actualizar la temporada en juego, usa una caché vacía.
+- **`past-titles.json` (#2220, #2133):** el segundo fichero, solo para el Historial. Lleva todas las competiciones con campeón desde 2011, también las que `player-honours.json` no cita porque solo guarda las de su lista de personas (faltaba, por ejemplo, Worlds 2012). Lo monta [past-titles.ts](past-titles.ts) y pesa unos 225 KB.
+
+| Dato | Regla |
+| --- | --- |
+| Plantilla del campeón y del subcampeón | Todo el que jugó, con el nick, la posición más jugada y las partidas de esa competición. En cada posición, primero quien más jugó en la fase que decidió el título |
+| MVP | El de la final, si consta |
+| Clasificación final (`places`) | Nombre de entonces, club actual y puesto. Manda la fase que decide; quien no llegó va detrás, según la fase anterior. Son unos 85 KB; la pantalla es #2243 |
+| Sin marcadores en la fuente | Solo las Grand Finals de la LJL 2014, sin plantilla: un test lo vigila |
+
 - **Enlaces antiguos:** como en los clubes, lo que consta bajo un enlace que redirige a la página del jugador es suyo.
 - **`history.json` no cambia:** sus `honours` siguen siendo los de los niveles, con los suplentes incluidos.
 
@@ -212,7 +221,7 @@ El mismo comando escribe después `past-logos.json` (#2109), con la misma forma,
 | `laterBrands` | Nombre sin logo propio en la fuente → equipo actual de la misma organización. |
 | `clubsWithoutLogo` | Campeones y finalistas sin logo: la app dibuja sus iniciales. |
 
-Un test falla si un campeón o finalista de `player-honours.json` no está en ningún sitio o está en dos.
+Un test falla si un campeón o finalista de `past-titles.json` no está en ningún sitio o está en dos.
 
 ## Fotos de jugadores
 
@@ -221,6 +230,8 @@ TMPDIR=/home/phobos/.cache/rift-tmp mise exec -- pnpm data:photos
 ```
 
 Ejecuta el comando desde la raíz con acceso a los servidores de Riot. Reutiliza la respuesta `getTeams` de `data:logos` y lee `teams.json` y `players.json` del snapshot. Descarga cada URL válida para calcular sus metadatos y escribe `packages/core/content/real/photos.json`, ordenado por id de jugador. La caché solo guarda metadatos. El comando lista los jugadores que quedan sin foto. Si una descarga falla, el jugador conserva la foto que ya tenía y el comando lo dice (`kept the last photo`).
+
+Después añade las de campeones y finalistas de `past-titles.json` que aún no tienen ([champion-photos.ts](champion-photos.ts), #2220). Busca su nick en todos los equipos de `getTeams`, también los archivados, y solo acepta la foto si el equipo lo confirma: un club con el que jugó una final o el equipo de leyendas de su liga (este último, solo si nadie más usa ese nick). El mismo nick en otro equipo no vale.
 
 Al descargar cada foto mide dónde está la cabeza, pelo incluido, por la silueta de su transparencia, y lo guarda en `head`: tamaño de la imagen y caja `x, y, ancho, alto` en píxeles, y la fila donde acaba la persona (`end`). La app encuadra con eso cada foto en cualquier hueco ([plan 11](../../docs/plans/11-datos-reales.md#fotos-de-jugadores-en-la-caché-360)). Si sale `no head found`, la app enseña esa foto entera y más pequeña, y un test falla hasta que se añade su caja en `photo-heads.ts`, con el SHA-256 de la foto. Mira también las fotos nuevas en la app. Si cambia la forma de medir, sube `headVersion` para que se vuelvan a leer.
 

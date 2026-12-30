@@ -138,7 +138,7 @@ const apiTeam = (
 async function run(
 	api: unknown[],
 	roster: [team: string, handle: string][],
-	download: () => Response = () => new Response(png),
+	download: (url: string) => Response = () => new Response(png),
 ) {
 	await writeFile(
 		cacheFile(root, teamsUrl),
@@ -165,7 +165,7 @@ async function run(
 	return writePhotos({
 		cacheDir: root,
 		outputDir: root,
-		fetch: vi.fn<typeof fetch>(async () => download()),
+		fetch: vi.fn<typeof fetch>(async (url) => download(String(url))),
 		sleep: async () => {},
 		maxAttempts: 1,
 	});
@@ -233,6 +233,27 @@ function portrait() {
 	fill(10, 55, 90, 80);
 	return new Uint8Array(encodePng({ width, height, data }));
 }
+test("a photo that two of past finals share is of nobody", async () => {
+	const squad = ["Old", "Older"].map((id) => [id, id, "mid", 5]);
+	await writeFile(
+		join(root, "past-titles.json"),
+		JSON.stringify({
+			titles: [
+				{
+					...{ year: 2013, event: "league", name: "NA LCS 2013 Spring" },
+					champion: { name: "Gone", id: "Gone", squad },
+					places: [["Gone", "Gone", 1]],
+				},
+			],
+		}),
+	);
+	const gone = apiTeam("gone", "Gone", "GON", ["Old", "Older"]);
+	expect(await run([one, gone], [["One", "Ace"]])).toMatchObject({
+		photos: 1,
+		past: 0,
+	});
+});
+
 test("adds who played a final, and only once who is also a player (#2220)", async () => {
 	const squad = ["One-Ace", "Old"].map((id) => [id, id, "mid", 5]);
 	await writeFile(
@@ -248,7 +269,9 @@ test("adds who played a final, and only once who is also a player (#2220)", asyn
 		}),
 	);
 	const gone = { ...apiTeam("gone", "Gone", "GON", ["Old", "One-Ace"]) };
-	const result = await run([one, gone], [["One", "Ace"]]);
+	const result = await run([one, gone], [["One", "Ace"]], (url) =>
+		url.includes("Old") ? new Response(portrait()) : new Response(png),
+	);
 	expect(result).toMatchObject({ photos: 2, players: 1, past: 1 });
 	expect(
 		(await readPhotos()).map(({ player }: { player: string }) => player),

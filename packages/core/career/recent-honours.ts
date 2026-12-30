@@ -1,11 +1,7 @@
 import type { RecentHonours } from "../market/factors";
 import type { MarketState } from "./market-people";
-import {
-	type CareerRows,
-	careerRecords,
-	NO_ROWS,
-	tournamentOf,
-} from "./player-record";
+import { type CareerRows, careerRecords, NO_ROWS } from "./player-record";
+import { tournamentOf } from "./tournament";
 
 // What a player has won lately, for his market value (plan 30, D6 of fans and
 // prestige; #2020): the real honours before the career and its own after.

@@ -1,7 +1,7 @@
 import { ROLES } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
 import { groupBy } from "../career/awards";
-import { tournamentOf } from "../career/player-record";
+import { tournamentOf } from "../career/tournament";
 import { pastTitlesOf } from "./past-titles";
 
 // Plan 27, R5 and R6 (#2220, #2133): what the packaged content knows of every

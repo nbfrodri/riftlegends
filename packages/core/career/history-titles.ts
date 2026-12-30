@@ -13,7 +13,8 @@ import type { Career } from "./career";
 import { honourEvent } from "./finals";
 import type { Honour, Move, Placing, SplitRoster, Title } from "./history";
 import { finalPlacings } from "./placings";
-import { firstSeasonOf, tournamentOf } from "./player-record";
+import { firstSeasonOf } from "./player-record";
+import { tournamentOf } from "./tournament";
 
 // Every split won, in the career and in the real years before it (plan 27,
 // §3.5; #1722), and what the queries of its history share.

@@ -42,6 +42,6 @@ En el perfil de un equipo, **Historial** dibuja su puesto en la liga año a año
 
 ## Los años anteriores a tu carrera
 
-Son reales, de Leaguepedia, y salen atenuados. Solo constan los títulos, las finales, los premios y los jugadores que siguen en el juego. No hay marcadores, puestos ni coaches. Los clubes salen con el nombre y el logo de entonces.
+Son reales, de Leaguepedia, y salen atenuados. Constan los títulos, las finales, los premios y la plantilla que los jugó: los cinco titulares, con el nick y la posición de entonces, y quien más jugó algún partido. No hay marcadores, puestos ni coaches. Los clubes salen con el nombre y el logo de entonces.
 
 [Plan del historial](../plans/27-historial.md)
