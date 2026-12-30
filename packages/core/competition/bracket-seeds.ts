@@ -1,16 +1,22 @@
 import { type BracketView, competitionSchema } from "@rift-legends/contracts";
 import type { RunningSeason } from "./handlers";
 import { stageEntries } from "./season";
-import { type StageRef, stageKey } from "./stage-model";
-import { PRESETS, presetPlaces } from "./tournament";
+import { type StageRef, sourcesOf, stageKey } from "./stage-model";
+import { PRESETS } from "./tournament";
 
 type Seed = NonNullable<BracketView["entrySeeds"]>[string];
 
 /** Tournament mode fixes chosen teams in the preset's original slot order. */
-function fixedSeats(season: RunningSeason, event: string) {
-	if (season.formats.length !== 1 || !Object.hasOwn(PRESETS, event)) return [];
-	const preset = PRESETS[event as keyof typeof PRESETS];
-	return presetPlaces(competitionSchema.parse(preset));
+function fixedSeats(season: RunningSeason, { competition, stage }: StageRef) {
+	if (season.formats.length !== 1 || !Object.hasOwn(PRESETS, competition))
+		return [];
+	const preset = PRESETS[competition as keyof typeof PRESETS];
+	const { stages } = competitionSchema.parse(preset);
+	const played = stages.find(({ id }) => id === stage);
+	// Sibling groups name the same places, as they share the draw.
+	return (played ? sourcesOf(played) : []).flatMap((source) =>
+		source.kind === "qualified" ? (source.places ?? []) : [],
+	);
 }
 
 /** Follow the original entry through play-ins, groups and Swiss draws. */
@@ -20,7 +26,6 @@ export function bracketSeeds(
 	rows: readonly { team: string }[],
 ) {
 	const { graph, outcomes } = season;
-	const seats = fixedSeats(season, ref.competition);
 	const entries = new Map<string, Map<string, Seed>>();
 	function seeds(stage: StageRef): Map<string, Seed> {
 		const key = stageKey(stage);
@@ -32,7 +37,7 @@ export function bracketSeeds(
 		if (!node) return result;
 		const list = stageEntries(graph, node, outcomes);
 		if (list.status !== "listed") return result;
-		const fixed = seats.filter((seat) => seat.stage === stage.stage);
+		const fixed = fixedSeats(season, stage);
 		type Entry = (typeof list.entries)[number];
 		const seedOf = ({ team, source }: Entry) => {
 			if (source.kind === "fixed") {

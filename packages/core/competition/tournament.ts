@@ -52,7 +52,7 @@ const TIEBREAK = [
 const invalid = (path: string) => reject("invalid-format", { path });
 
 /** Every place a preset takes from the leagues, in stage and seed order. */
-export function presetPlaces(format: Competition) {
+function presetPlaces(format: Competition) {
 	return format.stages.flatMap((stage) =>
 		sourcesOf(stage).flatMap((source) =>
 			// Sibling group stages repeat the places of the first.
