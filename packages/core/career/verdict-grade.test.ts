@@ -29,6 +29,19 @@ const league = (size: number, type = "doubleElim") =>
 		],
 	}) as unknown as Competition;
 
+/** The season of `format`, a league of `teams` clubs. */
+const season = (format: Competition, teams = 14) => ({
+	formats: [format],
+	graph: {
+		teams: new Map(
+			Array.from({ length: teams }, (_, n) => [
+				`${n}`,
+				{ id: `${n}`, competition: format.id, region: "R", rank: n },
+			]),
+		),
+	},
+});
+
 const asked = (target: Target): Placement => ({
 	id: "L",
 	kind: "placement",
@@ -41,14 +54,19 @@ const meets = (target: Target, place: number, size: number, teams: number) =>
 	place <=
 	{ final: 2, top4: 4, top6: 6, playoffs: size, notLast: teams - 1 }[target];
 
-const gradeOf = (target: Target, place: number, format = league(8)) =>
+const gradeOf = (
+	target: Target,
+	place: number,
+	format = league(8),
+	teams = 14,
+) =>
 	judged(
-		{ formats: [format] },
+		season(format, teams),
 		[asked(target)],
 		[
 			{
 				objective: "L",
-				met: meets(target, place, format.stages.at(-1)?.play.size ?? 0, 14),
+				met: meets(target, place, format.stages.at(-1)?.play.size ?? 0, teams),
 				placement: place,
 			},
 		],
@@ -85,12 +103,20 @@ describe("how near a verdict was", () => {
 		expect(gradeOf("top4", 6, league(8, "roundRobin"))).toBeUndefined();
 	});
 
+	it("never finds the last of its league near, however close the target is", () => {
+		const four = league(4, "singleElim");
+		expect(gradeOf("final", 3, four, 4)).toBe("onePlace");
+		expect(gradeOf("final", 4, four, 4)).toBeUndefined();
+		expect(gradeOf("playoffs", 8, league(7), 9)).toBe("onePlace");
+		expect(gradeOf("playoffs", 8, league(7), 8)).toBeUndefined();
+	});
+
 	it("leaves a qualification at yes or no", () => {
 		const objectives: BoardObjective[] = [
 			{ id: "qualify", kind: "qualify", to: ["worlds"] },
 		];
 		expect(
-			judged({ formats: [league(8)] }, objectives, [
+			judged(season(league(8)), objectives, [
 				{ objective: "qualify", met: false, qualified: null },
 			]),
 		).toEqual([{ id: "qualify", met: false }]);
@@ -127,7 +153,7 @@ it("a better place never leaves less trust, whatever else happened (property)", 
 					);
 				const trustAt = (place: number) => {
 					const [mine] = judged(
-						{ formats: [format] },
+						season(format, teams),
 						[asked(target)],
 						[
 							{
