@@ -21,6 +21,8 @@ En tu carrera, **Staff** muestra los puestos de tu club: 1 head coach, 1 assista
 
 Pulsa un retrato para abrir la ficha. Pasa el ratón por el nombre de un puesto para ver qué atributos cuentan.
 
+El **assistant coach** que empieza la serie te aconseja al [pedir ayuda en el draft](draft.md#tu-coach-ayuda-o-draft-en-sus-manos). Sus sugerencias dependen de Preparación, Lectura en vivo y Gestión de pools, y de cómo lee el meta tu staff. Si dejas el puesto vacío, nadie lo sustituye.
+
 ## Contratar, renovar y despedir
 
 En tu carrera, la ficha tiene la vista **Contrato**, como la de los jugadores. La rueda dice lo que le importa de tu club; en lugar de «Jugar» está **Puesto**: uno mejor que el suyo le atrae y uno peor le echa atrás.

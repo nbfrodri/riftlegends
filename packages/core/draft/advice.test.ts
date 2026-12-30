@@ -22,6 +22,26 @@ const rejected = {
 };
 
 describe("draft.advice (plan 59)", () => {
+	it("T7: even the last pick respects hard fearless and the remaining pool", () => {
+		const series = userSeries({ format: "bo3", pool: POOL.slice(0, 40) });
+		const seen = new Set<string>();
+		let remaining = 40;
+		playOut(series, (_, { turn, availability }) => {
+			if (turn?.action === "pick") {
+				const free = availability.filter(({ status }) => status === "free");
+				remaining = free.length;
+				for (const { status } of availability) seen.add(status);
+				const { options } = series.advice();
+				expect(options).toHaveLength(min(3, free.length));
+				for (const { champion } of options)
+					expect(free.some((slot) => slot.champion === champion)).toBe(true);
+			}
+			coachActs(series);
+		});
+		expect([...seen].sort()).toEqual(["banned", "fearless", "free", "picked"]);
+		expect(remaining).toBeLessThan(3);
+	});
+
 	it("N5: gives three legal options, each with its breakdown, and the same again", async () => {
 		await fc.assert(
 			fc.property(fc.nat(2 ** 31), (seed) => {
