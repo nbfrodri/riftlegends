@@ -20,6 +20,8 @@ interface Script {
 	readonly draws?: Readonly<Record<string, { day: number; batch: number }>>;
 	/** The user's series comes up at this batch. */
 	readonly pending?: { day: number; batch: number };
+	/** The day a tiebreaker of its last day makes the play-in a day longer. */
+	readonly tiedOn?: number;
 }
 
 const BATCHES = 2;
@@ -29,7 +31,7 @@ const LAST_DAY = 8;
  * A season of one competition played in batches of two per day: a play-in
  * from day 0 to 3 and a bracket from day 4 to 8.
  */
-function scriptedCore({ draws = {}, pending }: Script = {}) {
+function scriptedCore({ draws = {}, pending, tiedOn }: Script = {}) {
 	let year = 2026;
 	let day = 0;
 	let batch = 0;
@@ -43,6 +45,7 @@ function scriptedCore({ draws = {}, pending }: Script = {}) {
 		startDay,
 		endDay,
 	});
+	const playInEnd = () => (tiedOn !== undefined && day <= tiedOn ? 2 : 3);
 	const overview = () => ({
 		year,
 		day: day > LAST_DAY ? null : day,
@@ -50,7 +53,10 @@ function scriptedCore({ draws = {}, pending }: Script = {}) {
 			{
 				id: "msi",
 				status: day > LAST_DAY ? "finished" : "live",
-				stages: [stage("playIn", 0, 3), stage("bracket", 4, LAST_DAY)],
+				stages: [
+					stage("playIn", 0, playInEnd()),
+					stage("bracket", 4, LAST_DAY),
+				],
 				draws: Object.entries(draws).map(([key, at]) => ({
 					stage: key.split("/")[1],
 					stages: [key.split("/")[1]],
@@ -169,7 +175,8 @@ describe("SV20: the advance stops on the day a draw becomes known", () => {
 			mode: "stage",
 			fromDay: 0,
 			day: 0,
-			target: { competition: "msi", stage: "playIn", endDay: 3 },
+			toDay: 4,
+			target: { competition: "msi", stage: "playIn" },
 		});
 		expect(new Set(playedDays())).toEqual(new Set([0, 1, 2, 3]));
 	});
@@ -236,6 +243,15 @@ describe("SV20: the advance stops on the day a draw becomes known", () => {
 	});
 });
 
+test("the end of the run follows a stage that a tiebreaker makes longer (#2233)", async () => {
+	const { api, playedDays } = scriptedCore({ tiedOn: 2 });
+	const hook = advance(api);
+	await play(hook, "stage");
+	expect(new Set(playedDays())).toEqual(new Set([0, 1, 2, 3]));
+	expect(hook.runs[0]).toMatchObject({ day: 0, toDay: 3 });
+	expect(hook.runs.find((run) => run?.day === 3)).toMatchObject({ toDay: 4 });
+});
+
 describe("SV21: closing the ceremony goes on with the same mode and goal (D4)", () => {
 	test("«Whole season» goes on to the end of the season", async () => {
 		const { api, playedDays } = scriptedCore({
@@ -251,7 +267,7 @@ describe("SV21: closing the ceremony goes on with the same mode and goal (D4)", 
 		expect(hook.runs[before]).toMatchObject({
 			mode: "season",
 			fromDay: 0,
-			toDay: LAST_DAY,
+			toDay: LAST_DAY + 1,
 			day: 4,
 		});
 		expect(Math.max(...playedDays())).toBe(LAST_DAY);
@@ -264,7 +280,7 @@ describe("SV21: closing the ceremony goes on with the same mode and goal (D4)", 
 		});
 		const hook = advance(api);
 		await play(hook, "stage");
-		const target = { competition: "msi", stage: "playIn", endDay: 3 };
+		const target = { competition: "msi", stage: "playIn" };
 		expect(Math.max(...playedDays())).toBe(1);
 		const before = hook.runs.length;
 		act(() => hook.result.current.closeDraw());

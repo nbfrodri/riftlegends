@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
 import { inPlay } from "../career/history-titles";
+import { lastDayOf } from "../career/season-days";
+import { max, min } from "../math/int";
 import { stageDays } from "./calendar-windows";
 import { quickYear, type RunningSeason } from "./quick-season.fixtures";
 import { seasonOverview } from "./season-overview";
@@ -17,8 +19,8 @@ const shownIn = (season: RunningSeason) =>
 		})),
 	);
 const ends = (days: readonly number[]) => [
-	Math.min(...days),
-	Math.max(...days),
+	days.reduce(min, days[0] ?? 0),
+	days.reduce(max, 0),
 ];
 
 it.each([0, 1])(
@@ -38,6 +40,10 @@ it.each([0, 1])(
 			const own = played.get(key)?.map(({ day }) => day) ?? [];
 			expect([key, ...shown]).toEqual([key, ...ends(own)]);
 		}
+		// So the last of them is the day a career that is over is on.
+		expect(ends(last.flatMap(({ days: shown }) => shown))[1]).toBe(
+			lastDayOf({ season: end }),
+		);
 		// Until then, those of the calendar the player sees, in the weeks of the format.
 		const weeks = new Map(
 			[...end.graph.nodes.values()].map(({ ref, stage }) => [
@@ -77,6 +83,6 @@ it("the history tells the first series of each competition to come", {
 	for (const [id = "", startDay] of told)
 		expect([id, startDay]).toEqual([
 			id,
-			Math.min(...(planned.get(`${id}`) ?? []).map(({ day }) => day)),
+			ends(planned.get(`${id}`)?.map(({ day }) => day) ?? [])[0],
 		]);
 });
