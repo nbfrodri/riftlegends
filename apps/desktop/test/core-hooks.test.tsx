@@ -170,6 +170,14 @@ test("only career roster views refresh as players move or get a year older", asy
 			[expect.objectContaining({ sessionId: 1, kind: "content.database" })],
 		]);
 	}
+	// It also has ages, last year's changes and the peaks the user knows.
+	for (const type of ["season.created", "career.sacked"]) {
+		api.query.mockClear();
+		await act(async () => emit([{ type, position: 1 }]));
+		expect(api.query).toHaveBeenCalledWith(
+			expect.objectContaining({ sessionId: 1, kind: "content.database" }),
+		);
+	}
 });
 
 function Counter({ enabled = true }: { enabled?: boolean }) {

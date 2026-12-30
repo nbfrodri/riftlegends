@@ -1,15 +1,17 @@
-import type { Role } from "@rift-legends/contracts";
+import type { ClubDecision, Role } from "@rift-legends/contracts";
+import { NEEDS } from "../club-ai/signing";
 import { min } from "../math/int";
 import type { Career } from "./career";
 import { isMarketDay, windowsOf } from "./market-calendar";
+import { clubTurn } from "./market-comparison";
 import { awaitedBy } from "./market-cover";
-import { expireOffers, inTurn, type MarketStep } from "./market-deals";
-import { chooseClub, on } from "./market-free-agents";
-import { signLastResort } from "./market-last-resort";
+import { inTurn, type MarketStep } from "./market-deals";
+import { fillAtLast } from "./market-fill";
+import { on } from "./market-free-agents";
 import { setListedFrom } from "./market-listing";
-import { isUsers, type MarketState, playerIn } from "./market-people";
+import { trimSquad } from "./market-partings";
+import { isUsers, type MarketState } from "./market-people";
 import { purseFor } from "./market-pursuit";
-import { releaseFrom } from "./market-release";
 import {
 	type Day,
 	openDay,
@@ -20,6 +22,7 @@ import {
 import {
 	type Gap,
 	gapsOf,
+	profileOf,
 	type Squad,
 	squadsOf,
 	vacanciesOf,
@@ -100,7 +103,7 @@ function goShopping(start: Career, round: Day, club: string): MarketStep {
 	const gaps =
 		vacancies.length || window?.kind !== "offseason"
 			? vacancies
-			: gapsOf(squad);
+			: gapsOf(squad, profileOf(state, club));
 	const open = gaps.filter(({ role }) => !awaits(state, club, role));
 	const offers = inTurn(start, open, (career, gap) =>
 		approach(
@@ -127,15 +130,21 @@ function goesFor(state: MarketState, club: string, { role }: Gap) {
 	);
 }
 
+/** Why a spare player goes up for sale: the position the club lacks. */
+const MAKING_ROOM: ClubDecision = { points: { need: NEEDS.vacancy } };
+
 /** Puts up for sale whoever the club does not need, to pay for what it lacks. */
 const sellSpares = (state: MarketState, team: string): MarketStep =>
 	inTurn(state.career, squadsOf(state).sparesOf(team), (career, { id }) => {
 		const listed = setListedFrom(
 			{ ...state, career },
-			{ team, player: id, listed: true },
+			{ team, player: id, listed: true, decision: MAKING_ROOM },
 		);
 		return listed.ok ? listed : { career, facts: [] };
 	});
+
+const trim = (career: Career, { day }: Day, club: string) =>
+	trimSquad(on(career, day), club);
 
 /** The offers of every AI club whose league has a round today. */
 export function offersOf(start: Career, round: Round): MarketStep {
@@ -148,104 +157,10 @@ export function offersOf(start: Career, round: Round): MarketStep {
 		})
 		.sort(byUrgency);
 	return inTurn(start, clubs, (career, { team }) =>
-		goShopping(career, day, team),
+		clubTurn(career, day, team, (before, today, club) =>
+			inTurn(before, [trim, goShopping], (now, act) => act(now, today, club)),
+		),
 	);
-}
-
-/** Signs the best player it can for a vacancy, today (W5). */
-function fill(
-	start: Career,
-	round: Day,
-	club: string,
-	gap: Gap,
-	others: number,
-): MarketStep {
-	const at = (career: Career): MarketState => ({
-		...on(career, round.day),
-		beyondSlots: round.beyondSlots,
-	});
-	const state = at(start);
-	const squad = squadsOf(state).clubs.get(club);
-	const purse = purseFor(state, club, others);
-	if (!squad || !purse) return { career: start, facts: [] };
-	let career = start;
-	const facts = [];
-	for (const target of shortlist(state, round, squad, gap, purse)) {
-		const talks = pursue(at(career), target, purse);
-		career = talks.career;
-		facts.push(...talks.facts);
-		const now = at(career);
-		const player = playerIn(now, target.player.id);
-		if (player?.team === null && talks.won) {
-			const chosen = chooseClub(
-				now,
-				player,
-				waitingFor(career, player.id).filter((offer) => "player" in offer),
-			);
-			career = chosen.career;
-			facts.push(...chosen.facts);
-		}
-		if (playerIn(at(career), target.player.id)?.team === club) break;
-	}
-	return { career, facts };
-}
-
-const hasSomeone = (career: Career, { day }: Day, club: string, gap: Gap) =>
-	squadsOf(on(career, day)).clubs.get(club)?.starters.has(gap.role) === true;
-
-/**
- * Fills a vacancy and, if the club can pay nobody, releases substitutes, the
- * weakest first, until it can (plan 52, K2). If it still cannot, none leaves.
- */
-function fillReleasing(
-	start: Career,
-	round: Day,
-	club: string,
-	gap: Gap,
-	others: number,
-): MarketStep {
-	const isFilled = (career: Career) => hasSomeone(career, round, club, gap);
-	const paid = fill(start, round, club, gap, others);
-	if (isFilled(paid.career)) return paid;
-	let career = start;
-	const facts = [];
-	for (const { id } of squadsOf(on(start, round.day)).sparesOf(club)) {
-		const released = releaseFrom(on(career, round.day), {
-			team: club,
-			player: id,
-		});
-		if (!released.ok) continue;
-		career = released.career;
-		facts.push(...released.facts);
-		const signed = fill(career, round, club, gap, others);
-		if (isFilled(signed.career))
-			return { career: signed.career, facts: [...facts, ...signed.facts] };
-	}
-	return paid;
-}
-
-/**
- * Fills a vacancy today, whatever it takes (M2). The club waits no longer for
- * whoever has not answered it, which leaves it that money, signs one import
- * too many if nobody else will come and, in the end, whoever is left.
- */
-function fillAtLast(
-	start: Career,
-	round: Day,
-	club: string,
-	gap: Gap,
-	others: number,
-): MarketStep {
-	const isAwaited = awaitedBy(on(start, round.day), club, gap.role);
-	const over = expireOffers(start, isAwaited);
-	for (const beyondSlots of [false, true]) {
-		const day = { ...round, beyondSlots };
-		const filled = fillReleasing(over.career, day, club, gap, others);
-		if (hasSomeone(filled.career, round, club, gap))
-			return { ...filled, facts: [...over.facts, ...filled.facts] };
-	}
-	const last = signLastResort(on(over.career, round.day), club, gap.role);
-	return { career: last.career, facts: [...over.facts, ...last.facts] };
 }
 
 /**
@@ -261,13 +176,9 @@ export function completeSquads(start: Career, round: Round): MarketStep {
 	const last = short.filter(({ team }) => !day.tradesNext(team));
 	return inTurn(start, last.sort(byUrgency), (career, squad) => {
 		const gaps = vacanciesOf(squad);
-		return inTurn(career, gaps, (now, gap) =>
-			fillAtLast(
-				now,
-				day,
-				squad.team,
-				gap,
-				gaps.length - 1 - gaps.indexOf(gap),
+		return clubTurn(career, day, squad.team, (before, today, club) =>
+			inTurn(before, gaps, (now, gap) =>
+				fillAtLast(now, today, club, gap, gaps.length - 1 - gaps.indexOf(gap)),
 			),
 		);
 	});

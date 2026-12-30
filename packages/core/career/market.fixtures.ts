@@ -178,6 +178,35 @@ export const sign = (
 		),
 	});
 
+/** Changes the level of whoever `levelOf` gives one. */
+export function setLevels(
+	game: MarketGame,
+	levelOf: (player: string) => number | null,
+) {
+	const { season } = careerOf(game);
+	if (!season.season) throw new Error("no season");
+	const { content } = season.season;
+	const { roster } = content;
+	const levelled = <P extends { readonly id: string; readonly level: number }>(
+		players: readonly P[],
+	) =>
+		players.map((player) => ({
+			...player,
+			level: levelOf(player.id) ?? player.level,
+		}));
+	const own = content.content;
+	const changed = {
+		...content,
+		content: { ...own, players: levelled(own.players) },
+		...(roster?.players && {
+			roster: { ...roster, players: levelled(roster.players) },
+		}),
+	};
+	change(game, {
+		season: { ...season, season: { ...season.season, content: changed } },
+	});
+}
+
 export const teamOf = (game: MarketGame, id: string) =>
 	(
 		game.season()?.season?.content.roster?.players ??

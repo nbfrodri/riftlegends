@@ -8,15 +8,19 @@ import {
 	decide,
 	type Limit,
 	rankOptions,
-	type ScoredOption,
+	toldDecision,
 } from "../club-ai/decide";
 import { type SigningCase, signingLines } from "../club-ai/signing";
 import type { limitsLeft } from "../finance/limits";
 import { min } from "../math/int";
 import type { MarketStep } from "./market-deals";
-import type { MarketPlayer, MarketState } from "./market-people";
+import {
+	contractOf,
+	type MarketPlayer,
+	type MarketState,
+} from "./market-people";
 import { profileOf } from "./market-squads";
-import { sendOffer } from "./negotiation";
+import { isShortRenewal, sendOffer } from "./negotiation";
 
 // How an AI club negotiates with one player (plan 17, N1; plan 52, §4.1;
 // #1619): the same offers and rounds as the user, and in each one it decides
@@ -48,15 +52,15 @@ export interface Purse {
 	readonly transferBudget: number;
 }
 
-/** The part of a club's limits left for one player, keeping `reserve`. */
+/** The part of a club's limits left for one player, keeping `others` more. */
 export const purseOf = (
 	left: ReturnType<typeof limitsLeft>,
 	board: { readonly wageCap: number; readonly transferBudget: number },
-	reserve: number,
+	others: { readonly wages: number; readonly players: number },
 ): Purse => ({
 	transfers: left.transfers,
-	wages: min(left.wages, left.leagueWages ?? left.wages) - reserve,
-	rosterSpots: left.rosterSpots,
+	wages: min(left.wages, left.leagueWages ?? left.wages) - others.wages,
+	rosterSpots: left.rosterSpots - others.players,
 	wageCap: board.wageCap,
 	transferBudget: board.transferBudget,
 });
@@ -101,13 +105,6 @@ function optionFor(
 export const optionsFor = (pursuit: Pursuit, purse: Purse) =>
 	LENGTHS.map((years) => optionFor(pursuit, purse, years));
 
-const told = ({ lines, profile }: ScoredOption): ClubDecision => ({
-	points: Object.fromEntries(
-		lines.map(({ factor, points }) => [factor, points]),
-	),
-	...(profile && { profile }),
-});
-
 /** Why the club makes an offer on these terms, as its fact tells it. */
 export function reasonsOf(
 	state: MarketState,
@@ -117,7 +114,7 @@ export function reasonsOf(
 ): ClubDecision | undefined {
 	const option = optionFor(pursuit, purse, years, salary);
 	const [scored] = rankOptions([option], profileOf(state, pursuit.club));
-	return scored && told(scored);
+	return scored && toldDecision(scored);
 }
 
 const talksWith = (
@@ -156,12 +153,20 @@ function lengthsLeft({ need }: Pursuit, { asked, refused }: Table) {
 	return need !== "weakness" && answered.length ? answered : left;
 }
 
+/** The lengths too short to renew whoever is under contract in the club. */
+const tooShort = (state: MarketState, { club, player }: Pursuit) =>
+	player.team === club
+		? LENGTHS.filter((years) =>
+				isShortRenewal(state.season, years, contractOf(state, player.id)),
+			)
+		: [];
+
 /** Where the talks start: from what is still open since another day. */
 function openTable(state: MarketState, pursuit: Pursuit): Table {
 	const table = {
 		fee: pursuit.fee,
 		asked: new Map<number, number>(),
-		refused: new Set<number>(),
+		refused: new Set<number>(tooShort(state, pursuit)),
 	};
 	const offer = talksWith(state, pursuit);
 	return offer?.status === "open" && offer.asks
@@ -176,13 +181,16 @@ const isSettled = (offer: MarketNegotiation | undefined) =>
 /**
  * Negotiates with him until he signs, somebody else has to answer, or it is no
  * longer worth it. `won` says whether the club got a yes, or the free agent's
- * interest.
+ * interest, and `declined`, why it did not want him on the terms it could get.
  */
 export function pursue(
 	start: MarketState,
 	pursuit: Pursuit,
 	purse: Purse,
-): MarketStep & { readonly won: boolean } {
+): MarketStep & {
+	readonly won: boolean;
+	readonly declined?: ClubDecision;
+} {
 	const { club, player } = pursuit;
 	const profile = profileOf(start, club);
 	let state = start;
@@ -200,7 +208,11 @@ export function pursue(
 			profile,
 		);
 		const terms = options.find(({ option }) => option.id === best?.id);
-		if (!best || !terms || best.total <= 0) break;
+		if (best && best.total <= 0) {
+			const declined = toldDecision(best);
+			return { career: state.career, facts, won: false, declined };
+		}
+		if (!best || !terms) break;
 		const { years, salary } = terms;
 		const sent = sendOffer(state, {
 			from: club,
@@ -208,7 +220,7 @@ export function pursue(
 			fee,
 			salary,
 			years,
-			decision: told(best),
+			decision: toldDecision(best),
 		});
 		if (!sent.ok) break;
 		facts.push(...sent.facts);

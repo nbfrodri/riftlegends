@@ -1,6 +1,7 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import type { CardGroup, CardItem } from "./card-groups";
+import { ChangeArrow } from "./development";
 import type { Found, OnLight } from "./lit";
 import { FADE, RingBand, WheelFrame } from "./wheel-frame";
 import {
@@ -35,6 +36,8 @@ const NAMES = {
 };
 const WIDEST = 6;
 const TRIM = 0.012;
+/** The arrow of what changed, before its name. */
+const ARROW = 14;
 
 /** The wedge goes dark and its figure, which has to be read, light. */
 const DIMMED = cn("group-data-dim/wedge:opacity-25", FADE);
@@ -256,7 +259,9 @@ function Name({
 	const { item, x, y, right } = spot;
 	const versus = mode === "versus";
 	const on = isLit(found, spot);
-	const edge = x + (right ? 1 : -1) * (versus ? 12 : 5);
+	const side = right ? 1 : -1;
+	const start = x + side * (versus ? 12 : 5);
+	const edge = item.change ? start + side * (ARROW + 1) : start;
 	return (
 		<g
 			data-name={item.key}
@@ -269,6 +274,14 @@ function Name({
 					d={leaderPath(spot)}
 					strokeWidth={1.5}
 					className="stroke-line group-data-lit/name:stroke-action"
+				/>
+			)}
+			{item.change && (
+				<ChangeArrow
+					up={item.change.up}
+					size={ARROW}
+					x={right ? start : start - ARROW}
+					y={y - ARROW / 2}
 				/>
 			)}
 			<text

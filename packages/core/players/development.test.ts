@@ -311,6 +311,40 @@ describe("E6: fractions without loss", () => {
 	});
 });
 
+describe("E17: the arrow of a change", () => {
+	test("what is seen never moves against the age part, whatever was left over", async () => {
+		await fc.assert(
+			fc.property(
+				fc.integer({ min: 14, max: 45 }),
+				peakArb,
+				roleArb,
+				attributesArb,
+				remaindersArb,
+				trainedArb,
+				(age, peak, role, attributes, remainders, trained) => {
+					const result = developPlayer(
+						input({ age, peak, role, attributes, remainders, trained }),
+					);
+					for (const keys of Object.values(AGE_GROUPS)) {
+						const moved = keys.filter(
+							(key) => result.attributes[key] !== attributes[key],
+						);
+						const rises = moved.map(
+							(key) => result.attributes[key] > attributes[key],
+						);
+						const parts = moved.map((key) => result.causes[key]?.age ?? 0);
+						expect(parts).not.toContain(0);
+						expect(rises).toEqual(parts.map((part) => part > 0));
+						// And a whole group moves the same way.
+						expect(new Set(rises).size).toBeLessThanOrEqual(1);
+					}
+				},
+			),
+			{ numRuns: 1000 },
+		);
+	});
+});
+
 describe("E9: the training hook", () => {
 	test("a trained share of 0 changes nothing", () => {
 		const result = developPlayer(input({ age: 29, trained: 0 }));

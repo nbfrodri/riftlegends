@@ -1,4 +1,8 @@
-import type { PlayerContract, StaffId } from "@rift-legends/contracts";
+import type {
+	ClubDecision,
+	PlayerContract,
+	StaffId,
+} from "@rift-legends/contracts";
 import { leagueFinances } from "../content/league-finances";
 import { releaseContract } from "../finance/limits";
 import type { Emitted } from "../server/dispatcher";
@@ -57,6 +61,7 @@ export function endContract(
 		team,
 		person,
 		owed,
+		decision,
 		also = [],
 	}: {
 		readonly team: string;
@@ -64,13 +69,20 @@ export function endContract(
 			| { readonly player: PlayerContract["player"] }
 			| { readonly staff: StaffId };
 		readonly owed: Contract | null;
+		readonly decision?: ClubDecision | undefined;
 		/** Other facts of the same block. */
 		readonly also?: readonly Emitted[];
 	},
 ): MarketStep {
 	const id: string = "player" in person ? person.player : person.staff;
 	const facts: Emitted[] = [
-		{ type: "contract.released", day: state.day, ...person, team },
+		{
+			type: "contract.released",
+			day: state.day,
+			...person,
+			team,
+			...(decision && { decision }),
+		},
 		...(owed
 			? [
 					{
@@ -165,12 +177,19 @@ export function draftRelease(
 /** Releases a player of `team` for this season's wage, inside a window. */
 export function releaseFrom(
 	state: MarketState,
-	{ team, player }: Release,
+	{
+		team,
+		player,
+		decision,
+	}: Release & {
+		/** Why an AI club does it, which the fact tells. */
+		readonly decision?: ClubDecision;
+	},
 ): MarketOutcome {
 	const { owed, refusal } = draftRelease(state, { team, player });
 	if (refusal) return refusal;
 	return {
 		ok: true,
-		...endContract(state, { team, person: { player }, owed }),
+		...endContract(state, { team, person: { player }, owed, decision }),
 	};
 }
