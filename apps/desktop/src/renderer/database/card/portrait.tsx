@@ -13,6 +13,7 @@ import { PlayerAge } from "../../player-age";
 import type { DatabasePlayer } from "../database-filters";
 import { PostIcon } from "../staff-person";
 import { KnownRole, type Member } from "../staff-table";
+import { AgeStages, Peak } from "./age-stages";
 import { PersonCrest, PersonPhoto } from "./person-photo";
 import { LegendBadge } from "./popularity";
 
@@ -108,6 +109,12 @@ export function Portrait({
 				</span>
 				<Club person={person} />
 				<Facts subject={subject} />
+				{kind === "player" && person.development && (
+					<div className="grid gap-2.5">
+						<Peak player={person} />
+						<AgeStages player={person} />
+					</div>
+				)}
 			</div>
 		</header>
 	);
@@ -156,6 +163,7 @@ function Club({ person }: { person: Subject["person"] }) {
 
 /** What they do, their age and, of a player, whether he starts. */
 function Facts({ subject }: { subject: Subject }) {
+	const { t } = useTranslation();
 	const { person, kind } = subject;
 	return (
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
@@ -176,7 +184,15 @@ function Facts({ subject }: { subject: Subject }) {
 					</span>
 				</span>
 			)}
-			<PlayerAge birthDate={person.birthDate} withUnit />
+			{kind === "player" && person.development?.estimated ? (
+				<Tooltip focusable content={t("development.estimated")}>
+					<span>
+						{t("database.age.years", { age: `~${person.development.age}` })}
+					</span>
+				</Tooltip>
+			) : (
+				<PlayerAge birthDate={person.birthDate} withUnit />
+			)}
 			{kind === "player" && person.team && <Status player={person} />}
 		</div>
 	);
