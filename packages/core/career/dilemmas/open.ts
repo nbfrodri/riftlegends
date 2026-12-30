@@ -1,3 +1,4 @@
+import type { DilemmaFigures } from "@rift-legends/contracts";
 import type { RunningSeason } from "../../competition/handlers";
 import { projectSchedule } from "../../competition/season-views";
 import { stageKey } from "../../competition/stage-model";
@@ -9,9 +10,14 @@ import { calendarDay, calendarWeek } from "../weeks";
 import { clubNow, nextObjective } from "./club-now";
 import { oddsOf } from "./odds";
 import { needsObjective } from "./offer";
-import { type DilemmaInput, isRecent, pickDilemma } from "./pick";
+import {
+	type DilemmaInput,
+	isRecent,
+	type PickedDilemma,
+	pickDilemma,
+} from "./pick";
 import { hasRounds } from "./renewal";
-import type { Situation } from "./shape";
+import type { ClubEvent, ClubNow, Situation } from "./shape";
 import { reservedOf, type Step, unchanged, withState } from "./state";
 
 // How a question opens (plan 55, §2; #2087): a pass once a day is over, at the
@@ -54,6 +60,17 @@ const hasBet = ({ options }: Situation) =>
 
 const situationsOf = ({ dilemmas = [] }: CareerSetup) => dilemmas;
 
+/** What its text tells: what made it come, as it is today. */
+function figuresOf(
+	{ when }: Situation,
+	event: ClubEvent,
+	{ wages, wageCap }: ClubNow,
+): DilemmaFigures | undefined {
+	if (event.kind === "objectiveMet")
+		return { place: event.placement, asked: event.asked.target };
+	return when.all.includes("wagesOverCap") ? { wages, wageCap } : undefined;
+}
+
 /** What the pick reads of the career today; `null` for a user without a club. */
 function inputOf(
 	{ setup, career }: { setup: CareerSetup; career: Career },
@@ -86,6 +103,30 @@ function inputOf(
 	};
 }
 
+/** What was picked as it is asked today, with the next text of its three. */
+function questionOf(
+	career: Career,
+	{ year }: RunningSeason,
+	club: ClubNow,
+	{ situation, event, options }: PickedDilemma,
+) {
+	const { id } = situation;
+	const told = career.dilemmas.texts[id];
+	const figures = figuresOf(situation, event, club);
+	const objective = options.some(needsObjective)
+		? nextObjective(career)?.id
+		: undefined;
+	return {
+		id: `dilemma-${year}-${dayOf(career.season)}-${club.id}`,
+		situation: id,
+		about: event.about ?? [],
+		text: told === undefined ? 0 : (told + 1) % TEXTS,
+		...(figures && { figures }),
+		...(objective !== undefined && { objective }),
+		options,
+	};
+}
+
 /** Opens the question that today brings, if any, and forgets what is old. */
 export const ask =
 	(setup: CareerSetup, beforeSeries = false): Step =>
@@ -102,22 +143,8 @@ export const ask =
 					? withState(career, { events })
 					: career,
 			);
-		const { situation, event, options } = picked;
-		const { id, family, pattern } = situation;
-		const day = dayOf(session);
-		const told = dilemmas.texts[id];
-		const text = told === undefined ? 0 : (told + 1) % TEXTS;
-		const objective = options.some(needsObjective)
-			? nextObjective(career)?.id
-			: undefined;
-		const question = {
-			id: `dilemma-${season.year}-${day}-${club.id}`,
-			situation: id,
-			about: event.about ?? [],
-			text,
-			...(objective !== undefined && { objective }),
-			options,
-		};
+		const { id, family, pattern } = picked.situation;
+		const question = questionOf(career, season, club, picked);
 		return {
 			career: withState(career, {
 				events,
@@ -125,13 +152,21 @@ export const ask =
 				past: [
 					...dilemmas.past,
 					{
-						...{ situation: id, family, season: season.year, day: club.day },
+						...{ id: question.id, situation: id, family },
+						...{ season: season.year, day: club.day },
 						...(pattern && { pattern }),
 					},
 				],
-				texts: { ...dilemmas.texts, [id]: text },
+				texts: { ...dilemmas.texts, [id]: question.text },
 			}),
-			facts: [{ type: "dilemma.opened", ...question, team: club.id, day }],
+			facts: [
+				{
+					type: "dilemma.opened",
+					...question,
+					team: club.id,
+					day: dayOf(session),
+				},
+			],
 		};
 	};
 

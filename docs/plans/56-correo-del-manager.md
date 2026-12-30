@@ -95,7 +95,7 @@ La consulta es `career.waitingMail` y sale solo del estado. Inicio la lee en lug
 - **Inicio:** la copia fallida va primero y los demás avisos, detrás de los mensajes. Hasta el paso 3, «N avisos más» seguía y cada aviso abría lo de siempre; el de varias peticiones iguales abre Plantilla y el de alguien del staff que pide más, las negociaciones del Mercado.
 - **Otros banquillos:** un mensaje por club. Antes iban todos en un aviso. Sin club, Inicio ya es la lista de esas ofertas y no las repite. El plazo es el último día para responder, el mismo que en la ventana de ofertas.
 - **Empates (E4):** el estado no guarda qué día empezó cada asunto. Con el mismo plazo van primero las negociaciones, después las peticiones y después los banquillos; dentro de cada grupo, en el orden en que llegaron.
-- **La decisión abierta** entra desde #2087, si no la pregunta la prensa ni la afición. Al acabar se guarda como los demás: respondida, sin respuesta, sin efecto o con el club que dejaste. Hasta #2090 su mensaje solo dice que te piden una decisión.
+- **La decisión abierta** entra desde #2087, si no la pregunta la prensa ni la afición. Al acabar se guarda como los demás: respondida, sin respuesta, sin efecto o con el club que dejaste. Desde #2090 se responde en el propio mensaje.
 - **Una petición de un jugador que siguió un año más por falta de relevo** (#1886) va en el mismo aviso si es la única de ese día; si hay varias, cada cosa en el suyo.
 
 ### Cómo se lee una carrera larga
