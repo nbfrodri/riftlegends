@@ -128,11 +128,9 @@ export function careerOverview(state: CareerState): CareerOverview | null {
 	const market = clubMarket(state);
 	const residents = market ? newResidents(market) : [];
 	const board = userBoardView(career);
-	const grades = judged(
-		{ formats: season.season?.formats ?? [] },
-		objectives,
-		verdicts,
-	);
+	const grades = season.season
+		? judged(season.season, objectives, verdicts)
+		: [];
 	const moves = board?.steps.find((step) => step.season === year)?.objectives;
 	return {
 		team,
