@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import type { Career } from "../career";
 import {
 	closing,
+	ended,
 	fileOf,
 	inPositions,
 	newsOf,
 	opened,
 	opening,
 	series,
+	withTitles,
 	YEAR,
 } from "./news.fixtures";
+import type { NewsFile } from "./read";
 
 // Plan 22 (#2234): the runs of wins and losses, as they are on Sunday.
 
@@ -19,9 +22,10 @@ function streaks(
 	before: readonly object[],
 	week: readonly object[],
 	career = opened,
+	file = (facts: NewsFile) => facts,
 ) {
 	const facts = inPositions([...opening, ...before, ...week, closing] as never);
-	const news = newsOf(career, fileOf(facts), { year: YEAR, week: 2 });
+	const news = newsOf(career, file(fileOf(facts)), { year: YEAR, week: 2 });
 	return (news?.items ?? [])
 		.filter((item) => item.class === "streak")
 		.map(({ template, values }) => [template, values.club, values.count]);
@@ -78,6 +82,21 @@ describe("a streak", () => {
 				...run("shoal", 1, MONDAY + 1, false),
 			]),
 		).toEqual([]);
+	});
+
+	it("is not told of the final that its title already tells", () => {
+		const won = [...run("shoal", 1, MONDAY), ended];
+		const end = opening.length + 4 + won.length - 1;
+		const told = (file: Parameters<ReturnType<typeof withTitles>>[0]) =>
+			withTitles([[end, "shoal"]])(file);
+		expect(streaks(run("shoal", 4, 4), won)).toHaveLength(1);
+		expect(streaks(run("shoal", 4, 4), won, opened, told)).toEqual([]);
+		// Nor the run of losses of who lost it.
+		const lost = [...run("shoal", 1, MONDAY, false), ended];
+		const rival = CLUBS.filter((id) => id !== "shoal")[0] as string;
+		const other = (file: Parameters<ReturnType<typeof withTitles>>[0]) =>
+			withTitles([[end, rival]])(file);
+		expect(streaks(run("shoal", 4, 4, false), lost, opened, other)).toEqual([]);
 	});
 
 	it("of another league is told only of wins and from the seventh", () => {

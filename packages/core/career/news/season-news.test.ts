@@ -74,6 +74,17 @@ describe("a split in the news", () => {
 				).toEqual([]);
 	});
 
+	it("does not count as still in who plays for no place (#2234)", () => {
+		const seeding = played().filter(({ stage }) => stage === "seeding");
+		const spare = seeding.flatMap(({ teams }) => teams);
+		expect(spare).toHaveLength(2);
+		const drawn = told("playoffsOut", "playoffsFinal").flatMap(({ figure }) =>
+			figure?.kind === "clubs" ? figure.clubs.map(({ club }) => club) : [],
+		);
+		expect(drawn.length).toBeGreaterThan(0);
+		for (const club of spare) expect(drawn).not.toContain(club);
+	});
+
 	it("tells the final once its two clubs are known", () => {
 		const [final, ...others] = told("playoffsFinal");
 		expect(others).toEqual([]);

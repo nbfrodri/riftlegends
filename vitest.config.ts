@@ -104,6 +104,7 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/draft-advice-meta.test.ts",
 		// Two years of the real calendar and the news of each week (#2234).
 		"packages/core/career/news/weeks-real.test.ts",
+		"packages/core/career/news/exits-real.test.ts",
 		// Creates careers with the whole real content and reads one back (#993).
 		"packages/core/career/meta-state.test.ts",
 		"packages/core/meta/patch-seasons.test.ts",

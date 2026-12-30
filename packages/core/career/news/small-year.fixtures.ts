@@ -49,6 +49,13 @@ const format = {
 					entrants: { kind: "fixed", teams: CLUBS },
 					play: { type: "roundRobin", size: 8, rounds: 1, bestOf: 1 },
 				},
+				// Of those out of the playoffs, for nothing more.
+				{
+					...{ id: "seeding", window: window(3, 1) },
+					name: { split: "spring", stage: "lowerSeeding" },
+					entrants: { kind: "standing", stage: "regular", from: 7, to: 8 },
+					play: { type: "singleElim", size: 2, bestOf: [1] },
+				},
 				{
 					...{ id: "playoffs", window: window(3, 5) },
 					name: { split: "spring", stage: "playoffs" },

@@ -3,32 +3,13 @@ import { playOut } from "../../competition/quick-season.fixtures";
 import { stageKey } from "../../competition/stage-model";
 import type { Fact } from "../../server/dispatcher";
 import { lazy } from "../../test/lazy";
-import type { Career } from "../career";
 import { careerCore } from "../career.fixtures";
 import { careerOf, change } from "../prestige.fixtures";
-import { fileOf, game, inPositions, newsOf } from "./news.fixtures";
+import { fileOf, inPositions, newsOf } from "./news.fixtures";
+import { careerSeason, withGames } from "./real-year.fixtures";
 
 // Plan 22 (#2234): two whole seasons of the real calendar, with made-up
 // results and games, have no empty week in which anything was played.
-
-function careerSeason({ season }: Career) {
-	if (!season.season) throw new Error("no season");
-	return season.season;
-}
-
-/** Every series after its games, as a career saves them. */
-const withGames = (facts: readonly { readonly type: string }[]) =>
-	facts.flatMap((fact) => {
-		if (fact.type !== "competition.seriesRecorded") return [fact];
-		const { teams, score } = fact as unknown as {
-			teams: [string, string];
-			score: [number, number];
-		};
-		return [
-			...Array.from({ length: score[0] + score[1] }, () => game(teams)),
-			fact,
-		];
-	});
 
 const twoSeasons = lazy(() => {
 	const core = careerCore();
@@ -116,7 +97,7 @@ describe("two seasons of the real calendar", { timeout: 60_000 }, () => {
 		expect(titles.length).toBeGreaterThan(splits.length);
 	});
 
-	it("say who is out only of clubs that play no more there", () => {
+	it("say who is out only of clubs with nothing left to win there", () => {
 		const { career, saved, weeks } = twoSeasons();
 		const { graph } = careerSeason(career);
 		const splitOf = (competition: string, stage: string) =>
@@ -143,6 +124,8 @@ describe("two seasons of the real calendar", { timeout: 60_000 }, () => {
 					(one) =>
 						one.type === "competition.seriesRecorded" &&
 						one.competition === fact?.competition &&
+						// The LCP plays it for no place in its playoffs.
+						one.stage !== "split-3-seed-low" &&
 						splitOf(String(one.competition), String(one.stage)) === split,
 				)
 				.flatMap(({ teams }) => teams as string[]);
