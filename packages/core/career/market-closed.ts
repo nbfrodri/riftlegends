@@ -1,6 +1,7 @@
 import type { MarketClosed } from "@rift-legends/contracts";
 import type { Fact } from "../server/dispatcher";
 import type { CareerState } from "./career";
+import { directorIn } from "./director-view";
 import { clubMarket } from "./market-appraisal";
 import { lastWindow, seasonWindows, windowsOf } from "./market-calendar";
 import {
@@ -156,6 +157,7 @@ function closedRows(
 		ended: endedBy(facts, talk),
 		chose: chosen?.to ?? null,
 		day,
+		...directorIn(made, outcome === "signed", answers.at(-1)?.limit),
 	};
 	const { player, staff, post } = made;
 	if (player !== undefined) return [{ ...row, player }];

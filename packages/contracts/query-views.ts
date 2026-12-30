@@ -26,6 +26,7 @@ import type {
 	KeptMail,
 	MarketAppraisal,
 	MarketClosed,
+	MarketDirector,
 	MarketMoves,
 	MarketNegotiations,
 	MarketOpening,
@@ -156,6 +157,8 @@ export interface QueryViews {
 	"market.quote": MarketQuote;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.negotiations": MarketNegotiations | null;
+	/** `null` for the same. */
+	"market.director": MarketDirector | null;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.closed": MarketClosed | null;
 	/** `null` before `career.create`. */

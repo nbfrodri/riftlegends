@@ -8,7 +8,7 @@ import {
 	seasonRecordSchema,
 	teamId,
 } from "./career/index";
-import { savedMarket } from "./career/market";
+import { directorLimits, savedMarket } from "./career/market";
 import { competitionId, offerId, offerKind, uint32 } from "./career/schemas";
 import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
@@ -186,6 +186,8 @@ const savedCareerState = z.strictObject({
 	 */
 	market: savedMarket.optional(),
 	searches: savedSearches.exactOptional(),
+	/** Absent until the user gives the director an instruction (#1621). */
+	directorLimits: directorLimits.exactOptional(),
 	/** Absent until something of plan 55 happens in the career (#2087). */
 	dilemmas: savedDilemmas.optional(),
 	season: z.strictObject({

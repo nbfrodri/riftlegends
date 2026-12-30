@@ -109,6 +109,10 @@ const seasonOverview = z.strictObject({
 					]),
 					name: stageNameSchema.optional(),
 					status,
+					/**
+					 * The days of its first and last series, both included: the
+					 * planned ones for those still to play (#2233).
+					 */
 					startDay: count,
 					endDay: count,
 				}),
@@ -201,6 +205,17 @@ const bracketSlot = z.discriminatedUnion("kind", [
 ]);
 
 const bracket = z.strictObject({
+	/** Original regular-season rank or international qualifying seat, by team. */
+	entrySeeds: z
+		.record(
+			id,
+			z.strictObject({
+				place: z.int().min(1),
+				league: id.optional(),
+				split: stageNameSchema.shape.split,
+			}),
+		)
+		.optional(),
 	/** In play order: every series comes after the ones that feed it. */
 	matches: z.array(
 		z.strictObject({

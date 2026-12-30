@@ -62,6 +62,28 @@ const hireAs = (game: StaffGame, from: string, staff: string, post: object) =>
 		years: 3,
 	});
 
+it("P4: hire, swap and release the only director, remembering their post", () => {
+	const game = staffMarket();
+	const post = { role: "sportingDirector" } as const;
+	const saved = reopened(game).career?.staffPositions.forge;
+	expect(saved?.sportingDirector).toBeUndefined();
+	closeWindows(game);
+	const before = limitsOf(game, "forge").wages;
+	known(agree(game, { staff: "kit", post }));
+	expect(postsIn(game, "forge").sportingDirector).toBe("kit");
+	const salary = Number(staffContractIn(game, "kit")?.salary);
+	expect(limitsOf(game, "forge").wages).toBe(before - salary);
+	game.send("staff.assign", { team: "forge", person: "bo", post, swap: true });
+	expect(postsIn(game, "forge")).toMatchObject({
+		sportingDirector: "bo",
+		assistantCoach: "kit",
+	});
+	const tenure = reopened(game).career?.tenures.get("kit");
+	expect(tenure?.posts).toContain(post.role);
+	game.send("staff.release", { staff: "bo" });
+	expect(postsIn(game, "forge")).not.toHaveProperty("sportingDirector");
+});
+
 describe("F1 hiring someone without a club", () => {
 	it("with the window closed, answers at once and takes the post", () => {
 		const game = staffMarket();

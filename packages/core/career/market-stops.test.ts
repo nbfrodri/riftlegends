@@ -15,8 +15,8 @@ import {
 	teamOf,
 } from "./market.fixtures";
 import { squadsOf, vacanciesOf } from "./market-squads";
-import { talksIn } from "./negotiation";
 import { nextOffseason } from "./offseason.fixtures";
+import { talksIn } from "./talks";
 
 // What of the market stops «Continuar» (plan 17, P8 and P9; #1741): a window
 // that opens, what the user has to answer and the last day.
