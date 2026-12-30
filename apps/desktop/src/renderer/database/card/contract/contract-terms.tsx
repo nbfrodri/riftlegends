@@ -155,7 +155,10 @@ export function Signed({
 /** The fewest seasons drawn, so that a short contract looks short. */
 const DRAWN = 4;
 
-/** A block for each season, with his club's crest on the last one signed. */
+/**
+ * A block for each season, with his club's crest on the last one signed: that
+ * one is framed on dark, because a white crest is lost on the fill (#1494).
+ */
 function Seasons({
 	from,
 	until,
@@ -177,9 +180,10 @@ function Seasons({
 					key={year}
 					className={cn(
 						"flex h-10 flex-1 items-center justify-center gap-1.5 font-bold text-[14px] tabular-nums",
-						year > until
-							? "bg-surface text-muted"
-							: cn("text-on-action", ends ? "bg-warn" : "bg-spent"),
+						year > until && "bg-surface text-muted",
+						year < until && "bg-spent text-on-action",
+						year === until &&
+							cn("border-2 bg-canvas", ends ? "border-warn" : "border-spent"),
 					)}
 				>
 					{year === until && crest}
