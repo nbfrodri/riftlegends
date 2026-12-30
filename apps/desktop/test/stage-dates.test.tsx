@@ -4,6 +4,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { createAppRouter } from "../src/renderer/router";
 import { hostCore, renderWithCore } from "./season-core";
+import { withView } from "./with-view";
 
 // The days of a stage in its competition's screen (#2233): from its first to
 // its last series, as the calendar has them.
@@ -21,17 +22,7 @@ async function openStage(
 	change: (view: Overview) => Overview = (view) => view,
 ) {
 	const api = hostCore();
-	const query = api.query.getMockImplementation();
-	if (!query) throw new Error("no query");
-	let sessionId = 0;
-	api.query.mockImplementation(async (asked) => {
-		const result = await query(asked);
-		if (!result.ok) return result;
-		if (asked.kind !== "season.overview") return result;
-		sessionId = asked.sessionId;
-		const view = change(competitionViews.overview.parse(result.view));
-		return { ...result, view };
-	});
+	withView({ core: api }, "season.overview", change);
 	await renderWithCore(
 		<RouterProvider
 			router={createAppRouter("/sandbox/rift-league?stage=regular")}
@@ -44,13 +35,13 @@ async function openStage(
 		{ name: /Stage|Fase/ },
 		{ timeout: 30_000 },
 	);
-	const schedule = await query({
-		v: CONTRACT_VERSION,
-		kind: "competition.schedule",
-		sessionId,
-		params: {},
-	});
-	if (!schedule.ok) throw new Error("no schedule");
+	const [asked] = api.query.mock.calls.flatMap(([query]) =>
+		query.kind === "season.overview" ? [query] : [],
+	);
+	const schedule = (await api.query({
+		...{ v: CONTRACT_VERSION, kind: "competition.schedule", params: {} },
+		sessionId: asked?.sessionId ?? 0,
+	})) as { ok: boolean; view?: unknown };
 	return competitionViews.schedule
 		.parse(schedule.view)
 		.filter(({ stage }) => stage === "regular")

@@ -87,7 +87,7 @@ function stageDates(
 	return {
 		startDay: series.find(isUsed)?.day ?? startDay,
 		// The end of the weeks of the format is not one of its days.
-		endDay: series.findLast(isUsed)?.day ?? endDay - 1,
+		endDay: [...series].reverse().find(isUsed)?.day ?? endDay - 1,
 	};
 }
 

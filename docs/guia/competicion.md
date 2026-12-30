@@ -15,6 +15,8 @@ Planes: [12, formatos de competición](../plans/12-formatos-de-competicion.md) y
 
 El calendario empieza el 1 de enero y acaba el 31 de diciembre. Cada fase empieza a lo sumo 7 días después que la real, hay hasta 4 series por día en cada competición y ningún equipo juega dos series el mismo día.
 
+**Las fechas de una fase** son las de su primera y su última serie: «Del 26 mar al 6 abr». Antes de jugarla son las previstas en el calendario, y pueden moverse unos días si hay series de desempate o si sobra alguna.
+
 ## Formatos
 
 | Formato | Cómo funciona |

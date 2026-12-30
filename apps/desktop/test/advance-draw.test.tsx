@@ -249,7 +249,9 @@ test("the end of the run follows a stage that a tiebreaker makes longer (#2233)"
 	await play(hook, "stage");
 	expect(new Set(playedDays())).toEqual(new Set([0, 1, 2, 3]));
 	expect(hook.runs[0]).toMatchObject({ day: 0, toDay: 3 });
-	expect(hook.runs.find((run) => run?.day === 3)).toMatchObject({ toDay: 4 });
+	expect(hook.runs).toContainEqual(
+		expect.objectContaining({ day: 3, toDay: 4 }),
+	);
 });
 
 describe("SV21: closing the ceremony goes on with the same mode and goal (D4)", () => {

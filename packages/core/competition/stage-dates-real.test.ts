@@ -18,6 +18,19 @@ const shownIn = (season: RunningSeason) =>
 			days: [startDay, endDay],
 		})),
 	);
+interface Series {
+	readonly competition: string;
+	readonly stage: string;
+	readonly day: number;
+}
+const stageOf = ({ competition, stage }: Series) => `${competition}/${stage}`;
+/** The days of the series of each `key`. */
+function daysBy(series: readonly Series[], key: (own: Series) => string) {
+	const days = new Map<string, number[]>();
+	for (const own of series)
+		days.set(key(own), [...(days.get(key(own)) ?? []), own.day]);
+	return days;
+}
 const ends = (days: readonly number[]) => [
 	days.reduce(min, days[0] ?? 0),
 	days.reduce(max, 0),
@@ -29,15 +42,12 @@ it.each([0, 1])(
 	(results) => {
 		const days = quickYear(42, results);
 		const end = days.at(-1) as RunningSeason;
-		const played = Map.groupBy(
-			end.records.values(),
-			({ competition, stage }) => `${competition}/${stage}`,
-		);
+		const played = daysBy([...end.records.values()], stageOf);
 		const last = shownIn(end);
 		expect(last).toHaveLength(end.graph.nodes.size);
 		for (const { key, status, days: shown } of last) {
 			expect([key, status]).toEqual([key, "finished"]);
-			const own = played.get(key)?.map(({ day }) => day) ?? [];
+			const own = played.get(key) ?? [];
 			expect([key, ...shown]).toEqual([key, ...ends(own)]);
 		}
 		// So the last of them is the day a career that is over is on.
@@ -52,12 +62,9 @@ it.each([0, 1])(
 			]),
 		);
 		for (const season of days) {
-			const planned = Map.groupBy(
-				projectSchedule(season),
-				({ competition, stage }) => `${competition}/${stage}`,
-			);
+			const planned = daysBy(projectSchedule(season), stageOf);
 			for (const { key, days: shown } of shownIn(season)) {
-				const own = planned.get(key)?.map(({ day }) => day) ?? [];
+				const own = planned.get(key) ?? [];
 				expect([key, ...shown]).toEqual([key, ...ends(own)]);
 				const { startDay = 0, endDay = 0 } = weeks.get(key) ?? {};
 				expect(shown[0]).toBeGreaterThanOrEqual(startDay);
@@ -71,7 +78,7 @@ it("the history tells the first series of each competition to come", {
 	timeout: 120_000,
 }, () => {
 	const [season] = quickYear(42) as [RunningSeason];
-	const planned = Map.groupBy(
+	const planned = daysBy(
 		projectSchedule(season),
 		({ competition }) => competition,
 	);
@@ -81,8 +88,5 @@ it("the history tells the first series of each competition to come", {
 	]);
 	expect(told).toHaveLength(9);
 	for (const [id = "", startDay] of told)
-		expect([id, startDay]).toEqual([
-			id,
-			ends(planned.get(`${id}`)?.map(({ day }) => day) ?? [])[0],
-		]);
+		expect([id, startDay]).toEqual([id, ends(planned.get(`${id}`) ?? [])[0]]);
 });

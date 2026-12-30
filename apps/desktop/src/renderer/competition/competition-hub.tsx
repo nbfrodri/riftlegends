@@ -326,10 +326,12 @@ function StagePanel({
 					</SelectContent>
 				</Select>
 				<span className="text-muted tabular-nums">
-					{t("competition.hub.days", {
-						start: date(selected.startDay),
-						end: date(selected.endDay),
-					})}
+					{selected.startDay === selected.endDay
+						? t("competition.hub.day", { date: date(selected.startDay) })
+						: t("competition.hub.days", {
+								start: date(selected.startDay),
+								end: date(selected.endDay),
+							})}
 				</span>
 				<span className={cn("font-semibold", tone[selected.status])}>
 					{t(`competition.status.${selected.status}`)}
