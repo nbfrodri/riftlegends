@@ -17,6 +17,7 @@ import { careerTeams } from "./clubs";
 import { answerDilemma, dilemmaView } from "./dilemmas/answer";
 import { withDilemmas } from "./dilemmas/cycle";
 import { promisesView } from "./dilemmas/promises-view";
+import { marketDirector } from "./director-view";
 import { careerAdvice } from "./draft-advice";
 import { askMore } from "./finances";
 import { financesView } from "./finances-view";
@@ -32,6 +33,7 @@ import {
 	releaseStaff,
 	withdrawOffer,
 } from "./market-commands";
+import { delegateOffer, instructDirector } from "./market-director";
 import { marketPlayers, marketStaff } from "./market-lists";
 import { marketNegotiations } from "./market-negotiations";
 import { marketOpening } from "./market-opening";
@@ -176,6 +178,10 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"market.offer": unlessEnded(
 				withClub(withDilemmas(withRequests(offerPlayer))),
 			),
+			"market.instruct": unlessEnded(withClub(instructDirector)),
+			"market.delegate": unlessEnded(
+				withClub(withDilemmas(withRequests(delegateOffer))),
+			),
 			"market.withdraw": unlessEnded(withClub(withdrawOffer)),
 			"market.answer": unlessEnded(
 				withClub(withDilemmas(withRequests(answerOffer))),
@@ -274,6 +280,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 					: marketOpening(state, asked),
 			"market.quote": marketQuote,
 			"market.negotiations": marketNegotiations,
+			"market.director": marketDirector,
 			"career.manager": clubManager,
 			"career.teams": careerTeams,
 		},

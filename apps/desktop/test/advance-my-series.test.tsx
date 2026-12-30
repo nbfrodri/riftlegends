@@ -29,6 +29,10 @@ test.each([
 		locale,
 	);
 	expect(screen.getByText(label)).toBeTruthy();
+	// The last day it plays, not the one after it (#2233).
+	expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe(
+		`${locale === "es-ES" ? "Jugando el día 1 de" : "Playing day 1 of"} ${total}`,
+	);
 });
 
 // Issue #1264: the own-series notice shows the two logos, not the names.

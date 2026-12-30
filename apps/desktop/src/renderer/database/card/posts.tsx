@@ -16,13 +16,18 @@ export function usePostHelp(weights: Staff["weights"]) {
 	const { t, i18n } = useTranslation();
 	return (role: StaffRole) =>
 		[2, 1]
-			.map((weight) =>
+			.map((weight) => ({
+				weight,
+				attributes: STAFF_ATTRIBUTES.filter(
+					(key) => weights[role][key] === weight,
+				),
+			}))
+			.filter(({ attributes }) => attributes.length > 0)
+			.map(({ weight, attributes }) =>
 				t("staff.weight", {
 					weight,
 					list: new Intl.ListFormat(i18n.language).format(
-						STAFF_ATTRIBUTES.filter((key) => weights[role][key] === weight).map(
-							(key) => t(`staff.attr.${key}`),
-						),
+						attributes.map((key) => t(`staff.attr.${key}`)),
 					),
 				}),
 			)
@@ -46,7 +51,7 @@ export function Posts({
 			<h3 className="text-[14px] text-muted leading-none">
 				{t("staff.posts")}
 			</h3>
-			<ul className="grid grid-cols-5 gap-1.5">
+			<ul className="grid grid-cols-6 gap-1.5">
 				{STAFF_ROLES.map((role) => {
 					const value = member.levels[role];
 					const here = role === current;

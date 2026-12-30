@@ -38,6 +38,7 @@
 | N3 | Los que acaban esta temporada llevan «Acaba este año» | Ninguno; todos |
 | N4 | «Renovar» abre la ficha en «Contrato»; poner en venta y rescindir están allí, con su motivo si no se puede | Ventana cerrada: renovar sí, rescindir no |
 | N5 | Rescindir pide confirmación con el coste y lo que libera | Dejaría la plantilla bajo el mínimo: desactivado |
+| N6 | El rango, la barra y la cláusula empiezan en la misma posición en todas las filas | Cláusula inferior al valor, sin contrato y cantidades pequeñas junto a millones |
 
 ### Las dos vistas
 
@@ -113,6 +114,7 @@ Hecho en #1890, con el diseño A elegido por el usuario (26-12) y las capturas a
 - **Tabla** (`DataTable`): sueldo con su barra, años de contrato como bloques, valor frente a la cláusula y «Renovar». Primero quien antes acaba; el año en curso, en amarillo (N3).
 - **Marcas junto al nombre:** en venta y petición abierta, con su plazo en el tooltip.
 - **«Renovar» y la fila** abren la ficha en «Contrato». Renovar, vender y rescindir solo están allí.
+- **Vale y cláusula** (#2228). Bajo la cabecera centrada van el rango a la derecha de su espacio, la barra de ancho común y la cláusula a la izquierda del suyo. Sin cláusula queda el hueco. La barra va de cero al mayor importe de la columna. Si ese máximo alcanza 100.000 en la moneda elegida, toda la columna usa millones con hasta tres decimales para conservar los miles. Por debajo muestra unidades.
 - **Rango de lo normal:** el mismo dibujo en la tabla, la ficha y la oferta (`market/usual-range.tsx`): franja sólida con su cifra al lado, línea de la cláusula y tooltip que dice qué es. Sustituye al recuadro blanco, que no se entendía.
 - **Valor y precio no son la misma cifra:** la tabla enseña lo que vale; la ficha, lo que se puede pedir, que baja con los años de contrato.
 

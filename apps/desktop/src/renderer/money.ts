@@ -30,6 +30,10 @@ export function currencyFormat(
 	});
 }
 
+/** A table uses its highest amount to choose one unit for all rows. */
+export const inMillions = (top: number, shown: Currency) =>
+	top / DOLLARS_PER_UNIT[shown] >= 100_000;
+
 /**
  * «4,23 M$» or «$4.23M», to read at a glance. An amount that two decimals of a
  * million would round to nothing stays whole.
@@ -38,11 +42,18 @@ export function shortMoney(
 	dollars: number,
 	language: string,
 	shown: Currency,
+	columnTop?: number,
 ): string {
 	const amount = convert(dollars, shown);
-	if (Math.abs(amount) < 10_000)
-		return currencyFormat(language, shown).format(amount);
-	const parts = currencyFormat(language, shown, 2).formatToParts(amount / 1e6);
+	const millions =
+		columnTop === undefined
+			? Math.abs(amount) >= 10_000
+			: inMillions(columnTop, shown);
+	if (!millions) return currencyFormat(language, shown).format(amount);
+	const digits = Math.abs(amount) < 100_000 && columnTop !== undefined ? 3 : 2;
+	const parts = currencyFormat(language, shown, digits).formatToParts(
+		amount / 1e6,
+	);
 	const symbolLast = parts.at(-1)?.type === "currency";
 	const text = parts
 		.map(({ type, value }) =>
@@ -170,7 +181,8 @@ export function useMoney() {
 	const { format } = currencyFormat(i18n.language, shown);
 	return {
 		money: (dollars: number) => format(convert(dollars, shown)),
-		short: (dollars: number) => shortMoney(dollars, i18n.language, shown),
+		short: (dollars: number, columnTop?: number) =>
+			shortMoney(dollars, i18n.language, shown, columnTop),
 		/** Without the symbol, to write over it. */
 		figure: (dollars: number) =>
 			convert(dollars, shown).toLocaleString(i18n.language, {

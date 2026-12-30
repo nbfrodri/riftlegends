@@ -187,6 +187,8 @@ describe("U2: offers with a club", () => {
 		await user.click(button("Cerrar", within(meeting)));
 		expect(await sidebar.findByText(club)).toBeTruthy();
 		expect(screen.queryByText(/te ofrece su banquillo$/)).toBeNull();
+		await user.click(sidebar.getByRole("button", { name: "Mi club" }));
+		await screen.findByRole("heading", { level: 1, name: club });
 	});
 
 	test("C6: Continuar does not stop at them", async () => {
@@ -322,6 +324,7 @@ describe("the wait after a sacking", () => {
 		expect(waiting.getByText(/te ha despedido$/)).toBeTruthy();
 		expect(waiting.getByText("Tienes 1 oferta por responder.")).toBeTruthy();
 		expect(sidebar.getByText("Sin equipo")).toBeTruthy();
+		expect(sidebar.queryByRole("button", { name: "Mi club" })).toBeNull();
 		// The offers are the home itself: no alert repeats them.
 		expect(screen.queryByRole("list", { name: "Avisos" })).toBeNull();
 		expect(screen.queryByRole("region", { name: "Próxima serie" })).toBeNull();
