@@ -27,6 +27,11 @@ function* delegateTheYear(
 const recordedDay = (block: Fact[]) =>
 	block.find(({ type }) => type === "competition.seriesRecorded")?.day;
 
+/** The day a block plays, or the one without series where the career rests. */
+const dayOf = (block: Fact[]) =>
+	recordedDay(block) ??
+	block.find(({ type }) => type === "career.dayReached")?.day;
+
 /** The day each part of a year ends on; the first months play the most series. */
 const PARTS = [30, 60, 90, 150, 210, Number.POSITIVE_INFINITY];
 
@@ -71,7 +76,7 @@ function checkExpiry(
 		const expired = block.filter(
 			(fact) => fact.type === "career.offerExpired" && fact.offerId === offerId,
 		);
-		const day = recordedDay(block);
+		const day = dayOf(block);
 		const hired = block.filter(
 			(fact) => fact.type === "career.managerHired" && fact.team === team,
 		);

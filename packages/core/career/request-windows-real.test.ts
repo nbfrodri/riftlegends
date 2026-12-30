@@ -4,12 +4,12 @@ import { nextSlot } from "../competition/season-views";
 import { careerCore, playToTheEnd } from "./career.fixtures";
 import { careerOf, change, type MarketGame } from "./market.fixtures";
 
-// Plan 17, R1 to R3 (#1618) with the packaged real content, seed 7: the first
-// window between splits opens on day 63 for five leagues, and no series is
-// played from 54 to 70: the career rests on it (#1741). Nobody may lose their requests for how they play on.
+// Plan 17, R1 to R3 (#1618) with the packaged real content, seed 7: the second
+// window between splits opens on day 168 for three leagues, and no series is
+// played from then to 175: the career rests on it (#1741). Nobody may lose their requests for how they play on.
 
-const OPENS = 63;
-const RESUMES = 70;
+const OPENS = 168;
+const RESUMES = 175;
 
 const dayIn = (game: MarketGame) =>
 	game.query("season.overview", {}).day as number;

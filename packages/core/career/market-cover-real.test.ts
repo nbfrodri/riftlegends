@@ -20,10 +20,17 @@ import { playYear, realMarket, shortClubs } from "./market-years.fixtures";
 // Plan 17, N2 and W5 (#1742), in the real leagues: whatever the user buys in
 // the last days of a window, every club can go on playing.
 
+/** The day after the last league closes its market of the preseason. */
+const afterOffseason = (game: MarketGame) =>
+	seasonWindows(marketOf(game).season)
+		.filter(({ kind }) => kind === "offseason")
+		.map(({ closeDay }) => closeDay)
+		.reduce(max) + 1;
+
 it("the last day of the LCS, both ADCs of a rival", { timeout: 60_000 }, () => {
 	const game = realMarket(7, "Team Liquid");
-	playYear(game, undefined, 18);
-	expect(marketOf(game).day).toBe(18);
+	playYear(game, undefined, 20);
+	expect(marketOf(game).day).toBe(20);
 	enrich(game, "Team Liquid");
 	const bots = squadsOf(marketOf(game)).byRole.get("bot") ?? [];
 	const [first, second, ...others] = bots.filter(
@@ -35,8 +42,8 @@ it("the last day of the LCS, both ADCs of a rival", { timeout: 60_000 }, () => {
 		code: "roster-minimum",
 		params: { role: "bot", team: "Dignitas" },
 	});
-	playYear(game, undefined, 21);
-	expect(marketOf(game).day).toBe(21);
+	playYear(game, undefined, 23);
+	expect(marketOf(game).day).toBe(23);
 });
 
 /** The market until `day`, as if nobody had played before it. */
@@ -54,12 +61,12 @@ const rivalsOf = (game: MarketGame, role: Role) =>
 // Without free agents, only the few players a league can spare replace anyone:
 // the last one, or the only one a club can pay, has to be left for it.
 it.each([
-	{ seed: 7, day: 17, role: "top" },
-	{ seed: 11, day: 9, role: "jungle" },
-	{ seed: 42, day: 11, role: "top" },
+	{ seed: 7, day: 19, role: "top" },
+	{ seed: 11, day: 11, role: "jungle" },
+	{ seed: 42, day: 13, role: "top" },
 	{ seed: 29, day: 1, role: "mid" },
 	{ seed: 7, day: 1, role: "bot" },
-	{ seed: 42, day: 9, role: "support" },
+	{ seed: 42, day: 11, role: "support" },
 ] as const)(
 	"the user buys every $role they can from day $day, seed $seed",
 	{
@@ -69,7 +76,8 @@ it.each([
 		const game = realMarket(seed, "Team Liquid");
 		enrich(game, "Team Liquid");
 		marketUntil(game, day);
-		for (; marketOf(game).day < 19; marketUntil(game, marketOf(game).day + 1))
+		const end = afterOffseason(game);
+		for (; marketOf(game).day < end; marketUntil(game, marketOf(game).day + 1))
 			for (const { id } of rivalsOf(game, role)) buy(game, id, "clause");
 		expect(shortClubs(game)).toEqual([]);
 	},
@@ -115,7 +123,7 @@ it("the user pays the clause of sixteen tops and releases them all", {
 		if (!buy(game, id, "clause") && letGo(game, id)) released++;
 	}
 	expect(released).toBeGreaterThan(10);
-	marketUntil(game, 19);
+	marketUntil(game, afterOffseason(game));
 	expect(shortClubs(game)).toEqual([]);
 });
 
@@ -175,8 +183,7 @@ describe.each([
 					bought++;
 					if (!keeps) letGo(game, target.id);
 				}
-				// The last league of the first window closes on day 18.
-				marketUntil(game, 19);
+				marketUntil(game, afterOffseason(game));
 				expect(shortClubs(game)).toEqual([]);
 			}),
 			{ numRuns: 25 },

@@ -70,7 +70,7 @@ describe("the offseason, with «Continuar»", () => {
 		const id = `${talks()?.offerId}/1`;
 		const due: number[] = [];
 		const last: number[] = [];
-		while (marketOf(game).day < 11) {
+		while (marketOf(game).day < 12) {
 			for (const { kind, id: own } of pressContinue(game, {
 				maxSeries: () => 4,
 			}).stops) {
@@ -84,8 +84,8 @@ describe("the offseason, with «Continuar»", () => {
 					});
 			}
 		}
-		// Gen.G's league closes a week before G2's.
-		expect(due).toEqual([4]);
+		// Gen.G's league closes on day 9 and G2's, on day 12.
+		expect(due).toEqual([9]);
 		expect(last).toEqual([]);
 	});
 
