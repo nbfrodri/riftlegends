@@ -20,10 +20,10 @@ export interface PlayerState {
 	/** Second of the game of the last death. */
 	readonly diedAt: number;
 	/**
-	 * Second since which he farms nothing, for the passive gold he loses: his
-	 * last death, or one before it if he was not back at his farm yet (#2247).
+	 * When he farms nothing, for the passive gold he loses: his last death, and
+	 * the ones before it whose end is still to pay (#2247).
 	 */
-	readonly idleFrom: number;
+	readonly idle: readonly Idle[];
 	/**
 	 * Second of the game of the last kill the player took part in. Another
 	 * contest of the minute that starts earlier leaves him out: he is still in
@@ -36,6 +36,12 @@ export interface PlayerState {
 	readonly ultHaste: number;
 	/** The two summoner spells, in the order of the assignment, and when each is back (#374). */
 	readonly spells: readonly [SpellState, SpellState];
+}
+
+/** Seconds of the game `[from, to)` a player farms nothing in. */
+interface Idle {
+	readonly from: number;
+	readonly to: number;
 }
 
 interface SpellState {
@@ -55,7 +61,7 @@ export const startPlayers = (
 			{
 				respawnAt: 0,
 				diedAt: 0,
-				idleFrom: 0,
+				idle: [],
 				busyUntil: 0,
 				ultReadyAt: 0,
 				ultHaste: 0,
@@ -106,9 +112,7 @@ const WALK_BACK = 7;
 
 /** Second from which the player of `index`, by role, farms again after a death. */
 export const farmsAt = (index: number, respawnAt: number) =>
-	ROLES[index] === "jungle" && respawnAt > 0
-		? respawnAt + WALK_BACK
-		: respawnAt;
+	ROLES[index] === "jungle" ? respawnAt + WALK_BACK : respawnAt;
 
 /** Second of the game a kill happens: its event plus its place in the fight. */
 export const killSecond = (
@@ -135,6 +139,26 @@ export function timeDeaths(state: MatchState, event: MatchEvent): MatchEvent {
 		}),
 	};
 }
+
+/**
+ * `idle` with a death at `died` more, told in `minute`. Before he was back at
+ * his farm, the same stretch goes on. After it another one starts, and the
+ * earlier ones stay only if they go past `minute`: until then they are paid.
+ */
+const idleAfter = (
+	idle: readonly Idle[],
+	died: number,
+	to: number,
+	minute: number,
+): readonly Idle[] => {
+	const last = idle.at(-1);
+	return last && died < last.to
+		? [...idle.slice(0, -1), { from: last.from, to }]
+		: [
+				...idle.filter((stretch) => stretch.to > gameSecond(minute + 1, 0)),
+				{ from: died, to },
+			];
+};
 
 /** Marks the victims of an event as down, and everyone in it as busy until then. */
 export function markDeaths(
@@ -172,8 +196,12 @@ export function markDeaths(
 				: {
 						respawnAt: kill.respawnAt,
 						diedAt: second,
-						idleFrom:
-							second < farmsAt(index, own.respawnAt) ? own.idleFrom : second,
+						idle: idleAfter(
+							own.idle,
+							second,
+							farmsAt(index, kill.respawnAt),
+							event.minute,
+						),
 					}),
 		}));
 	}

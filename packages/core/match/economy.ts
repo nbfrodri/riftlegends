@@ -11,7 +11,6 @@ import { idiv, max, min } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import { SOLO_GOLD } from "./events";
 import { PLATE_GOLD } from "./map-state";
-import { farmsAt } from "./player-state";
 import type { MatchState } from "./state";
 
 /**
@@ -229,11 +228,10 @@ export function earnPassive(
 	const farm = state.context.farm[side];
 	const income = farm.reduce((a, b) => a + b, 0);
 	const down = ROLES.map((role, i) =>
-		lostInMinute(
-			farm[i] as number,
-			own.players[role].idleFrom,
-			farmsAt(i, own.players[role].respawnAt),
-			minute,
+		own.players[role].idle.reduce(
+			(lost, { from, to }) =>
+				lost + lostInMinute(farm[i] as number, from, to, minute),
+			0,
 		),
 	);
 	return {

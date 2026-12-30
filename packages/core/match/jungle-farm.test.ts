@@ -8,8 +8,8 @@ import { earnPassive, farmed } from "./economy";
 import { earlyMarks } from "./ended-marks";
 import { matchSetup } from "./fixtures/setup";
 import { epicCs, jungleFarm } from "./jungle-farm";
-import { MATCH_CONTESTS, playEvents } from "./loop";
-import { applyEvents, createMatch } from "./state";
+import { MATCH_CONTESTS, matchDuration, playEvents } from "./loop";
+import { applyEvents, createMatch, type MatchSetup, minuteOf } from "./state";
 import { trackPlayerStats } from "./stats";
 
 // J1–J5 of plan 42 §10 (#2247): why a jungler farms more than his rival.
@@ -109,19 +109,32 @@ describe("J1 · the jungler with more Farming farms more, his rival less", () =>
 });
 
 describe("J2 · the state and the facts pay the same", () => {
+	/** The gold of the ten players by the state and by the facts, as the game ends. */
+	const goldOf = (setup: MatchSetup) => {
+		const { state, events } = playEvents(setup, MATCH_CONTESTS);
+		const stats = trackPlayerStats(state.context, state.context.rules);
+		for (const played of events) stats.record(played);
+		const seconds = matchDuration(events.at(-1));
+		return {
+			seconds,
+			state: [...state.blue.paid, ...state.red.paid],
+			facts: stats.at(minuteOf(seconds), (_slot, _line, paid) => paid, seconds),
+		};
+	};
+
 	it.each([
 		[90, 40, 3],
 		[40, 90, 11],
 		[63, 66, 42],
 	])("with junglers of %i and %i, seed %i", (blue, red, seed) => {
-		const { state, events } = playEvents(
-			{ ...farming(blue, red), seed },
-			MATCH_CONTESTS,
-		);
-		const stats = trackPlayerStats(state.context, state.context.rules);
-		for (const played of events) stats.record(played);
-		const gold = stats.at(state.minute, (_slot, _line, paid) => paid);
-		expect(gold).toEqual([...state.blue.paid, ...state.red.paid]);
+		const gold = goldOf({ ...farming(blue, red), seed });
+		expect(gold.facts).toEqual(gold.state);
+	});
+
+	it("when the nexus falls as a minute begins, which pays nobody", () => {
+		const gold = goldOf({ ...matchSetup({ seed: 7 }), seed: 95 });
+		expect(gold.seconds % 60).toBe(0);
+		expect(gold.facts).toEqual(gold.state);
 	});
 });
 
