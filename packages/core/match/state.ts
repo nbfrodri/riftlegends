@@ -18,7 +18,7 @@ import {
 import { conversionDelay } from "./conversion-delay";
 import type { ConversionWindow } from "./conversion-window";
 import { fightEnd, openWindow } from "./conversion-window";
-import { type DrakeOrder, drakeOrder, hastened, ultHaste } from "./drakes";
+import { type DrakeOrder, drakeOrder, hastened } from "./drakes";
 import { type EarlyConversion, NOT_CONVERTED } from "./early-fade";
 import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
@@ -46,12 +46,8 @@ import {
 	type SideObjectives,
 	startObjectives,
 } from "./objective-state";
-import {
-	markDeaths,
-	markSpent,
-	type SidePlayers,
-	startPlayers,
-} from "./player-state";
+import { type SidePlayers, startPlayers } from "./player-state";
+import { playersAfter } from "./players-after";
 import { type Lineup, profiles } from "./profile";
 import { type SideContext, sideContext } from "./side-context";
 import { markSiege, NO_SIEGES, type SiegePriority } from "./siege-priority";
@@ -141,6 +137,8 @@ export interface MatchState {
 	readonly sieges: SiegePriority;
 	/** Who had converted its early game, settled once (plan 08, V2). */
 	readonly converted: EarlyConversion;
+	/** What each player had at the last five-minute mark, as the pros' gold is kept (#1301). */
+	readonly goldMark: Readonly<Record<Side, readonly number[]>>;
 }
 
 export const other = (side: Side): Side => (side === "blue" ? "red" : "blue");
@@ -216,6 +214,7 @@ export function createMatch(setup: MatchSetup): MatchState {
 		laneSeen: NEVER_SEEN,
 		sieges: NO_SIEGES,
 		converted: NOT_CONVERTED,
+		goldMark: { blue: start.paid, red: start.paid },
 	};
 }
 
@@ -250,10 +249,7 @@ function mark(state: MatchState, e: MatchEvent): MatchState {
 			));
 			break;
 	}
-	const spent = markSpent(markDeaths(state, e), e, (side, role) =>
-		ultHaste(state, side, role),
-	);
-	const players = hastened(state, e, spent);
+	const players = hastened(state, e, playersAfter(state, e));
 	const xp = markExperience(state, e);
 	return {
 		...state,

@@ -47,7 +47,7 @@ describe("C1 · neutral switches", () => {
 		// #904 the reference is this code with the switches off: the exact
 		// timing and the rebuilt nexus towers read no ultimate or spell; since
 		// #338, the spikes of levels and items are off too.
-		const neutral = {
+		const neutral: MatchContent = {
 			...fictionalMatchContent,
 			rules: {
 				...rules,
@@ -57,7 +57,7 @@ describe("C1 · neutral switches", () => {
 					spells: noSpells,
 				},
 				// The tower gold of K16 (#339) goes back to what it was.
-				economy: { ...rules.economy, tower: 1600 },
+				economy: { ...rules.economy, tower: [1600, 1600, 1600, 1600] },
 				// No power spikes for levels and items (#338).
 				spikes: { level: 0, item: 0 },
 			},
@@ -70,7 +70,7 @@ describe("C1 · neutral switches", () => {
 		// per-player form of #770: the gank reads its lane ahead on a copy of
 		// its stream, so no draw moves. Nexus towers do not rebuild (#883).
 		// Regenerated with the switches off since #904, as above.
-		const neutral = {
+		const neutral: MatchContent = {
 			...fictionalMatchContent,
 			rules: {
 				...rules,

@@ -9,7 +9,7 @@ import { lazy } from "../test/lazy";
 import { stepWindow } from "./contests/conversion";
 import { NEXUS_LINE, reach } from "./contests/reach";
 import { firstInhibitorChance, NEXT_TAKEN } from "./contests/siege-chances";
-import { structureEvent } from "./contests/structure-fall";
+import { structureEvent, type Target } from "./contests/structure-fall";
 import type { ConversionWindow } from "./conversion-window";
 import { withBaron } from "./fixtures/baron";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -242,60 +242,44 @@ describe("C1 · the baron lets the window close with one defender more, with fiv
 	});
 });
 
-describe("G1 · each tower pays the same gold, the rules' (plan 38)", () => {
+describe("G1 · each structure pays the gold of patch 26.01 (plan 38, #1301)", () => {
 	const { economy } = rules;
+	const red = createMatch(matchSetup()).red;
 	const fell = (
-		tier: 1 | 2 | 3 | 4,
+		next: Target,
 		nexusTowers: readonly [number, number] = [0, 0],
-	) =>
-		structureEvent(
-			{ kind: "tower", tier },
+	) => {
+		const down = next.kind === "tower" ? next.tier - 1 : 3;
+		return structureEvent(
+			next,
 			"top",
 			"blue",
 			{
-				...createMatch(matchSetup()).red,
-				towers: { top: tier - 1, mid: 0, bot: 0 },
-				towerSeconds: { top: [60, 120].slice(0, tier - 1), mid: [], bot: [] },
+				...red,
+				towers: { top: down, mid: 0, bot: 0 },
+				towerSeconds: { top: [60, 120, 180].slice(0, down), mid: [], bot: [] },
 				nexusTowers,
 			},
 			30,
 			economy,
 			{ side: "blue", second: 10, kills: [], chance: 5000, causes: [] },
 		).event.gold.blue;
+	};
 
-	it("pays the tower gold of the rules at every level", () => {
-		for (const tier of [1, 2, 3, 4] as const) {
-			expect(fell(tier)).toBe(economy.tower);
-		}
+	it("850 the outer tower with its plates, 125 the inner and the inhibitor's, 250 the nexus' and 50 the inhibitor", () => {
+		expect(
+			([1, 2, 3, 4] as const).map((tier) => fell({ kind: "tower", tier })),
+		).toEqual([850, 125, 125, 250]);
+		expect(fell({ kind: "inhibitor" })).toBe(50);
 	});
 
-	it("a nexus tower that falls again pays the rebuilt bounty, the first time the level's", () => {
-		expect(fell(4, [0, 0])).toBe(economy.tower);
-		expect(fell(4, [at(25, 0), 0])).toBe(economy.rebuiltNexusTower);
+	it("a nexus tower pays the same each time it falls (#904)", () => {
+		expect(fell({ kind: "tower", tier: 4 }, [at(25, 0), 0])).toBe(250);
 	});
 
-	it("reads the nexus towers at its second: a rebuilt one a later play of the minute fells still pays the rebuilt bounty (#1597)", () => {
-		// The rebuilt first tower falls at 30:40, after this play at 30:10.
-		const later = at(30, 40);
-		const gold = structureEvent(
-			{ kind: "tower", tier: 4 },
-			"top",
-			"blue",
-			{
-				...createMatch(matchSetup()).red,
-				towers: { top: 3, mid: 0, bot: 0 },
-				towerSeconds: { top: [60, 120, 180], mid: [], bot: [] },
-				nexusTowers: [later + 180, 0],
-				nexusTowerFalls: [
-					{ second: later, before: at(25, 0) },
-					{ second: 0, before: 0 },
-				],
-			},
-			30,
-			economy,
-			{ side: "blue", second: 10, kills: [], chance: 5000, causes: [] },
-		).event.gold.blue;
-		expect(gold).toBe(economy.rebuiltNexusTower);
+	it("a kill pays 300 and its assists 150, and 10 more per level of the victim over 6", () => {
+		expect([economy.kill, economy.assist]).toEqual([300, 150]);
+		expect(economy.killLevel).toEqual({ after: 6, gold: 10 });
 	});
 });
 
