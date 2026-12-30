@@ -184,6 +184,7 @@ const DAY_STOPS: ReadonlySet<SeasonStop["kind"]> = new Set([
 	"opens",
 	"due",
 	"lastDay",
+	"search",
 ]);
 
 /** The career is over: its season plays no more (plan 14 §6, W3). */

@@ -31,6 +31,11 @@ export function useMailLinks(
 		talks: () =>
 			void navigate({ to: "/carrera/mercado", search: { view: "talks" } }),
 		staff: () => void navigate({ to: "/carrera/staff" }),
+		search: (list: string) =>
+			void navigate({
+				to: "/carrera/mercado",
+				search: { view: "searches", list },
+			}),
 		/** None while the career plays. */
 		jobs: openOffers ? () => openOffers(fallback) : undefined,
 		openerOf,

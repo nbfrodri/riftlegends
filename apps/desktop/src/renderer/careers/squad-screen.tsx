@@ -1,7 +1,10 @@
-import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { CONTRACT_VERSION, ROLES, type Role } from "@rift-legends/contracts";
+import { Button } from "@rift-legends/ui-kit/components/button";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
+import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { GameRoleIcon } from "../assets/game-role-icon";
 import { useActiveSeason } from "../competition/active-season";
 import { TeamRoster } from "../competition/team/team-roster";
 import { CoreErrorMessage, useCoreQuery } from "../core";
@@ -71,9 +74,48 @@ function Squad({ team, sessionId }: { team: string; sessionId: number }) {
 	);
 	if (profile.error) return <CoreErrorMessage error={profile.error} />;
 	if (!profile.data) return <p role="status">{t("draft.loading")}</p>;
+	const played = new Set(profile.data.players.map(({ role }) => role));
+	const vacant = ROLES.filter((role) => !played.has(role));
 	return (
 		<SeriesContentProvider sessionId={sessionId}>
+			{vacant.length > 0 && <Vacant roles={vacant} />}
 			<TeamRoster profile={profile.data} sessionId={sessionId} squad />
 		</SeriesContentProvider>
+	);
+}
+
+/** The positions with nobody, each with the way to have someone look for one. */
+function Vacant({ roles }: { roles: readonly Role[] }) {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	return (
+		<ul className="grid shrink-0 gap-1.5">
+			{roles.map((role) => {
+				const name = t(`market.role.${role}`);
+				return (
+					<li
+						key={role}
+						className="flex items-center gap-3 border border-bad border-dashed px-3 py-2"
+					>
+						<GameRoleIcon role={role} size={24} />
+						<b className="flex-1 font-semibold text-[16px]">
+							{t("career.squad.vacant", { role: name })}
+						</b>
+						<Button
+							aria-label={t("market.search.orderFor", { role: name })}
+							onClick={() =>
+								void navigate({
+									to: "/carrera/mercado",
+									search: { view: "searches", role },
+								})
+							}
+							className="px-3 py-1.5 text-[14px]"
+						>
+							{t("market.search.order")}
+						</Button>
+					</li>
+				);
+			})}
+		</ul>
 	);
 }

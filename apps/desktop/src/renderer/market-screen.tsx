@@ -20,6 +20,8 @@ import { useNegotiations } from "./market/market-data";
 import { MarketHeader } from "./market/market-header";
 import { MovesView } from "./market/moves-view";
 import { PlayersView } from "./market/players-view";
+import { SearchesView } from "./market/searches/searches-view";
+import { useSearchOrder } from "./market/searches/use-search-order";
 import { StaffView } from "./market/staff-view";
 import { type TalkCall, TalksView } from "./market/talks-view";
 
@@ -28,29 +30,36 @@ import { type TalkCall, TalksView } from "./market/talks-view";
 // (plan 29, #1943) and the views of the negotiations (#1887) and of the moves
 // (#1888). Nothing is negotiated in them: a row opens the card.
 
-type View = "players" | "staff" | "talks" | "moves";
+type View = "players" | "staff" | "talks" | "searches" | "moves";
+
+/** The views another screen can open it on. */
+const OPENED = ["talks", "staff", "searches"] as const;
 
 /**
- * What another screen opens it on: a view, the players of a position or the
- * staff for a post; without any, all the players.
+ * What another screen opens it on: a view, the players of a position, the staff
+ * for a post, a list or the order of a search for a position; without any, all
+ * the players.
  */
 interface MarketSearch {
-	readonly view?: "talks" | "staff" | undefined;
+	readonly view?: (typeof OPENED)[number] | undefined;
 	readonly role?: Role | undefined;
 	readonly post?: StaffRole | undefined;
+	readonly list?: string | undefined;
 }
 export const parseMarketSearch = ({
 	view,
 	role,
 	post,
+	list,
 }: Record<string, unknown>): MarketSearch => ({
-	view: view === "talks" || view === "staff" ? view : undefined,
+	view: OPENED.find((one) => one === view),
 	role: ROLES.find((one) => one === role),
 	post: STAFF_ROLES.find((one) => one === post),
+	list: typeof list === "string" ? list : undefined,
 });
 
 /** The `/mercado` screen: the career's session inside one, its own outside. */
-export function MarketScreen({ view, role, post }: MarketSearch) {
+export function MarketScreen({ view, role, post, list }: MarketSearch) {
 	const career = useCareerSession();
 	return (
 		<BrowseSessionProvider>
@@ -60,6 +69,7 @@ export function MarketScreen({ view, role, post }: MarketSearch) {
 					first={view}
 					role={role}
 					post={post}
+					list={list}
 				/>
 			) : (
 				<Market />
@@ -94,14 +104,16 @@ function CareerMarket({
 	first = "players",
 	role,
 	post,
+	list,
 }: {
 	session: number;
 	first?: View | undefined;
 	role: Role | undefined;
 	post: StaffRole | undefined;
+	list: string | undefined;
 }) {
 	const { t } = useTranslation();
-	const { mine } = useActiveSeason();
+	const { mine, data: season } = useActiveSeason();
 	const content = useContentDatabase();
 	const { setOpen, card } = usePlayerCard(content);
 	const { data, teams, players } = content;
@@ -122,6 +134,18 @@ function CareerMarket({
 		players.filter(({ team }) => team === mine).map(({ role }) => role),
 	);
 	const vacant = own.size ? ROLES.filter((role) => !own.has(role)) : [];
+	const order = useSearchOrder({
+		session,
+		season,
+		team: mine,
+		content: data,
+		players,
+		members,
+		vacant,
+		// With a position but no list, it is there to order one.
+		first: first === "searches" && !list ? role : undefined,
+		onSent: () => show("searches"),
+	});
 	const openContract = (player: DatabasePlayer, trigger: HTMLElement) =>
 		setOpen({ player, trigger, view: "contract" });
 	const openTalk = ({ player: id, staff, ...call }: TalkCall) => {
@@ -137,12 +161,23 @@ function CareerMarket({
 				<h1 className={cn(TITLE, "text-[clamp(24px,2.1vw,40px)]")}>
 					{t("shell.nav.market")}
 				</h1>
-				<ViewSwitch view={view} onChange={show} hasClub={mine !== undefined} />
+				<div className="flex items-center gap-3">
+					{order.button}
+					<ViewSwitch
+						view={view}
+						onChange={show}
+						hasClub={mine !== undefined}
+					/>
+				</div>
 			</header>
 			<MarketHeader session={session} vacant={vacant} />
 			{/* Kept in place, with its filters, sort, search and row (J3). */}
 			<div hidden={view !== "players"} className="flex min-h-0 flex-1">
-				<PlayersView content={content} role={role} onOpen={setOpen} />
+				<PlayersView
+					content={content}
+					role={view === "searches" ? undefined : role}
+					onOpen={setOpen}
+				/>
 			</div>
 			{data?.staff && staffSeen && (
 				<div hidden={view !== "staff"} className="flex min-h-0 flex-1">
@@ -166,6 +201,18 @@ function CareerMarket({
 					onSearch={() => setView("players")}
 				/>
 			)}
+			{season && view === "searches" && mine !== undefined && (
+				<SearchesView
+					season={season}
+					team={mine}
+					players={players}
+					members={members}
+					first={list}
+					blocked={order.blocked}
+					onOrder={order.open}
+					onContract={openContract}
+				/>
+			)}
 			{data && view === "moves" && (
 				<MovesView
 					mine={mine}
@@ -176,6 +223,7 @@ function CareerMarket({
 				/>
 			)}
 			{content.error && <CoreErrorMessage error={content.error} />}
+			{order.dialog}
 			{card}
 			{staffCard}
 		</section>
@@ -232,6 +280,14 @@ function ViewSwitch({
 								...(pending > 0 && {
 									description: t("market.view.pending", { count: pending }),
 								}),
+							},
+						]
+					: []),
+				...(hasClub
+					? [
+							{
+								value: "searches" as const,
+								label: t("market.view.searches"),
 							},
 						]
 					: []),

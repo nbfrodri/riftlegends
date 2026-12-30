@@ -169,10 +169,10 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"competition.bracket": seasonFact,
 	"competition.schedule": seasonFact,
 	// It says which places are of the league of the user's club, and what of the
-	// market stops it.
+	// market stops it. A search that comes back is a day to stop on.
 	"season.overview": (fact) =>
 		seasonFact(fact) ||
-		/^(market|contract|player)\./.test(fact.type) ||
+		/^(market|contract|player|search)\./.test(fact.type) ||
 		fact.type === "career.dayReached" ||
 		fact.type === "career.offerAccepted" ||
 		fact.type === "career.sacked",
@@ -208,6 +208,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"market.opening": anyFact,
 	"market.opinions": anyFact,
 	"market.quote": anyFact,
+	"market.searches": anyFact,
 	"market.negotiations": anyFact,
 	"career.waitingMail": anyFact,
 	"career.keptMail": anyFact,

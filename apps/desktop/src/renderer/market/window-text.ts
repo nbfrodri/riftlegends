@@ -22,7 +22,7 @@ export const isBefore = (season: number, day: number, date: string) =>
 const DAY_MS = 86_400_000;
 
 /** How many days there are from `date` to `day` of the season. */
-const daysTo = (season: number, day: number, date: string) =>
+export const daysTo = (season: number, day: number, date: string) =>
 	Math.round((Date.UTC(season, 0, 1 + day) - Date.parse(date)) / DAY_MS);
 
 /** Until when something waits for the user, of a day of the season. */

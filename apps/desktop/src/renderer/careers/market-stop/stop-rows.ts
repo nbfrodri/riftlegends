@@ -1,8 +1,10 @@
 import type {
 	MailMessage,
+	MarketSearches,
 	SeasonStop,
 	WaitingMail,
 } from "@rift-legends/contracts";
+import { listId } from "../../market/searches/search-text";
 import type { TalkLine } from "../../market/talks-view";
 
 // What each stop of the market is about, among the negotiations of the user's
@@ -24,6 +26,17 @@ export interface StopRows {
 	readonly waiting: readonly TalkLine[];
 	/** Offers received and answers that are new, and lapse later or never. */
 	readonly fresh: readonly TalkLine[];
+}
+
+/** The lists that the day brings (plan 58, E5). */
+export function searchesOf(
+	news: readonly SeasonStop[],
+	searches: MarketSearches | null | undefined,
+) {
+	const back = new Set(
+		news.flatMap(({ kind, id }) => (kind === "search" ? [id] : [])),
+	);
+	return (searches?.lists ?? []).filter((list) => back.has(listId(list)));
 }
 
 /** The offer that a stop is about: its id also says the round. */

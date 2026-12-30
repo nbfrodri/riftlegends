@@ -2,6 +2,7 @@ import type { KeptMessage, NewsItem } from "@rift-legends/contracts";
 import { dilemmaName } from "@rift-legends/i18n";
 import { useTranslation } from "react-i18next";
 import { competitionName } from "../../competition/names";
+import { listId } from "../../market/searches/search-text";
 import { useMoney } from "../../money";
 import { capitalize, objectiveGoal, verdictName } from "../objective-text";
 import { type Ending, isCrowd, type Letter, someone } from "./letter";
@@ -237,6 +238,35 @@ export function useKeptLetters({ cast, links, club: today }: MailContext) {
 		};
 	}
 
+	function search(message: MessageOf<"search">): Said {
+		const { staff, role: position, until, outcome, players, team } = message;
+		const { year } = message;
+		const post = t(`market.role.${position}`);
+		const player = nameOf(staff);
+		const count = players.length;
+		const isFound = outcome === "found";
+		return {
+			title: isFound
+				? t("career.mail.search.found", { player, post, count })
+				: outcome === "nobody"
+					? t("career.mail.search.nobody", { player, post })
+					: t("career.mail.search.lost", { post }),
+			detail: isFound
+				? new Intl.ListFormat(i18n.language).format(players.map(nameOf))
+				: outcome === "nobody"
+					? undefined
+					: t(`career.mail.search.${outcome}`, { player }),
+			people: isFound
+				? players.map(someone(cast))
+				: [{ person: cast.person(staff, team), kind: "staff" }],
+			clubs: [],
+			...((isFound || outcome === "nobody") &&
+				ofMine(team, t("career.mail.open.search"), () =>
+					links.search(listId({ year, until, person: staff })),
+				)),
+		};
+	}
+
 	/** What was asked and chosen are in its card (#2090). */
 	const dilemma = (message: MessageOf<"dilemma">): Said => ({
 		title: dilemmaName(t, message.situation),
@@ -266,6 +296,8 @@ export function useKeptLetters({ cast, links, club: today }: MailContext) {
 				return ending(message);
 			case "dilemma":
 				return dilemma(message);
+			case "search":
+				return search(message);
 		}
 	};
 	return (message: KeptMessage): Letter => ({

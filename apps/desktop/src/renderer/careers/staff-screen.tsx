@@ -15,6 +15,7 @@ import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
 import { useActiveSeason } from "../competition/active-season";
+import { dayDate } from "../competition/names";
 import { type SeasonHandle, useContentDatabase } from "../competition/season";
 import { CoreErrorMessage } from "../core";
 import { usePostHelp } from "../database/card/posts";
@@ -35,7 +36,7 @@ import {
 	staffSlots,
 } from "../database/staff-table";
 import { Areas, EstimatedNote, Name } from "../database/team-staff";
-import { useStaffTerms } from "../market/market-data";
+import { useSearches, useStaffTerms } from "../market/market-data";
 import { useSeasonYear } from "./career-session";
 import { useOpenOffers } from "./offers";
 import { PostSelect } from "./post-select";
@@ -240,6 +241,7 @@ function Posts({
 		help: help(seat.slot.role),
 		until: seat.person && endOf(seat.person),
 		onStaff: openStaff,
+		away: seat.person && <Away person={seat.person.id} />,
 		select: (className) => (
 			<PostSelect
 				slot={seat.slot}
@@ -304,8 +306,33 @@ type PostProps = {
 	/** The last season of their contract. */
 	until: number | undefined;
 	onStaff: OnStaff;
+	/** That they are out on a search, if they are. */
+	away: ReactNode;
 	select: (className: string) => ReactNode;
 };
+
+/** Out on a search, their post does nothing (plan 58, E2). */
+function Away({ person }: { person: StaffId }) {
+	const { t, i18n } = useTranslation();
+	const year = useSeasonYear() ?? 0;
+	const search = useSearches().data?.running.find(
+		(own) => own.person === person,
+	);
+	if (!search) return null;
+	return (
+		<Tooltip
+			content={t("staff.searching", {
+				role: t(`market.role.${search.need.role}`),
+			})}
+		>
+			<span className="mt-1 block truncate text-[13px] text-warn leading-tight">
+				{t("market.search.back", {
+					date: dayDate(year, search.until, i18n.language),
+				})}
+			</span>
+		</Tooltip>
+	);
+}
 
 /** Their level and, under it, the year their contract ends. */
 function LevelAndEnd({
@@ -496,6 +523,7 @@ function PostRow({
 	help,
 	until,
 	onStaff,
+	away,
 	select,
 	small,
 }: PostProps & { small?: boolean }) {
@@ -527,6 +555,7 @@ function PostRow({
 				)}
 			>
 				<PostName slot={slot} help={help} short={small} />
+				{away}
 			</span>
 			{select(
 				small

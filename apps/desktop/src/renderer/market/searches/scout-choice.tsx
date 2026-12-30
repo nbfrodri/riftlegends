@@ -1,0 +1,146 @@
+import type { StaffId, StaffPositions } from "@rift-legends/contracts";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { useId } from "react";
+import { useTranslation } from "react-i18next";
+import { useSeasonYear } from "../../careers/career-session";
+import { Photo, PostIcon } from "../../database/staff-person";
+import type { Member } from "../../database/staff-table";
+import { dayText } from "../window-text";
+import type { Scout } from "./search-text";
+
+// Who goes (plan 58, E1 and E2): when each one would be back, how good an eye
+// they have and what nobody does meanwhile.
+
+/** The post they leave for some days. */
+const postOf = (person: string, positions: StaffPositions | undefined) =>
+	positions?.assistantCoach === person ? "assistantCoach" : "analyst";
+
+export function ScoutChoice({
+	scouts,
+	members,
+	positions,
+	value,
+	onChange,
+}: {
+	scouts: readonly Scout[];
+	members: readonly Member[];
+	positions: StaffPositions | undefined;
+	value: StaffId | null;
+	onChange: (person: StaffId) => void;
+}) {
+	const { t, i18n } = useTranslation();
+	const year = useSeasonYear() ?? 0;
+	const id = useId();
+	const chosen = scouts.find(({ person }) => person === value);
+	return (
+		<div className="grid content-start gap-2.5">
+			<span id={id} className="text-[14px] text-muted leading-none">
+				{t("market.search.who")}
+			</span>
+			<div role="radiogroup" aria-labelledby={id} className="grid gap-1.5">
+				{scouts.map(({ person, days, until, inTime, confidence }) => {
+					const member = members.find((one) => one.id === person);
+					const post = postOf(person, positions);
+					const date = dayText(year, until, i18n.language);
+					return (
+						<label
+							key={person}
+							className={cn(
+								"relative",
+								inTime ? "press cursor-pointer" : "cursor-default",
+							)}
+						>
+							<input
+								type="radio"
+								name={id}
+								value={person}
+								checked={person === value}
+								disabled={!inTime}
+								onChange={() => onChange(person)}
+								className="peer absolute size-px opacity-0"
+							/>
+							<span className="flex items-center gap-3 border border-line bg-surface py-1.5 ps-1.5 pe-3 peer-checked:border-action peer-checked:bg-canvas peer-not-checked:peer-enabled:hover:bg-line peer-focus-visible:outline-2 peer-focus-visible:outline-action peer-focus-visible:outline-offset-2">
+								<span className={cn(!inTime && "opacity-60 grayscale")}>
+									<Photo
+										person={{ id: person, name: member?.name ?? person }}
+										size="h-14 w-11"
+									/>
+								</span>
+								<span className="grid min-w-0 flex-1 gap-1 leading-tight">
+									<b className="truncate font-semibold text-[16px]">
+										{member?.name ?? person}{" "}
+									</b>
+									<span className="flex items-center gap-1.5 text-[13px] text-muted">
+										<PostIcon post={post} />
+										{t(`staff.role.${post}`)}{" "}
+									</span>
+								</span>
+								{inTime ? (
+									<span className="grid justify-items-end gap-1 leading-tight">
+										<b className="font-semibold text-[15px] tabular-nums">
+											{t("market.search.days", { count: days })}{" "}
+										</b>
+										<span className="text-[13px] text-muted">
+											{t(`market.search.confidence.${confidence}`)}
+										</span>
+									</span>
+								) : (
+									<span className="max-w-[150px] text-right text-[13px] text-warn leading-tight">
+										{t("market.search.late", { date })}
+									</span>
+								)}
+							</span>
+						</label>
+					);
+				})}
+			</div>
+			{chosen && (
+				<div
+					aria-live="polite"
+					className="grid gap-1.5 bg-surface p-3 text-[14px] leading-snug"
+				>
+					<b className="font-semibold text-[16px]">
+						{t("market.search.back", {
+							date: dayText(year, chosen.until, i18n.language),
+						})}
+					</b>
+					<Meanwhile
+						scout={chosen}
+						scouts={scouts}
+						members={members}
+						positions={positions}
+					/>
+				</div>
+			)}
+		</div>
+	);
+}
+
+/** What their post no longer does until they are back (E2). */
+function Meanwhile({
+	scout: { person },
+	scouts,
+	members,
+	positions,
+}: {
+	scout: Scout;
+	scouts: readonly Scout[];
+	members: readonly Member[];
+	positions: StaffPositions | undefined;
+}) {
+	const { t } = useTranslation();
+	if (postOf(person, positions) === "assistantCoach")
+		return <p>{t("market.search.without.assistantCoach")}</p>;
+	// Those already away are not among the scouts.
+	const other = positions?.analysts.find(
+		(id) => id !== person && scouts.some((scout) => scout.person === id),
+	);
+	const name = members.find(({ id }) => id === other)?.name;
+	return (
+		<p>
+			{name === undefined
+				? t("market.search.without.analyst")
+				: t("market.search.without.oneAnalyst", { name })}
+		</p>
+	);
+}

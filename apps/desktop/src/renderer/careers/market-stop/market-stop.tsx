@@ -14,14 +14,16 @@ import { CoreErrorMessage } from "../../core";
 import { databasePlayers } from "../../database/database-filters";
 import { useStaffCard } from "../../database/staff-dialog";
 import { SeriesContentProvider } from "../../draft/session";
-import { useMarketOverview } from "../../market/market-data";
+import { useMarketOverview, useSearches } from "../../market/market-data";
+import { listId } from "../../market/searches/search-text";
 import { useTalkRows } from "../../market/talks-view";
 import { useModalDialog } from "../../modal-dialog";
 import { CalledPlayer } from "../home/called-player";
 import type { PlayerCall } from "../home/player-alerts";
 import { useWaitingMail } from "../offers";
 import { MarketOpening } from "./market-opening";
-import { stopRows } from "./stop-rows";
+import { SearchBack } from "./search-back";
+import { searchesOf, stopRows } from "./stop-rows";
 import { type CardCall, LastDay, StopTalks } from "./stop-talks";
 
 // What of the market stops «Continuar» (plan 17, P8 and P9; #1743), all in one
@@ -55,7 +57,9 @@ const titleOf = (news: readonly SeasonStop[]) => {
 	const kinds = new Set(news.map(({ kind }) => kind));
 	if (kinds.has("opens")) return "career.market.opens";
 	if (kinds.has("lastDay")) return "career.market.lastDay";
-	return kinds.has("due") ? "career.market.dueDay" : "career.market.news";
+	if (kinds.has("due")) return "career.market.dueDay";
+	const isBack = kinds.size === 1 && kinds.has("search");
+	return isBack ? "career.market.searchDay" : "career.market.news";
 };
 
 function StopDialog({
@@ -79,17 +83,20 @@ function StopDialog({
 	const { members, openStaff, staffCard } = useStaffCard(content);
 	const talks = useTalkRows(team, teamName);
 	const mail = useWaitingMail(session);
+	const searches = useSearches();
 	const isOpening = news.some(({ kind }) => kind === "opens");
 	// As it is now: a signing made from here fills the position.
 	const lastDay = season.stops?.find((stop) => stop.kind === "lastDay");
 	const missing = lastDay?.missing ?? [];
 	const people = { team, teamName, players, members };
-	const error = talks.error ?? mail.error;
+	const error = talks.error ?? mail.error ?? searches.error;
 	const rows = talks.rows && mail.data && stopRows(news, talks.rows, mail.data);
 	const hasTalks =
 		!!rows && rows.due.length + rows.waiting.length + rows.fresh.length > 0;
+	const lists = searchesOf(news, searches.data);
 	const isEmpty =
 		!!rows &&
+		!lists.length &&
 		!hasTalks &&
 		!rows.requests.length &&
 		!missing.length &&
@@ -99,12 +106,26 @@ function StopDialog({
 		const member = members.find(({ id }) => id === staff);
 		if (member) openStaff(member, trigger, { view: "contract" });
 	};
+	const toList = (list: string) => {
+		onClose();
+		void navigate({
+			to: "/carrera/mercado",
+			search: { view: "searches", list },
+		});
+	};
 	const toMarket = () => {
 		onClose();
+		const [list] = lists;
 		const [role] = missing;
 		void navigate({
 			to: "/carrera/mercado",
-			search: role ? { role } : hasTalks ? { view: "talks" } : {},
+			search: role
+				? { role }
+				: hasTalks
+					? { view: "talks" }
+					: list
+						? { view: "searches", list: listId(list) }
+						: {},
 		});
 	};
 	return (
@@ -148,6 +169,9 @@ function StopDialog({
 						missing={ROLES.filter((role) => missing.includes(role))}
 						isBlocked={lastDay?.blocked}
 					/>
+				)}
+				{lists.length > 0 && (
+					<SearchBack lists={lists} {...people} onOpen={toList} />
 				)}
 				{rows && (
 					<StopTalks

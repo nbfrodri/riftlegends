@@ -49,6 +49,8 @@ export const useOpinions = (params: QueryParams<"market.opinions">) =>
 export const useNegotiations = () => useMarketQuery("market.negotiations", {});
 /** Those that are over in this window. */
 export const useClosedTalks = () => useMarketQuery("market.closed", {});
+/** The searches of candidates; `null` for a user without a club. */
+export const useSearches = () => useMarketQuery("market.searches", {});
 /** Who has moved in the last window of each league. */
 export const useMoves = () => useMarketQuery("market.moves", {});
 
