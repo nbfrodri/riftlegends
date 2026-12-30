@@ -13,6 +13,10 @@ import { competitionId, teamId } from "./schemas";
 export const NEWS_TEMPLATES = {
 	title: ["title", "titleMvp"],
 	awards: ["awards"],
+	weekly: ["weekly"],
+	balance: ["balance"],
+	reunion: ["reunion"],
+	youngster: ["youngster"],
 	transfer: [
 		"transfer",
 		"transferFree",
@@ -61,10 +65,12 @@ const seriesSide = z.strictObject({
 	games: z.int().min(0),
 });
 
+const weekRating = z.int().min(0).max(100);
+
 /** Everything a text can name. */
 const values = z.strictObject({
 	club: teamId.optional(),
-	/** The other club: that lost, sold or was number one. */
+	/** The other club: that lost, sold, was number one or he left. */
 	rival: teamId.optional(),
 	player: playerId.optional(),
 	staff: staffId.optional(),
@@ -72,12 +78,17 @@ const values = z.strictObject({
 	/** Who takes the club that `manager` leaves, or that had nobody. */
 	hired: manager.optional(),
 	competition: competitionId.optional(),
-	/** The team of the season, in lineup order. */
+	/** The team of the season or the week, in lineup order. */
 	players: z.array(playerId).max(5).optional(),
 	leagues: z.array(competitionId).optional(),
 	place: z.int().min(1).optional(),
 	percent: z.int().min(0).max(100).optional(),
 	fee: money.optional(),
+	/** All that `club` paid in a window. */
+	spent: money.optional(),
+	/** The mean of `player` in the week, in tenths of a point. */
+	rating: weekRating.optional(),
+	age: z.int().min(0).optional(),
 	/** The games of the series, `club` first. */
 	score: z.tuple([z.int().min(0), z.int().min(0)]).optional(),
 });
@@ -100,20 +111,32 @@ const figure = z.discriminatedUnion("kind", [
 		/** The last season of the contract, if its fact says it. */
 		until: z.int().nullable(),
 	}),
-	/** The team of the season, in lineup order, with the club each played for. */
+	/**
+	 * The team of the season or the week, in lineup order, with the club each
+	 * played for.
+	 */
 	z.strictObject({
 		kind: z.literal("lineup"),
 		players: z
 			.array(
-				z.strictObject({ player: playerId, club: teamId, role: z.enum(ROLES) }),
+				z.strictObject({
+					player: playerId,
+					club: teamId,
+					role: z.enum(ROLES),
+					/** Only of the week. */
+					rating: weekRating.optional(),
+				}),
 			)
 			.max(5),
 	}),
 	/** A few clubs of a ranking, the first one first. */
 	z.strictObject({
 		kind: z.literal("table"),
-		/** World ranking points, or what the fans bring in a year, in dollars. */
-		unit: z.enum(["points", "fans"]),
+		/**
+		 * World ranking points, or in dollars, what the fans bring in a year or
+		 * what was paid for players in a window.
+		 */
+		unit: z.enum(["points", "fans", "spent"]),
 		rows: z.array(
 			z.strictObject({
 				club: teamId,

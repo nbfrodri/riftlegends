@@ -32,6 +32,13 @@ export interface NewsRows {
 	readonly leaderBefore: string | null;
 }
 
+/** A series of a club, by its `competition.seriesRecorded`. */
+export interface PastSeries {
+	readonly year: number;
+	readonly day: number;
+	readonly fact: Fact;
+}
+
 /** The career's file, as the news read it. */
 export interface NewsFile {
 	/** Every week with facts, the oldest first. */
@@ -44,6 +51,14 @@ export interface NewsFile {
 	): NewsRows;
 	/** The last `count` games before `position`, each as its `match.ended`. */
 	newsGames(position: number, count: number): readonly Fact[];
+	/** The signings from the week `week` of `year` on, before `position`. */
+	newsTransfers(year: number, week: number, position: number): readonly Fact[];
+	/** The last series of `team` before `position`, or its last with `rival`. */
+	newsLastSeries(
+		team: string,
+		position: number,
+		rival?: string,
+	): PastSeries | undefined;
 	/** The user's clubs and every title. */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
 	/** What the awards of the season `year` are worked out of. */
@@ -66,6 +81,8 @@ export interface NewsWeek
 	readonly honours: Projections["honours"];
 	readonly awardRows: () => AwardRows;
 	readonly gamesBefore: NewsFile["newsGames"];
+	readonly transfersBefore: NewsFile["newsTransfers"];
+	readonly lastSeries: NewsFile["newsLastSeries"];
 	/** The user's club when the fact at `position` was saved, if they had one. */
 	clubAt(position: number): string | null;
 }
@@ -122,6 +139,8 @@ export function readWeek(
 		honours,
 		awardRows: () => file.awardRows(week.year),
 		gamesBefore: file.newsGames,
+		transfersBefore: file.newsTransfers,
+		lastSeries: file.newsLastSeries,
 		clubAt: (position) => {
 			const step = trajectory
 				.filter(
