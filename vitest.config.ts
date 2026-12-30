@@ -99,12 +99,16 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/dilemmas/cycle-season.test.ts",
 		"packages/core/career/dilemmas/promises.test.ts",
 		"packages/core/career/dilemmas/bets.test.ts",
+		// A real career up to its first draft, and one of two seasons (#1625).
+		"packages/core/career/draft-advice-meta.test.ts",
 		// Creates careers with the whole real content and reads one back (#993).
 		"packages/core/career/meta-state.test.ts",
 		"packages/core/meta/patch-seasons.test.ts",
 		"packages/core/test/calibration-report-coverage.test.ts",
 		// Parses the whole real content for the versions of its goldens (#1950).
 		"packages/core/test/golden-coherence.test.ts",
+		// Three AI series per seed.
+		"packages/core/test/natures-unread.test.ts",
 		// 12,000 fights: ~1.5 s idle, past 5 s under load (#1773).
 		"packages/core/match/trades-sample.test.ts",
 		// Three samples of 12,000 fights against the pro tables (#1950).
@@ -269,6 +273,8 @@ const slow: Record<string, string[]> = {
 		// A signing kept into the second season in SQLite (#1617).
 		"apps/desktop/src/core-host/career-market.test.ts",
 		"apps/desktop/src/core-host/career-staff-market.test.ts",
+		// A season and the start of the next, in a real file (#1625).
+		"apps/desktop/src/core-host/career-draft-advice.test.ts",
 		// Two seasons played to read their news (#2043).
 		"apps/desktop/src/core-host/career-news.test.ts",
 		// Whole series read as the result screen reads them (plan 44).

@@ -22,7 +22,7 @@ const nexusTower = (minute: number): MatchEvent => ({
 	side: "blue",
 	zone: "base-red",
 	kills: [],
-	gold: { blue: fictionalMatchContent.rules.economy.tower, red: 0 },
+	gold: { blue: fictionalMatchContent.rules.economy.tower[3], red: 0 },
 	chance: 5000,
 	causes: [],
 });

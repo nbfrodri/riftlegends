@@ -117,7 +117,7 @@ Su puesto cuenta como vacío, con las reglas que ya existen para un puesto vací
 | Quién | Mientras busca |
 | --- | --- |
 | Analista | Los rangos de valor del Mercado los da el siguiente analista; sin otro, son los más anchos. La previa da una palabra en vez del rango de victoria |
-| Assistant | Sin «Pedir ayuda» en el draft (#1626) |
+| Assistant | Sin «Pedir ayuda» en las series que empiezan mientras busca: «Tu assistant coach está buscando candidatos» |
 | Director deportivo | Negocias tú (D3 del [plan 30](30-finanzas.md#director-deportivo)) |
 
 - **La lectura del meta no cambia:** la usa el draft delegado, y una búsqueda no debe tocar una partida (E7).
@@ -200,7 +200,7 @@ En el estado van la búsqueda en marcha y las cinco últimas listas, en campos o
 
 **Paso 2 (#2117).** `search.start` y `search.cancel` permiten un encargo por analista, assistant o director deportivo (#1621). `market.searches` devuelve quién está disponible, los encargos y las cinco últimas listas. La lista se hace tras los fichajes de ayer y antes de las series de hoy. Se excluye a quien ya fichó esta temporada. Si cambia el puesto o el club, o se abre otra temporada, el encargo se cierra sin lista y el hecho indica el motivo. El correo queda para #2118.
 
-Cada texto de «Mientras busca» sale cuando su sistema existe: el del assistant, con #1626; el del director ya sale, en el botón de encargarle una oferta y en sus instrucciones de Staff ([plan 30](30-finanzas.md#hecho-en-1621)). El paso 1 separa de `market-shortlist.ts` la parte que puntúa; la disponibilidad del día se queda allí. El paso 3 actualiza `docs/guia/mercado.md` y pide el visto bueno del diseño con capturas.
+Cada texto de «Mientras busca» sale cuando su sistema existe: el del assistant ya está en el draft (#1626); el del director, en el botón de encargarle una oferta y en sus instrucciones de Staff ([plan 30](30-finanzas.md#hecho-en-1621)). El paso 1 separa de `market-shortlist.ts` la parte que puntúa; la disponibilidad del día se queda allí. El paso 3 actualiza `docs/guia/mercado.md` y pide el visto bueno del diseño con capturas.
 
 ## 6. Riesgos
 

@@ -21,6 +21,10 @@ interface NewsLine {
 		readonly place?: number | undefined;
 		readonly percent?: number | undefined;
 		readonly fee?: number | undefined;
+		readonly spent?: number | undefined;
+		/** In tenths of a point. */
+		readonly rating?: number | undefined;
+		readonly age?: number | undefined;
 		readonly score?: readonly [number, number] | undefined;
 	};
 }
@@ -36,6 +40,13 @@ interface NewsNames {
 
 type NewsKey = Extract<keyof typeof en, `news.${string}`>;
 type Params = Record<string, string | number>;
+
+/** A rating in tenths of a point, always with its decimal. */
+export const ratingText = (tenths: number, locale: string) =>
+	new Intl.NumberFormat(locale, {
+		minimumFractionDigits: 1,
+		maximumFractionDigits: 1,
+	}).format(tenths / 10);
 
 const INTERNATIONALS = ["worlds", "msi", "first-stand"] as const;
 
@@ -59,7 +70,8 @@ export function newsText(
 			: t("news.name.league", { competition: names.competition(id) });
 	};
 	const { club, rival, player, staff, manager, hired } = values;
-	const { players, leagues, place, percent, fee, score } = values;
+	const { players, leagues, place, percent, fee, spent, rating, age, score } =
+		values;
 	const given = {
 		club: club && names.team(club),
 		rival: rival && names.team(rival),
@@ -73,6 +85,9 @@ export function newsText(
 		percent,
 		score: score?.join("–"),
 		fee: fee === undefined ? undefined : names.money(fee),
+		spent: spent === undefined ? undefined : names.money(spent),
+		rating: rating === undefined ? undefined : ratingText(rating, locale),
+		age,
 	};
 	const params: Params = {};
 	for (const [name, value] of Object.entries(given))

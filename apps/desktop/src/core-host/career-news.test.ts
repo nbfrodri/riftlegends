@@ -83,7 +83,7 @@ describe("the news of a career", () => {
 		);
 	}, 60_000);
 
-	it("reads only the facts of its week", () => {
+	it("reads only the facts of its week and the games of its series", () => {
 		const career = played();
 		const last = career.weeks.at(-1);
 		if (!last) throw new Error("no news");
@@ -91,14 +91,44 @@ describe("the news of a career", () => {
 		const db = new DatabaseSync(join(hosts.folder(), `${career.id}.sqlite`));
 		const { changes } = db
 			.prepare(
-				`UPDATE facts SET fact = 'unreadable' WHERE position <
-				(SELECT position FROM projections_weeks WHERE year = ? AND week = ?)`,
+				// The week starts as its first series is recorded, after its games.
+				`WITH week AS (SELECT position AS start FROM projections_weeks
+				WHERE year = ? AND week = ?)
+				UPDATE facts SET fact = 'unreadable'
+				WHERE position < (SELECT start FROM week) AND NOT (
+					type = 'match.ended' AND position > (SELECT MAX(position) FROM facts
+					WHERE type = 'competition.seriesRecorded'
+					AND position < (SELECT start FROM week)))`,
 			)
 			.run(last.year, last.week);
 		db.close();
 		expect(changes).toBeGreaterThan(0);
 		expect(newsOf(game)).toEqual(last);
 	}, 60_000);
+
+	it("lets no class take over in three seasons (#2081)", () => {
+		const told = [forge.seed, 101, 202].flatMap((seed) => {
+			const game = client(hosts.host({ league: 4 }));
+			game.send("career.create", { ...forge, seed });
+			const { step } = player(forge.team, 3);
+			while (step(game)) {}
+			return everyWeek(game).map(({ items }) => items.map((i) => i.class));
+		});
+		// The team of the week is filler: once a week, and it leads only the weeks
+		// with nothing else. How many those are is up to the league, not to it.
+		expect(told.flat()).toContain("weekly");
+		expect(
+			told.filter(([lead, ...rest]) => lead === "weekly" && rest.length > 0),
+		).toEqual([]);
+		expect(
+			told.filter((week) => week.filter((c) => c === "weekly").length > 1),
+		).toEqual([]);
+		const rest = told.flat().filter((one) => one !== "weekly");
+		const most = Math.max(
+			...rest.map((one) => rest.filter((other) => other === one).length),
+		);
+		expect(most).toBeLessThanOrEqual(rest.length / 2);
+	}, 120_000);
 
 	it.each(["es", "en"])("has a text in %s for all it tells", async (locale) => {
 		const { t } = await createI18n(locale);

@@ -1,9 +1,26 @@
 import { DatabaseSync } from "node:sqlite";
-import type { ElectronApplication } from "@playwright/test";
+import type { ElectronApplication, Page } from "@playwright/test";
 import { careerSession } from "./career-session";
 
 // What the tests of the stops of the market (#1743) share: a career in the
 // November its next season starts, with something left to answer in it.
+
+const STOP = [
+	["The market opens", "Se abre el mercado"],
+	["News from the market", "Novedades del mercado"],
+	["Something ends today", "Algo acaba hoy"],
+	["Last day of the market", "Último día de mercado"],
+].flat();
+
+/**
+ * Closes the stop of the market whenever it is in the way: the clubs of the AI
+ * may want one of the user's players on any of its days (#1763).
+ */
+export const closeMarketStops = (page: Page) =>
+	page.addLocatorHandler(
+		page.getByRole("dialog", { name: new RegExp(`^(${STOP.join("|")})$`) }),
+		(stop) => stop.getByRole("button", { name: /^(Close|Cerrar)$/ }).click(),
+	);
 
 interface Overview {
 	readonly year: number;

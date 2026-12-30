@@ -88,8 +88,12 @@ describe("V1: the manager on the club's page", () => {
 			expect(
 				within(box).getByRole("img", { name: words.country }),
 			).toBeTruthy();
-			expect(within(box).getByText(words.profile)).toBeTruthy();
-			expect(within(box).getByText(words.about)).toBeTruthy();
+			// The strip keeps one line (1280x720): the sentence is in its tooltip.
+			expect(term(box, words.profileLabel)).toBe(words.profile);
+			expect(within(box).queryByText(words.about)).toBeNull();
+			const profile = within(box).getByText(words.profile);
+			expect(profile.getAttribute("data-tooltip")).toBe(words.about);
+			expect(profile.tabIndex).toBe(0);
 			expect(term(box, words.reputation)).toMatch(/^\d[\d.,]*$/);
 			expect(term(box, words.since)).toBe("2026");
 

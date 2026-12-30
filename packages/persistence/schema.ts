@@ -10,6 +10,7 @@ import {
 	withLaneKills,
 	withLevelsAndItems,
 	withObjectiveRules,
+	withPatchGold,
 	withPlayChances,
 	withRebuildingNexusTowers,
 	withSideAndNoBaronPlays,
@@ -201,6 +202,10 @@ UPDATE state SET state = json_insert(state,
 WHERE json_valid(state);
 `,
 	},
+	// v30 (plan 38, #1301): the gold of patch 26.01 for the kills, the assists,
+	// the towers by level and the inhibitors in the rules of the content copy,
+	// always.
+	{ content: withPatchGold },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

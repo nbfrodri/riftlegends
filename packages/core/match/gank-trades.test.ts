@@ -467,7 +467,12 @@ describe("the early fights leave the gank moments to the ganks (#1535)", () => {
 		const [[, , earlySeconds = 1] = []] = plays.fightRate;
 		const [mid, midSeconds] = proFights.rate[0];
 		const expected = early / earlySeconds / (mid / midSeconds);
-		const measured = phaseShape(300) / phaseShape(900);
+		// The mean over its twelve minutes: each has its own (#1301).
+		const minutes = Array.from({ length: 12 }, (_, i) => 120 + i * 60);
+		const measured =
+			minutes.reduce((sum, at) => sum + phaseShape(at), 0) /
+			minutes.length /
+			phaseShape(900);
 		// Only the rate from 14:00 is over what the simulation gets of each draw (#2005).
 		expect((measured - (expected * LATE_GOT[0]) / 10_000) ** 2).toBeLessThan(
 			0.002 ** 2,

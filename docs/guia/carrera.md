@@ -36,7 +36,7 @@ La opción «Despido y cambios de club» está activada por defecto al crear la 
 - **Fallo repetido.** Si incumpliste más de la mitad de los objetivos el año anterior y vuelves a incumplir más de la mitad de los resueltos, te despiden. En ese caso basta con fallar el primer split. Un fallo aislado nunca basta.
 - **Vacantes a mitad de temporada.** Las directivas de los demás clubes aplican las mismas reglas. Si despiden a su manager y tu reputación alcanza el nivel del club, puedes recibir una oferta ese mismo día. Si ya tienes una oferta de ese club, no se duplica.
 - **Relevos.** Un club sin manager contrata a otro: el de mejor reputación de los que están sin club o, si ninguno da el nivel, uno nuevo. Si te ha hecho una oferta, espera a tu respuesta o a que caduque. Lo mismo hace tu antiguo club cuando te vas. Sus objetivos y su staff no cambian. Inicio te avisa de los despidos y relevos de tu liga y de tus antiguos clubes hasta que juegas tu siguiente serie o cambia la temporada.
-- **El manager de cada club.** La ficha de un club muestra quién lo dirige, desde cuándo, su reputación y su perfil, con una frase que lo explica. «Ver trayectoria» abre sus clubes, resultados, trofeos y despidos.
+- **El manager de cada club.** La ficha de un club muestra quién lo dirige, desde cuándo, su reputación y su perfil; pasa el ratón por el perfil para ver qué significa. «Ver trayectoria» abre sus clubes, resultados, trofeos y despidos.
   - **Comprador:** ficha aunque no tenga hueco y mira menos el precio. Si un titular pide irse, lo pone en venta.
   - **Cantera:** prefiere jóvenes con margen, al fichar y al renovar.
   - **Ganar ya:** busca nivel actual y veteranos, con contratos cortos.

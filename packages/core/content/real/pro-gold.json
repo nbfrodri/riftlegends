@@ -1,0 +1,26 @@
+{
+	"provenance": {
+		"source": "Leaguepedia",
+		"domain": "lol.fandom.com",
+		"licence": "CC BY-SA 3.0",
+		"attribution": "Agregados de las timelines de Riot que guarda Leaguepedia (https://lol.fandom.com/wiki/Leaguepedia), CC BY-SA 3.0 Unported. No se guardan datos por partida.",
+		"season": 2026
+	},
+	"games": { "CBLOL": 275, "LCK": 502, "LCP": 301, "LCS": 260, "LEC": 383 },
+	"matched": 1703,
+	"fight": {
+		"until15": { "takes": 1664, "slope": 965 },
+		"until20": { "takes": 1284, "slope": 1338 },
+		"from15": { "takes": 6848, "slope": 2244 }
+	},
+	"siege": {
+		"until15": { "takes": 20440, "slope": 997 },
+		"until20": { "takes": 25922, "slope": 1251 },
+		"from15": { "takes": 93042, "slope": 1920 }
+	},
+	"objective": {
+		"until15": { "takes": 7951, "slope": 956 },
+		"until20": { "takes": 1508, "slope": 1949 },
+		"from15": { "takes": 7316, "slope": 2378 }
+	}
+}
