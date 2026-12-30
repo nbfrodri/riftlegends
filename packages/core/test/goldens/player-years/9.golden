@@ -1,4 +1,4 @@
-# sim_version=89 content_version=3823946166
+# sim_version=89 content_version=1290120301
 {"age":27,"attributes":{"aggression":[91,-150,8,0,0],"farming":[77,-150,8,0,0],"mechanics":[86,-150,8,0,0],"skirmishing":[76,-150,8,0,0]},"level":91,"player":"Kiin"}
 {"age":25,"attributes":{"communication":[79,200,12,-57,0],"composure":[85,200,12,-99,0],"consistency":[85,200,12,-99,0],"focus":[78,200,12,-49,0],"resilience":[82,200,12,-78,0],"shotcalling":[80,200,12,-64,0],"teamwork":[83,200,12,-85,0]},"level":91,"player":"Canyon"}
 {"age":25,"attributes":{"communication":[78,150,9,-37,0],"consistency":[82,150,9,-58,0],"focus":[78,150,9,-37,0],"resilience":[82,150,9,-58,0],"shotcalling":[79,150,9,-42,0]},"level":93,"player":"Chovy"}
