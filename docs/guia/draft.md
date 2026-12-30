@@ -159,4 +159,6 @@ Debajo, las barras comparan los dos equipos en cada fase (inicio, medio y final)
 
 Abajo ves tu probabilidad de ganar **este mapa** antes y después del draft, por ejemplo de 50–65 % a 60–75 %: «El draft te favorece». Si se mueve menos de 10 puntos, «El draft no cambia mucho». Al cambiar los roles o el plan se recalcula la segunda.
 
+Al acabar el mapa, el resultado te lo recuerda: «Tu draft te dio ventaja» o «Tu draft te costó ventaja». Sale de esas mismas dos probabilidades, nunca de quién ganó: puedes perder con un buen draft y ganar con uno malo. Si apenas cambió, no dice nada. **Ejemplo:** pasas de 45–60 % a 55–70 % y pierdes; el draft fue bueno y el mapa se decidió en otra cosa.
+
 Siguiente: [composiciones](composiciones.md) y [cómo se decide una partida](partida.md).
