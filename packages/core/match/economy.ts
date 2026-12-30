@@ -106,6 +106,16 @@ export interface Slot {
 	readonly index: number;
 }
 
+type Kill = MatchEvent["kills"][number];
+
+/** What assists share of the gold the victim's level adds to `kill` (#1301). */
+export const assistLevelGold = ({ assists, levelGold = 0 }: Kill) =>
+	assists.length > 0 ? idiv(levelGold, 2) : 0;
+
+/** What `kill` pays its killer over the usual: the victim's level, first blood and shutdown. */
+const killerExtra = ({ levelGold = 0, firstBlood, shutdown = 0 }: Kill) =>
+	levelGold + (firstBlood?.killerGold ?? 0) + shutdown;
+
 /**
  * Gold each player earned in one event, by side and role (the passive income
  * is not here): kills and assists pay who made them, each side from what it
@@ -129,14 +139,10 @@ export function paidByRole(
 		const killer = slots.get(k.killer);
 		// In a fight both sides can score: a kill is its killer's side's.
 		const side = killer?.side ?? event.side;
-		if (killer)
-			pay(
-				side,
-				killer,
-				economy.kill + (k.firstBlood?.killerGold ?? 0) + (k.shutdown ?? 0),
-			);
+		if (killer) pay(side, killer, economy.kill + killerExtra(k));
 		// One bag per kill, split among the assistants; the first takes the rest.
-		const bag = economy.assist + (k.firstBlood?.assistGold ?? 0);
+		const bag =
+			economy.assist + assistLevelGold(k) + (k.firstBlood?.assistGold ?? 0);
 		const share = idiv(bag, k.assists.length || 1);
 		for (const [index, id] of k.assists.entries()) {
 			const helper = slots.get(id);
@@ -168,8 +174,8 @@ const LANE_FARM = 150;
 
 /**
  * Lane farm of one event, by side and role (#1174): the farm of a lane trade,
- * to its winner's laners. The gold of its kills (the kill, its first blood or
- * shutdown, a solo bonus or the assist bag of the bot lane) is not farm: the
+ * to its winner's laners. The gold of its kills (the kill, its victim's level,
+ * first blood or shutdown, a solo bonus or the assist bag of the bot lane) is not farm: the
  * rest is the lane gold, which farms up to `LANE_FARM`. Any other event farms
  * nothing.
  */
@@ -186,8 +192,9 @@ export function laneFarmByRole(
 			sum +
 			economy.kill +
 			bag +
-			(k.shutdown ?? 0) +
-			(k.firstBlood ? k.firstBlood.killerGold + k.firstBlood.assistGold : 0) +
+			killerExtra(k) +
+			assistLevelGold(k) +
+			(k.firstBlood?.assistGold ?? 0) +
 			(k.soloKill ? SOLO_GOLD : 0),
 		0,
 	);
