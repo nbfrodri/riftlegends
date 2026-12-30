@@ -77,7 +77,7 @@ export function EventStage({
 			{table.isTable ? (
 				<StandingsTable
 					rows={tableRows(table.data?.rows ?? [], isOurs)}
-					isOurs={isOurs}
+					isMarked={isOurs}
 					teamName={teamName}
 					onOpen={onOpenTeam}
 				/>

@@ -301,9 +301,13 @@ test("Worlds shows its table with the teams of the league marked", async () => {
 		expect(
 			within(rows[index] as HTMLElement).getByRole("button", { name }),
 		).toBeTruthy();
-	expect(
-		rows.map((row) => row.getAttribute("aria-current") === "true"),
-	).toEqual([false, true, true, true, true]);
+	expect(rows.map((row) => row.hasAttribute("data-marked"))).toEqual([
+		false,
+		true,
+		true,
+		true,
+		true,
+	]);
 	await user.click(
 		region("Swiss").getByRole("button", { name: "Ver clasificación" }),
 	);

@@ -229,6 +229,21 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	expect(await fits(appWindow)).toBe(true);
 });
 
+/** Plays day by day, the user's series too, until `there`. */
+async function playUntil(
+	game: Awaited<ReturnType<typeof careerSession>>,
+	there: () => Promise<boolean>,
+) {
+	while (!(await there())) {
+		const { day } = await game.query<{ day: number | null }>("season.overview");
+		if (day === null) throw new Error("the season ended first");
+		const facts = await game.send("season.playDay", { day });
+		const pending = facts.find((f) => f.type === "competition.seriesPending");
+		if (pending)
+			await game.send("season.simulateSeries", { series: pending.series });
+	}
+}
+
 test("the playoff path fits Home and opens the full bracket by keyboard", async ({
 	appWindow: page,
 	electronApp,
@@ -244,16 +259,10 @@ test("the playoff path fits Home and opens the full bracket by keyboard", async 
 		name: "Playoffs",
 		ironman: false,
 	});
-	for (;;) {
+	await playUntil(game, async () => {
 		const { next } = await game.query<CareerOverview>("career.overview");
-		if (next?.stage === "playoffs") break;
-		const { day } = await game.query<{ day: number | null }>("season.overview");
-		if (day === null) throw new Error("Forge missed the playoffs");
-		const facts = await game.send("season.playDay", { day });
-		const pending = facts.find((f) => f.type === "competition.seriesPending");
-		if (pending)
-			await game.send("season.simulateSeries", { series: pending.series });
-	}
+		return next?.stage === "playoffs";
+	});
 	await game.end();
 	await page.reload();
 	await enterCareer(electronApp, () =>
@@ -269,5 +278,56 @@ test("the playoff path fits Home and opens the full bracket by keyboard", async 
 	expect(await fits(page)).toBe(true);
 	expect(await spilled(home)).toEqual([]);
 	await match.press("Enter");
+	await expect(page.getByRole("group", { name: "Bracket" })).toBeVisible();
+});
+
+test("the playoffs without the user's team fit Home and open their bracket", async ({
+	appWindow: page,
+	electronApp,
+}) => {
+	const menu = page.getByRole("navigation", { name: "Main menu" });
+	await expect(menu).toBeVisible();
+	const game = await careerSession(electronApp);
+	await game.send("career.create", {
+		team: "flintwake",
+		content: "fictional",
+		seed: 11,
+		name: "Out",
+		ironman: false,
+	});
+	await playUntil(game, async () => {
+		const { competitions } = await game.query<{
+			competitions: { stages: { stage: string; status: string }[] }[];
+		}>("season.overview");
+		return competitions.some(({ stages }) =>
+			stages.some((row) => row.stage === "playoffs" && row.status === "live"),
+		);
+	});
+	const { next } = await game.query<CareerOverview>("career.overview");
+	expect(next, "Flintwake is out of the playoffs").toBeNull();
+	await game.end();
+	await page.reload();
+	await enterCareer(electronApp, () =>
+		menu
+			.getByRole("region", { name: "Career" })
+			.getByRole("button", { name: "Continue" })
+			.click(),
+	);
+	const home = page.getByRole("main");
+	const event = home.getByRole("region", {
+		name: "Now playing, without your team",
+	});
+	await expect(event.getByText("Your season is over")).toBeVisible();
+	const bracket = home.getByRole("region", { name: "Playoffs" });
+	for (const size of [
+		{ width: 1280, height: 720 },
+		{ width: 1366, height: 768 },
+	]) {
+		await page.setViewportSize(size);
+		await expect(bracket.getByRole("listitem")).toHaveCount(3);
+		expect(await fits(page)).toBe(true);
+		expect(await spilled(home), `${size.width}px`).toEqual([]);
+	}
+	await event.getByRole("button", { name: /, Playoffs, Bo/ }).press("Enter");
 	await expect(page.getByRole("group", { name: "Bracket" })).toBeVisible();
 });

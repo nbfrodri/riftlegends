@@ -142,7 +142,7 @@ export function Standings({
 				<StandingsTable
 					rows={rows}
 					cuts={cuts}
-					isOurs={(team) => team === home.team}
+					mine={home.team}
 					teamName={teamName}
 					onOpen={onOpen}
 				/>
@@ -155,18 +155,22 @@ export function Standings({
 	);
 }
 
-/** Some rows of a table, ours marked; each opens its team. */
+/** Some rows of a table, the user's or some others marked; each opens its team. */
 export function StandingsTable({
 	rows,
 	cuts,
-	isOurs,
+	mine,
+	isMarked,
 	teamName,
 	onOpen,
 }: {
 	rows: StandingsView["rows"];
 	/** The last place of what leads to the same. */
 	cuts?: ReadonlySet<number>;
-	isOurs: (team: string) => boolean;
+	/** The user's team. */
+	mine?: string;
+	/** Other teams that stand out, as those of the user's league. */
+	isMarked?: (team: string) => boolean;
 	teamName: (id: string) => string;
 	onOpen: (team: string) => void;
 }) {
@@ -188,16 +192,18 @@ export function StandingsTable({
 			<tbody>
 				{rows.map((row) => {
 					const name = teamName(row.team);
-					const mine = isOurs(row.team);
+					const isMine = row.team === mine;
+					const marked = isMine || !!isMarked?.(row.team);
 					return (
 						<tr
 							key={row.team}
-							aria-current={mine ? "true" : undefined}
+							aria-current={isMine ? "true" : undefined}
+							data-marked={marked || undefined}
 							data-cut={cuts?.has(row.rank) || undefined}
 							className={cn(
 								"relative border-canvas border-b last:border-b-0 hover:bg-surface",
 								cuts?.has(row.rank) && "border-muted last:border-b",
-								rowTone(mine),
+								rowTone(marked),
 							)}
 						>
 							<td className="ps-3 text-muted">{row.rank}</td>
