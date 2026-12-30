@@ -109,6 +109,10 @@ const seasonOverview = z.strictObject({
 					]),
 					name: stageNameSchema.optional(),
 					status,
+					/**
+					 * The days of its first and last series, both included: the
+					 * planned ones for those still to play (#2233).
+					 */
 					startDay: count,
 					endDay: count,
 				}),
