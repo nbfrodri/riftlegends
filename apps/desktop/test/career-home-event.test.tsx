@@ -277,10 +277,20 @@ test("the own series is back in six days, not in seven", async () => {
 test("a rival to be decided has its place in both cards", async () => {
 	await open({ slots: [semi, final()], ...own });
 	expect(hero().getByRole("button", { name: "Shoal" })).toBeTruthy();
-	expect(hero().getByText("Rival por decidir")).toBeTruthy();
+	expect(hero().getByText("Por decidir")).toBeTruthy();
 	expect(
 		hero().getByRole("button", { name: /^Shoal contra Por decidir, / }),
 	).toBeTruthy();
+});
+
+test("an event that has not started does not say it is being played", async () => {
+	await open({
+		slots: [slot(60, [null, null]), final({ day: 62, teams: [null, null] })],
+		league: "pending",
+	});
+	const card = region("Próximo torneo, sin tu equipo");
+	expect(card.getAllByText("Por decidir")).toHaveLength(2);
+	expect(card.queryByText("Rival por decidir")).toBeNull();
 });
 
 test("Worlds shows its table with the teams of the league marked", async () => {
