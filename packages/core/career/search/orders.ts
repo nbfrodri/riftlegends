@@ -16,7 +16,9 @@ import { empty, record } from "./state";
 function available(state: MarketState) {
 	const { career } = state;
 	const posts = teamPositions(career, career.team);
-	return [...posts.analysts, posts.assistantCoach].flatMap((person) => {
+	const { analysts, assistantCoach, sportingDirector } = posts;
+	const eligible = [...analysts, assistantCoach, sportingDirector];
+	return eligible.flatMap((person) => {
 		if (!person || career.searches?.running.some((s) => s.person === person))
 			return [];
 		const member = staffIn(state, person);

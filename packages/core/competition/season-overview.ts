@@ -1,8 +1,13 @@
 import { max } from "../math/int";
+import type { CalendarStage } from "./calendar";
 import { drawStatuses } from "./draw-view";
 import type { RunningSeason } from "./handlers";
 import { extraPlaces } from "./region-seats";
-import type { StageProgress } from "./season-stages";
+import {
+	isUnusedReservation,
+	localFixtureId,
+	type StageProgress,
+} from "./season-stages";
 import { nextSlot, slotById } from "./season-views";
 import { type StageNode, stageKey } from "./stage-model";
 
@@ -67,13 +72,32 @@ function leaderOf(
 	);
 }
 
+/**
+ * The days of the first and last series of a stage: those played and those the
+ * calendar keeps for the rest, which a tiebreaker or a round that is not needed
+ * can still move. Without any, the days its format allows (#2233).
+ */
+function stageDates(
+	{ stages }: RunningSeason,
+	{ ref, startDay, endDay, series }: CalendarStage,
+) {
+	const progress = stages.get(stageKey(ref));
+	const isUsed = ({ id }: (typeof series)[number]) =>
+		!isUnusedReservation(progress, localFixtureId(id));
+	return {
+		startDay: series.find(isUsed)?.day ?? startDay,
+		// The end of the weeks of the format is not one of its days.
+		endDay: [...series].reverse().find(isUsed)?.day ?? endDay - 1,
+	};
+}
+
 /** The `season.overview` query (plan 31, Q1). */
 export function seasonOverview(season: RunningSeason | undefined) {
 	if (!season) return { year: 0, day: null, competitions: [] };
-	const windows = new Map(
-		season.calendar.map(({ ref, startDay, endDay }) => [
-			stageKey(ref),
-			{ startDay, endDay },
+	const dates = new Map(
+		season.calendar.map((entry) => [
+			stageKey(entry.ref),
+			stageDates(season, entry),
 		]),
 	);
 	const next = nextSlot(season);
@@ -93,7 +117,7 @@ export function seasonOverview(season: RunningSeason | undefined) {
 				play: node.stage.play.type,
 				...(node.stage.name && { name: node.stage.name }),
 				status: stageStatus(progress, key === started),
-				...(windows.get(key) ?? { startDay: 0, endDay: 0 }),
+				...(dates.get(key) ?? { startDay: 0, endDay: 0 }),
 			};
 		});
 		const status = competitionStatus(stages);

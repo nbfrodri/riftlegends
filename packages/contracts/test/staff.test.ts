@@ -88,14 +88,24 @@ describe("STAFF_ATTRIBUTES (C1)", () => {
 });
 
 describe("STAFF_ROLES (C2)", () => {
-	it("lists the five roles", () => {
+	it("lists the six posts", () => {
 		expect(STAFF_ROLES).toEqual([
 			"headCoach",
 			"assistantCoach",
 			"analyst",
 			"positionalCoach",
 			"psychologist",
+			"sportingDirector",
 		]);
+	});
+
+	it("allows a director only as an assigned post, once", () => {
+		const posts = { ...noPositions, sportingDirector: "bo" };
+		expect(staffPositions.parse(posts)).toEqual(posts);
+		const twice = { ...posts, headCoach: "bo" };
+		expect(staffPositions.safeParse(twice).success).toBe(false);
+		const role = { role: "sportingDirector" };
+		expect(staffRole.safeParse(role).success).toBe(false);
 	});
 
 	it("gives the positional coach a position", () => {

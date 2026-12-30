@@ -3,8 +3,8 @@ import type {
 	StaffPost,
 	StaffRole,
 } from "@rift-legends/contracts";
-import { ROLES } from "@rift-legends/contracts";
 import type { Emitted } from "../server/dispatcher";
+import { heldPosts } from "../staff/positions";
 import type { Career } from "./career";
 
 // What the staff's answers read of their past (plan 29, hiring; #1941): the
@@ -26,23 +26,8 @@ interface Tenure {
 export type Tenures = ReadonlyMap<string, Tenure>;
 
 /** Everyone with a post, and its role. */
-const holdersOf = ({
-	analysts,
-	positionalCoaches,
-	...single
-}: StaffPositions): (readonly [string, StaffRole])[] => [
-	...(["headCoach", "assistantCoach", "psychologist"] as const).flatMap(
-		(role) => {
-			const person = single[role];
-			return person === undefined ? [] : [[person, role] as const];
-		},
-	),
-	...analysts.map((person) => [person, "analyst"] as const),
-	...ROLES.flatMap((position) => {
-		const person = positionalCoaches[position];
-		return person === undefined ? [] : [[person, "positionalCoach"] as const];
-	}),
-];
+const holdersOf = (positions: StaffPositions) =>
+	heldPosts(positions).map(({ person, post }) => [person, post.role] as const);
 
 /** Who the fact says holds, or held, a post, and its role. */
 function heldIn(fact: Emitted): readonly (readonly [string, StaffRole])[] {

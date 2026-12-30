@@ -223,7 +223,7 @@ export function RunProgress({
 				aria-valuenow={done}
 				aria-valuetext={t("competition.advance.playing", {
 					day: run.day,
-					end: run.toDay,
+					end: run.toDay - 1,
 				})}
 				className="h-1 overflow-hidden bg-line"
 			>
