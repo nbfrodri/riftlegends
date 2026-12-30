@@ -4,6 +4,7 @@ import {
 	type Role,
 	type SeriesOptions,
 } from "@rift-legends/contracts";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { Ban, Minus, Plus } from "lucide-react";
 import { memo, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -149,6 +150,7 @@ function DecisionEntry({
 						<ul aria-labelledby={`${id}-alternatives`} className="grid gap-1.5">
 							{decision.alternatives.map((alternative) => {
 								const name = championLabel(options, alternative.champion);
+								const gap = behindOf(alternative, decision);
 								return (
 									<li
 										key={alternative.champion}
@@ -161,11 +163,17 @@ function DecisionEntry({
 										/>
 										<span className="min-w-0">
 											<span className="block truncate">{name}</span>
-											<span className="block text-[12px] text-muted">
-												{t(
-													`draft.aiPanel.behind.${behindOf(alternative, decision)}`,
-												)}
-											</span>
+											<Tooltip
+												disabled={gap !== "higher"}
+												focusable
+												content={t("draft.aiPanel.behind.higher")}
+											>
+												<span className="block text-[12px] text-muted">
+													{t(
+														`draft.aiPanel.behind.${gap === "higher" ? "equal" : gap}`,
+													)}
+												</span>
+											</Tooltip>
 										</span>
 									</li>
 								);

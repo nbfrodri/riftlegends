@@ -26,6 +26,7 @@ import type {
 	KeptMail,
 	MarketAppraisal,
 	MarketClosed,
+	MarketDirector,
 	MarketMoves,
 	MarketNegotiations,
 	MarketOpening,
@@ -47,6 +48,7 @@ import type {
 	DrawView,
 	PickRecordsView,
 	ScheduleView,
+	StageRaceView,
 	StandingsView,
 	TournamentPresetView,
 } from "./competition/index";
@@ -96,6 +98,8 @@ export interface QueryViews {
 	/** `null` until the stage knows its teams. */
 	"competition.standings": StandingsView | null;
 	"competition.destinations": StandingsView["destinations"];
+	/** `null` where every place gives the same, or the stage has no table. */
+	"competition.race": StageRaceView | null;
 	"competition.bracket": BracketView | null;
 	"competition.draw": DrawView;
 	"competition.schedule": ScheduleView;
@@ -153,6 +157,8 @@ export interface QueryViews {
 	"market.quote": MarketQuote;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.negotiations": MarketNegotiations | null;
+	/** `null` for the same. */
+	"market.director": MarketDirector | null;
 	/** `null` before `career.create` and for a user without a club. */
 	"market.closed": MarketClosed | null;
 	/** `null` before `career.create`. */

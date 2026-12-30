@@ -47,6 +47,8 @@ export const useOpinions = (params: QueryParams<"market.opinions">) =>
 	useMarketQuery("market.opinions", params);
 /** The offers of the user's club, made and received. */
 export const useNegotiations = () => useMarketQuery("market.negotiations", {});
+/** Who negotiates for the user and within what (plan 30, D1 to D4). */
+export const useMarketDirector = () => useMarketQuery("market.director", {});
 /** Those that are over in this window. */
 export const useClosedTalks = () => useMarketQuery("market.closed", {});
 /** Who has moved in the last window of each league. */

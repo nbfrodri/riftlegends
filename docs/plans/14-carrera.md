@@ -30,7 +30,7 @@ Eres el manager de un equipo real y juegas su temporada. Al elegir equipo ves lo
 | --- | --- |
 | Nueva carrera | Ligas, clubes y lo que pide cada directiva, con plantilla, staff y dinero ([plan 28 §6](28-gestor-de-carreras.md#66-paso-1-el-club-2007)) |
 | Barra lateral | Escudo, fecha del juego y «Continuar» (o el motivo por el que no se puede) |
-| Inicio | Próxima serie con los dos equipos y sus últimas 5 series, avisos, objetivos con su estado y puesto, y la clasificación alrededor de tu puesto |
+| Inicio | Próxima serie con los dos equipos y sus últimas 5 series, avisos, objetivos con su estado y puesto, y la tabla o el cuadro de tu fase |
 
 Guía: [carrera y directiva](../guia/carrera.md).
 
@@ -42,8 +42,8 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | --- | --- | --- |
 | M1 | La app arranca en el menú principal: Carrera («Continuar», «Nueva carrera», «Cargar»), Draft rápido, Torneo y Sandbox, más Campeones, Base de datos, Ajustes y Salir (#862) | Sin carreras guardadas, «Continuar» y «Cargar» no aparecen |
 | M2 | Fuera de la carrera no hay barra lateral; cada modo lleva un botón «Menú principal» que vuelve al menú ([P1](#5-decisiones-del-usuario-01-12-2026)). Va en una barra de la página bajo la barra de la ventana, con las secciones del modo como pestañas a la derecha (#833) | Un torneo en curso se conserva al volver al menú mientras la app está abierta, como hoy |
-| M3 | Dentro de la carrera la barra lateral muestra Inicio, Calendario, Plantilla, Mercado, Competición, Campeones, Base de datos, Entrenamiento, Noticias e Historial; en el pie, Ajustes y «Menú principal». Ni Draft ni Torneo | Las secciones sin pantalla salen como «Próximamente», como hoy |
-| M4 | La cabecera de la barra lateral muestra el escudo, el nombre del equipo y la fecha de la carrera, no el club de ejemplo | Barra plegada: solo el escudo y el nombre en el tooltip |
+| M3 | «Mi club», debajo de Correo, abre la ficha del equipo actual y queda marcado. «Volver» recupera la pantalla anterior | Tras cambiar de club abre el nuevo. Sin club desaparece. La barra cabe plegada y desplegada a 1280×720 |
+| M4 | La cabecera muestra la fecha. El escudo y el nombre abren la misma ficha que «Mi club» | Barra plegada: solo el escudo y el nombre en el tooltip |
 | M5 | «Menú principal» desde la carrera cierra su sesión (ya guardada) y vuelve al menú; «Continuar» la reabre en el mismo punto | Con la serie del usuario a medias, vuelve al mismo paso del draft (plan 13, D2) |
 | M6 | Ajustes abierto desde la carrera vuelve a la carrera con «Volver»; abierto desde el menú, al menú | La pestaña se conserva (plan 32, P2) |
 
@@ -73,6 +73,8 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | I1 | `career.overview` da fecha, próxima serie del equipo (rival, competición, fase, Bo y día), objetivos con su estado y las 5 últimas series | Sin próxima serie (eliminado o fin de temporada): `next: null` |
 | I2 | Inicio lo muestra con el partido primero; un clic en el rival abre su página y uno en una serie jugada (tuya o del rival), su resultado. Todos los avisos van en una lista: primero lo que falló, luego lo que espera respuesta ([plan 56](56-correo-del-manager.md#hecho-en-2121)) y luego las novedades | Sin próxima serie o rival por decidir: lo dice en texto. Más de cuatro avisos: los cuatro primeros; lo que espera respuesta está entero en Correo (#2123) |
 | I3 | Inicio cabe en 1280×720 y 1366×768 sin scroll de página | En inglés |
+| I2b | En una eliminatoria, Inicio muestra tus cruces, el siguiente rival y adónde vas si ganas o pierdes. Cada resultado abre su serie y «Ver cuadro», la fase (#2232) | Rival por decidir, caída al cuadro inferior, perdedor que sigue en otra fase, eliminado, subcampeón y campeón de un split. Ganar una serie que solo ordena a los que ya están fuera sigue siendo «Eliminado» (LCP). La última fase jugada se queda hasta tu siguiente serie de liga |
+| I2c | Con tabla, dice si estás en las plazas que siguen en el split, y si ya es definitivo, y marca el corte (#2232) | Antes de la primera serie, solo las plazas. Si todos los puestos dan lo mismo, nada. Corte fuera de las cinco filas: lo dice el número de plazas |
 
 ### Previa de la serie
 
@@ -133,7 +135,7 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | Rutas | `/carrera` es el layout (`careers/career-layout.tsx`) y guarda `session` en el search de sus hijas (`retainSearchParams`): `/carrera` (Inicio provisional hasta #815), `calendario`, `competicion`, `competicion/$competition`, `serie/$series`, `equipo/$team`, `mercado`, `campeones` y `base-de-datos`. Ajustes queda fuera y «Volver» regresa a la misma pantalla |
 | Temporada (K1) | `SeasonScope` lleva las rutas de su temporada (`routes`: Sandbox, Torneo o carrera), así que calendario, competición, serie y equipo abren las suyas. En la carrera, Competición dice «Temporada 2026» y no tiene los botones de avance: avanza «Continuar» (P2, #815). El `SeasonHandle` de la carrera, con su posición, lo guardan «Abrir», «Continuar» y «Empezar» en la caché mientras dura la sesión |
 | Fecha (K3) | El próximo día que se juega según `season.overview` o, con la temporada acabada, su último día. `CareerSessionProvider` la da a `useGameDate`: ficha, tabla y filtros de edad del mercado |
-| Barra lateral (M3, M4) | Inicio, Calendario, Plantilla, Mercado, Competición, Campeones, Base de datos, Entrenamiento, Noticias e Historial; Entrenamiento, «Próximamente». Pie: Ajustes y «Menú principal» (la barra de título no repite el suyo). Cabecera: escudo, nombre del equipo (de la copia del contenido) y fecha. Plegada, solo el escudo con el nombre en el tooltip. Lo seleccionado, con relleno. Alt+B vuelve, y plegada o no se recuerda (`riftlegends.sidebar.expanded`) |
+| Barra lateral (M3, M4) | Inicio, Correo, Mi club, Calendario, Plantilla, Staff, Mercado, Finanzas, Competición, Ranking, Campeones, Base de datos, Tu trayectoria, Entrenamiento, Noticias e Historial. Entrenamiento, «Próximamente». Pie: Ajustes y «Menú principal» (la barra de título no repite el suyo). Cabecera: escudo, nombre del equipo (de la copia del contenido) y fecha. Plegada, solo el escudo con el nombre en el tooltip. Lo seleccionado, con relleno. Alt+B pliega o despliega la barra, y plegada o no se recuerda (`riftlegends.sidebar.expanded`) |
 | Salir (M5) | «Menú principal» manda `core.end(sessionId)` (canal `core:end`; main comprueba el marco y el host valida el id). El host olvida la sesión y cierra el fichero de la carrera, así que se puede borrar. «Continuar» la vuelve a abrir en el mismo punto, también a mitad del draft |
 
 **Hecho en #814 (K2):** `career.overview` dice qué contenido copió la carrera (`content`) y `CareerSessionProvider` lo reparte. Dentro de la carrera, Mercado, Campeones y Base de datos usan su sesión (`BrowseSessionProvider`, sin abrir una de draft rápido ni leer su draft en curso), y los nombres de equipo de Competición y las series piden ese contenido (`useContentSet`). Fuera de la carrera siguen con el de la app. Así una carrera ficticia con la app en contenido real muestra sus equipos, jugadores y campeones.
@@ -182,7 +184,7 @@ El partido manda (elegido por el usuario el 24-12, [#1996](https://github.com/nb
 └────────────────────────┴─────────────────┴───────────────────┘
 ```
 
-Todo sale de `career.overview` (I1) más las consultas de temporada que ya existen. Forma (#801): `{ team, year, day, next, objectives, recent }`; `year` y `day` son los de `season.overview` (la fecha se pinta con `dayDate`), `next` es `{ series, competition, stage, day, bestOf?, round?, opponent }` o `null`, cada objetivo lleva `status` (`pending`, `met` o `missed`) y su `placement` o `qualified`, y `recent` son las 5 series de `team.profile`. Antes de `career.create` responde `null`. La clasificación es un recorte de la de tu fase alrededor de tu puesto.
+Todo sale de `career.overview` (I1) más las consultas de temporada que ya existen. Forma (#801): `{ team, year, day, next, objectives, recent }`; `year` y `day` son los de `season.overview` (la fecha se pinta con `dayDate`), `next` es `{ series, competition, stage, day, bestOf?, round?, opponent }` o `null`, cada objetivo lleva `status` (`pending`, `met` o `missed`) y su `placement` o `qualified`, y `recent` son las 5 series de `team.profile`. Antes de `career.create` responde `null`.
 
 **Hecho en #815:**
 
@@ -192,7 +194,8 @@ Todo sale de `career.overview` (I1) más las consultas de temporada que ya exist
 | Sorteo en la carrera | Es una parada: la ceremonia acaba en «Cerrar» y al cerrarla el avance no sigue (en Sandbox y Torneo sí sigue, plan 33) |
 | Tu serie (A1, A3) | Con «Parar», «Continuar» para en la previa (#816) y, cerrada esta, la reabre y dice por qué espera («Tu serie contra T1 está pendiente.»). Con «Simular», también la que ya esperaba: la juega el coach y el avance sigue. Si la carrera se reabre en el día de tu serie, `season.playDay` responde `wrong-action` y la serie se toma del calendario de ese día |
 | Fin (A4) | Con la temporada acabada, Inicio muestra el resumen («Temporada 2026 terminada» y los objetivos cumplidos) y «Continuar» abre la pretemporada del año siguiente ([§7](#7-segunda-temporada-1429)). Despedido, «Continuar» queda desactivado con el motivo en su tooltip y en su descripción. Las paradas que no son un sorteo llevan a Inicio |
-| Inicio (I2, I3), rehecho en #1996 | `careers/home/`. **Partido** (`next-series.tsx`): los dos equipos con sus titulares, su puesto en la tabla y en el mundo y sus últimas 5 series; en el centro, «Hoy», «Mañana» o la fecha. Acabada la temporada, el resumen con el puesto en cada objetivo. **Avisos** (`alerts.tsx`): una lista con una sola forma; cada origen (`alert-sources.tsx`) solo añade los suyos. **Directiva** (`board.tsx`): confianza, lo que queda para fichar y para sueldos, y objetivos. La clasificación es la de la fase de tabla más reciente, 5 filas alrededor de tu puesto. Cabe en 1280×720 y 1366×768 (E2E) |
+| Inicio (I2, I3), rehecho en #1996 | `careers/home/`. **Partido** (`next-series.tsx`): los dos equipos con sus titulares, su puesto en la tabla y en el mundo y sus últimas 5 series; en el centro, «Hoy», «Mañana» o la fecha. Acabada la temporada, el resumen con el puesto en cada objetivo. **Avisos** (`alerts.tsx`): una lista con una sola forma; cada origen (`alert-sources.tsx`) solo añade los suyos. **Directiva** (`board.tsx`): confianza, lo que queda para fichar y para sueldos, y objetivos. La fase la elige `home-phase.ts`: la de la próxima serie, salvo que sea una tabla en la que aún no has jugado, o la última jugada. Una eliminatoria sale de `competition.bracket` (I2b); una tabla, con cinco filas alrededor de tu puesto y el estado de `competition.race` (I2c). Cabe en 1280×720 y 1366×768 (E2E) |
+| Clasificado o eliminado (I2c) | `stage-race.ts` lee de los formatos qué da cada puesto dentro de su split: la fase que lo cierra, un play-in o nada. `rank-range.ts` calcula los puestos aún posibles. Con pocas series por jugar prueba todos los resultados con los criterios de la liga; antes, cuenta solo victorias y da el empate por no resuelto. En Swiss sigue los emparejamientos por balance. Es una consulta: sin hechos ni estado |
 | Sorteos ya vistos | En una sesión nueva, los sorteos de fases ya empezadas cuentan como vistos: reabrir la carrera no repite sus ceremonias |
 
 ### Previa

@@ -75,8 +75,8 @@ export function recentHonours(
 	player: string,
 ): RecentHonours {
 	const { content, recordRows } = state.career;
-	const rows = recordRows?.() ?? NO_ROWS;
 	const { year } = state.season;
+	const rows = recordRows?.(year - CLOSED_SEASONS) ?? NO_ROWS;
 	let last = known.get(content);
 	if (last?.rows !== rows || last.year !== year) {
 		last = { rows, year, of: readRecent(state, rows) };

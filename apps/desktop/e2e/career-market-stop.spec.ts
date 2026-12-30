@@ -99,6 +99,17 @@ test("the market stops the career as it opens and on its last day", async ({
 			opens.getByRole("list", { name: "Contract ends this year" }),
 		).toBeVisible();
 		await expectWhole(page, "The market opens");
+		// A long name is cut inside its tile, never drawn over the next one.
+		const spills = await opens.locator("li button").evaluateAll((tiles) =>
+			tiles.flatMap((tile) => {
+				const { left, right } = tile.getBoundingClientRect();
+				return [...tile.querySelectorAll("span")]
+					.map((part) => part.getBoundingClientRect())
+					.filter((part) => part.left < left - 1 || part.right > right + 1)
+					.map(() => tile.getAttribute("aria-label"));
+			}),
+		);
+		expect(spills).toEqual([]);
 		await opens.getByRole("button", { name: "Close" }).click();
 
 		// It rests on each market day until something new; the last day is one.

@@ -10,6 +10,10 @@ Plan: [14, carrera](../plans/14-carrera.md). Decisiones: [índice](../decisions/
 2. **Ajustes de la carrera:** el nombre (si lo dejas vacío, «Equipo Año»), **Ironman** (No por defecto; ver [copias](copias.md#ironman)) y **Despido y cambios de club** (Sí por defecto; ver [abajo](#despido-y-ofertas)). Quedan fijos durante toda la carrera. «Volver» lleva al equipo sin perder lo elegido y «Empezar» crea la carrera.
 3. No hay dificultad que elegir: la IA de cada rival sale de su coach (ver [draft](draft.md#cómo-piensa-la-ia)).
 
+## Mi club
+
+Pulsa **Mi club** bajo Correo, el escudo o el nombre de tu equipo para ver su ficha. **Volver** te devuelve a la pantalla anterior. Si cambias de club, el acceso sigue al nuevo. Mientras estés sin equipo, desaparece.
+
 ## Objetivos de la directiva
 
 Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. El primer año es el de su fuerza; después, el de su [afición](finanzas.md#afición-y-prestigio), que sube o baja como mucho dos puestos al año. Hay un objetivo por cada split y, para los mejores, uno de temporada.
@@ -93,7 +97,9 @@ En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defect
 | Dónde | Qué |
 | --- | --- |
 | Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, [Correo](correo.md) con el número de lo que espera tu respuesta, Calendario, [Plantilla](plantilla.md), [Staff](staff.md#quién-ocupa-cada-puesto), [Mercado](mercado.md), [Finanzas](finanzas.md), [Competición](competicion.md), [Ranking](ranking.md), Campeones, Base de datos, Tu trayectoria, [Noticias](noticias.md) e [Historial](historial.md). Entrenamiento, «Próximamente» |
-| Inicio | Arriba, tu próxima serie: los dos equipos, sus titulares, su puesto en la liga y en el mundo y sus últimas 5 series, con la más reciente primero (clic en el rival para verlo, o en una serie para ver su resultado). Debajo, los avisos: fallos, lo que espera tu respuesta (ofertas y peticiones, primero lo que caduca antes), plazas de Worlds que ganan otras ligas y cambios de manager. Salen los cuatro primeros; un aviso de algo que espera tu respuesta abre su mensaje en [Correo](correo.md), que guarda el resto. Abajo, la directiva (confianza, dinero y objetivos), tu clasificación y el ranking mundial |
+| Inicio | Arriba, tu próxima serie: los dos equipos, sus titulares, su puesto en la liga y en el mundo y sus últimas 5 series, con la más reciente primero (clic en el rival para verlo, o en una serie para ver su resultado). Debajo, los avisos: fallos, lo que espera tu respuesta (ofertas y peticiones, primero lo que caduca antes), plazas de Worlds que ganan otras ligas y cambios de manager. Salen los cuatro primeros; un aviso de algo que espera tu respuesta abre su mensaje en [Correo](correo.md), que guarda el resto. Abajo, la directiva (confianza, dinero y objetivos), tu tabla o cuadro y el ranking mundial |
+| Inicio, tu tabla | Sobre las filas, si tu equipo está «Dentro por ahora», «Fuera por ahora» o en play-in, y cuántas plazas hay. «Clasificado» y «Eliminado» solo salen cuando ningún resultado puede cambiarlo; si depende de un empate sin resolver, sigue «por ahora». Una línea más clara marca en la tabla dónde acaban las plazas |
+| Inicio, tu cuadro | En una eliminatoria, tus cruces con su marcador, el siguiente rival (o «Por decidir») y adónde vas si ganas y si pierdes. Al acabar, hasta dónde llegaste, hasta tu siguiente serie de liga. Pulsa un resultado para abrir la serie, o «Ver cuadro» |
 | Inicio, sin equipo | Quién te despidió y por qué, qué falta para seguir, tu reputación y tus clubes |
 | Tu trayectoria | Cada temporada con su club, fechas, puestos, objetivos y trofeos; al lado, tu reputación y los totales |
 | Fin de temporada | El resumen de objetivos; «Continuar» abre la pretemporada del año siguiente |
