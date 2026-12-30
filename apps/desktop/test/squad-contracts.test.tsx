@@ -221,19 +221,30 @@ describe("the table (N1, N3)", () => {
 		) => {
 			await openContracts({
 				players: {
-					"forge-mid": { ...contract(100_000, 2027, { buyout }), value },
+					...Object.fromEntries(
+						["top", "jungle", "bot", "support", "sub"].map((role) => [
+							`forge-${role}`,
+							{
+								...contract(100_000, 2027, { buyout: 800_000 }),
+								value: { min: 33_000, max: 60_000 },
+							},
+						]),
+					),
+					"forge-mid": {
+						...(buyout === null
+							? { contract: null }
+							: contract(100_000, 2027, { buyout })),
+						value,
+					},
 				},
 			});
-			const [before, left, bar, right, after] = [
+			const [left, bar, right] = [
 				...within(await rowOf("Kilnara")).getByRole("img", {
 					name: /^Lo que vale/,
 				}).children,
 			] as HTMLElement[];
 			const [stretch, line] = [...(bar?.children ?? [])] as HTMLElement[];
 			return {
-				shares: [before, bar, after].map((part) =>
-					Number(part?.style.flexGrow),
-				),
 				left: plain(left?.textContent),
 				right: plain(right?.textContent),
 				stretch: stretch?.style,
@@ -241,24 +252,31 @@ describe("the table (N1, N3)", () => {
 			};
 		};
 
-		test("one figure alone takes its place and no more", async () => {
-			const { shares, stretch } = await drawing(
+		test("without a contract the clause stays empty and the range stays on scale", async () => {
+			const { left, right, stretch } = await drawing(
 				{ min: 400_000, max: 400_000 },
 				null,
 			);
-			expect(shares[1]).toBe(0);
-			expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+			expect(left).toBe("0,4–0,4 M$");
+			expect(right).toBe("");
+			expect(stretch?.left).toBe("50%");
 			expect(stretch?.width).toBe("0%");
 		});
 
-		test("a clause below it goes before, at the start", async () => {
+		test("even a small clause uses the column unit", async () => {
+			const { right } = await drawing({ min: 33_000, max: 60_000 }, 7_000);
+			expect(right).toBe("0,007 M$");
+		});
+
+		test("a low clause stays on the right, with all rows in millions", async () => {
 			const { left, right, line, stretch } = await drawing(
 				{ min: 400_000, max: 600_000 },
 				200_000,
 			);
-			expect(left).toBe("0,20 M$");
-			expect(right).toBe("0,4–0,6 M$");
-			expect(line).toBe("0%");
+			expect(left).toBe("0,4–0,6 M$");
+			expect(right).toBe("0,20 M$");
+			expect(line).toBe("25%");
+			expect(await says("forge sub")).toContain("0,033–0,06 M$");
 			expect(Number.parseFloat(stretch?.left ?? "")).toBeCloseTo(50);
 		});
 
@@ -269,8 +287,8 @@ describe("the table (N1, N3)", () => {
 			);
 			expect(left).toBe("0,4–0,6 M$");
 			expect(right).toBe("0,45 M$");
-			expect(Number.parseFloat(line ?? "")).toBeCloseTo(25);
-			expect(stretch?.width).toBe("100%");
+			expect(line).toBe("56.25%");
+			expect(stretch?.width).toBe("25%");
 		});
 	});
 

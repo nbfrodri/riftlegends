@@ -182,13 +182,14 @@ Revisado el 29-12-2026, sin lo ya hecho. Cada oleada empieza cuando se libera lo
 | Oleada | Partida (`sim:`, en serie) | Carrera y datos | Pantallas |
 | --- | --- | --- | --- |
 | **1, terminándose** | #1301 | #1230; #1763 y #2180; #1621; #1625; #2089; #1689 y, detrás, #1691 | #1626, #2081, #2090, #1434 |
-| **2, ya se puede empezar** | #2186, #2148, #2155, #1289, #1704, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1692; #1911 y #1800; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2158 | #1712, #1782, #2118, #2119 |
+| **2, ya se puede empezar** | #2247, #2186, #2256, #2257, #2148, #2155, #1289, #1704, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1692; #1911 y #1800; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2158 | #1712, #1782, #2118, #2119; #1650 con #2259; #1784 con #2258; #2260; #2261 |
 | **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094; #2133 | #1706, #1234, #1805, #1695 |
 | **4, cierre** | — | Calibraciones de diez temporadas: #1623, #1624, #1678, #1696, #1766, #2021, #2048 y #2096; #1382 | #2124 (correo); instalador (#2198) |
 
 - **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1444, #1710 y #1693, de uno en uno.
 - **Migraciones,** una cada vez: #1301, #1800, #1694, #1705 y #1233.
 - **Por decidir:** #1452 (compactar las temporadas cerradas). Con #1750, un año real ocupa [30,9 MB](13-persistencia.md#lo-que-nadie-lee-1332-1750).
+- **Peso de las decisiones** ([estudio](../audits/2026-12-30-peso-de-las-decisiones.md), aprobado el 30-12): #2256 va antes de #1442.
 - **Van juntos en un PR:** #1693 + #1694, #1625 + #1626, #2089 + #2090, #1763 + #2180 y #1623 + #1624 + #1678. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
 
 ### Fase 7 — Profundidad de gestión
@@ -262,7 +263,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (hecho) | 5 |
 | 15 | [Plantilla](15-plantilla.md) (aprobado; hecho: #1889 y #1890) | 6 |
-| 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; hechos #1430–#1433 y #1435, sigue #1434); [regens y retiradas de jugadores y staff](16-regens-y-retiradas.md) (aprobado; hechos #1686, #1687 y #1688, siguen #1689–#1696) | 6 |
+| 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (hecho, #1057 y #1430–#1435); [regens y retiradas de jugadores y staff](16-regens-y-retiradas.md) (aprobado; hechos #1686, #1687 y #1688, siguen #1689–#1696) | 6 |
 | 17 | Mercado, contratos y offseason: [decisiones de los jugadores](17-decisiones-de-jugadores.md) (aprobado, #1062; hechos #1614–#1620 y #1740–#1743, sigue #1624); [pantalla del Mercado y sus acciones](17-mercado.md) (hecho) | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
 | 19 | [Scouting, información imperfecta y SoloQ](19-scouting.md) (aprobado; troceado en #1056 y #1636–#1641; hecho #1636) | 6 y 7 |
@@ -275,8 +276,8 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | [Historial, premios y perfiles de carrera](27-historial.md) (aprobado; hecha la parte de la Fase 6, siguen #1725–#1728): historial por temporada, premios y carrera del jugador en la Fase 6; Hall of Fame, récords y partidos en la 8 | 6 y 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
-| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; hechos #1436–#1441 y #1600, siguen #1442–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; hechos #1625 y #1626); [contratar, despedir y pagar al staff](29-staff-contratacion.md) (aprobado, #1936; hechos #1938–#1941, siguen #1942–#1945); roles y draft delegado, en ampliaciones | 6 |
-| 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; hechos #1608–#1613 y #1622, siguen #1621 y #1623); [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (aprobado, #2008; hechos #2013–#2020, sigue #2021) | 6 |
+| 29 | [Menos puestos y un segundo puesto](29-staff-puestos.md) (aprobado, #2223, #2224 y #2225); [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; hechos #1436–#1441 y #1600, siguen #1442–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; hechos #1625 y #1626); [contratar, despedir y pagar al staff](29-staff-contratacion.md) (aprobado, #1936; hechos #1938–#1941, siguen #1942–#1945); roles y draft delegado, en ampliaciones | 6 |
+| 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; hechos #1608–#1613, #1621 y #1622, sigue #1623); [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (aprobado, #2008; hechos #2013–#2020, sigue #2021) | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
 | 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
 | 33 | [Sorteo en vivo](33-sorteo-en-vivo.md) (hecho) | 4 |
@@ -298,14 +299,15 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 49 | [La personalidad del jugador en todos los sistemas](49-personalidad.md) (aprobado; hecho #1709, siguen #1710–#1713, #1715 y #1717–#1719) | 6 y 7 |
 | 50 | [Jugadores con varios roles y cambios de rol](50-roles-del-jugador.md) (aprobado, #1684; hechos #1700–#1703, siguen #1704–#1708) | 6 |
 | 51 | [Ranking mundial de equipos](51-ranking-mundial.md) (hecho): puntos tipo Elo por serie, flechas semanales y gráfica por equipo; solo lee resultados | 6 |
-| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; hechos #1604, #1758, #1760–#1762 y #1764, siguen #1763 y #1765–#1769); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; hechos #2045–#2047, sigue #2048) | 6 y 7 |
+| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; hechos #1604, #1758 y #1760–#1764, siguen #1765–#1769); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; hechos #2045–#2047, sigue #2048) | 6 y 7 |
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; hechos #1796–#1799, siguen #1800–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
-| 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; hechos #2084–#2087, siguen #2088–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
+| 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; hechos #2084–#2090, siguen #2091–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
 | 56 | [Correo del mánager](56-correo-del-manager.md) (aprobado; #2121–#2124; pasos 1 y 2 hechos) | 6 |
 | 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; troceado en #2112–#2115) | 7 |
 | 58 | [Búsqueda de candidatos](58-busqueda-de-candidatos.md) (aprobado; troceado en #2116–#2119 para la Fase 6, #1638 y #2120 para la 7) | 6 y 7 |
 | 59 | [Ayuda del coach y draft en sus manos](59-draft-con-el-coach.md) (aprobado; troceado en #2139, #1276 y #2140, antes que #1625 y #1626) | 6 |
+| 60 | [Tensión y lo que te juegas: «Por poco», reintentar el draft, qué te da cada serie y tres jugadas en las pausas](60-tension-y-lo-que-te-juegas.md) (aprobado) | 7 |
 
 ## Riesgos y dependencias clave
 

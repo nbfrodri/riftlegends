@@ -17,7 +17,12 @@ import type {
 } from "@rift-legends/core";
 import { z } from "zod";
 import { closedSeasonDigests, readChecked, writeChecked } from "./checked";
-import { readMoves, readRecordRows, readTitles } from "./history";
+import {
+	readMoves,
+	readRecordRows,
+	readTitles,
+	recordRowsSince,
+} from "./history";
 import {
 	type HistoryOf,
 	readFinalSeries,
@@ -29,7 +34,7 @@ import {
 	readMailThreads,
 	readWeekStart,
 } from "./mail";
-import { type LogStart, readFactsSince } from "./market-log";
+import { type LogStart, readFactOfYear, readFactsSince } from "./market-log";
 import {
 	readLastSeries,
 	readNewsGames,
@@ -150,6 +155,8 @@ export interface CareerStore extends NewsFile, MailFile {
 	closedSeries(year: number, series: string): string | undefined;
 	/** The facts of `types` since the week the market opened (#1887). */
 	factsSince(start: LogStart, types: readonly string[]): readonly Fact[];
+	/** The first fact of `type` of a season, if it has any (#1434). */
+	factOfYear(year: number, type: string): Fact | undefined;
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
 	/** The head-to-head of `year` between two teams, from its own row (#1166). */
@@ -162,10 +169,13 @@ export interface CareerStore extends NewsFile, MailFile {
 	playerStats(players: readonly string[]): ReturnType<typeof readPlayerStats>;
 	/**
 	 * The rows what `player`, or everyone, won in the career is told from (plan
-	 * 27). Those of everyone are the same object until another competition ends:
-	 * whatever values a player reads them (#2020).
+	 * 27). For everyone, each starting year keeps the same object until another
+	 * competition ends (#2020, #2158). Omit the year for the full history.
 	 */
-	recordRows(player?: string): ReturnType<typeof readRecordRows>;
+	recordRows(
+		player?: string,
+		fromYear?: number,
+	): ReturnType<typeof readRecordRows>;
 	/** Every split won in the career, oldest first (plan 27, #1722). */
 	titles(): Projections["titles"];
 	/** The rows the history of a year, a club or a player is told from (H4). */
@@ -565,7 +575,10 @@ const endsStage = ({ type }: Fact) => type === "competition.stageFinished";
 export const storeOf = (db: DatabaseSync): CareerStore => {
 	/** The closed seasons of the last load, if any is still to remember. */
 	let toRemember: ReadonlyMap<number, string> = new Map();
-	let everyRecord: ReturnType<typeof readRecordRows> | undefined;
+	const records = new Map<
+		number | undefined,
+		ReturnType<typeof readRecordRows>
+	>();
 	return {
 		load: () => {
 			const { closed, ...loaded } = readSaved(() => load(db));
@@ -588,17 +601,25 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 			readSaved(() => closedRecord(db, year, series)),
 		factsSince: (start, types) =>
 			readSaved(() => readFactsSince(db, start, types)),
+		factOfYear: (year, type) => readSaved(() => readFactOfYear(db, year, type)),
 		save: (record) => {
 			const apply = writes(record);
 			transaction(db, () => apply(db));
-			if (record.last.facts.some(endsStage)) everyRecord = undefined;
+			if (record.last.facts.some(endsStage)) records.clear();
 		},
 		headToHead: (year, a, b) => readHeadToHead(db, year, a, b),
 		playerStats: (players) => readPlayerStats(db, players),
-		recordRows: (player) => {
-			if (player !== undefined) return readRecordRows(db, { player });
-			everyRecord ??= readRecordRows(db);
-			return everyRecord;
+		recordRows: (player, fromYear) => {
+			if (player !== undefined) return readRecordRows(db, { player, fromYear });
+			const cached = records.get(fromYear);
+			if (cached) return cached;
+			const all = records.get(undefined);
+			const rows =
+				all && fromYear !== undefined
+					? recordRowsSince(all, fromYear)
+					: readRecordRows(db, { fromYear });
+			records.set(fromYear, rows);
+			return rows;
 		},
 		titles: () => readTitles(db),
 		historyRows: (of) => readHistoryRows(db, of),

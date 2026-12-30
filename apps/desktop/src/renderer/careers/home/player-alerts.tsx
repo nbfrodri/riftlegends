@@ -1,5 +1,6 @@
 import type { CareerOverview, MailMessage } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
+import type { PersonView } from "../../database/card/person-card";
 import { PlayerPortrait } from "../../draft/board/player-card";
 import type { HomeAlert } from "./alerts";
 
@@ -12,6 +13,8 @@ export interface PlayerCall {
 	readonly player: string;
 	readonly offer?: string;
 	readonly trigger: HTMLElement | null;
+	/** What of the card to open on. */
+	readonly view?: PersonView;
 }
 export type OpenPlayerCard = (call: PlayerCall) => void;
 

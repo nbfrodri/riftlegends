@@ -348,6 +348,7 @@ La [guía de la partida](../guia/partida.md) se actualiza en el PR de cada paso.
 | --- | --- | --- |
 | V21 | Los hechos de antes se siguen leyendo; los campos nuevos son opcionales | Log sin `initiator`, `plates` ni `roamer` |
 | V22 | El registro pinta cada tipo nuevo en ES y EN y el minimapa lo pone en su zona | 1280×720 sin scroll; lector de pantalla |
+| V22a (#2227) | Cada calle enfrenta a sus jugadores por posición. El color marca al ganador y el logo junto al escudo indica quién tomó las placas | Bot incluye al support. Sin placas se omite el indicador. Las de una fila propia no se repiten. Frase completa en ES y EN |
 
 ### Datos (E0)
 

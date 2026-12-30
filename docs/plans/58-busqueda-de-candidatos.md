@@ -76,7 +76,7 @@ Si no hay nadie, dice qué lo impide: «Con 0,5 M$, nadie mejora a tu Mid. Con 0
 | **Clubes de la IA** (`market-shortlist.ts`) | **Ya hacen la lista:** por cada hueco o posición floja, quién mejora al titular y pueden pagar, ordenado por el desglose y el perfil de su manager. Prueban con tres por ronda, sin coste ni espera | No prevén si querrá: ofrecen y ven |
 | IA con staff | Nada aún; #1765 le da la misma función | — |
 | Ojeadores (plan 19, Fase 7) | Encargo pagado por región; estrechan rangos y descubren SoloQ | No contestan «búscame un Mid» |
-| Director deportivo (#1621) | Negocia dentro de tus límites | No busca |
+| Director deportivo (#1621) | Negocia dentro de tus límites y puede llevar un encargo | — |
 
 ## 3. Qué aporta sobre los filtros
 
@@ -198,9 +198,9 @@ En el estado van la búsqueda en marcha y las cinco últimas listas, en campos o
 | 5 | 7 | [#1638](https://github.com/nbfrodri/riftlegends/issues/1638) `scouting`: send a staff member to a region to discover its solo queue players | G3–G5 y G7 del plan 19 | 2, #1056 |
 | 6 | 7 | [#2120](https://github.com/nbfrodri/riftlegends/issues/2120) `scouting`: candidates of a search become better known | El de su issue, como G2 del plan 19 | 2, 5, #1637 |
 
-**Paso 2 (#2117).** `search.start` y `search.cancel` permiten un encargo por analista o assistant. `market.searches` devuelve quién está disponible, los encargos y las cinco últimas listas. La lista se hace tras los fichajes de ayer y antes de las series de hoy. Se excluye a quien ya fichó esta temporada. Si cambia el puesto o el club, o se abre otra temporada, el encargo se cierra sin lista y el hecho indica el motivo. El correo queda para #2118.
+**Paso 2 (#2117).** `search.start` y `search.cancel` permiten un encargo por analista, assistant o director deportivo (#1621). `market.searches` devuelve quién está disponible, los encargos y las cinco últimas listas. La lista se hace tras los fichajes de ayer y antes de las series de hoy. Se excluye a quien ya fichó esta temporada. Si cambia el puesto o el club, o se abre otra temporada, el encargo se cierra sin lista y el hecho indica el motivo. El correo queda para #2118.
 
-Cada texto de «Mientras busca» sale cuando su sistema existe: el del assistant ya está en el draft (#1626); el del director, con #1621, que además lo suma a quienes pueden buscar. El paso 1 separa de `market-shortlist.ts` la parte que puntúa; la disponibilidad del día se queda allí. El paso 3 actualiza `docs/guia/mercado.md` y pide el visto bueno del diseño con capturas.
+Cada texto de «Mientras busca» sale cuando su sistema existe: el del assistant ya está en el draft (#1626); el del director, en el botón de encargarle una oferta y en sus instrucciones de Staff ([plan 30](30-finanzas.md#hecho-en-1621)). El paso 1 separa de `market-shortlist.ts` la parte que puntúa; la disponibilidad del día se queda allí. El paso 3 actualiza `docs/guia/mercado.md` y pide el visto bueno del diseño con capturas.
 
 ## 6. Riesgos
 

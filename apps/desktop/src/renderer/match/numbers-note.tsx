@@ -122,7 +122,12 @@ function ContestSide({
 			<TeamCrest id={id} name={name} className="h-5 w-5 object-contain" />
 		</span>,
 		<TeamRoles key="roles" side={side} roles={ROLES} missing={missing} tight />,
-		<span key="up" data-up data-side={side} className="text-(--side)">
+		<span
+			key="up"
+			data-up
+			data-side={side}
+			className={outnumbered ? "text-bad" : "text-(--side)"}
+		>
 			{up}
 		</span>,
 	];
@@ -166,15 +171,12 @@ export function NumbersNote({
 	const sentence = outnumbered
 		? `${contest} ${t("draft.match.numbers.outnumbered", { team: names[outnumbered] })}`
 		: contest;
-	const marker = (
-		children: ReactNode,
-		layout = "flex flex-wrap items-center gap-x-1.5 gap-y-1",
-	) => (
+	const marker = (children: ReactNode) => (
 		<Tooltip content={sentence}>
 			<p
 				role="img"
 				aria-label={sentence}
-				className={`${layout} font-bold text-[13px]`}
+				className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-bold text-[13px]"
 			>
 				{children}
 			</p>
@@ -203,28 +205,17 @@ export function NumbersNote({
 			mirror={mirror}
 		/>
 	);
-	// One line for the matchup at 1280 and 1366 (#1273); the tag goes below it.
+	// One line for the matchup at 1280 and 1366 (#1273).
 	return marker(
-		<>
-			<span
-				data-matchup
-				className="flex flex-nowrap items-center gap-1 whitespace-nowrap"
-			>
-				{part(first)}
-				<span className="font-normal text-muted">
-					{t("draft.match.numbers.versus")}
-				</span>
-				{part(second, true)}
+		<span
+			data-matchup
+			className="flex flex-nowrap items-center gap-1 whitespace-nowrap"
+		>
+			{part(first)}
+			<span className="font-normal text-muted">
+				{t("draft.match.numbers.versus")}
 			</span>
-			{outnumbered && (
-				<span
-					data-outnumbered-tag
-					className="font-semibold text-[12px] text-bad uppercase tracking-[0.04em]"
-				>
-					{t("draft.match.numbers.outnumberedTag")}
-				</span>
-			)}
-		</>,
-		"flex flex-col items-start gap-0.5",
+			{part(second, true)}
+		</span>,
 	);
 }

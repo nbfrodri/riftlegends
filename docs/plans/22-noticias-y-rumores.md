@@ -111,7 +111,7 @@ Las demás se dibujan con su persona y su club. Una clase nueva reutiliza una de
 
 **Añadir una clase** es una función que lee la semana y devuelve sus noticias (`packages/core/career/news`), sus textos ES y EN y sus tests. Los valores son de una lista cerrada, así que un texto no puede colar una opinión ni una causa (N5).
 
-Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar. Un fichaje de un club de la IA añadirá el motivo en una línea cuando exista #1763.
+Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar. El motivo de cada movimiento de la IA está en su hecho desde #1763; añadirlo a la noticia queda pendiente.
 
 ### Leer una semana
 
@@ -136,7 +136,7 @@ Diseño «Portada ilustrada», elegido por el usuario el 26-12 entre cinco (`car
 - **La línea de la temporada** sustituye a «Anterior» y «Siguiente»: un botón de radio por semana cerrada (flechas, Inicio y Fin), y con el ratón pulsado se recorre. Semana, filtro y noticia van en la ruta, así que volver de una ficha deja todo igual.
 - **Sin noticias:** los cinco titulares de tu club y una frase, distinta en la primera semana de la carrera.
 - **Aviso de Inicio:** la última semana abierta se recuerda por carrera (`riftlegends.news.seen`), también al reabrirla. Abre Noticias en lo que cuenta. La afición, los cambios de manager y las plazas de Worlds no lo usan, porque ya tienen su propio aviso.
-- **Sitio reservado:** las decisiones del plan 55 (#2090) ocuparán la columna de la destacada.
+- **Decisiones del plan 55 (#2090):** la de prensa o afición ocupa la columna de la destacada; «Tus promesas» va bajo ella o, si hay una decisión, en la derecha.
 
 ### Guardado y coste
 

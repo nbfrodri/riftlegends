@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { closeMarketStops } from "./market-stop-flow";
 import { misfits } from "./player-card-fit";
 import { advanceToSeries, editedCareer } from "./team-staff-flow";
 
@@ -212,6 +213,7 @@ test("a sacked head coach is replaced and the new one is there for the next seri
 			name: "Reunión con la directiva",
 		});
 		const series = page.getByRole("dialog", { name: /^Tu serie contra / });
+		await closeMarketStops(page);
 		await goOn.click();
 		await expect(meeting).toBeVisible();
 		await page.keyboard.press("Escape");

@@ -19,6 +19,8 @@ El calendario empieza el 1 de enero y acaba el 31 de diciembre. Cada liga se jue
 
 **Las fechas de una fase** son las de su primera y su última serie: «Del 26 mar al 6 abr». Antes de jugarla son las previstas en el calendario, y pueden moverse unos días si hay series de desempate o si sobra alguna.
 
+**Las fechas de una fase** son las de su primera y su última serie: «Del 26 mar al 6 abr». Antes de jugarla son las previstas en el calendario, y pueden moverse unos días si hay series de desempate o si sobra alguna.
+
 ## Formatos
 
 | Formato | Cómo funciona |
@@ -36,6 +38,8 @@ El calendario empieza el 1 de enero y acaba el 31 de diciembre. Cada liga se jue
 **Ejemplo de Worlds:** el Swiss es Bo1, salvo las series que clasifican o eliminan, que son Bo3. Pasan los 8 que llegan a 3 victorias; en cuartos, los 3 – 0 se cruzan con los 3 – 2.
 
 ## Clasificación y desempates
+
+**El número junto al equipo en el cuadro** indica su puesto en la fase regular del split. En un internacional, el logo y el número indican la liga y la plaza con la que entró, incluso si pasó por el play-in. Enfoca la serie o pasa el ratón para leer el detalle. Si se desconoce el puesto, se omite.
 
 - Se ordena por series ganadas. Si hay empate, por los criterios de la competición, por defecto: diferencia de games, enfrentamiento directo y games ganados.
 - Algunas competiciones tienen los suyos (la LEC usa también el puesto en splits anteriores, la fuerza y el tiempo de sus victorias; el Swiss de Worlds y el de la LCP, menos series perdidas).

@@ -67,9 +67,6 @@ export function DisplaySettings() {
 				<h2 id="settings-display-scale" className={heading}>
 					{t("settings.display.scale")}
 				</h2>
-				<p className="mt-1 text-muted">
-					{t("settings.display.scaleDescription")}
-				</p>
 				<SegmentedControl
 					label={t("settings.display.scale")}
 					value={String(display.scale)}

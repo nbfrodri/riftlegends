@@ -16,6 +16,7 @@ import {
 	careerContent,
 	careerDispatcher,
 	careerStateWith,
+	DILEMMAS,
 	dayReached,
 	type Fact,
 	lastDayOf,
@@ -192,6 +193,7 @@ export function careerModule(options: CareerOptions): HostModule & {
 		gameVersion: options.gameVersion,
 		schemaVersion: SCHEMA_VERSION,
 		content: options.content,
+		dilemmas: DILEMMAS,
 		...reads,
 	});
 	const careers = () => {
@@ -339,7 +341,10 @@ export function careerModule(options: CareerOptions): HostModule & {
 						return open.store;
 					};
 					const reads = {
-						recordRows: () => file().recordRows(),
+						developed: (year: number) =>
+							file().factOfYear(year, "players.developed")?.players,
+						recordRows: (fromYear?: number) =>
+							file().recordRows(undefined, fromYear),
 						past: (before: SeasonDay) => file().past(before),
 					};
 					const open: CareerSession = {

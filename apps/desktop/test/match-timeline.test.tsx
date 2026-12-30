@@ -503,8 +503,10 @@ test("#769: the feed names who felt the pressure under the event, and nothing in
 	};
 	await renderInLocale(<Match />);
 	click("Skip to end");
+	expect(screen.getByText("Game clock").className).toContain("sr-only");
+	expect(screen.getByText("Panel").className).toContain("sr-only");
 	const [nexus, dragon] = within(
-		screen.getByRole("list", { name: "Match events" }),
+		screen.getByRole("list", { name: "Events" }),
 	).getAllByRole("listitem") as HTMLElement[];
 	const note = within(dragon as HTMLElement)
 		.getByText(/lost focus/)
@@ -539,11 +541,23 @@ test("one minute takes five seconds at normal speed, with pause and both faster 
 	expect(result.querySelector("svg")).toBeNull();
 });
 
+test("below ×1 the clock keeps its pace and a change of speed does not jump (#2231)", async () => {
+	await renderInLocale(<Match />);
+	fireEvent.click(screen.getByRole("radio", { name: "×0.25" }));
+	// Three game seconds each real one, however the samples fall.
+	advance(1000);
+	expect(clock()).toBe("00:03");
+	advance(3000);
+	expect(clock()).toBe("00:12");
+	fireEvent.click(screen.getByRole("radio", { name: "×0.5" }));
+	expect(clock()).toBe("00:12");
+	advance(2000);
+	expect(clock()).toBe("00:24");
+});
+
 test("reveals facts at their second and updates the map and gold from the completed minute", async () => {
 	await renderInLocale(<Match />, "es");
-	const feed = within(
-		screen.getByRole("list", { name: "Eventos de la partida" }),
-	);
+	const feed = within(screen.getByRole("list", { name: "Eventos" }));
 	advance(750);
 	expect(feed.queryAllByRole("listitem")).toHaveLength(0);
 	advance(250);
@@ -711,7 +725,7 @@ test("skipping reveals the last partial minute and waits for the result button",
 // the animations, here the fade of each new event.
 const fades = () => vi.spyOn(Element.prototype, "animate");
 const feedShows = (name: string) =>
-	within(screen.getByRole("list", { name: "Match events" })).getByText(name);
+	within(screen.getByRole("list", { name: "Events" })).getByText(name);
 const playsWithoutFades = async (fade: ReturnType<typeof fades>) => {
 	await renderInLocale(<Match />);
 	expect(clock()).toBe("00:00");

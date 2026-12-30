@@ -1,27 +1,20 @@
 import type { PlayerContract, PlayerRequest } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
-import type { Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career } from "./career";
+import { hearUnsettled } from "./club-requests";
 import { following } from "./follow";
 import { inMarket } from "./market-commands";
 import { inTurn, type MarketStep } from "./market-deals";
 import { isListed, markListed } from "./market-listing";
 import { contractOf, type MarketState, playerIn } from "./market-people";
+import { meet, refuse, resolved } from "./request-ends";
 import {
 	benchedIn,
 	latestRequestedEnd,
 	missedPostseason,
 } from "./request-thresholds";
-import {
-	ask,
-	forgetOthers,
-	isMine,
-	isStarter,
-	refusalUpsets,
-	windowOf,
-	withMarket,
-} from "./request-wishes";
+import { ask, isMine, isStarter, windowOf, withMarket } from "./request-wishes";
 import { dayOf } from "./waiting";
 
 // What the players of the user's club ask for (plan 17, R1 to R4; #1618): to
@@ -32,65 +25,6 @@ import { dayOf } from "./waiting";
 const SEASON_OVER = Number.MAX_SAFE_INTEGER;
 
 type PlayerId = PlayerContract["player"];
-
-// How a request ends.
-
-const resolved = (
-	{ player, kind }: PlayerRequest,
-	answer: "accept" | "reject" | "expired" | "withdrawn",
-): Emitted => ({ type: "player.requestResolved", player, kind, answer });
-
-/** Ends `request`; `treated` is what it adds to how his club treats him. */
-function close(
-	career: Career,
-	request: PlayerRequest,
-	{
-		treated,
-		...end
-	}: Partial<PlayerRequest> & {
-		readonly status: "met" | "refused";
-		readonly treated: 1 | -1 | -2;
-	},
-): Career {
-	const { requests, treatment } = career.market;
-	const { player } = request;
-	return withMarket(career, {
-		requests: requests.map((other) =>
-			other === request ? { ...request, ...end } : other,
-		),
-		treatment: { ...treatment, [player]: (treatment[player] ?? 0) + treated },
-	});
-}
-
-/**
- * Granted. A request to leave keeps the window it was met in, the one in
- * which taking him off the list would break the promise.
- */
-function meet(state: MarketState, request: PlayerRequest): MarketStep {
-	const { window } = request.kind === "leave" ? windowOf(state) : request;
-	return {
-		career: close(state.career, request, { status: "met", window, treated: 1 }),
-		facts: [resolved(request, "accept")],
-	};
-}
-
-/** Denied, he is less attached to his club; if he wanted to leave, unsettled. */
-function refuse(
-	career: Career,
-	request: PlayerRequest,
-	answer: "reject" | "expired",
-): MarketStep {
-	// A promise broken also loses what making it gained.
-	const treated = request.status === "met" ? -2 : -1;
-	const next = close(career, request, { status: "refused", treated });
-	const { unsettled } = next.market;
-	return {
-		career: refusalUpsets(next, request)
-			? withMarket(next, { unsettled: [...unsettled, request.player] })
-			: next,
-		facts: [resolved(request, answer)],
-	};
-}
 
 const without = (career: Career, request: PlayerRequest): Career =>
 	withMarket(career, {
@@ -157,8 +91,11 @@ function keepPromise(
 		: refuse(career, request, "reject");
 }
 
-/** Whoever signed a new contract with the user's club since `before`. */
-function renewedSince(before: Career, career: Career): ReadonlySet<string> {
+/** Whoever signed a new contract since `before`. */
+export function renewedSince(
+	before: Career,
+	career: Career,
+): ReadonlySet<string> {
 	if (before.contracts === career.contracts) return new Set();
 	const known = new Set(before.contracts);
 	return new Set(
@@ -182,10 +119,7 @@ function settleAll(state: MarketState, renewed: ReadonlySet<string>) {
 				renewed,
 			),
 	);
-	return {
-		career: forgetOthers({ ...state, career: settled.career }),
-		facts: settled.facts,
-	};
+	return settled;
 }
 
 /** The requests nobody answered end with the season, and the rest go. */
@@ -210,13 +144,10 @@ export function askInPreseason(
 	if (!season) return { career, facts: [] };
 	const state = { career, season, day: dayOf(career.season) };
 	const benched = benchedIn(closed, career.team, SEASON_OVER);
-	return ask(
-		{ ...state, career: forgetOthers(state) },
-		{
-			benched,
-			missedSeason: missedPostseason(closed, career.team),
-		},
-	);
+	return ask(state, {
+		benched,
+		missedSeason: missedPostseason(closed, career.team),
+	});
 }
 
 /** The requests after a command took the career from `before` to `career`. */
@@ -241,7 +172,11 @@ export function followRequests(before: Career, career: Career): MarketStep {
 			? settled.career
 			: withMarket(settled.career, { askedWindow: window });
 	const asked = ask({ ...state, career: next }, opening);
-	return { career: asked.career, facts: [...settled.facts, ...asked.facts] };
+	const heard = hearUnsettled({ ...state, career: asked.career });
+	return {
+		career: heard.career,
+		facts: [...settled.facts, ...asked.facts, ...heard.facts],
+	};
 }
 
 /** A command after which the requests are looked at again, in its own block. */

@@ -10,6 +10,7 @@ import { installTestCache } from "./test-cache";
 // covers every post, so the saved copy of the content gets people of others.
 
 type Person = {
+	id: string;
 	name: string;
 	team: string;
 	knownRole: { role: string; position?: string };
@@ -27,10 +28,12 @@ const FULL = [
 	{ role: "analyst" },
 	{ role: "analyst" },
 	{ role: "psychologist" },
+	// Nobody is known for the sporting director's: the saved posts say who has it.
+	{ role: "psychologist" },
 ];
 
 type Teams = {
-	/** Gets its eleven posts covered with people of other teams. */
+	/** Gets its twelve posts covered with people of other teams. */
 	full: string;
 	/** Gets nobody. */
 	none: string;
@@ -39,6 +42,21 @@ type Teams = {
 	/** Their real staff stays. */
 	keep: readonly string[];
 };
+
+/** Everyone in the post of their place in `FULL`; the last one, the director. */
+function postsOf(people: readonly Person[]) {
+	const [headCoach, top, jungle, mid, bot, support, assistantCoach, ...rest] =
+		people.map(({ id }) => id);
+	const [first, second, third, psychologist, sportingDirector] = rest;
+	return {
+		headCoach,
+		assistantCoach,
+		analysts: [first, second, third],
+		positionalCoaches: { top, jungle, mid, bot, support },
+		psychologist,
+		sportingDirector,
+	};
+}
 
 function editStaff(file: string, { full, none, crowd, keep }: Teams) {
 	const db = new DatabaseSync(file);
@@ -68,6 +86,9 @@ function editStaff(file: string, { full, none, crowd, keep }: Teams) {
 		db.prepare("UPDATE content SET json = ?").run(JSON.stringify(content));
 		// Without contracts, opening the career signs everyone where they are now.
 		db.exec("UPDATE state SET state = json_remove(state, '$.contracts')");
+		db.prepare("UPDATE state SET state = json_patch(state, json(?))").run(
+			JSON.stringify({ staffPositions: { [full]: postsOf(longest) } }),
+		);
 	} finally {
 		db.close();
 	}
@@ -220,7 +241,7 @@ export const windowScroll = (page: Page) =>
 
 /**
  * Presses `next` until `series`, the dialog of the club's next series, opens,
- * past the days of the market and the news that stop the career on them.
+ * past the days of the market. Its stops need `closeMarketStops`.
  */
 export async function advanceToSeries(
 	page: Page,
@@ -228,10 +249,6 @@ export async function advanceToSeries(
 	series: Locator,
 ) {
 	const date = page.getByRole("complementary").locator("time");
-	const stop = page.getByRole("dialog", {
-		name: /market|mercado|^Something ends today$|^Algo acaba hoy$/,
-	});
-	await page.addLocatorHandler(stop, () => page.keyboard.press("Escape"));
 	while (!(await series.isVisible())) {
 		const last = await date.getAttribute("datetime");
 		await next.click();
@@ -247,5 +264,4 @@ export async function advanceToSeries(
 		// The date moves before the press is over, and the series opens with it.
 		await expect(next).toHaveAttribute("aria-disabled", "false");
 	}
-	await page.removeLocatorHandler(stop);
 }

@@ -10,6 +10,10 @@ Plan: [14, carrera](../plans/14-carrera.md). Decisiones: [índice](../decisions/
 2. **Ajustes de la carrera:** el nombre (si lo dejas vacío, «Equipo Año»), **Ironman** (No por defecto; ver [copias](copias.md#ironman)) y **Despido y cambios de club** (Sí por defecto; ver [abajo](#despido-y-ofertas)). Quedan fijos durante toda la carrera. «Volver» lleva al equipo sin perder lo elegido y «Empezar» crea la carrera.
 3. No hay dificultad que elegir: la IA de cada rival sale de su coach (ver [draft](draft.md#cómo-piensa-la-ia)).
 
+## Mi club
+
+Pulsa **Mi club** bajo Correo, el escudo o el nombre de tu equipo para ver su ficha. **Volver** te devuelve a la pantalla anterior. Si cambias de club, el acceso sigue al nuevo. Mientras estés sin equipo, desaparece.
+
 ## Objetivos de la directiva
 
 Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. El primer año es el de su fuerza; después, el de su [afición](finanzas.md#afición-y-prestigio), que sube o baja como mucho dos puestos al año. Hay un objetivo por cada split y, para los mejores, uno de temporada.
@@ -36,7 +40,12 @@ La opción «Despido y cambios de club» está activada por defecto al crear la 
 - **Fallo repetido.** Si incumpliste más de la mitad de los objetivos el año anterior y vuelves a incumplir más de la mitad de los resueltos, te despiden. En ese caso basta con fallar el primer split. Un fallo aislado nunca basta.
 - **Vacantes a mitad de temporada.** Las directivas de los demás clubes aplican las mismas reglas. Si despiden a su manager y tu reputación alcanza el nivel del club, puedes recibir una oferta ese mismo día. Si ya tienes una oferta de ese club, no se duplica.
 - **Relevos.** Un club sin manager contrata a otro: el de mejor reputación de los que están sin club o, si ninguno da el nivel, uno nuevo. Si te ha hecho una oferta, espera a tu respuesta o a que caduque. Lo mismo hace tu antiguo club cuando te vas. Sus objetivos y su staff no cambian. Inicio te avisa de los despidos y relevos de tu liga y de tus antiguos clubes hasta que juegas tu siguiente serie o cambia la temporada.
-- **El manager de cada club.** La ficha de un club muestra quién lo dirige, desde cuándo, su reputación y su perfil: Comprador, Cantera, Ganar ya, Ahorrador o Estable. «Ver trayectoria» abre sus clubes, resultados, trofeos y despidos.
+- **El manager de cada club.** La ficha de un club muestra quién lo dirige, desde cuándo, su reputación y su perfil; pasa el ratón por el perfil para ver qué significa. «Ver trayectoria» abre sus clubes, resultados, trofeos y despidos.
+  - **Comprador:** ficha aunque no tenga hueco y mira menos el precio. Si un titular pide irse, lo pone en venta.
+  - **Cantera:** prefiere jóvenes con margen, al fichar y al renovar.
+  - **Ganar ya:** busca nivel actual y veteranos, con contratos cortos.
+  - **Ahorrador:** renueva barato, deja ir a los caros y guarda dinero.
+  - **Estable:** decide por lo que más necesita el equipo.
 - **La directiva de cada club.** Junto a su manager ves si confía en él (alta, media o baja), con los mismos cortes que la tuya. **«En peligro»** quiere decir que otra temporada con más de la mitad de los objetivos sin cumplir supone su despido, así que ahí puede quedar un puesto libre. Cuando basta con un fallo más, el detalle dice «Si falla el próximo objetivo, lo despide». Una confianza baja sin ese aviso es la de un club que falló el año pasado y ya ha salvado este. «Primer año» es un manager recién llegado: no lo despiden esta temporada. El detalle, al pasar el ratón o con el teclado: cada objetivo que cuenta y si se cumplió. Ejemplo: 1 de 3 cumplidos deja la confianza en el 37 % y al manager en peligro.
 - **Ofertas:** llegan sobre todo en la pretemporada, tengas club o no, de cualquier liga y región, y mejores cuanto mayor sea tu reputación. Cada una dice el nivel del club en su liga, cuánto confía en su manager actual (o si acaba de despedirlo), si su idioma de trabajo es nuevo para ti y el último día para responder. En la pretemporada, un club con el manager en peligro tiene el doble de peso en el sorteo de ofertas. Aceptes la que aceptes, su directiva empieza con toda la confianza en ti. Aceptar y rechazar te explican antes qué pasa. Con club, puedes ignorarlas: Inicio te avisa.
 - **Cambiar de club:** al aceptar una oferta, las demás caducan y la carrera sigue con el club nuevo: mismo fichero, fecha y palmarés. A mitad de temporada sigues su temporada desde ese día, y su directiva solo te pide lo que queda por decidir. Si ya estaba todo decidido, te lo dice en la reunión y tendrás objetivos nuevos la temporada siguiente. Si tienes una serie pendiente, juégala antes de aceptar. Si llegas con un split empezado, su objetivo sale en la lista: cumplirlo sube la confianza y fallarlo no la baja. Lo mismo vale para el objetivo de clasificarse si la liga del club ya había empezado. Es una directiva nueva: lo que hiciste con el club anterior no cuenta para su confianza.

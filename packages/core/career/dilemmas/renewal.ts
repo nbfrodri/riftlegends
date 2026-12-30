@@ -1,7 +1,7 @@
 import type { Career } from "../career";
 import { everyone, leagueOf, playerIn } from "../market-people";
 import { fairSalary, valueIn } from "../market-value";
-import { nextRound } from "../negotiation";
+import { nextRound } from "../talks";
 import { dayOf } from "../waiting";
 import type { Change, Ending } from "./settle";
 import type { Promised } from "./state";

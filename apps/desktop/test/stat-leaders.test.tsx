@@ -109,7 +109,7 @@ describe("leaders table (U7)", () => {
 			"XPD@15",
 		]);
 		expect(screen.getByRole("status").textContent).toBe(
-			"3 of 3 players with 8 games or more",
+			"3 players, 8 games or more",
 		);
 	});
 
@@ -228,6 +228,14 @@ describe("estimates of a career season (P1, P2)", () => {
 });
 
 describe("filters", () => {
+	test("a search keeps both counts even when every player matches", async () => {
+		const { user } = await show({ roleFilter: null });
+		await user.type(screen.getByLabelText("Search"), "mid");
+		expect(screen.getByRole("status").textContent).toBe(
+			"3 of 3 players with 8 games or more",
+		);
+	});
+
 	test("league, role and season change the query", async () => {
 		const { user, onLeagueChange, onRoleChange } = await show({
 			leagues: ["LCK", "LPL", "msi"],
@@ -284,6 +292,6 @@ test("reads the same abbreviations in Spanish", async () => {
 		"XPD@15",
 	]);
 	expect(screen.getByRole("status").textContent).toBe(
-		"3 de 3 jugadores con 8 partidas o más",
+		"3 jugadores, 8 partidas o más",
 	);
 });

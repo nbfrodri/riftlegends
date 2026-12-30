@@ -117,8 +117,29 @@ Los años son una estimación del juego, por eso llevan asterisco: en la realida
 - **«Pide 0,56 M$»:** si cambias una cifra que te han pedido, este botón la vuelve a poner exacta.
 - **Quién contesta:** su club y él, hoy. Un agente libre elige el próximo día de mercado entre todas sus ofertas; hasta entonces puedes cambiarla o retirarla.
 - **Tres rondas** por jugador y ventana. Tras cada respuesta, «Cambiar la oferta» sigue desde lo que te pidieron.
+- **Un no que él quería evitar:** si su club te rechaza en la tercera ronda y el jugador quería venir, se enfada y pide salir, como los tuyos. A un suplente lo ponen **En venta**.
 
 **Ejemplo:** ofreces por Humanoid 0,56 M$ y 230.000 $ al año. Team Vitality lo vende y él pide 273.216 $. Puedes dárselos o cambiar la oferta en la ronda 2.
+
+## Que negocie el director
+
+Tú negocias siempre, salvo lo que le encargues a tu **director deportivo**. En el formulario de la oferta, **«Que negocie el director»** abre sus límites:
+
+| Límite | Qué es |
+| --- | --- |
+| **Traspaso máximo** | Solo si hay que pagar a un club |
+| **Sueldo máximo** | Al año |
+| **Años de contrato** | Exactos. «Sin fijar» son dos, o los mínimos que permitan las reglas |
+
+- **Nunca se pasa de ellos.** «Sin límite» es lo que puede pagar el club. Lo que pones aquí vale **solo para esa operación**, hasta que se cierre.
+- **Los límites generales se ponen en Staff.** Con ellos empieza cada encargo, y si los cambias llegan a los que no tienen límites propios.
+- **Cuanto mejor es, menos regala:** da entre un 0 % y un 10 % más de lo que le piden. Con quien no tiene club, todos dan un 10 % más, para no perderlo por poco.
+- **Si algo no cabe, se para y dice por qué,** como «Pide más que tu sueldo máximo». Pulsa «Que siga el director» y dale otro límite, o sigue tú. En Negociaciones verás «espera otro límite», o que le frenan los límites del club.
+- **Al firmar** dice cuánto ha ahorrado de cada límite. También sale en Negociaciones.
+- **Si bajas un límite general,** retira sus ofertas que ya no entran, salvo las que tienen límites propios. Las tuyas no las toca.
+- **El botón se apaga** si no tienes director, si está en una búsqueda, si es su propio contrato o si esa negociación la empezaste tú.
+
+**Ejemplo:** le pones 300.000 $ de sueldo máximo. El jugador pide 200.000 $ y tu director, de nivel 68, le da un 3,2 % más: firma por 206.400 $ y ha ahorrado 93.600 $ al año.
 
 ## Cuando acaba un contrato
 
@@ -176,6 +197,8 @@ En **Mercado > Negociaciones** están todas tus ofertas y las que te hacen, una 
 
 En **Mercado > Movimientos** ves quién se refuerza en cada liga durante su última ventana. En cada club, arriba, quien llega; debajo, en gris, quien se va; y al lado, lo que ha gastado.
 
-Elige una cara y abajo verás de dónde viene, a dónde va, cuándo, por cuánto y **por qué**: «Mejoran en ADC», «Necesitaban un Top» o «Acabó su contrato». Pulsa ese pie para abrir su ficha.
+Elige una cara y abajo verás de dónde viene, a dónde va, cuándo, por cuánto y **por qué**: «Mejoran en ADC», «Necesitaban un Top» o «No le renovaron: su manager cuida el gasto». La segunda parte sale cuando el [perfil de su manager](carrera.md) inclinó la decisión. En un fichaje, ves el estilo si un manager Estable no habría elegido al mismo jugador en esa ronda. También puede decidir al comparar a dos jugadores que no encajan del todo con su estilo. Pulsa ese pie para abrir su ficha.
+
+Sus jugadores también les piden renovar o salir, y cada club contesta el día en que se abre su mercado.
 
 **Ejemplo:** Hanwha Life Esports ficha a Aiming, de Kiwoom DRX, por 2,45 M$ porque mejora en ADC.

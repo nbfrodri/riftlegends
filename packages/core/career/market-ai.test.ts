@@ -1,7 +1,12 @@
-import type { PlayerContract } from "@rift-legends/contracts";
+import {
+	type ClubDecision,
+	type ManagerProfile,
+	money,
+	type PlayerContract,
+} from "@rift-legends/contracts";
 import * as fc from "fast-check";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { max } from "../math/int";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { idiv, max } from "../math/int";
 import type { Fact } from "./career.fixtures";
 import {
 	careerOf,
@@ -15,13 +20,18 @@ import {
 	marketOf,
 	negotiationOf,
 	offerBy,
+	setLevels,
 	sign,
 	spend,
 	teamOf,
 } from "./market.fixtures";
 import { completeSquads, offersOf } from "./market-ai";
+import { clubFinances } from "./market-budget";
 import { seasonWindows } from "./market-calendar";
+import * as comparison from "./market-comparison";
+import { partings, trimSquad } from "./market-partings";
 import { playMarket } from "./market-rounds";
+import { openDay } from "./market-shortlist";
 import { squadsOf, vacanciesOf } from "./market-squads";
 
 // The AI clubs' market in a league of four (plan 17, M1 and W5; plan 52, F3 and
@@ -142,6 +152,48 @@ it("nobody offers for the user's players on a day they cannot answer", () => {
 	expect(teamOf(game, "forge-sub")).toBe("forge");
 });
 
+/** Shoal with two spare tops, on these salaries. */
+function twoSpares(sub: number, other: number) {
+	game.move({
+		type: "market.transferred",
+		player: "breakwater-sub",
+		from: "breakwater",
+		to: "shoal",
+		fee: 0,
+	});
+	sign(game, "shoal-sub", { salary: sub });
+	sign(game, "breakwater-sub", { salary: other });
+}
+/** Leaves Shoal `amount` for transfers. */
+function leaveForTransfers(amount: number) {
+	const { finances } = careerOf(game);
+	const club = finances?.clubs.get("shoal");
+	if (!finances || !club) throw new Error("no finances");
+	const { transferBudget } = club.budget;
+	const value =
+		transferBudget.value + amount - limitsOf(game, "shoal").transfers;
+	const budget = {
+		...club.budget,
+		transferBudget: { ...transferBudget, value: money.parse(value) },
+	};
+	const clubs = new Map(finances.clubs).set("shoal", { ...club, budget });
+	change(game, { finances: { ...finances, clubs } });
+}
+const managedBy = (profile: ManagerProfile) =>
+	change(game, {
+		managers: careerOf(game).managers.map((manager) =>
+			manager.team === "shoal" ? { ...manager, profile } : manager,
+		),
+	});
+/** Who is released, and the profile that is told to have decided it. */
+const whoAndWhy = (facts: readonly Fact[]) =>
+	facts
+		.filter(({ type }) => type === "contract.released")
+		.map(({ player, decision }) => [
+			player,
+			(decision as ClubDecision).profile?.profile,
+		]);
+
 describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, #1883)", () => {
 	/** Shoal without a support, with two tops to spare and `room` for wages. */
 	function broke(room = limitsOf(game, "shoal").wages) {
@@ -162,7 +214,13 @@ describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, 
 		broke(1_000);
 		const facts = market();
 		const released = facts.filter(({ type }) => type === "contract.released");
-		expect(released).toMatchObject([{ team: "shoal", player: "shoal-sub" }]);
+		expect(released).toMatchObject([
+			{
+				team: "shoal",
+				player: "shoal-sub",
+				decision: { points: { need: 30, cost: expect.any(Number) } },
+			},
+		]);
 		expect(deals(facts)).toContainEqual(
 			expect.objectContaining({ to: "shoal" }),
 		);
@@ -189,6 +247,67 @@ describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, 
 		expect(short()).toEqual([]);
 	});
 
+	it("of two substitutes, lets go the one its manager misses least", () => {
+		const first = (profile: ManagerProfile) => {
+			game.restore(opened);
+			broke();
+			change(game, {
+				managers: careerOf(game).managers.map((manager) =>
+					manager.team === "shoal" ? { ...manager, profile } : manager,
+				),
+			});
+			// The weaker one, 72 against 77, is owed a sixth of the budget.
+			const budget = clubFinances(marketOf(game), "shoal")?.transferBudget;
+			sign(game, "breakwater-sub", { salary: 20_000 });
+			sign(game, "shoal-sub", { salary: idiv(budget ?? 0, 6) });
+			return partings(marketOf(game), "shoal").map(({ player }) => player);
+		};
+		expect(first("winNow")).toEqual(["shoal-sub", "breakwater-sub"]);
+		expect(first("saver")).toEqual(["breakwater-sub", "shoal-sub"]);
+	});
+
+	it("releases the fewest that make room, not whoever goes first (#1763)", () => {
+		release("shoal-support");
+		twoSpares(100_000, 400_000);
+		leaveForTransfers(1_000_000);
+		managedBy("steady");
+		// Only the dear one leaves room for a support, who costs 20,000 or more.
+		const { wages } = limitsOf(game, "shoal");
+		spend(game, "shoal", wages + 300_000);
+		setLevels(game, (id) =>
+			id === "breakwater-sub" ? 65 : id === "shoal-sub" ? 60 : null,
+		);
+		expect(partings(marketOf(game), "shoal")[0]?.player).toBe("shoal-sub");
+		const { facts } = completeSquads(careerOf(game), lastDay(game));
+		expect(whoAndWhy(facts as readonly Fact[]).map(([id]) => id)).toEqual([
+			"breakwater-sub",
+		]);
+	});
+
+	it("names no profile if a neutral manager would end up releasing him too", () => {
+		release("shoal-support");
+		twoSpares(100_000, 400_000);
+		leaveForTransfers(1_000_000);
+		// Only the dear one leaves room for a support, who costs 20,000 or more.
+		const { wages } = limitsOf(game, "shoal");
+		spend(game, "shoal", wages + 300_000);
+		// Win now lets the dear one go first; a neutral manager, the cheap one,
+		// which is not enough, and then the dear one.
+		setLevels(game, (id) =>
+			id === "breakwater-sub" ? 65 : id === "shoal-sub" ? 72 : null,
+		);
+		const order = (profile: ManagerProfile) => {
+			managedBy(profile);
+			return partings(marketOf(game), "shoal").map(({ player }) => player);
+		};
+		expect(order("steady")).toEqual(["shoal-sub", "breakwater-sub"]);
+		expect(order("winNow")).toEqual(["breakwater-sub", "shoal-sub"]);
+		const { facts } = completeSquads(careerOf(game), lastDay(game));
+		expect(whoAndWhy(facts as readonly Fact[])).toEqual([
+			["breakwater-sub", undefined],
+		]);
+	});
+
 	it("puts its spare players up for sale after a round without signing", () => {
 		broke(1_000);
 		// Nobody else could sign him today, and the window closes later.
@@ -200,13 +319,92 @@ describe("a club that cannot pay for the position it lacks (plan 52, K2; #1882, 
 		change(game, career);
 		const listed = facts.filter(({ type }) => type === "market.listed");
 		expect(listed.length).toBeGreaterThan(0);
-		for (const { player } of listed) {
+		for (const { player, decision } of listed) {
+			// It has a position to fill.
+			expect(decision).toEqual({ points: { need: 30 } });
 			expect(player).toMatch(/-sub$/);
 			expect(teamOf(game, String(player))).toBe("shoal");
 		}
 		expect(careerOf(game).market.listed).toEqual(
 			listed.map(({ player }) => player),
 		);
+	});
+});
+
+describe("a club over its limits (plan 52, K2; plan 30, P6; #1763)", () => {
+	const released = (facts: readonly Fact[]) =>
+		facts
+			.filter(({ type }) => type === "contract.released")
+			.map(({ player }) => player);
+
+	it("releases substitutes until it fits, never a starter", () => {
+		sign(game, "shoal-sub", { salary: 400_000 });
+		spend(game, "shoal", limitsOf(game, "shoal").wages + 100_000);
+		const facts = market();
+		expect(released(facts)).toEqual(["shoal-sub"]);
+		expect(limitsOf(game, "shoal").wages).toBeGreaterThanOrEqual(0);
+	});
+
+	/** Shoal with two spare tops, over its wages by 300,000 $. */
+	function overBy300(cheap: number, dear: number) {
+		twoSpares(cheap, dear);
+		spend(game, "shoal", limitsOf(game, "shoal").wages + 300_000);
+		leaveForTransfers(400_000);
+	}
+
+	it("releases the fewest it can pay, not the first that misses the mark", () => {
+		overBy300(100_000, 400_000);
+		expect(
+			partings(marketOf(game), "shoal").map(({ player }) => player)[0],
+		).toBe("shoal-sub");
+		expect(released(market())).toEqual(["breakwater-sub"]);
+		expect(limitsOf(game, "shoal").wages).toBeGreaterThanOrEqual(0);
+	});
+
+	it("releases two when neither is enough alone", () => {
+		overBy300(150_000, 200_000);
+		expect(released(market()).sort()).toEqual(["breakwater-sub", "shoal-sub"]);
+	});
+
+	it("names its manager's profile only if another would let go someone else", () => {
+		const tells = (
+			profile: ManagerProfile,
+			salaries: readonly [number, number],
+		) => {
+			game.restore(opened);
+			overBy300(...salaries);
+			managedBy(profile);
+			return whoAndWhy(market());
+		};
+		// He is the only one who is enough, whoever decides.
+		expect(tells("winNow", [100_000, 400_000])).toEqual([
+			["breakwater-sub", undefined],
+		]);
+		// Either is: a neutral manager minds more what the weaker one is owed.
+		expect(tells("winNow", [365_000, 300_000])).toEqual([
+			["shoal-sub", "winNow"],
+		]);
+	});
+
+	it("also names the profile that weighed against who goes, if it decided", () => {
+		overBy300(400_000, 300_000);
+		// Far weaker, a neutral manager would let him go whatever he is owed.
+		setLevels(game, (id) => (id === "shoal-sub" ? 65 : null));
+		const tells = (profile: ManagerProfile) => {
+			managedBy(profile);
+			const { career, facts } = trimSquad(marketOf(game), "shoal");
+			expect(career).not.toBe(careerOf(game));
+			return whoAndWhy(facts as readonly Fact[]);
+		};
+		expect(tells("steady")).toEqual([["shoal-sub", undefined]]);
+		expect(tells("saver")).toEqual([["breakwater-sub", "saver"]]);
+	});
+
+	it("releases nobody if that is not enough, nor signs anyone", () => {
+		spend(game, "shoal", limitsOf(game, "shoal").wages + 90_000_000);
+		const facts = market();
+		expect(released(facts)).toEqual([]);
+		expect(deals(facts)).toEqual([]);
 	});
 });
 
@@ -309,4 +507,88 @@ describe("on the last day to fill a vacancy", () => {
 		expect(negotiationOf(game, "forge-sub", "shoal")).toBeUndefined();
 		expect(short()).toEqual([]);
 	});
+});
+
+it("V2: omits a positive profile when Steady signs the same player", () => {
+	release("shoal-top", "shoal-sub", "breakwater-sub");
+	setLevels(game, (id) => (id.startsWith("shoal-") ? 65 : null));
+	managedBy("winNow");
+	const run = () => playMarket(careerOf(game), AFTER_CLOSE).facts;
+	const after = run();
+	managedBy("steady");
+	expect(deals(run())).toMatchObject([{ player: "breakwater-sub" }]);
+	managedBy("winNow");
+	const spy = vi.spyOn(comparison, "clubTurn");
+	try {
+		spy.mockImplementation((career, day, club, play) =>
+			play(career, day, club),
+		);
+		const before = run();
+		expect(deals(before)).toMatchObject([{ player: "breakwater-sub" }]);
+		expect(JSON.stringify(deals(after))).toBe(JSON.stringify(deals(before)));
+		const original = before[0]?.decision as ClubDecision | undefined;
+		expect(original?.profile?.points).toBeGreaterThan(0);
+		expect(after[0]?.decision).toEqual({ points: original?.points });
+	} finally {
+		spy.mockRestore();
+	}
+});
+
+it.each<[ManagerProfile, number, number]>([
+	["steady", 0, 1],
+	// Its weights can cancel out in the one it signs, and not in the others.
+	["winNow", 0, 2],
+	["saver", -4, 2],
+	["winNow", 3, 2],
+])("V2: %s with %i points plays %i turns", (profile, points, count) => {
+	managedBy(profile);
+	const day = openDay(marketOf(game), lastDay(game), "vacancy");
+	const start = careerOf(game);
+	const offer = (player: string) => ({
+		type: "market.offerMade",
+		from: "shoal",
+		player,
+		decision: { points: { need: 30 }, profile: { profile, points } },
+	});
+	const signed = (player: string) => ({
+		type: "market.transferred",
+		to: "shoal",
+		player,
+	});
+	let calls = 0;
+	const result = comparison.clubTurn(start, day, "shoal", (career) => {
+		calls++;
+		const manager = career.managers.find(({ team }) => team === "shoal");
+		const facts =
+			manager?.profile === "steady"
+				? [offer("a"), signed("a")]
+				: [offer("b"), offer("a"), signed("b"), signed("a")];
+		return { career, facts };
+	});
+	expect(calls).toBe(count);
+	if (count === 2) {
+		expect(result.facts[0]?.decision).toMatchObject({ profile: { profile } });
+		expect(result.facts[1]?.decision).toEqual({ points: { need: 30 } });
+	}
+});
+
+it("V2: names the style that ruled out the others, though it adds nothing to him", () => {
+	managedBy("winNow");
+	const day = openDay(marketOf(game), lastDay(game), "vacancy");
+	const turn = (rival: string) =>
+		comparison.clubTurn(careerOf(game), day, "shoal", (career) => {
+			const manager = career.managers.find(({ team }) => team === "shoal");
+			const player = manager?.profile === "steady" ? rival : "b";
+			const terms = { player, decision: { points: { need: 30 } } };
+			const facts = [
+				{ type: "market.offerMade", from: "shoal", ...terms },
+				{ type: "market.transferred", to: "shoal", player },
+			];
+			return { career, facts };
+		}).facts[0]?.decision;
+	expect(turn("a")).toEqual({
+		points: { need: 30 },
+		profile: { profile: "winNow", points: 0 },
+	});
+	expect(turn("b")).toEqual({ points: { need: 30 } });
 });

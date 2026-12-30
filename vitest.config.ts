@@ -94,11 +94,12 @@ const slow: Record<string, string[]> = {
 		// as the report: ~0.6 s idle, past 5 s under load (#1781).
 		"packages/core/career/saved-career-real.test.ts",
 		// Careers of one to five seasons that ask for decisions, and 16 of two for
-		// their properties (#2087); their promises and bets, too (#2088).
+		// their properties (#2087); their promises, bets and the board's rows, too.
 		"packages/core/career/dilemmas/cycle.test.ts",
 		"packages/core/career/dilemmas/cycle-season.test.ts",
 		"packages/core/career/dilemmas/promises.test.ts",
 		"packages/core/career/dilemmas/bets.test.ts",
+		"packages/core/career/dilemmas/board.test.ts",
 		// A real career up to its first draft, and one of two seasons (#1625).
 		"packages/core/career/draft-advice-meta.test.ts",
 		// Creates careers with the whole real content and reads one back (#993).
@@ -156,6 +157,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/market-stops.test.ts",
 		// Twenty-five sequences of purchases in four real markets (#1742).
 		"packages/core/career/market-cover-real.test.ts",
+		// The search of a club of the real content with 15 substitutes (#1763).
+		"packages/core/career/market-releasing.test.ts",
 		// Offers to a sixth of the real players, and a week of their market (#1620).
 		"packages/core/career/market-opinions-real.test.ts",
 		// Careers played to the end of their season (#1205, #1304).
