@@ -332,6 +332,23 @@ test("a failed download keeps the photo there was (#2066)", async () => {
 	expect(page).toMatchObject({ photos: 0, kept: [] });
 });
 
+test("a club without a match keeps the photos of its players (#2220)", async () => {
+	await run([one], [["One", "Ace"]], () => new Response(portrait()));
+	const before = await readPhotos();
+	const roster: [string, string][] = [
+		["One", "Ace"],
+		["One", "New"],
+	];
+	const gone = await run([], roster);
+	expect(await readPhotos()).toEqual(before);
+	expect(gone.kept).toEqual([
+		{ player: "One-Ace", reason: "no team in the league" },
+	]);
+	expect(gone.unmatched).toEqual([
+		{ player: "One-New", reason: "no team in the league" },
+	]);
+});
+
 test.each([
 	["before it was measured", {}],
 	["by another version", { measured: headVersion - 1 }],
