@@ -334,6 +334,20 @@ describe("the drawing of", () => {
 		expect(images(lead)).toContain("Confianza de su directiva");
 	});
 
+	test.each([
+		["managerSacked", { manager: { id: "manager-1", nick: "Vexel" } }],
+		["managerHired", { hired: { id: "manager-1", nick: "Vexel" } }],
+	])("%s draws its manager, who never has a photo", async (template, who) => {
+		const lead = await drawingOf({
+			class: "manager",
+			template,
+			values: { club: "shoal", ...who },
+			people: [{ kind: "manager", id: "manager-1" }],
+			clubs: ["shoal"],
+		});
+		expect(images(lead)).toContain("Retrato de Vexel");
+	});
+
 	test("the extra places have each league and the club that won them", async () => {
 		const lead = await drawingOf({
 			class: "places",
