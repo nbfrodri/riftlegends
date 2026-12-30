@@ -10,6 +10,7 @@ import { PostIcon } from "../database/staff-person";
 import type { Member } from "../database/staff-table";
 import { TeamCrest } from "../draft/team-crest";
 import { useMoney } from "../money";
+import { useStaffName } from "./director";
 import { Mark } from "./mark";
 import {
 	useClosedTalks,
@@ -59,6 +60,7 @@ export interface TalkLine {
 export function useTalkRows(team: string, teamName: CellWords["teamName"]) {
 	const { t } = useTranslation();
 	const { money, short } = useMoney();
+	const staffName = useStaffName();
 	const open = useNegotiations();
 	const closed = useClosedTalks();
 	const talks = (open.data ?? []).filter(
@@ -73,7 +75,7 @@ export function useTalkRows(team: string, teamName: CellWords["teamName"]) {
 	if (error || !open.data || !closed.data || !opinions.said)
 		return { error, rows: undefined };
 	const { said } = opinions;
-	const words = { t, money, short, teamName, team };
+	const words = { t, money, short, teamName, team, staffName };
 	const rows = [
 		...talks.map(
 			(talk): TalkLine => ({

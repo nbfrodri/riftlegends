@@ -16,8 +16,8 @@ afterEach(cleanup);
 
 const everyone = staffRows(realDatabase());
 const team = (everyone[0] as Member).team as string;
-/** Eleven people of the team, enough for every post. */
-const people = everyone.slice(0, 11).map((person) => ({ ...person, team }));
+/** Twelve people of the team, enough for every post. */
+const people = everyone.slice(0, 12).map((person) => ({ ...person, team }));
 const person = (index: number) => people[index] as Member;
 const id = (index: number) => person(index).id;
 
@@ -34,6 +34,7 @@ const everyPost: StaffPositions = {
 		support: id(9),
 	},
 	psychologist: id(10),
+	sportingDirector: id(11),
 };
 
 async function show(
@@ -70,6 +71,7 @@ const words = {
 		analyst: "Analyst",
 		coaches: "Position coaches",
 		psychologist: "Psychologist",
+		director: "Sporting director",
 		empty: "Not hired",
 		unassigned: /^Unassigned\. Known role:/,
 		none: "This team has no staff",
@@ -81,6 +83,7 @@ const words = {
 		analyst: "Analista",
 		coaches: "Coaches de posición",
 		psychologist: "Psicólogo",
+		director: "Director deportivo",
 		empty: "Sin contratar",
 		unassigned: /^Sin puesto\. Rol conocido:/,
 		none: "Este equipo no tiene staff",
@@ -117,8 +120,13 @@ describe.each(["en-US", "es-ES"] as const)("team page, %s", (locale) => {
 		const empty = screen
 			.getAllByText(text.empty)
 			.map((label) => label.parentElement?.textContent);
-		expect(empty).toHaveLength(9);
-		for (const post of [text.head, text.assistant, text.psychologist])
+		expect(empty).toHaveLength(10);
+		for (const post of [
+			text.head,
+			text.assistant,
+			text.psychologist,
+			text.director,
+		])
 			expect(empty).toContain(`${post}${text.empty}`);
 		expect(empty).toContain(`${text.analyst} ×2${text.empty}`);
 	});

@@ -215,9 +215,10 @@ for (const [width, height] of SIZES) {
 
 		const bracket = await showBracket(page, /Cuadro|Bracket/);
 		const drawn = bracket.getByRole("button", {
-			name: /: [^,]+, [A-Z]+, contra [^,]+, [A-Z]+$/,
+			name: /: [^,]+, (?:primero|segundo) de la [A-Z]+, contra [^,]+, (?:primero|segundo) de la [A-Z]+$/,
 		});
 		await expect(drawn).toHaveCount(4, { timeout: 60_000 });
+		await expect(drawn.getByText(/^[12]\.º$/)).toHaveCount(8);
 		await expect(page.getByText(/Sorteo por niveles/)).toHaveCount(0);
 		await expect(bracket.getByText(/^N[1-4]$/)).toHaveCount(0);
 		await expect(bracket.getByRole("button", { name: /nivel/ })).toHaveCount(0);
@@ -225,7 +226,7 @@ for (const [width, height] of SIZES) {
 		expect(
 			pairs(
 				await labelsOf(drawn),
-				/^.+?: ([^,]+), [A-Z]+, contra ([^,]+), [A-Z]+$/,
+				/^.+?: ([^,]+), (?:primero|segundo) de la [A-Z]+, contra ([^,]+), (?:primero|segundo) de la [A-Z]+$/,
 			),
 		).toEqual(drawnPairs);
 		await expectNoScroll(page.getByRole("main"), bracket);
@@ -359,7 +360,7 @@ for (const [width, height] of SIZES) {
 		// #648: the opening round of the group carries each team's league; its
 		// pot is only in the reading and in the tooltip, never on the card.
 		const potted = group.getByRole("button", {
-			name: /^[^,:]+, [A-Z]+, bombo [1-4], contra [^,]+, [A-Z]+, bombo [1-4], \d a \d$/,
+			name: /^[^,:]+, (?:primero|segundo) de la [A-Z]+, bombo [1-4], contra [^,]+, (?:primero|segundo) de la [A-Z]+, bombo [1-4], \d a \d$/,
 		});
 		await expect(potted).toHaveCount(2);
 		await expect(group.getByText(/^B[1-4]$/)).toHaveCount(0);

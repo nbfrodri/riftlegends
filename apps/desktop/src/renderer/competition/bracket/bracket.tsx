@@ -18,6 +18,7 @@ import {
 	type SlotText,
 	slotTexts,
 	type TeamNames,
+	useQualification,
 } from "./bracket-card";
 import {
 	bracketLabels,
@@ -84,6 +85,7 @@ export function Bracket({
 	);
 	const labels = useMemo(() => bracketLabels(bracket.matches), [bracket]);
 	const draw = bracket.draw;
+	const qualification = useQualification(bracket.entrySeeds);
 	// A draw by pots keeps each team's pot for the reading (#648); tiers stay hidden (#677).
 	const pots = new Map(
 		draw?.kind === "pots"
@@ -108,12 +110,14 @@ export function Bracket({
 	const nameOf = (id: string) => matchName(t, labels, id);
 	const origin = (slot: Slot, short: boolean) =>
 		originText(t, labels, slot, short);
-	const drawTeamName = ({ name, league, pot }: SlotText) =>
-		!league
+	const drawTeamName = ({ name, league, pot, qualification }: SlotText) => {
+		const region = qualification ?? league;
+		return !region
 			? name
 			: pot === undefined
-				? t("competition.draw.teamLeague", { team: name, league })
-				: t("competition.draw.teamPot", { team: name, league, pot });
+				? t("competition.draw.teamLeague", { team: name, league: region })
+				: t("competition.draw.teamPot", { team: name, league: region, pot });
+	};
 
 	const move = (id: string) => (event: KeyboardEvent<HTMLButtonElement>) => {
 		const direction = KEYS[event.key as keyof typeof KEYS];
@@ -184,8 +188,16 @@ export function Bracket({
 						team,
 						origin,
 						match.side === "upper" && match.round === 1 ? drawn : undefined,
+						qualification,
 					);
-					const [a, b] = slots.map((slot) => slot.name);
+					const [a, b] = slots.map(({ name, league, qualification }) =>
+						qualification && !league
+							? t("competition.bracket.teamPlace", {
+									team: name,
+									place: qualification,
+								})
+							: name,
+					);
 					const round = nameOf(match.id);
 					const score = match.score && {
 						scoreA: match.score[0],

@@ -3,6 +3,7 @@ import {
 	Brain,
 	ChartNoAxesColumn,
 	ClipboardPen,
+	Handshake,
 	Megaphone,
 	UserRound,
 } from "lucide-react";
@@ -58,6 +59,7 @@ const POST_ICONS = {
 	assistantCoach: ClipboardPen,
 	analyst: ChartNoAxesColumn,
 	psychologist: Brain,
+	sportingDirector: Handshake,
 };
 
 export function PostIcon({
