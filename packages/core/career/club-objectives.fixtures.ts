@@ -8,7 +8,7 @@ import { careerOf, change, type Game } from "./prestige.fixtures";
 // The decisions of a club as facts (plan 55, #2086). Nothing emits them yet
 // (#2087), so they are built here.
 
-type Target = "final" | "top4" | "playoffs" | "notLast";
+type Target = "final" | "top4" | "top6" | "playoffs" | "notLast";
 
 /** Gives the career the facts of a decision, as its command will. */
 export function decide(game: Game, facts: Fact[], ...decided: Fact[]) {

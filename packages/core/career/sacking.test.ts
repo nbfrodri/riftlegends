@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	boardTrust,
 	inDanger,
+	type Judged,
 	missRisk,
 	nextMissSacks,
 	type SeasonResult,
@@ -12,6 +13,15 @@ import {
 
 // Plan 14 §6.2, T1 to T3 and D10: the board's trust is a pure function of the
 // verdicts, and it reaches zero only after a grave or a repeated failure.
+
+type Kind = "far" | "near" | "met" | "title";
+/** The verdicts by how near they were (#2236). */
+const VERDICTS: Record<Kind, Pick<Judged, "met" | "grade">> = {
+	far: { met: false },
+	near: { met: false, grade: "onePlace" },
+	met: { met: true },
+	title: { met: true, grade: "champion" },
+};
 
 /** A season with `met` objectives met out of `total`. */
 const season = (met: number, total: number, year = 1): SeasonResult => ({
@@ -75,9 +85,10 @@ describe("T1 board trust from the verdicts", () => {
 		const result = boardTrust([season(3, 3, 1), season(1, 3, 2)]);
 		expect(result.steps.map(({ season: year }) => year)).toEqual([1, 2]);
 		expect(result.steps[1]?.objectives).toEqual([
-			{ id: "o0", met: true },
-			{ id: "o1", met: false },
-			{ id: "o2", met: false },
+			// Full trust gives nothing back; two misses of three then cost it.
+			{ id: "o0", met: true, moved: 0 },
+			{ id: "o1", met: false, moved: -333 },
+			{ id: "o2", met: false, moved: -5999 },
 		]);
 		expect(result.steps[1]?.delta).toBeLessThan(0);
 		expect(result.trust).toBe(result.steps.at(-1)?.trust);
@@ -181,6 +192,88 @@ describe("T2 calibration", () => {
 		expect(sackingReason([season(1, 4, 1), season(1, 4, 2)])).toBe("repeated");
 		expect(sackingReason([season(2, 2)])).toBeNull();
 		expect(sackingReason([season(1, 4)])).toBeNull();
+	});
+});
+
+describe("how near each verdict was (#2236)", () => {
+	const graded = (year: number, ...kinds: readonly Kind[]): SeasonResult => ({
+		season: year,
+		objectives: kinds.map((kind, n) => ({ id: `${n}`, ...VERDICTS[kind] })),
+	});
+	const trustOf = (...kinds: readonly Kind[]) =>
+		boardTrust([graded(1, ...kinds)]).trust;
+	/** The seasons as the trust weighs them: how many halves they missed. */
+	const halves = (kinds: readonly Kind[]) =>
+		kinds.reduce(
+			(sum, kind) => sum + { far: 2, near: 1, met: 0, title: 0 }[kind],
+			0,
+		);
+	const kinds = fc.array(fc.constantFrom<Kind>("far", "near", "met", "title"), {
+		minLength: 1,
+		maxLength: 5,
+	});
+
+	it("weighs a near miss as half of a far one", () => {
+		expect(trustOf("met", "near", "near", "met")).toBe(
+			trustOf("met", "far", "met", "met"),
+		);
+		// Two near misses out of three are not more than half.
+		expect(trustOf("near", "near", "met")).toBeGreaterThan(
+			trustOf("far", "far", "met"),
+		);
+	});
+
+	it("gives more for a title, once there is trust to repair", () => {
+		const after = (kind: Kind) =>
+			boardTrust([graded(1, "far", "far", "met"), graded(2, kind, "met")])
+				.trust;
+		expect(after("title")).toBeGreaterThan(after("met"));
+		expect(after("met")).toBeGreaterThan(after("near"));
+		expect(after("near")).toBeGreaterThan(after("far"));
+	});
+
+	it("is never grave with a near miss among them", () => {
+		expect(sackingReason([graded(1, "far", "far")])).toBe("grave");
+		expect(sackingReason([graded(1, "far", "near", "far")])).toBeNull();
+	});
+
+	it("sacks for two seasons running of more than half missed, in halves (property)", async () => {
+		await fc.assert(
+			fc.property(kinds, kinds, (first, second) => {
+				const grave = (list: readonly Kind[]) =>
+					list.length > 1 && list.every((kind) => kind === "far");
+				const bad = (list: readonly Kind[]) => halves(list) > list.length;
+				fc.pre(!grave(first));
+				const reason = sackingReason([
+					graded(1, ...first),
+					graded(2, ...second),
+				]);
+				expect(reason).toBe(
+					grave(second)
+						? "grave"
+						: bad(first) && bad(second)
+							? "repeated"
+							: null,
+				);
+			}),
+			{ numRuns: 500 },
+		);
+	});
+
+	it("explains what each verdict moved, which adds up to the season's (property)", async () => {
+		await fc.assert(
+			fc.property(kinds, kinds, (first, second) => {
+				const { steps } = boardTrust([
+					graded(1, ...first),
+					graded(2, ...second),
+				]);
+				let trust = TRUST_MAX;
+				for (const step of steps) {
+					for (const { moved } of step.objectives) trust += moved;
+					expect(trust).toBe(step.trust);
+				}
+			}),
+		);
 	});
 });
 

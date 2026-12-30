@@ -88,6 +88,7 @@ describe("where a split leaves each team (O3)", () => {
 		["final", "c", false],
 		["top4", "d", true],
 		["top4", "e", false],
+		["top6", "f", true],
 		["playoffs", "d", true],
 		["playoffs", "e", false],
 		["notLast", "e", true],
@@ -295,7 +296,12 @@ describe("when a qualification is known (O4)", () => {
 });
 
 /** A league of `size` teams whose single split takes `playoffs` to its last stage. */
-function league(size: number, playoffs: number, ranks?: readonly number[]) {
+function league(
+	size: number,
+	playoffs: number,
+	ranks?: readonly number[],
+	places: Record<string, number> = { msi: 1, worlds: 2 },
+) {
 	const teams = Array.from({ length: size }, (_, index) => ({
 		id: `t${String(index + 1).padStart(2, "0")}`,
 		competition: "L",
@@ -307,7 +313,7 @@ function league(size: number, playoffs: number, ranks?: readonly number[]) {
 			{ id: "regular", play: { size } },
 			{ id: "playoffs", play: { size: playoffs } },
 		],
-		slots: [{ to: "msi" }, { to: "worlds" }],
+		slots: Object.entries(places).map(([to, count]) => ({ to, count })),
 	} as unknown as Competition;
 	return { competitions: [competition], teams };
 }
@@ -321,9 +327,10 @@ const targetOf = (body: ReturnType<typeof league>, team: string) =>
 
 describe("who is asked for what at each boundary (O1)", () => {
 	it.each([
-		["t02", ["final", "worlds"]],
-		["t03", ["top4", "msi or worlds"]],
-		["t04", ["top4", "msi or worlds"]],
+		["t01", ["final", "worlds"]],
+		["t02", ["top4", "msi or worlds"]],
+		["t03", ["top4"]],
+		["t04", ["top6"]],
 		["t05", ["playoffs"]],
 		["t06", ["playoffs"]],
 		["t07", ["notLast"]],
@@ -334,6 +341,45 @@ describe("who is asked for what at each boundary (O1)", () => {
 			expect(targetOf(league(8, 6), team)).toEqual(expected);
 		},
 	);
+
+	it.each([
+		// Fewer than six fit the playoffs: they are what is asked for.
+		[8, 4, "t04", ["playoffs"]],
+		[8, 3, "t04", ["notLast"]],
+		// The first quarter of 14 are four clubs, and of 16 no more than four.
+		[14, 8, "t04", ["top4"]],
+		[16, 8, "t04", ["top4"]],
+		[16, 8, "t05", ["top6"]],
+		// Where everyone would meet them, a top 4, a top 6 or the playoffs are not asked.
+		[4, 4, "t02", ["notLast", "msi or worlds"]],
+		[6, 6, "t03", ["top4"]],
+		[6, 6, "t04", ["notLast"]],
+	] as const)(
+		"in a league of %i with %i in the playoffs, asks %s for %j",
+		(size, playoffs, team, expected) => {
+			expect(targetOf(league(size, playoffs), team)).toEqual(expected);
+		},
+	);
+
+	it.each([
+		// Three places at Worlds: the last club within them can go to either.
+		[{ msi: 2, worlds: 3 }, ["worlds", "worlds", "msi or worlds", null]],
+		// A league with no place at the MSI, or none at Worlds.
+		[{ worlds: 2 }, ["worlds", "worlds", null, null]],
+		[{ msi: 2 }, ["msi", "msi", null, null]],
+		[{}, [null, null, null, null]],
+	])("asks for the internationals its places reach: %j", (places, expected) => {
+		const body = league(10, 6, undefined, places);
+		const events = ["t01", "t02", "t03", "t04"].map(
+			(team) =>
+				boardObjectives(body, team)
+					.objectives.flatMap((asked) =>
+						asked.kind === "qualify" ? [asked.to.join(" or ")] : [],
+					)
+					.at(0) ?? null,
+		);
+		expect(events).toEqual(expected);
+	});
 
 	it("breaks a tie in seed by the team's id", () => {
 		const body = league(4, 2, [5, 5, 1, 9]);

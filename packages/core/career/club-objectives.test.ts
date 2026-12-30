@@ -70,7 +70,7 @@ describe("the objectives of a club (plan 55, B1)", () => {
 				.titleContender;
 		};
 		expect(contender()).toBe(true);
-		decide(game, facts, ...asks(game, "forge", "top4"));
+		decide(game, facts, ...asks(game, "forge", "notLast"));
 		expect(contender()).toBe(false);
 	});
 

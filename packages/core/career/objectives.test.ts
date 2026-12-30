@@ -3,6 +3,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { seasonBody } from "../competition/exhibition";
 import { loadRealContent, packagedMatchContent } from "../content";
+import { ambitionOf, BY_QUARTER } from "./objective-rules";
 import { boardObjectives } from "./objectives";
 
 // Plan 14, O1 and O2: the board sets one objective per split of the team's
@@ -20,7 +21,7 @@ const targets = (team: string, body = real) =>
 	);
 
 describe("objectives by rank in the league (O1)", () => {
-	it("asks a top-quarter team for every final and for Worlds", () => {
+	it("asks the first of its league for every final and for Worlds", () => {
 		expect(targets("Gen.G")).toEqual([
 			"LCK/winter: final",
 			"LCK/spring: final",
@@ -33,13 +34,91 @@ describe("objectives by rank in the league (O1)", () => {
 		});
 	});
 
-	it("asks the second quarter for a top 4 and for MSI or Worlds", () => {
-		expect(targets("Dplus Kia")).toEqual([
-			"LCK/winter: top4",
-			"LCK/spring: top4",
-			"LCK/summer: top4",
-			"qualify: msi or worlds",
-		]);
+	/** The clubs of a league by place, with what each split asks and the event. */
+	const table = (league: string) =>
+		real.teams
+			.filter(({ competition }) => competition === league)
+			.map(({ id }) => boardObjectives(real, id))
+			.sort((a, b) => a.leagueRank - b.leagueRank)
+			.map(({ objectives }) => {
+				const splits = objectives.flatMap((asked) =>
+					asked.kind === "placement" ? [asked.target] : [],
+				);
+				const event = objectives.flatMap((asked) =>
+					asked.kind === "qualify" ? [asked.to.join(" or ")] : [],
+				);
+				return [...new Set(splits), ...event].join(", ");
+			});
+
+	// The table approved on 30-12 (#2236), with the places of each real league.
+	it.each([
+		[
+			"LCK",
+			[
+				"final, worlds",
+				"top4, worlds",
+				"top4, msi or worlds",
+				"top6",
+				"top6",
+				"playoffs",
+				...Array(4).fill("notLast"),
+			],
+		],
+		[
+			"LPL",
+			[
+				"final, worlds",
+				"top4, worlds",
+				"top4, msi or worlds",
+				"top4",
+				...Array(3).fill("top6"),
+				"playoffs",
+				...Array(6).fill("notLast"),
+			],
+		],
+		[
+			"LEC",
+			[
+				"final, worlds",
+				"top4, worlds",
+				"top4, msi or worlds",
+				"top6",
+				"top6",
+				"playoffs",
+				"playoffs, notLast",
+				"playoffs, notLast",
+				"notLast",
+				"notLast",
+			],
+		],
+		[
+			"LCP",
+			[
+				"final, worlds",
+				"top4, worlds",
+				"top4, msi or worlds",
+				"top6, playoffs",
+				"playoffs, notLast",
+				"playoffs, notLast",
+				"notLast",
+				"notLast",
+			],
+		],
+		[
+			"CBLOL",
+			[
+				"final, worlds",
+				"top4, msi or worlds",
+				"top4",
+				"top6",
+				"playoffs",
+				"playoffs",
+				"notLast",
+				"notLast",
+			],
+		],
+	])("asks each club of the %s by its place", (league, expected) => {
+		expect(table(league)).toEqual(expected);
 	});
 
 	it("asks the bottom half for the playoffs while its rank fits them", () => {
@@ -80,6 +159,18 @@ describe("objectives by rank in the league (O1)", () => {
 		});
 	});
 
+	it("keeps the rule by quarters for a season that started with it (#2236)", () => {
+		const before = (team: string) =>
+			boardObjectives(real, team, BY_QUARTER).objectives.map((asked) =>
+				asked.kind === "placement" ? asked.target : asked.to.join(" or "),
+			);
+		const all = (target: string) => [target, target, target];
+		expect(before("Gen.G")).toEqual([...all("final"), "worlds"]);
+		expect(before("Dplus Kia")).toEqual([...all("top4"), "msi or worlds"]);
+		expect(before("BNK FEARX")).toEqual(all("playoffs"));
+		expect(before("DN SOOPers")).toEqual(all("notLast"));
+	});
+
 	it("sets no qualification in a league without international places", () => {
 		// The fictional league has no splits and sends no one anywhere.
 		expect(targets("forge", fictional)).toEqual(["rift-league: final"]);
@@ -103,11 +194,48 @@ describe("objectives by rank in the league (O1)", () => {
 		);
 		const body = { ...real, competitions };
 		expect(targets("FURIA", body)).not.toContain("qualify: worlds");
-		expect(targets("LOUD", body)).toContain("qualify: msi");
+		// With one place left, at the MSI, only the first is asked for it.
+		expect(targets("LOUD", body).some((asked) => asked.includes("msi"))).toBe(
+			false,
+		);
+		expect(
+			body.teams
+				.filter(({ competition }) => competition === "CBLOL")
+				.flatMap(({ id }) => targets(id, body))
+				.filter((asked) => asked.startsWith("qualify")),
+		).toEqual(["qualify: msi"]);
 	});
 
 	it("rejects a team that is not in the content", () => {
 		expect(() => boardObjectives(real, "nobody")).toThrow();
+	});
+});
+
+describe("what a club plays for (#2236)", () => {
+	const ambition = (team: string) => {
+		const { objectives, leagueRank, leagueSize } = boardObjectives(real, team);
+		const own = real.teams.find(({ id }) => id === team)?.competition;
+		const league = real.competitions.find(({ id }) => id === own);
+		if (!league) throw new Error("no league");
+		return ambitionOf(
+			{ league, place: leagueRank, size: leagueSize },
+			objectives,
+		);
+	};
+
+	it("is still the title in the first quarter, and an international in the upper half", () => {
+		const both = { titleContender: true, internationalContender: true };
+		expect(ambition("Gen.G")).toEqual(both);
+		const lck = real.teams
+			.filter(({ competition }) => competition === "LCK")
+			.sort((a, b) => a.rank - b.rank)
+			.map(({ id }) => ambition(id));
+		expect(lck.map(({ titleContender }) => titleContender)).toEqual(
+			lck.map((_, n) => n < 3),
+		);
+		expect(lck.map((own) => own.internationalContender)).toEqual(
+			lck.map((_, n) => n < 5),
+		);
 	});
 });
 
@@ -162,7 +290,7 @@ const league = (size: number, playoffs: number, splits: number) => {
 	return { competitions: [competition], teams };
 };
 
-const STRICTNESS = ["final", "top4", "playoffs", "notLast"];
+const STRICTNESS = ["final", "top4", "top6", "playoffs", "notLast"];
 
 describe("objectives without dice (O2)", () => {
 	it("are the same with any seed of a career", async () => {

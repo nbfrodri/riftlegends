@@ -167,13 +167,17 @@ describe("a placement is resolved when its split really ends (O3)", () => {
 
 describe("qualification is resolved when the international's teams are known (O4)", () => {
 	it("says who went and who did not, in the block of the slot", () => {
-		const { blocks, verdicts } = play(tiebreak, undefined, ids.slice(0, 2));
+		// Both boards ask for Worlds, where only one fits.
+		const { blocks, verdicts } = play(
+			tiebreak,
+			() => [{ id: "qualify", kind: "qualify", to: ["worlds"] }],
+			ids.slice(0, 2),
+		);
 		const slot = blockOf(blocks, { type: "competition.qualified" });
 		const team = blocks[slot]?.find(
 			({ type }) => type === "competition.qualified",
 		)?.team;
 		const qualify = verdicts.filter(({ objective }) => objective === "qualify");
-		// Both are in the top quarter of a league of two: both are asked for Worlds.
 		expect(qualify.map(({ team }) => team).sort()).toEqual(["forge", "shoal"]);
 		for (const verdict of qualify)
 			expect(verdict).toMatchObject({

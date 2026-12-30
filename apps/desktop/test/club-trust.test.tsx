@@ -20,7 +20,7 @@ const step = (season: number, trust: number, ...met: boolean[]) => ({
 	season,
 	objectives: ["rift-league/winter", "rift-league/spring", "qualify"]
 		.slice(0, met.length)
-		.map((id, n) => ({ id, met: met[n] === true })),
+		.map((id, n) => ({ id, met: met[n] === true, moved: 0 })),
 	delta: 0,
 	trust,
 });
@@ -86,13 +86,13 @@ describe("the trust of a board", () => {
 			"es-ES",
 			"Confianza baja",
 			"En peligro",
-			"Confianza baja, 37 %. En peligro. Otra temporada con más de la mitad de los objetivos sin cumplir supone el despido. Liga Rift Winter Split 2025: Cumplido. Liga Rift Spring Split 2025: No cumplido. Plaza internacional 2025: No cumplido.",
+			"Confianza baja, 37 %. En peligro. Otra temporada con más de la mitad de los objetivos sin cumplir supone el despido. Un fallo por poco cuenta la mitad. Liga Rift Winter Split 2025: Cumplido. Liga Rift Spring Split 2025: No cumplido. Plaza internacional 2025: No cumplido.",
 		],
 		[
 			"en-US",
 			"Low trust",
 			"In danger",
-			"Low trust, 37%. In danger. Another season with more than half of the objectives missed means the sack. Rift League Winter Split 2025: Met. Rift League Spring Split 2025: Missed. International place 2025: Missed.",
+			"Low trust, 37%. In danger. Another season with more than half of the objectives missed means the sack. A near miss counts half. Rift League Winter Split 2025: Met. Rift League Spring Split 2025: Missed. International place 2025: Missed.",
 		],
 	])(
 		"says who is in danger, and why to the keyboard and the reader (%s)",
@@ -137,6 +137,31 @@ describe("the trust of a board", () => {
 		expect(screen.getByText("Confianza alta")).toBeTruthy();
 		expect(screen.queryByText("En peligro")).toBeNull();
 		expect(screen.queryByText("Primer año")).toBeNull();
+	});
+
+	test.each([
+		["es-ES", "No cumplido, A un puesto", "A un puesto"],
+		["en-US", "Missed, One place short", "One place short"],
+	])("says which miss was near (%s)", async (locale, spoken, seen) => {
+		const { objectives, ...closed } = step(2025, 9000, true, false);
+		await show(
+			board({
+				steps: [
+					{
+						...closed,
+						objectives: objectives.map((own) =>
+							own.met ? own : { ...own, grade: "onePlace" },
+						),
+					},
+				],
+			}),
+			locale,
+		);
+		const trust = screen.getByRole("img");
+		expect(trust.getAttribute("aria-label")).toContain(spoken);
+		await userEvent.setup().tab();
+		const tooltip = within(await screen.findByRole("tooltip"));
+		expect(tooltip.getByText(seen)).toBeTruthy();
 	});
 
 	test("a low trust with the year on track is not in danger", async () => {

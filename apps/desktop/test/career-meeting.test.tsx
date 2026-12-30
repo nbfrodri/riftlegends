@@ -210,6 +210,8 @@ describe.each([
 		met: "Objetivo cumplido: acabar entre los cuatro primeros en Liga Rift. Acabasteis en el puesto 3.",
 		missed: "Objetivo no cumplido: clasificarse para Worlds.",
 		kept: "Seguirás en el cargo.",
+		near: /Por poco: a un puesto de cumplirlo\. Cuenta como medio fallo\. Confianza de la directiva: 3$/,
+		far: /clasificarse para Worlds\. Confianza de la directiva: 60$/,
 	},
 	{
 		locale: "en-US",
@@ -219,6 +221,8 @@ describe.each([
 		met: "Objective met: finish in the top 4 in the Rift League. You finished in position 3.",
 		missed: "Objective missed: qualify for Worlds.",
 		kept: "You keep your job.",
+		near: /So close: one place short\. It counts as half a miss\. The board's trust: 3$/,
+		far: /qualify for Worlds\. The board's trust: 60$/,
 	},
 ])("O6: verdicts in $locale", ({ locale, title, close, series, ...says }) => {
 	test("two verdicts on one day make one meeting with both, announced, before the user's series", {
@@ -264,5 +268,36 @@ describe.each([
 		);
 		expect(await meeting(series)).toBeTruthy();
 		expect(screen.getAllByRole("dialog")).toHaveLength(1);
+	});
+
+	test("a verdict says how near it was and what it moved the trust (#2236)", {
+		timeout: 60_000,
+	}, async () => {
+		careers.create({ name: "Forge 2026" });
+		const pending: Objective[] = [
+			{ ...league, status: "pending" },
+			{ ...worlds, status: "pending" },
+		];
+		const near = { placement: 5, grade: "onePlace", moved: -333 };
+		const opened = await openCareer(
+			locale,
+			withObjectives(careers.apis(), pending, [
+				{ ...league, status: "missed", ...near },
+				{ ...worlds, status: "missed", qualified: null, moved: -6000 },
+			]),
+		);
+		await opened.next();
+		await opened.user.click(
+			within(await meeting(title)).getByRole("button", { name: close }),
+		);
+		await opened.next();
+		await waitFor(
+			() => {
+				const given = screen.getByRole("dialog").querySelectorAll("p");
+				expect(given[0]?.textContent).toMatch(says.near);
+				expect(given[1]?.textContent).toMatch(says.far);
+			},
+			{ timeout: 30_000 },
+		);
 	});
 });
