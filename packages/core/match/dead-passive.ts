@@ -99,15 +99,14 @@ export function deadNow(
 		const minute = minuteOfSecond(died);
 		if (minute !== event.minute) continue;
 		const { side, index } = slot;
-		const own = players[side][ROLES[index] as Role];
-		const before = farmsAt(index, own.respawnAt);
+		const last = players[side][ROLES[index] as Role].idle.at(-1);
 		const idle = (from: number, to: number) =>
 			lostInMinute(farm[side][index] as number, from, to, minute);
 		const back = farmsAt(index, kill.respawnAt);
 		lost[side][index] =
 			(lost[side][index] as number) +
-			(died < before
-				? idle(own.idleFrom, back) - idle(own.idleFrom, before)
+			(last && died < last.to
+				? idle(last.from, back) - idle(last.from, last.to)
 				: idle(died, back));
 	}
 	return lost;

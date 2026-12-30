@@ -33,7 +33,10 @@ it("a player down a whole minute earns its ambient gold and nothing else", () =>
 		...state,
 		red: {
 			...state.red,
-			players: { ...players, top: { ...players.top, respawnAt: 200 } },
+			players: {
+				...players,
+				top: { ...players.top, respawnAt: 200, idle: [{ from: 0, to: 200 }] },
+			},
 		},
 	};
 	const next = playMinute(down, []).state;
