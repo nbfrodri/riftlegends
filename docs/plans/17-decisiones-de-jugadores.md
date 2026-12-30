@@ -184,12 +184,14 @@ acepta    si utilidad ≥ listón
 
 | Liga | Offseason | Entre splits 1 | Entre splits 2 |
 | --- | --- | --- | --- |
-| LCK | 17-11 → 5-1 | 5-3 → 23-3 | 18-6 → 20-7 |
-| LPL | 17-11 → 5-1 | 12-3 → 30-3 | 18-6 → 13-7 |
-| LEC | 17-11 → 12-1 | 5-3 → 23-3 | 11-6 → 20-7 |
-| LCS | 17-11 → 19-1 | 5-3 → 30-3 | 18-6 → 20-7 |
-| CBLOL | 17-11 → 12-1 | 5-3 → 23-3 | 11-6 → 20-7 |
-| LCP | 17-11 → 12-1 | 5-3 → 30-3 | 11-6 → 20-7 |
+| LCK | 17-11 → 10-1 | 4-3 → 28-3 | 17-6 → 25-7 |
+| LPL | 17-11 → 10-1 | 11-3 → 31-3 | 17-6 → 18-7 |
+| LEC | 17-11 → 13-1 | 4-3 → 24-3 | 10-6 → 20-7 |
+| LCS | 17-11 → 20-1 | 4-3 → 31-3 | 17-6 → 21-7 |
+| CBLOL | 17-11 → 13-1 | 4-3 → 24-3 | 10-6 → 21-7 |
+| LCP | 17-11 → 12-1 | 4-3 → 31-3 | 10-6 → 21-7 |
+
+El bloqueo se cuenta desde la primera serie de cada fase, no desde el inicio de su semana (#2246).
 
 La offseason dura de 7 a 9 semanas, como la real (el 17-11 se retrasa si la final de Worlds del calendario cae después). Las de entre splits, de 2 a 5 semanas; la segunda incluye el MSI, y los equipos que lo juegan tienen la plantilla fija mientras sigan en él (W3). Desde el cierre de la última ventana hasta noviembre no se ficha.
 

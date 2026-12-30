@@ -206,10 +206,58 @@ Reglas del núcleo: sin reloj ni `Math.random`, solo enteros, módulos de unas 3
 ### Calendario
 
 - El **día 0 es el 1 de enero** del año de la temporada. `startWeek × 7` da el primer día de la ventana y el final es exclusivo. El último día disponible es el 31 de diciembre, también en años bisiestos. Las semanas de los internacionales del snapshot ya usan el 1 de enero como origen.
-- `matchDays` limita cuántos días usa una fase en cada semana. El calendario elige esos días dentro de la ventana. Cada día admite hasta **4 series por competición** (decisión del 25-11; antes eran 4 entre todas) y cada fase puede fijar un tope menor. Ningún equipo juega dos series el mismo día.
+- `matchDays` limita cuántos días usa una fase en cada semana. El calendario elige esos días dentro de la ventana, salvo en las ligas, que traen los suyos ([jornadas semanales](#jornadas-semanales-2246)). Cada día admite hasta **4 series por competición** (decisión del 25-11; antes eran 4 entre todas) y cada fase puede fijar un tope menor. Ningún equipo juega dos series el mismo día.
 - `buildCalendar` usa el grafo de fases para comprobar el formato completo antes de crear la temporada. Espera a las fases que aportan resultados y respeta el orden de las fases de liga. En eliminatorias reserva las series pendientes después de las que las alimentan. En Swiss reserva cada ronda hasta conocer sus emparejamientos.
 - Las ligas reservan para los equipos clasificados todo el intervalo entre el comienzo de la primera ventana y el final de la última del internacional, incluidos los descansos. Mientras queden plazas por resolver, la comprobación previa contempla a los posibles clasificados.
 - Cada serie indica su primer día permitido por la ventana y sus dependencias, y el primer día descartado por cada motivo. El calendario prueba otros días si una asignación deja sin sitio a otra serie. Si el formato sigue sin caber, devuelve `format-too-long` (C4). La conexión con `season.create` corresponde al entregable de comandos.
+
+### Jornadas semanales (#2246)
+
+Decisión del usuario (30-12-2026). Las ligas dejan de llenar el primer día libre: juegan en sus días reales de la semana y cada fase acaba cuando toca.
+
+**Tests:**
+
+| # | Comportamiento |
+| --- | --- |
+| D1 | Una fase juega cada día las series que dice su formato |
+| D2 | Sus días de la semana no cambian de un año a otro |
+| D3 | Un desempate va al día siguiente de la última serie, aunque se pase de sus semanas |
+| D4 | El número de jornada crece con los días, sin mezclar rondas, con una o dos vueltas y con un equipo que descansa (fast-check) |
+| D5 | LEC Versus acaba un día después de la real, por el tope de 4 series |
+| M1 | En las ligas reales, cada jornada es una ronda y van en orden |
+| M2 | Las fases paralelas comparten días aunque no se sepan sus equipos |
+| M3, M4 | Una carrera anterior sigue con su calendario, y los internacionales también |
+| C3 | Cada fase empieza y acaba a menos de 7 días de la real, sin semanas vacías que en la realidad tuvieron series |
+| Años | 2026, 2027, 2028 y 2034 caben con otros resultados y desempates: un equipo no juega dos veces el mismo día, ni más por semana que en la semana real más cargada de su liga |
+
+**Diseño:**
+
+- **Dato:** `window.seriesByDay`, las series de cada día desde el primer jueves de la ventana. Las semanas de 2026 empiezan en jueves porque el 1 de enero lo fue. Es opcional: sin él vale el reparto anterior, que es lo que tienen las carreras ya creadas.
+- **Días de la semana:** en otros años la liga se mueve hasta 3 días para que un sábado siga siendo sábado. Los internacionales no se mueven.
+- **Orden:** `matchday-order.ts` ordena las series por jornadas. Dos jornadas comparten un día solo si ningún equipo repite; elige qué series cierran cada jornada mirando la siguiente.
+- **Desempates y retrasos:** después del último día previsto se puede jugar cualquier día, hasta 14 más allá de la ventana.
+- **Mercado:** la ventana cierra 3 días antes de la primera serie real de la fase, no del inicio de su semana.
+- **Número de jornada:** es la ronda de la serie (`round.n` de `competition.schedule`), la misma en el calendario y en la lista de competiciones.
+
+**Lo medido** (Leaguepedia, `content/real/*.json`, temporada 2026; fechas UTC). Están todas las fases, así que nada es estimado.
+
+| Fase | Días de partido | Series por día | Semanas |
+| --- | --- | --- | --- |
+| LCK Cup, grupos | X a D | 2; la última semana, 1 | 3 |
+| LCK rondas 1-2 y 3-4 | X a D | 2 | 9 y 4 |
+| LCK Road to MSI y playoffs | V a D; los de la temporada, también M a J | 1 | 2 y 3 |
+| LPL Split 1, 2 y 3 | Casi todos los días; el Split 3, X a D | 1 a 3 por grupo | 4, 7 y 5 |
+| LPL playoffs | Casi todos los días | 1 o 2 | 2 a 3 |
+| LEC Versus | S a L | 6; aquí 4, por el tope | 4 |
+| LEC Spring | S a L; dos semanas, V a D | 3, 2 y 2 | 7 |
+| LEC Summer | V a L | 2 | 6 |
+| LCP Split 1 | V a D, y luego J a D | 2 | 4 |
+| LCP Split 2 | S y D | 2 | 7 |
+| LCP Split 3, suizo | S y D, y luego J a D | 2 y 1 | 4 |
+| LCS Lock-In, Spring y Summer | S y D | 2 | 3, 7 y 7 |
+| CBLOL Cup | S y D | 5 y 4; aquí 4, por el tope | 3 |
+| CBLOL Split 1 y 2 | S y D, con una semana de 4 días | 2 | 6 |
+| Playoffs de LEC, LCP, LCS y CBLOL | V a D o S a L | 1 o 2 | 3 a 6 |
 
 ### Cuadros (`bracket.ts`, #423)
 
