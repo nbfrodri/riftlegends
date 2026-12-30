@@ -1,6 +1,6 @@
 # Cuánto pesan tus decisiones (30-12-2026)
 
-Estado: medido en `main` (`72c6f76dc`), sin cambiar código. Las propuestas las decide el usuario.
+Estado: medido en `main` (`72c6f76dc`), sin cambiar código. El usuario aprobó las propuestas 1, 2, 3, 5, 6 y 7 el 30-12-2026.
 
 ## Conclusión
 
@@ -106,15 +106,15 @@ El número bajo cuenta la química que se pierde desde el segundo fichaje; el al
 
 ## Propuestas, de más a menos efecto
 
-| # | Propuesta | ¿Ya está en un issue? |
+| # | Propuesta | Issue |
 | --- | --- | --- |
-| 1 | **Que draftear bien gane mapas.** Ajustar la valoración del coach y de «Pedir ayuda» a lo que gana en la simulación. Meta orientativa: coach fuerte frente a medio, de 3 a 5 puntos por mapa. Es `sim:` | **No.** Va antes de #1442: hoy ese issue cambiaría el nivel del coach, y el nivel casi no gana mapas |
-| 2 | **Que la química crezca** jugando juntos, y que la oferta avise: «Pierde la química con tu mid» | Lo primero, #1650 y #1652, en la Fase 7: propongo adelantarlos. El aviso, **no** |
-| 3 | **Contar por qué ganaste**, con una línea para tu draft: «Tu draft te dio ventaja» | Las causas, #1784, en la Fase 7: propongo adelantarlo. La línea del draft, **no**. «Por poco» (plan 60) lo completa |
-| 4 | **Que el head coach pese**, y mientras tanto decir en Staff que aún no cambia las partidas | #1442 y #1443. El texto, **no**, y es un arreglo pequeño |
-| 5 | **Que el plan sugerido mire quién es favorito** y lo explique: «Sois peores: arriesgar os conviene». Y que ritmo y objetivos valgan 2–3 puntos bien elegidos | La diferencia de nivel en el riesgo está en el plan 47 (#1307, Fase 7): propongo adelantarla. La meta de puntos, **no** |
-| 6 | **Balance de cada fichaje** al cerrar el split: su nota frente a la del anterior y lo que costó | **No** |
-| 7 | **«El draft te favorece» desde 5 puntos**, si el error del cálculo lo permite | **No**. Cambia un criterio del plan 37 |
+| 1 | **Que draftear bien gane mapas.** Ajustar la valoración del coach y de «Pedir ayuda» a lo que gana en la simulación. Meta orientativa: coach fuerte frente a medio, de 3 a 5 puntos por mapa. Es `sim:` | [#2256](https://github.com/nbfrodri/riftlegends/issues/2256), antes de #1442: hoy ese issue cambiaría el nivel del coach, y el nivel casi no gana mapas |
+| 2 | **Que la química crezca** jugando juntos, y que la oferta avise: «Pierde la química con tu mid» | [#1650](https://github.com/nbfrodri/riftlegends/issues/1650), adelantado a la Fase 6, y el aviso en [#2259](https://github.com/nbfrodri/riftlegends/issues/2259). #1652 sigue en la Fase 7: moral e idioma |
+| 3 | **Contar por qué ganaste**, con una línea para tu draft: «Tu draft te dio ventaja» | [#1784](https://github.com/nbfrodri/riftlegends/issues/1784), adelantado a la Fase 6, y la línea del draft en [#2258](https://github.com/nbfrodri/riftlegends/issues/2258). «Por poco» (plan 60) lo completa |
+| 4 | **Que el head coach pese**, y mientras tanto decir en Staff que aún no cambia las partidas | #1442 y #1443; el texto, [#2261](https://github.com/nbfrodri/riftlegends/issues/2261) |
+| 5 | **Que el plan sugerido mire quién es favorito** y lo explique: «Sois peores: arriesgar os conviene». Y que ritmo y objetivos valgan 2–3 puntos bien elegidos | [#2257](https://github.com/nbfrodri/riftlegends/issues/2257), adelantado de #1307 |
+| 6 | **Balance de cada fichaje** al cerrar el split: su nota frente a la del anterior y lo que costó | [#2260](https://github.com/nbfrodri/riftlegends/issues/2260) |
+| 7 | **«El draft te favorece» desde 5 puntos**, si el error del cálculo lo permite | [#2258](https://github.com/nbfrodri/riftlegends/issues/2258). Cambia un criterio del plan 37 |
 | 8 | **Avisar del campeón fuera de su posición** en Roles | #1782 y #1289 |
 | 9 | **Entrenar para mejorar sin fichar** | Plan 20 (#1642 y #1643). Con esta escala, +4 en un titular son unos 3 puntos por mapa |
 | 10 | **Saber qué te juegas y objetivos justos.** No cambian lo que ganas, pero sí lo que se siente | #2212 a #2214 y #2236 |
