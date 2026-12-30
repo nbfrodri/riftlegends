@@ -44,6 +44,7 @@ const TONE_OF: Readonly<Record<NewsClass, Tone>> = {
 /** Of the templates that are not like the rest of their class. */
 const TONE_BY_TEMPLATE: Partial<Record<NewsTemplate, Tone>> = {
 	...{ eventFinalist: "warn", playoffsFinal: "warn", regularOut: "muted" },
+	regularMissed: "muted",
 	...{ streakLosses: "bad", youSacked: "bad" },
 	...{ managerSacked: "bad", managerGone: "bad" },
 	...{ decisionKept: "good", decisionWon: "good" },
@@ -101,6 +102,14 @@ function eventKey(item: NewsItem, { t }: Words): StoryKey {
 			return counted("through");
 		case "eventUnbeaten":
 			return counted("unbeaten");
+		case "playoffsEnd":
+			// Nobody has more to play: who made it, or else who did not.
+			return count > 0
+				? counted("through")
+				: {
+						figure: String(item.values.clubs?.length ?? 0),
+						label: t("career.news.key.fall"),
+					};
 		default:
 			return counted("stillIn");
 	}
@@ -147,7 +156,8 @@ const KEY_OF: Readonly<
 	places: ({ values }, { t }) => placesKey(values.leagues?.length ?? 1, t, "+"),
 	regular: ({ values }, { t }) => ({
 		figure: finish(values.place ?? 1, t),
-		label: t("career.news.key.ofLeague"),
+		// Another table than that of the league, which its headline names.
+		label: values.stage ? null : t("career.news.key.ofLeague"),
 	}),
 	ranking: (_, { t }) => ({
 		figure: finish(1, t),

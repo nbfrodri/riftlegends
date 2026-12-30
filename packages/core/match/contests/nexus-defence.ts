@@ -9,6 +9,7 @@ import { withMarks } from "../attribution/champion-weights";
 import type { MatchCause } from "../cause-keys";
 import { CONVERSION_TIME, type ConversionWindow } from "../conversion-window";
 import { gameSecond } from "../player-state";
+import { withPlayersOf } from "../players-after";
 import { upAt } from "../presence";
 import { type MatchState, other } from "../state";
 import { killsOver } from "./chase";
@@ -90,7 +91,9 @@ export function withDefence(
 	const taken = events[index];
 	if (!taken || !window?.closing || window.defended) return events;
 	const now = gameSecond(state.minute, taken.second);
-	const fallen = defendersFall(state, window, now);
+	// They fall without what the events before it have spent.
+	const before = events.slice(0, index).reduce(withPlayersOf, state);
+	const fallen = defendersFall(before, window, now);
 	if (!fallen) return events;
 	const { spent: _, ...unspent } = taken;
 	return [

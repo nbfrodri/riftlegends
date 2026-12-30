@@ -94,6 +94,22 @@ const STORIES: [
 		...(["muted", "7.º", "de la liga", "7th", "in the league"] as const),
 	],
 	[
+		["regular", "group", { club, stage: "middleGroup" }],
+		...(["text", "1.º", null, "1st", null] as const),
+	],
+	[
+		["regular", "regularMissed", { club, place: 7, goal: "roadToMsi" }],
+		...(["muted", "7.º", "de la liga", "7th", "in the league"] as const),
+	],
+	[
+		["playoffs", "playoffsEnd", { clubs: ["a"] }, clubs(2, 1)],
+		...(["muted", "2", "pasan", "2", "through"] as const),
+	],
+	[
+		["playoffs", "playoffsEnd", { clubs: ["a"] }, clubs(0, 1)],
+		...(["muted", "1", "fuera", "1", "out"] as const),
+	],
+	[
 		["ranking", "ranking", { club }],
 		...(["text", "1.º", "del mundo", "1st", "in the world"] as const),
 	],

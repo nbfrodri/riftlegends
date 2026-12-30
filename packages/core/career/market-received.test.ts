@@ -6,6 +6,7 @@ import {
 	careerOf,
 	change,
 	contractIn,
+	enrich,
 	limitsOf,
 	type MarketGame,
 	negotiationOf,
@@ -279,6 +280,70 @@ describe("refusing an offer he wanted (N4)", () => {
 		offerBy(other, low);
 		answer(other, { answer: "reject" });
 		expect(careerOf(other).market.unsettled).toEqual([]);
+	});
+});
+
+describe("an AI club that refuses an offer its player wanted (N4, #1763)", () => {
+	/** Shoal insists on a fee that Breakwater never takes. */
+	function insist(
+		game: MarketGame,
+		{ player, salary }: { player: string; salary: number },
+	) {
+		enrich(game, "shoal");
+		const offer = { player, fee: 1_000, salary, years: 2 };
+		const facts = [1, 2, 3].flatMap(() => game.send("market.offer", offer));
+		expect(answersIn(facts).at(-1)).toEqual({ by: "club", answer: "reject" });
+		return facts;
+	}
+	const requestsOf = (game: MarketGame, id: string) =>
+		careerOf(game)
+			.market.requests.filter(({ player }) => player === id)
+			.map(({ kind, status }) => [kind, status]);
+
+	it("hears him ask to leave at once, and puts a substitute up for sale", () => {
+		const game = marketCareer();
+		const facts = insist(game, { player: "breakwater-sub", salary: 900_000 });
+		expect(careerOf(game).market.unsettled).toEqual(["breakwater-sub"]);
+		expect(requestsOf(game, "breakwater-sub")).toEqual([["leave", "met"]]);
+		expect(facts).toContainEqual(
+			expect.objectContaining({
+				type: "market.listed",
+				player: "breakwater-sub",
+			}),
+		);
+		// What he asks his club is none of the user's business.
+		expect(facts.map(({ type }) => type)).not.toContain("player.requested");
+	});
+
+	it("keeps an unsettled starter, who asks once", () => {
+		const game = marketCareer();
+		// A Buyer would let him go.
+		change(game, {
+			managers: careerOf(game).managers.map((manager) => ({
+				...manager,
+				profile: "steady" as const,
+			})),
+		});
+		insist(game, { player: "breakwater-top", salary: 3_000_000 });
+		expect(requestsOf(game, "breakwater-top")).toEqual([["leave", "refused"]]);
+		const { treatment } = careerOf(game).market;
+		game.send("market.offer", {
+			player: "sunspoke-sub",
+			fee: 1_000,
+			salary: 20_000,
+			years: 2,
+		});
+		expect(requestsOf(game, "breakwater-top")).toEqual([["leave", "refused"]]);
+		expect(careerOf(game).market.treatment).toEqual(treatment);
+	});
+
+	it("does not trouble a loyal player, nor one who did not want it", () => {
+		const loyal = marketCareer({ personality: "loyal" });
+		insist(loyal, { player: "breakwater-sub", salary: 900_000 });
+		expect(careerOf(loyal).market.unsettled).toEqual([]);
+		const poor = marketCareer();
+		insist(poor, { player: "breakwater-sub", salary: 20_000 });
+		expect(careerOf(poor).market.unsettled).toEqual([]);
 	});
 });
 

@@ -3,6 +3,7 @@ import {
 	type CommandRequest,
 	type CoreError,
 	type CoreModule,
+	type DirectorRefusal,
 	EXPORT_FAILURES,
 	PLAYER_MOVE_FACTS,
 	type QueryKind,
@@ -209,6 +210,7 @@ const sharedRules: Partial<Record<QueryKind, CoreQueryMeta["affectedBy"]>> = {
 	"market.opinions": anyFact,
 	"market.quote": anyFact,
 	"market.negotiations": anyFact,
+	"market.director": anyFact,
 	"career.waitingMail": anyFact,
 	"career.keptMail": anyFact,
 	"market.closed": anyFact,
@@ -253,6 +255,8 @@ const careerRules: typeof sharedRules = {
 	...sharedRules,
 	"series.options": squadFact,
 	"content.database": (fact) =>
+		newSeason(fact) ||
+		fact.type === "career.sacked" ||
 		squadFact(fact) ||
 		fact.type.startsWith("staff.") ||
 		// The club that is left gets its AI's posts back.
@@ -388,12 +392,32 @@ function reasonOf({ code, params }: CoreError) {
 	return undefined;
 }
 
+const DIRECTOR_REFUSALS: readonly DirectorRefusal[] = [
+	"noDirector",
+	"ownContract",
+	"alreadyStarted",
+	"noFigure",
+	"maxSalary",
+	"years",
+	"maxFee",
+];
+
+/** Why the sporting director starts nothing, which says it all (plan 30). */
+function directorRefusal({ code, params }: CoreError) {
+	const reason =
+		code === "wrong-action" &&
+		DIRECTOR_REFUSALS.find((known) => known === params.reason);
+	return reason ? (`errors.director.${reason}` as const) : undefined;
+}
+
 /** The translated text of a core error (plan 04, R3), with its reason. */
 export function CoreErrorMessage({ error }: { error?: Error | undefined }) {
 	const { t } = useTranslation();
 	const coreError = error instanceof CoreRequestError ? error.error : undefined;
 	if (!coreError) return <p role="alert">{t("errors.internal-error")}</p>;
 
+	const refusal = directorRefusal(coreError);
+	if (refusal) return <p role="alert">{t(refusal)}</p>;
 	const reason = reasonOf(coreError);
 	const message = t(`errors.${coreError.code}`, coreError.params);
 	return <p role="alert">{reason ? `${message} ${t(reason)}` : message}</p>;

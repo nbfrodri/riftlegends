@@ -1,7 +1,12 @@
-import type { PlayerContract, PlayerRequest } from "@rift-legends/contracts";
+import type {
+	MarketNegotiation,
+	PlayerContract,
+	PlayerRequest,
+} from "@rift-legends/contracts";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Career } from "./career";
 import { careerCore, reread } from "./career.fixtures";
+import { hearBetweenSplits } from "./club-requests";
 import { settleContracts } from "./contract-end";
 import {
 	careerOf,
@@ -46,7 +51,7 @@ const marketAfter = (state: MarketState, career: Career): MarketState => ({
 });
 
 describe("a #1613 career played to 2027 without its contracts ending", () => {
-	it("keeps the user able to play; the AI clubs renew starters and lose the rest", () => {
+	it("keeps the user able to play; the AI clubs renew whom they want and lose the rest", () => {
 		const state = in2027();
 		const ended = state.career.contracts
 			.filter(isPlayer)
@@ -56,16 +61,12 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 		expect(facts).toHaveLength(ended.length);
 		const signed = career.contracts.filter(isPlayer);
 		expect(signed.every(({ untilSeason }) => untilSeason >= 2027)).toBe(true);
-		const starters = new Set(
-			[...squadsOf(state).clubs.values()].flatMap((squad) =>
-				[...squad.starters.values()].map(({ id }): unknown => id),
-			),
-		);
+		const players = new Set<unknown>(ended.map(({ player }) => player));
 		const renewed = facts.filter(({ type }) => type === "contract.renewed");
 		expect(renewed.length).toBeGreaterThan(100);
 		expect(renewed.length).toBeLessThan(ended.length);
 		for (const fact of renewed) {
-			expect(starters).toContain(fact.player);
+			expect(players).toContain(fact.player);
 			// The user's contracts are extended, not weighed.
 			expect(fact.decision !== undefined).toBe(fact.team !== G2);
 		}
@@ -102,6 +103,44 @@ describe("a #1613 career played to 2027 without its contracts ending", () => {
 });
 
 describe("the requests of each league's own windows", () => {
+	it("leave the rounds spent in a league whose window goes on (P3)", () => {
+		const { season } = marketOf(game);
+		const windows = seasonWindows(season);
+		const lec = windows.filter(({ league }) => league === "LEC")[1];
+		const day = windows.find(
+			({ kind, openDay }) =>
+				lec &&
+				kind === "between-splits" &&
+				openDay > lec.openDay &&
+				openDay < lec.closeDay,
+		)?.openDay;
+		if (day === undefined) throw new Error("no window opens in the LEC's");
+		const [buyer, seller] = [...season.graph.teams.values()].filter(
+			({ id, competition }) => competition === "LEC" && id !== G2,
+		);
+		const player = players().find(({ team }) => team === seller?.id);
+		if (!buyer || !seller || !player) throw new Error("nobody to offer for");
+		const spent = {
+			offerId: `market-2026-1-${buyer.id}-${player.id}`,
+			kind: "transfer",
+			player: player.id,
+			from: buyer.id,
+			to: seller.id,
+			window: 1,
+			round: 3,
+			fee: 1_000,
+			salary: 900_000,
+			years: 2,
+			status: "over",
+		} as unknown as MarketNegotiation;
+		const { market } = careerOf(game);
+		change(game, { market: { ...market, negotiations: [spent] } });
+		const round = { windows, day, until: day + 1 };
+		const heard = hearBetweenSplits(careerOf(game), season, round);
+		expect(heard.career.market.requests.length).toBeGreaterThan(0);
+		expect(heard.career.market.negotiations).toContainEqual(spent);
+	});
+
 	/** What is asked when the day goes from `from`, its windows seen, to `to`. */
 	const between = (from: number, to: number) => {
 		onDay(game, from);

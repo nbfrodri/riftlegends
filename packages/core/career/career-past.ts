@@ -44,13 +44,15 @@ export interface PastRows {
 
 /** What a command can read of the career's file: the state does not keep it. */
 export interface CareerReads {
+	/** The players.developed payload of a season, if anyone changed. */
+	readonly developed?: (year: number) => unknown;
 	/**
 	 * What everyone has won in the career, read when a preseason or a value asks
 	 * for it: the projections of its file, which the state does not keep (#2017).
 	 * Without it, the squads move no fans and nothing won in the career moves a
-	 * value. It gives the same rows until another competition ends (#2020).
+	 * value. Each starting year keeps its rows until a competition ends (#2020).
 	 */
-	readonly recordRows?: () => CareerRows;
+	readonly recordRows?: (fromYear?: number) => CareerRows;
 	/**
 	 * What the career's file tells of before a day, for `career-past`: never what
 	 * today has already saved (plan 55, K3; #2085). Without it, nobody has a past

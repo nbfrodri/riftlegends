@@ -1,6 +1,7 @@
 import { type MatchEvent, ROLES, type Role } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
+import { idiv } from "../math/int";
 import { int } from "../rng/helpers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
@@ -12,6 +13,7 @@ import { kill } from "./contests/lane";
 import { respawnTime } from "./death-timer";
 import { paidByRole } from "./economy";
 import { fictionalMatchContent } from "./fixtures/content";
+import { progressed } from "./fixtures/progress";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
 import { createMatch } from "./state";
@@ -82,6 +84,43 @@ test("first blood pays the killer and a single shared extra assist bag", () => {
 	);
 });
 
+/** What a kill pays by the level of its victim, 1 to 18 (patch 26.01, #1301). */
+const BY_LEVEL = [
+	300, 300, 300, 300, 300, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390,
+	400, 410, 420,
+];
+
+test.each(BY_LEVEL.map((pays, i) => [i + 1, pays] as const))(
+	"a kill of a level %i pays %i, and half of it to share among who assisted",
+	(level, pays) => {
+		const { slots } = base().context;
+		// Red's top is the only one of that level: the killer's does not count.
+		const { levels } = base().context.rules.experience;
+		const xp = levels[level - 2] ?? 0;
+		// Not the first kill of the game, which pays its own.
+		const killed = { ...base(), blue: { ...base().blue, kills: 1 } };
+		const state = progressed(killed, "red", "top", { xp });
+		const {
+			events: [helped],
+		} = playMinute(state, [contest(event([blueKill(["jungle", "support"])]))]);
+		if (!helped) throw new Error("missing kill");
+		expect(helped.gold.blue).toBe(pays + pays / 2);
+		expect(paidByRole(helped, slots, rules).blue).toEqual([
+			pays,
+			pays / 2 - idiv(pays, 4),
+			0,
+			0,
+			idiv(pays, 4),
+		]);
+		const {
+			events: [alone],
+		} = playMinute(state, [contest(event([blueKill()]))]);
+		if (!alone) throw new Error("missing kill");
+		expect(alone.gold.blue).toBe(pays);
+		expect(paidByRole(alone, slots, rules).blue).toEqual([pays, 0, 0, 0, 0]);
+	},
+);
+
 test("shutdown gold grows with a surviving spree and resets on death", async () => {
 	await fc.assert(
 		fc.property(fc.integer({ min: 1, max: 12 }), (length) => {
@@ -117,9 +156,11 @@ test("shutdown gold grows with a surviving spree and resets on death", async () 
 				0;
 			if (bounty) expect(shutdown.kills[0]).toHaveProperty("shutdown", bounty);
 			else expect(shutdown.kills[0]).not.toHaveProperty("shutdown");
-			expect(shutdown.gold.red).toBe(rules.kill + bounty);
+			// The kills behind the spree also raised who falls now over level 6.
+			const levelGold = shutdown.kills[0]?.levelGold ?? 0;
+			expect(shutdown.gold.red).toBe(rules.kill + levelGold + bounty);
 			expect(paidByRole(shutdown, base().context.slots, rules).red).toEqual([
-				rules.kill + bounty,
+				rules.kill + levelGold + bounty,
 				0,
 				0,
 				0,

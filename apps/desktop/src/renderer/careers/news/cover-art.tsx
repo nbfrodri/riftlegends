@@ -164,7 +164,9 @@ function Someone({ item }: { item: NewsItem }) {
 
 /** The end of a table that leaves a club out is as sad as a run of losses. */
 const isLow = (item: NewsItem) =>
-	toneOf(item) === "bad" || item.template === "regularOut";
+	toneOf(item) === "bad" ||
+	item.template === "regularOut" ||
+	item.template === "regularMissed";
 
 /** The classes told with a whole club, whatever their figure. */
 const OF_A_CLUB: readonly NewsItem["class"][] = [

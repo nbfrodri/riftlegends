@@ -24,10 +24,10 @@ En la portada, la gente va sobre el color de su club. Un club sin color propio e
 | Título del año o de un split | Los cinco campeones, con el MVP en el centro | El resultado de la final |
 | Sorpresa | El mejor jugador de cada club; el que pierde, en gris | Lo que el [ranking](ranking.md) daba al ganador |
 | Finalista de un internacional | Igual que una sorpresa | El resultado que lo llevó a la final |
-| Cómo va un internacional o unas eliminatorias | Los escudos de los que siguen y, al otro lado, en gris, los eliminados | Cuántos siguen |
+| Cómo va un internacional o unas eliminatorias | Los escudos de los que siguen y, al otro lado, en gris, los eliminados. Si cae tu club, sale siempre | Cuántos siguen |
 | Final por jugar | Alguien de cada club | «Final» |
 | Sorteo | Los dos escudos | «1.ª ronda» |
-| Fin de una fase con tabla | Los cinco del club | Su puesto en la liga |
+| Fin de una fase con tabla | Los cinco del primero o, si es tu liga, los tuyos. Quedar fuera es siempre de ese split o, en primavera en la LCK, del Road to MSI | Su puesto |
 | Clubes que van a un internacional | Sus escudos | Cuántas plazas |
 | Racha | Los cinco del club y, si es la única noticia, sus últimas series | Cuántas lleva. Sale con 7 victorias seguidas; en tu liga, con 5 victorias o 5 derrotas, y otra vez cada tres más |
 | Fichaje o fin de contrato | La persona, entre el club que deja y el que la ficha | Lo que ha costado, o «Libre» |

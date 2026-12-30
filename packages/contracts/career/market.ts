@@ -28,6 +28,43 @@ export const marketTerms = z.strictObject({
 });
 export type MarketTerms = z.infer<typeof marketTerms>;
 
+const playerContract = z.strictObject({ player: playerId });
+const staffContract = z.strictObject({
+	staff: staffId,
+	post: staffPost.exactOptional(),
+});
+/** A player, or someone of the staff in a post: theirs, if it is not given. */
+export const contractWith = z.union([playerContract, staffContract]);
+export type ContractWith = z.infer<typeof contractWith>;
+
+/**
+ * What the user lets the sporting director agree in an operation (plan 30,
+ * P5), in general or for that one: the most they can pay and how long the
+ * contracts are. Without one of them, the club's own limits hold.
+ */
+export const directorLimits = z.strictObject({
+	maxSalary: contractMoney.exactOptional(),
+	years: marketTerms.shape.years.exactOptional(),
+	maxFee: contractMoney.exactOptional(),
+});
+export type DirectorLimits = z.infer<typeof directorLimits>;
+const ownInstructions = { instructions: directorLimits.exactOptional() };
+export const directorLimit = directorLimits.keyof();
+export type DirectorLimit = z.infer<typeof directorLimit>;
+
+/** The director who made an offer, as they were and with what they were told. */
+export const directorAtWork = z.strictObject({
+	person: staffId,
+	level: z.int().min(0).max(100),
+	limits: directorLimits,
+	/**
+	 * The limits are this operation's own, whatever the general ones are. In the
+	 * views, only while they still hold for its next round.
+	 */
+	own: z.literal(true).exactOptional(),
+});
+export type DirectorAtWork = z.infer<typeof directorAtWork>;
+
 export const offerKind = z.enum(["transfer", "buyout", "sign", "renew"]);
 export type MarketOfferKind = z.infer<typeof offerKind>;
 
@@ -69,7 +106,11 @@ const marketCatalog = defineFacts({
 		buyout: contractMoney,
 		/** Why an AI club makes it; the user's club gives no reasons. */
 		decision: clubDecision.exactOptional(),
+		/** Who makes it for the user, if not them (plan 30, D4). */
+		director: directorAtWork.exactOptional(),
 	},
+	/** The user tells their director what they can agree from now on. */
+	"market.instructed": { limits: directorLimits },
 	/**
 	 * An answer with what weighed in it; a club's has no factors. A free agent
 	 * is `interested` until they choose. `withdrawn` is the offering club's,
@@ -88,6 +129,8 @@ const marketCatalog = defineFacts({
 			"expired",
 			"withdrawn",
 		]),
+		/** The new instruction that withdraws an offer of the user's director. */
+		limit: directorLimit.exactOptional(),
 		/** The fee or the salary a counter asks for. */
 		ask: contractMoney.exactOptional(),
 		components: z.array(component).exactOptional(),
@@ -118,6 +161,8 @@ const marketCatalog = defineFacts({
 		player: playerId.exactOptional(),
 		staff: staffId.exactOptional(),
 		team: teamId,
+		/** Why an AI club did not want him any more; none if he said no. */
+		decision: clubDecision.exactOptional(),
 	},
 	/** `team` ends a contract before its time, which leaves the person free. */
 	"contract.released": {
@@ -125,6 +170,8 @@ const marketCatalog = defineFacts({
 		player: playerId.exactOptional(),
 		staff: staffId.exactOptional(),
 		team: teamId,
+		/** Why an AI club does it, and with him before another. */
+		decision: clubDecision.exactOptional(),
 	},
 	/**
 	 * A player of the user's asks for something, with what weighs in how he
@@ -147,7 +194,12 @@ const marketCatalog = defineFacts({
 		answer: z.enum(["accept", "reject", "expired", "withdrawn"]),
 	},
 	/** A club puts one of its players up for sale, or takes him off it. */
-	"market.listed": { player: playerId, listed: z.boolean() },
+	"market.listed": {
+		player: playerId,
+		listed: z.boolean(),
+		/** Why an AI club does it: he asked to leave, or it lacks a position. */
+		decision: clubDecision.exactOptional(),
+	},
 });
 
 export const marketFacts = {
@@ -175,6 +227,13 @@ export const marketFacts = {
 				fact.type !== "market.offerAnswered" ||
 				(fact.ask !== undefined) === (fact.answer === "counter"),
 			{ error: "only a counter asks for a figure" },
+		)
+		.refine(
+			(fact) =>
+				fact.type !== "market.offerAnswered" ||
+				fact.limit === undefined ||
+				fact.answer === "withdrawn",
+			{ error: "an instruction only withdraws an offer" },
 		)
 		.refine(
 			(fact) =>
@@ -216,6 +275,8 @@ const negotiation = z.strictObject({
 	signed: z.literal(true).exactOptional(),
 	/** An `over` offer of the user's for someone who signed for another club. */
 	lost: z.literal(true).exactOptional(),
+	/** Who made its last round for the user, if not them. */
+	director: directorAtWork.exactOptional(),
 });
 
 type Deal = Pick<
@@ -287,7 +348,10 @@ export const savedMarket = z.strictObject({
 	unsettled: z.array(playerId),
 	/** The season each player signed by a club in the career joined it. */
 	joined: z.record(playerId, z.int()),
-	/** The requests of the user's players this season; absent before #1618. */
+	/**
+	 * The requests of the season, absent before #1618. Only the user's players
+	 * wait for an answer: the AI clubs give theirs at once (#1763).
+	 */
 	requests: z
 		.array(playerRequest)
 		.refine((requests) => {
@@ -357,6 +421,21 @@ export const marketCommands = {
 		staff: staffId,
 		post: staffPost.exactOptional(),
 	}),
+	/**
+	 * Replaces the general instructions of the director, there now or to come
+	 * (P5): those of every operation without its own.
+	 */
+	"market.instruct": directorLimits,
+	/**
+	 * Hands an operation to the director (plan 30, D3): they make every round
+	 * they can within their instructions. Sent again after they stop, they go on
+	 * from there; talks of the user's are never theirs. `instructions` are for
+	 * this operation until its talks close; without them it keeps the ones it has.
+	 */
+	"market.delegate": z.union([
+		playerContract.extend(ownInstructions),
+		staffContract.extend(ownInstructions),
+	]),
 	/** Sacks one of the user's staff for this season's wage (plan 29, E1). */
 	"staff.release": z.strictObject({ staff: staffId }),
 };

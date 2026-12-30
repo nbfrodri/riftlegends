@@ -3,7 +3,7 @@ import { marketLogStart } from "@rift-legends/core";
 import { describe, expect, it, vi } from "vitest";
 import { marketCareer, onDay } from "../../core/career/market.fixtures";
 import * as calendar from "../../core/career/market-calendar";
-import { readFactsSince } from "../market-log";
+import { readFactOfYear, readFactsSince } from "../market-log";
 import { createProjections } from "../projections";
 
 // Plan 17, G1 and V1 (#1887): the market's log reads only the facts since the
@@ -18,6 +18,7 @@ const SEASONS = [
 		facts: [
 			"market.x",
 			"season.created",
+			"players.developed",
 			"market.offerMade",
 			2,
 			"market.offerMade",
@@ -92,21 +93,46 @@ describe("the facts since a week", () => {
 
 	it("start after the last series before it", () => {
 		const { since } = career();
-		expect(since(2027, 9)).toEqual([8, 10]);
-		expect(since(2027, 3)).toEqual([8, 10]);
-		expect(since(2027, 10)).toEqual([10]);
+		expect(since(2027, 9)).toEqual([9, 11]);
+		expect(since(2027, 3)).toEqual([9, 11]);
+		expect(since(2027, 10)).toEqual([11]);
 	});
 
 	it("reach the end of the season before when nothing was played", () => {
 		const { since } = career();
-		expect(since(2027, -7)).toEqual([5, 6, 8, 10]);
-		expect(since(2026, -7)).toEqual([0, 1, 5, 6, 8, 10]);
+		expect(since(2027, -7)).toEqual([5, 7, 9, 11]);
+		expect(since(2026, -7)).toEqual([0, 1, 5, 7, 9, 11]);
 	});
 
 	it("read no older fact, even if it cannot be read", () => {
 		const { db, since } = career();
-		db.exec("UPDATE facts SET fact = 'damaged' WHERE position < 7");
-		expect(since(2027, 9)).toEqual([8, 10]);
+		db.exec("UPDATE facts SET fact = 'damaged' WHERE position < 8");
+		expect(since(2027, 9)).toEqual([9, 11]);
 		expect(() => since(2026, -7)).toThrow();
+	});
+});
+
+describe("the fact of a type in a year", () => {
+	const told = (year: number, change = "") => {
+		const { db } = career();
+		db.exec(change);
+		return readFactOfYear(db, year, "players.developed")?.position;
+	};
+
+	it("is found in the season in play and in a closed one", () => {
+		expect(told(2027)).toBe(6);
+		expect(
+			told(2027, "DELETE FROM projections_ranking_series WHERE year = 2027"),
+		).toBe(6);
+	});
+
+	it("is never that of the next year", () => {
+		expect(told(2026)).toBeUndefined();
+	});
+
+	it("reads nothing after it, even if it cannot be read", () => {
+		expect(
+			told(2027, "UPDATE facts SET fact = 'damaged' WHERE position > 6"),
+		).toBe(6);
 	});
 });

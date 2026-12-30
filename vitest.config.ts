@@ -104,12 +104,15 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/draft-advice-meta.test.ts",
 		// Two years of the real calendar and the news of each week (#2234).
 		"packages/core/career/news/weeks-real.test.ts",
+		"packages/core/career/news/exits-real.test.ts",
 		// Creates careers with the whole real content and reads one back (#993).
 		"packages/core/career/meta-state.test.ts",
 		"packages/core/meta/patch-seasons.test.ts",
 		"packages/core/test/calibration-report-coverage.test.ts",
 		// Parses the whole real content for the versions of its goldens (#1950).
 		"packages/core/test/golden-coherence.test.ts",
+		// Three AI series per seed.
+		"packages/core/test/natures-unread.test.ts",
 		// 12,000 fights: ~1.5 s idle, past 5 s under load (#1773).
 		"packages/core/match/trades-sample.test.ts",
 		// Three samples of 12,000 fights against the pro tables (#1950).
@@ -136,6 +139,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/season-kept-draw.test.ts",
 		// Twelve real years without their games, with other results each (#2032, #2035).
 		"packages/core/competition/region-seats-year.test.ts",
+		// Two real years without their games, their dates read each day (#2233).
+		"packages/core/competition/stage-dates-real.test.ts",
 		// Seasons played to rebuild their draws, some from the real content (#852).
 		"packages/core/competition/draw-view.test.ts",
 		"packages/core/career/saved-season.test.ts",
@@ -154,6 +159,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/market-stops.test.ts",
 		// Twenty-five sequences of purchases in four real markets (#1742).
 		"packages/core/career/market-cover-real.test.ts",
+		// The search of a club of the real content with 15 substitutes (#1763).
+		"packages/core/career/market-releasing.test.ts",
 		// Offers to a sixth of the real players, and a week of their market (#1620).
 		"packages/core/career/market-opinions-real.test.ts",
 		// Careers played to the end of their season (#1205, #1304).

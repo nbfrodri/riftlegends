@@ -11,6 +11,7 @@ import { display } from "./drawing-parts";
 import { type StoryKey, TONES, type Tone, toneOf } from "./kinds";
 import { type NewsText, useStoryKey } from "./news-data";
 import { RunChain } from "./run-chain";
+import { StillIn } from "./still-in";
 
 // The main story of the news (plan 22; #2255): who it is about over the colour
 // of their club and, under them, a band of the colour of its kind with the one
@@ -27,6 +28,7 @@ function Front({
 	mark,
 	title,
 	detail,
+	figure = null,
 	competition,
 	isAlone,
 	onOpen,
@@ -38,6 +40,7 @@ function Front({
 	mark: StoryKey | null;
 	title: string;
 	detail: string | null;
+	figure?: NewsItem["figure"];
 	competition: string | undefined;
 	/** The only story in the page, which has all of it. */
 	isAlone: boolean;
@@ -98,6 +101,7 @@ function Front({
 								{detail}
 							</p>
 						)}
+						<StillIn figure={figure} />
 					</div>
 					{children}
 					{competition !== undefined && (
@@ -171,6 +175,7 @@ export function Cover({
 			tone={toneOf(item)}
 			// Its headline says what the figure of a streak counts.
 			mark={{ figure, label: item.class === "streak" ? null : label }}
+			figure={item.figure}
 			competition={item.values.competition}
 			isAlone={isAlone}
 			onOpen={onOpen}

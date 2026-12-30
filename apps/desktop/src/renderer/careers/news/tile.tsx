@@ -4,6 +4,7 @@ import { display } from "./drawing-parts";
 import { TONES, toneOf } from "./kinds";
 import type { TileShape } from "./mosaic";
 import { type NewsText, useStoryKey } from "./news-data";
+import { StillIn } from "./still-in";
 import { TileArt } from "./tile-art";
 
 // A story that does not lead (plan 22; #2255): its picture, its figure on the
@@ -175,6 +176,7 @@ export function Tile({
 					)}
 				</span>
 			</span>
+			<StillIn figure={item.figure} />
 		</button>
 	);
 }

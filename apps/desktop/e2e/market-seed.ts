@@ -138,8 +138,8 @@ export function busyWindow({ signed }: MarketTools): Seeded {
 	const raise = (player: string, times: number) =>
 		Math.round(signed(player).salary * times);
 	const needed = {
-		points: { need: 30, level: 6 },
-		profile: { profile: "winNow", points: 4 },
+		points: { need: 30, level: -4 },
+		profile: { profile: "winNow", points: -3 },
 	};
 	const better = { points: { need: 5, level: 12, cost: -4 } };
 	const move = (

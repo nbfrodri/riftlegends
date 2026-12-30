@@ -3,8 +3,8 @@ import { stageKey } from "../../competition/stage-model";
 import { groupBy } from "../awards";
 import { finals, seriesEvent, seriesFigure } from "./competitions";
 import { recorded } from "./games";
-import { isOf, knockoutsAt, splitAt } from "./knockouts";
-import { clubsFigure } from "./leagues";
+import { isKnockout, isOf, knockoutsAt, splitAt, splitsIn } from "./knockouts";
+import { clubsFigure, outOf } from "./leagues";
 import type { NewsWeek } from "./read";
 import {
 	eventOf,
@@ -29,14 +29,12 @@ function eventsOfWeek(week: NewsWeek) {
 		.filter((competition) => !graph.leagues.has(competition))
 		.map((competition) => ({
 			competition,
-			nodes: [...graph.nodes.values()].filter(
-				({ ref }) => ref.competition === competition,
-			),
+			nodes: splitsIn(week, competition).flat(),
 		}));
 }
 type Event = ReturnType<typeof eventsOfWeek>[number];
 
-type State = Pick<Story, "position" | "day" | "own" | "figure"> & {
+type State = Pick<Story, "position" | "day" | "figure"> & {
 	readonly template: Extract<Story["template"], `event${string}`>;
 	readonly values: Omit<NewsValues, "competition">;
 };
@@ -62,8 +60,6 @@ function through(week: NewsWeek, { competition, nodes }: Event) {
 		...{ template: "eventThrough", position: last.position, day: last.day },
 		values: { clubs },
 		figure: clubsFigure(clubs, []),
-		// Its own end there is news of the user's even if it is not named.
-		...(own !== null && field.includes(own) && { own: true }),
 	} satisfies State;
 }
 
@@ -92,21 +88,38 @@ function unbeaten(week: NewsWeek, { competition, nodes }: Event) {
 	} satisfies State;
 }
 
-/** In the knockouts, those who fell. */
+/** Those who fell: in the knockouts, or for good in a Swiss stage. */
 function eliminated(week: NewsWeek, { competition, nodes }: Event) {
 	const last = recorded(week)
 		.filter((fact) => fact.competition === competition)
 		.at(-1);
 	if (!last) return undefined;
-	const { out, alive } = knockoutsAt(week, nodes);
-	if (!out.length) return undefined;
+	const knockouts = nodes.filter(isKnockout(nodes));
+	const { out, alive } = knockoutsAt(week, nodes, knockouts);
 	const own = week.clubAt(last.position);
-	const clubs = ownFirst(out, own);
+	const clubs = outOf(week, competition, out, own);
+	if (!clubs.length) return undefined;
 	return {
 		...{ template: "eventOut", position: last.position, day: last.day },
 		values: { clubs },
 		figure: clubsFigure(ownFirst(alive, own), clubs),
 	} satisfies State;
+}
+
+/** What tells best how an event goes; before all, that the user's is out. */
+function stateOf(week: NewsWeek, event: Event, isOver: boolean) {
+	const fallen = eliminated(week, event);
+	const isOwn =
+		fallen && fallen.values.clubs[0] === week.clubAt(fallen.position);
+	if (isOwn) return fallen;
+	// Its title tells the week that ends it.
+	if (isOver) return undefined;
+	return (
+		through(week, event) ??
+		unbeaten(week, event) ??
+		fallen ??
+		drawn(week, event)
+	);
 }
 
 /** The first tie of a draw: the user's club's, or of its league, or the first. */
@@ -210,13 +223,8 @@ export const events: NewsSource = {
 		const won = new Set(finals(week).map(({ title }) => title.competition));
 		return eventsOfWeek(week).flatMap((event): Story[] => {
 			const { competition } = event;
-			// Its title tells the week that ends it.
-			const state = won.has(competition)
-				? undefined
-				: (through(week, event) ??
-					unbeaten(week, event) ??
-					eliminated(week, event) ??
-					drawn(week, event));
+			const isOver = won.has(competition);
+			const state = stateOf(week, event, isOver);
 			return [
 				...(state
 					? [
@@ -230,7 +238,7 @@ export const events: NewsSource = {
 							},
 						]
 					: []),
-				...reached(week, event),
+				...(isOver ? [] : reached(week, event)),
 			];
 		});
 	},

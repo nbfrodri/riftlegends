@@ -467,3 +467,36 @@ test("the champion card of my series in a real tournament shows the real champio
 		view: { id: real.id, positions: real.positions, damage: real.damage },
 	});
 });
+
+test("the MSI preset keeps the actual play-in slots", () => {
+	const core = client();
+	const slots = slotsOf(core, "msi").filter((slot) => slot.stage === "playin");
+	created(core, preset("msi"));
+	expect(
+		core.query("competition.bracket", { competition: "msi", stage: "playin" }),
+	).toMatchObject({
+		view: {
+			entrySeeds: Object.fromEntries(
+				slots.map(({ team, league, place }) => [team, { league, place }]),
+			),
+		},
+	});
+});
+
+test("both First Stand groups keep the places of the leagues", () => {
+	const core = client();
+	const slots = slotsOf(core, "first-stand");
+	const [event] = created(core, preset("first-stand")).competitions;
+	const seeds = event?.stages.map(({ id: stage }) => {
+		const read = core.query("competition.bracket", {
+			competition: "first-stand",
+			stage,
+		}) as { view?: { entrySeeds?: object } };
+		return read.view?.entrySeeds;
+	});
+	expect(Object.assign({}, ...(seeds ?? []))).toEqual(
+		Object.fromEntries(
+			slots.map(({ team, league, place }) => [team, { league, place }]),
+		),
+	);
+});

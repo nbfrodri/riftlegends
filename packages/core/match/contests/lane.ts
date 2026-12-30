@@ -92,11 +92,12 @@ const laneContest = (lane: Lane, id: number, calendar: Calendar): Contest => ({
 		const mine = aliveRoles(state, winner, at);
 		const slot = { contest: id, event: 0, kill: 0 };
 		// The kill needs a laner of the loser up (the ADC or the support in the
-		// bot lane, #410) and someone of the winner's lane. Before
-		// `laneKillsFrom` the roll is still taken, so no other draw moves.
-		const finished =
-			roll(rng, soloKill(state, winner, lane, calendar.soloKill(state))) &&
-			state.minute >= calendar.laneKillsFrom;
+		// bot lane, #410) and someone of the winner's lane. With no chance the
+		// roll is still taken, so no other draw moves.
+		const finished = roll(
+			rng,
+			soloKill(state, winner, lane, calendar.soloKill(state)),
+		);
 		const victim =
 			finished &&
 			(duo

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
+import { closeMarketStops } from "./market-stop-flow";
 import {
 	careerWithStaff,
 	misfits,
@@ -62,6 +63,7 @@ test("the assistant promoted to head coach stays there in every view, the next d
 				.getByRole("dialog", { name: dialog })
 				.getByRole("button", { name: button })
 				.click();
+		await closeMarketStops(page);
 		await day.click();
 		await answer("Board meeting", "Close");
 		// The market's days come first, one press each (plan 17, W6).
@@ -101,7 +103,7 @@ test("the assistant promoted to head coach stays there in every view, the next d
 	}
 });
 
-test("eleven people fit from 1280x720 up, in the screen, its selectors and the sidebar", async ({
+test("twelve people fit from 1280x720 up, in the screen, its selectors and the sidebar", async ({
 	playwright,
 }, testInfo) => {
 	const { app, page } = await careerWithStaff(playwright, {
@@ -114,7 +116,7 @@ test("eleven people fit from 1280x720 up, in the screen, its selectors and the s
 	try {
 		const main = page.getByRole("main");
 		await openStaff(page);
-		await expect(main.getByRole("combobox")).toHaveCount(11);
+		await expect(main.getByRole("combobox")).toHaveCount(12);
 		for (const [width, height] of [
 			[1280, 720],
 			[1366, 768],
@@ -131,7 +133,7 @@ test("eleven people fit from 1280x720 up, in the screen, its selectors and the s
 		await page.setViewportSize({ width: 1280, height: 720 });
 		// The last coach's selector opens inside the window.
 		await main.getByRole("combobox", { name: /\(Support\)$/ }).click();
-		await expect(page.getByRole("option")).toHaveCount(12);
+		await expect(page.getByRole("option")).toHaveCount(13);
 		await expect(page.locator('[data-slot="select-content"]')).toBeInViewport({
 			ratio: 1,
 		});

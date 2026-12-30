@@ -390,7 +390,7 @@ describe("the drawing of", () => {
 			expect.arrayContaining(["LCK", "Forge", "Shoal"]),
 		);
 		const isDim = (name: string) =>
-			Boolean(lead.getByRole("img", { name }).closest(".grayscale"));
+			Boolean(lead.getByRole("img", { name }).closest("[class*=grayscale]"));
 		expect([isDim("Forge"), isDim("Shoal")]).toEqual([false, true]);
 	});
 
@@ -478,4 +478,21 @@ describe("the drawing of", () => {
 			expect(fiveOf(lead)).toHaveLength(5);
 		},
 	);
+
+	test("a reader hears who is still in, not only how many (#2234)", async () => {
+		const lead = await drawingOf({
+			class: "playoffs",
+			template: "playoffsOut",
+			values: { competition: "LCK", clubs: ["breakwater"], count: 2 },
+			figure: {
+				kind: "clubs",
+				clubs: [
+					{ club: "forge", isOut: false },
+					{ club: "shoal", isOut: false },
+					{ club: "breakwater", isOut: true },
+				],
+			},
+		});
+		expect(lead.getByText("Siguen Forge y Shoal")).toBeTruthy();
+	});
 });

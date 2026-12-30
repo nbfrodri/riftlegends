@@ -126,12 +126,16 @@ export const AtPlace = ({
 );
 
 /** The figure itself, with its mark if it is estimated. */
-function Compared({ dollars, isGuess }: ComparedMoney) {
+function Compared({
+	dollars,
+	isGuess,
+	columnTop,
+}: ComparedMoney & { columnTop?: number }) {
 	const { short } = useMoney();
 	return isGuess ? (
-		<EstimatedText hanging>{short(dollars)}</EstimatedText>
+		<EstimatedText hanging>{short(dollars, columnTop)}</EstimatedText>
 	) : (
-		short(dollars)
+		short(dollars, columnTop)
 	);
 }
 
@@ -203,13 +207,7 @@ export function UsualUnder({
 	);
 }
 
-/** Room beside the bar for the longest range and clause: it keeps rows to scale. */
-const ROOM = { range: "w-[7.8em]", clause: "w-[4.8em]" };
-
-/**
- * In one line of a table: the range and his clause on the scale of the whole
- * table, each figure beside its end of the drawing.
- */
+/** Three fixed tracks, including the empty clause of an unsigned player. */
 export function UsualRow({
 	range,
 	clause,
@@ -219,40 +217,23 @@ export function UsualRow({
 	clause: ComparedMoney | null;
 	top: number;
 }) {
-	const { short: shortRange } = useMoneyRange();
+	const { short } = useMoneyRange();
 	const place = placeOn(top);
-	const [min, max] = [place(range.min), place(range.max)];
-	const line = clause === null ? null : place(clause.dollars);
-	const from = Math.min(min, line ?? min);
-	const to = Math.max(max, line ?? max);
-	const width = to - from;
-	const within = (at: number) => (at - from) / (width || 1);
-	const figures = [
-		{ room: ROOM.range, text: shortRange(range) },
-		{ room: ROOM.clause, text: clause && <Compared {...clause} /> },
-	];
-	// A clause below what he is worth goes on its side.
-	if (line !== null && line < min) figures.reverse();
-	const [before, after] = figures;
 	return (
 		<Usual
 			of="value"
 			range={range}
 			mark={clause}
-			className="flex items-center gap-1.5 font-semibold text-[14px] tabular-nums leading-none"
+			className="grid grid-cols-[7.8em_1fr_4.8em] items-center gap-1.5 font-semibold text-[14px] tabular-nums leading-none"
 		>
-			<span style={share(from)} />
-			<span className={cn(before?.room, "shrink-0 text-right")}>
-				{before?.text}
+			<span className="text-right">{short(range, top)}</span>
+			<span className="relative h-3 bg-line/50">
+				<Stretch from={place(range.min)} to={place(range.max)} />
+				{clause && <ClauseLine at={place(clause.dollars)} />}
 			</span>
-			<span className="relative h-3 min-w-[3px]" style={share(width)}>
-				<Stretch from={within(min)} to={within(max)} />
-				{line !== null && <ClauseLine at={within(line)} />}
+			<span className="text-left">
+				{clause && <Compared {...clause} columnTop={top} />}
 			</span>
-			<span className={cn(after?.room, "shrink-0 text-left")}>
-				{after?.text}
-			</span>
-			<span style={share(1 - to)} />
 		</Usual>
 	);
 }

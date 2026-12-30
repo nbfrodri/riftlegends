@@ -22,6 +22,8 @@ interface Line {
 	deaths?: number;
 	assists?: number;
 	participation?: number;
+	gold15?: number;
+	soloKills?: number;
 }
 
 /** A `match.ended` fact: blue lines then red lines, in role order. */
@@ -45,6 +47,8 @@ const ended = (game: number, blue: Line[], red: Line[], winner = "a") => ({
 		damage: 0,
 		participation: l.participation ?? 5000,
 		rating: l.rating,
+		...(l.gold15 === undefined ? {} : { gold15: l.gold15 }),
+		...(l.soloKills === undefined ? {} : { soloKills: l.soloKills }),
 	})),
 });
 
@@ -53,6 +57,20 @@ const flat = (rating: number): Line[] => ROLES.map(() => ({ rating }));
 describe("summarizeSeries (Q5)", () => {
 	it("is empty without games", () => {
 		expect(summarizeSeries([])).toEqual({ mvp: null, lanes: [] });
+	});
+
+	it("the gold ahead at 15:00 and the solo kills do not move the MVP (plan 42, G3, #1301)", () => {
+		const lines = (marks: Partial<Line>): Line[] =>
+			ROLES.map((_, i) => ({
+				rating: i === 2 ? 61 : 60,
+				...(i === 0 ? marks : {}),
+			}));
+		const plain = summarizeSeries([[ended(1, lines({}), flat(50))]]);
+		const ahead = { gold15: 9000, soloKills: 6 };
+		expect(plain.mvp?.player).toBe("a-mid");
+		expect(summarizeSeries([[ended(1, lines(ahead), flat(50))]]).mvp).toEqual(
+			plain.mvp,
+		);
 	});
 
 	it("picks the player with the best mean rating over the games", () => {

@@ -416,7 +416,7 @@ E1, E2 y E4 no comparten ficheros y pueden ir en paralelo.
 
 ## 10. Ampliación (26-12): GD@15 y solo kills (#1301)
 
-- **Estado:** aprobada (26-12-2026), con estas [decisiones](#decisiones-1301). Issue [#1301](https://github.com/nbfrodri/riftlegends/issues/1301), Fase 6, cadena `sim:`.
+- **Estado:** hecha (28-12-2026; [resultado](#resultado-1301)). Aprobada el 26-12, con estas [decisiones](#decisiones-1301). Issue [#1301](https://github.com/nbfrodri/riftlegends/issues/1301), Fase 6, cadena `sim:`.
 - **Depende de:** E4 (#1332). Las bandas pro por rol ya están en `timelines.json` (#1329).
 
 **Conclusión.** Medidas con los datos pro, GD@15 y solo kills **no mejoran ni el MVP de la serie ni la forma**. No cuentan: ya se ven en cada mapa y en la ficha. Lo que sí hace falta es arreglar la simulación: sus ventajas al minuto 15 son **la mitad** de las reales.
@@ -446,9 +446,9 @@ Lo más probable es que en un mapa suelto el oro al minuto 15 dependa también d
 
 **Con el [plan 57](57-forma-de-los-jugadores.md)** no hay choque: la forma se calcula con las notas, y así se queda.
 
-### Qué hace hoy la simulación
+### Qué hacía la simulación
 
-600 partidas del pool real, con la versión de `main`. Es una muestra corta: K61 lo medirá con las de calibración.
+Antes de #1301, en 600 partidas del pool real.
 
 | Rol | P90 de GD@15 pro | Simulado | Solo kills por mapa, pro | Bajas sin asistencias, simulado | Marcadas `soloKill` |
 | --- | --- | --- | --- | --- | --- |
@@ -460,6 +460,27 @@ Lo más probable es que en un mapa suelto el oro al minuto 15 dependa también d
 
 - **GD@15:** se sacan ventajas más pequeñas que en la realidad. Agrandarlas hace pesar más el principio de la partida, así que hay que volver a medir remontadas, ritmo y favorito (K1 y K4) en el mismo paso.
 - **Solo kills:** la simulación ya tiene las que tocan. Lo que falla es contarlas: el evento marca solo las de la fase de líneas y el dato real cuenta toda baja sin asistencias. Con la marca, un top pasaría de 0,30 en su temporada real a 0,10 en la simulada sin jugar peor.
+
+### Resultado (#1301)
+
+`SIM_VERSION` 89. La causa era el oro: una baja pagaba 100 y las asistencias 50, y en el LoL de 2026 son de 300 a 420, según el nivel de la víctima, y la mitad. Con el [oro del parche](38-estructuras-economia-y-cierre.md#oro-real-de-2601-1301-28-12-2026) y las primeras bajas [en los minutos de los pros](45-variedad-de-eventos.md#cuándo-llegan-las-primeras-bajas-1301), los cinco roles quedan dentro del ±20 %, sin ningún factor de ajuste. En 8.000 partidas del pool real (semillas 940.000 a 947.999, media de sus dos bloques):
+
+| P90 de GD@15 | Pros | Antes (88) | Ahora (89) |
+| --- | ---: | ---: | ---: |
+| Top | 1.133 | 913 (81 %) | 1.172 (103 %) |
+| Jungla | 964 | 454 (47 %) | 854 (89 %) |
+| Mid | 1.024 | 833 (81 %) | 1.153 (113 %) |
+| ADC | 1.309 | 836 (64 %) | 1.204 (92 %) |
+| Support | 552 | 319 (58 %) | 562 (102 %) |
+| Equipo, mediana | 1.611 | 1.432 | 2.064 |
+| Equipo, P90 | 4.108 | 3.372 | 5.005 |
+
+En 16.000 partidas nuevas (1.030.000 a 1.045.999), los roles dan del 86 al 115 %.
+
+**La ventaja del equipo baja, pero aún se pasa.** Con el oro real llegó a 2.302 y 5.367, porque los cinco roles iban por delante a la vez demasiado a menudo. El usuario pidió el 29-12 corregirla en este paso, y ahora [el oro pesa menos antes del 20:00](08-simulacion-de-partida.md#el-oro-pesa-menos-antes-del-2000-1301), como en los pros. Entre equipos de la misma liga, en las 16.000 nuevas, el P90 queda en el 119 % de los pros y la mediana en el 130 %. No tiene banda.
+
+- **G1:** un mapa que acaba antes de las 15:00 no cuenta.
+- **G3:** el MVP y la nota no leen estas dos cifras; lo vigila un test.
 
 ### Dónde lo ve el jugador
 
