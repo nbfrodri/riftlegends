@@ -19,7 +19,6 @@ import {
 	PanelsTopLeft,
 	Play,
 	Route,
-	Shield,
 	SlidersHorizontal,
 	Square,
 	Swords,
@@ -28,7 +27,13 @@ import {
 	Users,
 	Wallet,
 } from "lucide-react";
-import { type RefObject, useEffect, useId, useSyncExternalStore } from "react";
+import {
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useId,
+	useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../draft/team-crest";
 import { storedSetting } from "../settings/stored-setting";
@@ -71,7 +76,8 @@ interface Section {
 		| "shell.nav.training"
 		| "shell.nav.news"
 		| "shell.nav.history";
-	icon: LucideIcon;
+	/** The club's section has none: it shows the club's crest. */
+	icon?: LucideIcon;
 	/** Sections without a screen yet are shown as «Próximamente». */
 	to?: SectionPath;
 }
@@ -79,7 +85,7 @@ interface Section {
 const sections: readonly Section[] = [
 	{ label: "shell.nav.home", icon: House, to: "/carrera" },
 	{ label: "shell.nav.mail", icon: Mail, to: "/carrera/correo" },
-	{ label: "shell.nav.club", icon: Shield },
+	{ label: "shell.nav.club" },
 	{
 		label: "shell.nav.calendar",
 		icon: CalendarDays,
@@ -289,7 +295,7 @@ export function CareerSidebar({
 	const item = (
 		key: string,
 		label: string,
-		Icon: LucideIcon,
+		glyph: ReactNode,
 		{
 			onClick,
 			current = false,
@@ -333,7 +339,7 @@ export function CareerSidebar({
 						current && "bg-surface text-action",
 					)}
 				>
-					<SectionIcon Icon={Icon} count={count} />
+					<SectionIcon glyph={glyph} count={count} />
 					{expanded && (
 						<span className="min-w-0">
 							<span className="block text-[14px] leading-[1.15]">{label}</span>
@@ -360,13 +366,16 @@ export function CareerSidebar({
 	const section = ({ label, icon: Icon, to }: Section) => {
 		if (label === "shell.nav.club") {
 			if (!team) return null;
-			return item(label, t(label), Icon, {
+			const crest = (
+				<TeamCrest id={team.id} name={team.name} className="size-5" />
+			);
+			return item(label, t(label), crest, {
 				onClick: openClub,
 				current: pathname === `/carrera/equipo/${encodeURIComponent(team.id)}`,
 				...(locked && { note: { id: lockedId, text: locked } }),
 			});
 		}
-		return item(label, t(label), Icon, {
+		return item(label, t(label), Icon && <Icon {...icon} />, {
 			onClick: to && !locked ? () => void navigate({ to }) : undefined,
 			...(label === "shell.nav.mail" &&
 				mail > 0 && {
@@ -447,10 +456,15 @@ export function CareerSidebar({
 				</div>
 				{/* Pinned below the sections, always visible (#614). */}
 				<div className="flex shrink-0 flex-col border-line border-t">
-					{item("settings", t("shell.nav.settings"), SlidersHorizontal, {
-						onClick: () => void navigate({ to: "/ajustes" }),
-					})}
-					{item("menu", t("menu.title"), PanelsTopLeft, {
+					{item(
+						"settings",
+						t("shell.nav.settings"),
+						<SlidersHorizontal {...icon} />,
+						{
+							onClick: () => void navigate({ to: "/ajustes" }),
+						},
+					)}
+					{item("menu", t("menu.title"), <PanelsTopLeft {...icon} />, {
 						onClick: onMainMenu,
 					})}
 				</div>
@@ -460,10 +474,10 @@ export function CareerSidebar({
 }
 
 /** How many messages wait, on the corner of the icon; nothing without any. */
-const SectionIcon = ({ Icon, count }: { Icon: LucideIcon; count: number }) => (
+const SectionIcon = ({ glyph, count }: { glyph: ReactNode; count: number }) => (
 	// The room on the right is the count's: it takes none from the row.
 	<span className="relative -mr-3 shrink-0 pr-3">
-		<Icon {...icon} />
+		{glyph}
 		{count > 0 && (
 			<span className="absolute -top-1.5 left-[11px] h-[15px] min-w-[15px] rounded-full bg-warn px-[3px] text-center font-bold text-[10.5px] text-on-action tabular-nums leading-[15px] ring-2 ring-panel group-hover/item:ring-surface group-aria-[current=page]/item:ring-surface">
 				{count}
