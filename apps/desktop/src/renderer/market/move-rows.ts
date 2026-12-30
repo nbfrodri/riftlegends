@@ -74,8 +74,9 @@ export function reasonText({ reason, from, person }: Move, t: Translate) {
 			: t(`market.move.${kind}`, { role });
 	// A young signing already says that they back them.
 	const isSaid = kind === "potential" && profile === "youth";
-	return profile === null || profile === "steady" || isSaid
-		? text
+	if (profile === null || profile === "steady" || isSaid) return text;
+	return kind === "letGo"
+		? t(`market.move.letGo.${profile}`)
 		: t("market.move.why", {
 				reason: text,
 				profile: t(`market.move.profile.${profile}`),

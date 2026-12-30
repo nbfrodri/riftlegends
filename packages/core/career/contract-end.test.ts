@@ -1,18 +1,22 @@
-import type {
-	CareerOverview,
-	MarketOutlook,
-	PlayerContract,
+import {
+	type CareerOverview,
+	type MarketOutlook,
+	marketFacts,
+	type PlayerContract,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { type Fact, playToTheEnd, reread } from "./career.fixtures";
+import { settleContracts } from "./contract-end";
 import {
 	careerOf,
 	change,
 	contractIn,
 	type MarketGame,
 	marketCareer,
+	marketOf,
 	negotiationOf,
 	playDay,
+	setLevels,
 	sign,
 	teamOf,
 } from "./market.fixtures";
@@ -117,6 +121,31 @@ describe("a contract that ends (R5)", () => {
 		// It loses the substitute, who can sign for anyone.
 		expect(idsOf(facts, "contract.expired")).toEqual(["shoal-sub"]);
 		expect(teamOf(game, "shoal-sub")).toBeNull();
+	});
+
+	it("frees an AI club's substitute it does not want, and says why (#1763)", () => {
+		const { facts } = nextSeason(["shoal-sub"]);
+		const gone = facts.find(({ type }) => type === "contract.expired");
+		expect(gone).toMatchObject({
+			player: "shoal-sub",
+			team: "shoal",
+			decision: { points: { level: expect.any(Number) } },
+		});
+		expect(marketFacts.schema.safeParse(gone).error).toBeUndefined();
+	});
+
+	it("is renewed with a substitute its AI club would miss (plan 52, K1)", () => {
+		const game = atTheEnd();
+		sign(game, "shoal-sub", { untilSeason: 2026 });
+		// Weaker team-mates: he is well above the squad he is measured by.
+		setLevels(game, (id) => (/^shoal-(?!sub)/.test(id) ? 50 : null));
+		const state = marketOf(game);
+		const season = { ...state.season, year: 2027 };
+		const { career, facts } = settleContracts({ ...state, season });
+		expect(idsOf(facts, "contract.renewed")).toEqual(["shoal-sub"]);
+		expect(career.contracts).toContainEqual(
+			expect.objectContaining({ player: "shoal-sub" }),
+		);
 	});
 
 	it("is extended by an AI club that nobody could replace him in", () => {
@@ -270,4 +299,56 @@ describe("a contract that ends (R5)", () => {
 		playToTheEnd(game, "forge");
 		expect(game.query("season.overview", {}).day).toBeNull();
 	});
+});
+
+it("as the preseason opens, the AI clubs answer their players (plan 52, K3)", () => {
+	const game = atTheEnd();
+	const MID = "shoal-mid" as PlayerContract["player"];
+	const { market } = careerOf(game);
+	change(game, { market: { ...market, unsettled: [MID] } });
+	sign(game, "shoal-bot", { untilSeason: 2026 });
+	const facts = game.send("career.nextSeason", {});
+	const { requests } = careerOf(game).market;
+	expect(requests).toContainEqual(
+		expect.objectContaining({ player: MID, kind: "leave", status: "refused" }),
+	);
+	// Whoever has just signed asks for nothing more that day.
+	expect(idsOf(facts, "contract.renewed")).toContain("shoal-bot");
+	expect(requests.map(({ player }) => player)).not.toContain("shoal-bot");
+	// The user has nothing to answer: only their own players' are told.
+	for (const player of idsOf(facts, "player.requested"))
+		expect(player).toMatch(/^forge-/);
+	playDay(game);
+	expect(careerOf(game).market.treatment[MID]).toBe(-1);
+});
+
+it("the AI clubs hear their players with who is left in the squad (#1763)", () => {
+	const game = atTheEnd();
+	const SUB = "shoal-sub" as PlayerContract["player"];
+	const { market } = careerOf(game);
+	change(game, { market: { ...market, unsettled: [SUB] } });
+	sign(game, "shoal-top", { untilSeason: 2026 });
+	// Without money for anyone, the starter leaves and the substitute plays.
+	sign(game, "shoal-mid", { salary: 9_000_000 });
+	const facts = game.send("career.nextSeason", {});
+	expect(idsOf(facts, "contract.expired")).toEqual(["shoal-top"]);
+	const { requests, listed } = careerOf(game).market;
+	expect(listed).not.toContain(SUB);
+	expect(requests).toContainEqual(
+		expect.objectContaining({ player: SUB, kind: "leave", status: "refused" }),
+	);
+});
+
+it("whoever an AI club only extended asks to renew, as the user's do (#1763)", () => {
+	const kinds = ["shoal", "forge"].map((team) => {
+		const game = atTheEnd();
+		sign(game, `${team}-mid`, { untilSeason: 2026 });
+		sign(game, `${team}-bot`, { salary: 9_000_000 });
+		game.send("career.nextSeason", {});
+		expect(contractIn(game, `${team}-mid`)?.untilSeason).toBe(2027);
+		return careerOf(game)
+			.market.requests.filter(({ player }) => player === `${team}-mid`)
+			.map(({ kind }) => kind);
+	});
+	expect(kinds).toEqual([["renew"], ["renew"]]);
 });

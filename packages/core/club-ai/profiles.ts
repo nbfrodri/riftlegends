@@ -24,3 +24,17 @@ const PROFILE_WEIGHTS: Readonly<Record<ManagerProfile, Weights>> = {
 /** The weight of `factor` for `profile`, in per cent. */
 export const weightOf = (profile: ManagerProfile, factor: ClubDecisionFactor) =>
 	PROFILE_WEIGHTS[profile][factor] ?? 100;
+
+/**
+ * From how many points below its squad a position is weak enough to look for
+ * someone better (M1): a Buyer does without a real gap, a Saver waits longer.
+ */
+const WEAK_POINTS: Readonly<Record<ManagerProfile, number>> = {
+	buyer: 3,
+	youth: 5,
+	winNow: 5,
+	saver: 7,
+	steady: 5,
+};
+
+export const weakPointsOf = (profile: ManagerProfile) => WEAK_POINTS[profile];
