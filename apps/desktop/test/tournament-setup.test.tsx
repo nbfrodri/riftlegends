@@ -136,6 +136,11 @@ describe("U9: tournament setup", () => {
 		expect(
 			(await screen.findByRole("combobox", { name: "My team" })).textContent,
 		).toContain("Watch only");
+		const label = screen.getByRole("heading", { name: "Seed" });
+		expect(label.dataset.tooltip).toBe(
+			"The same seed with the same decisions replays the tournament.",
+		);
+		expect(label.tabIndex).toBe(0);
 		// #608: a plain text field, without the +/- spin buttons.
 		expect(screen.queryByRole("spinbutton")).toBeNull();
 		expect(

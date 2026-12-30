@@ -3,6 +3,7 @@ import {
 	type BoardObjective,
 	type ContentSet,
 	competitionCommands,
+	type DirectorLimits,
 	type ObjectiveChange,
 	type PlayerContract,
 	type SavedMarket,
@@ -145,6 +146,8 @@ export interface Career {
 	/** The offers and requests under way and what refusing one left (plan 17). */
 	readonly market: Required<SavedMarket>;
 	readonly searches?: SavedSearches;
+	/** What the director can agree; absent until the user says it (#1621). */
+	readonly directorLimits?: DirectorLimits;
 	/** What it asks its manager for, and what they have pending (plan 55). */
 	readonly dilemmas: DilemmaState;
 	/**

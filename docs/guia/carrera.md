@@ -10,6 +10,10 @@ Plan: [14, carrera](../plans/14-carrera.md). Decisiones: [índice](../decisions/
 2. **Ajustes de la carrera:** el nombre (si lo dejas vacío, «Equipo Año»), **Ironman** (No por defecto; ver [copias](copias.md#ironman)) y **Despido y cambios de club** (Sí por defecto; ver [abajo](#despido-y-ofertas)). Quedan fijos durante toda la carrera. «Volver» lleva al equipo sin perder lo elegido y «Empezar» crea la carrera.
 3. No hay dificultad que elegir: la IA de cada rival sale de su coach (ver [draft](draft.md#cómo-piensa-la-ia)).
 
+## Mi club
+
+Pulsa **Mi club** bajo Correo, el escudo o el nombre de tu equipo para ver su ficha. **Volver** te devuelve a la pantalla anterior. Si cambias de club, el acceso sigue al nuevo. Mientras estés sin equipo, desaparece.
+
 ## Objetivos de la directiva
 
 Se fijan por el puesto del equipo en su liga (de 1 a N equipos), sin azar. El primer año es el de su fuerza; después, el de su [afición](finanzas.md#afición-y-prestigio), que sube o baja como mucho dos puestos al año. Hay un objetivo por cada split y, para los mejores, uno de temporada.

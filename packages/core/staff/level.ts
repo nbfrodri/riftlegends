@@ -53,6 +53,7 @@ export const POSITION_WEIGHTS: Readonly<Record<StaffRole, Weights>> = {
 		recovery: 1,
 		communication: 1,
 	},
+	sportingDirector: { communication: 1, reputation: 1, analysis: 1 },
 	psychologist: {
 		motivation: 2,
 		egoManagement: 2,

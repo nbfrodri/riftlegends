@@ -3,6 +3,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
+import { useFinish } from "../../careers/history/use-finish";
 import { TeamCrest } from "../../draft/team-crest";
 import { SeriesCardButton } from "../series-card-button";
 import { resultOf, resultStyle } from "../series-result";
@@ -26,10 +27,42 @@ export interface SlotText {
 	known: boolean;
 	/** A top seed that skipped the first round. */
 	bye: boolean;
-	/** In a drawn round: the league of the team, whose logo the card shows. */
+	place?: string;
+	qualification?: string;
+	/** League logo for an international seat or the opening draw. */
 	league?: string | undefined;
 	/** In a group drawn by pots: the team's pot, only for the reading (#648). */
 	pot?: number | undefined;
+}
+
+export function useQualification(seeds: BracketView["entrySeeds"]) {
+	const { t } = useTranslation();
+	const finish = useFinish();
+	return (id: string) => {
+		const seed = seeds?.[id];
+		if (!seed) return {};
+		const { league, split } = seed;
+		const place = finish(seed.place);
+		const words = [
+			t("competition.bracket.place1"),
+			t("competition.bracket.place2"),
+			t("competition.bracket.place3"),
+			t("competition.bracket.place4"),
+		];
+		const rank = words[seed.place - 1] ?? place;
+		const qualification = league
+			? t("competition.bracket.leaguePlace", {
+					place: rank,
+					league: split
+						? t("competition.bracket.leagueSplit", {
+								league,
+								split: t(`competition.split.${split}`),
+							})
+						: league,
+				})
+			: t("competition.bracket.regularPlace", { place: rank });
+		return { place, qualification, league };
+	};
 }
 
 /** The two slots of a series, in the order of `teamA` and `teamB`. */
@@ -39,6 +72,7 @@ export function slotTexts(
 	origin: (slot: Slot, short: boolean) => string,
 	/** The teams of the draw, with their pot in a draw by pots, when this is its round. */
 	drawn: ReadonlyMap<string, number | undefined> | undefined,
+	qualification: ReturnType<typeof useQualification>,
 ): [SlotText, SlotText] {
 	const text = (id: string | null, slot: Slot): SlotText => {
 		const entry = id ? team(id) : undefined;
@@ -51,6 +85,7 @@ export function slotTexts(
 			bye: slot.kind === "seed" && match.side === "upper" && match.round > 1,
 			...(league && { league }),
 			...(league && pot !== undefined && { pot }),
+			...(id && qualification(id)),
 		};
 	};
 	return [text(match.teamA, match.from[0]), text(match.teamB, match.from[1])];
@@ -74,7 +109,8 @@ export function TeamRow({
 		<span
 			data-result={result}
 			className={cn(
-				"flex min-w-0 flex-1 items-center gap-2 px-2.5 text-[13px]",
+				"flex min-w-0 flex-1 items-center text-[13px]",
+				slot.place ? "gap-1 px-1.5" : "gap-2 px-2.5",
 				style.row,
 				!slot.known && "text-muted",
 			)}
@@ -84,19 +120,32 @@ export function TeamRow({
 			) : (
 				<span aria-hidden="true" className="size-4 shrink-0" />
 			)}
-			<span className="min-w-0 flex-1 truncate">{slot.label}</span>
+			<span
+				className={cn(
+					"flex min-w-0 flex-1 items-center justify-between",
+					slot.place ? "flex-wrap gap-x-1 leading-[14px]" : "gap-2",
+				)}
+			>
+				<span className="min-w-0 truncate">{slot.label}</span>
+				{(slot.league || slot.place) && (
+					<span
+						aria-hidden="true"
+						className="flex shrink-0 items-center gap-1 font-normal leading-3 text-[11px] text-muted tabular-nums"
+					>
+						{slot.league && (
+							<LeagueLogo
+								id={slot.league}
+								name={slot.league}
+								className="size-3"
+							/>
+						)}
+						{slot.place}
+					</span>
+				)}
+			</span>
 			{slot.bye && (
 				<span className="shrink-0 rounded-[3px] border border-line px-1 text-[10px] text-muted uppercase leading-4">
 					{t("competition.bracket.bye")}
-				</span>
-			)}
-			{slot.league && (
-				<span aria-hidden="true" className="flex shrink-0 items-center">
-					<LeagueLogo
-						id={slot.league}
-						name={slot.league}
-						className="size-3.5"
-					/>
 				</span>
 			)}
 			<span
@@ -127,7 +176,7 @@ export function PotLines({ slots }: { slots: [SlotText, SlotText] }) {
 										className="size-3.5"
 									/>
 								)}
-								{slot.league}
+								{slot.qualification ?? slot.league}
 							</span>
 						</td>
 						<td className="whitespace-nowrap text-muted tabular-nums">

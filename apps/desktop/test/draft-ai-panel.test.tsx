@@ -167,12 +167,18 @@ test("shows each rival decision with portrait, role, player and reasons by weigh
 			within(item).getByRole("img", { name: displayChampion(champion) }),
 		).toBeTruthy();
 		expect(item.textContent).toMatch(
-			/Close call|A little behind|Not on its shortlist|Scored as high/,
+			/Nearly as good|Slightly worse|Ruled out|Just as good/,
 		);
 	});
 	expect(
 		within(latest).getByText(displayChampion(decision.reply.champion)),
 	).toBeTruthy();
+
+	const alternative = within(panel()).getAllByText("Just as good")[0];
+	const detail = "Scored as high or higher; the AI varied its choice";
+	expect(alternative?.dataset.tooltip).toBe(detail);
+	expect(alternative?.getAttribute("aria-description")).toBe(detail);
+	expect(alternative?.tabIndex).toBe(0);
 
 	const earlierBan = entries[1] as HTMLElement;
 	expect(within(earlierBan).getByText("Ban")).toBeTruthy();

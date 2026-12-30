@@ -7,7 +7,7 @@ import {
 } from "./team-staff-flow";
 
 // #1935: the Staff view of the team page. Its worst case is a team with its
-// eleven posts covered; the usual one has two people.
+// twelve posts covered; the usual one has two people.
 
 test("a team's staff fits at 1280x720 and opens its cards", async ({
 	playwright,
