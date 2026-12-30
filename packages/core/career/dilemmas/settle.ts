@@ -167,12 +167,19 @@ function endingOf(change: Change): Ending | undefined {
 	}
 }
 
+/** What the fact of its end says of a promise or a bet. */
+export const pledgeOf = ({ dilemma, situation, on, person }: Promised) => ({
+	...{ id: dilemma, situation, on },
+	...(person !== undefined && { person }),
+});
+
 /** The career once the promise ended so, with what that moves. */
 function close(change: Change, outcome: Ending): MarketStep {
 	const { career, season, promise } = change;
 	const { dilemma, objective, kept, broken } = promise;
 	const settled: Emitted = {
-		...{ type: "dilemma.settled", id: dilemma, outcome },
+		...{ type: "dilemma.settled", outcome, ...pledgeOf(promise) },
+		team: career.team,
 		...(outcome === "void" && { reason: "personLeft" }),
 	};
 	const ends = { kept, won: kept, broken, lost: broken, void: [] }[outcome];

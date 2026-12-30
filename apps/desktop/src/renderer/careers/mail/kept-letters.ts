@@ -1,4 +1,5 @@
 import type { KeptMessage, NewsItem } from "@rift-legends/contracts";
+import { dilemmaName } from "@rift-legends/i18n";
 import { useTranslation } from "react-i18next";
 import { competitionName } from "../../competition/names";
 import { useMoney } from "../../money";
@@ -236,14 +237,14 @@ export function useKeptLetters({ cast, links, club: today }: MailContext) {
 		};
 	}
 
-	/** What was asked and chosen come with its card (#2090). */
-	const dilemma = ({ about, outcome, team }: MessageOf<"dilemma">): Said => ({
-		title: t("career.mail.decided"),
-		people: about.map(someone(cast, team)),
+	/** What was asked and chosen are in its card (#2090). */
+	const dilemma = (message: MessageOf<"dilemma">): Said => ({
+		title: dilemmaName(t, message.situation),
+		people: message.about.map(someone(cast, message.team)),
 		clubs: [],
 		outcome: {
-			end: outcome === "silent" ? "late" : "other",
-			text: t(`career.mail.ended.dilemma.${outcome}`),
+			end: message.outcome === "silent" ? "late" : "other",
+			text: t(`career.mail.ended.dilemma.${message.outcome}`),
 		},
 	});
 

@@ -38,18 +38,21 @@ export function signingRefusal(
 }
 
 /**
- * Takes back the offers of the user's club that free agents still think about
- * and the word forbids: as it is given and once their position is filled.
+ * The offers of the user's club that free agents still think about and the
+ * word forbids.
  */
-export function withdrawSignings(state: MarketState): MarketStep {
-	const { career } = state;
-	const forbidden = career.market.negotiations.filter(
+export const forbiddenOffers = (state: MarketState) =>
+	state.career.market.negotiations.filter(
 		(offer): offer is PlayerNegotiation =>
 			"player" in offer &&
 			offer.status === "interested" &&
 			signingRefusal(state, offer) !== null,
 	);
-	const withdrawn = inTurn(career, forbidden, (next, offer) => ({
+
+/** Takes them back: as it is given and once their position is filled. */
+export function withdrawSignings(state: MarketState): MarketStep {
+	const forbidden = forbiddenOffers(state);
+	const withdrawn = inTurn(state.career, forbidden, (next, offer) => ({
 		career: answeredBack(next, offer),
 		facts: [answered(offer, "club", "withdrawn")],
 	}));

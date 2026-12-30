@@ -18,6 +18,7 @@ import { careerOf, change } from "../prestige.fixtures";
 import { dayOf } from "../waiting";
 import {
 	type AskedGame,
+	answer,
 	askedAbout,
 	askedBy,
 	askedCareer,
@@ -276,6 +277,39 @@ describe("no signings in a window", () => {
 			}),
 		);
 		expect(negotiationOf(market(game), "shoal-sub")?.status).toBe("open");
+	});
+
+	/** What the answer that gives it says before it is chosen. */
+	const said = (game: AskedGame) => {
+		askNow(game, [{ ...quiet, id: "yes" }, { id: "nothing" }]);
+		return openOf(game).options;
+	};
+
+	it("says its last day, the one it is settled after", () => {
+		const game = askedAbout([], ROW);
+		const [yes, nothing] = said(game);
+		expect(nothing).not.toHaveProperty("closes");
+		answer(game, "yes");
+		expect(yes?.closes).toBe(progress(game)[0]?.day);
+		expect(yes?.closes).toEqual(expect.any(Number));
+	});
+
+	it("says how many offers it takes back, and takes back those", () => {
+		const game = askedAbout([], ROW);
+		for (const player of ["forge-top", SUB, "shoal-sub", "breakwater-top"])
+			free(game, player);
+		const isWithdrawn = tells("market.offerAnswered");
+		// One for the empty position, which the word lets go on.
+		expect(offer(game, "breakwater-top").ok).toBe(true);
+		expect(said(game)[0]).not.toHaveProperty("withdraws");
+		const other = askedAbout([], ROW);
+		free(other, "shoal-sub");
+		expect(offer(other, "shoal-sub").ok).toBe(true);
+		const [yes, nothing] = said(other);
+		expect(yes?.withdraws).toBe(1);
+		expect(nothing).not.toHaveProperty("withdraws");
+		expect(isWithdrawn(answer(other, "yes"))).toBe(true);
+		expect(isWithdrawn(answer(game, "yes"))).toBe(false);
 	});
 
 	it.each(["before", "after"] as const)(

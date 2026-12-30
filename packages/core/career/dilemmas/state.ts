@@ -1,4 +1,4 @@
-import type { Role } from "@rift-legends/contracts";
+import type { DilemmaFigures, Role } from "@rift-legends/contracts";
 import type { Career } from "../career";
 import type { MarketStep } from "../market-deals";
 import { NOTHING_RESERVED, type Reserved, reserve } from "./caps";
@@ -17,6 +17,8 @@ export interface OpenDilemma {
 	readonly about: readonly string[];
 	/** Which of the three texts of its situation tells it (X2). */
 	readonly text: number;
+	/** What that text tells. */
+	readonly figures?: DilemmaFigures;
 	/** The objective of the split its options change or stake. */
 	readonly objective?: string;
 	readonly options: readonly OfferedOption[];
@@ -44,7 +46,7 @@ export interface DilemmaState {
 	readonly events: readonly ClubEvent[];
 	readonly promises: readonly Promised[];
 	/** Those of this season and the last one, the oldest first. */
-	readonly past: readonly PastDilemma[];
+	readonly past: readonly (PastDilemma & { readonly id: string })[];
 	/** The last text told of each situation. */
 	readonly texts: Readonly<Record<string, number>>;
 	/** What the decisions of each club move, or still can (R4). */
