@@ -35,6 +35,8 @@ El calendario empieza el 1 de enero y acaba el 31 de diciembre. Cada fase empiez
 
 ## Clasificación y desempates
 
+**El número junto al equipo en el cuadro** indica su puesto en la fase regular del split. En un internacional, el logo y el número indican la liga y la plaza con la que entró, incluso si pasó por el play-in. Enfoca la serie o pasa el ratón para leer el detalle. Si se desconoce el puesto, se omite.
+
 - Se ordena por series ganadas. Si hay empate, por los criterios de la competición, por defecto: diferencia de games, enfrentamiento directo y games ganados.
 - Algunas competiciones tienen los suyos (la LEC usa también el puesto en splits anteriores, la fuerza y el tiempo de sus victorias; el Swiss de Worlds y el de la LCP, menos series perdidas).
 - **Si el empate decide quién pasa**, se juega una serie de desempate (Bo3 por defecto). Si no, se sortea.
