@@ -82,7 +82,7 @@ describe("side choice (U2)", () => {
 		expect(status.textContent?.trim()).toBe("won the draw and chooses first.");
 		expect(screen.getAllByRole("radio")).toHaveLength(4);
 		const crumb = screen.getByRole("navigation", { name: "You are here" });
-		expect(within(crumb).getByText("Side and order")).toBeTruthy();
+		expect(crumb.textContent).toBe("Quick draft");
 		// #376: blue and red only for map sides; the draft order is neutral.
 		// #871: the side colour is on the map icon, not on a top border.
 		const label = (name: string) =>
@@ -163,9 +163,7 @@ describe("side choice (U2)", () => {
 		expect(screen.queryByText(/base in the (southwest|northeast)/)).toBeNull();
 		expect(within(series).getByText("Hard")).toBeTruthy();
 		const history = within(series).getByRole("table", { name: "Series recap" });
-		expect(
-			within(history).getByRole("row", { name: /Game 1 Choosing sides/ }),
-		).toBeTruthy();
+		expect(within(history).getByRole("row", { name: /Game 1 —/ })).toBeTruthy();
 		expect(within(history).queryByRole("img", { name: "Winner" })).toBeNull();
 		// Game 1: nothing is locked yet.
 		expect(
@@ -458,7 +456,7 @@ test("keeps both sides, the chooser and the winner for each map with fearless of
 		advanceToSideChoice(3, true),
 	);
 	// Wait for game 3's side choice: the table only then holds games 1 and 2.
-	await screen.findByRole("row", { name: /Game 3 Choosing sides/ });
+	await screen.findByRole("row", { name: /Game 3 —/ });
 	const history = screen.getByRole("table", { name: "Series recap" });
 	expect(
 		within(history)
@@ -510,7 +508,7 @@ test("keeps both sides, the chooser and the winner for each map with fearless of
 		expect(winnerCell.textContent).toBe("");
 	}
 	const pending = within(history).getByRole("row", {
-		name: /Game 3 Choosing sides/,
+		name: /Game 3 —/,
 	});
 	expect(within(pending).queryAllByRole("img")).toHaveLength(0);
 });
@@ -637,7 +635,7 @@ test("#434: each locked champion says the game it was played in, grouped by game
 		namedDraft,
 		advanceToSideChoice(3),
 	);
-	await screen.findByRole("row", { name: /Game 3 Choosing sides/ });
+	await screen.findByRole("row", { name: /Game 3 —/ });
 	const locked = await screen.findByRole("region", {
 		name: "Locked champions",
 	});

@@ -580,7 +580,9 @@ describe("the central stage (#742)", () => {
 		await user.click(button("Next") as HTMLElement);
 		expect(origin("Pot 1")).toHaveLength(0);
 		expect(
-			within(pot("Pot 1") as HTMLElement).getByText("All drawn"),
+			within(pot("Pot 1") as HTMLElement).getByRole("img", {
+				name: "All drawn",
+			}),
 		).toBeTruthy();
 		expect(
 			(pot("Pot 1") as HTMLElement).querySelectorAll(

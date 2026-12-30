@@ -420,9 +420,7 @@ async function expectPhotoVisible(page: Page) {
 async function expectRightColumnFits(page: Page) {
 	const found = await page.evaluate(() => {
 		const figure = document.querySelector("figure");
-		const list = document.querySelector(
-			"ol[aria-label='Eventos de la partida']",
-		);
+		const list = document.querySelector("ol[aria-label='Eventos']");
 		if (!figure || !list) throw new Error("Missing right column");
 		const box = figure.getBoundingClientRect();
 		const outside: string[] = [];
@@ -659,10 +657,7 @@ test("replays a drafted game and continues to its result", async ({
 		await page.getByRole("radio", { name: "×16" }).check({ force: true });
 		await page.getByRole("button", { name: "Reanudar" }).click();
 		await expect(
-			page
-				.getByRole("list", { name: "Eventos de la partida" })
-				.getByRole("listitem")
-				.first(),
+			page.getByRole("list", { name: "Eventos" }).getByRole("listitem").first(),
 		).toBeVisible();
 		await page.getByRole("button", { name: "Saltar al final" }).click();
 		await expect(page.getByRole("timer")).toBeInViewport();
@@ -671,7 +666,7 @@ test("replays a drafted game and continues to its result", async ({
 			name: "Mostrar eventos anteriores",
 		});
 		while (await earlier.isVisible()) await earlier.click();
-		const log = page.getByRole("list", { name: "Eventos de la partida" });
+		const log = page.getByRole("list", { name: "Eventos" });
 		const lane = log.locator("[data-lane]").first();
 		await expect(lane.locator("b").first()).toBeVisible();
 		await expect(
