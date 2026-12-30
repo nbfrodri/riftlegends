@@ -515,9 +515,21 @@ El campeón concreto explica un 4 % más (Skarner o Pantheon farmean menos; Jayc
 | J4 | Una partida de una simulación anterior conserva su CS | — |
 | J5 | Una muerte del jungla le quita 7 segundos más de farmeo que lo que pasa abajo, en oro y en CS, en el minuto en que caen | Otro rol: como hoy. Vuelve a morir antes de llegar a sus campos: los segundos no se cuentan dos veces, y nunca pierde más de lo que farmea |
 
+**Resultado.** Mismas partidas, pool real, dos bloques de 4.000 (0 y 4.000). Ninguna banda queda fuera.
+
+| Medida | Antes | Con #2247 | Pros |
+| --- | --- | --- | --- |
+| K75, desviación de la diferencia de CS a las 15:00 | 2,7 | 8,1 y 8,1 | 15,4 |
+| K61 de la jungla, P90 (771 a 1.157) | 850 y 865 | 905 y 925 | 964 |
+| K61 de la jungla, con #2186 encima | 758 y 763 | 812 y 819 | 964 |
+| CS por minuto del jungla | 7,08 y 7,08 | 7,11 y 7,10 | 7,04 |
+| Ventaja final del ganador, mediana (K16) | 11.022 y 11.168 | 11.257 y 11.281 | 10.490 |
+
+Cada causa pesa en la simulación lo que en los pros: 0,26 CS por punto de Farming, −3,3 por muerte, 3,0 por dragón o heraldo. Las larvas, 2,4 por cada vez que se toman, que suelen ser dos o tres (1,2 por larva en los pros). Con #2186 encima, en 12.000 partidas K61 da 808 ± 11: una serie de 4.000 caería fuera 1 vez de cada 1.000.
+
 ### Dónde lo ve el jugador
 
-Nada nuevo: GD@15 y Solo ya salen por mapa en el resultado (#1300) y por temporada en la ficha y en Líderes (E7 y E9), que dejan de estar vacíos en lo simulado con E4. Al no cambiar el rendimiento, no llevan línea en ningún desglose. La guía dirá que son información y no cuentan para el MVP.
+Del farmeo (#2247), los CS y el oro del cara a cara y del resultado; la guía dice las tres causas. De #1301, nada nuevo: GD@15 y Solo ya salen por mapa en el resultado (#1300) y por temporada en la ficha y en Líderes (E7 y E9), que dejan de estar vacíos en lo simulado con E4. Al no cambiar el rendimiento, no llevan línea en ningún desglose. La guía dirá que son información y no cuentan para el MVP.
 
 ### Qué puede leer #1301 desde E4
 
