@@ -962,6 +962,7 @@
 	"market.search.days_other": "{{count}} days",
 	"market.search.back": "Back on {{date}}",
 	"market.search.late": "Would be back on {{date}}, after the season is over",
+	"market.search.closedThen": "The market will be closed by then: you cannot sign any player until it opens.",
 	"market.search.allLate": "Nobody would be back before the season ends. Order it when the next one starts.",
 	"market.search.confidence.unsure": "Not sure",
 	"market.search.confidence.fairlySure": "Fairly sure",

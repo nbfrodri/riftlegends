@@ -188,6 +188,7 @@ Te falta un Mid y no quieres mirar cien fichas. Pulsa **Encargar búsqueda** y m
 
 - **Mientras busca no hace su trabajo**, y antes de enviarlo ves qué pierdes. Sin analista, los valores son menos precisos; sin assistant, no hay «Pedir ayuda» en el draft de las series que empiecen.
 - **Quien no volvería antes de que acabe la temporada** sale apagado, con la fecha.
+- **Si vuelve con el mercado cerrado**, te avisa: verás la lista, pero no podrás fichar hasta que abra.
 - **Si se va del club o cambia de puesto**, te quedas sin lista. También puedes cancelar.
 
 En **Mercado > Búsquedas** están quien busca, con los días que faltan, y las cinco últimas listas. De cada nombre ves por qué lo trae, el traspaso, el sueldo estimado y si querría venir. «Contrato» abre su ficha para ofrecerle. Quien ya fichó por otro club sigue en la lista, apagado.

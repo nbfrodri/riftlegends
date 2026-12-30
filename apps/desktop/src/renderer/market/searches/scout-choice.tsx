@@ -1,10 +1,15 @@
-import type { StaffId, StaffPositions } from "@rift-legends/contracts";
+import type {
+	MarketOverview,
+	StaffId,
+	StaffPositions,
+} from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useSeasonYear } from "../../careers/career-session";
 import { Photo, PostIcon } from "../../database/staff-person";
 import type { Member } from "../../database/staff-table";
+import { useMarketOverview } from "../market-data";
 import { dayText } from "../window-text";
 import type { Scout } from "./search-text";
 
@@ -31,6 +36,7 @@ export function ScoutChoice({
 	const { t, i18n } = useTranslation();
 	const year = useSeasonYear() ?? 0;
 	const id = useId();
+	const market = useMarketOverview().data;
 	const chosen = scouts.find(({ person }) => person === value);
 	return (
 		<div className="grid content-start gap-2.5">
@@ -104,6 +110,9 @@ export function ScoutChoice({
 							date: dayText(year, chosen.until, i18n.language),
 						})}
 					</b>
+					{market && isClosedOn(chosen.until, market.window) && (
+						<p className="text-warn">{t("market.search.closedThen")}</p>
+					)}
 					<Meanwhile
 						scout={chosen}
 						scouts={scouts}
@@ -115,6 +124,12 @@ export function ScoutChoice({
 		</div>
 	);
 }
+
+/** Whether the window of now is over by then, or the next one is yet to open. */
+const isClosedOn = (day: number, window: MarketOverview["window"]) =>
+	window.status === "open"
+		? day > window.closes
+		: window.opens === null || day < window.opens;
 
 /** What their post no longer does until they are back (E2). */
 function Meanwhile({

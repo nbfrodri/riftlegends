@@ -962,6 +962,7 @@
 	"market.search.days_other": "{{count}} días",
 	"market.search.back": "Vuelve el {{date}}",
 	"market.search.late": "Volvería el {{date}}, con la temporada acabada",
+	"market.search.closedThen": "Volverá con el mercado cerrado: no podrás fichar a ningún jugador hasta que abra.",
 	"market.search.allLate": "Nadie volvería antes de que acabe la temporada. Encárgalo cuando empiece la próxima.",
 	"market.search.confidence.unsure": "Con dudas",
 	"market.search.confidence.fairlySure": "Bastante seguro",
