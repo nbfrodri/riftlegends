@@ -27,7 +27,13 @@ import {
 	Users,
 	Wallet,
 } from "lucide-react";
-import { type RefObject, useEffect, useId, useSyncExternalStore } from "react";
+import {
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useId,
+	useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../draft/team-crest";
 import { storedSetting } from "../settings/stored-setting";
@@ -56,6 +62,7 @@ interface Section {
 	label:
 		| "shell.nav.home"
 		| "shell.nav.mail"
+		| "shell.nav.club"
 		| "shell.nav.calendar"
 		| "shell.nav.roster"
 		| "shell.nav.staff"
@@ -69,7 +76,8 @@ interface Section {
 		| "shell.nav.training"
 		| "shell.nav.news"
 		| "shell.nav.history";
-	icon: LucideIcon;
+	/** The club's section has none: it shows the club's crest. */
+	icon?: LucideIcon;
 	/** Sections without a screen yet are shown as «Próximamente». */
 	to?: SectionPath;
 }
@@ -77,6 +85,7 @@ interface Section {
 const sections: readonly Section[] = [
 	{ label: "shell.nav.home", icon: House, to: "/carrera" },
 	{ label: "shell.nav.mail", icon: Mail, to: "/carrera/correo" },
+	{ label: "shell.nav.club" },
 	{
 		label: "shell.nav.calendar",
 		icon: CalendarDays,
@@ -151,9 +160,9 @@ export interface CareerContinue {
 	readonly onStop: () => void;
 }
 
-// At 720 px of height the fifteen sections fit without scrolling.
+// At 720 px of height the sixteen sections fit without scrolling.
 const row =
-	"flex h-[clamp(29px,4.03vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
+	"flex h-[clamp(26px,3.7vh,44px)] w-full shrink-0 items-center gap-[11px] whitespace-nowrap text-left font-[550]";
 
 function itemAvailability(
 	onClick: (() => void) | undefined,
@@ -174,6 +183,83 @@ function itemAvailability(
 	};
 }
 
+const inSection = (pathname: string, to: SectionPath) =>
+	pathname === to ||
+	(to === "/carrera" ? pathname === `${to}/` : pathname.startsWith(`${to}/`));
+
+interface ClubProps {
+	team: { id: string; name: string } | null | undefined;
+	date: string | undefined;
+}
+
+function ClubHeader({
+	team,
+	date,
+	expanded,
+	locked,
+	openClub,
+}: ClubProps & {
+	expanded: boolean;
+	locked: string | null;
+	openClub: (() => void) | undefined;
+}) {
+	const { t, i18n } = useTranslation();
+	const crest = team && (
+		<TeamCrest
+			id={team.id}
+			name={team.name}
+			className="h-[38px] w-[38px] shrink-0"
+		/>
+	);
+
+	const identity = (
+		<>
+			<span aria-hidden="true">{crest}</span>
+			<span className="min-w-0 flex-1">
+				<strong className="line-clamp-2 break-words font-bold font-display text-[15px] leading-tight tracking-[-0.02em]">
+					{team === null ? t("career.noClub") : team?.name}
+				</strong>
+				{date && (
+					<time
+						dateTime={date}
+						className="mt-[3px] block text-[12px] text-muted tabular-nums"
+					>
+						{new Intl.DateTimeFormat(i18n.language, {
+							day: "numeric",
+							month: "short",
+							year: "numeric",
+							timeZone: "UTC",
+						}).format(new Date(date))}
+					</time>
+				)}
+			</span>
+		</>
+	);
+
+	return team ? (
+		<Tooltip
+			side="right"
+			content={locked ?? team.name}
+			disabled={expanded && !locked}
+		>
+			<button
+				type="button"
+				aria-label={team.name}
+				disabled={!openClub}
+				onClick={openClub}
+				className={cn(
+					"press flex cursor-default items-center gap-2.5 text-left enabled:cursor-pointer enabled:hover:bg-surface",
+					expanded && "min-w-0 flex-1",
+				)}
+			>
+				{expanded ? identity : crest}
+			</button>
+		</Tooltip>
+	) : (
+		expanded && identity
+	);
+}
+
 export function CareerSidebar({
 	team,
 	date,
@@ -181,11 +267,7 @@ export function CareerSidebar({
 	mail,
 	locked = null,
 	onMainMenu,
-}: {
-	/** The user's team: `null` without a club, absent while it loads. */
-	team: { id: string; name: string } | null | undefined;
-	/** The career's date, `YYYY-MM-DD`. */
-	date: string | undefined;
+}: ClubProps & {
 	/** How many messages wait for the user's answer. */
 	mail: number;
 	/** Absent until the career's season is known. */
@@ -194,7 +276,7 @@ export function CareerSidebar({
 	locked?: string | null;
 	onMainMenu: () => void;
 }) {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
@@ -213,7 +295,7 @@ export function CareerSidebar({
 	const item = (
 		key: string,
 		label: string,
-		Icon: LucideIcon,
+		glyph: ReactNode,
 		{
 			onClick,
 			current = false,
@@ -257,12 +339,12 @@ export function CareerSidebar({
 						current && "bg-surface text-action",
 					)}
 				>
-					<SectionIcon Icon={Icon} count={count} />
+					<SectionIcon glyph={glyph} count={count} />
 					{expanded && (
 						<span className="min-w-0">
 							<span className="block text-[14px] leading-[1.15]">{label}</span>
 							{showComingSoon && (
-								<span className="mt-0.5 block font-normal text-[11px] leading-[1.15]">
+								<span className="block font-normal text-[11px] leading-none">
 									{comingSoon}
 								</span>
 							)}
@@ -273,8 +355,27 @@ export function CareerSidebar({
 		);
 	};
 
-	const section = ({ label, icon: Icon, to }: Section) =>
-		item(label, t(label), Icon, {
+	const openClub =
+		team && !locked
+			? () =>
+					void navigate({
+						to: "/carrera/equipo/$team",
+						params: { team: team.id },
+					})
+			: undefined;
+	const section = ({ label, icon: Icon, to }: Section) => {
+		if (label === "shell.nav.club") {
+			if (!team) return null;
+			const crest = (
+				<TeamCrest id={team.id} name={team.name} className="size-5" />
+			);
+			return item(label, t(label), crest, {
+				onClick: openClub,
+				current: pathname === `/carrera/equipo/${encodeURIComponent(team.id)}`,
+				...(locked && { note: { id: lockedId, text: locked } }),
+			});
+		}
+		return item(label, t(label), Icon && <Icon {...icon} />, {
 			onClick: to && !locked ? () => void navigate({ to }) : undefined,
 			...(label === "shell.nav.mail" &&
 				mail > 0 && {
@@ -282,20 +383,9 @@ export function CareerSidebar({
 					name: `${t(label)}, ${t("career.mail.waiting", { count: mail })}`,
 				}),
 			...(to && locked && { note: { id: lockedId, text: locked } }),
-			current:
-				to !== undefined &&
-				(to === "/carrera"
-					? pathname === to || pathname === `${to}/`
-					: pathname === to || pathname.startsWith(`${to}/`)),
+			current: to !== undefined && inSection(pathname, to),
 		});
-
-	const crest = team && (
-		<TeamCrest
-			id={team.id}
-			name={team.name}
-			className="h-[38px] w-[38px] shrink-0"
-		/>
-	);
+	};
 
 	return (
 		<aside
@@ -314,37 +404,13 @@ export function CareerSidebar({
 							: "flex-col justify-center gap-1.5 px-1.5 py-2",
 					)}
 				>
-					{expanded ? (
-						<>
-							<span aria-hidden="true">{crest}</span>
-							<div className="min-w-0 flex-1">
-								<strong className="line-clamp-2 break-words font-bold font-display text-[15px] leading-tight tracking-[-0.02em]">
-									{team === null ? t("career.noClub") : team?.name}
-								</strong>
-								{date && (
-									<time
-										dateTime={date}
-										className="mt-[3px] block text-[12px] text-muted tabular-nums"
-									>
-										{new Intl.DateTimeFormat(i18n.language, {
-											day: "numeric",
-											month: "short",
-											year: "numeric",
-											timeZone: "UTC",
-										}).format(new Date(date))}
-									</time>
-								)}
-							</div>
-						</>
-					) : (
-						team && (
-							<Tooltip side="right" content={team.name}>
-								<span role="img" aria-label={team.name}>
-									{crest}
-								</span>
-							</Tooltip>
-						)
-					)}
+					<ClubHeader
+						team={team}
+						date={date}
+						expanded={expanded}
+						locked={locked}
+						openClub={openClub}
+					/>
 					<Tooltip
 						side="right"
 						content={toggleLabel}
@@ -390,10 +456,15 @@ export function CareerSidebar({
 				</div>
 				{/* Pinned below the sections, always visible (#614). */}
 				<div className="flex shrink-0 flex-col border-line border-t">
-					{item("settings", t("shell.nav.settings"), SlidersHorizontal, {
-						onClick: () => void navigate({ to: "/ajustes" }),
-					})}
-					{item("menu", t("menu.title"), PanelsTopLeft, {
+					{item(
+						"settings",
+						t("shell.nav.settings"),
+						<SlidersHorizontal {...icon} />,
+						{
+							onClick: () => void navigate({ to: "/ajustes" }),
+						},
+					)}
+					{item("menu", t("menu.title"), <PanelsTopLeft {...icon} />, {
 						onClick: onMainMenu,
 					})}
 				</div>
@@ -403,10 +474,10 @@ export function CareerSidebar({
 }
 
 /** How many messages wait, on the corner of the icon; nothing without any. */
-const SectionIcon = ({ Icon, count }: { Icon: LucideIcon; count: number }) => (
+const SectionIcon = ({ glyph, count }: { glyph: ReactNode; count: number }) => (
 	// The room on the right is the count's: it takes none from the row.
 	<span className="relative -mr-3 shrink-0 pr-3">
-		<Icon {...icon} />
+		{glyph}
 		{count > 0 && (
 			<span className="absolute -top-1.5 left-[11px] h-[15px] min-w-[15px] rounded-full bg-warn px-[3px] text-center font-bold text-[10.5px] text-on-action tabular-nums leading-[15px] ring-2 ring-panel group-hover/item:ring-surface group-aria-[current=page]/item:ring-surface">
 				{count}
