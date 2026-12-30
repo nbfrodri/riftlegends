@@ -3,7 +3,9 @@ import {
 	DAYS_PER_WEEK,
 	daysInYear,
 	januaryFirst,
+	type LastDays,
 	stageDays,
+	stageEnd,
 } from "../competition/calendar-windows";
 import { splitsOf } from "../competition/stage-model";
 import { max, min } from "../math/int";
@@ -21,6 +23,7 @@ interface LeagueSeason extends Pick<LeagueRules, "rosterLockDays"> {
 	readonly year: number;
 	/** Relative to January 1 of the previous season. */
 	readonly previousFinalDay: number;
+	readonly lastDays?: LastDays;
 }
 
 function offseasonStart(year: number, previousFinalDay: number) {
@@ -36,6 +39,7 @@ export function windowsForLeague({
 	previousFinalDay,
 	league,
 	rosterLockDays,
+	lastDays,
 }: LeagueSeason): readonly TransferWindow[] {
 	if (league.kind !== "league") return [];
 	const windows: TransferWindow[] = [];
@@ -43,10 +47,11 @@ export function windowsForLeague({
 	// By date: parallel stages can be listed in any order, whatever their split.
 	const splits = splitsOf(league)
 		.map(([, stages]) => {
-			const days = stages.map((stage) => stageDays(stage.window, year));
 			return {
-				start: days.map((d) => d.startDay).reduce(min),
-				end: days.map((d) => d.endDay).reduce(max),
+				start: stages
+					.map(({ window }) => stageDays(window, year).startDay)
+					.reduce(min),
+				end: stages.map((stage) => stageEnd(stage, year, lastDays)).reduce(max),
 			};
 		})
 		.sort((a, b) => a.start - b.start);

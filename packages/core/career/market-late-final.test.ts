@@ -34,18 +34,16 @@ it.each([
 						false,
 					]);
 
-		// Its day was known before the format's end, so no window opens and closes.
+		// Its day was known by the end of the format, so no window opens to close again.
 		const openings = (season: RunningSeason, day: number) =>
 			seasonWindows(season).filter(({ openDay }) => openDay <= day);
-		for (const [index, season] of days.entries()) {
-			const day = days[index + 1]?.records.size
-				? [...season.records.values()].at(-1)?.day
-				: undefined;
-			if (day !== undefined)
-				expect(openings(season, day)).toEqual(openings(end, day));
-		}
+		for (const season of days) {
+		const day = [...season.records.values()].at(-1)?.day;
+		if (day !== undefined)
+			expect(openings(season, day)).toEqual(openings(end, day));
+	}
 
-		const [finalist = ""] = cup.at(-1)?.teams ?? [];
+	const [finalist = ""] = cup.at(-1)?.teams ?? [];
 		const seriesBy = (day: number) =>
 			lastSplitOf(end, finalist, day)("nobody").series;
 		expect([seriesBy(final), seriesBy(final + 1) > 0]).toEqual([0, true]);

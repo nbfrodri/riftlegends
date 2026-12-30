@@ -5,6 +5,7 @@ import { enteringPlaces } from "./region-seats";
 import {
 	type StageGraph,
 	type StageNode,
+	type StageRef,
 	sourceRef,
 	sourcesOf,
 	stageKey,
@@ -70,6 +71,29 @@ export function stageDays(window: StageWeeks, year: number): Window {
 		endDay: min(endDay, daysInYear(year)),
 	};
 }
+
+/** The day of the last series of each stage of a competition. */
+export type LastDays = ReadonlyMap<string, number>;
+
+export const lastDays = (
+	calendar: readonly {
+		readonly ref: StageRef;
+		readonly series: readonly { readonly day: number }[];
+	}[],
+	competition: string | undefined,
+): LastDays =>
+	new Map(
+		calendar
+			.filter(({ ref }) => ref.competition === competition)
+			.map(({ ref, series }) => [ref.stage, series.at(-1)?.day ?? -1]),
+	);
+
+/** The day after a stage: its last series can go past its weeks (tiebreakers). */
+export const stageEnd = (
+	{ id, window }: Pick<StageNode["stage"], "id" | "window">,
+	year: number,
+	last?: LastDays,
+) => max(stageDays(window, year).endDay, (last?.get(id) ?? -1) + 1);
 
 interface StageBlock {
 	group: string | undefined;

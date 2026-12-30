@@ -53,7 +53,7 @@ function windowCloses(
 ): ClubNow["windowCloses"] {
 	const { year } = season;
 	const ahead = [year, year + 1].flatMap((of) =>
-		windowsOf(seasonWindows({ ...season, year: of }), season, team)
+		windowsOf(seasonWindows(season, of), season, team)
 			.map(({ kind, closeDay }) => ({
 				...{ kind, of },
 				closes: calendarDay(of, closeDay),

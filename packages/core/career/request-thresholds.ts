@@ -2,7 +2,7 @@ import {
 	PLAYER_REQUEST_RULES,
 	type PlayerPersonality,
 } from "@rift-legends/contracts";
-import { stageDays } from "../competition/calendar-windows";
+import { lastDays, stageEnd } from "../competition/calendar-windows";
 import type { RunningSeason } from "../competition/handlers";
 import { splitsOf } from "../competition/stage-model";
 import { max } from "../math/int";
@@ -19,11 +19,12 @@ export function lastSplitOf(season: RunningSeason, team: string, day: number) {
 	const league = season.formats.find(
 		({ id }) => id === season.graph.teams.get(team)?.competition,
 	);
+	const played = lastDays(season.calendar, league?.id);
 	const splits = (league ? splitsOf(league) : [])
 		.map(([, stages]) => ({
 			ids: new Set(stages.map(({ id }) => id)),
 			end: stages
-				.map((stage) => stageDays(stage.window, season.year).endDay)
+				.map((stage) => stageEnd(stage, season.year, played))
 				.reduce(max, 0),
 		}))
 		.filter(({ end }) => end <= day)

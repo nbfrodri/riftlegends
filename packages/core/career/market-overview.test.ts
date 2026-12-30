@@ -45,7 +45,7 @@ describe("the window", () => {
 		const windows = seasonWindows(season);
 		for (const [i, { closeDay }] of windows.entries()) {
 			onDay(game, closeDay + 1);
-			const [next] = seasonWindows({ ...season, year: season.year + 1 });
+			const [next] = seasonWindows(season, season.year + 1);
 			expect(clubOverview(game).window).toEqual({
 				status: "closed",
 				opens: windows[i + 1]?.openDay ?? (next?.openDay ?? 0) + 365,

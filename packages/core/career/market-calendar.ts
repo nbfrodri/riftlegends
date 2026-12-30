@@ -1,4 +1,8 @@
-import { daysInYear, stageDays } from "../competition/calendar-windows";
+import {
+	daysInYear,
+	lastDays,
+	stageDays,
+} from "../competition/calendar-windows";
 import type { RunningSeason } from "../competition/handlers";
 import { leagueFinances } from "../content/league-finances";
 import {
@@ -36,17 +40,24 @@ const previousFinal = ({ formats, year }: Season) =>
 		)
 		.reduce(max, 0);
 
-const known = new WeakMap<
-	Season["formats"],
-	Map<number, readonly TransferWindow[]>
->();
+const known = new WeakMap<object, Map<number, readonly TransferWindow[]>>();
 
-/** Every window of the season, of all its leagues; read once per season. */
-export function seasonWindows(season: Season): readonly TransferWindow[] {
-	const byYear = known.get(season.formats) ?? new Map();
-	known.set(season.formats, byYear);
-	const windows = byYear.get(season.year) ?? windowsIn(season);
-	byYear.set(season.year, windows);
+/**
+ * Every window of `year`, of all the leagues of the season; read once per
+ * calendar. Those of another year come from the formats alone.
+ */
+export function seasonWindows(
+	season: Season,
+	year = season.year,
+): readonly TransferWindow[] {
+	const own = year === season.year;
+	const source = own ? season.calendar : season.formats;
+	const byYear = known.get(source) ?? new Map();
+	known.set(source, byYear);
+	const windows =
+		byYear.get(year) ??
+		windowsIn({ ...season, year, calendar: own ? season.calendar : [] });
+	byYear.set(year, windows);
 	return windows;
 }
 
@@ -60,6 +71,7 @@ function windowsIn(season: Season): readonly TransferWindow[] {
 				previousFinalDay,
 				league,
 				rosterLockDays: leagueFinances(league.id).rosterLockDays,
+				lastDays: lastDays(season.calendar, league.id),
 			}),
 		);
 }
@@ -84,7 +96,7 @@ export function nextOpening(season: Season, league: string, day: number) {
 		windows.filter((window) => window.league === league);
 	const next = own(seasonWindows(season)).find(({ openDay }) => openDay > day);
 	if (next) return next.openDay;
-	const [offseason] = own(seasonWindows({ ...season, year: season.year + 1 }));
+	const [offseason] = own(seasonWindows(season, season.year + 1));
 	return offseason ? offseason.openDay + daysInYear(season.year) : null;
 }
 

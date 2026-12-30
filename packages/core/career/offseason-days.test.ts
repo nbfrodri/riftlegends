@@ -82,7 +82,7 @@ describe("the offseason before 1 January (W7)", () => {
 		const { season } = marketOf(offseason().game);
 		const windows = seasonWindows(season);
 		expect(seasonWindows({ ...season })).toBe(windows);
-		expect(seasonWindows({ ...season, year: 2028 })).not.toEqual(windows);
+		expect(seasonWindows(season, 2028)).not.toEqual(windows);
 		const formats = [...season.formats];
 		expect(seasonWindows({ ...season, formats })).toEqual(windows);
 	});

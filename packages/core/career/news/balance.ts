@@ -17,7 +17,7 @@ type Window = ReturnType<typeof seasonWindows>[number];
 function closing({ career, year, week }: NewsWeek): readonly Window[] {
 	const { season } = career.season;
 	if (!season) return [];
-	return seasonWindows({ ...season, year }).filter(
+	return seasonWindows(season, year).filter(
 		({ closeDay }) => weekOf(year, closeDay) === week,
 	);
 }
