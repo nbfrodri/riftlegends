@@ -133,16 +133,41 @@
 		"packages/core/identity/**/*.ts"
 	],
 	"odds": ["packages/core/odds/**/*.ts"],
-	"match-a-c": ["packages/core/match/[a-c]*.ts"],
+	"match-a": ["packages/core/match/a*.ts"],
+	"match-b-ch": [
+		"packages/core/match/b*.ts",
+		"packages/core/match/ch!(ampion-kind).ts"
+	],
+	"match-kind-table": [
+		"packages/core/match/ca*.ts",
+		"packages/core/match/champion-kind.ts:1-94"
+	],
+	"match-kind": ["packages/core/match/champion-kind.ts:95-158"],
+	"match-ci-cz": ["packages/core/match/c[i-z]*.ts"],
 	"match-d": ["packages/core/match/d*.ts"],
 	"match-economy": ["packages/core/match/e!([v-z]*).ts"],
 	"match-ev-ew": ["packages/core/match/e[v-w]*.ts"],
 	"match-ex-ez": ["packages/core/match/e[x-z]*.ts"],
 	"match-f-k": ["packages/core/match/[f-k]*.ts"],
-	"match-l": ["packages/core/match/l*.ts"],
-	"match-mental": ["packages/core/match/me*.ts"],
+	"match-l": [
+		"packages/core/match/l!(oop).ts",
+		"packages/core/match/loop.ts:1-87"
+	],
+	"match-loop": ["packages/core/match/loop.ts:88-247"],
+	"match-mental": [
+		"packages/core/match/mental-players.ts:1-108",
+		"packages/core/match/mental.ts:1-105"
+	],
+	"match-mental-players": ["packages/core/match/mental-players.ts:109-151"],
+	"match-mental-effects": ["packages/core/match/mental.ts:106-208"],
+	"match-map-state": ["packages/core/match/map-state.ts:1-181"],
+	"match-map-kills": [
+		"packages/core/match/map-state.ts:182-245",
+		"packages/core/match/minute-chance.ts",
+		"packages/core/match/multikills.ts"
+	],
 	"match-map-objectives": [
-		"packages/core/match/m!(e*).ts",
+		"packages/core/match/m!(e*|ap-state|inute-chance|ultikills).ts",
 		"packages/core/match/[n-o]*.ts"
 	],
 	"match-p-play": ["packages/core/match/p!([m-z]*).ts"],
@@ -155,7 +180,8 @@
 		"packages/core/match/attribution/a*.ts",
 		"packages/core/match/attribution/p*.ts"
 	],
-	"match-attribution-b-o": ["packages/core/match/attribution/[b-o]*.ts"],
+	"match-attribution-b-e": ["packages/core/match/attribution/[b-e]*.ts"],
+	"match-attribution-f-o": ["packages/core/match/attribution/[f-o]*.ts"],
 	"match-attribution-q-z": ["packages/core/match/attribution/[q-z]*.ts"],
 	"match-q-r": ["packages/core/match/[q-r]*.ts"],
 	"match-sa-so": ["packages/core/match/s!([p-z]*).ts"],
@@ -164,14 +190,29 @@
 		"packages/core/match/s[q-z]*.ts",
 		"packages/core/match/[v-z]*.ts"
 	],
-	"match-t-u": ["packages/core/match/[t-u]*.ts"],
-	"match-contests-a-ck": [
-		"packages/core/match/contests/[a-b]*.ts",
-		"packages/core/match/contests/c!([l-z]*).ts"
+	"match-telling": ["packages/core/match/telling.ts"],
+	"match-t-u": [
+		"packages/core/match/t!(elling).ts",
+		"packages/core/match/u!(ltimates).ts",
+		"packages/core/match/ultimates.ts:1-102"
 	],
+	"match-ultimates": ["packages/core/match/ultimates.ts:103-197"],
+	"match-contests-baron-choice": [
+		"packages/core/match/contests/baron-choice.ts"
+	],
+	"match-contests-a-b": [
+		"packages/core/match/contests/a*.ts",
+		"packages/core/match/contests/b!(aron-choice).ts"
+	],
+	"match-contests-ca-ck": ["packages/core/match/contests/c!([l-z]*).ts"],
 	"match-contests-cl-cz": ["packages/core/match/contests/c[l-z]*.ts"],
-	"match-contests-d": ["packages/core/match/contests/d*.ts"],
-	"match-contests-e": ["packages/core/match/contests/e*.ts"],
+	"match-contests-dive-odds": ["packages/core/match/contests/dive.ts:1-164"],
+	"match-contests-dive": ["packages/core/match/contests/dive.ts:165-275"],
+	"match-contests-e": ["packages/core/match/contests/e!(dge).ts"],
+	"match-contests-edge-strength": [
+		"packages/core/match/contests/edge.ts:1-171"
+	],
+	"match-contests-edge": ["packages/core/match/contests/edge.ts:172-300"],
 	"match-contests-fight-pace": ["packages/core/match/contests/f!(ights*).ts"],
 	"match-contests-fights": ["packages/core/match/contests/fights*.ts"],
 	"match-contests-ganks": ["packages/core/match/contests/ga*.ts"],
@@ -181,16 +222,47 @@
 	],
 	"match-contests-j-l": ["packages/core/match/contests/[j-l]*.ts"],
 	"match-contests-m-n": ["packages/core/match/contests/[m-n]*.ts"],
-	"match-contests-o-q": ["packages/core/match/contests/[o-q]*.ts"],
-	"match-contests-r": ["packages/core/match/contests/r*.ts"],
+	"match-contests-objectives-pit": [
+		"packages/core/match/contests/objectives.ts:1-114"
+	],
+	"match-contests-objectives": [
+		"packages/core/match/contests/objectives.ts:115-249"
+	],
+	"match-contests-o-q": [
+		"packages/core/match/contests/o!(bjectives).ts",
+		"packages/core/match/contests/[p-q]*.ts"
+	],
+	"match-contests-reach": ["packages/core/match/contests/reach.ts:1-181"],
+	"match-contests-reach-tail": [
+		"packages/core/match/contests/reach.ts:182-285"
+	],
+	"match-contests-roam": ["packages/core/match/contests/roam.ts:1-114"],
+	"match-contests-roam-gank": ["packages/core/match/contests/roam.ts:170-271"],
+	"match-contests-r": [
+		"packages/core/match/contests/r!(each|oam).ts",
+		"packages/core/match/contests/roam.ts:115-169"
+	],
+	"match-contests-siege-chances": [
+		"packages/core/match/contests/siege-chances.ts:1-157"
+	],
+	"match-contests-siege-marks": [
+		"packages/core/match/contests/siege-chances.ts:158-266",
+		"packages/core/match/contests/siege-marks.ts"
+	],
+	"match-contests-siege-waves": ["packages/core/match/contests/siege.ts:1-103"],
+	"match-contests-siege": ["packages/core/match/contests/siege.ts:104-188"],
 	"match-contests-siege-steal": [
-		"packages/core/match/contests/s!([t-z]*).ts",
+		"packages/core/match/contests/s!([t-z]*|iege*).ts",
 		"packages/core/match/contests/st!([r-z]*).ts"
 	],
+	"match-contests-structure-fall": [
+		"packages/core/match/contests/structure-fall.ts",
+		"packages/core/match/contests/under-tower.ts"
+	],
 	"match-contests-structures-z": [
-		"packages/core/match/contests/st[r-z]*.ts",
+		"packages/core/match/contests/st[r-z]!(ucture-fall).ts",
 		"packages/core/match/contests/s[u-z]*.ts",
-		"packages/core/match/contests/[t-z]*.ts"
+		"packages/core/match/contests/[t-z]!(nder-tower).ts"
 	],
 	"match-identities": ["packages/core/match/composition/i*.ts"],
 	"match-composition-a-h": ["packages/core/match/composition/[a-h]*.ts"],

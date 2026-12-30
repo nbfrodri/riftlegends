@@ -95,8 +95,14 @@ it("M1: values him by the middle of its analyst's range, not by his value", () =
 it("shares what each player is worth among the clubs of a round", () => {
 	for (const club of CLUBS) release(`${club}-top`, `${club}-sub`);
 	const valued = vi.mocked(playerValueAtPeak);
+	// A style may replay its club's turn to tell its reason (#2180).
+	const career = careerOf(game);
+	const managers = career.managers.map((manager) => ({
+		...manager,
+		profile: "steady" as const,
+	}));
 	valued.mockClear();
-	offersToday();
+	offersOf({ ...career, managers }, roundOf(LAST_DAY, LAST_DAY + 1));
 	// Eight tops, and again whoever gets an offer; club by club, 24 or more.
 	const tops = 2 * CLUBS.length;
 	expect(valued.mock.calls.length).toBeLessThan(2 * tops);

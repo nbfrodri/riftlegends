@@ -1,6 +1,6 @@
 # Plan 22: noticias y rumores de fichajes
 
-- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§3](#3-troceado). Hechos #2043 y #2044; siguen #2081 (Fase 6) y los rumores (#2041, #2042 y #2079, Fase 8). Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§3](#3-troceado). Hechos #2043, #2044 y la [primera parte de #2081](#más-clases-2081); siguen el resto de #2081 (Fase 6) y los rumores (#2041, #2042 y #2079, Fase 8). Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
 - **Fase:** las noticias, en la 6 (decisión del usuario del 25-12, que cambia [D1](#5-decisiones-del-usuario-24-12-2026)); los rumores, en la 8.
 - **Espera a:** los rumores, a #1619 y #1763 (la IA usa el perfil de su manager). Las noticias no esperan a nadie: cada clase entra cuando existe [su hecho](#qué-es-noticia).
 - **Ya decidido:** las historias salen solo de hechos de la carrera; los rumores, solo del interés real de un club de la IA; como mucho un aviso por semana; de personas reales, solo hechos deportivos, sin citas ni motivos personales. Los fichajes ya tienen su lista en Mercado > Movimientos (#1888): aquí se cuentan, no se duplica la tabla.
@@ -73,6 +73,10 @@ Cada lunes se calcula esa lista **como si la ventana se abriera ese día**. Hoy 
 | --- | --- | --- |
 | `title` | Título, con el MVP de la final | `competition.stageFinished` de la última fase |
 | `awards` | MVP y equipo ideal de una liga | El mismo, el de su última final del año |
+| `weekly` | Equipo de la semana de tu liga: la mejor nota media de cada posición | La última serie de tu liga esa semana y los `match.ended` de todas |
+| `balance` | Cierra el mercado de una liga: quién gastó más y el fichaje más caro | Los `market.transferred` con pago de toda la ventana |
+| `reunion` | Un jugador se mide por primera vez al club que dejó esta temporada o la anterior | `competition.seriesRecorded`, si jugó |
+| `youngster` | Un suplente de 20 años o menos pasa a titular en tu liga | `competition.seriesRecorded`, si jugó |
 | `transfer` | Fichaje, venta, fin de contrato o rescisión; del staff, solo el head coach | `market.transferred`, `staff.signed`, `contract.expired`, `contract.released` |
 | `retirement` | Retirada | `players.retired` ([plan 16](16-regens-y-retiradas.md)) |
 | `manager` | Despido, relevo y tu propio cambio de club | `career.managerLeft`, `career.managerHired`, `career.sacked`, `career.offerAccepted` |
@@ -95,9 +99,9 @@ Una noticia lleva: id fijo (`clase:posición del hecho`, y el sujeto si el hecho
 | `figure` | Qué trae | Clases |
 | --- | --- | --- |
 | `series` | Los dos clubes, el mejor jugador de cada uno, los games y lo que el ranking daba al ganador | Título, sorpresa |
-| `move` | Club de origen y de destino, y hasta qué temporada | Fichajes |
-| `lineup` | Los cinco jugadores, cada uno con su posición y el club en el que jugó esa temporada | Premios |
-| `table` | Unas filas con club, puesto y cifra, con la tuya marcada | Afición, ranking |
+| `move` | Club de origen y de destino, y hasta qué temporada | Fichajes, reencuentros |
+| `lineup` | Los cinco jugadores, cada uno con su posición y el club en el que jugó; en el de la semana, con su nota | Premios, equipo de la semana |
+| `table` | Unas filas con club, puesto y cifra, con la tuya marcada | Afición, ranking, balance del mercado |
 | `trust` | La confianza de la directiva, la misma que enseña la ficha del club | Peligro |
 | `places` | Cada liga con plaza extra y el club que la ganó | Plazas |
 
@@ -107,7 +111,7 @@ Las demás se dibujan con su persona y su club. Una clase nueva reutiliza una de
 
 **Añadir una clase** es una función que lee la semana y devuelve sus noticias (`packages/core/career/news`), sus textos ES y EN y sus tests. Los valores son de una lista cerrada, así que un texto no puede colar una opinión ni una causa (N5).
 
-Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar. Un fichaje de un club de la IA añadirá el motivo en una línea cuando exista #1763.
+Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar. El motivo de cada movimiento de la IA está en su hecho desde #1763; añadirlo a la noticia queda pendiente.
 
 ### Leer una semana
 
@@ -140,6 +144,23 @@ Diseño «Portada ilustrada», elegido por el usuario el 26-12 entre cinco (`car
 - **Rumores:** un hecho nuevo al nacer y otro al cerrarse, porque no se pueden rehacer después. Hasta unos 70 al año (seis por semana, doce semanas), unos 20 KB estimados. Los abiertos van en un campo opcional del mercado. **Sin migración.** Una versión anterior de la app no abre la carrera.
 - **CPU:** una pasada por los clubes de la IA, unas doce semanas al año. Se mide con `season-year.bench`; si pasa del 2 %, se miran solo los clubes de tu liga y los que siguen a tus jugadores.
 - **Sin efecto propio:** un rumor no mueve la moral, el precio ni a otros clubes.
+
+### Más clases (#2081)
+
+Primera parte: `weekly`, `balance`, `reunion` y `youngster`. Ninguna guarda nada nuevo.
+
+- **El equipo de la semana es relleno:** va detrás de cualquier otra noticia de su importancia, así que solo abre la semana si no hay más, y es la primera en caer al llegar a ocho. En cada posición solo cuentan quienes jugaron al menos la mitad de partidas que quien más jugó en ella esa semana; dos partidas bastan siempre, para no dejar fuera a quien gana su serie por la vía rápida. Los empates, por partidas jugadas y después por id.
+- **El balance se cuenta la semana en que cierra la ventana,** con lo pagado desde que abrió. Sin ningún pago no hay noticia.
+- **Un reencuentro se cuenta una vez,** en la primera serie entre los dos clubes desde que firmó, si dejó el otro esta temporada o la anterior. Si esa serie fue una sorpresa o dio un título, se cuenta eso y no el reencuentro (N3).
+- **Quién era suplente lo dicen las partidas:** ya estaba en el club en su serie anterior, no había jugado nunca con él en la carrera ni la empezó allí de titular, y juega la serie entera.
+- **Lectura:** las partidas de tu liga de esa semana, los traspasos de la ventana que cierra y, para reencuentros y suplentes, la serie anterior del club. Solo si ese suplente ya cumple todo lo demás se miran las series más antiguas de su club.
+
+| Fuera | Por qué |
+| --- | --- |
+| Quién se ha reforzado más | Ningún hecho guarda el nivel de cada plantilla ese día. Con el de hoy, una semana antigua cambiaría al evolucionar los jugadores (#1432) |
+| Subida fuerte de nivel | Lo mismo: no hay historial de niveles |
+| Debut | Ningún hecho dice si alguien había jugado antes de la carrera; espera a los regens (#1692) |
+| Récords (#1726), derbis (#2036), otras regiones, previa y resumen de la semana, y «tal día como hoy» | Más adelante, en la segunda parte de #2081 |
 
 ## 3. Troceado
 

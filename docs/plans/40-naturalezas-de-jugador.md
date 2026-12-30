@@ -248,7 +248,7 @@ Diferencia del grupo frente al resto de su rol: en toda la temporada / en las pa
 
 | # | Issue | Área | Test que lo cierra | Depende de |
 | --- | --- | --- | --- | --- |
-| 1 | [#1230](https://github.com/nbfrodri/riftlegends/issues/1230) data: early kills, first blood and assists per player from the timelines | `area:data-pipeline` | Autor y asistentes de cada baja en el digest; agregados por jugador reproducibles sin red; confirma o descarta la ganancia de Agresivo (R2) | — |
+| 1 | [#1230](https://github.com/nbfrodri/riftlegends/issues/1230) data: early kills, first blood and assists per player from the timelines | `area:data-pipeline` | Agregados antes del 14 por jugador reproducibles sin red e informe K50 (§9) | — |
 | 2 | [#1231](https://github.com/nbfrodri/riftlegends/issues/1231) feat(contracts): player natures in contracts, fictional content and catalogs | `area:content` | C1–C5 | — |
 | 3 | [#1232](https://github.com/nbfrodri/riftlegends/issues/1232) data: player natures from Leaguepedia stats | `area:data-pipeline` | P1–P5; reparto como en §3 (±3 jugadores por naturaleza) | 2 |
 | 4 | [#1233](https://github.com/nbfrodri/riftlegends/issues/1233) feat(persistence): natures in saved careers | `area:persistence` | M1, M2 | 2 |
@@ -265,7 +265,7 @@ Los issues 1 a 5 van en paralelo; del 6 al 11, en serie, porque cada uno sube `S
 ## 9. Riesgos
 
 - **Efectos pequeños en una partida.** En el pro, las naturalezas se notan en una temporada, no en un game: +0,3 muertes por partida o +3 pp de bajas. Por eso el perfil compara con la media del rol y las bandas tienen suelo (D8).
-- **La ganancia de Agresivo no se ve en el pro:** muere más y no mata más. Su efecto en bajas tempranas del equipo (K50) se confirma con los datos del issue 1 antes del issue 7; si no aparece, se vuelve al usuario.
+- **Agresivo:** la ventaja media depende del rol. Véase el [informe K50](#informe-k50-1230) antes de #1236.
 - **Cuatro naturalezas comunes:** Agresivo, Calculador, Teamfighter y Estrella son el 70 % de las principales; Escalado y Protector, menos del 3 % cada una. Es el reparto del pro, no un ajuste.
 - **K6, K7 y K18** se mueven con los pesos de remate, víctima y pasivo. Se recalibran dentro de las bandas K48–K57, sin ensanchar.
 
@@ -316,3 +316,21 @@ Todas del usuario: D1–D13 el 09-12-2026 y D14 el 10-12-2026.
 | Medida | [nature-stats.ts](../../tools/data-pipeline/nature-stats.ts) (cuotas del marcador frente a la media de rol y liga) y [nature-scores.ts](../../tools/data-pipeline/nature-scores.ts) (ejes, fiabilidad, umbral de 0,5 y regla de Lado débil). Solo se publica la naturaleza en `players.json` |
 | Reparto | 361 medidos y 24 estimados; 72 con secundaria. Principales: Agresivo 70, Calculador 68, Teamfighter 65, Estrella 51, Especialista 28, Comodín 22, Playmaker 20, Lado débil 18, Escalado 10 y Protector 9. Todas a ±2 de §3; un test exige ±3 |
 | Goldens | Sin subir `SIM_VERSION`: solo cambian la cabecera `content_version` y `season.created` |
+
+## Informe K50 (#1230)
+
+**La ventaja media aparece en las dos mitades de validación, pero no es uniforme por rol.** En toda la temporada queda justo por debajo del suelo de +0,1. Antes de #1236 queda decidir si se exige ese suelo al conjunto o a cada rol. La comparación es observacional y no separa el efecto del equipo.
+
+De las 1.721 timelines de Leaguepedia del corte de #1232, 1.703 tienen marcador utilizable y fotograma del 14 (sin LPL). Dos ejecuciones sin red dieron los mismos bytes en [nature-timelines.json](../../packages/core/content/real/nature-timelines.json). Sus 305 filas por jugador y rol suman 11.262 bajas y 18.773 asistencias antes de 14:00. Cada fila incluye también las bajas del equipo, sin ejecuciones.
+
+Se compara Agresivo principal con el resto de jugadores medidos del mismo rol en la plantilla real. Cada aparición pesa una vez. La diferencia conjunta pondera cada rol por las apariciones de Agresivo. Para validar, se reasigna con la fórmula de #1232 sobre las partidas impares de cada liga en el orden del snapshot (mínimo 8), se mide en las pares y se invierten las mitades.
+
+| Bajas de equipo antes del 14 por partida | Agresivo / resto (jugadores) | Agresivo / resto (apariciones) | Temporada | Medida en pares | Medida en impares |
+| --- | --- | --- | --- | --- | --- |
+| Jungla | 11 / 40 | 626 / 2.734 | −0,034 | +0,130 | +0,320 |
+| Mid | 13 / 45 | 722 / 2.657 | +0,193 | +0,086 | +0,221 |
+| ADC | 13 / 42 | 786 / 2.585 | +0,175 | +0,365 | −0,082 |
+| Support | 14 / 43 | 628 / 2.734 | +0,031 | +0,029 | +0,022 |
+| Conjunto | 51 / 170 | 2.762 / 10.710 | +0,09975 | +0,142 | +0,129 |
+
+Las muestras de la tabla son de temporada. En pares hay 1.701 apariciones de Agresivo y 4.931 del resto, en impares 1.858 y 4.784. Varios compañeros pueden compartir una partida.

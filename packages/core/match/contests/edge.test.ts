@@ -38,7 +38,7 @@ it("weighs the same gap less when both teams are complete", () => {
 });
 
 it("weighs the same lead by the kind of contest (#1926)", () => {
-	const state = withGold(20, 8200, 7800);
+	const state = withGold(25, 8200, 7800);
 	const points = (contest: Parameters<typeof edge>[1]) =>
 		edge(state, contest, {}, "mid").causes.find((c) => c.key === "gold")
 			?.points ?? 0;

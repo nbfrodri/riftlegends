@@ -31,10 +31,10 @@ test("the news of a career", async ({ playwright }, testInfo) => {
 		const others = page
 			.getByRole("list", { name: "Más noticias" })
 			.getByRole("button");
-		await expect(others).toHaveCount(2);
+		await expect(others).toHaveCount(3);
 		await page.mouse.move(0, 0);
 		await captureScreen(page, "career-news.png");
-		for (const [index, name] of ["second", "third"].entries()) {
+		for (const [index, name] of ["second", "third", "fourth"].entries()) {
 			const story = others.nth(index);
 			const title = await story.locator("b").last().innerText();
 			await story.click();

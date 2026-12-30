@@ -116,19 +116,22 @@ const laners: readonly (readonly Role[])[] = [
 	["bot", "support"],
 ];
 
-/** Kills of a laner by the rival laners of his lane alone, from 2:00 to 14:00: top, mid and bot (#540). */
+/** The lane whose laners alone took part in a kill, from 2:00 to 14:00; -1 for none. */
+function killLane([second, victim, killer, assists]: Kill) {
+	if (killer === 0 || second < from || second >= laningEnd) return -1;
+	return laners.findIndex((lane) =>
+		[victim, killer, ...assists].every((pid) => lane.includes(roleOf(pid))),
+	);
+}
+
+/** Whether a laner fell to the rival laners of his lane alone, from 2:00 to 14:00 (#540). */
+export const isLaneKill = (kill: Kill) => killLane(kill) >= 0;
+
+/** The lane kills of top, mid and bot (#540). */
 export function laneKills(
 	games: readonly GameDigest[],
 ): RealProPlays["laneKills"] {
-	const kills = games
-		.flatMap((game) => game.kills)
-		.filter(([second, , killer]) => {
-			return killer > 0 && second >= from && second < laningEnd;
-		});
-	const count = (lane: readonly Role[]) =>
-		kills.filter(([, victim, killer, assists]) =>
-			[victim, killer, ...assists].every((pid) => lane.includes(roleOf(pid))),
-		).length;
-	const [top = [], mid = [], bot = []] = laners;
-	return [count(top), count(mid), count(bot)];
+	const lanes = games.flatMap((game) => game.kills.map(killLane));
+	const count = (lane: number) => lanes.filter((each) => each === lane).length;
+	return [count(0), count(1), count(2)];
 }

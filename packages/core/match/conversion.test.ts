@@ -645,7 +645,7 @@ describe("D8 · closing the game after an ace (#530)", () => {
 		expect(took).toBe(0);
 	});
 
-	it("a rebuilt nexus tower falls in 40 % of the time and pays the nexus turret bounty (#904)", () => {
+	it("a rebuilt nexus tower falls in 40 % of the time and pays the nexus turret bounty again (#904)", () => {
 		// It comes back at 40 % of its health (wiki, V26.01).
 		const open = openBase(base(), 29);
 		const window: ConversionWindow = {
@@ -667,12 +667,11 @@ describe("D8 · closing the game after an ace (#530)", () => {
 			);
 		const fresh = take([0, 0]);
 		expect(fresh.events[0]).toMatchObject({ kind: "tower", tier: 4 });
-		expect(fresh.events[0]?.gold.blue).toBe(rules.economy.tower);
+		expect(fresh.events[0]?.gold.blue).toBe(rules.economy.tower[3]);
 		expect(fresh.window?.at).toBe(window.at + seconds(4, window.at));
 		const rebuilt = take([at(25, 0), 0]);
 		expect(rebuilt.events[0]).toMatchObject({ kind: "tower", tier: 4 });
-		expect(rebuilt.events[0]?.gold.blue).toBe(rules.economy.rebuiltNexusTower);
-		expect(rules.economy.rebuiltNexusTower).toBe(250);
+		expect(rebuilt.events[0]?.gold.blue).toBe(rules.economy.tower[3]);
 		// 40 % of the health, so about 40 % of the seconds.
 		expect(rebuilt.window?.at).toBe(window.at + seconds(4, window.at, true));
 		expect(seconds(4, window.at, true)).toBeLessThan(seconds(4, window.at));

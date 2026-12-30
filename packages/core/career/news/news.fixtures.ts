@@ -3,6 +3,7 @@ import {
 	type NewsItem,
 	type NewsWeekRef,
 	newsView,
+	ROLES,
 } from "@rift-legends/contracts";
 import type { Fact } from "../../server/dispatcher";
 import type { Career } from "../career";
@@ -57,6 +58,27 @@ export function fileOf(facts: readonly Fact[]): NewsFile {
 						.filter(({ place }) => place === 1)
 						.at(-1)?.team ?? null,
 			};
+		},
+		newsTransfers: (year, week, before) => {
+			const first = weeks.find((row) => row.year === year && row.week >= week);
+			return facts.filter(
+				({ type, position }) =>
+					type === "market.transferred" &&
+					position >= (first?.position ?? before) &&
+					position < before,
+			);
+		},
+		newsLastSeries: (team, before, rival) => {
+			const last = rankingSeries
+				.filter(
+					(row) =>
+						row.team === team &&
+						row.position < before &&
+						(rival === undefined || row.opponent === rival),
+				)
+				.at(-1);
+			const fact = facts.find(({ position }) => position === last?.position);
+			return last && fact && { year: last.year, day: Number(fact.day), fact };
 		},
 		newsGames: (before, count) =>
 			facts
@@ -159,6 +181,29 @@ export const series = (
 	winner: score[0] > score[1] ? teams[0] : teams[1],
 	tiebreaker: false,
 });
+/**
+ * A game of `teams`, each player with 60 but for those of `ratings`; `five`
+ * says who plays instead of someone.
+ */
+export const game = (
+	teams: readonly [string, string],
+	ratings: Readonly<Record<string, number>> = {},
+	five: Readonly<Record<string, string>> = {},
+) => ({
+	...{ type: "match.ended", winner: teams[0], duration: 1800 },
+	players: teams.flatMap((team) =>
+		ROLES.map((role) => {
+			const starter = `${team}-${role}`;
+			const player = five[starter] ?? starter;
+			return {
+				...{ team, player, rating: ratings[player] ?? 60, champion: "x" },
+				...{ kills: 1, deaths: 0, assists: 2, participation: 5000 },
+				...{ gold: 8000, damage: 5000, vision: 10 },
+			};
+		}),
+	),
+});
+
 export const managerOf = (club: string) => {
 	const manager = opened.managers.find(({ team }) => team === club);
 	if (!manager) throw new Error(`${club} has no manager`);

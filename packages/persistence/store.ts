@@ -34,8 +34,14 @@ import {
 	readMailThreads,
 	readWeekStart,
 } from "./mail";
-import { type LogStart, readFactsSince } from "./market-log";
-import { readNewsGames, readNewsRows, readWeeks } from "./news";
+import { type LogStart, readFactOfYear, readFactsSince } from "./market-log";
+import {
+	readLastSeries,
+	readNewsGames,
+	readNewsRows,
+	readNewsTransfers,
+	readWeeks,
+} from "./news";
 import { readPast } from "./past";
 import {
 	readHeadToHead,
@@ -149,6 +155,8 @@ export interface CareerStore extends NewsFile, MailFile {
 	closedSeries(year: number, series: string): string | undefined;
 	/** The facts of `types` since the week the market opened (#1887). */
 	factsSince(start: LogStart, types: readonly string[]): readonly Fact[];
+	/** The first fact of `type` of a season, if it has any (#1434). */
+	factOfYear(year: number, type: string): Fact | undefined;
 	/** Writes one command in one transaction; it is on disk when this returns. */
 	save(record: CommandRecord): void;
 	/** The head-to-head of `year` between two teams, from its own row (#1166). */
@@ -593,6 +601,7 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 			readSaved(() => closedRecord(db, year, series)),
 		factsSince: (start, types) =>
 			readSaved(() => readFactsSince(db, start, types)),
+		factOfYear: (year, type) => readSaved(() => readFactOfYear(db, year, type)),
 		save: (record) => {
 			const apply = writes(record);
 			transaction(db, () => apply(db));
@@ -617,6 +626,12 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		finalSeries: (stage, year) => readFinalSeries(db, stage, year),
 		awardRows: (year) => readRecordRows(db, { year }),
 		newsGames: (position, count) => readNewsGames(db, position, count),
+		newsTransfers: (year, week, position) => {
+			const start = readWeekStart(db, year, week);
+			return start === undefined ? [] : readNewsTransfers(db, start, position);
+		},
+		newsLastSeries: (team, position, rival) =>
+			readLastSeries(db, team, position, rival),
 		newsWeeks: () => readWeeks(db),
 		newsRows: (week, end, types) => readNewsRows(db, week, end, types),
 		mailRows: (before, count) => readMailRows(db, before, count),

@@ -194,7 +194,7 @@ describe("who takes the plates (#2028)", () => {
 
 describe("the plate that fells the tower (#2028)", () => {
 	it("is its fifth, from 0 to 4 off: the tower falls with what it had left and pays the rest", () => {
-		const { tower } = stateAt(15).context.rules.economy;
+		const [tower] = stateAt(15).context.rules.economy.tower;
 		for (const off of [0, 1, 2, 3, 4]) {
 			const events = resolveMany(stateAt(15, off), "bot", 2000);
 			const falls = events.filter((e) => e.kind === "tower");

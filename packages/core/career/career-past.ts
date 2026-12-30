@@ -44,6 +44,8 @@ export interface PastRows {
 
 /** What a command can read of the career's file: the state does not keep it. */
 export interface CareerReads {
+	/** The players.developed payload of a season, if anyone changed. */
+	readonly developed?: (year: number) => unknown;
 	/**
 	 * What everyone has won in the career, read when a preseason or a value asks
 	 * for it: the projections of its file, which the state does not keep (#2017).
