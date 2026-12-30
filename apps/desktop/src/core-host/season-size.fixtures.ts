@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
@@ -266,7 +266,7 @@ export interface GrowthPoint {
 	readonly rows: number;
 	/** Bytes of each table and its indexes (`dbstat`). */
 	readonly tables: Record<string, number>;
-	/** One copy of the file, as `backups/<id>/` keeps it. */
+	/** One copy of the file, compressed as `backups/<id>/` keeps it (#1452). */
 	readonly copy: number;
 	/** p95 of saving a command of this season, serialize plus write. */
 	readonly saveP95: number;
@@ -295,8 +295,7 @@ export function measureGrowth(
 		const report = measureSeason(body(n), dir, file);
 		rows += report.facts.rows;
 		const { tables, file: size } = file.tables();
-		const copyPath = join(dir, `copy-${n}.sqlite`);
-		copyFileSync(path, copyPath);
+		const copy = gzipSync(readFileSync(path), { level: 1 }).length;
 		const started = performance.now();
 		const reopened = new DatabaseSync(path);
 		reopened.prepare("SELECT state FROM state").all();
@@ -308,7 +307,7 @@ export function measureGrowth(
 			file: size,
 			rows,
 			tables,
-			copy: statSync(copyPath).size,
+			copy,
 			saveP95: percentile(
 				report.saves.map((save) => save.serialize + save.write),
 				0.95,

@@ -61,8 +61,9 @@ test("a career given closed seasons opens and goes on with its own", () => {
 const median = (times: readonly number[]) => percentile(times, 0.5);
 
 /**
- * The career at `file`: opens it as `career.load` does, or restores a copy
- * just made of it, as those of each month are, and tells how long it took.
+ * The career at `file`: opens it as `career.load` does, or restores a
+ * compressed copy of it, as those of each month are, and tells how long it
+ * took.
  */
 function timed(file: string, dir: string) {
 	const folder = mkdtempSync(join(dir, "careers-"));
@@ -91,9 +92,14 @@ function timed(file: string, dir: string) {
 		},
 		restore: async () => {
 			copyFileSync(career, join(copies, "month-2026-01.sqlite"));
-			const started = performance.now();
+			// The safety copy of a restore is compressed once it settles (#1452).
 			await library.restore("bench", "month-2026-01", accept);
-			return performance.now() - started;
+			await library.settled();
+			const started = performance.now();
+			await library.restore("bench", "safety", accept);
+			const elapsed = performance.now() - started;
+			await library.settled();
+			return elapsed;
 		},
 	};
 }
