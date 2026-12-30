@@ -63,6 +63,14 @@ const finals = (week: NewsWeek): Final[] =>
 		return honour ? [{ position, day, honour }] : [];
 	});
 
+/** What the series at `position` is of: its title if it decided one, or itself. */
+export function seriesEvent(week: NewsWeek, position: number) {
+	const title = finals(week).find(
+		(won) => finalOf(week, won)?.position === position,
+	);
+	return title ? eventOf.title(title.honour.competition) : `series:${position}`;
+}
+
 export const titles: NewsSource = {
 	facts: ["competition.stageFinished"],
 	tell: (week) =>
@@ -156,24 +164,19 @@ export const upsets: NewsSource = {
 	facts: ["competition.seriesRecorded", "competition.stageFinished"],
 	tell: (week) => {
 		const played = week.facts("competition.seriesRecorded");
-		const decided = finals(week);
-		const titleOf = (position: number) =>
-			decided.find((won) => finalOf(week, won)?.position === position)?.honour
-				.competition;
 		return week.series
 			.filter(({ expected }) => expected < UPSET)
 			.flatMap((row) => {
 				const { position, team, opponent, competition, expected } = row;
 				const day = played.find((fact) => fact.position === position)?.day;
 				if (day === undefined) return [];
-				const title = titleOf(position);
 				return [
 					{
 						class: "upset" as const,
 						template: "upset" as const,
 						position,
 						day,
-						event: title ? eventOf.title(title) : `series:${position}`,
+						event: seriesEvent(week, position),
 						values: {
 							club: team,
 							rival: opponent,

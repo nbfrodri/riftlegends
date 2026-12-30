@@ -8,6 +8,7 @@ import {
 	checkSavedCareer,
 	type Response,
 } from "@rift-legends/contracts";
+import { seasonDate } from "@rift-legends/contracts/age";
 import {
 	type CareerReads,
 	type CareerSetup,
@@ -81,7 +82,7 @@ function gameDate({ career }: CareerState) {
 	const season = career?.season.season;
 	if (!season) throw new Error("A saved career has a season");
 	const day = lastDayOf(career.season) ?? 0;
-	return new Date(Date.UTC(season.year, 0, 1 + day)).toISOString().slice(0, 10);
+	return seasonDate(season.year, day);
 }
 
 /** What a career's file keeps of its state after each command. */
