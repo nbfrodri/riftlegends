@@ -4,8 +4,8 @@ import { careersCore } from "./careers-core";
 import { newsItem, withNews } from "./news-kit";
 import { openCareer } from "./open-career";
 
-// What the big story draws of each kind of item (plan 22, #2044): its people,
-// its clubs by their logo and its figure.
+// What the cover draws of each kind of story (plan 22; #2255): its people, its
+// clubs by their logo and, in its band, the one figure it is known by.
 
 vi.setConfig({ testTimeout: 30_000 });
 afterEach(cleanup);
@@ -35,6 +35,12 @@ const jerseys = (scope: Awaited<ReturnType<typeof drawingOf>>) =>
 			person.querySelector("foreignObject svg path")?.getAttribute("d"),
 		);
 
+/** The five of a photo, from left to right, for a reader. */
+const fiveOf = (scope: Awaited<ReturnType<typeof drawingOf>>) =>
+	scope.getAllByRole("listitem").map(({ textContent }) => textContent);
+const plain = (text: string | null | undefined) =>
+	(text ?? "").replace(/[\u00a0\u202f]/g, " ");
+
 const FORGE = "M8 12h52L49 23H20zm12 16h27L36 39H23zm4 16h9l-4 13z";
 
 describe("the drawing of", () => {
@@ -43,21 +49,16 @@ describe("the drawing of", () => {
 		{ club: "forge", player: "forge-mid", games: 1 },
 	];
 
-	test("an upset has both players, the score and the odds it had", async () => {
+	test("an upset has both players and the odds it had", async () => {
 		const lead = await drawingOf({
 			class: "upset",
 			template: "upset",
 			values: { club: "shoal", rival: "forge", percent: 14 },
 			figure: { kind: "series", sides, chance: 1_450 },
 		});
-		expect(lead.getByText("2–1")).toBeTruthy();
-		expect(images(lead)).toEqual(
-			expect.arrayContaining([
-				"Shoal",
-				"Forge",
-				"El ranking le daba un 14\u00a0% de ganar",
-			]),
-		);
+		expect(lead.getByText("14 %")).toBeTruthy();
+		expect(lead.getByText("de ganar")).toBeTruthy();
+		expect(images(lead)).toEqual(expect.arrayContaining(["Shoal", "Forge"]));
 		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
 			2,
 		);
@@ -73,28 +74,78 @@ describe("the drawing of", () => {
 				chance: 1_400,
 			},
 		});
-		const [loser, winner] = jerseys(lead);
+		const [winner, loser] = jerseys(lead);
 		// Shoal's best was Forge's own top that day: not the same jersey.
 		expect(winner).toBeTruthy();
 		expect(winner).not.toBe(loser);
 	});
 
-	test("a title has its competition instead of the odds", async () => {
+	test("a title has its five, the MVP in the middle, and its competition", async () => {
+		const players = ["top", "jungle", "mid", "bot", "support"].map(
+			(role) => `forge-${role}`,
+		);
 		const lead = await drawingOf({
 			class: "title",
-			template: "title",
-			values: { club: "shoal", competition: "msi" },
-			figure: {
-				kind: "series",
-				sides: [{ ...sides[0], player: null }, sides[1]],
-				chance: 6_000,
+			template: "titleMvp",
+			values: {
+				...{ club: "forge", rival: "shoal", competition: "msi" },
+				...{ player: "forge-top", score: [3, 1] },
 			},
+			fives: [{ club: "forge", players }],
+			figure: { kind: "series", sides: [sides[1], sides[0]], chance: 6_000 },
 		});
-		expect(images(lead)).toEqual(expect.arrayContaining(["MSI", "Shoal"]));
-		expect(images(lead).join()).not.toContain("ranking");
+		expect(lead.getByText("3–1")).toBeTruthy();
+		expect(images(lead)).toEqual(expect.arrayContaining(["MSI", "Forge"]));
+		expect(fiveOf(lead)).toEqual([
+			...["Slagwick", "Kilnara", "Emberjaw", "Ruvo", "Temperin"],
+		]);
 	});
 
-	test("a move has both clubs and until when it is signed", async () => {
+	test("a final to play has someone of each club", async () => {
+		const five = (club: string) => ({
+			club,
+			players: ["top", "jungle", "mid", "bot", "support"].map(
+				(role) => `${club}-${role}`,
+			),
+		});
+		const lead = await drawingOf({
+			class: "playoffs",
+			template: "playoffsFinal",
+			values: { club: "forge", rival: "shoal", competition: "LCK" },
+			fives: [five("forge"), five("shoal")],
+			figure: { kind: "clubs", clubs: [] },
+		});
+		expect(lead.getByText("Final")).toBeTruthy();
+		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
+			2,
+		);
+		expect(jerseys(lead)[0]).toBe(FORGE);
+		expect(jerseys(lead)[1]).not.toBe(FORGE);
+	});
+
+	test("a streak has its five and, alone in the page, its series", async () => {
+		const lead = await drawingOf({
+			class: "streak",
+			template: "streakLosses",
+			values: { club: "forge", rival: "shoal", count: 5, score: [1, 2] },
+			fives: [{ club: "forge", players: ["forge-top", "forge-jungle"] }],
+			figure: {
+				kind: "run",
+				series: [
+					{ rival: "nightjar", score: [0, 2] },
+					{ rival: "shoal", score: [1, 2] },
+				],
+			},
+		});
+		expect(fiveOf(lead)).toEqual(["Emberjaw", "Slagwick"]);
+		expect(lead.getByText("0–2")).toBeTruthy();
+		expect(lead.getByText("1–2")).toBeTruthy();
+		expect(images(lead)).toEqual(
+			expect.arrayContaining(["Forge", "Nightjar", "Shoal"]),
+		);
+	});
+
+	test("a move has both clubs, from the left to the right", async () => {
 		const lead = await drawingOf({
 			class: "transfer",
 			template: "transferFree",
@@ -102,16 +153,15 @@ describe("the drawing of", () => {
 			people: [{ kind: "player", id: "forge-top" }],
 			figure: { kind: "move", from: "shoal", to: "forge", until: 2028 },
 		});
-		// From one at the left to the other at the right.
 		expect(images(lead)).toEqual([
-			expect.stringMatching(/^Retrato/),
 			"Shoal",
+			expect.stringMatching(/^Retrato/),
 			"Forge",
 		]);
-		expect(lead.getByText("Hasta 2028")).toBeTruthy();
+		expect(lead.getByText("Libre")).toBeTruthy();
 	});
 
-	test("someone who leaves a club is left without one", async () => {
+	test("someone who leaves a club has only that one", async () => {
 		const lead = await drawingOf({
 			class: "transfer",
 			template: "expired",
@@ -119,10 +169,7 @@ describe("the drawing of", () => {
 			people: [{ kind: "player", id: "forge-top" }],
 			figure: { kind: "move", from: "forge", to: null, until: null },
 		});
-		expect(images(lead)).toEqual(
-			expect.arrayContaining(["Forge", "Agente libre"]),
-		);
-		expect(lead.queryByText(/^Hasta/)).toBeNull();
+		expect(images(lead)).toEqual(["Forge", "Retrato de Emberjaw"]);
 	});
 
 	test("the team of the season names its five", async () => {
@@ -141,8 +188,8 @@ describe("the drawing of", () => {
 			5,
 		);
 		expect(lead.getByText("MVP")).toBeTruthy();
-		// All five are of the same club, shown once.
-		expect(images(lead).filter((name) => name === "Forge")).toHaveLength(1);
+		expect(images(lead).filter((name) => name === "Forge")).toHaveLength(5);
+		expect(lead.getByText("Temperin")).toBeTruthy();
 	});
 
 	test("the team of the week has the rating of each, in the club of then", async () => {
@@ -163,8 +210,10 @@ describe("the drawing of", () => {
 		expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
 			5,
 		);
-		for (const rating of ["8,0", "8,1", "8,2", "8,3", "8,4"])
+		for (const rating of ["8,0", "8,1", "8,2", "8,3"])
 			expect(lead.getByText(rating)).toBeTruthy();
+		// The best one, also in the band.
+		expect(lead.getAllByText("8,4")).toHaveLength(2);
 		expect(lead.queryByText("MVP")).toBeNull();
 		expect(jerseys(lead)[0]).not.toBe(FORGE);
 		expect(jerseys(lead)[1]).toBe(FORGE);
@@ -204,8 +253,7 @@ describe("the drawing of", () => {
 			},
 		});
 		expect(images(lead).filter((name) => !/^Retrato/.test(name))).toEqual([
-			"Shoal",
-			"Forge",
+			...["Shoal", "Forge", "LCK"],
 		]);
 		expect(jerseys(lead)[1]).toBe(FORGE);
 		expect(jerseys(lead)[0]).not.toBe(FORGE);
@@ -229,23 +277,12 @@ describe("the drawing of", () => {
 		expect(lead.queryByRole("button")).toBeNull();
 	});
 
-	test("the first of the world have their points and places", async () => {
-		const lead = await drawingOf({
-			figure: {
-				kind: "table",
-				unit: "points",
-				rows: [
-					{ club: "shoal", place: 1, value: 1_642, own: false },
-					{ club: "forge", place: 7, value: 1_402, own: true },
-				],
-			},
-		});
-		expect(lead.getByText("1642")).toBeTruthy();
-		// The user's club stands out.
-		const columnOf = (place: string) =>
-			lead.getByText(place).parentElement?.classList;
-		expect(columnOf("7.º")?.contains("bg-action")).toBe(true);
-		expect(columnOf("1.º")?.contains("bg-action")).toBe(false);
+	test("the first of the world has its five", async () => {
+		const lead = await drawingOf({ clubs: ["forge"] });
+		// Those of today, if the career does not keep who played.
+		expect(fiveOf(lead)).toHaveLength(5);
+		expect(lead.getByText("1.º")).toBeTruthy();
+		expect(lead.getByText("del mundo")).toBeTruthy();
 	});
 
 	test("the clubs that spent most have what they paid", async () => {
@@ -262,7 +299,7 @@ describe("the drawing of", () => {
 				],
 			},
 		});
-		expect(lead.getByText("3,20 M$")).toBeTruthy();
+		expect(lead.getAllByText(/3,20 M\$/).length).toBeGreaterThan(0);
 		expect(lead.getByText("0,90 M$")).toBeTruthy();
 		expect(images(lead)).toEqual(expect.arrayContaining(["Shoal", "Forge"]));
 	});
@@ -294,7 +331,7 @@ describe("the drawing of", () => {
 			figure: { kind: "trust", club: "shoal", share: 1_840 },
 		});
 		expect(lead.getByText("18 %")).toBeTruthy();
-		expect(lead.getByText("Confianza de su directiva")).toBeTruthy();
+		expect(images(lead)).toContain("Confianza de su directiva");
 	});
 
 	test("the extra places have each league and the club that won them", async () => {
@@ -315,7 +352,7 @@ describe("the drawing of", () => {
 		);
 	});
 
-	test("each club that goes to an event is next to its league", async () => {
+	test("the clubs of a league that go to an event are together", async () => {
 		const lead = await drawingOf({
 			class: "qualified",
 			template: "qualified",
@@ -328,7 +365,9 @@ describe("the drawing of", () => {
 				})),
 			},
 		});
-		expect(images(lead).filter((name) => name === "LCK")).toHaveLength(3);
+		expect(plain(lead.getByText("plazas").parentElement?.textContent)).toBe(
+			"3 plazas",
+		);
 		expect(images(lead)).toEqual(
 			expect.arrayContaining(["Worlds", "Forge", "Shoal", "Breakwater"]),
 		);
@@ -355,6 +394,39 @@ describe("the drawing of", () => {
 		expect([isDim("Forge"), isDim("Shoal")]).toEqual([false, true]);
 	});
 
+	test.each([
+		["eventThrough", "pasan"],
+		["eventUnbeaten", "invictos"],
+	])("%s has the clubs that go on, and how many", async (template, label) => {
+		const clubs = ["forge", "shoal", "nightjar"];
+		const lead = await drawingOf({
+			class: "event",
+			template,
+			values: { competition: "msi", clubs },
+			figure: {
+				kind: "clubs",
+				clubs: clubs.map((club) => ({ club, isOut: false })),
+			},
+		});
+		expect(lead.getByText("3")).toBeTruthy();
+		expect(lead.getByText(label)).toBeTruthy();
+		expect(images(lead)).toEqual(["Forge", "Shoal", "Nightjar", "MSI"]);
+	});
+
+	test("a draw has its two clubs face to face", async () => {
+		const lead = await drawingOf({
+			class: "event",
+			template: "eventDraw",
+			values: { club: "forge", rival: "shoal", competition: "msi" },
+			figure: {
+				kind: "clubs",
+				clubs: ["forge", "shoal"].map((club) => ({ club, isOut: false })),
+			},
+		});
+		expect(images(lead)).toEqual(["Forge", "Shoal", "MSI"]);
+		expect(lead.getByText("1.ª")).toBeTruthy();
+	});
+
 	test("anything else has who it is about and their club", async () => {
 		const lead = await drawingOf({
 			class: "popularity",
@@ -369,7 +441,7 @@ describe("the drawing of", () => {
 		expect(images(lead)).toContain("Forge");
 	});
 
-	test("news of clubs alone have their logo", async () => {
+	test("a manager without a name is in a suit of the club", async () => {
 		const lead = await drawingOf({
 			class: "manager",
 			template: "youJoined",
@@ -377,6 +449,7 @@ describe("the drawing of", () => {
 			clubs: ["forge"],
 		});
 		expect(images(lead)).toContain("Forge");
+		expect(lead.getByText("Nuevo")).toBeTruthy();
 	});
 
 	test.each([
@@ -402,9 +475,7 @@ describe("the drawing of", () => {
 			expect(lead.getByText(figure)).toBeTruthy();
 			expect(lead.getByText(what)).toBeTruthy();
 			// Over the five of the club.
-			expect(images(lead).filter((name) => /^Retrato/.test(name))).toHaveLength(
-				5,
-			);
+			expect(fiveOf(lead)).toHaveLength(5);
 		},
 	);
 });

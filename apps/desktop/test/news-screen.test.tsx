@@ -172,6 +172,18 @@ test("another item takes the lead's place, which it leaves to it", async () => {
 	expect(lead()).toBe(es.headline);
 });
 
+test("a tile has its figure, and a reader what its picture leaves out", async () => {
+	await openNews([[], [], [numberOne, transfer, league]]);
+	const [signing] = within(
+		screen.getByRole("list", { name: "Más noticias" }),
+	).getAllByRole("button");
+	expect(plain(signing?.textContent)).toMatch(
+		/^Libre ?Forge ficha a Emberjaw Estaba sin equipo$/,
+	);
+	// The picture is for the eye alone: the text has its names.
+	expect(within(signing as HTMLElement).queryByRole("img")).toBeNull();
+});
+
 test("the line of the season is walked with the keyboard", async () => {
 	const { user } = await openNews([[transfer], [league], WEEK]);
 	weekRadio(es.last).focus();
@@ -223,12 +235,9 @@ test("a quiet week has the five from top to support", async () => {
 	const { user, sidebar } = await openCareer({ ...careers, apis: () => apis });
 	await user.click(sidebar.getByRole("button", { name: es.news }));
 	const story = within(await screen.findByTestId("news-lead"));
-	const five = ["Emberjaw", "Slagwick", "Kilnara", "Ruvo", "Temperin"];
 	expect(
-		story
-			.getAllByRole("img", { name: /^Retrato/ })
-			.map((image) => image.getAttribute("aria-label")),
-	).toEqual(five.map((handle) => `Retrato de ${handle}`));
+		story.getAllByRole("listitem").map(({ textContent }) => textContent),
+	).toEqual(["Emberjaw", "Slagwick", "Kilnara", "Ruvo", "Temperin"]);
 });
 
 test("without earlier seasons there is none to choose", async () => {
@@ -240,13 +249,15 @@ test("an item opens what tells more, and coming back keeps its week", async () =
 	const { user, goTo } = await openNews([[transfer], [league], WEEK]);
 	await user.click(weekRadio(es.before));
 	await waitFor(() => expect(lead()).toBe(es.nightjar));
-	await user.click(screen.getByRole("button", { name: "Ver club" }));
+	screen.getByRole("button", { name: "Ver club" }).focus();
+	await user.keyboard("{Enter}");
 	await screen.findByRole("heading", { level: 1, name: "Nightjar" });
 	await user.click(screen.getByRole("button", { name: "Volver" }));
 	await waitFor(() => expect(lead()).toBe(es.nightjar));
 	await user.click(weekRadio(es.preseason));
 	await waitFor(() => expect(lead()).toBe(es.signing));
-	await user.click(screen.getByRole("button", { name: "Ver ficha" }));
+	// The whole cover does the same as its button.
+	await user.click(screen.getByRole("img", { name: "Retrato de Emberjaw" }));
 	const card = await screen.findByRole("dialog", { name: /Emberjaw/ });
 	await user.click(within(card).getByRole("button", { name: /^Cerrar/ }));
 	await goTo(es.home);
