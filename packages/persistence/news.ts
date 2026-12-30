@@ -106,6 +106,32 @@ export const readNewsTransfers = (
 		.all(start, end)
 		.map((row) => factOf(row.fact));
 
+const yearRow = z
+	.object({
+		position: z.int(),
+		team: z.string(),
+		opponent: z.string(),
+		competition: z.string(),
+		stage: z.string(),
+		wins: z.int(),
+		losses: z.int(),
+	})
+	.transform(({ wins, losses, ...row }) => ({
+		...row,
+		score: [wins, losses] as const,
+	}));
+
+/** Every series of the season `year`, its winner first. */
+export const readYearSeries = (db: DatabaseSync, year: number) =>
+	db
+		.prepare(
+			`SELECT position, team, opponent, competition, stage, wins, losses
+			FROM projections_ranking_series
+			WHERE year = ? AND wins > losses ORDER BY position`,
+		)
+		.all(year)
+		.map((row) => yearRow.parse(row));
+
 const pastRow = z.object({ year: z.int(), fact: z.string() });
 const played = z.looseObject({ day: z.int() });
 

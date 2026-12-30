@@ -36,6 +36,7 @@ import {
 	readNewsRows,
 	readNewsTransfers,
 	readWeeks,
+	readYearSeries,
 } from "./news";
 import { readPast } from "./past";
 import {
@@ -611,6 +612,7 @@ export const storeOf = (db: DatabaseSync): CareerStore => {
 		},
 		newsLastSeries: (team, position, rival) =>
 			readLastSeries(db, team, position, rival),
+		newsSeries: (year) => readYearSeries(db, year),
 		newsWeeks: () => readWeeks(db),
 		newsRows: (week, end, types) => readNewsRows(db, week, end, types),
 		mailRows: (before, count) => readMailRows(db, before, count),

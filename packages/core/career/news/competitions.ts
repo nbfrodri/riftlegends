@@ -18,7 +18,7 @@ import {
 type Series = NewsWeek["series"][number];
 
 /** A series with the best player of each club in it. */
-const seriesFigure =
+export const seriesFigure =
 	(week: NewsWeek, { position, team, opponent, score, expected }: Series) =>
 	() => {
 		const games = week
@@ -59,7 +59,7 @@ interface Final {
 }
 
 /** The facts that finished a competition or a split, each with its title. */
-const finals = (week: NewsWeek): Final[] =>
+export const finals = (week: NewsWeek): Final[] =>
 	week.facts("competition.stageFinished").flatMap(({ position, day }) => {
 		const at = (won: { readonly position: number }) =>
 			won.position === position;

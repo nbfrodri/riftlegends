@@ -1,5 +1,5 @@
 import type { NewsItem } from "@rift-legends/contracts";
-import { Places, Table } from "./club-drawings";
+import { Clubs, Places, Table } from "./club-drawings";
 import { Outcome } from "./outcome-drawing";
 import { Lineup, Move, Series, Someone, Trust } from "./people-drawings";
 
@@ -28,6 +28,8 @@ export function Drawing({
 			return <Table {...drawn} figure={figure} />;
 		case "trust":
 			return <Trust {...drawn} figure={figure} />;
+		case "clubs":
+			return <Clubs {...drawn} figure={figure} />;
 		case "places":
 			return <Places {...drawn} figure={figure} />;
 		case "outcome":

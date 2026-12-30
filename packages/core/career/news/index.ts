@@ -13,12 +13,21 @@ import { everyWeek, mondayOf, type WeekSpan, weekOf } from "../weeks";
 import { balance } from "./balance";
 import { awards, titles, upsets } from "./competitions";
 import { decisions } from "./decisions";
+import { events, qualified } from "./events";
+import { playoffs, regular } from "./leagues";
 import { acclaimed, inDanger, managers, transfers } from "./people";
 import { reunion, youngster } from "./players";
-import { type NewsFile, type NewsWeek, readWeek } from "./read";
+import {
+	type NewsFile,
+	type NewsWeek,
+	readWeek,
+	type SharedRows,
+	sharedRows,
+} from "./read";
 import { resumesAfter } from "./resumes";
 import { extraPlaces, fans, numberOne } from "./standings";
 import { itemOf, type NewsSource } from "./story";
+import { streaks } from "./streaks";
 import { teamOfTheWeek } from "./team-of-week";
 
 // The news of a week (plan 22; #2043): each class has a source that tells
@@ -28,6 +37,11 @@ import { teamOfTheWeek } from "./team-of-week";
 const SOURCES: Readonly<Record<NewsClass, NewsSource>> = {
 	title: titles,
 	awards,
+	event: events,
+	qualified,
+	regular,
+	playoffs,
+	streak: streaks,
 	weekly: teamOfTheWeek,
 	balance,
 	reunion,
@@ -56,13 +70,17 @@ const FACTS = [
 	]),
 ];
 
-/** Any week with games has one: it leaves its place to whatever else happened. */
-const isFiller = (item: NewsItem) => Number(item.class === "weekly");
+/**
+ * What leaves its place to whatever else happened: a streak, and before it the
+ * team of the week, which any week with games has.
+ */
+const FILLERS: readonly NewsClass[] = ["streak", "weekly"];
+const fillerRank = (item: NewsItem) => FILLERS.indexOf(item.class);
 
 /** The most important first, then the closest and the latest. */
 const inOrder = (a: NewsItem, b: NewsItem) =>
 	b.importance - a.importance ||
-	isFiller(a) - isFiller(b) ||
+	fillerRank(a) - fillerRank(b) ||
 	CLOSENESS.indexOf(a.closeness) - CLOSENESS.indexOf(b.closeness) ||
 	b.day - a.day ||
 	byId(a.id, b.id);
@@ -168,9 +186,9 @@ function toldIn(
 	career: Career,
 	file: NewsFile,
 	row: WeekSpan,
-	record?: ReturnType<NewsFile["trajectoryRows"]>,
+	shared?: SharedRows,
 ) {
-	const week = readWeek(career, file, row, FACTS, record);
+	const week = readWeek(career, file, row, FACTS, shared);
 	const { items, figures } = storiesOf(week);
 	return { items: chosenOf(items), figures, week };
 }
@@ -214,14 +232,14 @@ function weightOf(
 	career: Career,
 	file: NewsFile,
 	row: WeekSpan,
-	record: NewsFile["trajectoryRows"],
+	shared: SharedRows,
 ) {
 	if (row.end === row.position) return 0;
 	const known = weights.get(file) ?? new Map<number, number>();
 	weights.set(file, known);
 	const weight =
 		known.get(row.position) ??
-		toldIn(career, file, row, record()).items.reduce(
+		toldIn(career, file, row, shared).items.reduce(
 			(sum, { importance }) => sum + importance,
 			0,
 		);
@@ -236,8 +254,7 @@ export function careerNewsSeason(
 	year = career.season.season?.year,
 ): CareerNewsSeason | null {
 	if (!file.newsWeeks().some((row) => row.year === year)) return null;
-	let past: ReturnType<NewsFile["trajectoryRows"]> | undefined;
-	const record = () => (past ??= file.trajectoryRows());
+	const shared = sharedRows(file);
 	return {
 		year: year as number,
 		weeks: closedWeeks(career, file)
@@ -245,7 +262,7 @@ export function careerNewsSeason(
 			.map((row) => ({
 				week: row.week,
 				monday: mondayOf(row.year, row.week),
-				weight: weightOf(career, file, row, record),
+				weight: weightOf(career, file, row, shared),
 			})),
 	};
 }

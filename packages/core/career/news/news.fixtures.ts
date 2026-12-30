@@ -86,6 +86,10 @@ export function fileOf(facts: readonly Fact[]): NewsFile {
 					({ type, position }) => type === "match.ended" && position < before,
 				)
 				.slice(-count),
+		newsSeries: (year) =>
+			rankingSeries.filter(
+				(row) => row.year === year && row.score[0] > row.score[1],
+			),
 		titles: () => rows.titles,
 		trajectoryRows: () => rows,
 		awardRows: (wanted) => {

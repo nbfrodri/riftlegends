@@ -20,6 +20,8 @@ interface NewsLine {
 		readonly split?: string | undefined;
 		readonly players?: readonly string[] | undefined;
 		readonly leagues?: readonly string[] | undefined;
+		readonly clubs?: readonly string[] | undefined;
+		readonly count?: number | undefined;
 		readonly place?: number | undefined;
 		readonly percent?: number | undefined;
 		readonly fee?: number | undefined;
@@ -77,10 +79,13 @@ const competitionText = (
 /** What was played, in each form that a text may need. */
 function playedIn(
 	t: TFunction,
-	{ competition, split }: NewsLine["values"],
+	{ competition, split, leagues }: NewsLine["values"],
 	names: NewsNames,
 ) {
+	const league = leagues?.[0];
 	return {
+		league: league && names.competition(league),
+		ofLeague: league && competitionText(t, "of", league, names),
 		competition: competition && competitionText(t, "name", competition, names),
 		of: competition && competitionText(t, "of", competition, names),
 		name: competition && names.competition(competition),
@@ -102,7 +107,7 @@ export function newsText(
 	const list = (items: readonly string[]) =>
 		new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
 	const competition = (id: string) => competitionText(t, "name", id, names);
-	const { club, rival, manager, hired } = values;
+	const { club, rival, manager, hired, clubs, count } = values;
 	const { players, leagues, place, percent, fee, spent, rating, age, score } =
 		values;
 	const { decision, pledge } = values;
@@ -114,6 +119,11 @@ export function newsText(
 		manager: manager?.nick,
 		hired: hired?.nick,
 		...playedIn(t, values, names),
+		pair: club && rival && list([club, rival].map(names.team)),
+		clubs: clubs && list(clubs.map(names.team)),
+		// i18next picks «queda» or «quedan» by `count`: how many it names.
+		count: clubs?.length,
+		number: count,
 		players: players && list(players.map(names.player)),
 		leagues: leagues && list(leagues.map(competition)),
 		place,

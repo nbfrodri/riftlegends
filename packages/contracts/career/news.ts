@@ -16,6 +16,19 @@ export const NEWS_TEMPLATES = {
 	/** Of the year, and of a split that is not its last one. */
 	title: ["title", "titleMvp", "titleSplit", "titleSplitMvp"],
 	awards: ["awards"],
+	/** How an international goes, one of the first four each week. */
+	event: [
+		"eventDraw",
+		"eventThrough",
+		"eventUnbeaten",
+		"eventOut",
+		"eventFinalist",
+	],
+	qualified: ["qualified"],
+	/** The end of a stage with a table; the last two, of the user's club. */
+	regular: ["regular", "regularAll", "regularThrough", "regularOut"],
+	playoffs: ["playoffsOut", "playoffsFinal"],
+	streak: ["streakWins", "streakLosses"],
 	weekly: ["weekly"],
 	balance: ["balance"],
 	reunion: ["reunion"],
@@ -96,6 +109,10 @@ const values = z.strictObject({
 	/** The team of the season or the week, in lineup order. */
 	players: z.array(playerId).max(5).optional(),
 	leagues: z.array(competitionId).optional(),
+	/** Who is out, goes through, has not lost or goes, the user's club first. */
+	clubs: z.array(teamId).optional(),
+	/** The clubs still in, or the series of a streak. */
+	count: z.int().min(1).optional(),
 	place: z.int().min(1).optional(),
 	percent: z.int().min(0).max(100).optional(),
 	fee: money.optional(),
@@ -152,9 +169,9 @@ const figure = z.discriminatedUnion("kind", [
 		kind: z.literal("table"),
 		/**
 		 * World ranking points, or in dollars, what the fans bring in a year or
-		 * what was paid for players in a window.
+		 * what was paid for players in a window; or the series won in a stage.
 		 */
-		unit: z.enum(["points", "fans", "spent"]),
+		unit: z.enum(["points", "fans", "spent", "wins"]),
 		rows: z.array(
 			z.strictObject({
 				club: teamId,
@@ -171,7 +188,15 @@ const figure = z.discriminatedUnion("kind", [
 		club: teamId,
 		share: z.int().min(0).max(10_000),
 	}),
-	/** The leagues with one more place, and the club that won it for them. */
+	/** The clubs of a competition, those that are out too. */
+	z.strictObject({
+		kind: z.literal("clubs"),
+		clubs: z.array(z.strictObject({ club: teamId, isOut: z.boolean() })),
+	}),
+	/**
+	 * Leagues with a place in an event: one more, and the club that won it for
+	 * them, or each of the clubs that go.
+	 */
 	z.strictObject({
 		kind: z.literal("places"),
 		leagues: z.array(

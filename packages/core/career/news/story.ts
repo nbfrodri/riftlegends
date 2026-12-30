@@ -36,12 +36,18 @@ export interface NewsSource {
 /** The events that several stories can tell. */
 export const eventOf = {
 	title: (competition: string) => `title:${competition}`,
+	/** How an international goes in a week. */
+	event: (competition: string) => `event:${competition}`,
 	person: (id: string) => `person:${id}`,
 	bench: (team: string) => `bench:${team}`,
 };
 
 export const toCompetition = (competition: string) =>
 	({ to: "competition", competition }) as const;
+
+/** `clubs`, the user's first (plan 22; #2234). */
+export const ownFirst = (clubs: readonly string[], own: string | null) =>
+	[...clubs].sort((a, b) => Number(b === own) - Number(a === own));
 
 export const toPlayer = (player: PlayerId) =>
 	({ to: "player", player }) as const;
@@ -83,8 +89,9 @@ function closenessOf(
 /** The item of `story`, still without its figure. */
 export function itemOf(week: NewsWeek, story: Story): NewsItem {
 	const { template, position, subject, values, importance, day, link } = story;
-	const { club, rival } = values;
-	const clubs = [club, rival].filter((id) => id !== undefined);
+	const { club, rival, clubs: others = [] } = values;
+	const named = [club, rival, ...others].filter((id) => id !== undefined);
+	const clubs = [...new Set(named)];
 	return {
 		id: [story.class, position, ...(subject ? [subject] : [])].join(":"),
 		class: story.class,
