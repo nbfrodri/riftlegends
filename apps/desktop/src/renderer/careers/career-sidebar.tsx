@@ -248,7 +248,7 @@ function ClubHeader({
 				disabled={!openClub}
 				onClick={openClub}
 				className={cn(
-					"flex items-center gap-2.5 text-left enabled:cursor-pointer enabled:hover:bg-surface",
+					"press flex cursor-default items-center gap-2.5 text-left enabled:cursor-pointer enabled:hover:bg-surface",
 					expanded && "min-w-0 flex-1",
 				)}
 			>
