@@ -1,5 +1,6 @@
 import { withTwentyFiveAttributes } from "./attributes";
 import { withMeleeChampions } from "./melee";
+import { withEmptyPeople } from "./people";
 import {
 	withBaronAfterPick,
 	withDrakeEffects,
@@ -207,9 +208,10 @@ WHERE json_valid(state);
 	// always.
 	{ content: withPatchGold },
 	// v31 (plan 53, #1800): the second divisions, the legends and the real free
-	// agents in the content copy of a new career. Older builds would refuse them
-	// as damage: they refuse the career as too new.
-	{},
+	// agents in the content copy of a new career, and their lists empty in one
+	// saved before. Older builds would refuse them as damage: they refuse the
+	// career as too new.
+	{ content: withEmptyPeople },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

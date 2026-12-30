@@ -151,7 +151,6 @@ let careerOnly: { people: CareerPeople; version: number } | undefined;
 /** What only a career copies (plan 53): quick draft and Torneo never load it. */
 function loadPeople(version: number) {
 	const people = careerPeople.parse({
-		season: provenance.tierSeasons.current,
 		secondDivisions: {
 			teams: secondTeams,
 			players: secondPlayers,

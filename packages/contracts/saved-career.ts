@@ -50,7 +50,7 @@ const savedContent = z.strictObject({
 	previousSeason: previousSeason.exactOptional(),
 	/** A career saved before them has none and never gets them (plan 27, R3). */
 	honours: realHonours.exactOptional(),
-	/** Absent in the fictional content (plan 53, #1800). */
+	/** Empty in a career saved before them, absent in the fictional content (plan 53, #1800). */
 	people: careerPeople.exactOptional(),
 	content: aiContent,
 	match: matchContent,

@@ -34,8 +34,6 @@ const secondDivisions = z.strictObject({
 
 export const careerPeople = z
 	.strictObject({
-		/** The season the second divisions are of; the others say their years. */
-		season: z.int().positive(),
 		secondDivisions,
 		/** As published, without how the pipeline chose them. */
 		legends: z.array(
