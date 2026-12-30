@@ -115,10 +115,7 @@ export function MainMenu({ settings }: { settings: SettingsSearch }) {
 						className="h-auto w-[clamp(48px,5.6vw,92px)]"
 					/>
 					<div>
-						{/* The big R of the title starts a little in from its box: the kicker starts where it does. */}
-						<p className="pl-[clamp(1.3px,0.19vw,3.2px)] font-semibold text-action text-sm uppercase tracking-[0.16em]">
-							{t("menu.title")}
-						</p>
+						<p className="sr-only">{t("menu.title")}</p>
 						<h1 className="font-display font-bold text-[clamp(32px,4.7vw,80px)] leading-none tracking-[-0.06em]">
 							{t("shell.title")}
 						</h1>

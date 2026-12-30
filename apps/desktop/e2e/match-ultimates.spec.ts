@@ -66,14 +66,11 @@ test("the match shows each champion's ultimate icon, in the face to face and in 
 		await page.setViewportSize({ width: 1280, height: 720 });
 		await page.getByRole("radio", { name: "Mapa" }).check({ force: true });
 		await expect(
-			page
-				.getByRole("list", { name: "Eventos de la partida" })
-				.getByRole("listitem")
-				.first(),
+			page.getByRole("list", { name: "Eventos" }).getByRole("listitem").first(),
 		).toBeVisible();
 		await page.getByRole("button", { name: "Saltar al final" }).click();
 		await page.mouse.move(0, 0);
-		const log = page.getByRole("list", { name: "Eventos de la partida" });
+		const log = page.getByRole("list", { name: "Eventos" });
 		for (const size of [
 			{ width: 1280, height: 720 },
 			{ width: 1920, height: 1080 },

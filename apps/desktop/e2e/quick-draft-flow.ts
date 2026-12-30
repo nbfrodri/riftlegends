@@ -300,7 +300,7 @@ export async function playQuickDraft(
 		if (wins[winner] === needed) {
 			await expect(
 				page.getByText("Ganador de la serie", { exact: true }),
-			).toBeVisible();
+			).toHaveCount(0);
 			const score = (text: string) =>
 				page
 					.getByRole("region", { name: "Ganador de la serie" })
@@ -321,7 +321,7 @@ export async function playQuickDraft(
 		}
 
 		await expect(
-			page.getByText(`Ganador del mapa ${game}`, { exact: true }),
+			page.getByRole("region", { name: `Mapa ${game}`, exact: true }),
 		).toBeVisible();
 		if (game === 1) await capture?.("game-result");
 		await button("Siguiente mapa").click();
