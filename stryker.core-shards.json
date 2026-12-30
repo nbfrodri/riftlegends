@@ -236,17 +236,17 @@
 	"match-contests-reach-tail": [
 		"packages/core/match/contests/reach.ts:182-285"
 	],
-	"match-contests-roam": ["packages/core/match/contests/roam.ts:1-118"],
-	"match-contests-roam-gank": ["packages/core/match/contests/roam.ts:179-280"],
+	"match-contests-roam": ["packages/core/match/contests/roam.ts:1-114"],
+	"match-contests-roam-gank": ["packages/core/match/contests/roam.ts:170-271"],
 	"match-contests-r": [
 		"packages/core/match/contests/r!(each|oam).ts",
-		"packages/core/match/contests/roam.ts:119-178"
+		"packages/core/match/contests/roam.ts:115-169"
 	],
 	"match-contests-siege-chances": [
-		"packages/core/match/contests/siege-chances.ts:1-155"
+		"packages/core/match/contests/siege-chances.ts:1-157"
 	],
 	"match-contests-siege-marks": [
-		"packages/core/match/contests/siege-chances.ts:156-264",
+		"packages/core/match/contests/siege-chances.ts:158-266",
 		"packages/core/match/contests/siege-marks.ts"
 	],
 	"match-contests-siege-waves": ["packages/core/match/contests/siege.ts:1-103"],
