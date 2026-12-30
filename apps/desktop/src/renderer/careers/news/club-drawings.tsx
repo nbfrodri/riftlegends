@@ -124,7 +124,10 @@ export function Clubs({ figure: { clubs }, item }: Drawn<"clubs">) {
 				{clubs.map(({ club, isOut }) => (
 					<span
 						key={club}
-						className={cn("flex", isOut && "opacity-50 brightness-200 grayscale")}
+						className={cn(
+							"flex",
+							isOut && "opacity-50 brightness-200 grayscale",
+						)}
 						style={{ height: `min(${Math.min(30, 76 / rows)}cqh, 14cqw)` }}
 					>
 						<Crest
