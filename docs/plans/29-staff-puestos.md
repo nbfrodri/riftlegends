@@ -1,8 +1,8 @@
 # Ampliación del plan 29: menos puestos y un segundo puesto
 
-- **Estado:** propuesta, pendiente de aprobar (30-12-2026). Pedida por el usuario: un club no debería necesitar tanta gente.
+- **Estado:** aprobado por el usuario (30-12-2026; [decisiones](#4-decisiones-del-usuario-30-12-2026)). Lo pidió él: un club no debería necesitar tanta gente.
 - **Amplía:** [plan 29](29-staff.md) (puestos y cupos) y [contratación](29-staff-contratacion.md).
-- **Cambia, si se aprueba:** la decisión del 11-12 «un puesto por persona y cupos». Hoy hay 11 puestos (12 con el director deportivo, #1621) y los clubes reales tienen 2,6 personas de staff de media en nuestros datos.
+- **Cambia** la decisión del 11-12 «un puesto por persona y cupos». Hoy hay 11 puestos (12 con el director deportivo, #1621) y los clubes reales tienen 2,6 personas de staff de media en nuestros datos.
 - **No cambia:** los puestos los asigna el manager, cada uno rinde según sus atributos, y el sueldo es el de su mejor puesto (22-12).
 
 ## Cómo se le explica al jugador
@@ -78,16 +78,20 @@ Los clubes de la IA se ven igual. Las pantallas se enseñan con capturas antes d
 
 ## 3. Troceado
 
-| Paso | Entregable | Tests |
+| Issue | Entregable | Tests |
 | --- | --- | --- |
-| 1 | `core`: siete puestos, segundo puesto, su coste y migración de las carreras guardadas | N1, N3–N10, N13, N14 |
-| 2 | `core`: la IA y el comienzo de la carrera cubren huecos con segundos puestos | N11 |
-| 3 | `ui`: Staff, selector, ficha, Mercado y guía | Pantallas de «Qué ve el jugador» |
+| [#2223](https://github.com/nbfrodri/riftlegends/issues/2223) | `core`: siete puestos, segundo puesto, su coste y migración de las carreras guardadas | N1, N3–N10, N13, N14 |
+| [#2224](https://github.com/nbfrodri/riftlegends/issues/2224) | `core`: la IA y el comienzo de la carrera cubren huecos con segundos puestos | N11 |
+| [#2225](https://github.com/nbfrodri/riftlegends/issues/2225) | `ui`: Staff, selector, ficha, Mercado y guía | Pantallas de «Qué ve el jugador» |
 
 - **Dentro de issues que ya existen:** la especialidad (N2) en #1642, la confianza en #1775, los fichajes de la IA (N12) en #1765 y el objetivo de staff nuevo por región, con siete puestos, en #1692.
 - **Orden:** después de #1621 y #1444, que tocan los mismos ficheros, y antes de #1765 y #1692, para no hacerlos con los puestos de hoy.
 - **Simulación:** no cambia. Ninguna partida lee todavía el staff; #1442 y #1443, que lo harán, ya lo encuentran así.
 
-## 4. Decisiones del usuario
+## 4. Decisiones del usuario (30-12-2026)
 
-Pendientes.
+| # | Pregunta | Decisión |
+| --- | --- | --- |
+| 1 | ¿Cuántos puestos? | Siete, con un coach para los cinco roles, su especialidad (+10 %) y dos analistas |
+| 2 | ¿Qué cuesta llevar dos? | Rinde menos en los dos (−10, provisional) y cobra lo mismo |
+| 3 | ¿Quién puede? | Todos menos el psicólogo y el director deportivo. En la IA, el head coach solo si no hay nadie más |
