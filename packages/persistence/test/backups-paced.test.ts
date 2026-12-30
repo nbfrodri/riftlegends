@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { cpSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -22,7 +23,7 @@ import {
 // #1200: the monthly copy must not hold a command back while the disk writes
 // it. A copy of a 64 MB career written in one go made the next command's sync
 // wait half a second on a slow disk. The copy takes a snapshot off the core's
-// thread and writes it 1 MB at a time, each part synced before the next, so a
+// thread and writes it compressed (#1452), each MB synced before the next, so a
 // command's sync never queues behind the whole copy. Timing is the bench's
 // job (`backups.bench`); here the disk is held still to see what goes on.
 
@@ -104,8 +105,8 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 				disk.workerExit = new Promise<void>((done) =>
 					worker.once("exit", () => done()),
 				);
-				worker.on("message", (value: unknown) => {
-					if (ArrayBuffer.isView(value)) disk.snapshotTaken = true;
+				worker.on("message", () => {
+					disk.snapshotTaken = true;
 				});
 				for (const event of ["message", "error", "exit"])
 					worker.on(event, (value: unknown) => held.emit(event, value));
@@ -114,9 +115,8 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 		}
 		if (!error) {
 			const worker = new threads.Worker(...args);
-			worker.once("message", (bytes: unknown) => {
-				if (bytes instanceof Uint8Array)
-					disk.snapshots.push(new WeakRef(bytes));
+			worker.once("message", ({ bytes }: { bytes: Uint8Array }) => {
+				disk.snapshots.push(new WeakRef(bytes));
 			});
 			const read = disk.snapshotRead;
 			if (read) {
@@ -196,11 +196,14 @@ const copyOf = (month: string) =>
 
 /** A career of a few MB, so its copy takes several writes. */
 const bigCareer = (onCopyError?: (error: unknown) => void) => {
-	const fact = { type: "toy.x", text: "x".repeat(10_000) };
+	// Text that gzip folds little: base64 takes 4 bytes for each 3 (#1452).
 	const { session, career } = firstCareer((first) =>
 		emit(
 			first,
-			Array.from({ length: 350 }, () => fact),
+			Array.from({ length: 350 }, () => ({
+				type: "toy.x",
+				text: randomBytes(7_500).toString("base64"),
+			})),
 		),
 	);
 	const careers = careerLibrary(folder(), undefined, onCopyError);
@@ -265,18 +268,22 @@ const missPin = (store: CareerFile, from: Session<Toy>, gameDate: string) => {
 };
 
 describe("the monthly copy on the disk (#1200)", () => {
-	it("writes 1 MB at a time and syncs each part before the next", async () => {
+	it("syncs each MB it writes before the next", async () => {
 		const { store, session } = bigCareer();
 		save(store, session, "2026-02-01");
 		await store.backedUp();
 		store.close();
 
-		const writes = disk.calls.filter((call) => call.startsWith("write"));
-		expect(writes.length).toBeGreaterThan(2);
-		expect(disk.calls).toEqual(writes.flatMap((write) => [write, "sync"]));
-		const sizes = writes.map((write) => Number(write.split(" ")[1]));
-		for (const size of sizes.slice(0, -1)) expect(size).toBe(MB);
-		expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(
+		// Between two syncs there is a MB and what is left of its last write.
+		const between = disk.calls
+			.join()
+			.split("sync")
+			.map((calls) =>
+				[...calls.matchAll(/\d+/g)].reduce((sum, [n]) => sum + Number(n), 0),
+			);
+		expect(between.length).toBeGreaterThan(2);
+		for (const size of between) expect(size).toBeLessThan(1.5 * MB);
+		expect(between.reduce((sum, size) => sum + size, 0)).toBe(
 			statSync(copyOf("2026-02")).size,
 		);
 	});
@@ -662,7 +669,7 @@ describe("the monthly copy on the disk (#1200)", () => {
 		expect(readdirSync(join(killed, "backups", "c1"))).toEqual([
 			expect.stringMatching(/^\.month-2026-02\.sqlite\.[0-9a-f]{16}\.tmp$/),
 		]);
-		expect(library.backups("c1")).toEqual([]);
+		expect(await library.backups("c1")).toEqual([]);
 		library.removeLeftovers();
 		expect(readdirSync(join(killed, "backups", "c1"))).toEqual([]);
 		const reopened = library.open("c1");

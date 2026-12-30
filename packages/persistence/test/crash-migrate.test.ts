@@ -80,13 +80,16 @@ describe("a career killed while it is migrated (#975)", () => {
 				mark.close();
 				expect(was.version).toBeLessThan(SCHEMA_VERSION);
 
+				const migrated = careerLibrary(careers);
 				arm(root, into, () => undefined);
 				try {
-					careerLibrary(careers).open("c1").close();
+					migrated.open("c1").close();
 				} finally {
 					// Disarmed below, with the images.
 				}
 				const images = disarm<undefined>();
+				// Its copy is compressed later: `crash.test.ts` kills that.
+				await migrated.settled();
 				expect(images.length).toBeGreaterThan(0);
 
 				// Every image is the career as it was, or migrated whole, and its

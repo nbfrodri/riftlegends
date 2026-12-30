@@ -1,8 +1,15 @@
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { gunzipSync } from "node:zlib";
 import {
 	CONTRACT_VERSION,
 	defineCommands,
@@ -28,7 +35,7 @@ import { snapshot as readSnapshot } from "../snapshot";
 
 /** Materializes a snapshot for tests that inspect its contents. */
 export const snapshotTo = async (career: string, copy: string) =>
-	writeFile(copy, await readSnapshot(career));
+	writeFile(copy, (await readSnapshot(career)).bytes);
 
 /** A toy career: a counter and the day of the game it has reached. */
 export type Toy = { total: number; day: number };
@@ -163,6 +170,8 @@ export const created = (
  * connection cannot remove the `-wal` and `-shm` it creates.
  */
 export const peek = <T>(path: string, read: (db: DatabaseSync) => T): T => {
+	const bytes = readFileSync(path);
+	if (isGzip(bytes)) return peekPacked(bytes, read);
 	const db = new DatabaseSync(path);
 	try {
 		db.exec("PRAGMA query_only = ON");
@@ -172,6 +181,24 @@ export const peek = <T>(path: string, read: (db: DatabaseSync) => T): T => {
 		db.close();
 	}
 };
+
+const isGzip = (bytes: Uint8Array) => bytes[0] === 0x1f && bytes[1] === 0x8b;
+
+/** As `peek`, for a compressed copy of a career (#1452). */
+const peekPacked = <T>(bytes: Uint8Array, read: (db: DatabaseSync) => T): T => {
+	const dir = mkdtempSync(join(tempRoot(), "rift-peek-"));
+	try {
+		const plain = join(dir, "copy.sqlite");
+		writeFileSync(plain, gunzipSync(bytes));
+		return peek(plain, read);
+	} finally {
+		rmSync(dir, { recursive: true });
+	}
+};
+
+/** Makes a compressed copy one as the builds before #1452 wrote them. */
+export const unpackInPlace = (path: string) =>
+	writeFileSync(path, gunzipSync(readFileSync(path)));
 
 /** Catches what `write` throws. */
 export const thrown = (write: () => void) => {

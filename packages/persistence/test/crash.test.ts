@@ -301,7 +301,7 @@ async function play(root: string, ops: readonly Op[]) {
 			} else if (next.kind === "restore") {
 				await file.backedUp();
 				file.close();
-				const copies = library.backups("c1");
+				const copies = await library.backups("c1");
 				const copy = copies[next.pick % Math.max(1, copies.length)];
 				if (copy) {
 					const copied = read(
@@ -326,6 +326,8 @@ async function play(root: string, ops: readonly Op[]) {
 			}
 		}
 		file.close();
+		// The safety copy of a restore is compressed after it (#1452).
+		await library.settled();
 		images = disarm<Want>();
 	} catch (error) {
 		disarm();
@@ -374,6 +376,72 @@ describe("a career killed at any write (#975)", () => {
 				await rm(into, { recursive: true, force: true, maxRetries: 10 });
 		}
 	});
+
+	// #1452: a copy is compressed, checked and only then takes the place of
+	// another, and a restore unpacks one before it touches the career.
+	it("keeps every copy it had, and the career, while copies are packed and unpacked", async () => {
+		const root = mkdtempSync(join(tmpdir(), "rift-crash-run-"));
+		const into = mkdtempSync(join(tmpdir(), "rift-crash-"));
+		try {
+			const careers = join(root, "careers");
+			const copyIn = (dir: string, name: string) =>
+				join(dir, "careers", "backups", "c1", `${name}.sqlite`);
+			const library = careerLibrary(careers, () => new Date(0));
+			const start = openSession(1, { total: 0, day: 0 });
+			let session = toy.handle(start, add(start, 1)).session;
+			const store = library.create("c1", {
+				meta,
+				content,
+				record: recordOf(session, monthly),
+				label,
+			});
+			const positions = [session.position];
+			for (let day = 0; day < 4; day++) {
+				const { session: next } = toy.handle(session, add(session, 1));
+				store.save(recordOf(next, monthly, session.state));
+				await store.backedUp();
+				session = next;
+				positions.push(session.position);
+			}
+			store.close();
+			const months = (await library.backups("c1")).map(({ copy }) => copy);
+			expect(months).toHaveLength(2);
+			// As a build before #1452 wrote it.
+			const old = copyIn(root, months[0] ?? "");
+			writeFileSync(old, gunzipSync(readFileSync(old)));
+			const older = new DatabaseSync(join(careers, "c1.sqlite"));
+			older.exec("UPDATE meta SET sim_version = sim_version - 1");
+			older.close();
+
+			let safe: string[] = [];
+			arm(root, into, () => ({ safe: [...safe] }));
+			library.open("c1").close();
+			await library.settled();
+			safe = ["safety-migrate"];
+			for (const copy of [...months, "safety"]) {
+				await library.restore("c1", copy);
+				await library.settled();
+				safe = ["safety-migrate", "safety"];
+			}
+			const images = distinct(disarm<{ safe: string[] }>());
+			expect(images.length).toBeGreaterThan(20);
+			for (const { dir, want } of images) {
+				careerLibrary(join(dir, "careers")).removeLeftovers();
+				for (const copy of [...months, ...want.safe])
+					expect(positions).toContain(whole(copyIn(dir, copy)));
+				const again = careerLibrary(join(dir, "careers"));
+				expect(again.list().map(({ status }) => status)).toEqual(["ok"]);
+				expect(positions).toContain(whole(join(dir, "careers", "c1.sqlite")));
+				expect((await again.backups("c1")).map(({ copy }) => copy)).toEqual(
+					expect.arrayContaining([...months, ...want.safe]),
+				);
+			}
+		} finally {
+			disarm();
+			for (const dir of [root, into])
+				await rm(dir, { recursive: true, force: true, maxRetries: 10 });
+		}
+	}, 120_000);
 
 	// #1429: the save that starts day 4 closes the first season, and its rows
 	// move under 2026 in the same transaction as its facts and its state. One

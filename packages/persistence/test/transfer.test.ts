@@ -21,13 +21,14 @@ import {
 import { SIM_VERSION } from "@rift-legends/core";
 import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
+import { CHUNK } from "../gzip";
 import {
 	type CareerLibrary,
 	careerLibrary,
 	persistCommand,
 	SCHEMA_VERSION,
 } from "../index";
-import { checkImport, IMPORT_CHUNK, stageImport } from "../transfer";
+import { checkImport, stageImport } from "../transfer";
 import { add, firstCareer, label, peek, snapshot, tempDir, toy } from "./toy";
 
 const disk = vi.hoisted(() => ({
@@ -617,7 +618,7 @@ describe("importing a career (X2, X3)", () => {
 		["a plain file", (bytes: Buffer) => bytes],
 	])("holds only a few chunks of %s at a time", async (_case, pack) => {
 		// Random bytes do not shrink: what is read and not yet written is held.
-		const bytes = randomBytes(24 * IMPORT_CHUNK + 5);
+		const bytes = randomBytes(24 * CHUNK + 5);
 		const from = join(outside(), "long.rlcareer");
 		writeFileSync(from, pack(bytes));
 		const to = join(outside(), "long.sqlite");
@@ -635,12 +636,12 @@ describe("importing a career (X2, X3)", () => {
 		expect(readFileSync(to).equals(bytes)).toBe(true);
 		// Every byte went through the counted writes, none by another way.
 		expect(written).toBe(bytes.length);
-		expect(most).toBeLessThanOrEqual(5 * IMPORT_CHUNK);
+		expect(most).toBeLessThanOrEqual(5 * CHUNK);
 	});
 
 	// The number of a closed file may already be another file's.
 	it("reads nothing more of a compressed file once it refuses it", async () => {
-		const max = 8 * IMPORT_CHUNK;
+		const max = 8 * CHUNK;
 		const from = join(outside(), "long.rlcareer");
 		writeFileSync(
 			from,
@@ -665,7 +666,7 @@ describe("importing a career (X2, X3)", () => {
 		async (_case, failing) => {
 			const careers = saved();
 			const from = join(outside(), "long.rlcareer");
-			writeFileSync(from, gzipSync(randomBytes(8 * IMPORT_CHUNK)));
+			writeFileSync(from, gzipSync(randomBytes(8 * CHUNK)));
 			disk[failing] = 4;
 			try {
 				await expect(careers.import("n1", from)).rejects.toThrowError(

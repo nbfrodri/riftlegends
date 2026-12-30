@@ -28,6 +28,7 @@ import {
 	type Toy,
 	tempDir,
 	toy,
+	unpackInPlace,
 } from "./toy";
 
 // Plan 28, B1 to B3 (#808): a copy of the career at the start of each month
@@ -179,6 +180,7 @@ describe("monthly copies (B1)", () => {
 			["2026-03", march],
 		] as const) {
 			const path = join(backups("c1"), `month-${month}.sqlite`);
+			unpackInPlace(path);
 			expect(metaOf(path)).toEqual(
 				expect.objectContaining({ game_date: `${month}-01` }),
 			);
@@ -299,7 +301,7 @@ describe("monthly copies (B1)", () => {
 				result: (async () => {
 					const answer = answers.shift() ?? "ok";
 					if (answer !== "ok") return { error: answer };
-					return { bytes: await snapshots.snapshot(file("c1")) };
+					return snapshots.snapshot(file("c1"));
 				})(),
 				beforeSave: () => {},
 				close: () => {},
@@ -362,6 +364,7 @@ describe("a copy is the career (B3)", () => {
 
 		expect(quickCheck(copy)).toEqual([{ quick_check: "ok" }]);
 		expect(storedFacts(copy)).toEqual(storedFacts(file("c1")));
+		unpackInPlace(copy);
 		const reopened = openCareer(copy);
 		expect(reopened.load()).toEqual(store.load());
 		reopened.close();
