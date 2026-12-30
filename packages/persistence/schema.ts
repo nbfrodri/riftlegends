@@ -206,6 +206,10 @@ WHERE json_valid(state);
 	// the towers by level and the inhibitors in the rules of the content copy,
 	// always.
 	{ content: withPatchGold },
+	// v31 (plan 53, #1800): the second divisions, the legends and the real free
+	// agents in the content copy of a new career. Older builds would refuse them
+	// as damage: they refuse the career as too new.
+	{},
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */

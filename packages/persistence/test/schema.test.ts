@@ -70,9 +70,10 @@ describe("schema v1", () => {
 		// picking off a rival in them (#1982); v27, without any of the baron's
 		// chances in them (#2005); v28, the day without series the career rests
 		// on in the state (#1741); v29, the seed and the years of the players in
-		// the state (#1433); v30, the gold of patch 26.01 in the rules (#1301).
+		// the state (#1433); v30, the gold of patch 26.01 in the rules (#1301);
+		// v31, the people outside the top leagues in the content copy (#1800).
 		// Older builds reject the new fields.
-		expect(SCHEMA_VERSION).toBe(30);
+		expect(SCHEMA_VERSION).toBe(31);
 		expect(loaded.meta).toEqual({
 			schemaVersion: SCHEMA_VERSION,
 			...meta,
