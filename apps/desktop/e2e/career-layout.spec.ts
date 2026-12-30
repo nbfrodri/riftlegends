@@ -68,12 +68,14 @@ test("the career's sidebar, Main menu and Continue, then deleting the closed car
 	}
 	expect(
 		await contracts.evaluate((table) => {
+			const wide: string[] = [];
 			for (let el = table.parentElement; el; el = el.parentElement) {
-				if (el.scrollWidth > el.clientWidth) return false;
+				if (el.scrollWidth > el.clientWidth)
+					wide.push(`${el.className}: ${el.scrollWidth} > ${el.clientWidth}`);
 			}
-			return true;
+			return wide;
 		}),
-	).toBe(true);
+	).toEqual([]);
 	await sidebar.getByRole("button", { name: "Competition" }).click();
 	await expect(
 		appWindow.getByRole("heading", { name: "Competition", level: 1 }),
