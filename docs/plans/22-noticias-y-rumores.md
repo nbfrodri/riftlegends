@@ -13,7 +13,7 @@ Cada lunes lees lo que ha pasado en tu liga y en el mundo: fichajes, títulos, p
 
 | Dónde | Qué ve |
 | --- | --- |
-| Noticias | La semana elegida: una destacada, el resto en filas y los rumores aparte. Filtros: mi club, mi liga, todo. [Cómo es](#la-pantalla-2044) |
+| Noticias | La semana elegida: una en portada, el resto alrededor y los rumores aparte. Filtros: mi club, mi liga, todo. [Cómo es](#la-pantalla-2255) |
 | Rumor | Jugador, club (en uno dudoso, solo su liga: [D2](#5-decisiones-del-usuario-24-12-2026)), posición que busca y fiabilidad en palabras, con un enlace a la ficha para renovar u ofertar |
 | Tooltip de la fiabilidad | Por qué: «Es su primera opción desde hace dos semanas y puede pagarlo» |
 | Rumor pasado | Cómo acabó: «Fichó», «Ofertó sin acuerdo», «Fichó a otro» o «No se movió» |
@@ -110,6 +110,7 @@ Una noticia lleva: id fijo (`clase:posición del hecho`, y el sujeto si el hecho
 | `trust` | La confianza de la directiva, la misma que enseña la ficha del club | Peligro |
 | `places` | Cada liga con plaza y el club que la tiene | Plaza extra, clubes que van a un internacional |
 | `clubs` | Los clubes de una competición, apagados los eliminados | Eliminatorias, cómo va un internacional |
+| `run` | Las últimas series de una racha, hasta ocho, con rival y resultado | Rachas |
 
 Las demás se dibujan con su persona y su club. Una clase nueva reutiliza una de estas o añade la suya. El texto tiene un titular y, casi siempre, una línea debajo.
 
@@ -133,16 +134,21 @@ Algunas noticias que te tocan piden además una decisión, si pregunta la prensa
 
 La pantalla dice «Noticias de esta carrera», para que nadie las tome por reales. Un rumor habla de lo que busca el club, nunca de lo que quiere el jugador.
 
-### La pantalla (#2044)
+### La pantalla (#2255)
 
-Diseño «Portada ilustrada», elegido por el usuario el 26-12 entre cinco (`careers/news/`).
+Diseño «Primera plana» con la portada del «Cartel», elegido por el usuario el 30-12 (`careers/news/`). Sustituye a «Portada ilustrada» (#2044).
 
-- **Destacada e intercambio.** La primera noticia va en grande y las demás en filas; con una o dos, en casillas con el dibujo encima. Al elegir una, cambia su sitio con la grande y el foco se queda donde estaba.
-- **Un dibujo por `figure`,** el mismo en grande y en pequeño. Sin `figure`, la persona y su club, o solo el club.
+- **La foto dice quién y la franja dice qué.** El color del club solo sale en la foto de la portada. El de la clase de noticia, solo en la franja de la portada y en el bloque de la cifra de las demás; los dos salen de `kinds.ts`.
+- **Una cifra por noticia,** con dos palabras como mucho: «3–1», «10 % de ganar», «3 siguen», «7,1 de nota».
+- **El hueco depende de cuántas hay,** de 1 a 8 (`mosaic.ts`), y llenan siempre la página. Al elegir una, cambia su sitio con la portada y el foco se queda donde estaba. La portada entera abre su ficha.
+- **Portadas:** los cinco de un club; un duelo, con el que gana en color y el otro en gris; dos clubes en color si aún no han jugado; quien cambia de club, entre los dos escudos; los mejores, cada uno sobre el color de su club; y solo escudos si no hay gente.
+- **Color de los clubes:** una tabla propia y revisada, `assets/club-colours.ts`, con el fondo y el lado oscuro donde va el escudo. Un test exige una entrada por club del contenido real y contraste. Quien no está en ella (modo ficticio, segundas divisiones) va en gris. No cuenta en `content_version`.
+- **Datos que se añaden a la noticia,** leídos de la carrera: las series de la racha (`run`, hasta ocho) y los cinco que jugaron de un club (`fives`).
+- **Quien no tiene foto** sale dibujado a la altura de los demás.
 - **La línea de la temporada** sustituye a «Anterior» y «Siguiente»: un botón de radio por semana cerrada (flechas, Inicio y Fin), y con el ratón pulsado se recorre. Semana, filtro y noticia van en la ruta, así que volver de una ficha deja todo igual.
 - **Sin noticias:** los cinco titulares de tu club y una frase: cuándo vuelve el juego si no hubo partidos (`resumes` en la vista) y otra distinta en la primera semana de la carrera.
 - **Aviso de Inicio:** la última semana abierta se recuerda por carrera (`riftlegends.news.seen`), también al reabrirla. Abre Noticias en lo que cuenta. La afición, los cambios de manager y las plazas de Worlds no lo usan, porque ya tienen su propio aviso.
-- **Decisiones del plan 55 (#2090):** la de prensa o afición ocupa la columna de la destacada; «Tus promesas» va bajo ella o, si hay una decisión, en la derecha.
+- **Decisiones del plan 55 (#2090):** la de prensa o afición ocupa la columna de la destacada; «Tus promesas» va bajo ella o, si hay una decisión, en la derecha. Con cualquiera de las dos, las demás noticias van en una columna.
 
 ### Guardado y coste
 
