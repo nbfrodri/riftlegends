@@ -1,5 +1,6 @@
 import { type CareerManager, CONTRACT_VERSION } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -85,12 +86,20 @@ function Known({ manager }: { manager: CareerManager }) {
 					</>
 				)}
 			</Name>
-			{manager.kind === "ai" && (
-				<div className="min-w-0 flex-1 text-[14px] leading-tight">
-					<ManagerProfile profile={manager.profile} />
-				</div>
-			)}
 			<dl className="flex shrink-0 gap-x-[clamp(20px,2.6vw,44px)] text-[14px]">
+				{manager.kind === "ai" && (
+					<div>
+						<dt className={factLabel}>{t("career.manager.profile")}</dt>
+						<dd className="mt-0.5 font-semibold">
+							<Tooltip
+								content={t(`career.manager.profile.${manager.profile}.about`)}
+								focusable
+							>
+								<span>{t(`career.manager.profile.${manager.profile}`)}</span>
+							</Tooltip>
+						</dd>
+					</div>
+				)}
 				<Fact
 					name={t("career.manager.reputation")}
 					value={new Intl.NumberFormat(i18n.language, {
