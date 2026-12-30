@@ -334,4 +334,19 @@ describe("when the team plays again", () => {
 			}),
 		).toEqual({ kind: "open" });
 	});
+
+	test("is never once out of the playoffs with no international to come", () => {
+		const { competitions, ...rest } = base.season;
+		expect(
+			comeback({
+				...base,
+				next: null,
+				season: {
+					...rest,
+					competitions: competitions.filter(({ id }) => id !== "worlds"),
+				},
+				slots: [played("LEC", "versus-playoffs", 45, ["g2", ME])],
+			}),
+		).toEqual({ kind: "never" });
+	});
 });
