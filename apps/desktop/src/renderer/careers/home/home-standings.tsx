@@ -115,7 +115,7 @@ export function Standings({
 		<HomeSection
 			title={t("career.home.standings")}
 			side={
-				<span className={cn("min-w-0 truncate text-muted", small)}>
+				<span className={cn("min-w-0 shrink-[999] truncate text-muted", small)}>
 					{where()}
 				</span>
 			}
@@ -158,7 +158,7 @@ export function Standings({
 									className={cn(
 										"relative border-canvas border-b last:border-b-0 hover:bg-surface",
 										cuts.has(row.rank) &&
-											"border-muted border-b-2 border-dashed last:border-b-2",
+											"border-muted border-b-2 last:border-b-2",
 										rowTone(mine),
 									)}
 								>
