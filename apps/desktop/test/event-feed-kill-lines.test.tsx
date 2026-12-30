@@ -64,11 +64,14 @@ const fight: MatchView["facts"][number] = {
 const ROLE = /^(Top|Jungle|Mid|ADC|Support)$/;
 const CHAMPION = /^(ahri|vi|azir|jinx)$/;
 
-async function renderFeed(status: AssetStatus = ready) {
+async function renderFeed(
+	status: AssetStatus = ready,
+	{ fact = fight, locale = "en-US" } = {},
+) {
 	await renderInLocale(
 		<AssetsProvider api={fakeAssets(status).api}>
 			<EventFeed
-				facts={[fight]}
+				facts={[fact]}
 				second={20 * 60}
 				names={{ blue: "T1", red: "Gen.G" }}
 				ids={{ blue: "T1", red: "Gen.G" }}
@@ -76,6 +79,7 @@ async function renderFeed(status: AssetStatus = ready) {
 				ended
 			/>
 		</AssetsProvider>,
+		locale,
 	);
 	return screen.getByRole("listitem");
 }
@@ -171,3 +175,24 @@ test("#1317: the victim reads as dead, greyscale portrait and struck name, the k
 	expect(killer?.innerHTML).not.toMatch(/grayscale|line-through/);
 	expect(core.textContent).toContain("Chovy");
 });
+
+test.each([
+	["es-ES", "Vale menos: murió hace poco (−60 de oro)"],
+	["en-US", "Worth less: died recently (−60 gold)"],
+])(
+	"#2186: in %s, the gold of a kill worth less says why, and only its",
+	async (locale, text) => {
+		const [first, second] = fight.kills as object[];
+		const fact = { ...fight, kills: [{ ...first, discount: 60 }, second] };
+		const row = await renderFeed(ready, { fact: fact as never, locale });
+		const kills = [...row.querySelectorAll("[data-kill]")];
+		expect(
+			kills.map((kill) => kill.querySelectorAll("[data-discount]").length),
+		).toEqual([1, 0]);
+		const note = kills[0]?.querySelector("[data-discount]");
+		expect(note?.getAttribute("data-tooltip")).toBe(text);
+		expect(note?.querySelector("[data-feed-icon=gold]")).toBeTruthy();
+		// The icon alone says nothing to a screen reader.
+		expect(note?.textContent).toBe(text);
+	},
+);
