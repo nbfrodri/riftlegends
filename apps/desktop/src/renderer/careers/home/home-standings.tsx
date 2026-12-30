@@ -157,8 +157,7 @@ export function Standings({
 									data-cut={cuts.has(row.rank) || undefined}
 									className={cn(
 										"relative border-canvas border-b last:border-b-0 hover:bg-surface",
-										cuts.has(row.rank) &&
-											"border-muted border-b-2 last:border-b-2",
+										cuts.has(row.rank) && "border-muted last:border-b",
 										rowTone(mine),
 									)}
 								>
