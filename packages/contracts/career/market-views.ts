@@ -20,6 +20,7 @@ import {
 	offerKind,
 	openRequest,
 } from "./market";
+import { chemistryChange } from "./market-chemistry";
 import { competitionId, teamId } from "./schemas";
 
 // What the market's queries answer (plan 17, market screen, Q3 to Q7; #1881).
@@ -204,6 +205,7 @@ const seenReasons = z
 		}),
 	)
 	.length(DECISION_FACTORS.length);
+
 const action = z.strictObject({
 	/** Why the command would refuse it, whatever its figures: the same error. */
 	refusal: coreErrorSchema.nullable(),
@@ -218,6 +220,7 @@ const action = z.strictObject({
  * reach are here: only the answer to a real offer tells more.
  */
 export const marketOutlook = z.strictObject({
+	chemistry: chemistryChange.optional(),
 	reasons: seenReasons,
 	/** The user's club. */
 	here: clubOutlook,

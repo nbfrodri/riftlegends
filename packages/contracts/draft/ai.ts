@@ -261,6 +261,11 @@ export const aiDecidedFact = {
 	reply: z.strictObject({ champion: id, points }).optional(),
 };
 
+const nationality = z
+	.string()
+	.refine((code) => COUNTRY_CODES.has(code))
+	.optional();
+
 /** Everything the draft AI reads (plan 07); plan 10 fills it. */
 export const aiContent = z
 	.strictObject({
@@ -340,10 +345,8 @@ export const aiContent = z
 				handle: z
 					.string()
 					.regex(/^[\p{L}\p{N}](?:[\p{L}\p{N} ._-]{0,22}[\p{L}\p{N}._-])?$/u),
-				nationality: z
-					.string()
-					.refine((code) => COUNTRY_CODES.has(code))
-					.optional(),
+				nationality,
+				secondNationality: nationality,
 				/** `YYYY-MM-DD`, or `YYYY` when only the year is known. */
 				birthDate: z
 					.string()

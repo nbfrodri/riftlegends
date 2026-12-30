@@ -1,3 +1,4 @@
+import { afterSeries } from "../competition/chemistry";
 import type {
 	RunningSeason,
 	SeasonContent,
@@ -206,6 +207,14 @@ export function readKeptSeason(
 				}),
 			),
 		};
+		if (read.season && content.pairs) {
+			content = afterSeries(
+				content,
+				read.season.records.values(),
+				read.season.previousPairs,
+			);
+			read.season = { ...read.season, content };
+		}
 	}
 	if ("human" in kept) {
 		const { human } = kept;

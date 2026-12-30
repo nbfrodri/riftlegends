@@ -71,27 +71,8 @@ const toldInNews = (
 	...newlyInDanger(before, after),
 ];
 
-/**
- * The `career.nextSeason` command: only at the final stop. A sacked user
- * answers every offer first (W2); without a club, the new season has no user
- * and no objectives, only the preseason's offers (W4).
- * Its facts are the new season's, the day it opens on, what the year makes
- * of the players (plan 16), every club's budget (plan 30), then
- * `career.objectivesSet`, then the closed season's offers that lapse and the
- * preseason's (plan 14 §6, O7), then the market's and the players' requests
- * that nobody answered, the contracts that end (plan 17, R5), the managers
- * that vacant clubs hire and those that retire (plan 52), what the AI clubs
- * grant their players and what the user's ask of the new season, the decision
- * that ends with the old one or comes with the new (plan 55), and what only
- * the news tell (plan 22, N1).
- * Its seed comes from the closed season's by its own stream, so every year
- * draws apart.
- */
-export function nextSeason(state: CareerState): Outcome<CareerState> {
-	const { career } = state;
-	const closed = career?.season.season;
-	if (!career || !closed || !finished(closed)) return wrongAction;
-	if (offersToAnswer(career.offers, !career.sacked).length) return wrongAction;
+/** Open the calendar with the squads and chemistry carried into the new year. */
+function openYear(career: Career, closed: RunningSeason) {
 	const year = closed.year + 1;
 	const parsed = competitionCommands.kinds["season.create"].safeParse({
 		// The formats and teams the career saved: an update of the app that
@@ -113,13 +94,54 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	if (!created.state.season) return damaged;
 	// It opens with its first window, in November of the closed year (W7).
 	const offseason = openOffseason(created.state.season);
-	const aged = developSquads(career, offseason.season);
-	const opened = { ...offseason.season, content: aged.content };
+	const aged = developSquads(career, {
+		...offseason.season,
+		content: closed.content,
+	});
+	const opened = {
+		...offseason.season,
+		...(closed.content.pairs && { previousPairs: closed.content.pairs }),
+		...(closed.newPairs && { newPairs: true }),
+		content: aged.content,
+	};
 	const session = {
 		...created.state,
 		...seasonOf(career.set, aged.content),
 		season: opened,
 	};
+	return {
+		ok: true as const,
+		session,
+		development: aged.development,
+		facts: [...created.facts, ...offseason.facts, ...aged.facts],
+	};
+}
+
+/**
+ * The `career.nextSeason` command: only at the final stop. A sacked user
+ * answers every offer first (W2); without a club, the new season has no user
+ * and no objectives, only the preseason's offers (W4).
+ * Its facts are the new season's, the day it opens on, what the year makes
+ * of the players (plan 16), every club's budget (plan 30), then
+ * `career.objectivesSet`, then the closed season's offers that lapse and the
+ * preseason's (plan 14 §6, O7), then the market's and the players' requests
+ * that nobody answered, the contracts that end (plan 17, R5), the managers
+ * that vacant clubs hire and those that retire (plan 52), what the AI clubs
+ * grant their players and what the user's ask of the new season, the decision
+ * that ends with the old one or comes with the new (plan 55), and what only
+ * the news tell (plan 22, N1).
+ * Its seed comes from the closed season's by its own stream, so every year
+ * draws apart.
+ */
+export function nextSeason(state: CareerState): Outcome<CareerState> {
+	const { career } = state;
+	const closed = career?.season.season;
+	if (!career || !closed || !finished(closed)) return wrongAction;
+	if (offersToAnswer(career.offers, !career.sacked).length) return wrongAction;
+	const year = openYear(career, closed);
+	if (!year.ok) return year;
+	const { session, development } = year;
+	const opened = session.season;
 	const result = closedResult(career, closed.year);
 	const records = withClosedSeason(career, closed);
 	const rows = state.setup.recordRows?.();
@@ -136,7 +158,6 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const objectiveChanges = career.objectiveChanges.filter(
 		({ season: changed }) => changed >= closed.year,
 	);
-	const { development } = aged;
 	const carried = { finances, objectiveChanges, development };
 	const board = career.sacked
 		? null
@@ -178,9 +199,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		ok: true,
 		state: { ...state, career: decided.career },
 		facts: [
-			...created.facts,
-			...offseason.facts,
-			...aged.facts,
+			...year.facts,
 			...money.facts,
 			...(board ? [{ type: "career.objectivesSet", ...board }] : []),
 			...career.offers.map(({ offerId }) => ({

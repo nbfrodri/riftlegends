@@ -11,21 +11,23 @@ import {
 } from "../draft/series";
 import type { SeriesStage } from "../match/mental";
 import type { Emitted, Outcome } from "../server/dispatcher";
+import { lineupPairs, type PairValues } from "./chemistry";
 
 /** Apply the same chemistry rule to current and recorded lineups. Always
  * start with the copied pairs so a return or replay can recover a pair. */
 export function lineupContent(
 	original: LoadedContent,
 	players: AiContent["players"],
+	pairs?: PairValues,
+	newPairs = true,
 ) {
 	const content = { ...original.content, players };
 	const { rosters } = indexContent(content);
 	const teams = original.match.teams.map((team) => ({
 		...team,
-		chemistry: playedPairs(
-			team.chemistry,
-			rosters.get(team.id)?.values() ?? [],
-		),
+		chemistry: pairs
+			? lineupPairs(rosters.get(team.id), pairs, newPairs)
+			: playedPairs(team.chemistry, rosters.get(team.id)?.values() ?? []),
 	}));
 	return { content, match: { ...original.match, teams } };
 }

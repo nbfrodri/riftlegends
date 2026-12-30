@@ -28,6 +28,7 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 | Plantilla | Columnas Moral (palabra e icono) y Forma (#1453); bajo la tabla, las tres parejas con su química y su tendencia |
 | Tooltip de la moral | Lo que la movió en las últimas semanas, con flecha y palabra («Derrota en la final», «Dos semanas sin jugar») |
 | Ficha del jugador | Moral, idiomas que habla y «Aprendiendo coreano: a medias» |
+| Contrato | Al ofrecer o vender, pareja que se rompe y estimación de series para recuperar su nivel en el aviso |
 | Inicio | Avisos: un jugador descontento, un conflicto o una petición |
 | Preparación de la serie | La charla del equipo con sus tres tonos y lo que espera el staff de cada uno |
 | Registro de la partida | Causas «la moral del equipo» y «la química del equipo», como hoy la química |
@@ -57,6 +58,8 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 | Q4 | Una pareja nueva empieza con la química de lo que jugaron juntos antes (dato real o carrera); si nunca, el mínimo | Vuelve un excompañero |
 | Q5 | **A igual resto, más química nunca baja la probabilidad** (fast-check), como hoy | Química media exacta en 50 |
 | Q6 | Moral muy baja de los dos: la química de la pareja deja de subir | Uno muy bajo y otro alto |
+| Q7 | Al fichar, vender o cambiar un titular se comparan las parejas que salen y vuelven | Un suplente no rompe parejas. Cambiar al jungla puede romper dos |
+| Q8 | Reabrir y repetir una serie de IA da las mismas partidas, incluso tras un cambio de club o temporada | Las series antiguas no suman mapas al abrir |
 
 ### Idioma (`packages/core/morale`)
 
@@ -96,8 +99,12 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 
 ### Química
 
-- Se mantienen las **tres parejas** del plan 08 ([P4](#7-decisiones-del-usuario-16-12-2026)); hoy salen de los mapas jugados juntos en 2026 y pasan a ser estado de la carrera.
-- Sube por partida y scrim juntos, más con nacionalidad compartida; tope bajo con barrera de idioma (Q3).
+Aprobado el 30-12 para [#1650](https://github.com/nbfrodri/riftlegends/issues/1650) y [#2259](https://github.com/nbfrodri/riftlegends/issues/2259).
+
+- Top y jungla, mid y jungla, ADC y support conservan su química aunque cambien de club. Parten del contenido o de cero. Cada mapa oficial juntos suma 3, o 4 si comparten algún pasaporte. El tope de 75 respeta valores anteriores mayores. La misma regla vale para la IA.
+- Ritmo provisional en [chemistry.ts](../../packages/core/competition/chemistry.ts). Las 174 parejas reales tienen mediana 70,5 y máximo 75. Desde cero llegan a 72 en 24 o 18 mapas. La primavera de la LEC tiene 9 series al mejor de tres, de 18 a 27 mapas. El aviso estima 2,5 mapas por serie.
+- La mejora cuenta desde la siguiente serie. Se reconstruye de las series de este año y del valor por pareja al cerrar el anterior. Cada serie de IA guarda los seis valores de salida para repetirla. Las series anteriores al cambio se respetan sin sumar mapas.
+- En Plantilla se ve el nivel por pareja. En la partida sigue en «la química del equipo». Quedan para después los scrims, el idioma y la moral.
 
 ### Idioma
 
@@ -109,7 +116,6 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 | Hecho | Campos |
 | --- | --- |
 | `morale.changed` | `player`, `delta`, `reason` |
-| `chemistry.changed` | `a`, `b`, `delta`, `reason` |
 | `language.learned` | `player`, `language` |
 | `squad.conflict` | `player`, `with`, `reason` |
 
@@ -122,7 +128,8 @@ Issues del milestone de la Fase 7, en el tablero. **Espera** = espera al cierre 
 | # | Issue | Tests | Espera |
 | --- | --- | --- | --- |
 | 1 | [#1649](https://github.com/nbfrodri/riftlegends/issues/1649) `morale`: facts, reasons and the weekly pull back to the base | O1–O4, O6, O7 | No |
-| 2 | [#1650](https://github.com/nbfrodri/riftlegends/issues/1650) `morale`: career chemistry for the three key pairs | Q1, Q2, Q4, Q6 | La lógica pura no; aplicarla en la carrera, sí (la partida ya lee la química) |
+| 2 | [#1650](https://github.com/nbfrodri/riftlegends/issues/1650) `morale`: career chemistry for the three key pairs | Q1 oficial, Q2, Q4, Q8 | Aprobado el 30-12. Q6 espera a la moral |
+| 2b | [#2259](https://github.com/nbfrodri/riftlegends/issues/2259) Aviso de química en Contrato | Q7 | Con #1650 |
 | 3 | [#1651](https://github.com/nbfrodri/riftlegends/issues/1651) `morale`: working language and learning it | L1, L3, L4 | No |
 | 4 | [#1652](https://github.com/nbfrodri/riftlegends/issues/1652) `sim`: morale, chemistry and language in the match | O5, Q3, Q5, L2 | `sim:` |
 | 5 | [#1653](https://github.com/nbfrodri/riftlegends/issues/1653) `morale`: squad conflicts and the team talk | K1–K3 | No |

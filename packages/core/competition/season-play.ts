@@ -4,6 +4,7 @@ import { deriveSeed } from "../rng/seeds";
 import type { Emitted } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
 import { buildCalendar } from "./calendar";
+import { afterSeries } from "./chemistry";
 import type { RunningSeason, SeasonContent } from "./handlers";
 import { chemistryCut, playerChanges } from "./player-changes";
 import { gamesOf } from "./recorded-games";
@@ -139,6 +140,7 @@ export function recordSeries(
 		tiebreaker: fixture.tiebreaker ?? false,
 	});
 	const games = gamesOf(played.facts);
+	const cut = chemistryCut(content, fixture.teams);
 	const starters = playerChanges(
 		content,
 		new Set(games[0]?.lines.map(({ player }) => player)),
@@ -157,12 +159,15 @@ export function recordSeries(
 		seriesStage,
 		versions: log.versions,
 		games,
+		...(cut.pairValues && {
+			pairValues: played.timeline ? [] : cut.pairValues,
+		}),
 		// A series with its timeline is never played again.
 		...(played.timeline
 			? { timeline: played.timeline }
 			: {
 					...(starters.length && { starters }),
-					...(chemistryCut(content, fixture.teams) && {
+					...(cut.lineupChemistry && {
 						lineupChemistry: true,
 					}),
 				}),
@@ -176,8 +181,15 @@ export function recordSeries(
 /** Advances the stages with what the log holds and makes room for new tiebreakers. */
 export function closeDay(season: RunningSeason, log: DayLog, day: number) {
 	const { playedDays, records, today, facts } = log;
+	const content =
+		season.content.pairs && records.size > season.records.size
+			? afterSeries(
+					season.content,
+					[...records.values()].slice(season.records.size),
+				)
+			: season.content;
 	const updated = updateStages(
-		{ ...season, playedDays, records },
+		{ ...season, content, playedDays, records },
 		today,
 		facts,
 	);

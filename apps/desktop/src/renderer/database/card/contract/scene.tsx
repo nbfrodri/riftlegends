@@ -12,6 +12,7 @@ export function Scene({
 	reasons,
 	titleId,
 	hub,
+	notice,
 	keeps = false,
 	children,
 }: {
@@ -21,6 +22,7 @@ export function Scene({
 	titleId: string;
 	/** In the middle of the wheel; what they are without it. */
 	hub?: ReactNode;
+	notice?: ReactNode;
 	/** Whether what is beside it stays under the detail: it has a state. */
 	keeps?: boolean;
 	children: ReactNode;
@@ -50,6 +52,7 @@ export function Scene({
 						{hub}
 					</ContractWheel>
 				</div>
+				{notice}
 			</div>
 			<div className="flex min-h-0 flex-col justify-center">
 				{found && <FactorDetail file={file} reason={found} />}

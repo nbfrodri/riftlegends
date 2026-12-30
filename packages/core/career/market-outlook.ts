@@ -13,6 +13,7 @@ import { clubSeasons, countedSeasons } from "./club-years";
 import { type Rejected, termsOf } from "./market-answers";
 import { clubMarket } from "./market-appraisal";
 import { canTrade, tradersOn } from "./market-calendar";
+import { marketChemistry } from "./market-chemistry";
 import { coverOf } from "./market-cover";
 import { departureRefusal, importSlotOf } from "./market-imports";
 import {
@@ -173,7 +174,9 @@ export function marketOutlook(
 	const { current } = situation;
 	const here = offerFrom(state, player, team, { id, salary: 0, years: 1 });
 	const open = openMarket(career);
+	const chemistry = marketChemistry(state, player);
 	return {
+		...(chemistry && { chemistry }),
 		reasons: reasonsNow(state, player, situation, here),
 		here: clubView(state, player, here),
 		now: current && clubView(state, player, current),

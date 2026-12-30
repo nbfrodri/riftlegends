@@ -18,6 +18,7 @@ import {
 } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import { buildCalendar, type CalendarStage } from "./calendar";
+import type { PairValues } from "./chemistry";
 import { drawView } from "./draw-view";
 import { exhibitionSeason } from "./exhibition";
 import { pickRecords } from "./pick-records";
@@ -70,9 +71,15 @@ interface MovedRoster extends RosterView {
 export interface SeasonContent extends LoadedContent {
 	readonly version: number;
 	readonly roster?: MovedRoster;
+	/** Rebuilt from the copy, closed years and this year's records. */
+	readonly pairs?: PairValues;
 }
 
 export interface RunningSeason {
+	/** Only closed years need a checkpoint. Their series are no longer in memory. */
+	readonly previousPairs?: PairValues;
+	/** After the first transfer with growth, new pairs start at zero. */
+	readonly newPairs?: boolean;
 	readonly year: number;
 	readonly seed: number;
 	readonly graph: StageGraph;

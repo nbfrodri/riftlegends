@@ -6,6 +6,7 @@ import { recountCs } from "../match/recount-cs";
 import type { Emitted } from "../server/dispatcher";
 import { QueryRejection } from "../server/dispatcher";
 import { SIM_VERSION } from "../version";
+import { replayPairs } from "./chemistry";
 import type { SeasonContent, SeasonSession } from "./handlers";
 import { type PlayerChanges, withChanges } from "./player-changes";
 import { gamesOf, type RecordedGame } from "./recorded-games";
@@ -58,6 +59,8 @@ export interface SeriesRecord {
 	 * those of before it was kept (#1595).
 	 */
 	readonly lineupChemistry?: boolean;
+	/** Pre-series career chemistry. Empty when a timeline needs no replay. */
+	readonly pairValues?: readonly number[];
 	readonly games: readonly RecordedGame[];
 }
 
@@ -131,6 +134,12 @@ function replayContent(
 		const team = teams.get(player.id);
 		return team === undefined ? [] : [{ ...player, team }];
 	});
+	if (record.pairValues)
+		return replayPairs(
+			{ ...then, content: { ...then.content, players } },
+			record,
+			record.pairValues,
+		);
 	return lineupChemistry
 		? lineupContent(then, players)
 		: { content: { ...then.content, players }, match: then.match };
@@ -162,7 +171,8 @@ function replayed(content: SeasonContent, record: SeriesRecord, owner: object) {
 	const kept = lastReplays.get(owner);
 	if (kept?.record === record) return kept.timeline;
 	// A record without the mark may be of before it was kept.
-	for (const cut of record.lineupChemistry ? [true] : [false, true]) {
+	const known = record.pairValues || record.lineupChemistry;
+	for (const cut of known ? [true] : [false, true]) {
 		const played = playSeasonSeries(
 			replayContent(content, record, cut),
 			record.fixture,

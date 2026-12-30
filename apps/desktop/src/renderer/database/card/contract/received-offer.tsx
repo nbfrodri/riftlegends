@@ -5,6 +5,7 @@ import { TeamCrest } from "../../../draft/team-crest";
 import { useMoney } from "../../../money";
 import { PersonFace } from "../person-photo";
 import { Popularity } from "../popularity";
+import { ChemistryWarning } from "./chemistry-warning";
 import type { ContractFile } from "./contract-data";
 import { AskMore, FeeLane, useAsks } from "./fee-lane";
 import { Big, Label } from "./figures";
@@ -30,6 +31,7 @@ export function ReceivedOffer(props: TalkProps<Received>) {
 				reasons={file.club?.outlook.reasons ?? []}
 				titleId={titleId}
 				hub={<Says talk={talk} />}
+				notice={<ChemistryWarning file={props.own} />}
 			>
 				<Terms {...props} fee={asked === null ? fee : asks.amountOf(asked)}>
 					{asked === null ? (

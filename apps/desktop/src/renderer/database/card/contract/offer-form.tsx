@@ -6,6 +6,7 @@ import { useLiveQuote, useOpening } from "../../../market/market-data";
 import { useMoney } from "../../../money";
 import { type Words, whenSigned, whyNotOffered } from "./action-state";
 import { Act, Acts, Rounds } from "./acts";
+import { ChemistryWarning } from "./chemistry-warning";
 import { idOf, offerOf, type Terms } from "./commands";
 import type { Club, ContractFile } from "./contract-data";
 import { DirectorAct } from "./hand-over";
@@ -181,6 +182,7 @@ function Form(props: OpenedProps) {
 				reasons={draft.reasons}
 				titleId={titleId}
 				hub={asks && <Asks asks={asks} />}
+				notice={kind !== "renew" && <ChemistryWarning file={file} />}
 				keeps
 			>
 				<div ref={figures} className="grid gap-[18px]">

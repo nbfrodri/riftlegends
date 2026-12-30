@@ -1,4 +1,5 @@
 import type { CheckedCareer } from "@rift-legends/contracts";
+import { careerChemistry } from "../competition/chemistry";
 import { patchZero } from "../meta/power";
 import type { Emitted } from "../server/dispatcher";
 import {
@@ -187,10 +188,11 @@ export function readCareer(
 		...career
 	} = saved.state;
 	const development = readYears(savedDevelopment);
-	const aged = withYears(content, content, development);
+	const aged = careerChemistry(withYears(content, content, development));
+	const loaded = readKeptSeason(kept, saved.records, aged);
 	const season = {
-		...seasonOf(career.set, aged),
-		...readKeptSeason(kept, saved.records, aged),
+		...seasonOf(career.set, loaded.season?.content ?? aged),
+		...loaded,
 	};
 	// Saved before the AI managers: the ones of its season's seed (#1758).
 	const managers =
@@ -233,6 +235,7 @@ export function readCareer(
 			recordRows: setup.recordRows,
 		},
 		moves,
+		true,
 	);
 	const running = read.season.season;
 	// Saved before the contracts: everyone signs in the club they are in now.

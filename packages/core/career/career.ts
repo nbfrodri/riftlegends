@@ -11,6 +11,7 @@ import {
 	type StaffContract,
 	type StaffPositions,
 } from "@rift-legends/contracts";
+import { careerChemistry } from "../competition/chemistry";
 import { seasonBody } from "../competition/exhibition";
 import {
 	createSeason,
@@ -218,7 +219,10 @@ export function createCareer(
 		seed,
 		humanTeam: team,
 	});
-	const created = createSeason(seasonOf(set, content), payload);
+	const created = createSeason(
+		seasonOf(set, careerChemistry(content)),
+		payload,
+	);
 	if (!created.ok) return created;
 	const board = boardObjectives(payload, team);
 	const opened = created.state.season;
