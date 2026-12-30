@@ -25,9 +25,21 @@ export const NEWS_TEMPLATES = {
 		"eventFinalist",
 	],
 	qualified: ["qualified"],
-	/** The end of a stage with a table; the last two, of the user's club. */
-	regular: ["regular", "regularAll", "regularThrough", "regularOut"],
-	playoffs: ["playoffsOut", "playoffsFinal"],
+	/**
+	 * The end of a stage with a table: a regular season, or another by its name;
+	 * the last three, of the user's club.
+	 */
+	regular: [
+		"regular",
+		"regularAll",
+		"group",
+		"groupAll",
+		"regularThrough",
+		"regularOut",
+		/** Of the goal of its split, with more to play in the league. */
+		"regularMissed",
+	],
+	playoffs: ["playoffsOut", "playoffsFinal", "playoffsEnd"],
 	streak: ["streakWins", "streakLosses"],
 	weekly: ["weekly"],
 	balance: ["balance"],
@@ -104,8 +116,12 @@ const values = z.strictObject({
 	/** Who takes the club that `manager` leaves, or that had nobody. */
 	hired: manager.optional(),
 	competition: competitionId.optional(),
-	/** The split of `competition` that was won. */
+	/** The split of `competition` that was won, or that someone is out of. */
 	split: stageNameSchema.shape.split,
+	/** The table that ended, if it is not a regular season, by its name. */
+	stage: stageNameSchema.shape.stage.optional(),
+	/** What its split decides, when that says more than the split. */
+	goal: stageNameSchema.shape.stage.optional(),
 	/** The team of the season or the week, in lineup order. */
 	players: z.array(playerId).max(5).optional(),
 	leagues: z.array(competitionId).optional(),

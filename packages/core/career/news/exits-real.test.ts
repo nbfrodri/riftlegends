@@ -2,6 +2,7 @@ import type { NewsItem } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { stageKey } from "../../competition/stage-model";
 import { lazy } from "../../test/lazy";
+import { groupBy } from "../awards";
 import {
 	careerSeason,
 	fileAt,
@@ -36,7 +37,7 @@ const year = lazy(() => {
 	const played = facts.filter(
 		({ type }) => type === "competition.seriesRecorded",
 	) as unknown as Series[];
-	const splits = Map.groupBy(
+	const splits = groupBy(
 		played.filter(({ stage }) => stage !== DEAD),
 		splitOf,
 	);
@@ -130,10 +131,15 @@ describe("a season of the real calendar", { timeout: 240_000 }, () => {
 	});
 
 	it("tells who misses the playoffs of the LCP when its table ends", () => {
-		const items = itemsOf("Team Vitality").filter(
-			(item) => year().factAt(item)?.stage === "split-3-swiss",
-		);
-		const end = items.find(({ class: kind }) => kind === "regular");
+		const { graph, factAt } = year();
+		// Of the club that wins it, whose item names who is out.
+		const end = [...graph.teams.values()]
+			.filter(({ competition }) => competition === "LCP")
+			.flatMap(({ id }) => itemsOf(id))
+			.find(
+				(item) =>
+					item.template === "group" && factAt(item).stage === "split-3-swiss",
+			);
 		expect(end).toMatchObject({
 			template: "group",
 			values: { stage: "swiss" },
@@ -216,6 +222,10 @@ describe("a season of the real calendar", { timeout: 240_000 }, () => {
 
 	it("tells of each week the same as it ends and once the year is over", () => {
 		const { steps } = realYear();
+		// The ranking is of the Monday, still to come in these steps.
+		const kinds = ["title", "event", "qualified", "regular", "playoffs"];
+		const same = (items: readonly NewsItem[] = []) =>
+			items.filter((item) => kinds.includes(item.class));
 		const last = new Map(
 			year()
 				.told("Team Vitality")
@@ -224,7 +234,7 @@ describe("a season of the real calendar", { timeout: 240_000 }, () => {
 		expect(steps.length).toBeGreaterThan(30);
 		for (const { career, facts } of steps) {
 			const then = weeksTold(career, fileAt(facts)).at(-1);
-			expect(then?.items).toEqual(last.get(then?.week ?? -1));
+			expect(same(then?.items)).toEqual(same(last.get(then?.week ?? -1)));
 		}
 	});
 });

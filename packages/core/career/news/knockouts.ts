@@ -5,6 +5,7 @@ import {
 	splitsOf,
 	stageKey,
 } from "../../competition/stage-model";
+import { max } from "../../math/int";
 import { byId } from "../awards";
 import type { NewsWeek, YearSeries } from "./read";
 
@@ -15,7 +16,28 @@ import type { NewsWeek, YearSeries } from "./read";
 
 type Season = NonNullable<NewsWeek["career"]["season"]["season"]>;
 
-/** The stages of each split of `competition`, or all of an international. */
+/**
+ * The stages of `nodes` that lead to the last one: a series for a seed that
+ * nothing takes keeps nobody in (#2234). The race of a table reads the same
+ * (`stage-race.ts`, #2232).
+ */
+function leadingToEnd(nodes: readonly StageNode[]): StageNode[] {
+	const leading = new Set(
+		nodes.slice(-1).map(({ ref }: StageNode) => stageKey(ref)),
+	);
+	for (const node of [...nodes].reverse()) {
+		if (!leading.has(stageKey(node.ref))) continue;
+		for (const source of sourcesOf(node.stage))
+			if (source.kind === "standing" || source.kind === "bracket")
+				leading.add(stageKey(sourceRef(source, node)));
+	}
+	return nodes.filter(({ ref }) => leading.has(stageKey(ref)));
+}
+
+/**
+ * The stages of each split of `competition`, or all of an international, that
+ * decide how it ends.
+ */
 export const splitsIn = (
 	{ graph }: Pick<NewsWeek, "graph">,
 	competition: string,
@@ -24,12 +46,29 @@ export const splitsIn = (
 		stages: [...graph.nodes.values()]
 			.filter(({ ref }) => ref.competition === competition)
 			.map((node) => ({ ...node, name: node.stage.name })),
-	}).map(([, nodes]) => nodes);
+	}).map(([, nodes]) => leadingToEnd(nodes));
+
+/** The clubs with a place in an event that no stage of it has yet. */
+function placedIn({ stages, qualifications }: Season, node: StageNode) {
+	const { competition } = node.ref;
+	const seated = new Set(
+		[...stages]
+			.filter(([key]) => JSON.parse(key)[0] === competition)
+			.flatMap(([, { standings }]) => standings.rows.map(({ team }) => team)),
+	);
+	return [...qualifications.values()]
+		.filter(({ to }) => to === competition)
+		.map(({ team }) => String(team))
+		.filter((team) => !seated.has(team));
+}
 
 /** The clubs that `node`, whose field is not known yet, already waits for. */
-const awaitedBy = ({ stages }: Season, node: StageNode) =>
+const awaitedBy = (season: Season, node: StageNode) =>
 	sourcesOf(node.stage).flatMap((source) => {
-		if (source.kind !== "standing" && source.kind !== "bracket") return [];
+		const { stages } = season;
+		if (source.kind === "qualified" || source.kind === "pots")
+			return placedIn(season, node);
+		if (source.kind === "fixed") return source.teams;
 		const origin = stages.get(stageKey(sourceRef(source, node)));
 		if (source.kind === "bracket") {
 			const match = origin?.bracket?.matches.find(
@@ -46,17 +85,40 @@ const awaitedBy = ({ stages }: Season, node: StageNode) =>
 			.map(({ team }) => team);
 	});
 
+/**
+ * The losses that end the way of a club in a Swiss stage: none, if who falls
+ * in it may still go on.
+ */
+function fatalLosses(nodes: readonly StageNode[], { ref, stage }: StageNode) {
+	const { play } = stage;
+	if (play.type !== "swiss" || play.wins !== play.losses) return undefined;
+	const key = stageKey(ref);
+	const last = nodes
+		.flatMap((node) =>
+			sourcesOf(node.stage).map((source) =>
+				source.kind === "standing" && stageKey(sourceRef(source, node)) === key
+					? source.to
+					: 0,
+			),
+		)
+		.reduce(max, 0);
+	return last * 2 <= play.size ? play.losses : undefined;
+}
+
 /** The clubs that the stages of the season in play have series for. */
 const awaited = (season: Season, nodes: readonly StageNode[]) =>
 	nodes.flatMap((node) => {
 		const stage = season.stages.get(stageKey(node.ref));
 		if (!stage) return awaitedBy(season, node);
 		if (stage.done) return [];
+		const fatal = fatalLosses(nodes, node) ?? Number.MAX_SAFE_INTEGER;
 		return stage.bracket
 			? stage.bracket.matches
 					.filter(({ status }) => status === "ready" || status === "waiting")
 					.flatMap(({ teamA, teamB }) => [teamA ?? [], teamB ?? []].flat())
-			: stage.standings.rows.map(({ team }) => team);
+			: stage.standings.rows
+					.filter(({ seriesLosses }) => seriesLosses < fatal)
+					.map(({ team }) => team);
 	});
 
 /** Whether something is of one of `nodes`. */
@@ -80,26 +142,37 @@ export function splitAt(week: NewsWeek, nodes: readonly StageNode[]) {
 	return { played: all.filter(isPast), stillIn };
 }
 
-/** Who fell in the knockouts of `nodes` this week, and who is still in them. */
-export function knockoutsAt(week: NewsWeek, nodes: readonly StageNode[]) {
+/** Whether who loses its last series of `node`, one of `nodes`, is out. */
+export const isKnockout =
+	(nodes: readonly StageNode[]) =>
+	(node: StageNode): boolean =>
+		Boolean(node.bracket) || fatalLosses(nodes, node) !== undefined;
+
+/**
+ * Who fell this week in `knockouts`, some stages of `nodes`, and who is still
+ * in: with more to play, or that won its last series of the stage that ends it.
+ */
+export function knockoutsAt(
+	week: NewsWeek,
+	nodes: readonly StageNode[],
+	knockouts = nodes.filter(({ bracket }) => bracket),
+) {
 	const { played, stillIn } = splitAt(week, nodes);
-	const isKnockout = isOf(nodes.filter(({ bracket }) => bracket));
-	const last = new Map<string, { position: number; won: boolean }>();
-	for (const row of played.filter(isKnockout)) {
-		last.set(row.team, { position: row.position, won: true });
-		last.set(row.opponent, { position: row.position, won: false });
+	const isEnd = isOf(nodes.slice(-1));
+	const last = new Map<string, { position: number; isThrough: boolean }>();
+	for (const row of played.filter(isOf(knockouts))) {
+		const { position, team, opponent } = row;
+		last.set(team, { position, isThrough: isEnd(row) });
+		last.set(opponent, { position, isThrough: false });
 	}
+	const alive = new Set([
+		...stillIn,
+		...[...last].filter(([, own]) => own.isThrough).map(([club]) => club),
+	]);
 	const out = [...last]
 		.filter(
-			([club, { position, won }]) =>
-				!won && position >= week.position && !stillIn.has(club),
+			([club, { position }]) => position >= week.position && !alive.has(club),
 		)
 		.map(([club]) => club);
-	// Who has won its way through may have nothing left to play there.
-	const through = [...last].filter(([, { won }]) => won).map(([club]) => club);
-	return {
-		out,
-		stillIn,
-		alive: [...new Set([...stillIn, ...through])].sort(byId),
-	};
+	return { out, stillIn, alive: [...alive].sort(byId) };
 }

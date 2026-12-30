@@ -1,5 +1,5 @@
 import type { CareerNews, NewsItem } from "@rift-legends/contracts";
-import { returnText } from "@rift-legends/i18n";
+import { returnText, stillInText } from "@rift-legends/i18n";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Newspaper } from "lucide-react";
@@ -32,16 +32,33 @@ const Picture = ({
 	</span>
 );
 
+/** Who is still in, which the drawing only tells by its light. */
+function StillIn({ figure }: { figure: NewsItem["figure"] }) {
+	const { t, i18n } = useTranslation();
+	const { teamName } = useCast();
+	if (figure?.kind !== "clubs") return null;
+	const isOut = figure.clubs.filter((club) => club.isOut).length;
+	if (!isOut || isOut === figure.clubs.length) return null;
+	const names = { team: teamName };
+	return (
+		<span className="sr-only">
+			{stillInText(t, figure.clubs, names, i18n.language)}
+		</span>
+	);
+}
+
 /** A drawing over its headline. */
 function Front({
 	picture,
 	title,
 	detail,
+	figure = null,
 	children,
 }: {
 	picture: ReactNode;
 	title: string;
 	detail: string | null;
+	figure?: NewsItem["figure"];
 	children?: ReactNode;
 }) {
 	return (
@@ -65,6 +82,7 @@ function Front({
 							{detail}
 						</p>
 					)}
+					<StillIn figure={figure} />
 				</div>
 				{children}
 			</div>
@@ -84,7 +102,11 @@ export function Lead({
 }) {
 	const { t } = useTranslation();
 	return (
-		<Front {...text(item)} picture={<Drawing item={item} isLarge />}>
+		<Front
+			{...text(item)}
+			figure={item.figure}
+			picture={<Drawing item={item} isLarge />}
+		>
 			{onOpen && (
 				<Button
 					variant="secondary"
@@ -264,6 +286,7 @@ export function Others({
 									</Picture>
 								}
 							/>
+							<StillIn figure={item.figure} />
 						</button>
 					</li>
 				);

@@ -1,4 +1,5 @@
 import { idiv } from "../../math/int";
+import { seriesEvent } from "./competitions";
 import { recorded } from "./games";
 import type { NewsWeek } from "./read";
 import { type NewsSource, type Story, toCompetition } from "./story";
@@ -56,14 +57,18 @@ function isNews(week: NewsWeek, club: string, run: Run) {
 	);
 }
 
+/** Whether a title already tells the last series of `run`, for either club. */
+const isTold = (week: NewsWeek, { position }: Run) =>
+	seriesEvent(week, position) !== `series:${position}`;
+
 export const streaks: NewsSource = {
-	facts: ["competition.seriesRecorded"],
+	facts: ["competition.seriesRecorded", "competition.stageFinished"],
 	tell: (week) => {
 		const series = new Map(recorded(week).map((one) => [one.position, one]));
 		if (!series.size) return [];
 		return [...runsAt(week)].flatMap(([club, run]): Story[] => {
 			const last = series.get(run.position);
-			if (!last || !isNews(week, club, run)) return [];
+			if (!last || !isNews(week, club, run) || isTold(week, run)) return [];
 			const { competition, teams, score, position, day } = last;
 			const [a, b] = teams;
 			const isFirst = a === club;

@@ -1,4 +1,5 @@
-import type { NewsFigure } from "@rift-legends/contracts";
+import type { NewsFigure, NewsValues } from "@rift-legends/contracts";
+import type { StageNode } from "../../competition/stage-model";
 import { finals } from "./competitions";
 import { recorded } from "./games";
 import { isOf, knockoutsAt, splitAt, splitsIn } from "./knockouts";
@@ -18,6 +19,25 @@ export const clubsFigure =
 		],
 	});
 
+/**
+ * Who of `out` to tell, the user's club first. The title tells the week that
+ * ends a competition, but for the exit of the user's club before the final.
+ */
+export function outOf(
+	week: NewsWeek,
+	competition: string,
+	out: readonly string[],
+	own: string | null,
+) {
+	const won = finals(week).find(
+		({ title }) => title.competition === competition,
+	);
+	if (!won) return ownFirst(out, own);
+	const { team, runnerUp } = won.title;
+	const fell = out.filter((club) => club !== team && club !== runnerUp);
+	return own !== null && fell.includes(own) ? ownFirst(fell, own) : [];
+}
+
 /** Each split of a league with something of the week, with its stages. */
 const splitsOfWeek = (week: NewsWeek, competitions: readonly string[]) =>
 	[...new Set(competitions)]
@@ -25,6 +45,24 @@ const splitsOfWeek = (week: NewsWeek, competitions: readonly string[]) =>
 		.flatMap((competition) =>
 			splitsIn(week, competition).map((nodes) => ({ competition, nodes })),
 		);
+
+/** The end of a split that tells more of what is at stake than the split. */
+const GOAL = "roadToMsi";
+
+/** What whoever falls in `nodes` is out of: their split, or its own goal. */
+function missedIn(nodes: readonly StageNode[]) {
+	const name = nodes.at(-1)?.stage.name;
+	return {
+		...(name?.split && { split: name.split }),
+		...(name?.stage === GOAL && { goal: name.stage }),
+	};
+}
+
+/** The name of a table, but for the regular season, which has its own texts. */
+function tableIn(nodes: readonly StageNode[], ended: Finished) {
+	const name = nodes.find(({ ref }) => ref.stage === ended.stage)?.stage.name;
+	return name && name.stage !== "regularSeason" ? { stage: name.stage } : {};
+}
 
 /** The first clubs that the end of a table is drawn with. */
 const PODIUM = 3;
@@ -35,10 +73,17 @@ type Finished = ReturnType<typeof finishedIn>[number];
 /** What to tell of `table`: of the user's club if it is there, or its first. */
 function endOf(
 	week: NewsWeek,
-	{ competition, standings, position }: Finished,
+	nodes: readonly StageNode[],
+	ended: Finished,
 	stillIn: ReadonlySet<string>,
 	out: readonly string[],
 ): Pick<Story, "template" | "values" | "figure"> | undefined {
+	const { competition, standings, position } = ended;
+	const about = {
+		...{ competition },
+		...missedIn(nodes),
+		...tableIn(nodes, ended),
+	};
 	const rows = [...standings].sort((a, b) => a.rank - b.rank);
 	const own = week.clubAt(position);
 	const [first] = rows;
@@ -56,18 +101,22 @@ function endOf(
 	});
 	if (!mine || mine === first)
 		return {
-			template: out.length ? "regular" : "regularAll",
+			template: `${about.stage ? "group" : "regular"}${out.length ? "" : "All"}`,
 			values: {
-				...{ club: first.team, competition },
+				...{ club: first.team, ...about },
 				...(out.length && { clubs: [...out] }),
 			},
 			figure,
 		};
 	return {
-		template: stillIn.has(mine.team) ? "regularThrough" : "regularOut",
+		template: stillIn.has(mine.team)
+			? "regularThrough"
+			: about.goal
+				? "regularMissed"
+				: "regularOut",
 		values: {
 			...{ club: mine.team, rival: first.team },
-			...{ competition, place: mine.rank },
+			...{ ...about, place: mine.rank },
 		},
 		figure,
 	};
@@ -98,7 +147,7 @@ export const regular: NewsSource = {
 							.map(({ team }) => team)
 							.filter((club) => !stillIn.has(club))
 					: [];
-				const told = endOf(week, table, stillIn, out);
+				const told = endOf(week, nodes, table, stillIn, out);
 				if (!told) return [];
 				return [
 					{
@@ -115,42 +164,44 @@ export const regular: NewsSource = {
 	},
 };
 
+type Told = Pick<Story, "template" | "values">;
+
+/** Who is left after some fell: a final, some clubs, or the end of it all. */
+function leftOf(
+	{ stillIn }: ReturnType<typeof knockoutsAt>,
+	left: readonly string[],
+	values: NewsValues,
+): Told {
+	const [club, rival, ...others] = left;
+	if (!stillIn.size) return { template: "playoffsEnd", values };
+	return club && rival && !others.length
+		? { template: "playoffsFinal", values: { ...values, club, rival } }
+		: { template: "playoffsOut", values: { ...values, count: left.length } };
+}
+
 export const playoffs: NewsSource = {
 	facts: ["competition.seriesRecorded", "competition.stageFinished"],
 	tell: (week) => {
 		const series = recorded(week);
-		const won = new Set(finals(week).map(({ title }) => title.competition));
-		const competitions = series
-			.map(({ competition }) => competition)
-			.filter((competition) => !won.has(competition));
+		const competitions = series.map(({ competition }) => competition);
 		return splitsOfWeek(week, competitions).flatMap(
 			({ competition, nodes }): Story[] => {
 				const last = series
 					.filter(isOf(nodes.filter(({ bracket }) => bracket)))
 					.at(-1);
 				if (!last) return [];
-				const { out, stillIn, alive } = knockoutsAt(week, nodes);
-				// Knockouts that give places and no title end with those that go.
-				if (!out.length || !stillIn.size) return [];
+				const now = knockoutsAt(week, nodes);
 				const own = week.clubAt(last.position);
-				const clubs = ownFirst(out, own);
-				const left = ownFirst(alive, own);
-				const [club, rival, ...others] = left;
-				const isFinal = club && rival && !others.length;
+				const clubs = outOf(week, competition, now.out, own);
+				if (!clubs.length) return [];
+				const left = ownFirst(now.alive, own);
+				const values = { competition, ...missedIn(nodes), clubs };
 				return [
 					{
 						class: "playoffs",
+						...leftOf(now, left, values),
 						...{ position: last.position, day: last.day },
 						event: `playoffs:${competition}`,
-						...(isFinal
-							? {
-									template: "playoffsFinal",
-									values: { club, rival, competition, clubs },
-								}
-							: {
-									template: "playoffsOut",
-									values: { competition, clubs, count: left.length },
-								}),
 						importance: 1,
 						link: toCompetition(competition),
 						figure: clubsFigure(left, clubs),

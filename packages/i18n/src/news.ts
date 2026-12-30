@@ -18,6 +18,8 @@ interface NewsLine {
 		readonly hired?: { readonly nick: string } | undefined;
 		readonly competition?: string | undefined;
 		readonly split?: string | undefined;
+		readonly stage?: string | undefined;
+		readonly goal?: string | undefined;
 		readonly players?: readonly string[] | undefined;
 		readonly leagues?: readonly string[] | undefined;
 		readonly clubs?: readonly string[] | undefined;
@@ -79,11 +81,15 @@ const competitionText = (
 /** What was played, in each form that a text may need. */
 function playedIn(
 	t: TFunction,
-	{ competition, split, leagues }: NewsLine["values"],
+	{ competition, split, stage, goal, leagues }: NewsLine["values"],
 	names: NewsNames,
 ) {
 	const league = leagues?.[0];
+	const stageName = (id: string) =>
+		t(`competition.stage.${id}` as "competition.stage.swiss");
 	return {
+		stage: stage && stageName(stage),
+		goal: goal && stageName(goal),
 		league: league && names.competition(league),
 		ofLeague: league && competitionText(t, "of", league, names),
 		competition: competition && competitionText(t, "name", competition, names),
@@ -93,6 +99,58 @@ function playedIn(
 			split && t(`competition.split.${split}` as "competition.split.winter"),
 	};
 }
+
+/** What there is of `given`, as i18next takes it. */
+function paramsOf(given: Record<string, string | number | undefined>) {
+	const params: Params = {};
+	for (const [name, value] of Object.entries(given))
+		if (value !== undefined) params[name] = value;
+	return params;
+}
+
+/**
+ * The parts of a text that depend on what a split decides and on its table:
+ * what someone is out of, who misses it and how the user's club ends.
+ */
+function partsOf(t: TFunction, given: Params): Params {
+	const what = given.goal ? "goal" : given.split ? "split" : "playoffs";
+	const phases = given.competition
+		? {
+				phase: t(`news.phase.${what}`, given),
+				fromPhase: t(`news.fromPhase.${what}`, given),
+			}
+		: {};
+	const all = { ...given, ...phases };
+	const isMissed = given.goal ? "goal" : "phase";
+	return {
+		...phases,
+		missed: t(`news.missed.${isMissed}`, {
+			...all,
+			count: Number(given.count ?? 0),
+		}),
+		finish: t(`news.finish.${given.stage ? "stage" : "table"}`, all),
+	};
+}
+
+/** «Siguen T1 y Gen.G», of the clubs drawn, for who cannot see which are dim. */
+export function stillInText(
+	t: TFunction,
+	clubs: readonly { readonly club: string; readonly isOut: boolean }[],
+	names: Pick<NewsNames, "team">,
+	locale: string,
+) {
+	const left = clubs.filter(({ isOut }) => !isOut);
+	return t("career.news.stillIn", {
+		clubs: listOf(
+			left.map(({ club }) => names.team(club)),
+			locale,
+		),
+		count: left.length,
+	});
+}
+
+const listOf = (items: readonly string[], locale: string) =>
+	new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
 
 /**
  * The headline of an item and the line under it, if it has one, in `locale`,
@@ -104,15 +162,14 @@ export function newsText(
 	names: NewsNames,
 	locale: string,
 ): { title: string; detail: string | null } {
-	const list = (items: readonly string[]) =>
-		new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
+	const list = (items: readonly string[]) => listOf(items, locale);
 	const competition = (id: string) => competitionText(t, "name", id, names);
 	const { club, rival, manager, hired, clubs, count } = values;
 	const { players, leagues, place, percent, fee, spent, rating, age, score } =
 		values;
 	const { decision, pledge } = values;
 	const person = personOf(values, names);
-	const given = {
+	const given = paramsOf({
 		club: club && names.team(club),
 		rival: rival && names.team(rival),
 		person,
@@ -135,10 +192,8 @@ export function newsText(
 		spent: spent === undefined ? undefined : names.money(spent),
 		rating: rating === undefined ? undefined : ratingText(rating, locale),
 		age,
-	};
-	const params: Params = {};
-	for (const [name, value] of Object.entries(given))
-		if (value !== undefined) params[name] = value;
+	});
+	const params = { ...given, ...partsOf(t, given) };
 	const text = (part: string | number) =>
 		t(`news.${template}.${part}` as NewsKey, { ...params, defaultValue: "" });
 	return { title: text(variant), detail: text("detail") || null };
