@@ -64,13 +64,13 @@ test("#1273: a contest shows each team's logo by its players and marks the one o
 	// Only the side with fewer players is marked, in words too.
 	expect("outnumbered" in blue.dataset).toBe(true);
 	expect("outnumbered" in red.dataset).toBe(false);
-	// The tag sits on its own line under the matchup, which never wraps.
+	// Only the smaller number is red.
 	const matchup = marker.querySelector("[data-matchup]") as HTMLElement;
 	expect(matchup.className).toMatch(/\bflex-nowrap\b/);
 	expect(matchup.contains(blue) && matchup.contains(red)).toBe(true);
-	const tag = marker.querySelector("[data-outnumbered-tag]") as HTMLElement;
-	expect(tag.textContent).toBe("En inferioridad");
-	expect(matchup.contains(tag)).toBe(false);
+	expect(blue.querySelector("[data-up]")?.className).toContain("text-bad");
+	expect(red.querySelector("[data-up]")?.className).not.toContain("text-bad");
+	expect(marker.textContent).not.toContain("En inferioridad");
 });
 
 test("#1273: an even contest marks no side", async () => {
@@ -89,8 +89,6 @@ test("#1273: the mark reads in English too", async () => {
 	const marker = within(screen.getByRole("listitem")).getByRole("img", {
 		name: /Shoal was outnumbered\.$/,
 	});
-	expect(marker.querySelector("[data-outnumbered-tag]")?.textContent).toBe(
-		"Outnumbered",
-	);
+	expect(marker.textContent).not.toContain("Outnumbered");
 	expect("outnumbered" in side(marker, "red").dataset).toBe(true);
 });

@@ -1,5 +1,6 @@
 import type { MatchEvent, MatchView } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useReducedMotion } from "@rift-legends/ui-kit/lib/use-reduced-motion";
 import { animate as fade } from "motion/mini";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -130,7 +131,7 @@ const EventRow = memo(function EventRow({
 					names={teams.names}
 					ids={teams.ids}
 				/>
-				<PlatesNote event={event} count={plates} />
+				<PlatesNote event={event} count={plates} {...teams} />
 				<GoldNote event={event} players={players} />
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote {...teams} event={event} players={players} />
@@ -139,9 +140,15 @@ const EventRow = memo(function EventRow({
 				{TOLD.filter((mark) =>
 					event.causes.some(({ key }) => key === mark),
 				).map((mark) => (
-					<p key={mark} className="text-muted">
-						{t(`draft.match.cause.${mark}`)}
-					</p>
+					<Tooltip
+						key={mark}
+						focusable
+						content={t(`draft.match.cause.${mark}`)}
+					>
+						<p className="w-fit text-muted">
+							{t(`draft.match.causeTag.${mark}`)}
+						</p>
+					</Tooltip>
 				))}
 			</div>
 		</li>
@@ -209,7 +216,8 @@ export function EventFeed({
 								<QuietLanesRow
 									key={`quiet-${item.span}`}
 									lanes={item.lanes.map(({ event }) => event)}
-									names={names}
+									players={players}
+									{...teams}
 								/>
 							);
 						const { event, index, drakes, dead } = item.entry;

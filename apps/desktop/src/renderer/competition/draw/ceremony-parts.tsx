@@ -1,5 +1,6 @@
 import type { DrawView } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { CircleCheck } from "lucide-react";
 import { useId } from "react";
 import { TeamCrest } from "../../draft/team-crest";
 import type { TeamNames } from "../bracket/bracket-card";
@@ -90,7 +91,11 @@ export function OriginPot({
 				))}
 				{teams.length === 0 && (
 					<li className={cn("col-span-2 flex items-center text-muted", TILE)}>
-						{emptyText}
+						<CircleCheck
+							role="img"
+							aria-label={emptyText}
+							className="size-5 text-good"
+						/>
 					</li>
 				)}
 			</ul>

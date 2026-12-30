@@ -117,7 +117,6 @@ function TeamCard(props: {
 				</span>
 			</div>
 			<div className="flex items-center justify-between gap-4 border-line border-t px-5 py-[10px]">
-				<span>{t("draft.setup.club")}</span>
 				<SearchSelect
 					label={props.label}
 					searchLabel={t("draft.setup.searchTeam")}
@@ -125,7 +124,7 @@ function TeamCard(props: {
 					groups={props.groups}
 					value={props.team.id}
 					onChange={props.onChange}
-					className="w-56 max-w-full"
+					className="w-full"
 				/>
 			</div>
 		</section>
@@ -267,9 +266,6 @@ export function SetupScreen() {
 					<h2 className="mt-[7px] mb-1 font-bold font-display text-[30px] leading-tight tracking-heading">
 						{coach?.name ?? t("draft.coach.none")}
 					</h2>
-					<p className="text-muted">
-						{t("draft.coach.of", { team: rival.name })}
-					</p>
 					<dl className="my-[14px] space-y-1.5 border-line border-y py-[11px]">
 						<div className="flex items-baseline justify-between gap-1">
 							<dt className="text-muted">{t("draft.coach.personality")}</dt>
