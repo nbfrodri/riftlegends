@@ -137,7 +137,13 @@ const KEY_OF: Readonly<
 	title: (item, { t }) => alone(scoreOf(item) ?? t("career.news.key.title")),
 	awards: (_, { t }) => alone(t("career.news.mvp")),
 	event: eventKey,
-	qualified: ({ values }, { t }) => placesKey(values.clubs?.length ?? 1, t),
+	qualified: ({ figure, values }, { t }) =>
+		placesKey(
+			figure?.kind === "places"
+				? figure.leagues.length
+				: (values.clubs?.length ?? 1),
+			t,
+		),
 	places: ({ values }, { t }) => placesKey(values.leagues?.length ?? 1, t, "+"),
 	regular: ({ values }, { t }) => ({
 		figure: finish(values.place ?? 1, t),

@@ -12,6 +12,7 @@ import { useCoreQuery } from "../../core";
 import type { CardPerson } from "../../database/card/person-photo";
 import { useMoney } from "../../money";
 import { startersOf } from "../starters";
+import { storyKey } from "./kinds";
 
 // What the screen of the news and the notice of Inicio read of the core
 // (plan 22; #2044), and the names of who and what the news are about.
@@ -102,3 +103,11 @@ export function useNewsText(cast: Cast) {
 		newsText(t, item, { ...names, money: short }, i18n.language);
 }
 export type NewsText = ReturnType<typeof useNewsText>;
+
+/** The one figure of a story, in the language and the currency of the user. */
+export function useStoryKey() {
+	const { t, i18n } = useTranslation();
+	const { short } = useMoney();
+	return (item: NewsItem) =>
+		storyKey(item, { t, language: i18n.language, money: short });
+}

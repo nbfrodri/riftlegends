@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import teams from "../../../packages/core/content/real/teams.json";
 import { contrast } from "../../../packages/ui-kit/test/colour-vision";
-import { clubColours } from "../src/renderer/assets/club-colours";
+import { areAlike, clubColours } from "../src/renderer/assets/club-colours";
 
 // The colours of the clubs in the covers of the news (#2255): every club of
 // the real content has been looked at, and its crest is seen on its zone.
@@ -16,6 +16,12 @@ test.each(teams.map(({ id }) => id))("%s has colours of its own", (id) => {
 test("a club without colours has the neutral ones, whatever its name", () => {
 	expect(clubColours("Forge Academy")).toBe(neutral);
 	expect(clubColours("constructor")).toBe(neutral);
+});
+
+test("two clubs of nearly the same colour are known to be alike", () => {
+	expect(areAlike("Team Vitality", "Natus Vincere")).toBe(true);
+	expect(areAlike("Team Vitality", "T1")).toBe(false);
+	expect(areAlike("forge", "shoal")).toBe(true);
 });
 
 describe.each([...teams.map(({ id }) => id), "forge"])(

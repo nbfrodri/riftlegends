@@ -14,6 +14,7 @@ const FRAMES = ["assets/framed-photo.tsx", "assets/team-photo.tsx"];
 const READERS = [
 	"assets/index.tsx",
 	"careers/history/champions-photo.tsx",
+	"careers/news/cover-parts.tsx",
 	"database/card/person-photo.tsx",
 	"draft/board/player-card.tsx",
 	"market/value-in-card.tsx",

@@ -1,8 +1,5 @@
-import type { NewsFigure, NewsItem } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 import {
 	type CardKind,
 	type CardPerson,
@@ -11,16 +8,8 @@ import {
 import { NamedCrest } from "../../draft/team-crest";
 import { useCast } from "./news-data";
 
-// What every drawing of the news is made of (#2044): logos that tell their
-// name in the tooltip, and figures on a dark plate. Sizes are parts of the
-// drawing, which is a container, so the same one fits any window.
-
-/** An item to draw, with its figure of one kind. */
-export interface Drawn<Kind extends NewsFigure["kind"] = NewsFigure["kind"]> {
-	readonly item: NewsItem;
-	readonly figure: Extract<NewsFigure, { kind: Kind }>;
-	readonly isLarge: boolean;
-}
+// What the news, the mail and the decisions draw with (#2044): logos that tell
+// their name in the tooltip, people and shares.
 
 // After any size in `cn`, which would take its line height away.
 export const display =
@@ -35,24 +24,6 @@ export const Crest = ({
 }) => (
 	<NamedCrest id={club} name={useCast().teamName(club)} className={className} />
 );
-
-/** Where a crest would be, of someone who has no club. */
-export function NoClub({ className }: { className: string }) {
-	const { t } = useTranslation();
-	const label = t("status.freeAgent");
-	return (
-		<Tooltip content={label}>
-			<span
-				role="img"
-				aria-label={label}
-				className={cn(
-					"block shrink-0 border-2 border-muted/60 border-dashed",
-					className,
-				)}
-			/>
-		</Tooltip>
-	);
-}
 
 export function Person({
 	person,
@@ -79,21 +50,6 @@ export function Person({
 		</Tooltip>
 	);
 }
-
-/** At the foot of the drawing, in the middle. */
-export const Plate = ({
-	children,
-	className,
-}: {
-	children: ReactNode;
-	className?: string;
-}) => (
-	<span className="absolute inset-x-0 bottom-0 flex justify-center">
-		<span className={cn("flex items-center bg-canvas", className)}>
-			{children}
-		</span>
-	</span>
-);
 
 /** A share of a whole, from 0 to 10,000. */
 export const Share = ({

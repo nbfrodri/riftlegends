@@ -178,7 +178,7 @@ test("a tile has its figure, and a reader what its picture leaves out", async ()
 		screen.getByRole("list", { name: "Más noticias" }),
 	).getAllByRole("button");
 	expect(plain(signing?.textContent)).toMatch(
-		/^Libre ?Forge ficha a Emberjaw Estaba sin equipo$/,
+		/^Libre +Forge ficha a Emberjaw Estaba sin equipo$/,
 	);
 	// The picture is for the eye alone: the text has its names.
 	expect(within(signing as HTMLElement).queryByRole("img")).toBeNull();

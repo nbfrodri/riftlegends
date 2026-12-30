@@ -2,7 +2,6 @@ import type {
 	CareerNews,
 	NewsItem,
 	NewsWeekRef,
-	OpenPromise,
 } from "@rift-legends/contracts";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import {
@@ -11,7 +10,7 @@ import {
 	SelectValue,
 } from "@rift-legends/ui-kit/components/select";
 import { Globe, Shield } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
 import { useActiveSeason } from "../../competition/active-season";
@@ -21,19 +20,19 @@ import { SeriesContentProvider } from "../../draft/session";
 import { TeamCrest } from "../../draft/team-crest";
 import { PlainOptions } from "../../plain-options";
 import { useCareerSession } from "../career-session";
+import { NoNews, type Nothing } from "./cover";
+import { FrontPage } from "./front-page";
 import {
 	CastProvider,
 	castOf,
 	useCast,
 	useNews,
 	useNewsSeason,
-	useNewsText,
 } from "./news-data";
-import { DecisionTile, useNewsDecision } from "./news-decision";
-import { Promises, usePromises } from "./promises";
+import { useNewsDecision } from "./news-decision";
+import { usePromises } from "./promises";
 import { SeasonLine, weekLabel } from "./season-line";
 import { useSeenNews } from "./seen";
-import { Lead, NoNews, type Nothing, Others } from "./stories";
 import { useStoryLinks } from "./story-links";
 
 // Carrera > Noticias (plan 22, U2; #2044, design D): the news of a week, a big
@@ -75,7 +74,7 @@ export function NewsScreen(place: Place) {
 	const { t } = useTranslation();
 	const session = useCareerSession()?.session;
 	return (
-		<section className="flex h-full min-h-0 flex-col gap-[clamp(10px,1.6vh,20px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(12px,2vh,24px)]">
+		<section className="flex h-full min-h-0 flex-col gap-[clamp(8px,1.3vh,16px)] px-[clamp(14px,1.35vw,28px)] py-[clamp(12px,2vh,24px)]">
 			{session === undefined ? (
 				<h1 className="sr-only">{t("shell.nav.news")}</h1>
 			) : (
@@ -134,16 +133,16 @@ function News({ session, search, onSearch }: Place & { session: number }) {
 						}
 					/>
 				)}
-				<Filters
-					about={about}
-					team={mine}
-					onAbout={(next) => onSearch({ year, week, about: next })}
-				/>
 			</header>
+			<Filters
+				about={about}
+				team={mine}
+				onAbout={(next) => onSearch({ year, week, about: next })}
+			/>
 			{error && <CoreErrorMessage error={error} />}
 			{!error && !isReady && <p role="status">{t("draft.loading")}</p>}
 			{!error && isReady && (
-				<Stories
+				<FrontPage
 					items={items}
 					story={story}
 					onStory={(id) => onSearch({ year, week, about, story: id })}
@@ -157,102 +156,10 @@ function News({ session, search, onSearch }: Place & { session: number }) {
 						news={news.data}
 						team={mine}
 					/>
-				</Stories>
+				</FrontPage>
 			)}
 			{links.card}
 		</CastProvider>
-	);
-}
-
-/** Which story leads and which go next to it; with a decision, none may lead. */
-function placed(
-	items: readonly NewsItem[],
-	story: string | undefined,
-	hasDecision: boolean,
-) {
-	const picked = items.find(({ id }) => id === story);
-	const main = hasDecision ? undefined : items[0];
-	const lead = picked ?? main;
-	// The one picked leaves its place to the main one.
-	const others = items
-		.filter((item) => item !== main)
-		.flatMap((item) => (item === lead ? (main ?? []) : item));
-	return { lead, others };
-}
-
-/**
- * A story in the lead and the rest; the one picked and the main one swap
- * places. A decision leads until a story is picked.
- */
-function Stories({
-	items,
-	story,
-	onStory,
-	openerOf,
-	decision,
-	promises,
-	team,
-	children,
-}: {
-	items: readonly NewsItem[];
-	/** The one picked, if any. */
-	story: string | undefined;
-	onStory: (id: string | undefined) => void;
-	openerOf: ReturnType<typeof useStoryLinks>["openerOf"];
-	decision: ReturnType<typeof useNewsDecision>;
-	/** What the user has pending, under the lead or, with a decision, aside. */
-	promises: readonly OpenPromise[];
-	/** The user's club, if they have one. */
-	team: string | undefined;
-	/** What takes their place without any. */
-	children: ReactNode;
-}) {
-	const text = useNewsText(useCast());
-	const { lead, others } = placed(items, story, decision !== null);
-	const asking = lead ? null : decision;
-	const pending = team !== undefined && promises.length > 0 && (
-		<Promises promises={promises} team={team} isNarrow={!!asking} />
-	);
-	const aside = [
-		decision && !asking && (
-			<DecisionTile
-				key="decision"
-				question={decision.question}
-				onPick={() => onStory(undefined)}
-			/>
-		),
-		others.length > 0 && (
-			<Others
-				key="others"
-				items={others}
-				text={text}
-				isNarrow={!!asking}
-				isShort={!!asking && !!pending}
-				onPick={({ id }) => onStory(id)}
-			/>
-		),
-		asking && pending && <Fragment key="promises">{pending}</Fragment>,
-	].filter(Boolean);
-	const leads = asking ? "minmax(0,2.74fr)" : "minmax(0,1.36fr)";
-	return (
-		<div
-			className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3"
-			style={{
-				gridTemplateColumns: aside.length
-					? `${leads} minmax(0,1fr)`
-					: "minmax(0,1fr)",
-			}}
-		>
-			<div className="flex min-h-0 min-w-0 flex-col gap-3 [&>article]:flex-1">
-				{asking?.card}
-				{lead && <Lead item={lead} text={text} onOpen={openerOf(lead.link)} />}
-				{!asking && !lead && children}
-				{!asking && pending}
-			</div>
-			{aside.length > 0 && (
-				<div className="flex min-h-0 min-w-0 flex-col gap-3">{aside}</div>
-			)}
-		</div>
 	);
 }
 
@@ -275,7 +182,7 @@ function Filters({
 			label={t("career.news.which")}
 			value={about ?? "all"}
 			onChange={(next) => onAbout(next === "all" ? undefined : next)}
-			className="ml-auto shrink-0 whitespace-nowrap text-[13px]"
+			className="shrink-0 self-start whitespace-nowrap text-[13px]"
 			options={[
 				{
 					value: "mine",

@@ -1,5 +1,6 @@
 import type { DilemmaOption, OpenDilemma } from "@rift-legends/contracts";
 import { dilemmaName } from "@rift-legends/i18n";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../../draft/team-crest";
@@ -10,6 +11,7 @@ import {
 	OpenDecision,
 	useOpenDecision,
 } from "../decision/decision";
+import { display } from "./drawing-parts";
 import { useCast } from "./news-data";
 
 // The decision that the press or the fans ask for, in the place of the main
@@ -74,14 +76,23 @@ export function DecisionTile({
 		<button
 			type="button"
 			onClick={onPick}
-			className="press flex h-[72px] shrink-0 cursor-pointer items-center gap-4 bg-panel px-4 text-left hover:bg-surface"
+			className="press flex h-[calc(74*var(--u))] shrink-0 cursor-pointer items-stretch bg-panel text-left hover:bg-surface"
 		>
-			<span aria-hidden="true">
-				<TeamCrest id={team} name={teamName(team)} className="h-9 w-11" />
+			<span
+				aria-hidden="true"
+				className={cn(
+					"grid w-[calc(86*var(--u))] shrink-0 place-items-center bg-warn text-on-action [font-size:calc(32*var(--u))]",
+					display,
+				)}
+			>
+				?
 			</span>
-			<b className="font-semibold text-[clamp(15px,1.17vw,20px)] text-warn">
+			<b className="min-w-0 flex-1 self-center px-[calc(13*var(--u))] font-semibold leading-tight [font-size:calc(16*var(--u))]">
 				{dilemmaName(t, situation)}
 			</b>
+			<span aria-hidden="true" className="flex self-center pr-4">
+				<TeamCrest id={team} name={teamName(team)} className="h-9 w-11" />
+			</span>
 		</button>
 	);
 }
