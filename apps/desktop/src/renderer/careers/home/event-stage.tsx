@@ -4,6 +4,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { CircleDashed } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useQualification } from "../../competition/bracket/bracket-card";
 import { roundName, roundText } from "../../competition/calendar/series-text";
 import { dayDate, stageLabel } from "../../competition/names";
 import { CoreErrorMessage } from "../../core";
@@ -47,7 +48,7 @@ function tableRows(
 }
 
 export function EventStage({
-	event: { slots, slot, row, table, isOurs },
+	event: { slots, slot, row, table, seeds, isOurs },
 	year,
 	teamName,
 	onOpenTeam,
@@ -60,6 +61,7 @@ export function EventStage({
 	onOpenEvent: () => void;
 }) {
 	const { t } = useTranslation();
+	const placeOf = useQualification(seeds);
 	return (
 		<HomeSection
 			title={stageLabel(t, row).stage}
@@ -90,6 +92,7 @@ export function EventStage({
 							year={year}
 							ours={series.teams.some(isOurs)}
 							teamName={teamName}
+							placeOf={placeOf}
 							onOpenEvent={onOpenEvent}
 						/>
 					))}
@@ -105,12 +108,15 @@ function SeriesRow({
 	year,
 	ours,
 	teamName,
+	placeOf,
 	onOpenEvent,
 }: {
 	series: EventSlot;
 	year: number;
 	ours: boolean;
 	teamName: (id: string) => string;
+	/** The place a team came to the bracket with. */
+	placeOf: ReturnType<typeof useQualification>;
 	onOpenEvent: () => void;
 }) {
 	const { t, i18n } = useTranslation();
@@ -118,8 +124,21 @@ function SeriesRow({
 	const { id, teams, score, day } = series;
 	const [first, second] = teams;
 	const round = roundText(t, series);
-	const name = (team: string | null) =>
-		team ? teamName(team) : t("competition.schedule.toBeDecided");
+	const name = (team: string | null) => {
+		if (!team) return t("competition.schedule.toBeDecided");
+		const { qualification } = placeOf(team);
+		return qualification
+			? t("competition.bracket.teamPlace", {
+					team: teamName(team),
+					place: qualification,
+				})
+			: teamName(team);
+	};
+	const seed = (team: string | null) => (
+		<span className="text-[11px] text-muted tabular-nums">
+			{team && placeOf(team).place}
+		</span>
+	);
 	const names = { round, a: name(first), b: name(second) };
 	const date = dayDate(year, day, i18n.language);
 	const label = score
@@ -150,7 +169,8 @@ function SeriesRow({
 					<span className={cn(small, "truncate font-normal text-muted")}>
 						{roundName(t, series)}
 					</span>
-					<span className="grid shrink-0 grid-cols-[auto_minmax(3.4em,auto)_auto] items-center gap-1.5 text-center">
+					<span className="grid shrink-0 grid-cols-[auto_auto_minmax(3.4em,auto)_auto_auto] items-center gap-1.5 text-center">
+						{seed(first)}
 						<RowCrest team={first} teamName={teamName} />
 						{score ? (
 							<ScoreText left={score[0]} right={score[1]} />
@@ -158,6 +178,7 @@ function SeriesRow({
 							<span className={small}>{date}</span>
 						)}
 						<RowCrest team={second} teamName={teamName} />
+						{seed(second)}
 					</span>
 				</button>
 			</Tooltip>

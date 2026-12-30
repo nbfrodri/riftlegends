@@ -94,6 +94,7 @@ async function open({
 	day = YEAR_DAY.today,
 	recent = [],
 	sacked = false,
+	seeds,
 	locale,
 }: {
 	slots: Slot[];
@@ -105,6 +106,8 @@ async function open({
 	day?: number;
 	recent?: number[];
 	sacked?: boolean;
+	/** The place each team came to the bracket with. */
+	seeds?: NonNullable<QueryViews["competition.bracket"]>["entrySeeds"];
 	locale?: string;
 }) {
 	const [id] = careers.create({ name: "Forge" });
@@ -160,6 +163,12 @@ async function open({
 		);
 	});
 	withView(apis, "competition.ahead", () => ahead);
+	withView(apis, "competition.bracket", () => ({
+		matches: [],
+		champion: null,
+		losses: {},
+		...(seeds && { entrySeeds: seeds }),
+	}));
 	withView(apis, "content.database", (content) => ({
 		...content,
 		teams: content.teams.map((team) => ({
@@ -244,6 +253,20 @@ test("the series and «Ver cuadro» open the bracket by keyboard", async () => {
 		});
 		cleanup();
 	}
+});
+
+test("each team of the bracket has the place it came with", async () => {
+	const lines = [semi, other, final()];
+	const seeds = { shoal: { place: 1 }, breakwater: { place: 4 } };
+	await open({ slots: lines, seeds, ...own });
+	const row = region("Playoffs").getByRole("button", {
+		name: "Semifinal 1: Shoal, primero de la fase regular 3 a 1 Breakwater, cuarto de la fase regular",
+	});
+	expect(within(row).getByText("1.º")).toBeTruthy();
+	expect(within(row).getByText("4.º")).toBeTruthy();
+	// Without its place, a team has its name alone.
+	const next = region("Playoffs").getByRole("button", { name: /^Semifinal 2/ });
+	expect(next.textContent).not.toContain("º");
 });
 
 test("a numbered round never puts two numbers together", async () => {

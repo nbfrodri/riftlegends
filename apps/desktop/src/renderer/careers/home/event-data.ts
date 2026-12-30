@@ -2,6 +2,7 @@ import { type CareerOverview, CONTRACT_VERSION } from "@rift-legends/contracts";
 import { isInternational } from "../../competition/names";
 import { type SeasonOverview, useTeams } from "../../competition/season";
 import { useCoreQueries, useCoreQuery } from "../../core";
+import { useHomeBracket } from "./home-bracket-data";
 import { comeback, followedIds, followsEvents, homeEvent } from "./home-event";
 import { isBracket, type Phase } from "./home-phase";
 import { careerFact, type TableRead } from "./home-standings";
@@ -123,12 +124,16 @@ export function useHomeEvent(
 			.find(({ id }) => id === shown.competition)
 			?.stages.find(({ stage }) => stage === shown.slot.stage);
 	const table = useEventTable(sessionId, shown?.competition, row);
+	const bracket = useHomeBracket(
+		sessionId,
+		shown && row && { competition: shown.competition, stage: row.stage, row },
+	);
 	const [first, second] = teamsOf(shown);
 	const sides = [
 		useEventTeam(sessionId, first),
 		useEventTeam(sessionId, second),
 	] as const;
-	const reads = [followed, table, ...sides];
+	const reads = [followed, table, bracket, ...sides];
 	return {
 		data:
 			shown && row
@@ -136,6 +141,8 @@ export function useHomeEvent(
 						...shown,
 						row,
 						table,
+						/** The place each team came to its bracket with (#2235). */
+						seeds: bracket.data?.entrySeeds,
 						sides,
 						standings:
 							own.stage?.competition === shown.competition
@@ -149,7 +156,7 @@ export function useHomeEvent(
 						back: comeback({ ...at, team: club.team, next: club.next }),
 					}
 				: undefined,
-		error: followed.error,
+		error: followed.error ?? bracket.error ?? undefined,
 		isPending: reads.some(({ isPending }) => isPending),
 	};
 }
