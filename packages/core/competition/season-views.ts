@@ -1,4 +1,5 @@
 import { type Emitted, QueryRejection } from "../server/dispatcher";
+import { bracketSeeds } from "./bracket-seeds";
 import type { RunningSeason, ScheduleQuery, SeasonSession } from "./handlers";
 import { awardPlaces } from "./qualification";
 import { eventPlaces } from "./region-seats";
@@ -173,6 +174,7 @@ export function bracketView(state: SeasonSession, ref: StageRef) {
 	return stage.bracket && source
 		? {
 				...stage.bracket,
+				entrySeeds: bracketSeeds(season, ref, stage.standings.rows),
 				...(stage.draw && { draw: stage.draw }),
 				matches: stage.bracket.matches.map((match, index) => {
 					const record = records.get(match.id);

@@ -741,3 +741,32 @@ describe("U6: the bracket in the competition hub (#605)", () => {
 		).toHaveProperty("checked", true);
 	});
 });
+
+test.each([
+	["es-ES", "1.º", "Delta, primero de la LEC Spring Split"],
+	["en-US", "1st", "Delta, first in the LEC Spring Split"],
+])(
+	"%s: qualification stays with the team after a win",
+	async (locale, place, spoken) => {
+		const bracket: BracketView = {
+			...sixTeams,
+			entrySeeds: { d: { place: 1, league: "LEC", split: "spring" } },
+		};
+		await renderInLocale(<Bracket bracket={bracket} team={team} />, locale);
+		const rows = screen.getAllByRole("button", { name: new RegExp(spoken) });
+		expect(rows).toHaveLength(2);
+		for (const row of rows) {
+			expect(row.dataset.tooltip).toContain(spoken);
+			expect(within(row).getByText(place)).toBeTruthy();
+			expect(row.querySelector('img[alt="LEC"]')).toBeTruthy();
+		}
+	},
+);
+
+test("playoffs announce the regular place and omit missing ranks", async () => {
+	const bracket = { ...sixTeams, entrySeeds: { d: { place: 6 } } };
+	await renderInLocale(<Bracket bracket={bracket} team={team} />, "es-ES");
+	const row = card(/Delta, 6.º de la fase regular 2 a 0 Echo/);
+	expect(row.dataset.tooltip).toContain("Delta, 6.º de la fase regular");
+	expect(within(row).getAllByText(/\.º$/)).toHaveLength(1);
+});

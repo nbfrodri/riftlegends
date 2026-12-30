@@ -201,6 +201,17 @@ const bracketSlot = z.discriminatedUnion("kind", [
 ]);
 
 const bracket = z.strictObject({
+	/** Original regular-season rank or international qualifying seat, by team. */
+	entrySeeds: z
+		.record(
+			id,
+			z.strictObject({
+				place: z.int().min(1),
+				league: id.optional(),
+				split: stageNameSchema.shape.split,
+			}),
+		)
+		.optional(),
 	/** In play order: every series comes after the ones that feed it. */
 	matches: z.array(
 		z.strictObject({
