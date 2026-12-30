@@ -247,21 +247,29 @@ export const passes = (db: DatabaseSync) => {
 	return check.length === 1 && check[0]?.quick_check === "ok";
 };
 
-/** The meta of the career a copy holds: a compressed one is not unpacked. */
-const copyMeta = (path: string) =>
-	isPacked(path) ? metaOf(readLabel(path)?.meta) : readCareer(path, readMeta);
+/** A compressed copy whose label is damaged: only unpacking it tells more. */
+export type Unlabelled = Pick<Copy, "copy" | "savedAt"> & {
+	readonly gameDate?: undefined;
+};
 
-type CopyMeta = ReturnType<typeof copyMeta>;
+type CopyMeta = ReturnType<typeof readMeta> | "unlabelled";
+
+/** The meta of the career a copy holds: a compressed one is not unpacked. */
+const copyMeta = (path: string): CopyMeta =>
+	isPacked(path)
+		? (metaOf(readLabel(path)?.meta) ?? "unlabelled")
+		: readCareer(path, readMeta);
 
 /**
- * The copies in `dir` whose meta reads as a career's, the last written first.
- * Half-written copies, links and other files are not copies. `attempt` decides
- * whether a copy the disk cannot read is left out or throws.
+ * The copies in `dir` whose meta reads as a career's, or may once unpacked,
+ * the last written first. Half-written copies, links and other files are not
+ * copies. `attempt` decides whether a copy the disk cannot read is left out
+ * or throws.
  */
 export function copiesIn(
 	dir: string,
 	attempt: (read: () => CopyMeta) => CopyMeta,
-): Copy[] {
+): (Copy | Unlabelled)[] {
 	if (!existsSync(dir)) return [];
 	return readdirSync(dir, { withFileTypes: true })
 		.filter((entry) => entry.isFile() && entry.name.endsWith(".sqlite"))
@@ -272,6 +280,7 @@ export function copiesIn(
 			const meta = attempt(() => copyMeta(path));
 			if (!meta) return [];
 			const savedAt = statSync(path).mtime.toISOString();
+			if (meta === "unlabelled") return [{ copy, savedAt }];
 			return [
 				{ copy, gameDate: meta.gameDate, savedAt, ironman: meta.ironman },
 			];

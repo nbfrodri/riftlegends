@@ -385,7 +385,9 @@ export function careerLibrary(
 				}
 				return tracked(id, store, meta.gameDate);
 			});
-			if (replaces) packLater(id, "safety-migrate");
+			// Also one left plain by a start that ended before it was packed.
+			for (const copy of ["safety", "safety-migrate"] as const)
+				packLater(id, copy);
 			return career;
 		},
 

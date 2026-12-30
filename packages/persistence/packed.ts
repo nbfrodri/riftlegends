@@ -9,8 +9,8 @@ import {
 import { type FileHandle, open } from "node:fs/promises";
 import { crc32 } from "node:zlib";
 import { z } from "zod";
-import { finish, withTemporary } from "./atomic";
-import { CHUNK, isBadGzip, isGzip, packed, unpacked } from "./gzip";
+import { finish, retryingBusy, withTemporary } from "./atomic";
+import { CHUNK, inflated, isBadGzip, isGzip, packed, unpacked } from "./gzip";
 import { type MetaRow, metaRowOf, readCareer } from "./meta";
 import { copyAhead } from "./read-ahead";
 
@@ -59,7 +59,7 @@ const readAt = (path: string, at: number, length: number) => {
  */
 const fileSource = (path: string): Source => ({
 	length: statSync(path).size,
-	read: (at, length) => readAt(path, at, length),
+	read: (at, length) => retryingBusy(() => readAt(path, at, length)),
 });
 
 function* partsOf(source: Source) {
@@ -82,6 +82,12 @@ const EMPTY = Buffer.from([3, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 /** The fixed bytes, the length of the extra field and its subfield's head. */
 const HEAD = FIXED.length + 2 + SUBFIELD.length + 2;
 const MAX_HEADER = HEAD + 0xffff + 2;
+
+/** What the member of the career starts with, before its level and system. */
+const CAREER = Buffer.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0]);
+const CAREER_HEADER = CAREER.length + 2;
+/** What a member ends with: the CRC and the size of what it holds. */
+const END = 8;
 
 const uint16 = (value: number) => {
 	const bytes = Buffer.alloc(2);
@@ -122,8 +128,9 @@ const parseLabel = (start: Buffer): Label | undefined => {
 export const isPacked = (path: string) => isGzip(readAt(path, 0, 2));
 
 /**
- * The label of a compressed copy, or nothing if it is damaged: gzip ends with
- * the size of what it holds, so one cut short is known without unpacking it.
+ * The label of a compressed copy, or nothing if it cannot be trusted: gzip
+ * ends with the size of what it holds, so one cut short is known without
+ * unpacking it. The career may still be whole: `unpackCopy` tells.
  */
 export const readLabel = (path: string): Label | undefined => {
 	const label = parseLabel(readAt(path, 0, MAX_HEADER));
@@ -143,7 +150,6 @@ const writeAll = async (file: FileHandle, bytes: Uint8Array) => {
 
 /** Whether the compressed copy at `path` gives back `source`, byte by byte. */
 const givesBack = async (path: string, source: Source) => {
-	if (readLabel(path)?.length !== source.length) return false;
 	let at = 0;
 	try {
 		for await (const chunk of unpacked(partsOf(fileSource(path)))) {
@@ -185,16 +191,33 @@ export async function pack(to: string, source: Source, meta: MetaRow) {
 		});
 }
 
-/** Unpacks into `to` at most what the label says; false if it is damaged. */
+/**
+ * Unpacks the career into `to`, at most the size the label says, or the end of
+ * the file without one; false if its CRC does not match. So a copy whose label
+ * or size went wrong still gives its career.
+ */
 const unpack = async (from: string, to: string) => {
-	const label = readLabel(from);
-	if (!label) return false;
+	const source = fileSource(from);
+	const start = source.read(0, MAX_HEADER + EMPTY.length + CAREER_HEADER);
+	const found = Buffer.from(start).indexOf(CAREER);
+	const end = source.length - END;
+	const at = found + CAREER_HEADER;
+	if (found < 0 || at > end) return false;
+	const ending = Buffer.from(source.read(end, END));
+	const limit =
+		parseLabel(Buffer.from(start))?.length ?? ending.readUInt32LE(4);
 	const file = await open(to, "w");
 	let total = 0;
+	let check = 0;
 	try {
-		for await (const chunk of unpacked(partsOf(fileSource(from)))) {
+		const career: Source = {
+			length: end - at,
+			read: (from, length) => source.read(at + from, length),
+		};
+		for await (const chunk of inflated(partsOf(career))) {
 			total += chunk.length;
-			if (total > label.length) return false;
+			if (total > limit) return false;
+			check = crc32(chunk, check);
 			await writeAll(file, chunk);
 		}
 	} catch (error) {
@@ -203,7 +226,7 @@ const unpack = async (from: string, to: string) => {
 	} finally {
 		await file.close();
 	}
-	return total === label.length;
+	return check === ending.readUInt32LE(0);
 };
 
 /**

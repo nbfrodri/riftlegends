@@ -2,7 +2,14 @@ import { dirname } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { CareerHealth } from "@rift-legends/contracts";
 import { claimTemporary, withTemporary } from "./atomic";
-import { type Copy, copiesIn, copyPath, passes, restoreCopy } from "./backups";
+import {
+	type Copy,
+	copiesIn,
+	copyPath,
+	passes,
+	restoreCopy,
+	type Unlabelled,
+} from "./backups";
 import type { careerCopies } from "./copies";
 import {
 	CareerFileError,
@@ -114,6 +121,9 @@ interface Found {
 	readonly lost: boolean;
 }
 
+const isUnknownBackup = (error: unknown) =>
+	error instanceof CareerFileError && error.code === "unknown-backup";
+
 export function careerRecovery(
 	fileOf: (id: string) => string,
 	existing: (id: string) => string,
@@ -187,11 +197,31 @@ export function careerRecovery(
 		}
 	};
 
+	/** A copy with a damaged label, as the career it holds tells, if it does. */
+	const labelled = async (id: string, { copy, savedAt }: Unlabelled) => {
+		let found: Copy[] = [];
+		await onUnpacked(id, copy, (staged) => {
+			const meta = inspectOrBusy(id, staged, readMeta);
+			if (!meta) return;
+			const { gameDate, ironman } = meta;
+			found = [{ copy, savedAt, gameDate, ironman }];
+		}).catch((error: unknown) => {
+			if (!isUnknownBackup(error)) throw error;
+		});
+		return found;
+	};
+
 	/** The copies of `id`. One the disk cannot read throws: it may be the last. */
-	const copiesOf = (id: string) =>
-		copiesIn(backupsOf(id), (read) =>
+	const copiesOf = async (id: string) => {
+		const copies: Copy[] = [];
+		for (const copy of copiesIn(backupsOf(id), (read) =>
 			unlessLocked(id, () => unlessDamaged(read)),
-		);
+		))
+			copies.push(
+				...(copy.gameDate === undefined ? await labelled(id, copy) : [copy]),
+			);
+		return copies;
+	};
 
 	/** Whether the career or one of its copies is ironman (B5). */
 	const isIronman = (
@@ -251,10 +281,13 @@ export function careerRecovery(
 	 * Whether the career stays, as the safety copy, its copies, and whether it
 	 * may restore only the last valid one: it was ironman and is damaged.
 	 */
-	const recoveryOf = (id: string, accept: (store: CareerStore) => void) => {
+	const recoveryOf = async (
+		id: string,
+		accept: (store: CareerStore) => void,
+	) => {
 		const { meta, health } = examine(id, accept);
 		const keep = health !== "damaged";
-		const copies = copiesOf(id);
+		const copies = await copiesOf(id);
 		return { keep, copies, onlyLast: !keep && isIronman(meta, copies) };
 	};
 
@@ -285,9 +318,9 @@ export function careerRecovery(
 			const path = existing(id);
 			recoverCopies(dirname(path), id);
 			const meta = inspectOrBusy(id, path, readMeta);
-			let copies = copiesOf(id);
+			let copies = await copiesOf(id);
 			if (isIronman(meta, copies)) {
-				const { onlyLast, ...recovery } = recoveryOf(id, accept);
+				const { onlyLast, ...recovery } = await recoveryOf(id, accept);
 				const last =
 					onlyLast && (await firstValid(id, recovery.copies, accept));
 				copies = onlyLast
@@ -303,7 +336,7 @@ export function careerRecovery(
 		restore: (id, copy, accept = onlyReads) =>
 			exclusive(id, async (path) => {
 				recoverCopies(dirname(path), id);
-				const { keep, copies, onlyLast } = recoveryOf(id, accept);
+				const { keep, copies, onlyLast } = await recoveryOf(id, accept);
 				const index = copies.findIndex((backup) => backup.copy === copy);
 				if (index < 0) throw new CareerFileError("unknown-backup", id);
 				// The copy itself is checked below, once it is staged.

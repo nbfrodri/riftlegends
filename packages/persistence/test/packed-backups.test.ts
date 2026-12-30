@@ -89,19 +89,27 @@ afterEach(() => {
 	disk.locked = 0;
 });
 
+const deferred = () => {
+	let resolve = () => {};
+	const promise = new Promise<void>((done) => {
+		resolve = done;
+	});
+	return { promise, resolve };
+};
+
 /** Holds the next file opened: `reached` once it is, until `release`. */
 const hold = () => {
-	const reached = Promise.withResolvers<void>();
-	const released = Promise.withResolvers<void>();
+	const start = deferred();
+	const end = deferred();
 	disk.held = () => {
-		reached.resolve();
-		return released.promise;
+		start.resolve();
+		return end.promise;
 	};
 	return {
-		reached: reached.promise,
+		reached: start.promise,
 		release: () => {
 			disk.held = undefined;
-			released.resolve();
+			end.resolve();
 		},
 	};
 };

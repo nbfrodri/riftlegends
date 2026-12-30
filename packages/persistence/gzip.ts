@@ -1,5 +1,5 @@
-import { pipeline, Readable } from "node:stream";
-import { createGunzip, createGzip } from "node:zlib";
+import { pipeline, Readable, type Transform } from "node:stream";
+import { createGunzip, createGzip, createInflateRaw } from "node:zlib";
 
 // Gzip a chunk at a time, for the copies of a career (#1452) and the exported
 // file (#981). `node:zlib` works off the thread that asks.
@@ -21,7 +21,7 @@ export const isBadGzip = (error: unknown) =>
 /** `chunks`, each read once the last is taken; its reader gets their errors. */
 const through = (
 	chunks: Iterable<Uint8Array>,
-	zlib: ReturnType<typeof createGzip> | ReturnType<typeof createGunzip>,
+	zlib: Transform,
 ): AsyncIterable<Uint8Array> =>
 	pipeline(Readable.from(chunks, { highWaterMark: 1 }), zlib, () => {});
 
@@ -30,3 +30,7 @@ export const packed = (chunks: Iterable<Uint8Array>, level: number) =>
 
 export const unpacked = (chunks: Iterable<Uint8Array>) =>
 	through(chunks, createGunzip({ chunkSize: CHUNK }));
+
+/** As `unpacked`, for what is between the header and the end of a member. */
+export const inflated = (chunks: Iterable<Uint8Array>) =>
+	through(chunks, createInflateRaw({ chunkSize: CHUNK }));

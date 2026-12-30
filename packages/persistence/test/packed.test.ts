@@ -130,7 +130,6 @@ describe("a packed copy", () => {
 				fc.nat(7),
 				async (at, bit) => {
 					writeFileSync(packedPath(), flipped(whole, at, bit));
-					expect(readLabel(packedPath())).toBeUndefined();
 					expect(await unpackCopy(packedPath(), plainPath())).toBe(true);
 					expect(readFileSync(plainPath()).equals(bytes)).toBe(true);
 				},
@@ -161,11 +160,12 @@ describe("a packed copy", () => {
 		expect(statSync(plainPath()).size).toBeLessThanOrEqual(100);
 	});
 
-	it("is damaged when it is a gzip file with no label", async () => {
+	it("gives what a gzip file with no label holds, which its reader checks", async () => {
 		writeFileSync(packedPath(), gzipSync("a career"));
 		expect(isPacked(packedPath())).toBe(true);
 		expect(readLabel(packedPath())).toBeUndefined();
-		expect(await unpackCopy(packedPath(), plainPath())).toBe(false);
+		expect(await unpackCopy(packedPath(), plainPath())).toBe(true);
+		expect(readFileSync(plainPath(), "utf8")).toBe("a career");
 	});
 });
 

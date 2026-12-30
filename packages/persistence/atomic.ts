@@ -18,7 +18,8 @@ import { basename, dirname, join } from "node:path";
 // `<target>.part`, is never used, so it is never deleted.
 
 /** Windows refuses a rename onto a file another write is replacing at that
- * moment; it clears up in milliseconds, so the rename is tried again. */
+ * moment, or a read of one an antivirus holds; it clears up in milliseconds,
+ * so it is tried again. */
 const BUSY = new Set(["EPERM", "EACCES", "EBUSY"]);
 const TRIES = 10;
 const isBusy = (error: unknown) =>
@@ -31,16 +32,20 @@ const isBusy = (error: unknown) =>
 const pause = (ms: number) =>
 	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-const renameRetrying = (from: string, to: string) => {
+/** Runs `run` again while another program holds the file, for half a second. */
+export const retryingBusy = <T>(run: () => T): T => {
 	for (let attempt = 1; ; attempt++) {
 		try {
-			return renameSync(from, to);
+			return run();
 		} catch (error) {
 			if (!isBusy(error) || attempt >= TRIES) throw error;
 			pause(attempt * 10);
 		}
 	}
 };
+
+const renameRetrying = (from: string, to: string) =>
+	retryingBusy(() => renameSync(from, to));
 
 const renameRetryingAsync = async (from: string, to: string) => {
 	for (let attempt = 1; ; attempt++) {
