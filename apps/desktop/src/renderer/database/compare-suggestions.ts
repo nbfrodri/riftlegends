@@ -6,8 +6,7 @@ import type { DatabasePlayer } from "./database-filters";
 
 // Who to compare a player with before typing a name (#858): players of the
 // same role, in three groups. Ties go by id, so the lists never depend on the
-// order of the content. "Your player in that role" comes with the career's
-// market and squad (plan 17).
+// order of the content. The user's own in that role go before them (#2252, `own-club.ts`).
 
 const byId = (a: DatabasePlayer, b: DatabasePlayer) =>
 	a.id < b.id ? -1 : a.id > b.id ? 1 : 0;

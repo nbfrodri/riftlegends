@@ -19,6 +19,13 @@ type User = Awaited<ReturnType<typeof openMarket>>["user"];
 
 const card = () => within(screen.getByRole("dialog"));
 
+/** What a screen reader reads of an option: no crest nor photo. */
+function readOut(option: HTMLElement) {
+	const read = option.cloneNode(true) as HTMLElement;
+	for (const hidden of read.querySelectorAll("[aria-hidden]")) hidden.remove();
+	return read.textContent ?? "";
+}
+
 /** Opens the list and tells its groups, each with what its options say. */
 async function groupsOf(user: User, select: HTMLElement) {
 	await user.click(select);
@@ -29,9 +36,7 @@ async function groupsOf(user: User, select: HTMLElement) {
 			const label = group.getAttribute("aria-labelledby") ?? "";
 			return {
 				name: document.getElementById(label)?.textContent ?? "",
-				options: within(group)
-					.getAllByRole("option")
-					.map(({ textContent }) => textContent ?? ""),
+				options: within(group).getAllByRole("option").map(readOut),
 			};
 		});
 }
@@ -48,9 +53,9 @@ test("the starter comes first, once, and the keyboard reaches him first", async 
 		expect.stringMatching(/^KilnaraTitular \d+$/),
 	]);
 	const below = groups.slice(2).flatMap(({ options }) => options);
-	expect(below.some((option) => option.startsWith("Quaybo"))).toBe(true);
+	expect(below).toContainEqual(expect.stringMatching(/^Quaybo/));
 	expect(below.some((option) => option.startsWith("Kilnara"))).toBe(false);
-	await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+	await user.keyboard("{ArrowDown}{Enter}");
 	expect(card().getByRole("img", { name: "Retrato de Kilnara" })).toBeTruthy();
 });
 

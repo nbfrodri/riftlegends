@@ -5,6 +5,10 @@ import {
 	type StaffRole,
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
+import type {
+	SearchSelectGroup,
+	SearchSelectItem,
+} from "@rift-legends/ui-kit/components/search-select";
 import { useNavigate } from "@tanstack/react-router";
 import {
 	type ComponentProps,
@@ -16,16 +20,23 @@ import {
 import { useTranslation } from "react-i18next";
 import { useCareerSession } from "../careers/career-session";
 import { useFinances } from "../careers/finances";
+import { useCareerClub } from "../competition/active-season";
 import { useContentDatabase } from "../competition/season";
 import { EstimatedText } from "../estimated-mark";
 import { StaffValue } from "../market/value-in-card";
 import { type Cohort, staffGroups } from "./card/card-groups";
 import { ATTRIBUTE_FLOOR, type Chart } from "./card/chart";
 import { StaffContract } from "./card/contract/contract-view";
-import { compareItem, PersonCard, type PersonView } from "./card/person-card";
+import {
+	compareItem,
+	ownItem,
+	PersonCard,
+	type PersonView,
+} from "./card/person-card";
 import { LevelFigure } from "./card/portrait";
 import { Posts } from "./card/posts";
 import { VersusRow } from "./card/versus";
+import { type OwnMember, ownStaff } from "./own-club";
 import { type Member, type Staff, staffRows, staffSlots } from "./staff-table";
 
 /** What a card opens on: another view than the profile, or the post they are looked at for. */
@@ -79,6 +90,50 @@ const cohortOf = (
 	people: members.filter(({ knownRole }) => knownRole.role === role),
 });
 
+/**
+ * Who the card can compare the member with: "no one", the average of the post
+ * and everybody by known role. The user's `own` in the post come first
+ * (#2252) until something is typed.
+ */
+function staffOptions(
+	member: Member,
+	members: readonly Member[],
+	own: readonly OwnMember[],
+	average: SearchSelectItem | undefined,
+	t: Translate,
+): { suggestions?: SearchSelectGroup[]; groups: SearchSelectGroup[] } {
+	const nobody = { value: "", label: t("playerRadar.none") };
+	const averages = average ? [average] : [];
+	const byRole = (skipped: ReadonlySet<string>): SearchSelectGroup[] =>
+		STAFF_ROLES.map((role) => ({
+			label: t(`staff.role.${role}`),
+			items: members
+				.filter(
+					({ id, knownRole }) => knownRole.role === role && !skipped.has(id),
+				)
+				.map(compareItem),
+		})).filter(({ items }) => items.length);
+	const groups = [
+		{ items: [nobody, ...averages] },
+		...byRole(new Set([member.id])),
+	];
+	if (!own.length) return { groups };
+	return {
+		groups,
+		suggestions: [
+			{ items: [nobody] },
+			{
+				label: t("playerRadar.own"),
+				items: own.map(({ member: person, post }) =>
+					ownItem({ kind: "staff", person }, post),
+				),
+			},
+			...(average ? [{ label: t("card.mean.post"), items: averages }] : []),
+			...byRole(new Set([member.id, ...own.map((one) => one.member.id)])),
+		],
+	};
+}
+
 /** The card of someone of the staff (plan 29, #2002), as a modal. */
 export function StaffDialog({
 	member,
@@ -100,6 +155,7 @@ export function StaffDialog({
 }) {
 	const { t, i18n } = useTranslation();
 	const career = useCareerSession();
+	const club = useCareerClub();
 	const [compareId, setCompareId] = useState("");
 	const [view, setView] = useState<PersonView>(career ? first : "profile");
 	const slot = staffSlots(
@@ -152,22 +208,13 @@ export function StaffDialog({
 			trigger={trigger}
 			fallback={fallback}
 			onClose={onClose}
-			options={{
-				groups: [
-					{
-						items: [
-							{ value: "", label: t("playerRadar.none") },
-							...(mean ? [{ value: AVERAGE, label }] : []),
-						],
-					},
-					...STAFF_ROLES.map((role) => ({
-						label: t(`staff.role.${role}`),
-						items: members
-							.filter((p) => p.id !== member.id && p.knownRole.role === role)
-							.map(compareItem),
-					})).filter((group) => group.items.length),
-				],
-			}}
+			options={staffOptions(
+				member,
+				members,
+				ownStaff(member, members, staff.positions, { club, wanted: post, t }),
+				mean && { value: AVERAGE, label },
+				t,
+			)}
 			compareId={compareId}
 			onCompare={setCompareId}
 			views={[

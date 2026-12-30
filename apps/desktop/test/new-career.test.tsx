@@ -363,12 +363,16 @@ test("«Al azar» creates the same career as choosing that club by hand (#2240)"
 		await toSettings(user);
 		await user.click(start());
 		await vi.waitFor(() => expect(core.send).toHaveBeenCalled());
-		const { kind, payload } = core.send.mock.calls[0]?.[0] as {
-			kind: string;
-			payload: Record<string, unknown>;
-		};
+		const [command] = core.send.mock.calls[0] ?? [];
 		cleanup();
-		return { team, kind, payload: { ...payload, seed: 0 } };
+		// The seed is each career's own.
+		return {
+			team,
+			command: {
+				...command,
+				payload: { ...(command?.payload as object), seed: 0 },
+			},
+		};
 	};
 	const drawn = await createdWith((user) =>
 		user.click(screen.getByRole("button", { name: "Al azar" })),
@@ -381,7 +385,10 @@ test("«Al azar» creates the same career as choosing that club by hand (#2240)"
 		await user.click(option as Element);
 	});
 	expect(byHand).toEqual(drawn);
-	expect(byHand.payload.team).toBe(drawn.team);
+	expect(byHand.command).toMatchObject({
+		kind: "career.create",
+		payload: { team: drawn.team },
+	});
 });
 
 describe("J4: Volver", () => {

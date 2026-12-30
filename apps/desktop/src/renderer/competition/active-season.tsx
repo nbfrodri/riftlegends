@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, use } from "react";
+import { useCareerSession } from "../careers/career-session";
 import type { CoreRequestError } from "../core";
 import { type SeasonHandle, useExhibitionSeason } from "./season";
 
@@ -66,6 +67,13 @@ export interface ActiveSeason {
 	readonly mine?: string | undefined;
 	/** Throws the exhibition season away; a scoped season has none. */
 	readonly restart?: () => void;
+}
+
+/** The user's club in a career; none outside one or while they have no club. */
+export function useCareerClub(): string | undefined {
+	const career = useCareerSession();
+	const scope = use(ScopeContext);
+	return career ? scope?.mine : undefined;
 }
 
 /** The season in scope; the exhibition season, created on first use, without one. */

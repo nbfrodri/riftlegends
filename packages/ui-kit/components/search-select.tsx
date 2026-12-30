@@ -13,6 +13,8 @@ export interface SearchSelectItem {
 	detail?: ReactNode;
 	/** Decorative icon (a logo) before the label, in the list and the trigger. */
 	icon?: ReactNode;
+	/** Decorative photo of a person before the label, in the list only. */
+	photo?: ReactNode;
 }
 
 export interface SearchSelectGroup {
@@ -152,6 +154,11 @@ export function SearchSelect(props: {
 												>
 													<span className="flex min-w-0 items-center gap-2">
 														{item.icon && <ItemIcon icon={item.icon} />}
+														{item.photo && (
+															<span aria-hidden="true" className="shrink-0">
+																{item.photo}
+															</span>
+														)}
 														<span className="truncate">{item.label}</span>
 													</span>
 													<span className="flex shrink-0 items-center gap-2 text-[13px] text-muted">
