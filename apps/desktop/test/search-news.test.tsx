@@ -54,6 +54,7 @@ const candidate = (player: string) => ({
 	reasons: [{ kind: "upgrade", value: 4 }],
 	salary: null,
 	signed: false,
+	clubClosed: false,
 });
 const NAMES = ["shoal-mid", "breakwater-mid", "sunspoke-mid"];
 const list = {

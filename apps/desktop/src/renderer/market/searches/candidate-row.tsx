@@ -118,7 +118,7 @@ export function CandidateRow({
 			) : (
 				<>
 					<span className="grid min-w-0 gap-1 leading-tight">
-						<span className="font-semibold text-[15px]">{first?.text} </span>
+						<span className="font-semibold text-[14px]">{first?.text} </span>
 						{others.length > 0 && (
 							<span className="text-[13px] text-muted">
 								{others.map(({ kind, text }) => (
