@@ -202,6 +202,12 @@ describe("a saved career of schema v2 (N22)", () => {
 			...before,
 			content: null,
 			match: null,
+			// The empty lists of v31 (#1800).
+			people: {
+				secondDivisions: { teams: [], players: [], staff: [], academies: [] },
+				legends: [],
+				freeAgents: [],
+			},
 		});
 		expect(
 			["facts", "series"].map((name) =>
