@@ -5,6 +5,10 @@ import { matchSetup } from "./fixtures/setup";
 import { type Contest, MATCH_CONTESTS, matchDuration, playMatch } from "./loop";
 import { playGame } from "./play";
 
+/** What a kill pays its killer and what its assists share (#1301). */
+const KILL = 300;
+const ASSISTS = 150;
+
 const SEEDS = [1, 2, 3, 7, 11, 42, 99, 123];
 const LANES = ["top", "mid", "bot"] as const;
 
@@ -239,8 +243,8 @@ describe("map snapshots (Q4)", () => {
 	// The gold of a kill in a lane trade is not farm: the kill, the solo
 	// bonus and an assist bag nobody took (#1174).
 	it.each([
-		["top", 150 + 100],
-		["bot", 150 + 100 + 50],
+		["top", 150 + KILL],
+		["bot", 150 + KILL + ASSISTS],
 	] as const)(
 		"a kill in a %s lane trade adds no CS to the winner's lane",
 		(lane, laneGold) => {
@@ -255,8 +259,8 @@ describe("map snapshots (Q4)", () => {
 	// Lane pressure can pay a won lane less than 150 (#907): its kill does not
 	// fill the farm up to 150.
 	it.each([
-		["top", 100],
-		["bot", 100 + 50],
+		["top", KILL],
+		["bot", KILL + ASSISTS],
 	] as const)(
 		"a %s lane trade that paid 60 farms the same with or without a kill",
 		(lane, kill) => {

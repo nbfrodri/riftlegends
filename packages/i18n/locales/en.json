@@ -1598,7 +1598,7 @@
 	"draft.match.causes.favored": "Helped",
 	"draft.match.causes.against": "Held back",
 	"draft.match.causes.contest": "Contest",
-	"draft.match.causes.goldWeight": "Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle, most of all from the second baron on. While a team has the Baron buff, it counts for little in fights.",
+	"draft.match.causes.goldWeight": "Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle, most of all from the second baron on. There it weighs less until 20:00, and even less until 15:00. While a team has the Baron buff, it counts for little in fights.",
 	"draft.match.causes.small": "<1%",
 	"draft.match.kind.lane": "Lane pressure",
 	"draft.match.kind.gank": "Gank",
