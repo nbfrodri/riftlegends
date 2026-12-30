@@ -93,6 +93,8 @@ const slow: Record<string, string[]> = {
 		// The whole real content loaded, saved and read back; a real sample formatted
 		// as the report: ~0.6 s idle, past 5 s under load (#1781).
 		"packages/core/career/saved-career-real.test.ts",
+		// Loads and saves the real content with everybody of a career (#1800).
+		"packages/core/career/career-people-real.test.ts",
 		// Careers of one to five seasons that ask for decisions, and 16 of two for
 		// their properties (#2087); their promises, bets and the board's rows, too.
 		"packages/core/career/dilemmas/cycle.test.ts",
@@ -243,6 +245,8 @@ const slow: Record<string, string[]> = {
 		"packages/persistence/test/migrations.test.ts",
 		// Migrates a copy of the real content to its staff (#1438).
 		"packages/persistence/test/staff-real.test.ts",
+		// Migrates a copy of the real content to its people (#1800).
+		"packages/persistence/test/people-real.test.ts",
 		// Plays a season, saving and reopening the career after each command (#1304).
 		"packages/persistence/test/season.test.ts",
 		// Saves each command of two series of the user, a checkpoint before each (#2050).

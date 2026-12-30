@@ -1,7 +1,7 @@
 import { encodeFact } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { core } from "../competition/season-human.fixtures";
-import { loadRealContent } from "../content";
+import { loadRealCareerContent } from "../content";
 import { careerCore, type Fact, playToTheEnd } from "./career.fixtures";
 
 // Plan 13, C3: the season's commands work the same inside the career as in the
@@ -53,7 +53,7 @@ describe("the season inside the career (C3)", () => {
 		expect(created).toMatchObject({
 			type: "career.created",
 			content: "real",
-			contentVersion: loadRealContent().version,
+			contentVersion: loadRealCareerContent().version,
 		});
 		const overview = career.query("season.overview", {}) as {
 			competitions: unknown[];
