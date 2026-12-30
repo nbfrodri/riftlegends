@@ -107,6 +107,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/test/calibration-report-coverage.test.ts",
 		// Parses the whole real content for the versions of its goldens (#1950).
 		"packages/core/test/golden-coherence.test.ts",
+		// Three AI series per seed.
+		"packages/core/test/natures-unread.test.ts",
 		// 12,000 fights: ~1.5 s idle, past 5 s under load (#1773).
 		"packages/core/match/trades-sample.test.ts",
 		// Three samples of 12,000 fights against the pro tables (#1950).

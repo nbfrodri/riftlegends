@@ -1,6 +1,6 @@
 # Handoff del 21-12-2026
 
-Estado: archivado (sustituido por [2026-12-27-cierre-fase-3-5.md](../../handoffs/2026-12-27-cierre-fase-3-5.md)).
+Estado: archivado (sustituido por [2026-12-27-cierre-fase-3-5.md](2026-12-27-cierre-fase-3-5.md)).
 
 Consulta el [orden de la Fase 3.5](../../plans/00-plan-general.md#orden-de-trabajo) y el [estado de la Fase 6](../../plans/00-plan-general.md#fase-6--jugadores-mercado-y-temporadas). Este relevo sustituye al [del 15-12](./2026-12-15-fase35-y-cierre-fase5.md).
 
