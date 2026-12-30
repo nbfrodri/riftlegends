@@ -1,5 +1,18 @@
-import { type CareerOverview, CONTRACT_VERSION } from "@rift-legends/contracts";
-import { type RefObject, useEffect, useId, useMemo, useRef } from "react";
+import {
+	type CareerOverview,
+	CONTRACT_VERSION,
+	type OpenDilemma,
+} from "@rift-legends/contracts";
+import { CalendarDays } from "lucide-react";
+import {
+	type Ref,
+	type RefObject,
+	useEffect,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useActiveSeason } from "../../competition/active-season";
 import { dayDate } from "../../competition/names";
@@ -10,6 +23,12 @@ import { SeriesContentProvider } from "../../draft/session";
 import { useMarketRows, useNegotiations } from "../../market/market-data";
 import { useUntil } from "../../market/window-text";
 import { useCareerSession, useGameDate } from "../career-session";
+import {
+	ClosedDecision,
+	OpenDecision,
+	useOpenDecision,
+} from "../decision/decision";
+import { Crest } from "../news/drawing-parts";
 import { CastProvider, castOf } from "../news/news-data";
 import { useOffers } from "../offers";
 import { useKeptLetters } from "./kept-letters";
@@ -22,7 +41,7 @@ import { type MailContext, useWaitingLetters } from "./waiting-letters";
 
 // Carrera > Correo (plan 56, design A; #2123): a message open and, next to it,
 // what waits for the user's answer and what is only to read. Nothing is
-// answered here but where it always was.
+// answered here but a decision (#2090): the rest, where it always was.
 
 /** The message that is open: without one, the most urgent. */
 export interface MailSearch {
@@ -102,7 +121,8 @@ function MailOf({ session, search, onSearch }: Place & { session: number }) {
 	);
 	const talks = useNegotiations();
 	const jobs = useOffers(session);
-	const error = mail.error ?? home.error ?? contentError;
+	const question = useOpenDecision(session);
+	const error = question.error ?? mail.error ?? home.error ?? contentError;
 	const isReady = mail.isReady && !!home.data && !!database;
 	const count = mail.waiting.length;
 	return (
@@ -140,6 +160,7 @@ function MailOf({ session, search, onSearch }: Place & { session: number }) {
 						jobs: jobs.data ?? [],
 					}}
 					home={home.data}
+					question={question.data ?? null}
 					message={search.message}
 					onOpen={onSearch}
 					list={list}
@@ -177,6 +198,7 @@ function useRows(mail: Mail, context: MailContext, home: CareerOverview) {
 			isNew: mail.isNew(message),
 			days: message.day === null ? null : daysTo(message.day),
 			until: message.day === null ? null : until(message.day),
+			isDecision: message.kind === "dilemma",
 		})),
 		kept: mail.kept.map((message) => ({
 			id: message.id,
@@ -186,6 +208,7 @@ function useRows(mail: Mail, context: MailContext, home: CareerOverview) {
 			position: message.position,
 			oldTeam: message.team === context.club ? null : message.team,
 			isOfNow: message.team === context.club && message.year === home.year,
+			decision: message.kind === "dilemma" ? message : null,
 		})),
 	};
 }
@@ -194,6 +217,7 @@ function Letters({
 	mail,
 	context,
 	home,
+	question,
 	message,
 	onOpen,
 	list,
@@ -202,6 +226,8 @@ function Letters({
 	mail: Mail;
 	context: MailContext;
 	home: CareerOverview;
+	/** The decision that waits, whose message is its card. */
+	question: OpenDilemma | null;
 	/** The one picked, if any: once answered it no longer waits. */
 	message: string | undefined;
 	onOpen: (search: MailSearch) => void;
@@ -211,34 +237,32 @@ function Letters({
 }) {
 	const { t } = useTranslation();
 	const label = useId();
-	const { waiting, kept } = useRows(mail, context, home);
+	const rows = useRows(mail, context, home);
+	const { waiting, kept } = rows;
 	const { list: keptList, readMore } = useOlder(kept.length, mail.more);
-	const picked = ({ id }: { id: string }) => id === message;
-	const urgent =
-		waiting.find(picked) ?? (kept.some(picked) ? undefined : waiting[0]);
-	const read = kept.find(picked) ?? kept[0];
+	const { urgent, read, title, setAnswered } = useOpened(rows, message);
+	const pick = (search: MailSearch) => {
+		setAnswered(null);
+		onOpen(search);
+	};
 	const open = urgent ?? read;
 	if (!open) return children;
 	return (
 		<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_clamp(324px,25.3vw,460px)] grid-rows-[minmax(0,1fr)] gap-3">
-			{urgent ? (
-				<Message
-					id={urgent.id}
-					letter={urgent.letter}
-					until={urgent.until}
-					oldTeam={null}
-					isOfNow
-				/>
-			) : (
-				read && <Message {...read} />
-			)}
+			<Opened
+				urgent={urgent}
+				read={read}
+				question={question}
+				title={title}
+				onAnswered={setAnswered}
+			/>
 			<div className="flex min-h-0 min-w-0 flex-col gap-3">
 				{waiting.length > 0 && (
 					<WaitingList
 						rows={waiting}
 						list={list}
 						open={open.id}
-						onOpen={(message) => onOpen({ message })}
+						onOpen={(message) => pick({ message })}
 					/>
 				)}
 				{kept.length > 0 && (
@@ -252,7 +276,7 @@ function Letters({
 							label={label}
 							open={open.id}
 							onOpen={(message) =>
-								onOpen({
+								pick({
 									message,
 									position: kept.find(({ id }) => id === message)?.position,
 								})
@@ -264,6 +288,77 @@ function Letters({
 			</div>
 		</div>
 	);
+}
+
+type Rows = ReturnType<typeof useRows>;
+type WaitingRow = Rows["waiting"][number];
+type KeptRow = Rows["kept"][number];
+
+/**
+ * What is open: a decision, waiting or over, is its card (#2090), and the rest
+ * always the same `Message`, or the reader would not hear the next one.
+ */
+function Opened({
+	urgent,
+	read,
+	question,
+	title,
+	onAnswered,
+}: {
+	urgent: WaitingRow | undefined;
+	read: KeptRow | undefined;
+	question: OpenDilemma | null;
+	/** That of a decision that is over. */
+	title: Ref<HTMLHeadingElement>;
+	onAnswered: (id: string) => void;
+}) {
+	if (urgent?.isDecision) {
+		const { id } = urgent;
+		// Read apart, it may come later or leave before its message.
+		if (question?.id !== id) return <div className="bg-panel" />;
+		return (
+			<OpenDecision question={question} onAnswered={() => onAnswered(id)} />
+		);
+	}
+	if (urgent) return <Message {...urgent} oldTeam={null} isOfNow />;
+	if (!read?.decision) return read && <Message {...read} />;
+	const { decision, date, isOfNow, oldTeam } = read;
+	return (
+		<ClosedDecision told={decision} isOfNow={isOfNow} ref={title}>
+			<p className="mt-auto flex items-center gap-2 text-[15px] text-muted">
+				<CalendarDays aria-hidden="true" className="size-[18px]" />
+				{date}
+				{oldTeam !== null && <Crest club={oldTeam} className="h-6 w-8" />}
+			</p>
+		</ClosedDecision>
+	);
+}
+
+/**
+ * The message on show: the one picked or the most urgent. A decision just
+ * answered stays, now closed, and takes the focus of the button that is gone.
+ */
+function useOpened({ waiting, kept }: Rows, message: string | undefined) {
+	const [answered, setAnswered] = useState<string | null>(null);
+	const title = useRef<HTMLHeadingElement>(null);
+	// What it was while it waited begins the id it is kept with.
+	const closed =
+		answered === null
+			? undefined
+			: kept.find(({ id }) => id.startsWith(`${answered}@`));
+	const isClosed = closed !== undefined;
+	useEffect(() => {
+		if (isClosed) title.current?.focus();
+	}, [isClosed]);
+	const picked = ({ id }: { id: string }) => id === message;
+	const urgent =
+		waiting.find(picked) ?? (kept.some(picked) ? undefined : waiting[0]);
+	return {
+		urgent: isClosed ? undefined : urgent,
+		read: closed ?? kept.find(picked) ?? kept[0],
+		title,
+		setAnswered,
+	};
 }
 
 /** Reads an older page and leaves the focus on its first message. */

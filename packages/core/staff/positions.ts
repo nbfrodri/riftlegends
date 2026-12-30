@@ -9,7 +9,7 @@ import { positionLevel } from "./level";
 
 // Plan 29, §3: who holds each position of a team. The posts are the quotas
 // (one head coach, one assistant, three analyst slots, one coach per position
-// and one psychologist), and one person holds one post at most (P4). The AI
+// and one psychologist and director), with one post per person (P4). The AI
 // fills them by known role and promotes when its head coach is missing (P8).
 // The career command that stores them is #1600.
 
@@ -55,6 +55,7 @@ const POSTS: readonly Post[] = [
 	{ role: "analyst", slot: 2 },
 	...ROLES.map((position): Post => ({ role: "positionalCoach", position })),
 	{ role: "psychologist" },
+	{ role: "sportingDirector" },
 ];
 
 const keyOf = (post: Post): string => {

@@ -24,6 +24,7 @@ const PLACES: readonly StaffPost[] = [
 		position,
 	})),
 	{ role: "psychologist" },
+	{ role: "sportingDirector" },
 ];
 
 export const keyOf = (post: StaffPost): string => {

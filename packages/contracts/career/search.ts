@@ -76,7 +76,7 @@ export const validSearchDays = ({ day, until }: z.infer<typeof order>) =>
 export const savedSearches = z.strictObject({
 	running: z
 		.array(order.refine(validSearchDays))
-		.max(4)
+		.max(5)
 		.refine(
 			(orders) => new Set(orders.map((s) => s.person)).size === orders.length,
 		),

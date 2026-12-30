@@ -110,10 +110,10 @@ describe("the trust of a board", () => {
 	);
 
 	test.each([
-		["es-ES", false, "Si falla el próximo objetivo, lo despide."],
-		["es-ES", true, "Si fallas el próximo objetivo, te despide."],
-		["en-US", false, "If they miss the next objective, they are sacked."],
-		["en-US", true, "If you miss the next objective, you are sacked."],
+		["es-ES", false, "Si falla el próximo objetivo, lo puede despedir."],
+		["es-ES", true, "Si fallas el próximo objetivo, te puede despedir."],
+		["en-US", false, "If they miss the next objective, they may be sacked."],
+		["en-US", true, "If you miss the next objective, you may be sacked."],
 	])(
 		"says when the next miss sacks, not another season (%s, own %s)",
 		async (locale, mine, why) => {

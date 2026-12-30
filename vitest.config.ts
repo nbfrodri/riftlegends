@@ -94,11 +94,12 @@ const slow: Record<string, string[]> = {
 		// as the report: ~0.6 s idle, past 5 s under load (#1781).
 		"packages/core/career/saved-career-real.test.ts",
 		// Careers of one to five seasons that ask for decisions, and 16 of two for
-		// their properties (#2087); their promises and bets, too (#2088).
+		// their properties (#2087); their promises, bets and the board's rows, too.
 		"packages/core/career/dilemmas/cycle.test.ts",
 		"packages/core/career/dilemmas/cycle-season.test.ts",
 		"packages/core/career/dilemmas/promises.test.ts",
 		"packages/core/career/dilemmas/bets.test.ts",
+		"packages/core/career/dilemmas/board.test.ts",
 		// A real career up to its first draft, and one of two seasons (#1625).
 		"packages/core/career/draft-advice-meta.test.ts",
 		// Creates careers with the whole real content and reads one back (#993).
@@ -135,6 +136,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/season-kept-draw.test.ts",
 		// Twelve real years without their games, with other results each (#2032, #2035).
 		"packages/core/competition/region-seats-year.test.ts",
+		// Two real years without their games, their dates read each day (#2233).
+		"packages/core/competition/stage-dates-real.test.ts",
 		// Seasons played to rebuild their draws, some from the real content (#852).
 		"packages/core/competition/draw-view.test.ts",
 		"packages/core/career/saved-season.test.ts",

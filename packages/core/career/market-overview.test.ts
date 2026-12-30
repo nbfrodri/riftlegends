@@ -104,8 +104,8 @@ describe("the limits", () => {
 });
 
 it("counts the posts of the staff and the empty ones", () => {
-	expect(clubOverview(staffMarket()).posts).toEqual({ filled: 3, total: 11 });
-	expect(clubOverview(game).posts).toEqual({ filled: 0, total: 11 });
+	expect(clubOverview(staffMarket()).posts).toEqual({ filled: 3, total: 12 });
+	expect(clubOverview(game).posts).toEqual({ filled: 0, total: 12 });
 });
 
 it("has no club to show before the career or after a sacking", () => {

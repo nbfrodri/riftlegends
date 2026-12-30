@@ -3,7 +3,7 @@ import { careerWithStaff, openTeamStaff } from "../team-staff-flow";
 import { captureScreen } from "./capture";
 
 // Plan 29, U5 (#1935): the staff of a real team, with two open posts on the
-// bench, and of one with its eleven posts covered.
+// bench, and of one with its twelve posts covered.
 
 test.skip(
 	process.platform !== "linux",

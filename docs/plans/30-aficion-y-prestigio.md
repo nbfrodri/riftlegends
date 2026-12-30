@@ -56,6 +56,7 @@ La cifra es del juego. No se muestran seguidores reales ni se da a entender que 
 | D2 | Cerrar y reabrir da la misma parte, el mismo puesto y los mismos motivos | Cierre entre temporadas |
 | D3 | Una carrera anterior abre igual y empieza a moverse en su siguiente pretemporada | A mitad de la quinta temporada; al despedirte |
 | D4 | La popularidad de todas las plantillas se lee con una sola consulta (por conteo) | Club con menos de cinco jugadores usados |
+| D5 | El valor de mercado lee desde dos temporadas antes de la actual y da el mismo palmarés reciente que la lectura completa para cada jugador (#2158, R04) | Alternar con el historial completo y guardar un premio |
 
 ### Popularidad (`packages/core/players/popularity.ts`, puro)
 

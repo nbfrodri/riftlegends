@@ -37,6 +37,7 @@ import {
 import { Areas, EstimatedNote, Name } from "../database/team-staff";
 import { useStaffTerms } from "../market/market-data";
 import { useSeasonYear } from "./career-session";
+import { DirectorInstructions } from "./director-instructions";
 import { useOpenOffers } from "./offers";
 import { PostSelect } from "./post-select";
 import { useSeasonCommand } from "./season-command";
@@ -237,6 +238,14 @@ function Posts({
 		}));
 	const post = (seat: (typeof seats)[number]): PostProps => ({
 		...seat,
+		tool: seat.slot.role === "sportingDirector" && seat.person && (
+			<DirectorInstructions
+				person={seat.person.id}
+				busy={busy || locked}
+				send={send}
+				onSaved={setChange}
+			/>
+		),
 		help: help(seat.slot.role),
 		until: seat.person && endOf(seat.person),
 		onStaff: openStaff,
@@ -269,7 +278,7 @@ function Posts({
 			<div className="relative grid shrink-0 grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] gap-[clamp(12px,1.4vw,24px)]">
 				{head && <HeadCoachPost {...post(head)} />}
 				<div className="flex min-w-0 flex-col gap-[clamp(10px,1.7vh,20px)]">
-					<ul className="m-0 flex list-none flex-col gap-2 p-0">
+					<ul className="m-0 flex list-none flex-col gap-1.5 p-0">
 						{rest
 							.filter(({ slot }) => !slot.position)
 							.map((seat) => (
@@ -305,6 +314,8 @@ type PostProps = {
 	until: number | undefined;
 	onStaff: OnStaff;
 	select: (className: string) => ReactNode;
+	/** What else is done with who has it. */
+	tool?: ReactNode;
 };
 
 /** Their level and, under it, the year their contract ends. */
@@ -497,6 +508,7 @@ function PostRow({
 	until,
 	onStaff,
 	select,
+	tool,
 	small,
 }: PostProps & { small?: boolean }) {
 	return (
@@ -506,7 +518,7 @@ function PostRow({
 				"flex min-w-0 items-center",
 				small
 					? "h-[clamp(44px,6.4vh,70px)] gap-2 px-2"
-					: "h-[clamp(54px,8.2vh,92px)] gap-3 px-3",
+					: "h-[clamp(51px,7.1vh,92px)] gap-3 px-3",
 			)}
 		>
 			<CardPhoto
@@ -533,6 +545,7 @@ function PostRow({
 					? "flex-1 gap-1 px-1.5 text-[clamp(13px,1.7vh,17px)]"
 					: "flex-1 px-3 py-[clamp(5px,0.9vh,10px)] font-semibold text-[clamp(15px,2vh,20px)]",
 			)}
+			{tool}
 			<span
 				className={cn(
 					"flex shrink-0 justify-end",
