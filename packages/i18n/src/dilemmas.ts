@@ -4,7 +4,7 @@ import type en from "../locales/en.json";
 // The text of a decision of the career (plan 55, X1 to X3): what made it come,
 // its options and what missing an objective can bring, filled only with figures.
 
-type Asked = "final" | "top4" | "playoffs" | "notLast";
+type Asked = "final" | "top4" | "top6" | "playoffs" | "notLast";
 
 /** What a question carries for its text, as `career.dilemma` tells it. */
 interface DilemmaLine {

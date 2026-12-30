@@ -98,6 +98,8 @@ export interface Career {
 	 * one (plan 55, B1). It comes from the facts, never from the save.
 	 */
 	readonly objectiveChanges: readonly ObjectiveChange[];
+	/** The first season whose boards ask by place (#2236); none, if not yet. */
+	readonly askedByPlaceSince?: number;
 	/** The board's verdicts, in the order they came (plan 14, O3). */
 	readonly verdicts: readonly ObjectiveVerdict[];
 	/** The earlier seasons' verdicts, oldest first; the offseason fills it (plan 14 §6). */
@@ -223,6 +225,7 @@ export function createCareer(
 	const money = opened
 		? openingMoney(opened, set)
 		: { finances: null, contracts: [], facts: [] };
+	const asked = { objectiveChanges: [], askedByPlaceSince: payload.year };
 	const promotions = staffPromotions(content);
 	const versions = {
 		game: state.setup.gameVersion,
@@ -246,7 +249,7 @@ export function createCareer(
 				sackingChosen: true,
 				season: created.state,
 				objectives: board.objectives,
-				objectiveChanges: [],
+				...asked,
 				verdicts: [],
 				history: [],
 				sacked: null,
@@ -269,7 +272,7 @@ export function createCareer(
 					managers,
 					sacking,
 					finances: money.finances,
-					objectiveChanges: [],
+					...asked,
 				}),
 				finances: money.finances,
 				recordRows: state.setup.recordRows,

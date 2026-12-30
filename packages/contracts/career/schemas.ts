@@ -31,11 +31,24 @@ export const careerEnd = z.enum(["unemployed"]);
 
 /**
  * What the board asks of a split of the team's league (plan 14, O1): reach the
- * final, finish in the top 4, reach the playoffs or not finish last.
+ * final, finish in the top 4 or the top 6, reach the playoffs or not finish last.
  */
-const OBJECTIVE_TARGETS = ["final", "top4", "playoffs", "notLast"] as const;
+const OBJECTIVE_TARGETS = [
+	"final",
+	"top4",
+	"top6",
+	"playoffs",
+	"notLast",
+] as const;
 
 export const objectiveTarget = z.enum(OBJECTIVE_TARGETS);
+
+/**
+ * How a verdict was met or missed, if not just met or missed by far (#2236): a
+ * title, or a miss by one place or by one round.
+ */
+export const verdictGrade = z.enum(["champion", "onePlace", "oneRound"]);
+export type VerdictGrade = z.infer<typeof verdictGrade>;
 
 /** The decision that causes a change: the id of its dilemma (plan 55). */
 export const dilemmaId = z.string().min(1).max(128);

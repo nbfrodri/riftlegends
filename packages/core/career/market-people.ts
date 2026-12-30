@@ -20,6 +20,7 @@ import { clubSeasons, countedSeasons } from "./club-years";
 import { clubContracts } from "./contracts";
 import { everyone, squadsOf } from "./market-squads";
 import { ageOf, fairSalary, valueIn } from "./market-value";
+import { ambitionOf } from "./objective-rules";
 import { homeOf, residencyIn } from "./residency";
 
 // What the market's decisions read of a career (plans 17 and 30; #1617): a
@@ -113,7 +114,13 @@ export function prospects(
 ): Prospects {
 	const { season } = state;
 	const { teams } = season.graph;
-	const { objectives } = clubObjectives(season, state.career)(team);
+	const { objectives, leagueRank, leagueSize } = clubObjectives(
+		season,
+		state.career,
+	)(team);
+	const league = leagueOf(state, team);
+	const format = season.formats.find(({ id }) => id === league);
+	if (!format) throw new RangeError(`${team} plays in no league`);
 	const lineup = startersOf(state, team);
 	const region = teams.get(team)?.region;
 	const home = homeOf(state, person.id)?.region;
@@ -124,11 +131,10 @@ export function prospects(
 			lineup.reduce((sum, { level }) => sum + level, 0),
 			max(1, lineup.length),
 		),
-		// What its board asks for says what it plays for.
-		titleContender: objectives.some(
-			(goal) => goal.kind === "placement" && goal.target === "final",
+		...ambitionOf(
+			{ league: format, place: leagueRank, size: leagueSize },
+			objectives,
 		),
-		internationalContender: objectives.some(({ kind }) => kind === "qualify"),
 		sameRegion: region === home,
 		// A club works in its region's language: his, or the one he works in now.
 		speaksLanguage: region === home || region === now,

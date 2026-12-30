@@ -89,17 +89,23 @@ function Move({
 					? t("career.trust.season", { season, met, count: total })
 					: t("career.trust.inherited", { season })}
 			</span>
-			{moved === 0 ? (
-				<span className="shrink-0 text-muted">{t("career.trust.same")}</span>
-			) : (
-				<ChangeArrow
-					delta={moved}
-					label={t(moved > 0 ? "career.trust.up" : "career.trust.down", {
-						count: Math.abs(moved),
-					})}
-				/>
-			)}
+			<TrustMove moved={moved} />
 		</li>
+	);
+}
+
+/** What the trust won or lost, in points. */
+export function TrustMove({ moved }: { moved: number }) {
+	const { t } = useTranslation();
+	return moved === 0 ? (
+		<span className="shrink-0 text-muted">{t("career.trust.same")}</span>
+	) : (
+		<ChangeArrow
+			delta={moved}
+			label={t(moved > 0 ? "career.trust.up" : "career.trust.down", {
+				count: Math.abs(moved),
+			})}
+		/>
 	);
 }
 

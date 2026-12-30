@@ -105,6 +105,7 @@ function ObjectiveTile({
 	const { t, i18n } = useTranslation();
 	const { Icon, tone, stroke } = STATES[objective.status];
 	const inherited = objective.inherited && objective.status !== "met";
+	const grade = objective.kind === "placement" ? objective.grade : undefined;
 	const tile = (
 		<li className="grid min-w-0 content-between gap-2 bg-surface px-2 py-[clamp(6px,1.1vh,14px)]">
 			<div className="grid gap-1 leading-tight">
@@ -139,6 +140,11 @@ function ObjectiveTile({
 					/>
 					{t(`career.home.status.${objective.status}`)}
 				</p>
+				{!inherited && grade && (
+					<p className="text-[clamp(12px,0.88vw,15px)] text-muted leading-none">
+						{t(`career.home.grade.${grade}`)}
+					</p>
+				)}
 				{inherited && (
 					<p className="text-[clamp(12px,0.88vw,15px)] text-muted leading-none">
 						<span aria-hidden="true">{t("career.home.noTrustLost")}</span>

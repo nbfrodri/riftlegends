@@ -196,6 +196,7 @@ export function restoreFinances(
 	content: PreviousSeason | undefined,
 	facts: readonly Emitted[],
 	boardFacts: readonly Emitted[],
+	askedByPlaceSince?: number,
 ): SeasonFinances | null {
 	if (!season) return null;
 	const told = facts.map((fact) => financeFacts.schema.parse(fact));
@@ -207,6 +208,7 @@ export function restoreFinances(
 				content,
 				finances: null,
 				objectiveChanges: objectiveChangesOf(boardFacts),
+				...(askedByPlaceSince !== undefined && { askedByPlaceSince }),
 			}).finances;
 	return foldFinances(opened, told);
 }

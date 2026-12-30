@@ -5,6 +5,7 @@ import {
 } from "@rift-legends/contracts";
 import type { Emitted } from "../server/dispatcher";
 import type { Career } from "./career";
+import { BY_PLACE, BY_QUARTER } from "./objective-rules";
 import {
 	type BoardObjectives,
 	type BoardSeason,
@@ -19,7 +20,10 @@ import { prestigeContent } from "./prestige";
 // `boardObjectives` itself.
 
 /** What a club's objectives read of the career, besides its season. */
-export type Asked = Pick<Career, "finances" | "objectiveChanges">;
+export type Asked = Pick<
+	Career,
+	"finances" | "objectiveChanges" | "askedByPlaceSince"
+>;
 
 const withChange = (
 	objectives: readonly BoardObjective[],
@@ -34,11 +38,13 @@ const withChange = (
 /** The objectives of each club in `season`, the one in play or the one before. */
 export function clubObjectives(
 	season: Pick<BoardSeason, "year" | "graph" | "formats">,
-	{ finances, objectiveChanges }: Asked,
+	{ finances, objectiveChanges, askedByPlaceSince = Infinity }: Asked,
 ) {
 	const content = prestigeContent(season, finances);
+	// A season keeps the rule it started with (#2236).
+	const rule = season.year >= askedByPlaceSince ? BY_PLACE : BY_QUARTER;
 	return (team: string): BoardObjectives => {
-		const board = boardObjectives(content, team);
+		const board = boardObjectives(content, team, rule);
 		return {
 			...board,
 			objectives: objectiveChanges

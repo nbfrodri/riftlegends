@@ -16,8 +16,13 @@ import { verdictName } from "./objective-text";
 const spokenVerdicts = (t: Translate, { steps }: CareerBoard) =>
 	steps.flatMap(({ season, objectives }) =>
 		objectives.map(
-			({ id, met }) =>
-				`${verdictName(t, id)} ${season}: ${t(`career.home.status.${met ? "met" : "missed"}`)}`,
+			({ id, met, grade }) =>
+				`${verdictName(t, id)} ${season}: ${[
+					t(`career.home.status.${met ? "met" : "missed"}`),
+					grade && t(`career.home.grade.${grade}`),
+				]
+					.filter(Boolean)
+					.join(", ")}`,
 		),
 	);
 
@@ -141,7 +146,7 @@ function Verdicts({ steps }: Pick<CareerBoard, "steps">) {
 					{steps.map(({ season, objectives }) => (
 						<Mark
 							key={season}
-							met={objectives.find((objective) => objective.id === id)?.met}
+							verdict={objectives.find((objective) => objective.id === id)}
 						/>
 					))}
 				</span>
@@ -151,17 +156,25 @@ function Verdicts({ steps }: Pick<CareerBoard, "steps">) {
 }
 
 /** Nothing for an objective the season does not have, or not yet. */
-function Mark({ met }: { met: boolean | undefined }) {
-	if (met === undefined) return <span />;
+function Mark({
+	verdict,
+}: {
+	verdict: CareerBoard["steps"][number]["objectives"][number] | undefined;
+}) {
+	const { t } = useTranslation();
+	if (!verdict) return <span />;
+	const { met, grade } = verdict;
 	const Icon = met ? Check : X;
 	return (
-		<Icon
-			aria-hidden="true"
-			className={cn(
-				"size-4 justify-self-center",
-				met ? "text-good" : "text-bad",
+		<span className="inline-flex items-center gap-1 justify-self-center">
+			<Icon
+				aria-hidden="true"
+				className={cn("size-4", met ? "text-good" : "text-bad")}
+				strokeWidth={3}
+			/>
+			{grade && (
+				<span className="text-muted">{t(`career.home.grade.${grade}`)}</span>
 			)}
-			strokeWidth={3}
-		/>
+		</span>
 	);
 }

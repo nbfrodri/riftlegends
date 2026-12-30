@@ -17,6 +17,7 @@ import {
 	placementObjective,
 	qualifyObjective,
 	teamId,
+	verdictGrade,
 } from "./schemas";
 
 const count = z.int().min(0);
@@ -54,6 +55,9 @@ const clubStaff = z.strictObject({
 });
 const scheduleSlot = competitionViews.schedule.element.shape;
 
+/** What a verdict moved the trust when it came; absent with the sacking off. */
+const moved = z.int().optional();
+
 /**
  * How much a board trusts its manager, from 0 to 10,000, and the seasons that
  * moved it (plan 14 §6, T4; plan 52, part A).
@@ -63,7 +67,15 @@ const board = z.strictObject({
 	steps: z.array(
 		z.strictObject({
 			season: z.int(),
-			objectives: z.array(z.strictObject({ id: z.string(), met: z.boolean() })),
+			objectives: z.array(
+				z.strictObject({
+					id: z.string(),
+					met: z.boolean(),
+					grade: verdictGrade.optional(),
+					/** What it moved the trust when it came: they add up to the step's. */
+					moved: z.int(),
+				}),
+			),
 			delta: z.int(),
 			trust: z.int().min(0).max(10000),
 		}),
@@ -108,10 +120,13 @@ export const careerViews = {
 				placementObjective.extend({
 					status,
 					placement: z.int().min(1).optional(),
+					grade: verdictGrade.optional(),
+					moved,
 				}),
 				qualifyObjective.extend({
 					status,
 					qualified: competitionId.nullable().optional(),
+					moved,
 				}),
 			]),
 		),

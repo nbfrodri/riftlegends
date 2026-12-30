@@ -9,7 +9,13 @@ import {
 	teamId,
 } from "./career/index";
 import { savedMarket } from "./career/market";
-import { competitionId, offerId, offerKind, uint32 } from "./career/schemas";
+import {
+	competitionId,
+	offerId,
+	offerKind,
+	uint32,
+	verdictGrade,
+} from "./career/schemas";
 import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
@@ -125,12 +131,24 @@ const savedCareerState = z.strictObject({
 	/** False in a career saved before the option, which can turn it on once. */
 	sackingChosen: z.boolean(),
 	objectives: z.array(boardObjective),
+	/**
+	 * The first season whose boards asked by place (#2236). A career saved
+	 * before has none until it opens its next season.
+	 */
+	askedByPlaceSince: z.int().exactOptional(),
 	verdicts: z.array(verdict),
 	/** The seasons before this one, with what each objective gave (plan 14 §6). */
 	history: z.array(
 		z.strictObject({
 			season: z.int(),
-			objectives: z.array(z.strictObject({ id: z.string(), met: z.boolean() })),
+			objectives: z.array(
+				z.strictObject({
+					id: z.string(),
+					met: z.boolean(),
+					/** Absent in the seasons closed before #2236. */
+					grade: verdictGrade.exactOptional(),
+				}),
+			),
 			/** The board could not sack in it (D10); it does not count for the trust. */
 			protected: z.boolean().optional(),
 		}),

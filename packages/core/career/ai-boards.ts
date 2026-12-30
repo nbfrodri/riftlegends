@@ -13,6 +13,7 @@ import {
 	sackingReason,
 	TRUST_MAX,
 } from "./sacking";
+import { judged } from "./verdict-grade";
 
 export type BoardClubs = Pick<
 	Career,
@@ -99,8 +100,10 @@ function resultOf(
 ) {
 	return {
 		season: season.year,
-		objectives: resolveObjectives(season, team, objectives, []).map(
-			({ objective, met }) => ({ id: objective, met }),
+		objectives: judged(
+			season,
+			objectives,
+			resolveObjectives(season, team, objectives, []),
 		),
 	};
 }

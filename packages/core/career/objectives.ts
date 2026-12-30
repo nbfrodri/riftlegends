@@ -3,6 +3,7 @@ import type { RunningSeason } from "../competition/handlers";
 import { eventPlaces } from "../competition/region-seats";
 import { splitsOf, stageKey } from "../competition/stage-model";
 import type { Standings } from "../competition/standings";
+import { BY_PLACE, type ObjectiveRule, objectivesOf } from "./objective-rules";
 
 // The board's objectives (plan 14, O1 to O5). Pure and without dice: they come
 // from the team's rank among the teams of its league, and their verdicts from
@@ -31,24 +32,20 @@ export type ObjectiveVerdict =
 	| { objective: string; met: boolean; placement: number }
 	| { objective: string; met: boolean; qualified: string | null };
 
-const MSI = "msi";
-const WORLDS = "worlds";
-
 const byRank = (
 	a: BoardContent["teams"][number],
 	b: BoardContent["teams"][number],
 ) => a.rank - b.rank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /**
- * The objectives of `team` (O1): one per split of its league and one to
- * qualify for an international. The top quarter is asked for every final and
- * for Worlds; the second quarter, for a top 4 and for MSI or Worlds; the
- * bottom half, for the playoffs while its rank fits them, else not to finish
- * last.
+ * The objectives of `team` (O1): one per split of its league and, for the
+ * first clubs, one to qualify for an international, as `rule` gives them from
+ * its place in the league.
  */
 export function boardObjectives(
 	content: BoardContent,
 	team: string,
+	rule: ObjectiveRule = BY_PLACE,
 ): BoardObjectives {
 	const own = content.teams.find(({ id }) => id === team);
 	const league = content.competitions.find(({ id }) => id === own?.competition);
@@ -58,39 +55,8 @@ export function boardObjectives(
 		.sort(byRank);
 	const leagueRank = rivals.findIndex(({ id }) => id === team) + 1;
 	const leagueSize = rivals.length;
-	// Where the rank starts, as a share of the league: below 1/4, below 1/2.
-	const tier =
-		(leagueRank - 1) * 4 < leagueSize
-			? 0
-			: (leagueRank - 1) * 2 < leagueSize
-				? 1
-				: 2;
-	const objectives: BoardObjective[] = splitsOf(league).map(
-		([split, stages]) => {
-			const playoffs = stages.at(-1)?.play.size ?? 0;
-			const target =
-				tier === 0
-					? "final"
-					: tier === 1
-						? "top4"
-						: leagueRank <= playoffs
-							? "playoffs"
-							: "notLast";
-			return {
-				id: split ? `${league.id}/${split}` : league.id,
-				kind: "placement",
-				competition: league.id,
-				...(split && { split }),
-				target,
-			};
-		},
-	);
-	const reachable = new Set(league.slots?.map(({ to }) => to));
-	const to = (tier === 0 ? [WORLDS] : tier === 1 ? [MSI, WORLDS] : []).filter(
-		(event) => reachable.has(event),
-	);
-	if (to.length) objectives.push({ id: "qualify", kind: "qualify", to });
-	return { leagueRank, leagueSize, objectives };
+	const club = { league, place: leagueRank, size: leagueSize };
+	return { leagueRank, leagueSize, objectives: objectivesOf(rule, club) };
 }
 
 /** The same results are available from the previous season's competition facts. */
@@ -184,6 +150,7 @@ const PLACEMENT_MET: Record<
 > = {
 	final: ({ placement }) => placement <= 2,
 	top4: ({ placement }) => placement <= 4,
+	top6: ({ placement }) => placement <= 6,
 	playoffs: ({ playoffs }) => playoffs,
 	notLast: ({ placement, teams }) => placement < teams,
 };

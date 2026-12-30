@@ -20,6 +20,7 @@ import type { SeasonHandle, SeasonOverview } from "../competition/season";
 import { CoreRequestError, queryKeyOf, useCore } from "../core";
 import { MeetingFans } from "../fans/meeting-fans";
 import { useModalDialog } from "../modal-dialog";
+import { percent, TrustMove } from "./board-trust";
 import { financesQuery } from "./finances";
 import { ObjectiveLogos } from "./objective-logos";
 import { capitalize, objectiveGoal, objectiveScope } from "./objective-text";
@@ -305,7 +306,7 @@ export function BoardMeeting({
 												: "career.meeting.missed",
 										)}
 									</b>{" "}
-									{verdict(objective)}
+									{verdict(objective)} <HowItWent objective={objective} />
 								</span>
 							</p>
 						))}
@@ -334,6 +335,27 @@ export function BoardMeeting({
 				</Button>
 			</footer>
 		</dialog>
+	);
+}
+
+/** How near a verdict was and what it moved the trust (#2236). */
+function HowItWent({ objective }: { objective: Objective }) {
+	const { t } = useTranslation();
+	const { moved } = objective;
+	const grade = objective.kind === "placement" ? objective.grade : undefined;
+	if (!grade && moved === undefined) return null;
+	return (
+		<span className="mt-1 block font-sans text-[15px] text-muted tracking-normal">
+			{grade && `${t(`career.meeting.grade.${grade}`)} `}
+			{grade &&
+				moved !== undefined &&
+				`${t(`career.meeting.${grade === "champion" ? "extra" : "half"}`)} `}
+			{moved !== undefined && (
+				<span className="whitespace-nowrap">
+					{t("career.meeting.trust")}: <TrustMove moved={percent(moved)} />
+				</span>
+			)}
+		</span>
 	);
 }
 

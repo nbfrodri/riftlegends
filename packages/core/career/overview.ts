@@ -15,6 +15,7 @@ import { lastDayOf, workingLanguage } from "./offers";
 import { type Reputation, reputationOf } from "./reputation";
 import { newResidents } from "./residency-news";
 import { idleOn, isPreseason, nextDay } from "./season-days";
+import { judged } from "./verdict-grade";
 
 // The career's own queries (plan 14): its home and the offers it gets.
 
@@ -127,6 +128,12 @@ export function careerOverview(state: CareerState): CareerOverview | null {
 	const market = clubMarket(state);
 	const residents = market ? newResidents(market) : [];
 	const board = userBoardView(career);
+	const grades = judged(
+		{ formats: season.season?.formats ?? [] },
+		objectives,
+		verdicts,
+	);
+	const moves = board?.steps.find((step) => step.season === year)?.objectives;
 	return {
 		team,
 		content: set,
@@ -137,11 +144,15 @@ export function careerOverview(state: CareerState): CareerOverview | null {
 		objectives: objectives.map((objective) => {
 			const verdict = verdicts.find(({ objective: id }) => id === objective.id);
 			if (!verdict) return { ...objective, status: "pending" as const };
-			const { objective: _, met, ...detail } = verdict;
+			const { objective: id, met, ...detail } = verdict;
+			const grade = grades.find((own) => own.id === id)?.grade;
+			const moved = moves?.find((own) => own.id === id)?.moved;
 			return {
 				...objective,
 				status: met ? ("met" as const) : ("missed" as const),
 				...detail,
+				...(grade && { grade }),
+				...(moved !== undefined && { moved }),
 			};
 		}),
 		recent: "recent" in profile ? profile.recent : [],

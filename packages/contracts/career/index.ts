@@ -33,6 +33,7 @@ export {
 	careerId,
 	type ObjectiveChange,
 	teamId,
+	type VerdictGrade,
 } from "./schemas";
 export * from "./search";
 export * from "./soloq";

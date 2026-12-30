@@ -15,8 +15,9 @@ import type { Move } from "./history";
 import { initialManagers } from "./managers";
 import { readMarket } from "./market-deals";
 import { readYears, savedYears, withYears } from "./player-years";
-import { restoreAiBoards } from "./restored-boards";
+import { closedSeason, restoreAiBoards } from "./restored-boards";
 import { withRosterMoves } from "./rosters";
+import { gradedHistory } from "./sacking-state";
 import {
 	readKeptSeason,
 	readRecords,
@@ -80,6 +81,7 @@ export function saveCareer(
 		sacking,
 		sackingChosen,
 		objectives,
+		askedByPlaceSince,
 		verdicts,
 		history,
 		sacked,
@@ -113,6 +115,7 @@ export function saveCareer(
 			sacking,
 			sackingChosen,
 			objectives,
+			...(askedByPlaceSince !== undefined && { askedByPlaceSince }),
 			verdicts,
 			history,
 			sacked,
@@ -199,8 +202,13 @@ export function readCareer(
 		content.previousSeason,
 		financeFacts,
 		boardFacts,
+		career.askedByPlaceSince,
 	);
 	const objectiveChanges = objectiveChangesOf(boardFacts);
+	const history = gradedHistory(
+		{ ...career, finances, objectiveChanges },
+		season.season ? closedSeason(season.season, boardFacts) : null,
+	);
 	const restored = restoreAiBoards(
 		season.season,
 		{
@@ -217,6 +225,7 @@ export function readCareer(
 			content,
 			development,
 			objectiveChanges,
+			history,
 			// One sacked before the wait existed still had its user's series.
 			season: career.sacked ? withoutUser(season) : season,
 			contracts: contracts ?? [],

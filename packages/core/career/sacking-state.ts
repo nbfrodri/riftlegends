@@ -1,7 +1,10 @@
 import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
+import { type Asked, clubObjectives } from "./club-objectives";
+import { type BoardSeason, resolveObjectives } from "./objectives";
 import type { SeasonResult } from "./sacking";
+import { judged } from "./verdict-grade";
 
 /** The first year with the club: its board cannot sack in it (D10). */
 export const isProtectedYear = ({ history }: Pick<Career, "history">) =>
@@ -13,22 +16,50 @@ export const isProtectedYear = ({ history }: Pick<Career, "history">) =>
  * trust; met, it counts as any other.
  */
 export function currentSeason({
-	season,
+	season: { season },
 	objectives,
 	verdicts,
 }: Pick<Career, "season" | "objectives" | "verdicts">): SeasonResult | null {
-	if (!season.season || verdicts.length === 0) return null;
+	if (!season || verdicts.length === 0) return null;
 	const inherited = new Set(
 		objectives.flatMap((objective) =>
 			objective.inherited ? [objective.id] : [],
 		),
 	);
 	return {
-		season: season.season.year,
-		objectives: verdicts
-			.filter(({ objective, met }) => met || !inherited.has(objective))
-			.map(({ objective, met }) => ({ id: objective, met })),
+		season: season.year,
+		objectives: judged(season, objectives, verdicts).filter(
+			({ id, met }) => met || !inherited.has(id),
+		),
 	};
+}
+
+/**
+ * The history of a career saved before its verdicts had a grade (#2236): the
+ * last season gets them from its facts, so a near miss weighs as one also in
+ * the season in play. Earlier seasons no longer count.
+ */
+export function gradedHistory(
+	{ history, team, ...asked }: Pick<Career, "history" | "team"> & Asked,
+	closed: BoardSeason | null,
+): Career["history"] {
+	const last = history.at(-1);
+	if (!closed || last?.season !== closed.year || !closed.graph.teams.has(team))
+		return history;
+	const { objectives } = clubObjectives(closed, asked)(team);
+	const verdicts = resolveObjectives(closed, team, objectives, []);
+	const graded = judged(closed, objectives, verdicts);
+	return [
+		...history.slice(0, -1),
+		{
+			...last,
+			objectives: last.objectives.map(
+				(kept) =>
+					graded.find(({ id, met }) => id === kept.id && met === kept.met) ??
+					kept,
+			),
+		},
+	];
 }
 
 /**

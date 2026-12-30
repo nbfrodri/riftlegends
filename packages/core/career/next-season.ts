@@ -129,15 +129,24 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		content: undefined,
 		finances: career.finances,
 		objectiveChanges: career.objectiveChanges,
+		...(career.askedByPlaceSince !== undefined && {
+			askedByPlaceSince: career.askedByPlaceSince,
+		}),
 		fans: career.finances && movedFans(closed, career.finances, squads),
 	});
 	const { finances } = money;
+	const { askedByPlaceSince = year } = career;
 	// The boards look one season back at most, as the facts read back tell.
 	const objectiveChanges = career.objectiveChanges.filter(
 		({ season: changed }) => changed >= closed.year,
 	);
 	const { development } = aged;
-	const carried = { finances, objectiveChanges, development };
+	const carried = {
+		finances,
+		objectiveChanges,
+		askedByPlaceSince,
+		development,
+	};
 	const board = career.sacked
 		? null
 		: clubObjectives(opened, carried)(career.team);

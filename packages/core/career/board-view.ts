@@ -32,10 +32,7 @@ function viewOf(
 	const soFar = current ?? NO_VERDICTS;
 	return {
 		trust,
-		steps: steps.map((step) => ({
-			...step,
-			objectives: step.objectives.map(({ id, met }) => ({ id, met })),
-		})),
+		steps: steps.map((step) => ({ ...step, objectives: [...step.objectives] })),
 		protected: isProtected,
 		inDanger: !isProtected && inDanger(closed, soFar, pending),
 		nextMissSacks: !isProtected && nextMissSacks(closed, soFar, pending),
