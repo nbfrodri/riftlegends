@@ -216,6 +216,10 @@ describe("the user's series of a career", () => {
 			before: range,
 			after: range,
 		});
+		// #2258: once the game is played, the same chances tell what the draft gave.
+		const answer = game.query("odds.view", { screen: "plan", strategy });
+		game.send("match.play", { strategy });
+		expect(await finished(game, { screen: "result", game: 1 })).toEqual(answer);
 	});
 
 	test("a post empty before the first preview gives only the word", async () => {

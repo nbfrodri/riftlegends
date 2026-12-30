@@ -1,5 +1,5 @@
 import type { OddsRequest } from "@rift-legends/contracts";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { staffPerson } from "../career/staff.fixtures";
 import { draftStateWith } from "../draft";
 import { drafted, loaded } from "../draft/match-test-fixture";
@@ -200,4 +200,67 @@ test("U2: another series of the same teams estimates its own score", () => {
 		"beforeDraft",
 		"afterDraft",
 	]);
+});
+
+describe("after the game (#2258)", () => {
+	const plan = { screen: "plan", strategy } as const;
+	const result = { screen: "result", game: 1 } as const;
+	/** The series once its first game is over, and the picks are kept. */
+	const after = (winner: string) => {
+		const { draft: made } = played;
+		if (!made) throw new Error("no draft");
+		return {
+			...played,
+			phase: "side" as const,
+			game: 2,
+			outcomes: [{ winner, edge: null }],
+			previous: [{ [made.blue]: made.picks.blue, [made.red]: made.picks.red }],
+		};
+	};
+
+	test("the chances around its draft are those of the plan, whoever won", () => {
+		const games = vi.spyOn(estimates, "gameOdds");
+		games.mockImplementation(() => samplesFrom());
+		const read = reader();
+		const shown = [...(read(played, plan).steps ?? [])].at(-1);
+		for (const winner of ["forge", "shoal"])
+			expect(read(after(winner), result)).toEqual({ view: shown });
+		expect(games).toHaveBeenCalledTimes(2);
+	});
+
+	test("an estimate the game cut short goes on with the plan it was played with", () => {
+		const games = vi.spyOn(estimates, "gameOdds");
+		games.mockImplementation(() => samplesFrom());
+		vi.spyOn(estimates, "resumeGameOdds").mockImplementation(
+			(_state, _series, from) => samplesFrom(from.samples),
+		);
+		const read = reader();
+		read(played, plan).steps?.next();
+		const left = read(after("forge"), result);
+		expect(left.view).toBeNull();
+		expect([...(left.steps ?? [])].at(-1)).toMatchObject({
+			before: { kind: "range" },
+			after: { kind: "range" },
+		});
+		expect(games.mock.calls.at(-1)?.slice(2)).toEqual(["afterDraft", strategy]);
+	});
+
+	test("nothing to read of a game without a plan, or of another draft", () => {
+		const games = vi.spyOn(estimates, "gameOdds");
+		games.mockImplementation(() => samplesFrom());
+		const read = core.createOddsReader();
+		expect(read(after("forge"), result)).toBeUndefined();
+		read(played, plan);
+		expect(read(after("forge"), { ...result, game: 2 })).toBeUndefined();
+		const [picks] = after("forge").previous;
+		const other = Object.fromEntries(
+			Object.entries(picks ?? {}).map(([team, five]) => [
+				team,
+				[...five].reverse(),
+			]),
+		);
+		expect(
+			read({ ...after("forge"), previous: [other] }, result),
+		).toBeUndefined();
+	});
 });

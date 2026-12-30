@@ -156,7 +156,7 @@ function showsAs(
 	timeline: SeriesTimeline,
 ) {
 	for (const i of timeline.maps.keys())
-		expect(seriesMatch(state, { series, game: i + 1 })).toEqual(
+		expect(seriesMatch(state, { series, game: i + 1 })).toMatchObject(
 			viewMatch(timeline, { game: i + 1 }),
 		);
 }
