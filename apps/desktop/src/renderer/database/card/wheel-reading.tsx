@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { type CardGroup, type CardItem, sentences } from "./card-groups";
+import { useChangeWords } from "./development";
 
 // The wheel of the cards in words (#2002), for the screen reader.
 
@@ -27,6 +28,7 @@ export function WheelReading(props: WordsProps) {
 
 export function useReading({ against, names }: WordsProps) {
 	const { t } = useTranslation();
+	const change = useChangeWords();
 	const [own, other] = names;
 	const named = (name: string | undefined, value: string | undefined) =>
 		name &&
@@ -55,6 +57,15 @@ export function useReading({ against, names }: WordsProps) {
 				item.what,
 				named(against, item.meanFigure),
 				item.place,
+				...(item.change && item.value !== null
+					? [
+							named(
+								t("development.last"),
+								change.title(item.full, item.value, item.change.up),
+							),
+							change.causes(item.change),
+						]
+					: []),
 				...item.notes,
 				why && named(t("draft.board.estimated"), why),
 			]);
