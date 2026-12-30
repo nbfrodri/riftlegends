@@ -16,6 +16,7 @@ import { decisions } from "./decisions";
 import { acclaimed, inDanger, managers, transfers } from "./people";
 import { reunion, youngster } from "./players";
 import { type NewsFile, type NewsWeek, readWeek } from "./read";
+import { resumesAfter } from "./resumes";
 import { extraPlaces, fans, numberOne } from "./standings";
 import { itemOf, type NewsSource } from "./story";
 import { teamOfTheWeek } from "./team-of-week";
@@ -171,7 +172,7 @@ function toldIn(
 ) {
 	const week = readWeek(career, file, row, FACTS, record);
 	const { items, figures } = storiesOf(week);
-	return { items: chosenOf(items), figures };
+	return { items: chosenOf(items), figures, week };
 }
 
 /** The news of the week `at`, or of the last one; `null` if it is not over. */
@@ -196,6 +197,7 @@ export function careerNews(
 		week,
 		monday: mondayOf(year, week),
 		items,
+		resumes: resumesAfter(told.week, file),
 		notice: row === closed.at(-1) ? noticeOf(career, items) : null,
 		weeks: closed.map((past) => ({ year: past.year, week: past.week })),
 	};

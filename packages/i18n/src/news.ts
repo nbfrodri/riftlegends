@@ -133,3 +133,15 @@ export function newsText(
 		t(`news.${template}.${part}` as NewsKey, { ...params, defaultValue: "" });
 	return { title: text(variant), detail: text("detail") || null };
 }
+
+/** «Vuelve el MSI el 25 de junio», of the first competition played again. */
+export function returnText(
+	t: TFunction,
+	id: string,
+	date: string,
+	names: Pick<NewsNames, "competition">,
+) {
+	const competition = competitionText(t, "name", id, names);
+	const text = t("career.news.returns", { competition, date });
+	return text.charAt(0).toUpperCase() + text.slice(1);
+}

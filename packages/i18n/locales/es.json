@@ -3411,6 +3411,8 @@
 	"career.news.open.ranking": "Ver ranking",
 	"career.news.none.week": "Una semana tranquila",
 	"career.news.none.week.detail": "No ha pasado nada que contar",
+	"career.news.none.rest": "Semana sin partidos",
+	"career.news.returns": "Vuelve {{competition}} el {{date}}",
 	"career.news.none.mine": "Nada de tu club esta semana",
 	"career.news.none.mine.detail": "En Todo están las demás noticias",
 	"career.news.none.league": "Nada de tu liga esta semana",

@@ -3411,6 +3411,8 @@
 	"career.news.open.ranking": "View ranking",
 	"career.news.none.week": "A quiet week",
 	"career.news.none.week.detail": "Nothing happened worth telling",
+	"career.news.none.rest": "No matches this week",
+	"career.news.returns": "{{competition}} returns on {{date}}",
 	"career.news.none.mine": "Nothing about your club this week",
 	"career.news.none.mine.detail": "The rest of the news is in All",
 	"career.news.none.league": "Nothing about your league this week",

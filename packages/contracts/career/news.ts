@@ -249,10 +249,14 @@ export type NewsWeekRef = z.infer<typeof newsWeek>;
 export const newsView = newsWeek.extend({
 	/** Its Monday, as a day of the season. */
 	monday: z.int(),
-	/** The most important first; empty in a quiet week. */
+	/** The most important first; empty if nothing happened. */
 	items: z.array(newsItem).max(NEWS_MAX),
 	/** The item Home tells, of the last week only and about the user (D3). */
 	notice: z.string().nullable(),
+	/** After a week in which nothing was played, the next series there is. */
+	resumes: z
+		.strictObject({ competition: competitionId, day: z.int() })
+		.nullable(),
 	/** Every week that is over, the oldest first. */
 	weeks: z.array(newsWeek),
 });

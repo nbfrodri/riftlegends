@@ -4,7 +4,7 @@ import en from "../locales/en.json" with { type: "json" };
 import es from "../locales/es.json" with { type: "json" };
 
 export { dilemmaName, dilemmaText, pledgeText } from "./dilemmas";
-export { newsText, ratingText } from "./news";
+export { newsText, ratingText, returnText } from "./news";
 
 export const LOCALES = ["es", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
