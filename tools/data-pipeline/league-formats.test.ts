@@ -133,6 +133,46 @@ describe("2026 domestic formats", () => {
 	});
 });
 
+describe("match days (#2246)", () => {
+	const week = (day: number) => Math.floor((day + 3) / 7); // From Monday to Sunday.
+
+	it.each(leagues)(
+		"%s starts and ends each stage within a week of the real one, with series every real week",
+		async (id) => {
+			const formats: Competition[] = [...leagues, ...internationals].map((id) =>
+				competitionSchema.parse(readFormat(id)),
+			);
+			const built = buildStageGraph(formats, roster());
+			if (!built.ok) throw new Error(JSON.stringify(built.error));
+			const calendar = buildCalendar(built.graph, { year: 2026, seed: 42 });
+			if (!calendar.ok) throw new Error(JSON.stringify(calendar.error));
+			const { leagueSource } = await import("./league-formats.ts");
+			const { evidence } = leagueSource(id);
+			expect(evidence.size).toBeGreaterThan(5);
+			for (const [stage, rows] of evidence) {
+				const real = rows.map(({ day }) => day);
+				const days =
+					calendar.stages
+						.find(({ ref }) => ref.competition === id && ref.stage === stage)
+						?.series.map(({ day }) => day) ?? [];
+				const drift = [Math.min, Math.max].map((end) =>
+					Math.abs(end(...days) - end(...real)),
+				);
+				expect([stage, Math.max(...drift) < 7]).toEqual([stage, true]);
+				const played = new Set(days.map(week));
+				const empty = real.map(week).filter((own) => !played.has(own));
+				expect([stage, empty]).toEqual([stage, []]);
+			}
+		},
+	);
+
+	it("keeps at most the four series a day of decision 4", () => {
+		for (const id of leagues)
+			for (const { window } of competitionSchema.parse(readFormat(id)).stages)
+				expect(Math.max(...(window.seriesByDay ?? []))).toBeLessThanOrEqual(4);
+	});
+});
+
 describe("#734 LCP Swiss", () => {
 	it("only the LCP Swiss has its own criteria, with fewer series lost after wins", () => {
 		const own = leagues.flatMap((id) =>

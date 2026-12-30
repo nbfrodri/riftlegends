@@ -136,6 +136,7 @@ const slow: Record<string, string[]> = {
 		// Twelve real years without their games, with other results each (#2032, #2035).
 		"packages/core/competition/region-seats-year.test.ts",
 		// Two real years without their games, their dates read each day (#2233).
+		"packages/core/competition/match-days-real.test.ts",
 		"packages/core/competition/stage-dates-real.test.ts",
 		// Seasons played to rebuild their draws, some from the real content (#852).
 		"packages/core/competition/draw-view.test.ts",
