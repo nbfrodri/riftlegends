@@ -42,7 +42,6 @@ const item =
 
 /** A closed box, unlike the tabs: it leaves the mode. */
 const leaves = cn(
-	"cursor-pointer",
 	item,
 	"flex items-center gap-2 border-line font-medium text-text hover:bg-surface",
 );
@@ -76,7 +75,7 @@ export function Shell() {
 					<div className="flex h-10 items-end gap-1 border-line border-b short:h-9">
 						<button
 							type="button"
-							className={leaves}
+							className={cn("cursor-pointer", leaves)}
 							onClick={() =>
 								settings && canGoBack
 									? router.history.back()
@@ -90,7 +89,7 @@ export function Shell() {
 						{pathname.startsWith("/torneo") && (
 							<button
 								type="button"
-								className={cn(leaves, "ml-auto")}
+								className={cn("cursor-pointer", leaves, "ml-auto")}
 								onClick={() => void navigate({ to: "/ajustes" })}
 							>
 								<SlidersHorizontal aria-hidden="true" size={15} />
