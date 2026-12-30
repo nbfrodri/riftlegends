@@ -1,7 +1,9 @@
 import { ROLES, type Role } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { FARM_SHARE, farmed, restOfEvent, split } from "./economy";
+import { idiv } from "../math/int";
+import { FARM_SHARE, farmed, paidByRole, restOfEvent, split } from "./economy";
+import { SOLO_GOLD } from "./events";
 import { nexusAt } from "./fixtures/nexus";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
@@ -209,5 +211,46 @@ describe("G1 · in real games", () => {
 		const b = playGame(matchSetup({ seed: 5 }));
 		expect(a.facts).toEqual(b.facts);
 		expect(a.snapshots).toEqual(b.snapshots);
+	});
+});
+
+/** Plays that pay for their kills and nothing else. */
+const ONLY_KILLS: readonly string[] = ["fight", "kill", "gank", "invade"];
+
+describe("a kill nobody assists pays no assists (#2186)", () => {
+	it("nothing of what a play pays for its kills is left without an owner", () => {
+		let alone = 0;
+		for (const seed of [1, 2, 3, 4]) {
+			const setup = matchSetup({ seed });
+			const { state, events } = playMatch(setup, MATCH_CONTESTS);
+			const { slots, rules } = state.context;
+			const { kill, assist } = rules.economy;
+			for (const event of events) {
+				const { kills } = event;
+				if (!ONLY_KILLS.includes(event.kind) || event.plates) continue;
+				alone += kills.filter(({ assists }) => assists.length === 0).length;
+				const spent = kills.reduce((sum, each) => {
+					const { levelGold = 0, discount = 0, assists } = each;
+					const price = kill + levelGold - discount;
+					const bag =
+						assists.length > 0
+							? assist + idiv(levelGold, 2) - idiv(discount, 2)
+							: 0;
+					const first = each.firstBlood;
+					return (
+						sum +
+						price +
+						bag +
+						(first ? first.killerGold + first.assistGold : 0) +
+						(each.shutdown ?? 0) +
+						(each.soloKill ? SOLO_GOLD : 0)
+					);
+				}, 0);
+				expect(event.gold.blue + event.gold.red, event.kind).toBe(spent);
+				const paid = paidByRole(event, slots, rules.economy);
+				expect(sum([...paid.blue, ...paid.red])).toBe(spent);
+			}
+		}
+		expect(alone).toBeGreaterThan(0);
 	});
 });
