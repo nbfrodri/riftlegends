@@ -54,7 +54,9 @@ export const realYear = lazy(() => {
 		while (reached >= mondayOf(season.year, week + 1)) week++;
 		steps.push(at(now));
 	}
-	return { steps, end: at(now), facts: inPositions(told) as Fact[] };
+	// Nothing is left to play: without its calendar, no week looks through it.
+	const end = at({ ...now, calendar: [] });
+	return { steps, end, facts: inPositions(told) as Fact[] };
 });
 
 /** `file` as if the user had managed `club` all along. */
