@@ -60,7 +60,7 @@ function ChoiceCard({
 	const about = choice === "first" || choice === "last";
 	const card = (
 		<label
-			className={`press relative cursor-pointer ${panel} h-full justify-center gap-[clamp(8px,1.6vh,20px)] px-[clamp(12px,1.6vw,32px)] hover:bg-surface has-[:checked]:bg-surface has-[:checked]:outline-2 has-[:checked]:outline-action has-[:focus-visible]:outline-3 outline-offset-[-2px]`}
+			className={`press relative cursor-pointer ${panel} h-full items-center justify-center text-center gap-[clamp(8px,1.6vh,20px)] px-[clamp(12px,1.6vw,32px)] hover:bg-surface has-[:checked]:bg-surface has-[:checked]:outline-2 has-[:checked]:outline-action has-[:focus-visible]:outline-3 outline-offset-[-2px]`}
 		>
 			<input
 				type="radio"
@@ -83,11 +83,12 @@ function ChoiceCard({
 				>
 					{t(`draft.side.${choice}`)}
 				</b>
-				<Mark
-					aria-hidden="true"
-					className={`ml-auto size-[clamp(20px,2.4vh,36px)] ${checked ? "text-good" : "text-muted"}`}
-				/>
 			</span>
+			{/* In a corner, so it does not push the name off the middle. */}
+			<Mark
+				aria-hidden="true"
+				className={`absolute top-2 right-2 size-[clamp(20px,2.4vh,36px)] ${checked ? "text-good" : "text-muted"}`}
+			/>
 			{blueEdge && (
 				<span className="sr-only" id={`${id}-about`}>
 					{t("draft.preview.blue")}
@@ -262,18 +263,21 @@ function Decision(props: {
 	const { team, taken, reason, preview } = props;
 	const pressed = preview?.teams.find(({ id }) => id === team);
 	return (
-		<li className="flex min-w-0 items-center justify-between gap-3 bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-[clamp(14px,1vw,20px)] short:py-1">
-			<div className="flex min-w-0 flex-col gap-[clamp(2px,0.6vh,10px)]">
+		// What weighs on the team goes in equal columns on both sides, so the
+		// decision stays in the middle of the card (#2229).
+		<li className="group grid min-w-0 content-center items-center justify-items-center gap-x-1 bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-center text-[clamp(14px,1vw,20px)] short:py-1 [--aside:calc(2*clamp(48px,4vw,92px)+8px)] has-[>[data-aside]]:grid-cols-[minmax(var(--aside),1fr)_auto_minmax(var(--aside),1fr)] has-[>[data-aside]]:px-2">
+			<div
+				data-middle=""
+				className="row-start-1 flex min-w-0 flex-col items-center gap-[clamp(2px,0.6vh,10px)] group-has-[>[data-aside]]:col-start-2"
+			>
 				<p className="text-[0.9em] text-muted">
 					{t(props.first ? "draft.side.priority" : "draft.side.reply")}
 				</p>
-				<span className="flex min-w-0 items-center gap-[0.5em]">
-					<NamedCrest
-						id={team}
-						name={teamName(options, team)}
-						className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
-					/>
-				</span>
+				<NamedCrest
+					id={team}
+					name={teamName(options, team)}
+					className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
+				/>
 				<p className="font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
 					{t(taken ? `draft.side.${taken}` : "draft.side.awaiting")}
 				</p>
@@ -374,7 +378,7 @@ export function SideScreen() {
 				<div className="flex min-h-0 min-w-0 flex-col gap-3 short:gap-1">
 					<ol
 						aria-label={t("draft.side.decisions")}
-						className="grid min-h-0 flex-1 grid-cols-2 gap-gap"
+						className="grid min-h-fit flex-1 grid-cols-2 gap-gap"
 					>
 						{[priority, rival].map((team, index) => (
 							<Decision
