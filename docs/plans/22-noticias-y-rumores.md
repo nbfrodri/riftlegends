@@ -1,6 +1,6 @@
 # Plan 22: noticias y rumores de fichajes
 
-- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§3](#3-troceado). Hechos #2043, #2044 y la [primera parte de #2081](#más-clases-2081); siguen el resto de #2081 (Fase 6) y los rumores (#2041, #2042 y #2079, Fase 8). **En marcha:** [más noticias de otras ligas e internacionales](#noticias-de-todas-las-ligas-y-de-los-internacionales-2234) (#2234), aprobado el 30-12. Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§3](#3-troceado). Hechos #2043, #2044 y la [primera parte de #2081](#más-clases-2081); siguen el resto de #2081 (Fase 6) y los rumores (#2041, #2042 y #2079, Fase 8). También [más noticias de otras ligas e internacionales](#noticias-de-todas-las-ligas-y-de-los-internacionales-2234) (#2234), aprobado el 30-12. Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
 - **Fase:** las noticias, en la 6 (decisión del usuario del 25-12, que cambia [D1](#5-decisiones-del-usuario-24-12-2026)); los rumores, en la 8.
 - **Espera a:** los rumores, a #1619 y #1763 (la IA usa el perfil de su manager). Las noticias no esperan a nadie: cada clase entra cuando existe [su hecho](#qué-es-noticia).
 - **Ya decidido:** las historias salen solo de hechos de la carrera; los rumores, solo del interés real de un club de la IA; como mucho un aviso por semana; de personas reales, solo hechos deportivos, sin citas ni motivos personales. Los fichajes ya tienen su lista en Mercado > Movimientos (#1888): aquí se cuentan, no se duplica la tabla.
@@ -74,6 +74,11 @@ Cada lunes se calcula esa lista **como si la ventana se abriera ese día**. Hoy 
 | `title` | Título del año y de cada split, con el MVP de la final | `competition.stageFinished` de la última fase de cada split |
 | `awards` | MVP y equipo ideal de una liga | El mismo, el de su última final del año |
 | `weekly` | Equipo de la semana: la mejor nota media de cada posición en tu liga o, si no juega, en [otra competición](#noticias-de-todas-las-ligas-y-de-los-internacionales-2234) | Su última serie de esa semana y los `match.ended` de todas |
+| `event` | Cómo va un internacional esa semana y cada finalista | `competition.drawn`, `competition.stageFinished` y `competition.seriesRecorded` |
+| `qualified` | Los clubes de una liga que van a un internacional | `competition.qualified` |
+| `regular` | Acaba una fase con tabla de una liga | `competition.stageFinished` |
+| `playoffs` | Quién cae en las eliminatorias de una liga y quiénes juegan la final | `competition.seriesRecorded` |
+| `streak` | Una racha larga, como está el domingo | `competition.seriesRecorded` |
 | `balance` | Cierra el mercado de una liga: quién gastó más y el fichaje más caro | Los `market.transferred` con pago de toda la ventana |
 | `reunion` | Un jugador se mide por primera vez al club que dejó esta temporada o la anterior | `competition.seriesRecorded`, si jugó |
 | `youngster` | Un suplente de 20 años o menos pasa a titular en tu liga | `competition.seriesRecorded`, si jugó |
@@ -101,9 +106,10 @@ Una noticia lleva: id fijo (`clase:posición del hecho`, y el sujeto si el hecho
 | `series` | Los dos clubes, el mejor jugador de cada uno, los games y lo que el ranking daba al ganador | Título, sorpresa |
 | `move` | Club de origen y de destino, y hasta qué temporada | Fichajes, reencuentros |
 | `lineup` | Los cinco jugadores, cada uno con su posición y el club en el que jugó; en el de la semana, con su nota | Premios, equipo de la semana |
-| `table` | Unas filas con club, puesto y cifra, con la tuya marcada | Afición, ranking, balance del mercado |
+| `table` | Unas filas con club, puesto y cifra, con la tuya marcada | Afición, ranking, balance del mercado, fin de una fase |
 | `trust` | La confianza de la directiva, la misma que enseña la ficha del club | Peligro |
-| `places` | Cada liga con plaza extra y el club que la ganó | Plazas |
+| `places` | Cada liga con plaza y el club que la tiene | Plaza extra, clubes que van a un internacional |
+| `clubs` | Los clubes de una competición, apagados los eliminados | Eliminatorias, cómo va un internacional |
 
 Las demás se dibujan con su persona y su club. Una clase nueva reutiliza una de estas o añade la suya. El texto tiene un titular y, casi siempre, una línea debajo.
 
@@ -164,7 +170,7 @@ Primera parte: `weekly`, `balance`, `reunion` y `youngster`. Ninguna guarda nada
 
 ### Noticias de todas las ligas y de los internacionales (#2234)
 
-**Aprobado por el usuario (30-12-2026)**, con sus clases, textos y reglas. [Hechas](#troceado-de-2234) las partes 1, 2 y 6. Su petición: con «Todo» salen muchas semanas tranquilas. Medido, tiene razón: **de las 75 semanas con partidos de dos temporadas, 17 salen vacías y 19 con una sola noticia.** Con lo propuesto no queda ninguna vacía y solo una se queda en una noticia.
+**Aprobado por el usuario (30-12-2026)**, con sus clases, textos y reglas. [Hecho](#troceado-de-2234). Su petición: con «Todo» salen muchas semanas tranquilas. Medido, tiene razón: **de las 75 semanas con partidos de dos temporadas, 17 salen vacías y 19 con una sola noticia.** Con lo propuesto no queda ninguna vacía y solo una se queda en una noticia.
 
 #### La medida
 
@@ -194,7 +200,7 @@ Todas leen hechos que ya existen: sin hechos nuevos ni migración, y valen para 
 | Clase | Qué cuenta | Hecho del que cuelga | Importancia | Dibujo | Veces |
 | --- | --- | --- | --- | --- | --- |
 | `title` (se amplía) | El título de cada split | `competition.stageFinished`, por `projections_titles` | 2 | `series` | +22 |
-| `event` (nueva) | Cómo va un internacional: sorteo, quién pasa de fase, invictos del Swiss, eliminados y cada finalista | `competition.drawn`, `competition.stageFinished` y `competition.seriesRecorded` | 2 | `places`; el finalista, `series` | 28 |
+| `event` (nueva) | Cómo va un internacional: sorteo, quién pasa de fase, invictos del Swiss, eliminados y cada finalista | `competition.drawn`, `competition.stageFinished` y `competition.seriesRecorded` | 2 | `clubs`; el finalista, `series` | 28 |
 | `playoffs` (nueva) | Eliminatorias de una liga, play-in incluido: quién cae y quiénes juegan la final | `competition.seriesRecorded` | 1 | **Nuevo**, `clubs` | 43 |
 | `regular` (nueva) | Acaba una fase con tabla: el primero y quién queda fuera; si es tu liga, cómo quedas tú | `competition.stageFinished` | 1 | `table`, con las victorias como unidad nueva | 31 |
 | `qualified` (nueva) | Los clubes de una liga que van a First Stand, MSI o Worlds | `competition.qualified` | 1 | `places` | 25 |
@@ -204,7 +210,9 @@ Todas leen hechos que ya existen: sin hechos nuevos ni migración, y valen para 
 - **Qué arregla cada una.** Semanas vacías con partidos, sumándolas en orden: 17 hoy, 12 con `title`, 11 con `qualified`, 8 con `event`, 7 con `regular`, 1 con `playoffs` y 0 con `weekly`.
 - **`weekly` es la garantía:** si se juega algo, hay equipo de la semana. Si alguien es el mejor en dos posiciones, sale en la primera y la otra es del siguiente.
 - **Internacionales:** First Stand, MSI y Worlds, los que tiene el contenido. **EWC no está en el contenido**; si entra, `event` lo cubre sin cambios.
-- **`clubs`,** el único dibujo nuevo: el logo de la competición y los escudos, apagados los eliminados. `places` tendrá que admitir los ocho de cuartos de Worlds. Capturas al usuario antes del PR.
+- **`clubs`,** el único dibujo nuevo: el logo de la competición y los escudos, apagados los eliminados. También dibuja cómo va un internacional, en vez de `places`, que la propuesta pedía: caben los ocho de cuartos y no hace falta la liga de cada uno.
+- **Quién está fuera** lo dice el formato: quien no vuelve a jugar en ese split. Se lee de las series posteriores y, en la temporada en juego, de las que aún esperan las fases, así que jugar más semanas no cambia una anterior.
+- **En una liga con varias tablas a la vez** (LPL), se cuenta la del grupo de arriba, o la tuya.
 
 **Un suceso, una noticia (N3).** Por competición y semana hay una sola de `event` (más las de finalistas), una de `playoffs` y una de `regular`. La semana de la final, el título sustituye al estado del torneo y a las eliminatorias. Si solo va a un internacional el campeón, lo cuenta el título y no `qualified`. El finalista tapa la sorpresa de su serie, y su dibujo ya enseña lo que daba el ranking.
 
@@ -257,7 +265,7 @@ Los clubes, cifras y cruces de la tabla son ejemplos. En una lista, tu club va p
 
 #### Tests
 
-- **Límite:** con el calendario real y dos temporadas, **ninguna semana en la que se juegue algo sale vacía en «Todo»** (`weeks-real.test.ts`, grupo lento, con resultados inventados). Con las seis partes, como mucho dos se quedan en una noticia (medido: una).
+- **Límite:** con el calendario real y dos temporadas, **ninguna semana en la que se juegue algo sale vacía en «Todo»** (`weeks-real.test.ts`, grupo lento, con resultados inventados). Con las seis partes, 73 de las 75 semanas con partidos tienen dos noticias o más (medido el 30-12, antes de repartir las ligas en sus semanas reales, #2246).
 - **La garantía, aparte:** una semana con una sola serie de cualquier competición da al menos una noticia, también sin club.
 - **N1–N5 con cada clase:** golden ES y EN, un suceso una noticia y el orden nuevo con fast-check. Los títulos no se cortan, salvo que ocho más importantes o tuyas llenen la semana.
 - **C1 y C2:** lo eliminado se decide solo con los hechos hasta ese domingo; jugar más semanas no cambia una anterior.
@@ -269,12 +277,12 @@ Los clubes, cifras y cruces de la tabla son ejemplos. En una lista, tu club va p
 | --- | --- | --- |
 | 1 (hecha) | `fix(career): tell every split title in the news`, con los títulos sin tope por clase | — |
 | 2 (hecha) | `feat(career): a team of the week whenever anything is played`, con el límite de semanas vacías y el orden de tu liga | 1 |
-| 3 | `feat(career): follow the internationals in the news` (`event`, `qualified`) | 1 |
-| 4 | `feat(career): regular season ends and knockouts of every league` (`regular`, `playoffs`) | 1 |
-| 5 | `feat(career): winning and losing streaks in the news` | 2 |
+| 3 (hecha) | `feat(career): follow the internationals in the news` (`event`, `qualified`) | 1 |
+| 4 (hecha) | `feat(career): regular season ends and knockouts of every league` (`regular`, `playoffs`) | 1 |
+| 5 (hecha) | `feat(career): winning and losing streaks in the news` | 2 |
 | 6 (hecha) | `feat(desktop): weeks without matches say when play returns` | — |
 
-Van en dos PR: 1, 2 y 6, y después 3, 4 y 5. Cada parte lleva sus textos, su dibujo y la [guía](../guia/noticias.md). Con 1 y 2 ya no hay semanas vacías; 3 y 4 son las que hablan de verdad de otras ligas y torneos.
+Van en un solo PR. Cada parte lleva sus textos, su dibujo y la [guía](../guia/noticias.md). Con 1 y 2 ya no hay semanas vacías; 3 y 4 son las que hablan de verdad de otras ligas y torneos.
 
 ## 3. Troceado
 

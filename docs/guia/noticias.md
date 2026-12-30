@@ -1,6 +1,6 @@
 # Noticias
 
-Cada lunes, **Noticias** cuenta lo que pasó en tu carrera la semana anterior: títulos, premios, fichajes, despidos, sorpresas, reencuentros, el equipo de la semana y cambios en el ranking o en la afición. Todo sale de tu partida, no del mundo real. Planes: [22](../plans/22-noticias-y-rumores.md) y [55](../plans/55-decisiones-en-las-noticias.md).
+Cada lunes, **Noticias** cuenta lo que pasó en tu carrera la semana anterior: títulos, premios, fichajes, despidos, sorpresas, reencuentros, rachas, cómo van las demás ligas y los internacionales, el equipo de la semana y cambios en el ranking o en la afición. Todo sale de tu partida, no del mundo real. Planes: [22](../plans/22-noticias-y-rumores.md) y [55](../plans/55-decisiones-en-las-noticias.md).
 
 ## La semana
 
@@ -20,6 +20,12 @@ Cada barra, arriba, es una semana: cuanto más alta, más pasó. Pulsa cualquier
 | --- | --- |
 | Título del año o de un split | El mejor jugador de cada finalista, el resultado y la competición |
 | Sorpresa | Lo mismo, con una barra: lo que el [ranking](ranking.md) daba al ganador |
+| Final de un internacional | Igual que una sorpresa, con la serie que llevó a cada finalista hasta ella |
+| Cómo va un internacional | Su logo y los clubes que siguen; en color apagado, los eliminados esa semana |
+| Eliminatorias de una liga | Lo mismo. Cuando solo quedan dos, dice qué final se juega |
+| Fin de una fase con tabla | Los tres primeros y tu club, por series ganadas. Si es tu liga, dice si sigues |
+| Clubes que van a un internacional | Su logo, y cada club junto a su liga |
+| Racha | El club. Sale con 7 victorias seguidas; en tu liga, con 5 victorias o 5 derrotas, y otra vez cada tres más |
 | Fichaje o fin de contrato | De qué club sale, a cuál llega y hasta qué temporada firma. Un recuadro vacío es «sin equipo» |
 | Premios de la liga | El equipo ideal, con el MVP marcado |
 | Equipo de la semana | Los cinco mejores de tu liga, uno por posición, con su nota media de esos días. Si tu liga no juega, los del internacional o los de la liga con más series |
