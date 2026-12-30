@@ -24,6 +24,7 @@ import {
 	Target,
 	TrendingUp,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useCoreQuery } from "../core";
 import { levelFill, levelOf } from "../level-scale";
@@ -76,7 +77,7 @@ function PressedPlayer({
 			})}
 		>
 			<span
-				className={`grid ${compact ? "" : "w-[clamp(48px,4vw,92px)]"} justify-items-center gap-1 text-[clamp(12px,0.85vw,16px)] leading-tight`}
+				className={`grid ${compact ? "" : "w-[clamp(60px,5vw,92px)]"} justify-items-center gap-1 text-[clamp(12px,0.85vw,16px)] leading-tight`}
 			>
 				<PlayerPortrait
 					id={id}
@@ -189,49 +190,50 @@ export function CoachAdaptation({
 }
 
 /**
- * In its card of «Lado y orden»: which attributes weigh on a team, and on whom.
- * Each one goes beside what the card says, which stays in the middle (#2229):
- * a lone one on the right, two on both sides. The card sizes `--aside`.
+ * Under the series table of «Lado y orden» (#2229): which attributes weigh on
+ * a team, and on whom. Nothing when none does.
  */
 export function TeamPressure({
 	stage,
 	team: { experience, resilience },
+	crest,
 }: {
 	stage: MatchPreview["stage"];
 	team: PreviewTeam;
+	/** Says whose block it is. */
+	crest?: ReactNode;
 }) {
 	const { t } = useTranslation();
-	const weighing = [
-		stage !== "regular" && experience
-			? {
-					attribute: "experience" as const,
-					players: experience,
-					reason: t(`draft.preview.${stage}`),
-				}
-			: null,
-		resilience
-			? {
-					attribute: "resilience" as const,
-					players: resilience,
-					reason: t("draft.preview.slump"),
-				}
-			: null,
-	].filter((block) => block !== null);
-	const compact = weighing.length === 2;
-	return weighing.map(({ attribute, players, reason }, index) => (
+	const compact = Boolean(experience && resilience);
+	if (!(stage !== "regular" && experience) && !resilience) return null;
+	const block = (
+		attribute: Attribute,
+		players: PreviewExtremes | null,
+		reason: string,
+	) =>
+		players && (
+			<div className="grid justify-items-center gap-1">
+				<p className="max-w-[22ch] text-balance leading-tight">
+					{compact ? t(`draft.preview.attr.${attribute}`) : reason}
+				</p>
+				<PressedPlayers
+					attribute={attribute}
+					players={players}
+					compact={compact}
+				/>
+			</div>
+		);
+	return (
 		<div
-			key={attribute}
-			data-aside=""
-			className={`${compact && index === 0 ? "col-start-1" : "col-start-3"} row-start-1 grid w-(--aside) justify-items-center gap-1.5 text-[clamp(13px,0.9vw,17px)]`}
+			data-pressure=""
+			className="grid min-w-0 justify-items-center gap-1 text-center text-[clamp(13px,0.9vw,17px)]"
 		>
-			<p className="max-w-[22ch] text-balance text-center leading-tight">
-				{compact ? t(`draft.preview.attr.${attribute}`) : reason}
-			</p>
-			<PressedPlayers
-				attribute={attribute}
-				players={players}
-				compact={compact}
-			/>
+			{crest}
+			<div className="flex justify-center gap-3">
+				{stage !== "regular" &&
+					block("experience", experience, t(`draft.preview.${stage}`))}
+				{block("resilience", resilience, t("draft.preview.slump"))}
+			</div>
 		</div>
-	));
+	);
 }

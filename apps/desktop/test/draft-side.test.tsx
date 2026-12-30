@@ -146,7 +146,7 @@ describe("side choice (U2)", () => {
 			screen
 				.getByRole("radio", { name })
 				.closest("label")
-				?.querySelector("svg.ml-auto");
+				?.querySelector(":scope > svg");
 		fireEvent.click(screen.getByRole("radio", { name: "First pick" }));
 		expect(mark("First pick")?.classList.contains("lucide-circle-check")).toBe(
 			true,

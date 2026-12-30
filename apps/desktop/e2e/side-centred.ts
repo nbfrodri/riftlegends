@@ -13,8 +13,6 @@ export async function expectSideCentred(page: Page, size: string) {
 	const off = await panels.evaluateAll((nodes) =>
 		nodes.flatMap((panel) => {
 			const box = panel.getBoundingClientRect();
-			// A decision's own column, between what weighs on its team.
-			const middle = panel.querySelector(":scope > [data-middle]") ?? panel;
 			// A panel taller than its row would slide under what comes next.
 			const row = panel.parentElement?.getBoundingClientRect().bottom;
 			const spills =
@@ -22,7 +20,7 @@ export async function expectSideCentred(page: Page, size: string) {
 					? [{ text: panel.textContent, off: 0, inside: false }]
 					: [];
 			return spills.concat(
-				[...middle.children].flatMap((child) => {
+				[...panel.children].flatMap((child) => {
 					if (getComputedStyle(child).position === "absolute") return [];
 					const range = document.createRange();
 					range.selectNodeContents(child);
@@ -43,4 +41,16 @@ export async function expectSideCentred(page: Page, size: string) {
 	);
 	expect(await panels.count(), size).toBeGreaterThanOrEqual(2);
 	expect(off, size).toEqual([]);
+	// What weighs on a team stays inside the series panel.
+	const spilled = await page
+		.getByRole("region", { name: "Serie", exact: true })
+		.evaluate(
+			(panel) =>
+				[...panel.querySelectorAll("*")].filter(
+					(node) =>
+						node.getBoundingClientRect().bottom >
+						panel.getBoundingClientRect().bottom + 1,
+				).length,
+		);
+	expect(spilled, size).toBe(0);
 }
