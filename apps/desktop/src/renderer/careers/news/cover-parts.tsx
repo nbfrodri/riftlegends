@@ -123,7 +123,7 @@ export function Portrait({
 					kind={kind}
 					isWhole
 					drawing={
-						kind === "player" && (
+						kind === "player" ? (
 							<FramedPlayer
 								id={id}
 								label={t("draft.board.playerPortrait", { handle })}
@@ -138,7 +138,7 @@ export function Portrait({
 								}
 								className="size-full"
 							/>
-						)
+						) : undefined
 					}
 					className="size-full"
 				/>
