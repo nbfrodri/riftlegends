@@ -246,6 +246,18 @@ test("the series and «Ver cuadro» open the bracket by keyboard", async () => {
 	}
 });
 
+test("a numbered round never puts two numbers together", async () => {
+	const lower = slot(46, ["sunspoke", "nightjar"], {
+		round: { kind: "lowerRound", n: 2, index: 1 },
+	});
+	await open({ slots: [semi, lower], ...own });
+	const row = region("Playoffs").getByRole("button", {
+		name: "Ronda inferior 2, serie 1: Sunspoke contra Nightjar, 16 feb",
+	});
+	// The row has no room for more than the round.
+	expect(within(row).getByText("Ronda inferior 2")).toBeTruthy();
+});
+
 test("a team that never got in sees them too, with its season over", async () => {
 	await open({ slots: [semi, other], league: "live" });
 	expect(hero().getByText("Tu temporada ha terminado")).toBeTruthy();
