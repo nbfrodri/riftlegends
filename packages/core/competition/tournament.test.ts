@@ -482,3 +482,21 @@ test("the MSI preset keeps the actual play-in slots", () => {
 		},
 	});
 });
+
+test("both First Stand groups keep the places of the leagues", () => {
+	const core = client();
+	const slots = slotsOf(core, "first-stand");
+	const [event] = created(core, preset("first-stand")).competitions;
+	const seeds = event?.stages.map(({ id: stage }) => {
+		const read = core.query("competition.bracket", {
+			competition: "first-stand",
+			stage,
+		}) as { view?: { entrySeeds?: object } };
+		return read.view?.entrySeeds;
+	});
+	expect(Object.assign({}, ...(seeds ?? []))).toEqual(
+		Object.fromEntries(
+			slots.map(({ team, league, place }) => [team, { league, place }]),
+		),
+	);
+});
