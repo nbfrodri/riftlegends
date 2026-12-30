@@ -228,7 +228,7 @@ test("every figure tells its breakdown: the board's, what is held and the league
 	const board =
 		"Presupuesto de la directiva: 900 $. Parte de los ingresos: 1.000 $. Recorte por objetivos no cumplidos: 500 $. Mitad de lo que sobró el año pasado: 150 $. Concedido al pedir más: 250 $. Ventas: 400 $. Gastado: 550 $. Reservado en ofertas sin respuesta: 100 $";
 	expect(figure(region(es.budget), "Libre para fichar")).toBe(
-		`Libre para fichar: 650 $. ${board}`,
+		`Libre para fichar: 650 $. ${board}. Fallar un objetivo por poco recorta lo mismo.`,
 	);
 	expect(figure(region(es.wages), "Libre para sueldos")).toBe(
 		"Libre para sueldos: 430 $. Tope de la directiva: 3.000 $. Tope de la liga: 2.500 $ (estimado). Sueldos firmados: 2.000 $. Reservado en ofertas sin respuesta: 70 $. Cuenta el tope de la liga, el más bajo de los dos.",
@@ -241,7 +241,7 @@ test("every figure tells its breakdown: the board's, what is held and the league
 		"Ventas: 400 $. Es solo para fichajes y se suma a los ingresos del club.",
 	]);
 	expect(figure(shared, "Se lo queda el club")).toBe(
-		"Se lo queda el club: 2.000 $. Gastos del club: 1.000 $. Recorte por objetivos no cumplidos: 500 $. Lo permite la directiva, pero no el tope de la liga: 500 $",
+		"Se lo queda el club: 2.000 $. Gastos del club: 1.000 $. Recorte por objetivos no cumplidos: 500 $. Lo permite la directiva, pero no el tope de la liga: 500 $. Fallar un objetivo por poco recorta lo mismo.",
 	);
 	expect(figures(goes).slice(0, 3)).toEqual([
 		"Gastado: 550 $. Traspasos: 300 $. Cláusulas: 200 $. Rescisiones: 50 $",
