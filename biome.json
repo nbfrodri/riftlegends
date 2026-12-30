@@ -14,6 +14,7 @@
 			"!packages/core/content/real/formats/*.json",
 			"!packages/core/content/real/second-divisions/*.json",
 			"!packages/persistence/staff-v15.json",
+			"!packages/persistence/frozen-people.json",
 			"!pnpm-lock.yaml",
 			"!.claude/settings.local.json",
 			"!.claude/skills",
