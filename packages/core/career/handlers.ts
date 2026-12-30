@@ -215,6 +215,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 				queries["competition.destinations"],
 			),
 			"competition.race": fromSeason(queries["competition.race"]),
+			"competition.ahead": fromSeason(queries["competition.ahead"]),
 			"competition.bracket": fromSeason(queries["competition.bracket"]),
 			"competition.draw": fromSeason(queries["competition.draw"]),
 			"competition.schedule": fromSeason(queries["competition.schedule"]),

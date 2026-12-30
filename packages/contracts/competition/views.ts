@@ -424,6 +424,10 @@ const race = z.strictObject({
 
 export type StageRaceView = z.infer<typeof race>;
 
+const ahead = z.array(z.strictObject({ competition: id, stage: id }));
+
+export type StagesAheadView = z.infer<typeof ahead>;
+
 /**
  * One series of `competition.schedule`. Open: the core may add detail (its
  * allocation explanation, priority) that the views do not read.

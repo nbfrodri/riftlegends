@@ -183,12 +183,12 @@ const withOrigin = (graph: StageGraph, entries: readonly Entry[]) =>
 		return [{ ...entry, initialSeed: index + 1, league, region }];
 	});
 
-/** The entry list of a stage, in source order and before any draw. */
-export function stageEntries(
+/** The entries of a stage its sources already give, and the stages it waits for. */
+function knownEntries(
 	graph: StageGraph,
 	node: StageNode,
 	outcomes: StageOutcomes,
-): EntryList {
+) {
 	const waiting = new Map<string, StageRef>();
 	const entries = sourcesOf(node.stage).flatMap((source): Entry[] => {
 		if (source.kind === "fixed")
@@ -200,6 +200,27 @@ export function stageEntries(
 			return earlierEntries(node, source, outcomes, waiting);
 		return qualifiedEntries(graph, node, source, outcomes, waiting);
 	});
+	return { entries, waiting };
+}
+
+/** Whether `team` already has a place in a stage, though others are open. */
+export const isEntrant = (
+	graph: StageGraph,
+	node: StageNode,
+	outcomes: StageOutcomes,
+	team: string,
+) =>
+	knownEntries(graph, node, outcomes).entries.some(
+		(entry) => entry.team === team,
+	);
+
+/** The entry list of a stage, in source order and before any draw. */
+export function stageEntries(
+	graph: StageGraph,
+	node: StageNode,
+	outcomes: StageOutcomes,
+): EntryList {
+	const { entries, waiting } = knownEntries(graph, node, outcomes);
 	if (waiting.size)
 		return { status: "pending", waitingFor: [...waiting.values()] };
 

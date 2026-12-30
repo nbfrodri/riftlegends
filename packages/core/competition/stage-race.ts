@@ -37,7 +37,7 @@ const splitOf = (graph: StageGraph, { ref, stage }: StageNode) =>
 		.sort((a, b) => a.stageIndex - b.stageIndex);
 
 /** What the later stages of its split take from `node`. */
-function takenFrom(graph: StageGraph, node: StageNode) {
+export function takenFrom(graph: StageGraph, node: StageNode) {
 	const key = stageKey(node.ref);
 	return splitOf(graph, node).flatMap((next) =>
 		sourcesOf(next.stage).flatMap((source) =>

@@ -48,6 +48,7 @@ import type {
 	PickRecordsView,
 	ScheduleView,
 	StageRaceView,
+	StagesAheadView,
 	StandingsView,
 	TournamentPresetView,
 } from "./competition/index";
@@ -99,6 +100,7 @@ export interface QueryViews {
 	"competition.destinations": StandingsView["destinations"];
 	/** `null` where every place gives the same, or the stage has no table. */
 	"competition.race": StageRaceView | null;
+	"competition.ahead": StagesAheadView;
 	"competition.bracket": BracketView | null;
 	"competition.draw": DrawView;
 	"competition.schedule": ScheduleView;

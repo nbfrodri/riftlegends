@@ -49,6 +49,7 @@ import {
 } from "./season-views";
 import type { StageGraph } from "./stage-model";
 import { raceView } from "./stage-race";
+import { aheadView } from "./stages-ahead";
 import { teamProfile } from "./team-profile";
 import { presetSlots, tournamentSeason } from "./tournament";
 
@@ -219,6 +220,7 @@ export const seasonDispatcher = createDispatcher<SeasonSession>()(
 			"competition.standings": standingsView,
 			"competition.destinations": destinationsView,
 			"competition.race": raceView,
+			"competition.ahead": aheadView,
 			"competition.bracket": bracketView,
 			"competition.draw": drawView,
 			"competition.schedule": (state, params: ScheduleQuery) =>

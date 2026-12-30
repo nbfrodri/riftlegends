@@ -108,7 +108,10 @@ describe("the stages a team still has to play in (#2241)", () => {
 			`${at.competition}/${graph.nodes.get(stageKey(at))?.stage.name?.split}`;
 		const seasons = year();
 		const last = seasons.at(-1) as RunningSeason;
-		const played = projectSchedule(last);
+		// A tiebreaker is known only once a table ends level.
+		const played = projectSchedule(last).filter(
+			({ round }) => round?.kind !== "tiebreaker",
+		);
 		const missing: string[] = [];
 		for (const season of seasons) {
 			const today =
