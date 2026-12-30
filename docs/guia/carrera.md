@@ -85,7 +85,12 @@ En la previa ves la personalidad y el nivel del coach rival. En playoffs, finale
 
 La previa dice también tu [probabilidad de ganar la serie](draft.md#probabilidad-de-victoria), según tu analista. No hace falta esperar a que termine de calcularse.
 
-En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defecto) o «Simular» (siempre delega). Una serie empezada no se abandona.
+En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defecto) o «Simular» (siempre delega). Una serie empezada no se abandona, pero puedes dejarla a medias:
+
+- **Ajustes:** «Volver» te deja en el mismo paso. Si estabas viendo la partida, sigue en el mismo segundo y en pausa.
+- **Menú principal:** te pregunta antes y dice por dónde seguirás, por ejemplo «Seguirás en el draft del mapa 2». La serie ya está guardada. Si estabas viendo la partida, ese mapa empieza de nuevo con el mismo resultado.
+- **Al acabar la serie,** la barra lateral queda libre: ve a cualquier sección o pulsa «Continuar», sin pasar por «Volver a Inicio». Si la directiva tiene algo que decirte, la reunión sale igual.
+- **Más sitio para la serie:** la barra lateral se contrae sola mientras la juegas o la ves, y al salir vuelve a como la tenías. Si la abres a mano (el botón o Alt+B), se queda abierta hasta que acabe esa serie.
 
 ## Qué ves en pantalla
 
