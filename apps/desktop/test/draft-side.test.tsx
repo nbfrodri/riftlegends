@@ -1,4 +1,8 @@
-import { CONTRACT_VERSION, type MatchView } from "@rift-legends/contracts";
+import {
+	CONTRACT_VERSION,
+	type MatchPreview,
+	type MatchView,
+} from "@rift-legends/contracts";
 import {
 	cleanup,
 	configure,
@@ -602,6 +606,39 @@ test("the card of the team that lost tells how its coach adapts (#1783)", async 
 	const card = adapts[0]?.closest("li") as HTMLElement;
 	// Who lost the last game chooses first.
 	expect(within(card).getByText("First decision")).toBeTruthy();
+});
+
+test("#2229: what weighs on a team shows under the series table, not in its decision", async () => {
+	const core = await renderWithDraftCore(<DraftScreen />, "es-ES");
+	// A quick draft opens in the regular season: the view says what a final's says.
+	const real = core.api.query.getMockImplementation();
+	core.api.query.mockImplementation(async (query) => {
+		const result = (await real?.(query)) as { ok: boolean; view?: unknown };
+		const view = result.view as MatchPreview | null | undefined;
+		if (!result.ok || !view || !("blueSide" in view)) return result as never;
+		const player = (handle: string) => ({ id: handle, handle, value: 60 });
+		const experience = { best: player("Alfa"), worst: player("Beta") };
+		return {
+			...result,
+			view: {
+				...view,
+				stage: "final",
+				teams: view.teams.map((team) => ({ ...team, experience })),
+			},
+		} as never;
+	});
+	await screen.findByRole("heading", { level: 1, name: "Configurar serie" });
+	fireEvent.click(screen.getByRole("button", { name: "Empezar serie" }));
+
+	const series = await screen.findByRole("region", { name: "Serie" });
+	const reasons = await within(series).findAllByText(
+		"Final: pesa la Experiencia",
+	);
+	expect(reasons).toHaveLength(2);
+	for (const team of ["Forge", "Shoal"])
+		expect(within(series).getByRole("img", { name: team })).toBeTruthy();
+	const decisions = screen.getByRole("list", { name: "Decisiones" });
+	expect(within(decisions).queryByText(/Experiencia|Alfa/)).toBeNull();
 });
 
 /** The champions each team played in a game, by name, from its match view. */
