@@ -14,10 +14,10 @@ const LEAGUES = ["LCK", "LPL", "LEC", "LCS", "LCP", "CBLOL"] as const;
 type League = (typeof LEAGUES)[number];
 
 /** The year of a league alone, without the events its places lead to. */
-function leagueYear(league: League) {
+function leagueYear(league: League, results = 0) {
 	const { competitions, teams } = realSeason(7);
 	const own = competitions.find(({ id }) => id === league);
-	return quickYear(7, 0, {
+	return quickYear(7, results, {
 		competitions: [{ ...own, slots: [] }],
 		teams: teams.filter(({ competition }) => competition === league),
 	});
@@ -121,11 +121,16 @@ const tableStages = (league: League) =>
 	[...last(league).graph.nodes.values()].filter(({ bracket }) => !bracket);
 
 describe("the verdict of a team (#2232)", () => {
-	it.each(LEAGUES)(
-		"never changes once it is settled, and is the one it ends with: %s",
-		(league) => {
+	it.each([
+		...LEAGUES.map((league) => [league, 0] as const),
+		// A team level on wins with the rest waits for tiebreakers in the Swiss.
+		["LCS", 7] as const,
+	])(
+		"never changes once it is settled, and is the one it ends with: %s, %i",
+		(league, results) => {
 			const stages = tableStages(league);
-			const year = yearOf(league);
+			const year = results ? leagueYear(league, results) : yearOf(league);
+			const end = year.at(-1) as RunningSeason;
 			const settled = new Map<string, { reach: string; day: number }>();
 			for (const [day, season] of year.entries())
 				for (const { ref: at } of stages) {
@@ -136,8 +141,9 @@ describe("the verdict of a team (#2232)", () => {
 						continue;
 					for (const team of tablesOf(season, at).flat()) {
 						const race = stageRace(season, at, team);
-						if (!race?.settled || !race.reach) continue;
 						const key = `${stageKey(at)} ${team}`;
+						if (settled.has(key)) expect(race?.settled, key).toBe(true);
+						if (!race?.settled || !race.reach) continue;
 						const { reach } = race;
 						expect(settled.get(key)?.reach ?? reach, key).toBe(reach);
 						if (!settled.has(key)) settled.set(key, { reach, day });
@@ -146,19 +152,19 @@ describe("the verdict of a team (#2232)", () => {
 			// Every finished table settles them all, and most before its last day.
 			let early = 0;
 			for (const { ref: at } of stages)
-				for (const table of tablesOf(last(league), at))
+				for (const table of tablesOf(end, at))
 					for (const [index, team] of table.entries()) {
-						const race = stageRace(last(league), at, team);
+						const race = stageRace(end, at, team);
 						if (!race) continue;
 						const reach = race.places.find(
 							({ from, to }) => from <= index + 1 && index < to,
 						)?.reach;
 						const key = `${stageKey(at)} ${team}`;
 						expect(settled.get(key)?.reach, key).toBe(reach);
-						const end = year.findIndex(
+						const closes = year.findIndex(
 							({ stages }) => stages.get(stageKey(at))?.done,
 						);
-						if ((settled.get(key)?.day ?? end) < end) early++;
+						if ((settled.get(key)?.day ?? closes) < closes) early++;
 					}
 			expect(early).toBeGreaterThan(0);
 		},

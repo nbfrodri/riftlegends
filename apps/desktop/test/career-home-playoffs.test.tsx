@@ -226,6 +226,48 @@ test("a series that leads to another stage names it, also for its loser", async 
 	expect(card("Play-in").getByText("Última oportunidad")).toBeTruthy();
 });
 
+/** A league whose split goes on after `playoffs`, as the LCP seeding series. */
+const seeding = (overview: Overview): Overview => ({
+	...overview,
+	competitions: overview.competitions.map((competition) => ({
+		...competition,
+		stages: [
+			...competition.stages.map((stage) => ({
+				...stage,
+				name:
+					stage.stage === "playoffs"
+						? ({ split: "summer", stage: "lowerSeeding" } as const)
+						: ({ split: "summer", stage: "swiss" } as const),
+			})),
+			{
+				...(competition.stages[1] as (typeof competition.stages)[0]),
+				stage: "finals",
+				name: { split: "summer", stage: "playoffs" },
+			},
+		],
+	})),
+});
+
+test("winning a series that only orders the teams that are out does not qualify", async () => {
+	// LCP `split-3-seed-low`: fifth against sixth, and the split goes on.
+	await open({ matches: [first], next: "playoffs", season: seeding });
+	const next = screen
+		.getAllByRole("button", { name: /Forge contra Shoal/ })
+		.at(-1);
+	expect(next?.textContent).toMatch(/Si ganasEliminadoSi pierdesEliminado$/);
+	cleanup();
+	const won = { ...loss, winner: "forge", loser: "shoal" };
+	await open({ matches: [won], recent: ["playoffs"], season: seeding });
+	expect(screen.queryByText("Clasificado")).toBeNull();
+	expect(screen.getByText("Eliminado")).toBeTruthy();
+});
+
+test("winning a bracket that closes its split below qualifies", async () => {
+	const won = { ...loss, side: "lower" as const, winner: "forge" };
+	await open({ matches: [won], recent: ["playoffs"] });
+	expect(card().getByText("Clasificado")).toBeTruthy();
+});
+
 test("the last playoffs stay until the team plays in its next table", async () => {
 	// Others have played in it already.
 	const season = (overview: Overview): Overview => ({
@@ -246,6 +288,67 @@ test("the last playoffs stay until the team plays in its next table", async () =
 	expect(
 		core.query.mock.calls.some(([q]) => q.kind === "competition.bracket"),
 	).toBe(false);
+});
+
+test("between splits the match says no place until the new table has one", async () => {
+	careers.create({ name: "Forge" });
+	const apis = careers.apis();
+	withView(apis, "career.overview", (home) => {
+		if (!home?.next) throw new Error("missing fixture");
+		const series = { ...home.next, opponent: "shoal", won: false };
+		const played = (stage: string) => ({
+			...series,
+			stage,
+			score: [1, 2] as [number, number],
+		});
+		return { ...home, recent: [played("playoffs"), played("winter")] };
+	});
+	withView(apis, "season.overview", (overview) => ({
+		...overview,
+		competitions: overview.competitions.map((competition) => ({
+			...competition,
+			stages: [
+				{
+					...(competition.stages[0] as (typeof competition.stages)[0]),
+					stage: "winter",
+				},
+				...competition.stages,
+			],
+		})),
+	}));
+	withView(apis, "competition.bracket", () => ({
+		matches: [loss],
+		champion: null,
+		losses: {},
+	}));
+	// The winter table is over; the next one has not started.
+	const asked: string[] = [];
+	const query = apis.core.query.getMockImplementation();
+	if (!query) throw new Error("no query");
+	apis.core.query.mockImplementation(async (request) => {
+		if (request.kind !== "competition.standings") return query(request);
+		const { stage } = request.params;
+		asked.push(stage);
+		const regular = { ...request.params, stage: "regular" };
+		const result = await query({ ...request, params: regular } as never);
+		const table = result as { view: QueryViews["competition.standings"] };
+		return {
+			...table,
+			view: table.view && {
+				...table.view,
+				rows: table.view.rows.map((row) => ({
+					...row,
+					seriesWins: stage === "winter" ? 1 : 0,
+				})),
+			},
+		} as never;
+	});
+	await openCareer({ ...careers, apis: () => apis });
+	expect(card().getByText("Subcampeón")).toBeTruthy();
+	expect(asked).toContain("regular");
+	expect(
+		screen.getByRole("region", { name: "Próxima serie" }).textContent,
+	).not.toContain("en la liga");
 });
 
 test("no bracket without a club", async () => {
