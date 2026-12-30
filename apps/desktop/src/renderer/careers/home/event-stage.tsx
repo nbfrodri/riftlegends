@@ -4,7 +4,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
 import { CircleDashed } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { roundText } from "../../competition/calendar/series-text";
+import { roundName, roundText } from "../../competition/calendar/series-text";
 import { dayDate, stageLabel } from "../../competition/names";
 import { CoreErrorMessage } from "../../core";
 import { TeamCrest } from "../../draft/team-crest";
@@ -148,7 +148,7 @@ function SeriesRow({
 					)}
 				>
 					<span className={cn(small, "truncate font-normal text-muted")}>
-						{round}
+						{roundName(t, series)}
 					</span>
 					<span className="grid shrink-0 grid-cols-[auto_minmax(3.4em,auto)_auto] items-center gap-1.5 text-center">
 						<RowCrest team={first} teamName={teamName} />

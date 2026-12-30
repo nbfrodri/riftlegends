@@ -62,22 +62,28 @@ export function sideName(
 export const stageText = ({ split, stage }: StageName) =>
 	split ? `${split}, ${stage}` : stage;
 
-/** The round, as the bracket and Swiss views name it: «Semifinal 1», «Matchday 4». */
-export function roundText(t: Translate, slot: ScheduleSlot) {
-	const round = slot.round;
+/** The round without its number among the others: «Semifinal», «Matchday 4». */
+export function roundName(t: Translate, { round }: ScheduleSlot) {
 	if (!round) return "";
-	const { kind, n, index } = round;
-	const name =
-		kind === "matchday"
-			? t("competition.calendar.matchday", { n })
-			: kind === "tiebreaker"
-				? t("competition.calendar.tiebreaker")
-				: t(`competition.bracket.round.${kind === "swiss" ? "round" : kind}`, {
-						n,
-					});
-	return index === undefined
-		? name
-		: t("competition.bracket.numbered", { round: name, n: index });
+	const { kind, n } = round;
+	if (kind === "matchday") return t("competition.calendar.matchday", { n });
+	if (kind === "tiebreaker") return t("competition.calendar.tiebreaker");
+	return t(`competition.bracket.round.${kind === "swiss" ? "round" : kind}`, {
+		n,
+	});
+}
+
+/** The round, as the bracket names it: «Semifinal 1», «Upper round 1, series 2». */
+export function roundText(t: Translate, slot: ScheduleSlot) {
+	const name = roundName(t, slot);
+	const { n, index } = slot.round ?? {};
+	if (index === undefined) return name;
+	return t(
+		n === undefined
+			? "competition.bracket.numbered"
+			: "competition.bracket.numberedSeries",
+		{ round: name, n: index },
+	);
 }
 
 /** «Bo3», or nothing without a format. */
@@ -172,7 +178,5 @@ export function groupSeries(series: readonly ScheduleSlot[]): SeriesGroup[] {
 export function groupRoundText(t: Translate, { series }: SeriesGroup) {
 	const [first] = series;
 	if (!first?.round) return "";
-	if (series.length === 1) return roundText(t, first);
-	const { index: _index, ...round } = first.round;
-	return roundText(t, { ...first, round });
+	return series.length === 1 ? roundText(t, first) : roundName(t, first);
 }
