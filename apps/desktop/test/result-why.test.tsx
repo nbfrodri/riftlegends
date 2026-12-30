@@ -8,6 +8,7 @@ import {
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import es from "../../../packages/i18n/locales/es.json" with { type: "json" };
 import type { GameResult } from "../src/renderer/draft/result-data";
 import { ResultWhy } from "../src/renderer/draft/result-why";
 import type { CoreApi } from "../src/shared/bridge";
@@ -140,6 +141,17 @@ describe("the decisive disputes", () => {
 		expect((await screen.findByRole("tooltip")).textContent).toContain(
 			"control de objetivos",
 		);
+	});
+
+	test("the tooltip stops at the next three reasons", async () => {
+		const causes = { gold: 90, vision: 50, form: 40, macro: 30, tempo: 20 };
+		await show({ result: game({ disputes: [dispute("baron", 28, causes)] }) });
+		const text = within(reasons()[0] as HTMLElement)
+			.getByRole("group")
+			.getAttribute("aria-description");
+		for (const told of ["vision", "form", "macro"] as const)
+			expect(text).toContain(es[`draft.result.cause.${told}`]);
+		expect(text).not.toContain(es["draft.result.cause.tempo"]);
 	});
 
 	test("a game with none shows nothing", async () => {
