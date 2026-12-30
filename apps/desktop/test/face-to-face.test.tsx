@@ -1098,3 +1098,68 @@ test("#1202 review: without ultimate data the champion's tooltip is just its nam
 	);
 	expect(badge?.dataset.tooltip).toBe("Champ 0");
 });
+
+/** The CS cells of the ten players, blue's and red's of each row in turn. */
+const csCells = () =>
+	within(screen.getByRole("table"))
+		.getAllByRole("row")
+		.slice(2)
+		.flatMap((row) => {
+			const cells = [...row.querySelectorAll<HTMLElement>("td")];
+			return [cells[2], cells.at(-3)];
+		});
+/** What the tooltip of each CS cell says; undefined without one. */
+const csTooltips = () =>
+	csCells().map(
+		(cell) =>
+			cell?.querySelector<HTMLElement>("[data-tooltip]")?.dataset.tooltip,
+	);
+const renderFarming = (
+	jungle: { farming: { blue: number; red: number }; edge: number } | undefined,
+	locale?: string,
+) =>
+	renderInLocale(
+		<FaceToFace
+			snapshot={snapshot}
+			lineup={lineup}
+			names={{ blue: "Forge", red: "Shoal" }}
+			jungle={jungle}
+		/>,
+		locale,
+	);
+/** The jungle is the second row: its cells come after the two of the top lane. */
+const BLUE_JUNGLER = 2;
+const RED_JUNGLER = 3;
+
+test.each([
+	["en-US", "Farms faster: Farming 80 vs 60 (+2.5%)"],
+	["es-ES", "Farmea más rápido: Farming 80 contra 60 (+2,5 %)"],
+])(
+	"#2247: in %s, the CS of the jungler with more Farming says why he farms faster",
+	async (locale, text) => {
+		await renderFarming({ farming: { blue: 80, red: 60 }, edge: 250 }, locale);
+		expect(csTooltips()).toEqual(
+			csCells().map((_, i) => (i === BLUE_JUNGLER ? text : undefined)),
+		);
+		const cell = csCells()[BLUE_JUNGLER];
+		expect(cell?.textContent).toContain(text);
+		await userEvent.setup().hover(within(cell as HTMLElement).getByText("21"));
+		expect((await screen.findByRole("tooltip")).textContent).toBe(text);
+	},
+);
+
+test("#2247: red's jungler reads his own Farming first", async () => {
+	await renderFarming({ farming: { blue: 63, red: 66 }, edge: -38 });
+	expect(csTooltips()[RED_JUNGLER]).toBe(
+		"Farms faster: Farming 66 vs 63 (+0.4%)",
+	);
+	expect(csTooltips().filter(Boolean)).toHaveLength(1);
+});
+
+test("#2247: nothing with the same Farming, nor in a game that did not keep it", async () => {
+	await renderFarming({ farming: { blue: 70, red: 70 }, edge: 0 });
+	expect(csTooltips().some(Boolean)).toBe(false);
+	cleanup();
+	await renderFarming(undefined);
+	expect(csTooltips().some(Boolean)).toBe(false);
+});

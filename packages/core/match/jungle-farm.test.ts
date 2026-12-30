@@ -9,6 +9,7 @@ import { earlyMarks } from "./ended-marks";
 import { matchSetup } from "./fixtures/setup";
 import { epicCs, jungleFarm } from "./jungle-farm";
 import { MATCH_CONTESTS, matchDuration, playEvents } from "./loop";
+import { playGameFacts } from "./play";
 import { applyEvents, createMatch, type MatchSetup, minuteOf } from "./state";
 import { trackPlayerStats } from "./stats";
 
@@ -105,6 +106,16 @@ describe("FJ1 · the jungler with more Farming farms more, his rival less", () =
 			expect(gained(JUNGLE + ROLES.length), key).toBeLessThan(0);
 			expect(gained(ROLES.indexOf("mid")), key).toBe(0);
 		}
+	});
+});
+
+describe("FJ6 · the facts say why a jungler farms faster", () => {
+	it("keeps the Farming of both and what it is worth to the pace", () => {
+		const [started] = playGameFacts(farming(80, 60)).facts;
+		expect(started).toMatchObject({
+			type: "match.started",
+			jungle: { farming: { blue: 80, red: 60 }, edge: 250 },
+		});
 	});
 });
 
