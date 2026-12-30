@@ -2,7 +2,7 @@
 
 Planes: [06, reglas](../archive/plans/06-reglas-de-draft.md), [07, IA de draft](../archive/plans/07-ia-de-draft.md) y [09, draft en la app](../archive/plans/09-draft-rapido-en-la-app.md). Decisiones: [draft.md](../decisions/draft.md).
 
-**En resumen:** cada equipo veta 5 campeones y elige 5, por turnos y en el orden profesional. Quién elige primero, el lado del mapa y el fearless cambian lo que conviene. La IA decide con puntos que puedes leer en «Lectura de la IA». Puedes pedir ayuda a tu coach o dejarle el draft.
+**En resumen:** cada equipo veta 5 campeones y elige 5, por turnos y en el orden profesional. Quién elige primero, el lado del mapa y el fearless cambian lo que conviene. La IA decide con puntos que puedes leer en «Lectura de la IA». Puedes pedir ayuda o dejar el draft en manos del coach.
 
 ## Probabilidad de victoria
 
@@ -132,12 +132,16 @@ En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas
 
 | Botón | Qué hace | Dónde está |
 | --- | --- | --- |
-| Pedir ayuda | Tres campeones ordenados, con sus tres «Motivos» de más peso y todo lo que tienen «En contra». Los demás motivos salen al pasar por «+2». El que pulses queda elegido, pero lo confirmas tú. Sin límite de usos | En tu turno de veto o pick, en draft rápido y Torneo |
+| Pedir ayuda | Tres campeones ordenados, con sus tres «Motivos» de más peso y todo lo que tienen «En contra». Los demás motivos salen al pasar por «+2». Pulsar un campeón muestra una vista previa. Tú confirmas el veto o el pick | En tu turno, en los tres modos |
 | Que draftee el coach | Tu coach elige por ti: vetos, picks, lado, orden y roles. Lo ves en directo, al ritmo del rival | En «Lado y orden», el tablero y los roles, en los tres modos |
 
 Con el coach al mando ves «Draftea *nombre*» y no corre el tiempo. **«Recuperar el control»** te devuelve el turno siguiente: si ya estaba decidiendo, esa elección se queda. Si no lo recuperas, sigue también en los mapas siguientes. Si cierras el draft a medias, al volver el mando es tuyo.
 
-Tu coach acierta y falla como el de cualquier equipo: su nivel cuenta igual cuando aconseja y cuando draftea. La partida se juega igual, drafteara quien drafteara.
+Tu coach acierta y falla como el de cualquier equipo. La partida se juega igual, drafteara quien drafteara.
+
+En carrera te aconseja tu [assistant coach](staff.md#quién-ocupa-cada-puesto). Verás su nombre, su nivel en el puesto y que usa la lectura del meta de tu staff. Si el puesto está vacío, o tu assistant estaba buscando candidatos al empezar la serie, «Pedir ayuda» se desactiva y te dice por qué. La serie entera sigue así, aunque vuelva a mitad. En draft rápido y Torneo te aconseja el coach del equipo.
+
+Puedes pedir ayuda tantas veces como quieras. En el mismo turno recibirás las mismas opciones. Al cambiar de turno se cierra el panel.
 
 **Ejemplo:** te toca el tercer veto y dudas. «Pedir ayuda» propone a Bardo, Ezreal y Gnar. Pulsas Ezreal, ves cómo queda y confirmas, o eliges otro del tablero.
 
