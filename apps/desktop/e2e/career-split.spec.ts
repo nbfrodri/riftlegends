@@ -112,12 +112,12 @@ async function playToTheEnd(page: Page) {
 	await expect(meeting).toHaveCount(0);
 }
 
-/** The standings of Inicio and of the league, and the league's champion. */
+/** The team's playoffs on Inicio, the standings of the league, and its champion. */
 async function standingsAndChampion(page: Page) {
 	const home = page
 		.getByRole("main")
-		.getByRole("region", { name: /^Clasificación/ })
-		.getByRole("row");
+		.getByRole("region", { name: /^(Clasificación|Playoffs)$/ })
+		.getByRole("button");
 	await expect(home).not.toHaveCount(0);
 	const homeRows = await home.allInnerTexts();
 
