@@ -3,6 +3,7 @@ import {
 	type MarketOpinions,
 	type MarketOverview,
 	type MarketPlayers,
+	type MarketSearches,
 	type MarketStaff,
 	type MoneyRange,
 	type QueryKind,
@@ -76,6 +77,8 @@ export interface Setup {
 	received?: MarketOpinions["received"];
 	closed?: QueryViews["market.closed"];
 	moves?: (view: MarketMoves) => MarketMoves;
+	/** What the core says of the searches. */
+	searches?: (view: MarketSearches) => MarketSearches;
 	/** Changes how a player sees the user's club. */
 	outlook?: (view: Outlook) => Outlook | null;
 }
@@ -100,6 +103,7 @@ export async function openMarket({
 	received,
 	closed,
 	moves = (view) => view,
+	searches = (view) => view,
 }: Setup = {}) {
 	careers.create({
 		name: "Forge",
@@ -145,6 +149,7 @@ export async function openMarket({
 			received ? { received, own: null, request: null } : view,
 		"market.closed": (view) => (closed ? [...closed] : view),
 		"market.moves": (view) => view && moves(view),
+		"market.searches": (view) => view && searches(view),
 		"content.database": (view) => ({
 			...view,
 			// The fictional clubs do not say their league.

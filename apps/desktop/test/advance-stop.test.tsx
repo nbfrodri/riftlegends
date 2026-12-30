@@ -333,6 +333,16 @@ describe("A1: «Continuar» plays until the next stop", () => {
 			expect(news()).toEqual([due]);
 		});
 
+		test("the list of a search stops it, also on the day a series has just closed", async () => {
+			const list = { kind: "search", id: "2026/0/cy" } as const;
+			const { api, played } = scriptedCore({ market: { 0: [list] } });
+			const hook = advance(api);
+			expect(await next(hook)).toEqual(["market"]);
+			expect(hook.result.current.market).toEqual([list]);
+			expect(played()).toEqual([]);
+			expect(await next(hook)).toEqual(["end"]);
+		});
+
 		test("what a command brings to the day is told without going on", async () => {
 			const lastDay = { kind: "lastDay", id: "0" } as const;
 			const today = { year: 2026, day: 0, stops: [lastDay], competitions: [] };
