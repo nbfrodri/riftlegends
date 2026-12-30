@@ -6,6 +6,7 @@ import { projectEntry, type Reservation } from "./schedule-entry";
 import { isUnusedReservation, localFixtureId } from "./season-stages";
 import { stageDestinations } from "./stage-destinations";
 import { type StageNode, type StageRef, stageKey } from "./stage-model";
+import { bracketExits } from "./stage-race";
 import { stageRecords } from "./stage-records";
 import { swissView } from "./swiss-view";
 
@@ -168,7 +169,9 @@ export function bracketView(state: SeasonSession, ref: StageRef) {
 	const found = stageOf(state, ref);
 	if (!found || found instanceof QueryRejection) return found;
 	const { season, key, stage } = found;
-	const source = season.graph.nodes.get(key)?.bracket;
+	const node = season.graph.nodes.get(key);
+	const source = node?.bracket;
+	const exits = node && bracketExits(season.graph, node);
 	const records = stageRecords(season, ref);
 	return stage.bracket && source
 		? {
@@ -183,6 +186,7 @@ export function bracketView(state: SeasonSession, ref: StageRef) {
 						...match,
 						// Where each team comes from: a seed, or the winner or loser of a match.
 						from: [origin.a, origin.b] as const,
+						...(exits?.has(match.id) && { exits: exits.get(match.id) }),
 						...(record && {
 							series: record.id,
 							score:

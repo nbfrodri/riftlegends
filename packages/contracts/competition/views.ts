@@ -219,6 +219,10 @@ const bracket = z.strictObject({
 			winner: id.nullable(),
 			loser: id.nullable(),
 			from: z.tuple([bracketSlot, bracketSlot]),
+			/** The next stage of the split its winner or its loser goes on to (#2232). */
+			exits: z
+				.strictObject({ winner: id.optional(), loser: id.optional() })
+				.optional(),
 			/** Once played: the id of `competition.schedule` that opens it. */
 			series: seriesId.optional(),
 			/** Once played: games won by `teamA`, then by `teamB`. */
@@ -400,6 +404,27 @@ const standings = z.strictObject({
 export type StandingsView = z.infer<typeof standings>;
 
 /**
+ * What the places of a team's table give in its split (#2232): `in`, the stage
+ * that closes it (`to`); `playIn`, series that can lead there; `out`, nothing.
+ */
+const race = z.strictObject({
+	to: id,
+	/** Neighbours that give the same, from the first place to the last. */
+	places: z.array(
+		z.strictObject({
+			from: z.int().min(1),
+			to: z.int().min(1),
+			reach: z.enum(["in", "playIn", "out"]),
+		}),
+	),
+	/** What the team has: for good if `settled`, else by its place now. Absent before the first series. */
+	reach: z.enum(["in", "playIn", "out"]).optional(),
+	settled: z.boolean(),
+});
+
+export type StageRaceView = z.infer<typeof race>;
+
+/**
  * One series of `competition.schedule`. Open: the core may add detail (its
  * allocation explanation, priority) that the views do not read.
  */
@@ -465,6 +490,7 @@ export const competitionViews = {
 	bracket,
 	draw,
 	standings,
+	race,
 	schedule: z.array(scheduleSlot),
 	pickRecords,
 };
