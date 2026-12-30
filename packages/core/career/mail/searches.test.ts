@@ -1,12 +1,6 @@
 import type { KeptMessage } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
-import {
-	careerOf,
-	change,
-	enrich,
-	playDay,
-	sign,
-} from "../market.fixtures";
+import { careerOf, change, enrich, playDay, sign } from "../market.fixtures";
 import { setLevels } from "../market-players.fixtures";
 import { lastDay, need, rest, target } from "../search/search.fixtures";
 import { offerStaffFrom } from "../staff-market";

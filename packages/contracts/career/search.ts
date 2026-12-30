@@ -97,11 +97,15 @@ const candidateNow = candidate.extend({
 	signed: z.boolean(),
 });
 
+const confidence = z.enum(["unsure", "fairlySure", "sure"]);
+
 export const marketSearches = savedSearches.extend({
 	lists: z.array(
 		order.extend({
 			year: z.int(),
 			found: z.union([listOf(candidateNow), nobody]),
+			/** How sure of it who made it is; `null` once they have left. */
+			confidence: confidence.nullable(),
 		}),
 	),
 	available: z.array(
@@ -112,7 +116,7 @@ export const marketSearches = savedSearches.extend({
 			until: z.int(),
 			/** Whether the season still goes on by then; if not, nobody can go. */
 			inTime: z.boolean(),
-			confidence: z.enum(["unsure", "fairlySure", "sure"]),
+			confidence,
 		}),
 	),
 });

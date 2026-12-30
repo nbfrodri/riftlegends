@@ -32,11 +32,17 @@ function available(state: MarketState) {
 	});
 }
 
-/** With what of each one is not saved: his wage and if he has signed since. */
+/** With what is not saved: how sure they are, and each one's wage and club. */
 function readList(
 	state: MarketState,
-	{ found, ...list }: SavedSearches["lists"][number],
+	{ found, ...order }: SavedSearches["lists"][number],
 ): MarketSearches["lists"][number] {
+	const member = staffIn(state, order.person);
+	const confidence =
+		member?.team === state.career.team
+			? searchTerms(member.attributes.talentSpotting).confidence
+			: null;
+	const list = { ...order, confidence };
 	if (!("candidates" in found)) return { ...list, found };
 	const candidates = found.candidates.map((own) => {
 		const player = playerIn(state, own.player);

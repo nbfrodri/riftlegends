@@ -187,7 +187,11 @@ class MailFold extends OfferThreads {
 				return this.searchEnded(fact.person, position, this.day);
 			case "search.started": {
 				const { person, until } = fact;
-				const matter = { of: person, facts: [position], turn: "other" } as const;
+				const matter = {
+					of: person,
+					facts: [position],
+					turn: "other",
+				} as const;
 				return this.keep({
 					...this.open("search", `search-${person}`, position),
 					// Its list has no day of its own: it comes on this one.
