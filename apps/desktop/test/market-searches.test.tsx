@@ -135,6 +135,24 @@ describe("ordering one", () => {
 		expect(send.hasAttribute("data-disabled")).toBe(true);
 	});
 
+	test.each([
+		[{ status: "open", closes: 4 }, true],
+		[{ status: "open", closes: 200 }, false],
+		[{ status: "closed", opens: 200 }, true],
+		[{ status: "closed", opens: 2 }, false],
+	] as const)(
+		"with the market %o, warns of coming back to it closed: %s",
+		async (window, warns) => {
+			const { user } = await opened({
+				overview: (view) => ({ ...view, window }),
+			});
+			await user.click(await orderButton());
+			const dialog = await screen.findByRole("alertdialog");
+			await within(dialog).findByText(/^Vuelve el/);
+			expect(/Volverá con el mercado cerrado/.test(text(dialog))).toBe(warns);
+		},
+	);
+
 	test("with everybody out it cannot be ordered, and it says why", async () => {
 		await opened({ searches: (view) => ({ ...view, available: [] }) });
 		const button = await orderButton();
