@@ -87,6 +87,33 @@ describe("the news a week keeps (N2)", () => {
 		);
 	});
 
+	it("take the user's league before the world when as important (#2234)", async () => {
+		await fc.assert(
+			fc.property(items, (all) => {
+				const chosen = chosenOf(all);
+				const isOut = (item: NewsItem) => !chosen.includes(item);
+				for (const mine of all.filter(
+					(item) => item.closeness === "league" && isOut(item),
+				)) {
+					// Its class is full of others of the league, or it is less important.
+					const instead = chosen.filter(
+						({ closeness, importance, template, class: of }) =>
+							closeness === "world" &&
+							importance === mine.importance &&
+							template !== "star" &&
+							(chosen.length === NEWS_MAX || of === mine.class),
+					);
+					const capped = countBy(chosen, mine.class) === 3;
+					expect(
+						capped
+							? instead.filter((item) => item.class === mine.class)
+							: instead,
+					).toEqual([]);
+				}
+			}),
+		);
+	});
+
 	it("keep a place for the best new star, whatever the legends", async () => {
 		await fc.assert(
 			fc.property(items, (all) => {

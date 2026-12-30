@@ -103,20 +103,84 @@ describe("the team of the week", () => {
 		});
 	});
 
-	it("is not told if someone would be in it twice", () => {
+	it("has nobody twice: the next best takes his other position (#2234)", () => {
 		const swapped = { "forge-top": "forge-mid", "forge-mid": "forge-top" };
 		const games = [
 			game(FORGE, { "forge-mid": 90 }),
 			game(FORGE, { "forge-mid": 90 }, swapped),
 		];
-		expect(of(week([...games, played]).items, "weekly")).toEqual([]);
+		const [five] = of(week([...games, played]).items, "weekly");
+		const { players = [] } = five?.values ?? {};
+		expect(players).toHaveLength(ROLES.length);
+		expect(new Set(players).size).toBe(ROLES.length);
+		expect(players).toContain("forge-mid");
 	});
 
-	it("is not told without a club, nor with a game missing", () => {
-		const sacked = { type: "career.sacked", day: 11, reason: "trust" };
+	it("is not told with a game missing", () => {
 		const games = [game(FORGE), game(FORGE), played];
-		expect(of(week([sacked, ...games]).items, "weekly")).toEqual([]);
 		expect(of(week(games.slice(1)).items, "weekly")).toEqual([]);
+	});
+
+	const in_ = (competition: string, count: number) =>
+		Array.from({ length: count }, () => [
+			game(["breakwater", "sunspoke"]),
+			{ ...series(["breakwater", "sunspoke"], [1, 0]), competition },
+		]).flat();
+	const told = (...facts: readonly object[]) =>
+		of(week(facts).items, "weekly").map(({ values, closeness }) => [
+			values.competition,
+			closeness,
+		]);
+
+	it("is of another competition the weeks the user's league rests (#2234)", () => {
+		const sacked = { type: "career.sacked", day: 11, reason: "trust" };
+		const own = [game(FORGE), game(FORGE), played];
+		// The user's league, however little it plays.
+		expect(told(...in_("msi", 3), ...own)).toEqual([[LEAGUE, "league"]]);
+		// Then an international, and then the league with the most series.
+		expect(told(...own, ...own, ...in_("msi", 1), sacked)).toEqual([
+			[LEAGUE, "league"],
+		]);
+		expect(told(sacked, ...own, ...own, ...in_("msi", 1))).toEqual([
+			["msi", "world"],
+		]);
+		expect(told(sacked, ...own)).toEqual([[LEAGUE, "world"]]);
+	});
+
+	it("leaves no week with a series empty, with a club or without (#2234)", async () => {
+		const clubs = ["forge", "shoal", "breakwater", "sunspoke"] as const;
+		await fc.assert(
+			fc.property(
+				fc.shuffledSubarray([...clubs], { minLength: 2, maxLength: 2 }),
+				fc.constantFrom(LEAGUE, "msi", "worlds"),
+				fc.boolean(),
+				fc.array(fc.shuffledSubarray([...ROLES], { minLength: 5 }), {
+					minLength: 1,
+					maxLength: 5,
+				}),
+				([a, b], competition, hasClub, orders) => {
+					const pair = [a as string, b as string] as const;
+					// The first club's players change positions from game to game.
+					const games = orders.map((order) =>
+						game(
+							pair,
+							{},
+							Object.fromEntries(
+								ROLES.map((role, i) => [`${a}-${role}`, `${a}-${order[i]}`]),
+							),
+						),
+					);
+					const { items } = week([
+						...(hasClub
+							? []
+							: [{ type: "career.sacked", day: 11, reason: "trust" }]),
+						...games,
+						{ ...series([...pair], [games.length, 0]), competition },
+					]);
+					expect(of(items, "weekly")).toHaveLength(1);
+				},
+			),
+		);
 	});
 
 	it("goes after everything else, and leaves its place to it (N2)", () => {

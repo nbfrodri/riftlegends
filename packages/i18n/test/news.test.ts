@@ -83,6 +83,21 @@ describe("the text of the news", () => {
 		).toEqual({ title, detail: null });
 	});
 
+	it.each([
+		["es", "El equipo de la semana del MSI"],
+		["en", "The team of the week at MSI"],
+	])(
+		"names in %s the event of a team of the week (#2234)",
+		async (locale, title) => {
+			const { t } = await createI18n(locale);
+			const told = { template: "weekly", variant: 0 };
+			expect(
+				newsText(t, { ...told, values: { competition: "msi" } }, names, locale)
+					.title,
+			).toBe(title);
+		},
+	);
+
 	it("names the internationals with their own article", async () => {
 		const { t } = await createI18n("es");
 		const title = (competition: string) =>
