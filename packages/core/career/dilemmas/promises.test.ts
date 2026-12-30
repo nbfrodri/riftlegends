@@ -350,6 +350,28 @@ describe("no signings in a window", () => {
 		);
 	});
 
+	it("binds the sporting director, whose signings fill the position too (#1621)", () => {
+		const game = askedAbout([], ROW);
+		game.send("staff.assign", {
+			...{ team: "forge", person: "cy" },
+			post: { role: "sportingDirector" },
+		});
+		for (const player of ["forge-top", SUB, "shoal-sub"]) free(game, player);
+		take(game, quiet);
+		const delegate = (player: string) =>
+			game.attempt("market.delegate", { player });
+		expect(delegate("shoal-mid")).toMatchObject({
+			error: { code: "promised-no-signings" },
+		});
+		expect(offer(game, "shoal-sub").ok).toBe(true);
+		const { offerId } = negotiationOf(market(game), "shoal-sub") ?? {};
+		const facts = game.send("market.delegate", { player: "breakwater-top" });
+		expect(typesOf(facts)).toContain("market.transferred");
+		expect(facts).toContainEqual(
+			expect.objectContaining({ offerId, answer: "withdrawn", day: -1 }),
+		);
+	});
+
 	it("is kept when the window closes, not before", () => {
 		const game = askedAbout([], ROW);
 		const { id } = take(game, quiet);
