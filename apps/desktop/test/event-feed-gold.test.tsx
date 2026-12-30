@@ -66,16 +66,8 @@ const show = (fact: object, locale: string) =>
 	);
 
 test.each([
-	[
-		"es-ES",
-		baron,
-		["100 de oro para Canyon y 150 para cada jugador del equipo."],
-	],
-	[
-		"en-US",
-		baron,
-		["100 gold for Canyon and 150 for each player of the team."],
-	],
+	["es-ES", baron, ["100 Canyon, 150 cada uno"]],
+	["en-US", baron, ["100 Canyon, 150 each"]],
 	// Without a known player, the role.
 	["es-ES", dragon, ["75 de oro para ADC."]],
 	["en-US", dragon, ["75 gold for ADC."]],
@@ -91,6 +83,15 @@ test.each([
 		).toEqual(lines);
 	},
 );
+
+test("shared gold explains both amounts on focus", async () => {
+	await show(baron, "es-ES");
+	const label = screen.getByText("100 Canyon, 150 cada uno");
+	const detail = "100 de oro para Canyon y 150 para cada jugador del equipo.";
+	expect(label.dataset.tooltip).toBe(detail);
+	expect(label.getAttribute("aria-description")).toBe(detail);
+	expect(label.tabIndex).toBe(0);
+});
 
 test("a log saved before says nothing about it", async () => {
 	await show(old, "es-ES");
