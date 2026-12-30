@@ -1,8 +1,10 @@
 import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import config from "../../../stryker.config.json" with { type: "json" };
-import shards from "../../../stryker.core-shards.json" with { type: "json" };
+import config from "../../../config/stryker.config.json" with { type: "json" };
+import shards from "../../../config/stryker.core-shards.json" with {
+	type: "json",
+};
 
 const root = join(import.meta.dirname, "..", "..", "..");
 

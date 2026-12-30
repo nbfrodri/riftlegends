@@ -11,7 +11,7 @@ on:
         options: [all, core, persistence, core-host]
         default: all
       shards:
-        description: Only these core shards, comma-separated (stryker.core-shards.json); empty runs all
+        description: Only these core shards, comma-separated (config/stryker.core-shards.json); empty runs all
         type: string
         default: ""
 
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The core is cut into shards (stryker.core-shards.json): a single job
+      # The core is cut into shards (config/stryker.core-shards.json): a single job
       # did not finish its 17,000 mutants in the 6 h limit of a GitHub job (#1252).
       - id: matrix
         env:
@@ -37,7 +37,7 @@ jobs:
           SHARDS: ${{ inputs.shards }}
         run: |
           unknown=$(jq -r --arg shards "$SHARDS" \
-            '($shards | split(",") | map(select(. != ""))) - keys | join(",")' stryker.core-shards.json)
+            '($shards | split(",") | map(select(. != ""))) - keys | join(",")' config/stryker.core-shards.json)
           if [ -n "$unknown" ]; then
             echo "::error::Unknown core shards: $unknown"
             exit 1
@@ -45,11 +45,11 @@ jobs:
           jq -c --arg scope "$SCOPE" --arg shards "$SHARDS" '
             ($shards | split(",") | map(select(. != ""))) as $only
             | [ (keys[] | select($only == [] or (. as $k | $only | index($k)))
-                | {scope: "core", name: ("core-" + .), artifact: ("mutation-report-core-shard-" + .), config: "stryker.core-shard.config.mjs", shard: .}),
-              {scope: "persistence", name: "persistence", artifact: "mutation-report-persistence", config: "stryker.persistence.config.mjs", shard: ""},
-              {scope: "core-host", name: "core-host", artifact: "mutation-report-core-host", config: "stryker.core-host.config.mjs", shard: ""} ]
+                | {scope: "core", name: ("core-" + .), artifact: ("mutation-report-core-shard-" + .), config: "config/stryker.core-shard.config.mjs", shard: .}),
+              {scope: "persistence", name: "persistence", artifact: "mutation-report-persistence", config: "config/stryker.persistence.config.mjs", shard: ""},
+              {scope: "core-host", name: "core-host", artifact: "mutation-report-core-host", config: "config/stryker.core-host.config.mjs", shard: ""} ]
             | map(select($scope == "all" or .scope == $scope))
-            | {include: .}' stryker.core-shards.json > matrix.json
+            | {include: .}' config/stryker.core-shards.json > matrix.json
           echo "matrix=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
           echo "core-shards=$(jq -r '[.include[] | select(.scope == "core") | .shard] | join(",")' matrix.json)" >> "$GITHUB_OUTPUT"
 
@@ -80,7 +80,7 @@ jobs:
           path: ${{ steps.store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
-      - run: pnpm mutation "$STRYKER_CONFIG"
+      - run: pnpm exec stryker run "$STRYKER_CONFIG"
         env:
           STRYKER_CONFIG: ${{ matrix.config }}
           CORE_SHARD: ${{ matrix.shard }}

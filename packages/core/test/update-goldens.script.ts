@@ -6,7 +6,7 @@ import { proCrossingsGoldenCase } from "./pro-golden";
 import { writeScheduleToday } from "./schedule-today-golden";
 import { seasonGoldenCase, yearGoldenCases } from "./season-golden";
 
-// Run only by `pnpm goldens:update` (vitest.goldens.config.ts). Its name does
+// Run only by `pnpm goldens:update` (config/vitest.goldens.config.ts). Its name does
 // not match `*.test.ts`, so `pnpm test` never regenerates anything.
 test("regenerate goldens", () => {
 	writeGoldens([

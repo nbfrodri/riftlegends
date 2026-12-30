@@ -13,7 +13,7 @@
 		"tools/data-pipeline/**/*.ts",
 		"scripts/**/*.ts",
 		"vitest.config.ts",
-		"vitest.goldens.config.ts"
+		"config/vitest.goldens.config.ts"
 	],
 	"exclude": ["**/node_modules", "packages/core/test/fixtures"]
 }

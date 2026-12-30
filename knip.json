@@ -14,20 +14,20 @@
 			"vitest": {
 				"config": [
 					"vitest.config.ts",
-					"vitest.goldens.config.ts",
-					"vitest.calibration.config.ts",
-					"vitest.calibration-match.config.ts",
-					"vitest.stryker.config.ts",
-					"vitest.stryker-persistence.config.ts",
-					"vitest.stryker-core-host.config.ts"
+					"config/vitest.goldens.config.ts",
+					"config/vitest.calibration.config.ts",
+					"config/vitest.calibration-match.config.ts",
+					"config/vitest.stryker.config.ts",
+					"config/vitest.stryker-persistence.config.ts",
+					"config/vitest.stryker-core-host.config.ts"
 				]
 			},
 			"stryker": {
 				"config": [
-					"stryker.config.json",
-					"stryker.core-shard.config.mjs",
-					"stryker.persistence.config.mjs",
-					"stryker.core-host.config.mjs"
+					"config/stryker.config.json",
+					"config/stryker.core-shard.config.mjs",
+					"config/stryker.persistence.config.mjs",
+					"config/stryker.core-host.config.mjs"
 				]
 			},
 			"ignoreDependencies": ["lefthook"]

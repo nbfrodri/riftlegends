@@ -1,12 +1,12 @@
 // Scores the core mutation campaign as one scope across its shards (#1252).
 // The shards only split the work to fit GitHub's 6 h job limit; the break of
-// stryker.config.json applies to the whole core, like persistence and the host.
+// config/stryker.config.json applies to the whole core, like persistence and the host.
 // Usage: node scripts/mutation-score.mjs <reports-dir> <shard,shard,...> [--report-only]
 // Reads <reports-dir>/core-<shard>.json (Stryker's JSON reporter) and prints a
 // Markdown table. --report-only: a partial run, so the break is not enforced.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import config from "../stryker.config.json" with { type: "json" };
+import config from "../config/stryker.config.json" with { type: "json" };
 
 const [dir, list, flag] = process.argv.slice(2);
 if (!dir || !list) {

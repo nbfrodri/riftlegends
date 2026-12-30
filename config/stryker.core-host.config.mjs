@@ -2,7 +2,7 @@ import core from "./stryker.config.json" with { type: "json" };
 
 export default {
 	...core,
-	vitest: { configFile: "vitest.stryker-core-host.config.ts" },
+	vitest: { configFile: "config/vitest.stryker-core-host.config.ts" },
 	mutate: [
 		"apps/desktop/src/core-host/**/*.ts",
 		"!apps/desktop/src/core-host/**/*.test.ts",

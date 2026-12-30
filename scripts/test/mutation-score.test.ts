@@ -42,7 +42,7 @@ test("scores the core as one scope across its shards and passes at the break", (
 	expect(result.stdout).toContain("| **core** | **70.00 %** | 14 | 4 | 2 |");
 });
 
-test("fails below the break of stryker.config.json even when every shard ran", () => {
+test("fails below the break of config/stryker.config.json even when every shard ran", () => {
 	report("a", { Killed: 69, Survived: 31 });
 	const result = run("a");
 	expect(result.status).toBe(1);
