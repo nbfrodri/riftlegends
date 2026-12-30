@@ -149,6 +149,7 @@ Al final de un split, la previa de tu serie e Inicio te dicen qué significa gan
 | --- | --- |
 | Previa de la serie | Dos líneas, «Si ganas» y «Si pierdes», con el logo del destino o del club del que dependes |
 | Inicio, en «Próxima serie» | Las mismas dos líneas |
+| Cabecera durante el draft y la partida | Lo mismo en corto, junto a [qué partido es](https://github.com/nbfrodri/riftlegends/issues/2244) (usuario, 30-12) |
 | Tooltip | Qué lo decide: «Con 6 victorias nadie te alcanza» |
 | Guía | [Competición](../guia/competicion.md) |
 
