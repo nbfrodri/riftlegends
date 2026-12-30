@@ -4,8 +4,10 @@ import { join } from "node:path";
 import { realProBaronsSchema } from "@rift-legends/contracts/real-pro-barons";
 import { realProBaseSchema } from "@rift-legends/contracts/real-pro-base";
 import { realProChampionsSchema } from "@rift-legends/contracts/real-pro-champions";
+import { realProEarlySchema } from "@rift-legends/contracts/real-pro-early";
 import { realProFightsSchema } from "@rift-legends/contracts/real-pro-fights";
 import { realProGanksSchema } from "@rift-legends/contracts/real-pro-ganks";
+import { realProGoldSchema } from "@rift-legends/contracts/real-pro-gold";
 import { realProLeadsSchema } from "@rift-legends/contracts/real-pro-leads";
 import { realProPlatesSchema } from "@rift-legends/contracts/real-pro-plates";
 import { realProPlaysSchema } from "@rift-legends/contracts/real-pro-plays";
@@ -1521,6 +1523,30 @@ test("the real pro plays file validates, comes from the same games as timelines.
 	);
 });
 
+test("the real pro early plays file validates, comes from the same games as pro-plays.json and stays small (#1301)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-early.json");
+	const early = realProEarlySchema.parse(JSON.parse(text));
+	const plays = realProPlaysSchema.parse(
+		JSON.parse(await read("pro-plays.json")),
+	);
+	const sum = (counts: number[]) => counts.reduce((all, n) => all + n, 0);
+	expect(early.provenance).toEqual(plays.provenance);
+	expect(early.games).toEqual(plays.games);
+	expect(text.length).toBeLessThan(800);
+	// The same plays pro-plays.json counts over the twelve minutes.
+	expect(sum(early.skirmishes)).toBe(sum(plays.earlyTrades.flat()));
+	expect(sum(early.laneKills)).toBe(sum(plays.laneKills));
+	// Each gank or skirmish has a death, and each lane kill is one.
+	expect(sum(early.deaths)).toBeGreaterThan(
+		sum(early.ganks) + sum(early.skirmishes) + sum(early.laneKills),
+	);
+});
+
 test("the real pro ganks file validates, comes from the same games as timelines.json and stays small (#1535)", async () => {
 	const read = (name: string) =>
 		readFile(
@@ -1962,6 +1988,38 @@ test("the real pro plates file validates, comes from the same games as timelines
 	const fifths = (lanes: typeof file.mid) =>
 		lanes.plates.flat().reduce((sum, taken) => sum + (taken.at(-1) ?? 0), 0);
 	expect(fifths(file.side)).toBeGreaterThan(5 * fifths(file.mid));
+});
+
+test("the real pro gold file validates, comes from the same games as timelines.json and gives the core's early weights (#1301)", async () => {
+	const read = (name: string) =>
+		readFile(
+			new URL(`../../packages/core/content/real/${name}`, import.meta.url),
+			"utf8",
+		);
+	const text = await read("pro-gold.json");
+	const file = realProGoldSchema.parse(JSON.parse(text));
+	const timelines = realTimelinesSchema.parse(
+		JSON.parse(await read("timelines.json")),
+	);
+	expect(file.provenance).toEqual(timelines.provenance);
+	expect(file.games).toEqual(timelines.games);
+	expect(text.length).toBeLessThan(1_000);
+	// `EARLY_WEIGHT` of the core, from 1,579 of these games: 2 points apart at most.
+	const weights = {
+		fight: [43.7, 58.2],
+		siege: [52.5, 64.5],
+		objective: [39.4, 80.1],
+	} as const;
+	for (const contest of ["fight", "siege", "objective"] as const) {
+		const { until15, until20, from15 } = file[contest];
+		const [early, middle] = weights[contest];
+		expect(Math.abs((100 * until15.slope) / from15.slope - early)).toBeLessThan(
+			2,
+		);
+		expect(
+			Math.abs((100 * until20.slope) / from15.slope - middle),
+		).toBeLessThan(2);
+	}
 });
 
 test("the real pro leads file validates, comes from the same games as timelines.json and stays small (#2073)", async () => {

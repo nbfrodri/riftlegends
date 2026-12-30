@@ -23,6 +23,8 @@
 		"./real-pro-leads": "./draft/real-pro-leads.ts",
 		"./real-pro-plates": "./draft/real-pro-plates.ts",
 		"./real-pro-fights": "./draft/real-pro-fights.ts",
+		"./real-pro-early": "./draft/real-pro-early.ts",
+		"./real-pro-gold": "./draft/real-pro-gold.ts",
 		"./real-pro-ganks": "./draft/real-pro-ganks.ts",
 		"./real-summoners": "./draft/real-summoners.ts",
 		"./real-item-builds": "./draft/real-item-builds.ts",

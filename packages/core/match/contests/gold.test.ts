@@ -1,7 +1,9 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { abs, type Fixed, mul } from "../../math";
-import { goldLead as leadIn, usefulGold } from "./gold";
+import { matchSetup } from "../fixtures/setup";
+import { createMatch } from "../state";
+import { goldCauses, goldLead as leadIn, usefulGold } from "./gold";
 
 /** The same value in every kind of contest. */
 const everywhere = (points: number) => ({
@@ -215,4 +217,60 @@ describe("G2 · gold weighs by the kind of contest (#1926)", () => {
 			expect(leadIn(five(0), five(9000), own, kind)).toBe(-cap);
 		},
 	);
+});
+
+describe("G2 · before 20:00 gold weighs less, as with the pros (#1301)", () => {
+	const start = createMatch(matchSetup());
+	const ahead = {
+		...start,
+		blue: { ...start.blue, paid: five(10_500) },
+		red: { ...start.red, paid: five(9500) },
+	};
+	type Contest = Parameters<typeof goldCauses>[1];
+	const pointsAt = (minute: number, contest: Contest) =>
+		goldCauses({ ...ahead, minute }, contest).reduce(
+			(sum, { points }) => sum + points,
+			0,
+		);
+
+	// The pros' slopes until 15:00, until 20:00 and in use from there, in tenths of M points.
+	it.each([
+		["fight", 249, 332, 570],
+		["siege", 259, 318, 493],
+		["objective", 244, 496, 619],
+	] as const)(
+		"a lead in a %s is worth the pros'",
+		(contest, early, middle, late) => {
+			// Blue has 5 % more of the gold of both.
+			const near = (minute: number, points: number) =>
+				expect(abs(pointsAt(minute, contest) - points * 5000)).toBeLessThan(
+					10_000,
+				);
+			near(1, early);
+			near(15, early);
+			near(16, middle);
+			near(20, middle);
+			near(21, late);
+			near(40, late);
+		},
+	);
+
+	it.each(["lane", "jungle"] as const)(
+		"a lead in a %s is worth the same all game",
+		(contest) => {
+			expect(pointsAt(3, contest)).toBe(pointsAt(30, contest));
+			expect(pointsAt(17, contest)).toBe(pointsAt(30, contest));
+		},
+	);
+
+	it("mirrors blue and red", () => {
+		const mirrored = {
+			...ahead,
+			minute: 10,
+			blue: ahead.red,
+			red: ahead.blue,
+		};
+		const [cause] = goldCauses(mirrored, "fight");
+		expect(cause?.points).toBe(-pointsAt(10, "fight"));
+	});
 });

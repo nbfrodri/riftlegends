@@ -1,6 +1,7 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { proFights } from "../../content/pro-fights";
+import early from "../../content/real/pro-early.json";
 import plays from "../../content/real/pro-plays.json";
 import { max, min } from "../../math";
 import { lazy } from "../../test/lazy";
@@ -23,7 +24,7 @@ const LATE_SPANS = [840, 1320, 1680] as const;
 const second = (e: MatchEvent, extra = 0) =>
 	(e.minute - 1) * 60 + e.second + extra;
 
-/** The first second of each fight of two or more deaths, and the game's end. */
+/** The second of each death and of the start of each fight of two or more, and the game's end. */
 function fightStarts(events: readonly MatchEvent[]) {
 	const deaths = events
 		.flatMap((e) => e.kills.map((k) => second(e, k.fightSecond ?? 0)))
@@ -42,7 +43,7 @@ function fightStarts(events: readonly MatchEvent[]) {
 	});
 	if (size >= 2) starts.push(first);
 	const last = events.at(-1);
-	return { starts, end: last ? second(last) : 0 };
+	return { deaths, starts, end: last ? second(last) : 0 };
 }
 
 const games = lazy(() =>
@@ -107,6 +108,27 @@ describe("the pro rhythm of the fights (plan 45)", () => {
 			);
 		}, 600_000);
 	});
+
+	// #1301: as many as the pros' by 14:00, but 1.6 a game by 5:00 (pro 1.1)
+	// while the ganks, skirmishes and lane kills came alike in every minute.
+	it.each([5, 10, 14])(
+		"as many deaths as with the pros from 2:00 to %i:00 (#1301)",
+		(until) => {
+			const pros = Object.values(early.games).reduce((sum, n) => sum + n, 0);
+			const pro = early.deaths
+				.slice(0, until - 2)
+				.reduce((sum, n) => sum + n, 0);
+			const mine = games()
+				.flatMap((game) => game.deaths)
+				.filter((at) => at >= PHASES[0] && at < until * 60).length;
+			const variance = mine / GAMES ** 2 + pro / pros ** 2;
+			expect(
+				(mine / GAMES - pro / pros) ** 2,
+				`${mine / GAMES} against ${pro / pros}`,
+			).toBeLessThanOrEqual(16 * variance);
+		},
+		600_000,
+	);
 
 	proFights.rate.forEach((rate, span) => {
 		const from = LATE_SPANS[span] as number;

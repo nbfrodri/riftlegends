@@ -1,4 +1,5 @@
 import type { Side } from "@rift-legends/contracts";
+import { SCALE } from "../math";
 import { idiv } from "../math/int";
 import { int, pick } from "../rng/helpers";
 import { CONTEST_IDS, SCOPES } from "../rng/scopes";
@@ -6,6 +7,7 @@ import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { GANK_BOOST } from "./attribution/champion-weights";
 import { roll } from "./contests/contest";
+import { earlyShape } from "./early-minutes";
 import { plannedChance } from "./initiative";
 import { LANES, type Lane } from "./map-state";
 import { chanceWithin } from "./minute-chance";
@@ -70,11 +72,12 @@ const drive = (state: MatchState, side: Side) => {
 };
 
 /**
- * The chance of a gank in a minute, per 10,000, from what the teams bring,
- * raised by `GANK_BOOST`: not every one goes on (`gankGoesOn`).
+ * The chance of a gank in a minute, per 10,000: the rules' in the minutes the
+ * pros gank (#1301), from what the teams bring, raised by `GANK_BOOST`: not every one goes on (`gankGoesOn`).
  */
 function gankChance(state: MatchState) {
-	const base = state.context.rules.plays.gank.chance;
+	const { chance: mean } = state.context.rules.plays.gank;
+	const base = idiv(mean * earlyShape("ganks", state.minute), SCALE);
 	const scale = 10_000 + drive(state, "blue") + drive(state, "red");
 	const chance = plannedChance(
 		state,
@@ -122,11 +125,6 @@ export interface Calendar {
 	readonly grub: (state: MatchState) => boolean;
 	/** Chance, per 10,000, that a won bot lane ends in a kill; a duel has its share of it. */
 	readonly soloKill: (state: MatchState) => number;
-	/**
-	 * First minute a lane duel can end in a kill: before it, the level-1 kills
-	 * are the invades' (plan 45, E5, user 13-12).
-	 */
-	readonly laneKillsFrom: number;
 	/** Chance, per 10,000, that the loser of the grubs still takes one (2-1). */
 	readonly grubSplit: (state: MatchState) => number;
 	/** Whether the game has hunts from 14:00 (plan 45, E2). */
@@ -154,7 +152,6 @@ export const TODAY: Calendar = {
 	gank: (state) => (TODAY_GANKS.has(state.minute) ? "draw" : null),
 	grub: () => true,
 	soloKill: () => 2500,
-	laneKillsFrom: 1,
 	grubSplit: () => 1500,
 	hunts: false,
 	sieges: false,
@@ -173,8 +170,10 @@ export const VARIABLE: Calendar = {
 	},
 	gank: gankLane,
 	grub: grubContested,
-	soloKill: (state) => state.context.rules.plays.soloKill,
-	laneKillsFrom: 3,
+	// In the minutes the pros' lanes kill (#1301). Before 2:00 none: the level-1
+	// kills are the invades' (plan 45, E5, user 13-12).
+	soloKill: ({ context, minute }) =>
+		idiv(context.rules.plays.soloKill * earlyShape("laneKills", minute), SCALE),
 	grubSplit: (state) => state.context.rules.plays.grub.split,
 	hunts: true,
 	sieges: true,

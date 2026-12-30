@@ -124,9 +124,10 @@ describe("skirmishingProbes (K33)", () => {
 	});
 
 	it("counts the small fights of both games, whatever the order of the values", () => {
-		// Of every 100 groups of 3 pairs, some have no small fight (#1916).
-		const { small } = skirmishingProbes(10, 40, 80);
-		expect(skirmishingProbes(10, 80, 40).small).toBeCloseTo(small, 9);
+		// Of every 100 groups of 3 pairs, some have no small fight (#1916), and one
+		// of 40 groups of 10 neither (#1301).
+		const { small } = skirmishingProbes(20, 40, 80);
+		expect(skirmishingProbes(20, 80, 40).small).toBeCloseTo(small, 9);
 		expect(small).toBeGreaterThan(0);
 		expect(small).toBeLessThanOrEqual(100);
 	});
