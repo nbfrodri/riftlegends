@@ -38,6 +38,7 @@ El botón del mensaje te lleva a donde se decide.
 | --- | --- |
 | Ofertas por un jugador, o uno que pide más sueldo | Su ficha, en «Contrato» |
 | Un jugador pide renovar, jugar más o salir | Su ficha; si son varios, los contratos de [Plantilla](plantilla.md) |
+| Alguien vuelve de una [búsqueda](mercado.md#encargar-una-búsqueda) | Su lista, en el Mercado |
 | Alguien del staff pide más | Las negociaciones del [Mercado](mercado.md) |
 | Otro club te quiere a ti | La ventana de ofertas |
 

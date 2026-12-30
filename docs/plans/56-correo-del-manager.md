@@ -182,7 +182,7 @@ Los mensajes son avisos cortos en tercera persona, no cartas. Un jugador o técn
 | [22](22-noticias-y-rumores.md) | La marca de «visto» es la misma |
 | [29](29-staff-contratacion.md) | Sus dos avisos de Inicio (A5 y contratos que acaban) son mensajes |
 | [55](55-decisiones-en-las-noticias.md) | Dónde se responde cada decisión. Ya corregido |
-| [58](58-busqueda-de-candidatos.md) | Quien vuelve de una búsqueda escribe un mensaje para leer |
+| [58](58-busqueda-de-candidatos.md) | Quien vuelve de una búsqueda escribe un mensaje para leer. Hecho en #2118 |
 
 ## 3. Cuánto escribe
 

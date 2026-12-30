@@ -966,7 +966,7 @@
 	"market.search.confidence.unsure": "Con dudas",
 	"market.search.confidence.fairlySure": "Bastante seguro",
 	"market.search.confidence.sure": "Lo tiene claro",
-	"market.search.without.analyst": "Mientras tanto, los valores del Mercado son menos precisos y la previa no da la probabilidad de victoria.",
+	"market.search.without.analyst": "Mientras tanto, los valores del Mercado son menos precisos y la previa solo dice quién es el favorito.",
 	"market.search.without.oneAnalyst": "Mientras tanto, {{name}} estima los valores del Mercado y la previa.",
 	"market.search.without.assistantCoach": "Mientras tanto, no puedes pedir ayuda en el draft de las series que empiecen.",
 	"market.search.send": "Encargar",

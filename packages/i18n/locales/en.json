@@ -966,7 +966,7 @@
 	"market.search.confidence.unsure": "Not sure",
 	"market.search.confidence.fairlySure": "Fairly sure",
 	"market.search.confidence.sure": "Certain",
-	"market.search.without.analyst": "Until then, the values in the Market are less precise and the preview gives no win probability.",
+	"market.search.without.analyst": "Until then, the values in the Market are less precise and the preview only says who the favourite is.",
 	"market.search.without.oneAnalyst": "Until then, {{name}} estimates the values in the Market and the preview.",
 	"market.search.without.assistantCoach": "Until then, you cannot ask for help in the draft of any series that starts.",
 	"market.search.send": "Send",

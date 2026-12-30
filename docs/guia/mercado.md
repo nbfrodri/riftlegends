@@ -26,6 +26,7 @@ Plan: [17, mercado](../plans/17-mercado.md). Decisiones: [índice](../decisions/
 | **Se abre el mercado** | Lo que tienes para fichar y para sueldos, tus puestos de staff vacíos, a quién se le acaba el contrato este año y los mejores libres de tu región |
 | **Novedades del mercado** | Las ofertas que te llegan y lo que te contestan |
 | **Algo acaba hoy** | Las ofertas y peticiones que no puedes dejar para mañana. Una oferta sin respuesta se pierde; una petición cuenta como un no |
+| **Ya tienes la lista** | Quien vuelve de una [búsqueda](#encargar-una-búsqueda) y las caras de quienes trae. Con el mercado cerrado no para: te lo dice el [Correo](correo.md) |
 | **Último día de mercado** | Lo que sigue a medias, que se pierde si no se cierra, y si te falta alguien |
 
 - Pulsa una fila o una cara para abrir su ficha y responder ahí.
@@ -172,6 +173,28 @@ En **Mercado > Negociaciones** están todas tus ofertas y las que te hacen, una 
 - **Esperan respuesta:** decide otro, como un agente libre o un jugador con la cláusula pagada.
 - **Cerradas en esta ventana:** cómo acabó cada una y por quién. Se vacía al abrir la siguiente.
 - Pulsa una fila para responder o cambiar la oferta en su ficha.
+
+## Encargar una búsqueda
+
+Te falta un Mid y no quieres mirar cien fichas. Pulsa **Encargar búsqueda** y manda a un analista o a tu assistant coach. En **Plantilla**, una posición sin nadie tiene el mismo botón.
+
+| Eliges | Qué es |
+| --- | --- |
+| **Posición** | Debajo, quién juega ahí ahora y su nivel |
+| **Lo quieres** | Para ya, con futuro o que salga barato |
+| **Traspaso y sueldo** | Hasta lo que te queda |
+| **Edad y nivel** | Si te importan |
+| **Quién busca** | Cuánto tarda y si suele acertar. Con mejor ojo para el talento, vuelve antes y trae más nombres: de tres a cinco |
+
+- **Mientras busca no hace su trabajo**, y antes de enviarlo ves qué pierdes. Sin analista, los valores son menos precisos; sin assistant, no hay «Pedir ayuda» en el draft de las series que empiecen.
+- **Quien no volvería antes de que acabe la temporada** sale apagado, con la fecha.
+- **Si se va del club o cambia de puesto**, te quedas sin lista. También puedes cancelar.
+
+En **Mercado > Búsquedas** están quien busca, con los días que faltan, y las cinco últimas listas. De cada nombre ves por qué lo trae, el traspaso, el sueldo estimado y si querría venir. «Contrato» abre su ficha para ofrecerle. Quien ya fichó por otro club sigue en la lista, apagado.
+
+Si nadie cumple lo que pediste, dice qué cambio lo arreglaría. «Encargar otra» ya lo trae puesto.
+
+**Ejemplo:** pides un Mid para ya. Tu analista vuelve en 11 días con tres nombres; el primero tiene 4 puntos más de nivel que tu titular y querría venir.
 
 ## Movimientos
 
