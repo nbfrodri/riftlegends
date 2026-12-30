@@ -20,7 +20,7 @@ import { copyAhead } from "./read-ahead";
 // it. The name says nothing of the format, which is read from the file: the
 // copies of earlier builds are plain SQLite under the same names.
 
-/** Level 1: the higher ones take up to twice as long to save a fifth more. */
+/** Level 1, the fastest: 6 saves less than a quarter more. */
 const LEVEL = 1;
 
 /** What is written before the disk syncs it (#1200). */
