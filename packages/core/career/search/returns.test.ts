@@ -18,23 +18,17 @@ import {
 	sign,
 } from "../market.fixtures";
 import { seasonWindows } from "../market-calendar";
+import { playerIn } from "../market-people";
 import { setLevels } from "../market-players.fixtures";
+import { usualSalary } from "../market-seen";
 import { playYear } from "../market-years.fixtures";
-import { restOn } from "../season-days";
 import { reopened, staffMarket } from "../staff-market.fixtures";
 import { searchPlayers } from "./players";
-import { need, others, target } from "./search.fixtures";
+import { lastDay, need, others, rest, target } from "./search.fixtures";
 import { foldSearch } from "./state";
 
 const searches = (game: MarketGame) =>
 	marketSearches.parse(game.query("market.searches", {}));
-
-function rest(game: MarketGame, day: number) {
-	const { career, season } = marketOf(game);
-	change(game, {
-		season: { ...career.season, season: restOn(season, day).season },
-	});
-}
 
 function levels(game: MarketGame, level: number) {
 	enrich(game, "forge");
@@ -79,7 +73,7 @@ it("E3: only the return day's candidates are kept, without prices or wages", () 
 	expect(candidates.length).toBeGreaterThan(0);
 	const found = { candidates };
 	expect(finish(facts)).toMatchObject({ person: "cy", found });
-	expect(searches(game).lists).toEqual([
+	expect(careerOf(game).searches?.lists).toEqual([
 		{ person: "cy", day: -20, until: -10, need, year: 2026, found },
 	]);
 	expect(game.query("market.appraisal", { player: target }).by).toBe("cy");
@@ -94,11 +88,40 @@ it("E3: an empty list keeps the limit that would admit a candidate", () => {
 
 it("E4: the offseason closes any unfinished order", () => {
 	const game = staffMarket();
-	playYear(game);
+	rest(game, lastDay(game) - 10);
 	game.send("search.start", { person: "cy", need });
+	const { running } = searches(game);
+	// A last series brought forward would leave it unfinished.
+	playYear(game);
+	expect(searches(game).available.map(({ inTime }) => inTime)).toEqual([false]);
+	expect(running).toHaveLength(1);
 	const facts = game.send("career.nextSeason", {});
 	expect(finish(facts)).toMatchObject({ found: { closed: "seasonEnded" } });
 	expect(searches(game)).toMatchObject({ running: [], lists: [] });
+});
+
+it("U1: a list says today's wage of each one and who has signed since", () => {
+	const game = dueOn(-10);
+	levels(game, 100);
+	game.send("season.playDay", { day: -10 });
+	const people = () => {
+		const [list] = searches(game).lists;
+		if (!list || !("candidates" in list.found)) throw new Error("no list");
+		return list.found.candidates;
+	};
+	const [first] = people();
+	if (!first) throw new Error("nobody");
+	const { min, max } = usualSalary(
+		marketOf(game),
+		playerIn(marketOf(game), first.player) as never,
+	);
+	expect(first).toMatchObject({ salary: { min, max }, signed: false });
+	const { market } = careerOf(game);
+	change(game, { market: { ...market, joined: { [first.player]: 2026 } } });
+	expect(people()[0]).toMatchObject({ player: first.player, signed: true });
+	expect(careerOf(game).searches?.lists[0]?.found).not.toHaveProperty(
+		"candidates.0.salary",
+	);
 });
 
 it.each(["between rounds", "last day"])(

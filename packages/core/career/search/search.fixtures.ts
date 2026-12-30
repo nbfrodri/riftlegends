@@ -1,7 +1,9 @@
 import type { PlayerContract } from "@rift-legends/contracts";
 import * as fc from "fast-check";
+import { projectSchedule } from "../../competition/season-views";
 import { sackable } from "../career.fixtures";
 import {
+	change,
 	enrich,
 	type MarketGame,
 	marketCareer,
@@ -11,6 +13,7 @@ import {
 import { clubAppraiser } from "../market-appraisal";
 import type { MarketState } from "../market-people";
 import { setLevels } from "../market-players.fixtures";
+import { restOn } from "../season-days";
 import type { PlayerNeed } from "./players";
 
 export const need: PlayerNeed = {
@@ -21,6 +24,18 @@ export const need: PlayerNeed = {
 	wages: 20_000_000,
 	profile: "winNow",
 };
+
+/** The career rests on `day`, with nothing played on the way. */
+export function rest(game: MarketGame, day: number) {
+	const { career, season } = marketOf(game);
+	change(game, {
+		season: { ...career.season, season: restOn(season, day).season },
+	});
+}
+
+/** The day of the last series of the season. */
+export const lastDay = (game: MarketGame) =>
+	projectSchedule(marketOf(game).season).at(-1)?.day ?? 0;
 
 export const target = "shoal-top";
 export const others = [

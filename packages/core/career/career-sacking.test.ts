@@ -193,6 +193,26 @@ describe("D7 sacked at a split verdict", () => {
 		});
 	});
 
+	it("ends the searches of the club that is left (plan 58, E4)", () => {
+		const game = missing();
+		const order = { person: "scout", day: 350, until: 360 } as never;
+		withHistory(game, earlier, {
+			searches: { running: [order], lists: [] },
+		});
+		const facts = play(game, "forge").flat();
+		expect(facts).toContainEqual(
+			expect.objectContaining({
+				type: "search.finished",
+				person: "scout",
+				found: { closed: "changedClub" },
+			}),
+		);
+		expect(game.session().state.career?.searches).toEqual({
+			running: [],
+			lists: [],
+		});
+	});
+
 	it("does not sack when the objective is met", () => {
 		const game = meeting();
 		withHistory(game, earlier);

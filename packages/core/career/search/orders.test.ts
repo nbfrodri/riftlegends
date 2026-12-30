@@ -2,16 +2,23 @@ import { careerFacts, marketSearches, staffId } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import { createOddsReader } from "../../odds/reader";
 import { pressContinue } from "../continue.fixtures";
-import { careerOf, change, enrich, type MarketGame } from "../market.fixtures";
+import {
+	careerOf,
+	change,
+	enrich,
+	type MarketGame,
+	playDay,
+} from "../market.fixtures";
 import { clubOverview, playerRow } from "../market-views.fixtures";
 import { offerStaffFrom } from "../staff-market";
 import {
+	agree,
 	asClub,
 	reopened,
 	signStaff,
 	staffMarket,
 } from "../staff-market.fixtures";
-import { need } from "./search.fixtures";
+import { lastDay, need, rest } from "./search.fixtures";
 
 const order = (game: MarketGame, person = "cy") =>
 	game.send("search.start", { person, need });
@@ -170,4 +177,40 @@ it("E2: the preview has no analyst while the only one is away", () => {
 		series,
 	});
 	expect(preview?.view).toEqual({ chance: null, name: null });
+});
+
+it("E4: a signing for their post ends the order", () => {
+	const game = staffMarket();
+	order(game);
+	agree(game, { staff: "kit", post: { role: "analyst", slot: 0 } });
+	expect(searches(game).running).toHaveLength(1);
+	const facts = playDay(game);
+	expect(facts).toContainEqual(
+		expect.objectContaining({
+			type: "search.finished",
+			person: "cy",
+			found: { closed: "changedPost" },
+		}),
+	);
+	expect(searches(game)).toMatchObject({ running: [], lists: [] });
+});
+
+it("E3: an order is only taken if they are back by the last series", () => {
+	const game = staffMarket();
+	const last = lastDay(game);
+	rest(game, last - 10);
+	expect(searches(game).available).toMatchObject([
+		{ person: "cy", days: 10, until: last, inTime: true },
+		{ person: "bo", days: 9, until: last - 1, inTime: true },
+	]);
+	rest(game, last - 9);
+	expect(searches(game).available).toMatchObject([
+		{ person: "cy", until: last + 1, inTime: false },
+		{ person: "bo", until: last, inTime: true },
+	]);
+	expect(game.attempt("search.start", { person: "cy", need })).toMatchObject({
+		ok: false,
+		error: { code: "wrong-action" },
+	});
+	order(game, "bo");
 });
