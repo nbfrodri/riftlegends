@@ -182,6 +182,24 @@ export function writeAtomic(
 }
 
 /**
+ * Runs `run` with a temporary of `target` that no sweep takes meanwhile. It is
+ * removed at the end, unless `run` has published it.
+ */
+export async function withTemporary<T>(
+	target: string,
+	run: (temporary: string) => Promise<T>,
+): Promise<T> {
+	const temporary = claimTemporary(target);
+	writing.add(temporary);
+	try {
+		return await run(temporary);
+	} finally {
+		drop(temporary);
+		writing.delete(temporary);
+	}
+}
+
+/**
  * Removes the temporaries of `target` a killed process left (#1366): regular
  * files named as `writeAtomic` names them, and their journals. Call it before
  * anything writes `target`, as at the start of the app. It never throws: a

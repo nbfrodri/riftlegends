@@ -11,6 +11,9 @@ import { SCHEMA_VERSION } from "./schema";
 // career library lists and opens careers with these, and an imported file is
 // read the same way (plan 28, X5).
 
+/** The `meta` row of a career, as SQLite gives it. */
+export type MetaRow = Readonly<Record<string, unknown>>;
+
 const isText = (value: unknown): value is string => typeof value === "string";
 
 /**
@@ -35,13 +38,18 @@ export const isNewer = (row: Record<string, SQLOutputValue>) =>
 	Number(row.schema_version) > SCHEMA_VERSION ||
 	Number(row.sim_version) > SIM_VERSION;
 
+const META = "SELECT * FROM meta WHERE id = 1";
+
+/** The meta row of a career file, to label its compressed copy (#1452). */
+export const metaRowOf = (db: DatabaseSync): MetaRow | undefined =>
+	db.prepare(META).get();
+
 /**
- * The meta row as this build writes it, or nothing if it is not one. An older
- * schema may lack the columns a migration adds: they read as empty.
+ * What `row` says of its career, or nothing if this build does not write such
+ * a row. An older schema may lack the columns a migration adds: they read as
+ * empty.
  */
-export const readMeta = (db: DatabaseSync) => {
-	if (!onlyTables(db)) return undefined;
-	const row = db.prepare("SELECT * FROM meta WHERE id = 1").get();
+export const metaOf = (row: MetaRow | undefined) => {
 	const version = row?.schema_version;
 	if (
 		!row ||
@@ -56,7 +64,7 @@ export const readMeta = (db: DatabaseSync) => {
 			: version < SCHEMA_VERSION
 				? "upgrade"
 				: "too-new";
-	const field = (column: string, empty: SQLOutputValue) =>
+	const field = (column: string, empty: unknown) =>
 		status === "upgrade" && !(column in row) ? empty : row[column];
 	const ironman = field("ironman", 0);
 	const name = field("name", "");
@@ -81,6 +89,10 @@ export const readMeta = (db: DatabaseSync) => {
 		gameDate: row.game_date,
 	};
 };
+
+/** The meta of a career file, read without trusting it. */
+export const readMeta = (db: DatabaseSync) =>
+	onlyTables(db) ? metaOf(metaRowOf(db)) : undefined;
 
 /**
  * Reads a career with a connection that writes nothing, and throws what

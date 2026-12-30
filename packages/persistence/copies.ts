@@ -1,6 +1,8 @@
+import { join } from "node:path";
 import { monthlyCopies } from "./backups";
 import { CareerFileError } from "./damage";
 import type { CareerFile } from "./library";
+import { packCopy } from "./packed";
 import { readAhead } from "./read-ahead";
 import { isBeingRead, pinCopy } from "./snapshot";
 import type { CareerStore } from "./store";
@@ -15,6 +17,10 @@ export function careerCopies(
 	const opened = new Set<string>();
 	/** The monthly copies each career opened here started, which outlive it. */
 	const copying = new Map<string, ReturnType<typeof monthlyCopies>>();
+	/** Careers being deleted or restored: nothing else may touch them. */
+	const reserved = new Set<string>();
+	/** The safety copies being compressed, by career. */
+	const packing = new Map<string, Promise<void>>();
 
 	/** A career just opened, whose file is at the game date `gameDate`. */
 	const tracked = (
@@ -48,20 +54,52 @@ export function careerCopies(
 		};
 	};
 
+	const refuseBusy = (id: string) => {
+		if (opened.has(id) || reserved.has(id))
+			throw new CareerFileError("career-busy", id);
+	};
+
 	const unopened = (id: string) => {
-		if (opened.has(id)) throw new CareerFileError("career-busy", id);
+		refuseBusy(id);
 		return existing(id);
 	};
 
-	/** A closed career with no copy still being written, or `career-busy`. */
-	const closed = async (id: string) => {
-		const path = unopened(id);
+	/** Settles once no copy of the career `id` is being written. */
+	const copied = async (id: string) => {
 		for (;;) {
 			const months = copying.get(id);
-			await months?.settled();
-			if (opened.has(id)) throw new CareerFileError("career-busy", id);
-			if (months === copying.get(id)) return path;
+			const packed = packing.get(id);
+			await Promise.all([months?.settled(), packed]);
+			if (months === copying.get(id) && packed === packing.get(id)) return;
 		}
+	};
+
+	/**
+	 * Runs `run` on the file of a closed career with no copy still being
+	 * written, or throws `career-busy`. Nobody opens it meanwhile.
+	 */
+	const exclusive = async (
+		id: string,
+		run: (path: string) => void | Promise<void>,
+	) => {
+		const path = unopened(id);
+		await copied(id);
+		refuseBusy(id);
+		reserved.add(id);
+		try {
+			await run(path);
+		} finally {
+			reserved.delete(id);
+		}
+	};
+
+	/** Compresses a safety copy just written, with nobody waiting for it. */
+	const packLater = (id: string, copy: "safety" | "safety-migrate") => {
+		const path = join(backupsOf(id), `${copy}.sqlite`);
+		const work = (packing.get(id) ?? Promise.resolve())
+			.then(() => packCopy(path))
+			.catch(onCopyError);
+		packing.set(id, work);
 	};
 
 	/** Reads a career ahead unless a connection of this process has it open. */
@@ -74,11 +112,13 @@ export function careerCopies(
 		tracked,
 		ahead,
 		unopened,
-		closed,
+		exclusive,
+		packLater,
 		settled: async () => {
-			await Promise.all(
-				[...copying.values()].map((months) => months.settled()),
-			);
+			await Promise.all([
+				...[...copying.values()].map((months) => months.settled()),
+				...packing.values(),
+			]);
 		},
 	};
 }

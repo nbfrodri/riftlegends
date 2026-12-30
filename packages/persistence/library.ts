@@ -24,6 +24,7 @@ import {
 	damageMarks,
 	inspectContents,
 	inspectOrBusy,
+	unlessDamaged,
 	unlessLocked,
 } from "./damage";
 import { isLocked, readFailure } from "./failure";
@@ -111,7 +112,10 @@ export interface CareerLibrary {
 	 * ironman career has none, unless `accept` finds it damaged: then its last
 	 * valid one (B5). A career another program holds is `career-busy`.
 	 */
-	backups(id: string, accept?: (store: CareerStore) => void): CareerBackup[];
+	backups(
+		id: string,
+		accept?: (store: CareerStore) => void,
+	): Promise<CareerBackup[]>;
 	/**
 	 * How `restore` would find the career: it reads it whole, with the same
 	 * check, and refuses what `restore` refuses before it looks at the copies.
@@ -122,7 +126,8 @@ export interface CareerLibrary {
 	 * Puts a copy of `backups` in the place of a closed career, once the
 	 * copies it was writing are done and `accept` has read the staged copy.
 	 * The career becomes the safety copy, so
-	 * restoring `safety` undoes it; a damaged career cannot be kept.
+	 * restoring `safety` undoes it; a damaged career cannot be kept. Until it
+	 * ends the career is `career-busy` for anything else.
 	 */
 	restore(
 		id: string,
@@ -234,17 +239,13 @@ export function careerLibrary(
 	/** The copies of a valid id. */
 	const backupsOf = (id: string) => join(folder, "backups", id);
 
-	const { tracked, ahead, unopened, closed, settled } = careerCopies(
-		fileOf,
-		existing,
-		backupsOf,
-		onCopyError,
-	);
+	const { tracked, ahead, unopened, exclusive, packLater, settled } =
+		careerCopies(fileOf, existing, backupsOf, onCopyError);
 	const { backups, check, restore } = careerRecovery(
 		fileOf,
 		existing,
 		backupsOf,
-		{ ahead, closed },
+		{ ahead, exclusive, packLater },
 		damaged,
 	);
 	/**
@@ -255,7 +256,7 @@ export function careerLibrary(
 	const countCopies = (id: string) => {
 		try {
 			if (isMarked(folder, id)) return null;
-			return copiesIn(backupsOf(id), inspectContents).length;
+			return copiesIn(backupsOf(id), unlessDamaged).length;
 		} catch (error) {
 			if (!readFailure(error))
 				console.error(`Could not count the copies of ${id}`, error);
@@ -364,7 +365,7 @@ export function careerLibrary(
 			// (#730) replace the career: a copy goes first (B2).
 			const replaces =
 				meta.status === "upgrade" || meta.simVersion < SIM_VERSION;
-			return unlessLocked(id, () => {
+			const career = unlessLocked(id, () => {
 				let store: CareerStore | undefined;
 				try {
 					store = replaces
@@ -384,27 +385,29 @@ export function careerLibrary(
 				}
 				return tracked(id, store, meta.gameDate);
 			});
+			if (replaces) packLater(id, "safety-migrate");
+			return career;
 		},
 
-		remove: async (id) => {
-			// A copy still being written could keep its folder (on Windows).
-			await closed(id);
-			// The copies are marked first, so a start can tell a delete a killed
-			// process cut from a file that is missing (#1366).
-			markDeleted(folder, id);
-			try {
-				finishDelete(folder, id);
-				damaged.clear(id);
-			} catch (error) {
-				// The career stays and the player keeps it: so do its copies.
+		// A copy still being written could keep its folder (on Windows).
+		remove: (id) =>
+			exclusive(id, () => {
+				// The copies are marked first, so a start can tell a delete a killed
+				// process cut from a file that is missing (#1366).
+				markDeleted(folder, id);
 				try {
-					unmarkDeleted(folder, id);
-				} catch (undo) {
-					console.error("Could not unmark the career's copies", undo);
+					finishDelete(folder, id);
+					damaged.clear(id);
+				} catch (error) {
+					// The career stays and the player keeps it: so do its copies.
+					try {
+						unmarkDeleted(folder, id);
+					} catch (undo) {
+						console.error("Could not unmark the career's copies", undo);
+					}
+					throw error;
 				}
-				throw error;
-			}
-		},
+			}),
 
 		backups,
 		check,
