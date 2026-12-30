@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { MIGRATIONS, openCareer } from "../index";
-import { withPatchGold } from "../rules";
+import { withInnerPlates, withPatchGold } from "../rules";
 import { peek, tempDir, writeFrozen } from "./toy";
 
 // Plan 16, E16 (#1433): a career saved before the years of its players gets
@@ -39,10 +39,10 @@ describe("a career of schema v28", () => {
 			seed,
 			development: [],
 		});
-		// Its rules get the gold of v30 (#1301).
+		// Its rules get the gold of v30 (#1301) and v31 (#2186).
 		expect({ ...after, state: before.state }).toEqual({
 			...before,
-			content: withPatchGold(String(before.content)),
+			content: withInnerPlates(withPatchGold(String(before.content))),
 		});
 	});
 
