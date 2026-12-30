@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { closeMarketStops } from "./market-stop-flow";
 import { misfits } from "./player-card-fit";
 import { editedCareer } from "./team-staff-flow";
 
@@ -213,6 +214,7 @@ test("a sacked head coach is replaced and the new one is there for the next seri
 		});
 		const series = page.getByRole("dialog", { name: /^Tu serie contra / });
 		const date = page.getByRole("complementary").locator("time");
+		await closeMarketStops(page);
 		await goOn.click();
 		await expect(meeting).toBeVisible();
 		await page.keyboard.press("Escape");

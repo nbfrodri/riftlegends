@@ -12,8 +12,9 @@ import {
 	playerIn,
 } from "./market-people";
 import { hush } from "./market-quiet";
-import { renewSquads } from "./market-renewals";
+import { type LetGo, renewSquads } from "./market-renewals";
 import { valueIn } from "./market-value";
+import { renewedSince } from "./requests";
 
 // The end of the players' contracts as the preseason opens (plan 17, R5;
 // #1618). The staff's do not end yet (#1945).
@@ -95,17 +96,24 @@ function extension(
  * clubs renew who they want and lose the rest; the user's, whose renewals were
  * during the season, only whoever leaves nobody without a position (#1743).
  */
-export function settleContracts(state: MarketState): MarketStep {
+export function settleContracts(state: MarketState): MarketStep & {
+	/** Whoever an AI club renewed; an extension is not what he asked for. */
+	readonly renewed: ReadonlySet<string>;
+} {
 	const renewed = renewSquads(state);
-	const ended = endContracts({ ...state, career: renewed.career });
-	return hush(state.career, {
+	const ended = endContracts(
+		{ ...state, career: renewed.career },
+		renewed.letGo,
+	);
+	const settled = hush(state.career, {
 		career: ended.career,
 		facts: [...renewed.facts, ...ended.facts],
 	});
+	return { ...settled, renewed: renewedSince(state.career, renewed.career) };
 }
 
 /** Ends the contracts that do not reach the season of `state`. */
-function endContracts(state: MarketState): MarketStep {
+function endContracts(state: MarketState, letGo: LetGo): MarketStep {
 	const { career, season, day } = state;
 	const ended = new Map(
 		career.contracts.flatMap((contract) =>
@@ -122,8 +130,16 @@ function endContracts(state: MarketState): MarketStep {
 	const facts = ending.map((player): Emitted => {
 		const { id, team } = player;
 		const old = ended.get(id);
-		if (!old || leaving.has(id))
-			return { type: "contract.expired", day, player: id, team };
+		if (!old || leaving.has(id)) {
+			const decision = letGo.get(id);
+			return {
+				type: "contract.expired",
+				day,
+				player: id,
+				team,
+				...(decision && { decision }),
+			};
+		}
 		const contract = extension(state, player, old);
 		kept.set(id, contract);
 		return {
