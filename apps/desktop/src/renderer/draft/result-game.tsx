@@ -110,7 +110,8 @@ function GoldPanel({ game }: { game: GameResult }) {
 					}}
 					duration={game.duration}
 					teamLabels
-					className="h-[clamp(150px,24vh,280px)]"
+					// The lowest windows give the reasons of the game their height (#1784).
+					className="h-[clamp(138px,62vh-308px,min(24vh,280px))]"
 				/>
 			)}
 			{steals.length > 0 && (
@@ -167,28 +168,30 @@ export function GameReport(props: {
 			: gap,
 	);
 	return (
-		<div className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col gap-3">
-			<ResultWhy game={game} mine={props.mine} sessionId={props.sessionId} />
-			{/* #876: the report fills the rest of the window; the stats rows share its height. */}
-			<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
-				<Stats game={game} showWinner={props.showWinner} sides={sides} />
-				{/* #1016: the differences take the height the gold panel leaves, down to
+		// #876: the report fills the rest of the window; the stats rows share its height.
+		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
+			<Stats game={game} showWinner={props.showWinner} sides={sides} />
+			{/* #1016: the differences take the height the other panels leave, down to
 			    200 px; past that the gold panel scrolls (#1065). At their smallest
 			    scale they take 190 px, one more with some fonts (#1067). Its
-			    content never sets the height: the stats do (#380). The grid fills
-			    a box of its own, so its rows know the height they share. */}
-				<div className="relative min-h-0">
-					<div className="absolute inset-0 grid grid-rows-[minmax(200px,1fr)_minmax(0,auto)] gap-3">
-						<GapsTable
-							gaps={gaps}
-							options={options}
-							sideOf={(team) => (team === game.blue ? "blue" : "red")}
-							leftSide={sides[0]}
-							name={t("draft.result.gaps.name")}
-							className="min-h-[200px]"
-						/>
-						<GoldPanel game={game} />
-					</div>
+			    content never sets the height: the stats do (#380). The column fills
+			    a box of its own, so its panels know the height they share. */}
+			<div className="relative min-h-0">
+				<div className="absolute inset-0 flex flex-col gap-3">
+					<ResultWhy
+						game={game}
+						mine={props.mine}
+						sessionId={props.sessionId}
+					/>
+					<GapsTable
+						gaps={gaps}
+						options={options}
+						sideOf={(team) => (team === game.blue ? "blue" : "red")}
+						leftSide={sides[0]}
+						name={t("draft.result.gaps.name")}
+						className="min-h-[200px] flex-1"
+					/>
+					<GoldPanel game={game} />
 				</div>
 			</div>
 		</div>

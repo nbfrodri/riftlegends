@@ -142,12 +142,6 @@ describe("the decisive disputes", () => {
 		);
 	});
 
-	test("shows the winner's crest", async () => {
-		await show({ mine: "shoal" });
-		for (const item of reasons())
-			expect(item.querySelector("[data-crest]")).toBeTruthy();
-	});
-
 	test("a game with none shows nothing", async () => {
 		await show({ result: game({ disputes: [] }) });
 		expect(screen.queryByRole("heading")).toBeNull();
@@ -176,7 +170,6 @@ describe("the chemistry names its pair", () => {
 		const item = reasons()[1] as HTMLElement;
 		expect(item.textContent).toContain(text);
 		expect(item.querySelectorAll("[data-portrait]")).toHaveLength(2);
-		expect(item.querySelector("[data-crest]")).toBeNull();
 	});
 
 	test("a pair that favours the other side is not named", async () => {

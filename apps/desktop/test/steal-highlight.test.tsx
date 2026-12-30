@@ -246,9 +246,13 @@ test("#1015: the result lists the steal among the key moments and counts it for 
 	expect(disputes.className).toMatch(/(^| )scroll-edge( |$)/);
 	expect(within(disputes).getByRole("figure")).toBeTruthy();
 	const column = disputes.parentElement?.className ?? "";
-	expect(column).toContain("grid-rows-[minmax(200px,1fr)_minmax(0,auto)]");
+	// The differences by role keep 200 px and take what the others leave (#1784).
+	expect(disputes.previousElementSibling?.className).toMatch(
+		/(^| )min-h-\[200px\] flex-1( |$)/,
+	);
+	expect(column).toMatch(/(^| )flex flex-col( |$)/);
 	// Its content does not set the report's height; the stats do (#380). The
-	// grid fills a box of its own, so its rows know the height to share (#1067).
+	// column fills a box of its own, so it knows the height to share (#1067).
 	expect(column).toMatch(/(^| )absolute inset-0( |$)/);
 	expect(disputes.parentElement?.parentElement?.className).toMatch(
 		/(^| )relative( |$)/,

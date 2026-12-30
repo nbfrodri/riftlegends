@@ -10,7 +10,6 @@ import { PlayIcon } from "../match/play-icon";
 import { isPlayName } from "../match/play-marks";
 import { PlayerPortrait } from "./board/player-card";
 import { DraftVerdict } from "./draft-verdict";
-import { ResultCrest } from "./result-crest";
 import { eventClock, type GameResult } from "./result-data";
 import { disputeTitle, eventText } from "./result-event";
 import { playerProfile, teamName, useSeriesOptions } from "./session";
@@ -53,7 +52,11 @@ function PairPortraits(props: {
 		<span className="flex shrink-0 gap-0.5">
 			{props.pair.map(({ id, handle }) => (
 				<span key={id} data-portrait className="flex">
-					<PlayerPortrait id={id} handle={handle} size="h-9 w-7" />
+					<PlayerPortrait
+						id={id}
+						handle={handle}
+						size="h-9 w-7 short:h-8 short:w-6"
+					/>
 				</span>
 			))}
 		</span>
@@ -97,21 +100,18 @@ function Reason({
 			: undefined;
 	const text = eventText(event, teamName(options, game[event.side]), t);
 	return (
-		<li className="flex min-w-0">
+		// Its first line never wraps, so it also sets the least width of its column.
+		<li className={`flex ${pair ? "flex-[1.4]" : "flex-1"}`}>
 			<Tooltip focusable heading={text} content={also}>
 				{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not an explanation. */}
 				<div
 					role="group"
 					aria-label={text}
-					className="flex min-w-0 items-center gap-2.5 leading-tight"
+					className="flex items-start gap-2 leading-[1.2]"
 				>
-					{pair ? (
-						<PairPortraits pair={pair} />
-					) : (
-						<ResultCrest team={game[event.side]} className="h-8 w-9" />
-					)}
-					<div className="min-w-0">
-						<p className="flex items-center gap-1.5 text-muted">
+					{pair && <PairPortraits pair={pair} />}
+					<div>
+						<p className="flex items-center gap-1.5 whitespace-nowrap text-muted">
 							<time className="font-bold text-action tabular-nums">
 								{eventClock(event)}
 							</time>
@@ -153,17 +153,23 @@ export function ResultWhy(props: {
 	return (
 		<section
 			aria-labelledby={id}
-			className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,3fr)] items-center gap-4 bg-panel px-4 py-2 text-[clamp(13px,0.85vw,18px)] short:py-1.5"
+			className="shrink-0 bg-panel p-3 text-[clamp(13px,0.85vw,18px)] short:py-1.5"
 		>
-			<div className="min-w-0 leading-tight">
-				<h2 id={id} className="font-bold font-display text-[1.15em]">
+			<div className="flex items-baseline justify-between gap-2">
+				<h2
+					id={id}
+					className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading short:leading-none"
+				>
 					{heading}
 				</h2>
 				{played && sessionId !== undefined && (
 					<DraftVerdict sessionId={sessionId} game={game.game} />
 				)}
 			</div>
-			<ul aria-labelledby={id} className="grid grid-cols-3 gap-4">
+			<ul
+				aria-labelledby={id}
+				className="mt-1.5 flex gap-4 short:mt-0.5 short:gap-3"
+			>
 				{reasonsOf(game.disputes).map((reason, i) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: the disputes keep the core's order
 					<Reason key={i} game={game} reason={reason} />
