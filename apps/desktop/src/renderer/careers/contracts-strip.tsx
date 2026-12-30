@@ -143,7 +143,7 @@ function Tile({ person, small }: { person: Contracted; small: boolean }) {
 				"bg-panel text-[13px] leading-none",
 				small
 					? "flex items-center gap-1.5 pe-1"
-					: "grid justify-items-center gap-1.5 px-1 py-[clamp(7px,1.2vh,14px)] text-center",
+					: "grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 px-1 py-[clamp(7px,1.2vh,14px)] text-center",
 			)}
 		>
 			{small ? (

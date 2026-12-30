@@ -1,13 +1,11 @@
 import type { MoneyRange } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
-import { currencyFormat, DOLLARS_PER_UNIT } from "./money";
+import { currencyFormat, DOLLARS_PER_UNIT, inMillions } from "./money";
 import type { Currency } from "./settings/currency";
 
 // How a value known only as a range reads (plan 30, U6 to U8).
 
 const MILLION = 1_000_000;
-/** From here on, a range reads in millions. */
-const IN_MILLIONS = 100_000;
 
 /** Two decimals of a million below it and one above. */
 const millionStep = (amount: number) => (amount < MILLION ? 10_000 : 100_000);
@@ -18,7 +16,7 @@ function endsIn(range: MoneyRange, shown: Currency) {
 		// To the cent, or the noise of the division would round up to one more.
 		(dollars) => Math.round((100 * dollars) / DOLLARS_PER_UNIT[shown]) / 100,
 	) as [number, number];
-	const millions = high >= IN_MILLIONS;
+	const millions = inMillions(range.max, shown);
 	const end = (amount: number, round: (steps: number) => number) => {
 		const step = millions ? millionStep(amount) : 1000;
 		return round(amount / step) * step;
@@ -46,10 +44,14 @@ export function rangeFigures(
 	range: MoneyRange,
 	language: string,
 	shown: Currency,
+	columnTop?: number,
 ) {
-	const { millions, min, max } = endsIn(range, shown);
+	const ends = endsIn(range, shown);
+	const { min, max } = ends;
+	const millions =
+		columnTop === undefined ? ends.millions : inMillions(columnTop, shown);
 	const { format } = new Intl.NumberFormat(language, {
-		maximumFractionDigits: 2,
+		maximumFractionDigits: columnTop === undefined ? 2 : 3,
 		useGrouping: true,
 	});
 	const unit = millions ? MILLION : 1;
@@ -61,8 +63,14 @@ export function shortRange(
 	range: MoneyRange,
 	language: string,
 	shown: Currency,
+	columnTop?: number,
 ): string {
-	const { millions, min, max } = rangeFigures(range, language, shown);
+	const { millions, min, max } = rangeFigures(
+		range,
+		language,
+		shown,
+		columnTop,
+	);
 	const parts = currencyFormat(language, shown).formatToParts(0);
 	const symbol = parts.find(({ type }) => type === "currency")?.value ?? "";
 	const mark = millions ? "M" : "";
