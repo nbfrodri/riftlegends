@@ -1210,7 +1210,7 @@ Sustituye a `fightPushAt`. Al terminar una pelea en la que el ganador queda con 
 3. **Toma:** cada intento es una disputa de asedio u objetivo con la causa `numbers` ya calculada (con 5 contra 2 casi siempre sale). Cada estructura o objetivo consume un tiempo fijo de `rules` (calibrable: p. ej. 20 s una torre, 25 s el barón con el equipo entero). Se encadenan intentos mientras quede ventana.
 4. **Cierre tras ace:** si la ventana es larga (muertes tardías de 50–75 s) y la base está abierta o se abre en la ventana, la cadena llega a las torres del nexo y al nexo. La partida termina por el nexo, como siempre (M2).
 
-La vieja ventaja de `fightPushAt` desaparece del perfil; su efecto lo dan las muertes. **Un muerto pierde su oro de farmeo:** la parte proporcional de su oro pasivo por los segundos que está muerto. K7 y K16 siguen en verde.
+La vieja ventaja de `fightPushAt` desaparece del perfil; su efecto lo dan las muertes. **Un muerto pierde su oro de farmeo:** la parte proporcional de su oro pasivo por los segundos que está muerto. K7 y K16 siguen en verde. Desde #2186 conserva [el de ambiente](38-estructuras-economia-y-cierre.md#placas-interiores-y-lo-que-vale-una-baja-2186).
 
 ##### Implementada (#530, 26-11-2026)
 
@@ -1252,7 +1252,7 @@ Sin bucle por segundo: las muertes son marcas de tiempo y se consultan al resolv
 | 1 | **Timelines de Riot de Leaguepedia** (`V5 data`) en el pipeline: sí, **solo agregados** (bandas y curva de nivel), nunca datos por partida. LPL queda fuera (no tiene timelines). Se añade a Créditos y al registro de decisiones. |
 | 2 | **Nivel:** curva por rol y minuto desde las timelines; #338 la sustituye después sin cambiar este diseño. |
 | 3 | **Resolución en orden de segundo** dentro del minuto, con una sola subida de `SIM_VERSION` y sin bucle por segundo. |
-| 4 | **Un muerto pierde** la parte proporcional de su oro pasivo y de farmeo; K7 y K16 siguen en verde. |
+| 4 | **Un muerto pierde** la parte proporcional de su oro pasivo y de farmeo; K7 y K16 siguen en verde. Desde #2186 [sigue cobrando el de ambiente](38-estructuras-economia-y-cierre.md#placas-interiores-y-lo-que-vale-una-baja-2186), que los pros también cobran |
 | 5 | **Fuerza por rol:** causa `numbers` más atributos de los vivos sumados por peso de rol; los factores de draft no cambian. |
 | 6 | **Sin resurrecciones ni estasis** por ahora. |
 
@@ -3415,7 +3415,7 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 | Mediana | 1.611 | 1.432 | 2.302 (143 %) | 2.059 (128 %) | 2.090 (**130 %, no llega**) |
 | P90 | 4.108 | 3.372 | 5.367 (131 %) | 4.952 (121 %) | 4.888 (119 %) |
 
-**Lo que queda.** Parte viene de lo que deja de ganar un muerto: aquí pierde todo su oro pasivo, también el de ambiente (20,4 cada 10 segundos en la wiki). Medido: con ese oro mientras está muerto, la mediana bajaría unos 100 de los 450 que sobran, y el P90 unos 240 de 840. El resto parece el farmeo que pierde, sin probar. Que un muerto pierda su oro pasivo es la [decisión 4 de #528](#decisiones-del-usuario-25-11-2026). El cambio con el oro de ambiente, decidido por el usuario el 29-12, va en [#2186](https://github.com/nbfrodri/riftlegends/issues/2186).
+**Lo que quedaba** (parte, resuelta en [#2186](38-estructuras-economia-y-cierre.md#placas-interiores-y-lo-que-vale-una-baja-2186)). Parte viene de lo que deja de ganar un muerto: aquí pierde todo su oro pasivo, también el de ambiente (20,4 cada 10 segundos en la wiki). Medido: con ese oro mientras está muerto, la mediana bajaría unos 100 de los 450 que sobran, y el P90 unos 240 de 840. El resto parece el farmeo que pierde, sin probar. Que un muerto pierda su oro pasivo es la [decisión 4 de #528](#decisiones-del-usuario-25-11-2026). El cambio con el oro de ambiente, decidido por el usuario el 29-12, va en [#2186](https://github.com/nbfrodri/riftlegends/issues/2186).
 
 ### Oro real de 26.01: K15 y el barón tras una baja suelta (#1301)
 
@@ -3485,6 +3485,17 @@ El oro que cambia está en el [plan 38](38-estructuras-economia-y-cierre.md#plac
 3. Pasa el valor que deja los cuatro pools entre 50,8 y 53,2 %: a un error típico de un bloque (0,8) de los límites de K5, que no cambian (50 y 54).
 4. Si pasan varios, el que deja la media de los cuatro más cerca de 52 %, el centro. A igualdad, el más cercano a 20.000.
 5. Se confirma una vez en 0, 4.000, 8.000 y en dos bloques sin usar (2.120.000 y 2.124.000). Si no pasa ninguno, o la confirmación falla, se para y se pregunta.
+
+**Resultado: `blueSide` se queda en 20.000.** El oro nuevo ya aleja K5 del mínimo, y la regla elige el valor que había. K5 en los bloques del ajuste:
+
+| `blueSide` | Control | Empaquetado | Campeones reales | Real | Media | Pasa |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 10.000 | 52,10 | 51,54 | 51,44 | 51,77 | 51,71 | Sí |
+| **20.000** | **52,38** | **51,82** | **51,72** | **51,94** | **51,97** | **Sí, elegido** |
+| 30.000 | 52,72 | 52,05 | 52,00 | 52,26 | 52,26 | Sí |
+
+- **Confirmación** (0, 4.000, 8.000, 2.120.000 y 2.124.000): de 50,1 a 53,4, dentro de 50 a 54 en los 20 casos.
+- **El pool real del bloque 0 sigue justo: 50,1.** Es ese bloque: los otros cuatro dan de 50,6 a 52,2. Con 30.000 daría 50,3, y el control llegaría a 53,6.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 

@@ -230,7 +230,7 @@ Plan aprobado con las recomendaciones.
 | 8 | **Cierre más rápido tras el primer inhibidor** (opción B): el inhibidor solo cae con el rival cerca de cerrar (E8) |
 | 9 | **Bandas en `test.fails`** (opción 1 del usuario, 07-12): K21 «3+ muertos» y el anciano de K35 hasta el [#1133](https://github.com/nbfrodri/riftlegends/issues/1133); después (opción 2) se miden con 4.000 partidas ([plan 08](08-simulacion-de-partida.md#muestra-de-las-bandas-cercanas-al-límite-1133-07-12-2026)). Superada por la 10: K21 pasa a `test` en los cuatro pools |
 | 10 | **Recalibración de K21 y K16 (#1133)**, aprobada por el usuario el 08-12 tras medir con 4.000 partidas (recorta la decisión 2): barón solo con cinco contra tres, primer inhibidor con un defensor más solo con cinco contra tres, súbditos grandes con un inhibidor caído, ventana que sigue con la base abierta e inhibidor a 1.400 de oro. El oro del inhibidor lo sustituye la 11; el resto sigue |
-| 11 | **Oro real de 26.01** (#1301, 28-12): bajas, asistencias, torres por nivel e inhibidores pagan lo del parche; sustituye a la 7 y al oro de la 10. Las placas de las torres interiores y de inhibidor, en [#2186](https://github.com/nbfrodri/riftlegends/issues/2186) |
+| 11 | **Oro real de 26.01** (#1301, 28-12): bajas, asistencias, torres por nivel e inhibidores pagan lo del parche; sustituye a la 7 y al oro de la 10. Las placas de las torres interiores y de inhibidor, desde [#2186](#placas-interiores-y-lo-que-vale-una-baja-2186) |
 
 ## Recalibración de #1133
 
@@ -260,28 +260,71 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 | Asistencias, a repartir a partes iguales | 50 | La mitad de la baja: de 150 a 210 | La misma |
 | Primera sangre | 100 más, y 50 a repartir entre quienes asisten | Igual | La misma, V26.01: 100 más a quien mata. Los 50 de las asistencias ya estaban y no constan en la wiki |
 | Torre exterior | 850 | 850 | [Wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret): 50 a cada uno y 5 placas de 120 |
-| Torre interior | 850 | 125 | La misma: 25 a cada uno |
-| Torre de inhibidor | 850 | 125 | La misma: 25 a cada uno |
+| Torre interior | 850 | 125 (725 desde [#2186](#placas-interiores-y-lo-que-vale-una-baja-2186)) | La misma: 25 a cada uno y 5 placas de 120 |
+| Torre de inhibidor | 850 | 125 (725 desde #2186) | La misma |
 | Torre del nexo | 850 (250 reconstruida) | 250 | La misma: 50 a cada uno, cada vez que cae |
 | Inhibidor | 1.400 | 50 | [Wiki «Inhibitor»](https://wiki.leagueoflegends.com/en-us/Inhibitor): 50 a quien da el último golpe |
 
 **Lo que no se copia, a propósito:**
 
-- **Las placas de las torres interiores y de inhibidor.** En 26.01 también tienen cinco de 120, así que con ellas darían 725. La torre no paga las que se lleva al caer: esos 600 quedan fuera hasta [#2186](https://github.com/nbfrodri/riftlegends/issues/2186), porque con 725 el ganador acaba con demasiada ventaja (K16: 13.515 de mediana, y el máximo es 13.000). Las que le quita un asedio suelto siguen pagando 120 cada una, como antes: sin ellas, una ventaja del 20:00 crece 927 de oro hasta el 25:00 y K74 pide 1.224.
-- **La rebaja de las asistencias al principio.** La wiki dice que pagan del 50 al 100 % según el minuto, pero no en qué minutos cambia. No se inventa: aquí pagan siempre el 100 %.
-- **El oro de ambiente mientras estás muerto.** La wiki da 20,4 cada 10 segundos y no dice si para al morir. Aquí un muerto pierde todo su oro pasivo: [decisión 4 de #528](08-simulacion-de-partida.md#decisiones-del-usuario-25-11-2026). El cambio, decidido por el usuario el 29-12, va en [#2186](https://github.com/nbfrodri/riftlegends/issues/2186).
-- **La recompensa que baja con cada muerte.** En la wiki, matar a quien muere mucho paga cada vez menos, hasta un mínimo de 50. Aquí una baja paga siempre de 300 a 420, según el nivel. En [#2186](https://github.com/nbfrodri/riftlegends/issues/2186).
-- **Las asistencias sin nadie que asista.** Fuera de las líneas, una baja sin asistentes (alrededor del 5 % de todas) también paga esos 150, a partes iguales entre los cinco. En [#2186](https://github.com/nbfrodri/riftlegends/issues/2186).
-- **Los 50 de más de una baja en solitario en un duelo de top o mid.** Son de la simulación, no del parche. En [#2186](https://github.com/nbfrodri/riftlegends/issues/2186).
+- **La rebaja de las asistencias al principio.** Pagan el 50 % hasta el 0:55 y suben hasta el 100 % en el 2:55 ([V26.01](https://wiki.leagueoflegends.com/en-us/V26.01)). Aquí pagan siempre el 100 %: casi no hay bajas antes del 3:00.
+- **Los 50 de más de una baja en solitario en un duelo de top o mid.** Son de la simulación, no del parche. Siguen: quitarlos no se ha decidido. Medido en #2186, casi no cambia nada: el P90 del top al 15:00 baja de 1.103 a 1.090.
 - **Las bajas de un nivel mayor que 18.** La wiki no da cifra. Aquí ningún campeón pasa del 18.
 
 **El nivel de la víctima** (decisión del usuario del 29-12, en lugar de 300 y 150 fijos). Sin él, una ventaja del 20:00 crecía muy poco hasta el 25:00 (K74 1.191; mínimo 1.224). Es el nivel que tiene cuando empieza la jugada, el mismo que decide cuánto tarda en volver. Lo que añade va en la propia baja (`levelGold`), como las recompensas por cortar una racha.
 
-**Regla.** `economy.killLevel` dice desde qué nivel sube la baja y cuánto. `economy.tower` pasa a cuatro valores: exterior, interior, de inhibidor y del nexo. Solo la exterior resta las placas ya pagadas. `rebuiltNexusTower` desaparece: toda torre del nexo paga 250.
+**Regla.** `economy.killLevel` dice desde qué nivel sube la baja y cuánto. `economy.tower` pasa a cuatro valores: exterior, interior, de inhibidor y del nexo. Desde #2186, las tres de una calle restan las placas ya pagadas. `rebuiltNexusTower` desaparece: toda torre del nexo paga 250.
 
 **Carreras guardadas.** La migración pone siempre estos valores, con constantes congeladas.
 
 **Dónde lo ve el jugador.** En el oro de cada suceso del registro, en las ventajas de oro del resultado y en la [guía](../guia/partida.md#oro-objetivos-y-estructuras).
+
+## Placas interiores y lo que vale una baja (#2186)
+
+30-12-2026, `SIM_VERSION` 90. Completa el [oro real de 26.01](#oro-real-de-2601-1301-28-12-2026): lo que quedaba fuera, porque con las placas solas el ganador acababa con demasiada ventaja (K16).
+
+| Regla | Antes | Ahora | Fuente |
+| --- | --- | --- | --- |
+| Torre interior y de inhibidor | 125, y las placas de un asedio aparte | 725: 125 y 5 placas de 120. Al caer paga lo que quede; ninguna placa se paga dos veces | [Notas de 26.1](https://www.leagueoflegends.com/en-us/news/game-updates/patch-26-1-notes/): 600 en cinco placas |
+| Oro de un muerto | Perdía todo su oro pasivo | Sigue cobrando el de ambiente, 122 por minuto. Cambia la [decisión 4 de #528](08-simulacion-de-partida.md#decisiones-del-usuario-25-11-2026) | Medido en los pros, abajo |
+| Baja sin asistencias | Fuera de las líneas pagaba 150 a repartir entre los cinco | No paga asistencias | [Wiki «Champion gold bounties»](https://wiki.leagueoflegends.com/en-us/Champion_gold_bounties) |
+| Precio de quien muere mucho | Siempre su base (de 300 a 420) | Baja 1 de oro por cada 2,5 que pagó su última muerte, asistencias incluidas, con un mínimo de 50. Sube 1 por cada 5 que farmea y 1 por cada 3 que gana en bajas y asistencias. Las asistencias, la mitad del precio | Notas de 26.1 (0,2 a 0,4 por muerte y 0,1 a 0,2 al ganar oro) y la wiki |
+
+- **Con racha no baja.** Quien lleva tres bajas seguidas paga su base y la recompensa, y al morir vuelve a la base.
+- **Lo que no se copia.** El oro de las disputas de línea no devuelve precio, solo el farmeo de cada minuto. Medido: no cambia ninguna cifra de abajo.
+- **26.3 suavizó la bajada** (3,5 y 7 en lugar de 2,5 y 5). Se queda la de 26.1, el parche del resto del oro. Con la de 26.3, la mediana de K16 sería 10.891.
+
+**El oro de ambiente, medido antes de decidir.** 1.721 timelines de 2026, del 14:00 al 15:00, jugadores sin baja ni asistencia en ese minuto. Nadie gana menos de 122. De 717 muertos al menos 20 s, 83 ganan de 120 a 129 y ninguno menos. Si el oro de ambiente parase al morir, habría cifras de 60 a 70.
+
+**El precio, contrastado con los pros.** Oro que gana en ese minuto quien hace una sola baja, frente al precio de la regla: pendiente de 1,00 ± 0,20 sin asistencias (44 casos) y de 1,15 ± 0,25 con ellas (63). Con una víctima sin rebaja gana 736 y con una rebajada en 120 o más, 538.
+
+**Causa de K16.** El ganador ya hacía las mismas bajas, placas, torres y CS que los pros. Lo que sobraba era oro por baja y oro perdido por muerte. Pool real, 8.000 partidas (bloques 2.000.000 y 2.004.000), partidas de 30 a 34 min:
+
+| Ventaja final del ganador | P10 | Mediana | P90 | Ventaja al 15:00 en la misma liga, mediana y P90 |
+| --- | ---: | ---: | ---: | ---: |
+| Pros | 5.862 | 10.490 | 14.934 | 1.606 y 4.069 |
+| Antes (#1301) | 3.420 | 11.132 | 18.071 | 2.069 y 4.710 |
+| Solo las placas | 4.904 | 13.290 | 20.415 | 2.069 y 4.710 |
+| Placas y oro de ambiente | 4.365 | 12.219 | 18.940 | 1.957 y 4.528 |
+| Placas y sin bolsa vacía | 4.867 | 13.198 | 20.292 | 1.994 y 4.667 |
+| Placas y precio que baja | 4.444 | 12.415 | 18.842 | 1.982 y 4.523 |
+| **Las cuatro** | **3.664** | **10.560** | **16.108** | **1.806 y 4.134** |
+
+El precio que baja explica 87 de los 463 que sobraban en la mediana al 15:00 y 187 de los 641 del P90; el oro de ambiente, 112 y 182. No hay ningún factor de ajuste.
+
+**K61 de la jungla queda fuera, y por qué.** Con las cuatro reglas, el P90 de su ventaja al 15:00 da 757 (pros, 964; mínimo, 771). El oro de las bajas ya separa a los junglas como en los pros (desviación de 510 frente a 514). Lo que falta es el farmeo:
+
+| Diferencia entre los dos junglas al 15:00, desviación | Pros | Simulación |
+| --- | ---: | ---: |
+| Oro de bajas y asistencias | 514 | 510 |
+| Resto del oro | 423 | 180 |
+| CS | 15,4 | 2,7 |
+
+En la simulación los dos junglas farmean lo mismo salvo cuando mueren. Antes no se veía porque una baja y una muerte movían demasiado oro. Con un farmeo de la jungla tan distinto como el de los pros (359 de oro por sus 15,4 CS), el P90 subiría a unos 890 (92 %) y K16 apenas se movería (10.576 y 16.306). Está sin construir y pendiente de decidir.
+
+**Carreras guardadas.** La migración v31 pone siempre las torres y `blueSide`, con constantes congeladas.
+
+**Dónde lo ve el jugador.** En el oro de cada suceso del registro, en las ventajas del resultado y en la [guía](../guia/partida.md#oro-objetivos-y-estructuras).
 
 ## Ampliación: torres interiores al ritmo pro (#1478)
 
