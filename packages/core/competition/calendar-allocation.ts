@@ -39,7 +39,6 @@ export interface Job {
 }
 
 const weekOf = (day: number) => (day - (day % DAYS_PER_WEEK)) / DAYS_PER_WEEK;
-const isPending = ({ fixture }: Job) => fixture.teams.includes(null);
 
 /** Stages of one parallel group with their own match days, planned together. */
 function areParallel(a: StageWindow, b: StageWindow): boolean {
@@ -65,8 +64,7 @@ function conflict(a: Job, b: Job): boolean {
 	)
 		return false; // Qualification places are exclusive within an event.
 	// Parallel stages have different teams, even before they are known.
-	if (areParallel(a.stage, b.stage) && (isPending(a) || isPending(b)))
-		return false;
+	if (areParallel(a.stage, b.stage)) return false;
 	return [...a.teams].some((team) => b.teams.has(team));
 }
 

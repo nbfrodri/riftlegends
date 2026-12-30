@@ -1,5 +1,5 @@
 import type { CoreError } from "@rift-legends/contracts";
-import { ceilDiv, max, min } from "../math/int";
+import { ceilDiv, idiv, max, min } from "../math/int";
 import {
 	allocate,
 	type CalendarSeries,
@@ -10,6 +10,7 @@ import { type FixtureSlot, stageFixtures } from "./calendar-fixtures";
 import {
 	DAILY_CAPACITY,
 	DAYS_PER_WEEK,
+	januaryFirst,
 	type StageWindow,
 	stageWindows,
 } from "./calendar-windows";
@@ -95,7 +96,11 @@ function teamsAt({ teams: [home, away] }: FixtureSlot, stage: StageWindow) {
 }
 
 /** The fixtures in the order to place them: by matchday, if it has match days. */
-function inOrder(stage: StageWindow, fixtures: readonly FixtureSlot[]) {
+function inOrder(
+	stage: StageWindow,
+	fixtures: readonly FixtureSlot[],
+	year: number,
+) {
 	if (!stage.seriesByDay || fixtures[0]?.matchday === undefined)
 		return fixtures;
 	const matchdays: FixtureSlot[][] = [];
@@ -103,8 +108,11 @@ function inOrder(stage: StageWindow, fixtures: readonly FixtureSlot[]) {
 		const { matchday = 0 } = fixture;
 		matchdays[matchday] = [...(matchdays[matchday] ?? []), fixture];
 	}
-	return matchdayOrder(matchdays, (day) =>
-		capacityOf(stage, stage.startDay + day),
+	return matchdayOrder(
+		matchdays,
+		(day) => capacityOf(stage, stage.startDay + day),
+		// From Monday to Sunday.
+		(day) => idiv(stage.startDay + day + januaryFirst(year), DAYS_PER_WEEK),
 	);
 }
 
@@ -210,7 +218,7 @@ export function buildCalendar(
 		);
 		if (result.error) return { ok: false, error: result.error };
 		const fixtures = [
-			...inOrder(stage, result.fixtures),
+			...inOrder(stage, result.fixtures, year),
 			...(extraFixtures?.get(key) ?? []),
 		].filter(({ id }) => !skipFixture?.(stage.node.ref, id));
 		const minimum = minimumDays(stage, fixtures);
