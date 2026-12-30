@@ -32,7 +32,7 @@ export const draftDispatcher = createDispatcher<SeriesState>()(
 		commands: { ...seriesCommands, "draft.ai": aiTurn },
 		queries: {
 			"draft.view": viewDraft,
-			"draft.advice": viewAdvice,
+			"draft.advice": (state) => viewAdvice(state),
 			"draft.champion": viewChampion,
 			"match.preview": viewPreview,
 			"match.plan": viewPlan,

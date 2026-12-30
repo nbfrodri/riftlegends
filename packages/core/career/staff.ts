@@ -1,5 +1,5 @@
 import type { StaffId, StaffPositions } from "@rift-legends/contracts";
-import type { SeasonContent } from "../competition/handlers";
+import type { SeasonContent, SeasonSession } from "../competition/handlers";
 import type { Emitted, Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import {
@@ -36,6 +36,28 @@ const currentContent = ({ season, content }: Career) =>
 export const teamPositions = (career: Career, team: string): StaffPositions =>
 	career.staffPositions[team] ??
 	aiPositions(membersOf(currentContent(career), team)).positions;
+
+/**
+ * Freeze the posts at series start, or when reopening a pre-#1625 series. An
+ * assistant on a search keeps theirs, but gives no advice (plan 58, E2).
+ */
+export function withSeriesStaff(career: Career, session: SeasonSession) {
+	const { human } = session;
+	if (!human || human.staffPositions || human.state.phase === "over")
+		return session;
+	const staffPositions = teamPositions(career, career.team);
+	const { assistantCoach } = staffPositions;
+	const assistantAway =
+		!!assistantCoach && !advisingPositions(career, career.team).assistantCoach;
+	return {
+		...session,
+		human: {
+			...human,
+			staffPositions,
+			...(assistantAway && { assistantAway }),
+		},
+	};
+}
 
 /** Day-to-day advice only. A search never changes posts or the meta reading. */
 export function advisingPositions(career: Career, team: string) {
