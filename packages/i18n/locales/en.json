@@ -1556,6 +1556,7 @@
 	"draft.match.events": "Match events",
 	"draft.match.noEvents": "Waiting for the first event.",
 	"draft.match.earlier": "Show earlier events",
+	"draft.match.laneWon": "{{team}} won {{lane}}",
 	"draft.match.quietLanes": "Even lanes",
 	"draft.match.lanesAndPlates": "Lanes and plates",
 	"draft.match.platesTaken_one": "{{team}} took {{count}} plate: {{lanes}}",

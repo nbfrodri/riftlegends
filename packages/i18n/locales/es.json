@@ -1556,6 +1556,7 @@
 	"draft.match.events": "Eventos de la partida",
 	"draft.match.noEvents": "A la espera del primer evento.",
 	"draft.match.earlier": "Mostrar eventos anteriores",
+	"draft.match.laneWon": "{{team}} ganó {{lane}}",
 	"draft.match.quietLanes": "Líneas igualadas",
 	"draft.match.lanesAndPlates": "Líneas y placas",
 	"draft.match.platesTaken_one": "{{team}} tomó {{count}} placa: {{lanes}}",

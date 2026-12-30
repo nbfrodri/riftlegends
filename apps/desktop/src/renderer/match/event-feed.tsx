@@ -130,7 +130,7 @@ const EventRow = memo(function EventRow({
 					names={teams.names}
 					ids={teams.ids}
 				/>
-				<PlatesNote event={event} count={plates} />
+				<PlatesNote event={event} count={plates} {...teams} />
 				<GoldNote event={event} players={players} />
 				<StruggleNote event={event} players={players} />
 				<ResourcesNote {...teams} event={event} players={players} />
@@ -209,7 +209,8 @@ export function EventFeed({
 								<QuietLanesRow
 									key={`quiet-${item.span}`}
 									lanes={item.lanes.map(({ event }) => event)}
-									names={names}
+									players={players}
+									{...teams}
 								/>
 							);
 						const { event, index, drakes, dead } = item.entry;
