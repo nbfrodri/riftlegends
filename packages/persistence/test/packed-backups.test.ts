@@ -39,17 +39,34 @@ const disk = vi.hoisted(() => ({
 	corrupt: undefined as ((bytes: Uint8Array) => Uint8Array) | undefined,
 	/** Set by a test: every write to a file whose path it takes fails. */
 	full: undefined as ((path: string) => boolean) | undefined,
-	/** Set by a test: files opened from now on wait for it. */
-	held: undefined as Promise<void> | undefined,
+	/** Set by `hold`: a file opened from now on tells it and waits. */
+	held: undefined as (() => Promise<void>) | undefined,
+	/** Set by a test: times another program holds a temporary being read. */
+	locked: 0,
 }));
+
+vi.mock("node:fs", async (importOriginal) => {
+	const fs = await importOriginal<typeof import("node:fs")>();
+	return {
+		...fs,
+		openSync: (...args: Parameters<typeof fs.openSync>) => {
+			const reads = args[1] === "r" && String(args[0]).endsWith(".tmp");
+			if (reads && disk.locked > 0) {
+				disk.locked--;
+				throw Object.assign(new Error("locked"), { code: "EBUSY" });
+			}
+			return fs.openSync(...args);
+		},
+	};
+});
 
 vi.mock("node:fs/promises", async (importOriginal) => {
 	const fs = await importOriginal<typeof import("node:fs/promises")>();
 	return {
 		...fs,
 		open: async (...args: Parameters<typeof fs.open>) => {
-			await disk.held;
 			const file = await fs.open(...args);
+			await disk.held?.();
 			const write = file.write.bind(file) as (
 				bytes: Uint8Array,
 				...rest: unknown[]
@@ -69,7 +86,26 @@ afterEach(() => {
 	disk.corrupt = undefined;
 	disk.full = undefined;
 	disk.held = undefined;
+	disk.locked = 0;
 });
+
+/** Holds the next file opened: `reached` once it is, until `release`. */
+const hold = () => {
+	const reached = Promise.withResolvers<void>();
+	const released = Promise.withResolvers<void>();
+	disk.held = () => {
+		reached.resolve();
+		return released.promise;
+	};
+	return {
+		reached: reached.promise,
+		release: () => {
+			disk.held = undefined;
+			released.resolve();
+		},
+	};
+};
+const turn = () => new Promise((resolve) => setImmediate(resolve));
 
 const root = tempDir();
 const folder = () => join(root(), "careers");
@@ -156,6 +192,30 @@ describe("the copies are compressed (#1452)", () => {
 		expect(isPacked(copyFile("safety-migrate"))).toBe(true);
 	});
 
+	it("compresses at the next opening a safety copy left plain", async () => {
+		const { careers, store, month } = career();
+		const facts = await month("2026-02-01");
+		store.close();
+		for (const copy of ["safety", "safety-migrate"])
+			copyFileSync(file(), copyFile(copy));
+		careers.open("c1").close();
+		await careers.settled();
+		for (const copy of ["safety", "safety-migrate"]) {
+			expect(isPacked(copyFile(copy))).toBe(true);
+			expect(storedFacts(copyFile(copy))).toEqual(facts);
+		}
+	});
+
+	it("keeps a month another program locks for a moment while it is checked", async () => {
+		const { store, month, errors } = career();
+		disk.locked = 2;
+		await month("2026-02-01");
+		store.close();
+		expect(disk.locked).toBe(0);
+		expect(errors).toEqual([]);
+		expect(isPacked(copyFile("month-2026-02"))).toBe(true);
+	});
+
 	it("lists, restores and replaces plain copies of earlier builds among them", async () => {
 		const { careers, store, month } = career();
 		const february = await month("2026-02-01");
@@ -237,6 +297,50 @@ describe("a damaged compressed copy", () => {
 		);
 	});
 
+	describe.each([
+		["label", 40],
+		["last bytes", -2],
+	])("only in its %s", (_part, at) => {
+		const breakLabel = (copy: string) => {
+			const bytes = readFileSync(copyFile(copy));
+			const index = at < 0 ? bytes.length + at : at;
+			bytes[index] = (bytes[index] ?? 0) ^ 4;
+			writeFileSync(copyFile(copy), bytes);
+		};
+
+		it("is still offered for a career that is lost, and restores it", async () => {
+			const { careers, store, month } = career();
+			const facts = await month("2026-02-01");
+			store.close();
+			breakLabel("month-2026-02");
+			writeFileSync(file(), "garbage".repeat(1_000));
+			expect(careers.list()).toEqual([
+				expect.objectContaining({ status: "damaged", copies: 1 }),
+			]);
+			expect(await careers.backups("c1")).toEqual([
+				expect.objectContaining({
+					copy: "month-2026-02",
+					gameDate: "2026-02-01",
+				}),
+			]);
+			await careers.restore("c1", "month-2026-02");
+			expect(storedFacts(file())).toEqual(facts);
+		});
+
+		it("still tells an ironman career, which restores only its last", async () => {
+			const { careers, store, month } = career(true);
+			await month("2026-02-01");
+			await month("2026-03-01");
+			store.close();
+			for (const copy of ["month-2026-02", "month-2026-03"]) breakLabel(copy);
+			writeFileSync(file(), "garbage".repeat(1_000));
+			expect(await namesOf(careers)).toEqual(["month-2026-03"]);
+			await expect(careers.restore("c1", "month-2026-02")).rejects.toThrow(
+				"ironman",
+			);
+		});
+	});
+
 	/** Breaks the middle of a copy, which its label does not tell. */
 	const breakCopy = (copy: string) => {
 		const bytes = readFileSync(copyFile(copy));
@@ -315,23 +419,44 @@ describe("restoring a compressed copy", () => {
 
 	it("keeps the career to itself until it ends", async () => {
 		const { careers } = await played();
-		let release = () => {};
-		disk.held = new Promise((resolve) => {
-			release = resolve;
-		});
+		const { reached, release } = hold();
 		const restoring = careers.restore("c1", "month-2026-02");
-		await new Promise((resolve) => setImmediate(resolve));
+		await reached;
 		const removing = careers.remove("c1");
 		const removed = expect(removing).rejects.toThrow("career-busy");
 		expect(() => careers.open("c1")).toThrow("career-busy");
 		// Listing the copies sweeps old temporaries, not the one in use.
 		await careers.backups("c1");
-		disk.held = undefined;
 		release();
 		await Promise.all([restoring, removed]);
 		careers.open("c1").close();
 		await careers.settled();
 	});
+
+	it.each(["remove", "restore"] as const)(
+		"%s waits for a copy still being packed",
+		async (action) => {
+			const { careers, later } = await played();
+			copyFileSync(file(), copyFile("safety"));
+			const { reached, release } = hold();
+			careers.open("c1").close();
+			await reached;
+			const acting =
+				action === "remove"
+					? careers.remove("c1")
+					: careers.restore("c1", "month-2026-02");
+			await turn();
+			expect(storedFacts(file())).toEqual(later);
+			// Nobody has taken the career yet: the player can open it, and keeps it.
+			const store = careers.open("c1");
+			const refused = expect(acting).rejects.toThrow("career-busy");
+			release();
+			await refused;
+			store.close();
+			expect(storedFacts(file())).toEqual(later);
+			await careers.settled();
+		},
+	);
 
 	it("deletes compressed and plain copies with their career", async () => {
 		const { careers } = await played();

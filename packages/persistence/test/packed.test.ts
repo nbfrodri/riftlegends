@@ -1,4 +1,5 @@
 import {
+	readdirSync,
 	readFileSync,
 	rmSync,
 	statSync,
@@ -17,6 +18,7 @@ import {
 	pack,
 	packCopy,
 	readLabel,
+	type Source,
 	unpackCopy,
 } from "../packed";
 import { tempDir } from "./toy";
@@ -106,6 +108,46 @@ describe("a packed copy", () => {
 		);
 	});
 
+	/** Where the career starts in a packed copy: after the label's member. */
+	const careerAt = (whole: Buffer) =>
+		whole.indexOf(Buffer.from([0x1f, 0x8b, 8, 0]));
+	const flipped = (whole: Buffer, at: number, bit = 0) => {
+		const broken = Buffer.from(whole);
+		broken[at] = (broken[at] ?? 0) ^ (1 << bit);
+		return broken;
+	};
+
+	it("still gives its career when only its label or its last bytes go wrong", async () => {
+		const bytes = noise(2_000);
+		await packTo(packedPath(), bytes);
+		const whole = readFileSync(packedPath());
+		await fc.assert(
+			fc.asyncProperty(
+				fc.oneof(
+					fc.integer({ min: 2, max: careerAt(whole) - 1 }),
+					fc.integer({ min: whole.length - 4, max: whole.length - 1 }),
+				),
+				fc.nat(7),
+				async (at, bit) => {
+					writeFileSync(packedPath(), flipped(whole, at, bit));
+					expect(readLabel(packedPath())).toBeUndefined();
+					expect(await unpackCopy(packedPath(), plainPath())).toBe(true);
+					expect(readFileSync(plainPath()).equals(bytes)).toBe(true);
+				},
+			),
+			{ numRuns: 200 },
+		);
+	});
+
+	it("does not trust a label with a changed digit", async () => {
+		await packTo(packedPath(), noise(100));
+		const whole = readFileSync(packedPath());
+		const digit = whole.indexOf('"ironman":0') + '"ironman":'.length;
+		writeFileSync(packedPath(), flipped(whole, digit));
+		expect(readFileSync(packedPath()).includes('"ironman":1')).toBe(true);
+		expect(readLabel(packedPath())).toBeUndefined();
+	});
+
 	it("writes no more than its label says", async () => {
 		await packTo(packedPath(), noise(100));
 		const packed = readFileSync(packedPath());
@@ -124,6 +166,29 @@ describe("a packed copy", () => {
 		expect(isPacked(packedPath())).toBe(true);
 		expect(readLabel(packedPath())).toBeUndefined();
 		expect(await unpackCopy(packedPath(), plainPath())).toBe(false);
+	});
+});
+
+describe("packing checks what it wrote against its source", () => {
+	const refused = (source: Source) =>
+		expect(pack(packedPath(), source, meta)).rejects.toMatchObject({
+			code: "EIO",
+		});
+
+	it("refuses other bytes of the same length", async () => {
+		const reads = [Buffer.from("career"), Buffer.from("carEer")];
+		await refused({
+			length: 6,
+			read: () => reads.shift() ?? Buffer.alloc(6),
+		});
+		expect(reads).toEqual([]);
+	});
+
+	it("refuses fewer bytes than the source has", async () => {
+		await refused({
+			length: 6,
+			read: (_at, length) => Buffer.from("care").subarray(0, length),
+		});
 	});
 });
 
@@ -172,6 +237,14 @@ describe("a plain copy", () => {
 		await packCopy(packedPath());
 		expect(statSync(packedPath()).ino).toBe(ino);
 		await packCopy(join(root(), "gone"));
+	});
+
+	it("may go while it is being packed", async () => {
+		career("2026-02-01");
+		const packing = packCopy(packedPath());
+		rmSync(packedPath());
+		await packing;
+		expect(readdirSync(root())).toEqual([]);
 	});
 
 	it("stays when it cannot be read as a career", async () => {
