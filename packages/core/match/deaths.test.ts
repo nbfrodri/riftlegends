@@ -216,7 +216,7 @@ describe("D4 · contests of a minute resolve in (second, id) order (#528)", () =
 	});
 });
 
-describe("a dead player loses the passive gold of the time he is down (#528)", () => {
+describe("a dead player loses the farm of the time he is down, not his ambient gold (#528, #2186)", () => {
 	const fight: Contest = {
 		id: 100,
 		due: () => true,
@@ -243,7 +243,9 @@ describe("a dead player loses the passive gold of the time he is down (#528)", (
 		const income = (side: "blue" | "red") =>
 			farm[side].reduce((sum, gold) => sum + gold, 0);
 		const top = farm.red[ROLES.indexOf("top")] as number;
-		const lost = (top * 10 - ((top * 10) % 60)) / 60;
+		// All but the 122 of ambient gold of the minute (#2186).
+		const active = top - 122;
+		const lost = (active * 10 - ((active * 10) % 60)) / 60;
 		expect(lost).toBeGreaterThan(0);
 		expect(state.red.paid[ROLES.indexOf("top")]).toBe(top - lost);
 		expect(state.red.gold).toBe(income("red") - lost);
