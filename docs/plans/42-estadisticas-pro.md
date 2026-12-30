@@ -103,7 +103,7 @@ El jugador ve las estadísticas que se usan en pro play y compara jugadores con 
 | --- | --- | --- | --- |
 | J1 | Propiedad: partir los hechos en lotes cualesquiera da las mismas filas que plegarlos de una vez | — | R4 |
 | J2 | Cada `match.ended` cuenta en la competición del `competition.seriesRecorded` que lo sigue | Serie del usuario y serie de la IA | R4 |
-| J3 | Rol por posición en `players` (azul en orden de rol, después rojo) | — | R4 |
+| J3 | Dragón, heraldo, barón y anciano dan 3 CS a quien los remata, y cada larva, 1; el oro no cambia | Nadie los remata; larvas repartidas |
 | J4 | Un `match.ended` antiguo suma `games` y `seconds`, pero no `detailedGames` | — | R2 |
 | J5 | `PROJECTIONS_VERSION` 4: una carrera con la versión 3 rehace las tablas al abrir | Carreras congeladas de `schema-v<N>.sql` (#968) | R4 |
 | J6 | `career.playerRecords` (#764) da lo mismo que antes | — | R4 |
@@ -481,6 +481,39 @@ En 16.000 partidas nuevas (1.030.000 a 1.045.999), los roles dan del 86 al 115 %
 
 - **G1:** un mapa que acaba antes de las 15:00 no cuenta.
 - **G3:** el MVP y la nota no leen estas dos cifras; lo vigila un test.
+
+### El farmeo de la jungla (#2247)
+
+**Por qué.** Al 15:00, los dos junglas de una partida simulada llevan casi los mismos CS: la diferencia tiene una desviación típica de 2,7. En los pros es de 15,4. Con el oro real de #2186, el P90 de GD@15 de la jungla se queda por eso debajo de K61.
+
+**Qué lo causa en los pros.** 1.703 partidas de 2026 con timeline; diferencia de CS entre los dos junglas a las 15:00. El efecto de cada causa descuenta las demás. Lo explicado se mide en partidas que no se usaron para ajustar.
+
+| Causa | Efecto en la diferencia de CS | Explicado, con las anteriores |
+| --- | --- | --- |
+| Farmeo (atributo) | 0,28 ± 0,03 por punto de más que el rival | 8 % |
+| Muertes del jungla | −3,6 ± 0,3 por muerte | 21 % |
+| Dragones y heraldo, larvas | 2,8 ± 0,2 y 1,2 ± 0,1 por cada uno que toma su equipo | 29 % |
+| Bajas y asistencias, oro de las líneas | Nada medible | 29 % |
+| Tipo de campeón y enfrentamiento | Nada medible | — |
+
+El campeón concreto explica un 4 % más (Skarner o Pantheon farmean menos; Jayce o Qiyana, más). Se queda fuera: pide un dato nuevo por campeón. El 67 % restante no sale de nada que guarden las timelines: rutas, campos robados o ganks que no acaban en baja. **No se rellena con azar.** Lo que las causas explican son 8,35 CS de desviación típica.
+
+**Regla, escrita antes de medir la simulación:**
+
+- Cada causa pesa lo que en los pros. No se ajusta ninguna para llegar a la banda.
+- Lo que un jungla farmea de más por su atributo, su rival lo farmea de menos: la media no cambia.
+- Un jungla muerto pierde hoy 2,7 CS por muerte, lo que dura abajo. Hasta los 3,6 de los pros faltan 7 segundos de farmeo: volver a sus campos.
+- Un dragón, heraldo, barón o anciano suma 3 CS a quien lo remata, y cada larva, 1. Es lo que se mide arriba: el objetivo menos los campos que se dejan por él. Su oro no cambia.
+- El CS por minuto de los campos baja a 7,16 para que, con objetivos y vueltas, la media siga en los 7,04 de los pros: (7,04 − 3 × 0,107 − 0,045) / (0,943 − 7/60 × 0,0935), con los objetivos, las larvas y las muertes por minuto de las mismas partidas.
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| K75 | La desviación típica de la diferencia de CS de los junglas a las 15:00, en el pool real y 4.000 partidas, va de 6,7 (lo que explican las causas, menos un 20 % como en K61) a 15,4 (la de los pros) | Un mapa que acaba antes de las 15:00 no cuenta |
+| J1 | El jungla con más Farmeo que su rival gana más CS y más oro; la suma de los dos no cambia | Iguales: como hoy |
+| J2 | El oro de un jugador es el mismo contado por el estado y desde los hechos | Muerto, partida que acaba a mitad de minuto |
+| J3 | Dragón, heraldo, barón y anciano dan 4 CS a quien los remata, y las tres larvas, 4 entre todas | Nadie los remata; larvas repartidas |
+| J4 | Una partida de una simulación anterior conserva su CS | — |
+| J5 | Una muerte del jungla le quita 7 segundos más de campos que lo que pasa abajo, en oro y en CS; el oro pasivo que cobra todo el mundo no se toca | Otro rol: como hoy |
 
 ### Dónde lo ve el jugador
 
