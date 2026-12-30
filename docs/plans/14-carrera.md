@@ -30,7 +30,7 @@ Eres el manager de un equipo real y juegas su temporada. Al elegir equipo ves lo
 | --- | --- |
 | Nueva carrera | Ligas, clubes y lo que pide cada directiva, con plantilla, staff y dinero ([plan 28 §6](28-gestor-de-carreras.md#66-paso-1-el-club-2007)) |
 | Barra lateral | Escudo, fecha del juego y «Continuar» (o el motivo por el que no se puede) |
-| Inicio | Próxima serie con los dos equipos y sus últimas 5 series, avisos, objetivos con su estado y puesto, y la clasificación alrededor de tu puesto |
+| Inicio | Próxima serie con los dos equipos y sus últimas 5 series, avisos, objetivos con su estado y puesto, y la tabla o el cuadro de tu fase |
 
 Guía: [carrera y directiva](../guia/carrera.md).
 
@@ -73,6 +73,8 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | I1 | `career.overview` da fecha, próxima serie del equipo (rival, competición, fase, Bo y día), objetivos con su estado y las 5 últimas series | Sin próxima serie (eliminado o fin de temporada): `next: null` |
 | I2 | Inicio lo muestra con el partido primero; un clic en el rival abre su página y uno en una serie jugada (tuya o del rival), su resultado. Todos los avisos van en una lista: primero lo que falló, luego lo que espera respuesta ([plan 56](56-correo-del-manager.md#hecho-en-2121)) y luego las novedades | Sin próxima serie o rival por decidir: lo dice en texto. Más de cuatro avisos: los cuatro primeros; lo que espera respuesta está entero en Correo (#2123) |
 | I3 | Inicio cabe en 1280×720 y 1366×768 sin scroll de página | En inglés |
+| I2b | En una eliminatoria, Inicio muestra tus cruces, el siguiente rival y adónde vas si ganas o pierdes. Cada resultado abre su serie y «Ver cuadro», la fase (#2232) | Rival por decidir, caída al cuadro inferior, perdedor que sigue en otra fase, eliminado, subcampeón y campeón de un split. Una tabla sin empezar no sustituye a la última fase jugada |
+| I2c | Con tabla, dice si estás en las plazas que siguen en el split, y si ya es definitivo, y marca el corte (#2232) | Antes de la primera serie, solo las plazas. Si todos los puestos dan lo mismo, nada. Corte fuera de las cinco filas: lo dice el número de plazas |
 
 ### Previa de la serie
 
@@ -182,7 +184,7 @@ El partido manda (elegido por el usuario el 24-12, [#1996](https://github.com/nb
 └────────────────────────┴─────────────────┴───────────────────┘
 ```
 
-Todo sale de `career.overview` (I1) más las consultas de temporada que ya existen. Forma (#801): `{ team, year, day, next, objectives, recent }`; `year` y `day` son los de `season.overview` (la fecha se pinta con `dayDate`), `next` es `{ series, competition, stage, day, bestOf?, round?, opponent }` o `null`, cada objetivo lleva `status` (`pending`, `met` o `missed`) y su `placement` o `qualified`, y `recent` son las 5 series de `team.profile`. Antes de `career.create` responde `null`. La clasificación es un recorte de la de tu fase alrededor de tu puesto.
+Todo sale de `career.overview` (I1) más las consultas de temporada que ya existen. Forma (#801): `{ team, year, day, next, objectives, recent }`; `year` y `day` son los de `season.overview` (la fecha se pinta con `dayDate`), `next` es `{ series, competition, stage, day, bestOf?, round?, opponent }` o `null`, cada objetivo lleva `status` (`pending`, `met` o `missed`) y su `placement` o `qualified`, y `recent` son las 5 series de `team.profile`. Antes de `career.create` responde `null`.
 
 **Hecho en #815:**
 
@@ -192,7 +194,8 @@ Todo sale de `career.overview` (I1) más las consultas de temporada que ya exist
 | Sorteo en la carrera | Es una parada: la ceremonia acaba en «Cerrar» y al cerrarla el avance no sigue (en Sandbox y Torneo sí sigue, plan 33) |
 | Tu serie (A1, A3) | Con «Parar», «Continuar» para en la previa (#816) y, cerrada esta, la reabre y dice por qué espera («Tu serie contra T1 está pendiente.»). Con «Simular», también la que ya esperaba: la juega el coach y el avance sigue. Si la carrera se reabre en el día de tu serie, `season.playDay` responde `wrong-action` y la serie se toma del calendario de ese día |
 | Fin (A4) | Con la temporada acabada, Inicio muestra el resumen («Temporada 2026 terminada» y los objetivos cumplidos) y «Continuar» abre la pretemporada del año siguiente ([§7](#7-segunda-temporada-1429)). Despedido, «Continuar» queda desactivado con el motivo en su tooltip y en su descripción. Las paradas que no son un sorteo llevan a Inicio |
-| Inicio (I2, I3), rehecho en #1996 | `careers/home/`. **Partido** (`next-series.tsx`): los dos equipos con sus titulares, su puesto en la tabla y en el mundo y sus últimas 5 series; en el centro, «Hoy», «Mañana» o la fecha. Acabada la temporada, el resumen con el puesto en cada objetivo. **Avisos** (`alerts.tsx`): una lista con una sola forma; cada origen (`alert-sources.tsx`) solo añade los suyos. **Directiva** (`board.tsx`): confianza, lo que queda para fichar y para sueldos, y objetivos. La clasificación es la de la fase de tabla más reciente, 5 filas alrededor de tu puesto. Cabe en 1280×720 y 1366×768 (E2E) |
+| Inicio (I2, I3), rehecho en #1996 | `careers/home/`. **Partido** (`next-series.tsx`): los dos equipos con sus titulares, su puesto en la tabla y en el mundo y sus últimas 5 series; en el centro, «Hoy», «Mañana» o la fecha. Acabada la temporada, el resumen con el puesto en cada objetivo. **Avisos** (`alerts.tsx`): una lista con una sola forma; cada origen (`alert-sources.tsx`) solo añade los suyos. **Directiva** (`board.tsx`): confianza, lo que queda para fichar y para sueldos, y objetivos. La fase la elige `home-phase.ts`: la de la próxima serie, salvo que sea una tabla sin empezar, o la última jugada. Una eliminatoria sale de `competition.bracket` (I2b); una tabla, con cinco filas alrededor de tu puesto y el estado de `competition.race` (I2c). Cabe en 1280×720 y 1366×768 (E2E) |
+| Clasificado o eliminado (I2c) | `stage-race.ts` lee de los formatos qué da cada puesto dentro de su split: la fase que lo cierra, un play-in o nada. `rank-range.ts` calcula los puestos aún posibles. Con pocas series por jugar prueba todos los resultados con los criterios de la liga; antes, cuenta solo victorias y da el empate por no resuelto. En Swiss sigue los emparejamientos por balance. Es una consulta: sin hechos ni estado |
 | Sorteos ya vistos | En una sesión nueva, los sorteos de fases ya empezadas cuentan como vistos: reabrir la carrera no repite sus ceremonias |
 
 ### Previa
