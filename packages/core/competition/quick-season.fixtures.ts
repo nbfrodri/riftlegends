@@ -114,3 +114,14 @@ export function otherSeed(season: RunningSeason, stage: string): RunningSeason {
 		if (drawnBy(seed) !== now) return { ...season, seed };
 	throw new Error(`Every seed draws ${stage} alike`);
 }
+
+/** The rest of `from`, with made-up results. */
+export function playOut(from: RunningSeason) {
+	let season = from;
+	const facts: Emitted[] = [];
+	for (let next = quickDay(season); next; next = quickDay(season)) {
+		season = next.season;
+		facts.push(...next.facts);
+	}
+	return { season, facts };
+}
