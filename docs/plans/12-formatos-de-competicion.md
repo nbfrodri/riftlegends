@@ -345,7 +345,7 @@ Se conservan los cupos del #424 en orden LCK, LPL, LEC, LCP, LCS y CBLOL. First 
 
 Los detalles de cálculo de LEC y el desempate entre grupos de la LCK Cup quedan provisionales hasta confirmarlos en el reglamento. En el MSI, la región que salta el play-in es la que gana First Stand cada año, y ocupa el primer nivel; el resto de niveles sigue el orden de 2026 ([#2035](12-plazas-extra-de-worlds.md#hecho-en-2035)). Las plazas extra y los bombos de Worlds siguen al [MSI de cada año](12-plazas-extra-de-worlds.md). El reglamento oficial de MSI y Worlds 2026 (enlazado desde los primers a competitiveops.riotgames.com) no se pudo leer: la biblioteca es dinámica y no lista sus PDF.
 
-**Calendario.** Con el tope de 4 series diarias por competición, cada fase empieza en su semana real de 2026. El test C3 exige una diferencia de 7 días como máximo entre el primer día de cada fase y el real. Los mayores desvíos medidos son 6 días en LCK, 6 en LPL, 4 en LEC, 2 en LCP, 4 en LCS y 4 en CBLOL.
+**Calendario.** Con el tope de 4 series diarias por competición, cada fase empieza en su semana real de 2026. El test C3 exige que el primer y el último día previstos de cada fase estén a menos de 7 días de los reales. Desde #2246, el mayor desvío es de 1 día, sin contar desempates.
 
 Volumen de un año real: unas **2.400 partidas** de liga en el snapshot, más unas 200 internacionales. El test de calibración simula del orden de miles de partidas en unos 5 s (sin la IA de draft), así que un año entero debería caber en menos de un minuto; el entregable 11 lo mide (#429: golden `season-year/9.golden`, una línea por día, y `season-year.bench` cada semana en `bench.yml`).
 

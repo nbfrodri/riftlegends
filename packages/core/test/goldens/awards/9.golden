@@ -1,4 +1,4 @@
-# sim_version=89 content_version=2196959784
+# sim_version=89 content_version=686107039
 {"competition":"CBLOL","finalMvp":{"assists":50,"champions":["Vi","LeeSin","Naafiri","Nocturne"],"deaths":5,"games":4,"kills":31,"participation":7700,"player":"Sinatra","rating":835,"team":"LOUD"},"mvp":{"assists":442,"best":14,"deaths":233,"games":88,"kills":230,"place":{"from":2,"to":2},"player":"Zest~a25b81e3d0677c84","rating":639,"team":"LØS","wins":52}}
 {"competition":"LCK","finalMvp":{"assists":34,"champions":["Bard","Rakan","Alistar"],"deaths":7,"games":3,"kills":0,"participation":8042,"player":"Delight","rating":780,"team":"Hanwha Life Esports"},"mvp":{"assists":1414,"best":27,"deaths":344,"games":125,"kills":111,"place":{"from":4,"to":4},"player":"Duro","rating":689,"team":"Gen.G","wins":83}}
 {"competition":"LCP","finalMvp":{"assists":55,"champions":["Nautilus","Renata","Elise","Thresh","Lux"],"deaths":12,"games":5,"kills":7,"participation":7997,"player":"Bie","rating":720,"team":"Team Secret Whales"},"mvp":{"assists":954,"best":22,"deaths":154,"games":81,"kills":50,"place":{"from":1,"to":1},"player":"Bie","rating":704,"team":"Team Secret Whales","wins":63}}
