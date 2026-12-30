@@ -28,6 +28,7 @@ const values = {
 	rating: 87,
 	age: 19,
 	score: [3, 1] as const,
+	split: "winter" as const,
 	decision: "board-challenge",
 	pledge: { kind: "place", target: "final" } as const,
 };
@@ -55,6 +56,7 @@ describe("the text of the news", () => {
 			...["club", "rival", "person", "manager", "hired"],
 			...["competition", "players", "leagues", "place", "percent", "fee"],
 			...["score", "spent", "rating", "age", "decision", "pledge"],
+			...["split", "of", "name"],
 		];
 		for (const key of newsKeys) {
 			const text = catalogs[locale]?.[key] ?? "";
@@ -63,6 +65,22 @@ describe("the text of the news", () => {
 			// Nobody is quoted: only sporting facts.
 			expect(text, key).not.toMatch(/["«»“”]/);
 		}
+	});
+
+	it.each([
+		["es", "Forge gana el Winter Split de la LEC"],
+		["en", "Forge win the LEC Winter Split"],
+	])("names the split of a title in %s (#2234)", async (locale, title) => {
+		const { t } = await createI18n(locale);
+		const told = { club: "Forge", competition: "LEC", split: "winter" };
+		expect(
+			newsText(
+				t,
+				{ template: "titleSplit", variant: 0, values: told },
+				names,
+				locale,
+			),
+		).toEqual({ title, detail: null });
 	});
 
 	it("names the internationals with their own article", async () => {

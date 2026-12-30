@@ -13,6 +13,8 @@ import { chosenOf } from "./index";
 
 /** Few, so that a week often has too many of one. */
 const classes: NewsClass[] = ["title", "transfer", "popularity"];
+/** Those with a most in a week: every title is told (#2234). */
+const CAPPED = classes.filter((one) => one !== "title");
 const items = fc
 	.array(
 		fc.record({
@@ -46,13 +48,13 @@ const countBy = (all: readonly NewsItem[], of: NewsClass) =>
 	all.filter((item) => item.class === of && item.closeness !== "own").length;
 
 describe("the news a week keeps (N2)", () => {
-	it("are eight at most, three of a class but for the user's own", async () => {
+	it("are eight at most, three of a class but for titles and the user's own", async () => {
 		await fc.assert(
 			fc.property(items, (all) => {
 				const chosen = chosenOf(all);
 				expect(chosen.length).toBeLessThanOrEqual(NEWS_MAX);
 				expect(new Set(chosen).size).toBe(chosen.length);
-				for (const of of classes)
+				for (const of of CAPPED)
 					expect(countBy(chosen, of)).toBeLessThanOrEqual(3);
 			}),
 		);
@@ -68,7 +70,9 @@ describe("the news a week keeps (N2)", () => {
 						expect(chosen.every(({ closeness }) => closeness === "own")).toBe(
 							true,
 						);
-					expect(full || countBy(chosen, item.class) === 3).toBe(true);
+					const capped =
+						item.class !== "title" && countBy(chosen, item.class) === 3;
+					expect(full || capped).toBe(true);
 				}
 			}),
 		);

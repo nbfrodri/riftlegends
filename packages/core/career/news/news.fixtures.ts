@@ -86,6 +86,7 @@ export function fileOf(facts: readonly Fact[]): NewsFile {
 					({ type, position }) => type === "match.ended" && position < before,
 				)
 				.slice(-count),
+		titles: () => rows.titles,
 		trajectoryRows: () => rows,
 		awardRows: (wanted) => {
 			const of = <T extends { year: number }>(all: readonly T[]) =>
@@ -222,17 +223,29 @@ export function careerAt(day: number): Career {
 	return career;
 }
 
-/** The file whose career won `titles`, by the position of their last fact. */
+type Won = readonly [position: number, team: string, split?: string];
+const wonBy = ([position, team]: Won) => ({
+	...{ year: YEAR, competition: LEAGUE, position, team },
+	mvp: { player: `${team}-mid`, team } as never,
+});
+
+/**
+ * The file whose career won `titles`, by the position of their last fact; that
+ * of a split that is not the last one says which.
+ */
 export const withTitles =
-	(titles: readonly (readonly [position: number, team: string])[]) =>
+	(titles: readonly Won[]) =>
 	(file: NewsFile): NewsFile => ({
 		...file,
+		titles: () =>
+			titles.map((won) => ({
+				...wonBy(won),
+				...{ split: won[2] ?? "", stage: "final", day: 11 },
+				...{ runnerUp: null, score: null },
+			})),
 		trajectoryRows: () => ({
 			...file.trajectoryRows(),
-			honours: titles.map(([position, team]) => ({
-				...{ year: YEAR, competition: LEAGUE, position, team },
-				mvp: { player: `${team}-mid`, team } as never,
-			})),
+			honours: titles.filter(([, , split]) => !split).map(wonBy),
 		}),
 	});
 
