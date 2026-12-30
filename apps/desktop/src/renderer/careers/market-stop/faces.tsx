@@ -10,9 +10,10 @@ import { PersonCut } from "../../market/person-cut";
 // The faces of a stop of the market: who each one is, at a glance.
 
 const PHOTO = "h-[clamp(62px,9.6vh,84px)] w-full";
-const TILE = "grid w-full min-w-0 bg-surface text-center leading-none";
+const TILE =
+	"grid w-full min-w-0 grid-cols-[minmax(0,1fr)] bg-surface text-center leading-none";
 
-/** The position and the name under a face, and a figure if there is one. */
+/** The whole width for the name; under it, the position and a figure if any. */
 function Caption({
 	icon,
 	name,
@@ -23,14 +24,14 @@ function Caption({
 	figure?: ReactNode;
 }) {
 	return (
-		<span className="grid justify-items-center gap-1.5 px-1.5 py-2">
-			<span className="flex max-w-full items-center gap-1 font-semibold text-[13px]">
-				{icon}
-				<span className="truncate leading-tight">{name}</span>
+		<span className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 px-1 py-2 text-[13px]">
+			<span className="max-w-full truncate font-semibold leading-tight">
+				{name}
 			</span>
-			{figure && (
-				<span className="text-[13px] text-muted tabular-nums">{figure}</span>
-			)}
+			<span className="flex items-center gap-1 text-muted tabular-nums">
+				{icon}
+				{figure}
+			</span>
 		</span>
 	);
 }
