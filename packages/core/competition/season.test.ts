@@ -5,7 +5,7 @@ import { buildStageGraph, resolveStage, stageKey } from "../index";
 import { buildSingleElim, type SingleElim } from "./bracket";
 import { resolveBracket } from "./bracket-state";
 import type { StageOutcome } from "./qualification";
-import { stageEntries } from "./season";
+import { stageEntries } from "./stage-entries";
 import { computeStandings } from "./standings";
 
 const window = { startWeek: 1, weeks: 1, matchDays: 2 };

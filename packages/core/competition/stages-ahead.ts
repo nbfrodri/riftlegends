@@ -1,7 +1,7 @@
 import type { StagesAheadView } from "@rift-legends/contracts";
 import type { RunningSeason, SeasonSession } from "./handlers";
-import { isEntrant } from "./season";
 import type { StageProgress } from "./season-stages";
+import { isEntrant } from "./stage-entries";
 import { type StageNode, stageKey } from "./stage-model";
 import { bracketExits, stageRace, takenFrom } from "./stage-race";
 

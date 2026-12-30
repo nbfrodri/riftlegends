@@ -13,8 +13,8 @@ import {
 	seasonGraph,
 	team,
 } from "./region-seats.fixtures";
-import { stageEntries } from "./season";
 import { stageDestinations } from "./stage-destinations";
+import { stageEntries } from "./stage-entries";
 import { type StageGraph, stageKey } from "./stage-model";
 
 // Plan 12, step 4 (#2035): the second team of the region that wins First Stand

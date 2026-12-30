@@ -15,7 +15,7 @@ import {
 	seasonGraph,
 	team,
 } from "./region-seats.fixtures";
-import { stageEntries } from "./season";
+import { stageEntries } from "./stage-entries";
 import { type StageGraph, stageKey } from "./stage-model";
 
 // Plan 12, extra Worlds places from the MSI (#2032): who goes, by what way,

@@ -9,9 +9,9 @@ import {
 	potSteps,
 } from "./draw-steps";
 import type { RunningSeason, SeasonSession } from "./handlers";
-import { stageEntries } from "./season";
 import { clashing } from "./separate-leagues";
 import { split } from "./stage-draw";
+import { stageEntries } from "./stage-entries";
 import {
 	drawnGroup,
 	drawPots,
