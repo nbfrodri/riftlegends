@@ -6,6 +6,7 @@ import type {
 } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
 import { type Stage, splitsOf, stageKey } from "../competition/stage-model";
+import { pastTitlesOf } from "../content/past-titles";
 import { min } from "../math/int";
 import { type AwardRows, byId, groupBy, splitMvp, teamGames } from "./awards";
 import type { Career } from "./career";
@@ -63,6 +64,12 @@ export function toldTitle(
 const finalistOf = (finalist: HonourCompetition["champion"]) =>
 	finalist ? { team: finalist.name, club: finalist.id } : null;
 
+/** Every real title before the career's first season, oldest first. */
+export function titlesBefore(career: Pick<Career, "set" | "content">) {
+	const first = firstSeasonOf(career);
+	return pastTitlesOf(career.set).filter(({ year }) => year < first);
+}
+
 export const realTitle = (competition: HonourCompetition): HistoryTitle => ({
 	year: competition.year,
 	event: competition.event,
@@ -107,15 +114,13 @@ export function careerTitles(
 ): CareerTitles | null {
 	const { season } = career.season;
 	if (!season) return null;
-	const firstSeason = firstSeasonOf(career);
-	const real = (career.content.honours?.competitions ?? [])
-		.filter(({ year, champion }) => year < firstSeason && champion)
-		.map(realTitle)
-		.sort((a, b) => a.year - b.year);
 	return {
-		firstSeason,
+		firstSeason: firstSeasonOf(career),
 		season: season.year,
-		titles: [...real, ...titles.flatMap((row) => toldTitle(season, row) ?? [])],
+		titles: [
+			...titlesBefore(career).map(realTitle),
+			...titles.flatMap((row) => toldTitle(season, row) ?? []),
+		],
 		inPlay: inPlay(season),
 	};
 }

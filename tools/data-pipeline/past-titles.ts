@@ -7,7 +7,7 @@ import type { CargoRow, Client } from "./client.ts";
 import { presentClub } from "./club-names.ts";
 import { type Competition, competitionsOf } from "./competitions.ts";
 import type { HonourYear } from "./honour-queries.ts";
-import { person, required, roleOf } from "./normalization.ts";
+import { groupBy, person, required, roleOf } from "./normalization.ts";
 import { honourPlayers } from "./packed-honours.ts";
 import { awardsOf, playersOf } from "./player-honours.ts";
 import { compare, provenanceOf, serializeRows } from "./queries.ts";
@@ -39,17 +39,18 @@ function squadOf(
 	personOf: PersonOf,
 ): Squad {
 	const [deciding] = competition.phases;
-	const mostPlayed = <T>(rows: readonly CargoRow[], of: (row: CargoRow) => T) =>
-		[...Map.groupBy(rows, of)]
-			.map(([value, own]) => ({ value, ...gamesOf(own, deciding) }))
+	const mostPlayed = (rows: readonly CargoRow[], of: PersonOf) =>
+		[...groupBy(rows, of).values()]
+			.map((own) => ({ own, ...gamesOf(own, deciding) }))
 			.sort((a, b) => b.last - a.last || b.all - a.all);
-	const rows = playersOf(competition, team, played);
-	return mostPlayed(rows, personOf)
-		.flatMap(({ value: id, all }): Player[] => {
-			const own = rows.filter((row) => personOf(row) === id);
-			const [role] = mostPlayed(own, ({ Role }) => roleOf(Role ?? undefined));
-			const [name] = mostPlayed(own, (row) => required(row, "Name"));
-			return role?.value && name ? [[id, name.value, role.value, all]] : [];
+	const mostOf = (rows: readonly CargoRow[], name: string) =>
+		mostPlayed(rows, (row) => required(row, name))[0]?.own[0]?.[name] ?? "";
+	return mostPlayed(playersOf(competition, team, played), personOf)
+		.flatMap(({ own, all }): Player[] => {
+			const role = roleOf(mostOf(own, "Role"));
+			return own[0] && role
+				? [[personOf(own[0]), mostOf(own, "Name"), role, all]]
+				: [];
 		})
 		.sort(([, , a], [, , b]) => roles.indexOf(a) - roles.indexOf(b));
 }

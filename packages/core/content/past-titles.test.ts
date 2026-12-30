@@ -1,5 +1,6 @@
 import { ROLES } from "@rift-legends/contracts";
 import { expect, test } from "vitest";
+import { groupBy } from "../career/awards";
 import { tournamentOf } from "../career/player-record";
 import { pastTitlesOf } from "./past-titles";
 
@@ -49,11 +50,10 @@ test("R5: there is a Worlds every year since 2011, each with its two finalists",
 });
 
 test("R5: no competition skips a year between two that it has", () => {
-	const gaps = [...Map.groupBy(titles, tournamentOf)].flatMap(
-		([tournament, own]) =>
-			own
-				.filter(({ year }, at) => year - (own[at - 1]?.year ?? year) > 1)
-				.map(({ year }) => `${tournament} before ${year}`),
+	const gaps = [...groupBy(titles, tournamentOf)].flatMap(([tournament, own]) =>
+		own
+			.filter(({ year }, at) => year - (own[at - 1]?.year ?? year) > 1)
+			.map(({ year }) => `${tournament} before ${year}`),
 	);
 	// Cancelled in 2020; and the LTA took the place of two leagues in 2025.
 	expect(gaps).toEqual(["msi before 2021"]);

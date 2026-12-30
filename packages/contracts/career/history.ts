@@ -60,11 +60,10 @@ export interface CareerTitles {
 /** One of the champion's squad; the figures are those of the split. */
 export interface HistoryPlayer extends HistoryPerson {
 	readonly id: string;
-	/** `null` for a real one whose role is not known. */
 	readonly role: Role | null;
-	/** `null` in the real years. */
+	/** Of a real year, those of its titles and lost finals. */
 	readonly games: number | null;
-	/** Times the best of a game. */
+	/** Times the best of a game; `null` in the real years. */
 	readonly best: number | null;
 }
 
@@ -97,7 +96,7 @@ export interface HistorySplit extends HistoryTitle {
 		readonly stage: string;
 		readonly day: number;
 	} | null;
-	/** Who played the final, by role; in the real years, whoever won it and is known. */
+	/** Who played the final, by role; in the real years, the starters of its last phase. */
 	readonly lineup: readonly HistoryPlayer[];
 	/** Who played games of the split and not its final: they won it too (D1). */
 	readonly others: readonly HistoryPlayer[];
@@ -126,7 +125,7 @@ export interface HistoryAllPro extends HistoryPerson {
 
 export interface CareerHistory {
 	readonly year: number;
-	/** Before the career: only titles and finals are known. */
+	/** Before the career: only titles and finals are known, and who played them. */
 	readonly real: boolean;
 	readonly splits: readonly HistorySplit[];
 	/** Each league that ended: its first, second and third team. */
@@ -156,8 +155,8 @@ export interface CareerTeamHistory {
 		readonly lostFinals: readonly HistoryResult[];
 		readonly coach: HistoryPerson | null;
 		/**
-		 * The one with the most games in each role; in the real years, everyone
-		 * known who won or lost a final with it.
+		 * The one with the most games in each role; in the real years, of the
+		 * competitions whose final it won or lost.
 		 */
 		readonly five: readonly HistoryPlayer[];
 	}[];
