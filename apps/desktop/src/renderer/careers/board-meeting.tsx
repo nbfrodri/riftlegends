@@ -345,14 +345,17 @@ function HowItWent({ objective }: { objective: Objective }) {
 	const grade = objective.kind === "placement" ? objective.grade : undefined;
 	if (!grade && moved === undefined) return null;
 	return (
-		<span className="mt-1 block font-sans text-[15px] text-muted tracking-normal">
-			{grade && `${t(`career.meeting.grade.${grade}`)} `}
-			{grade &&
-				moved !== undefined &&
-				`${t(`career.meeting.${grade === "champion" ? "extra" : "half"}`)} `}
+		<span className="mt-1 flex flex-wrap gap-x-4 font-sans text-[15px] text-muted tracking-normal">
+			{grade && <span>{t(`career.home.grade.${grade}`)} </span>}
 			{moved !== undefined && (
-				<span className="whitespace-nowrap">
-					{t("career.meeting.trust")}: <TrustMove moved={percent(moved)} />
+				<span>
+					{percent(moved) ? (
+						<>
+							{t("career.meeting.trust")}: <TrustMove moved={percent(moved)} />
+						</>
+					) : (
+						t("career.meeting.trustSame")
+					)}
 				</span>
 			)}
 		</span>

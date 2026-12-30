@@ -87,6 +87,8 @@ export function useFinanceDetails(finances: CareerFinances, flow: SeasonFlow) {
 			: []),
 	];
 	const lower = leagueCap ? t(`career.finances.lower.${room.by}`) : undefined;
+	/** The cut counts whole misses, unlike the board's trust (#2236). */
+	const cutNote = t("career.finances.cutNote");
 	const spent = () =>
 		lines([
 			["transfer", moved.transfer],
@@ -154,6 +156,7 @@ export function useFinanceDetails(finances: CareerFinances, flow: SeasonFlow) {
 					),
 					amount: amounts[i] ?? "",
 				})),
+				note: cut ? cutNote : undefined,
 			};
 		},
 	};
@@ -192,6 +195,7 @@ export function useFinanceDetails(finances: CareerFinances, flow: SeasonFlow) {
 								? [line, ...partsOf(transferBudget.parts, "transfers")]
 								: [line],
 						),
+						note: transferBudget.parts.objectives ? cutNote : undefined,
 					}
 				: {
 						label: t(
