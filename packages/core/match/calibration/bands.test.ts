@@ -59,6 +59,7 @@ const game = (over: Partial<Game> = {}): Game => ({
 	levels: {},
 	teams: [team(0), team(0)],
 	goldAhead: null,
+	jungleCsAhead: null,
 	...over,
 });
 
