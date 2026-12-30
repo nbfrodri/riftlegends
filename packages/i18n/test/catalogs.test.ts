@@ -222,10 +222,13 @@ it.each(Object.entries(LEAGUE_NAMES))(
 				? [`(del|el|El) ${name}`, `\\b(la|La|de el) ${name}`]
 				: [`(la|La) ${name}`, `\\b(el|El|del) ${name}`];
 		for (const [key] of withLeague) {
-			const text = t(key as "history.best", {
-				league: name,
-				competition: name,
-			} as never);
+			const text = t(
+				key as "history.best",
+				{
+					league: name,
+					competition: name,
+				} as never,
+			);
 			expect(text, key).toMatch(new RegExp(good));
 			expect(text, key).not.toMatch(new RegExp(bad));
 		}

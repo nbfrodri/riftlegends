@@ -52,6 +52,16 @@ export function competitionStageName(
 	};
 }
 
+/** The leagues that Spanish names as masculine: «el CBLOL», a «campeonato». */
+const MASCULINE: ReadonlySet<unknown> = new Set(["CBLOL"]);
+
+/** `{{league, theLeague}}` and the like: a league with its Spanish article. */
+const LEAGUE_FORMATS = {
+	theLeague: ["el", "la"],
+	startLeague: ["El", "La"],
+	ofLeague: ["del", "de la"],
+} as const;
+
 /** Creates an initialised i18next instance; no detection, backends or persistence. */
 export async function createI18n(systemLocale: string): Promise<i18n> {
 	const instance = i18next.createInstance();
@@ -62,5 +72,11 @@ export async function createI18n(systemLocale: string): Promise<i18n> {
 		keySeparator: false,
 		interpolation: { escapeValue: false },
 	});
+	for (const [format, [masculine, feminine]] of Object.entries(LEAGUE_FORMATS))
+		instance.services.formatter?.add(
+			format,
+			(name: unknown) =>
+				`${MASCULINE.has(name) ? masculine : feminine} ${name}`,
+		);
 	return instance;
 }
