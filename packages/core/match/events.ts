@@ -1,4 +1,7 @@
-import type { MatchEvent } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES, type Role } from "@rift-legends/contracts";
+import { max } from "../math";
+import { assistLevelGold } from "./economy";
+import { levelIn } from "./experience";
 import { spreeBounty } from "./spree";
 import type { Lane, MatchState } from "./state";
 
@@ -37,6 +40,17 @@ export function withKills(
 	return { ...state, plays: { ...state.plays, kills } };
 }
 
+/** `kill` with what its victim's level, as the event comes, adds to its gold (#1301). */
+function withLevelGold(state: MatchState, kill: Kill): Kill {
+	const { slots, rules } = state.context;
+	const slot = slots.get(kill.victim);
+	if (!slot) return kill;
+	const { after, gold } = rules.economy.killLevel;
+	const level = levelIn(state, slot.side, ROLES[slot.index] as Role);
+	const levelGold = gold * max(0, level - after);
+	return levelGold > 0 ? { ...kill, levelGold } : kill;
+}
+
 /** Adds kill-derived facts and their gold in contest order. */
 export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 	if (resolved.every(({ kills }) => kills.length === 0))
@@ -57,7 +71,8 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 				const side = slots.get(kill.killer)?.side;
 				const victimSide = slots.get(kill.victim)?.side;
 				if (!side || !victimSide || side === victimSide) return kill;
-				const recorded = { ...kill };
+				const recorded = { ...withLevelGold(current, kill) };
+				gold[side] += (recorded.levelGold ?? 0) + assistLevelGold(recorded);
 				const shutdown = spreeBounty(streaks.get(kill.victim) ?? 0);
 				streaks.delete(kill.victim);
 				const count = (streaks.get(kill.killer) ?? 0) + 1;

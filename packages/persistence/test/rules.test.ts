@@ -14,6 +14,7 @@ import {
 	withLaneKills,
 	withLevelsAndItems,
 	withObjectiveRules,
+	withPatchGold,
 	withPlayChances,
 	withRebuildingNexusTowers,
 	withSideAndNoBaronPlays,
@@ -97,7 +98,6 @@ describe("a saved career of schema v3", () => {
 		saved.close();
 		const rules = rulesOf(json);
 		expect(rules.nexusTowerRespawn).toBe(180);
-		expect(rules.economy.rebuiltNexusTower).toBe(250);
 		expect(rules.objectives.herald).toEqual({ first: 900, despawn: 1185 });
 	});
 });
@@ -128,11 +128,11 @@ describe("the content copy with the rules of #1115", () => {
 	const migrated = () => rulesOf(withStructurePace(copy(V4_RULES)));
 	const packaged = packagedMatchContent.rules;
 
-	it("sets the gold of this build: farm, towers and inhibitors", () => {
+	it("sets the gold of its build: farm, towers and inhibitors", () => {
 		const { economy } = migrated();
 		expect(economy.passive).toBe(packaged.economy.passive);
-		expect(economy.tower).toBe(packaged.economy.tower);
-		// Frozen: a later build changed the inhibitor again (v8).
+		// Frozen: later builds changed the towers (v30) and the inhibitor (v8) again.
+		expect(economy.tower).toBe(850);
 		expect(economy.inhibitor).toBe(1300);
 	});
 
@@ -190,7 +190,7 @@ describe("the content copy with the rules of #1115", () => {
 	});
 });
 
-// The v8 migration (plan 38, #1133): an inhibitor pays what this build says,
+// The v8 migration (plan 38, #1133): an inhibitor pays what that build said,
 // since two of them down end the game now and the lead no longer needs them to
 // be worth so much.
 
@@ -199,15 +199,14 @@ describe("the content copy with the rules of #1133", () => {
 		rulesOf(withInhibitorGold(copy(rules)));
 
 	it("sets what an inhibitor pays, whatever the copy had", () => {
-		expect(migrated().economy.inhibitor).toBe(
-			packagedMatchContent.rules.economy.inhibitor,
-		);
+		// Frozen: a later build pays the patch's (v30).
+		expect(migrated().economy.inhibitor).toBe(1400);
 		expect(
 			migrated({
 				...V4_RULES,
 				economy: { ...V4_RULES.economy, inhibitor: 1300 },
 			}).economy.inhibitor,
-		).toBe(packagedMatchContent.rules.economy.inhibitor);
+		).toBe(1400);
 	});
 
 	it("keeps the rest of the economy and of the rules", () => {
@@ -634,7 +633,45 @@ describe("the rules of schema v27, with the new blue side and without the baron 
 	});
 });
 
-describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28])(
+describe("the rules of schema v30, with the gold of patch 26.01 (plan 38, #1301)", () => {
+	it("pays the kills, assists, towers by level and inhibitors of this build, and keeps the rest", () => {
+		const economy = {
+			passive: 7,
+			kill: 100,
+			assist: 50,
+			tower: 850,
+			rebuiltNexusTower: 250,
+			inhibitor: 1400,
+			firstTower: 9,
+		};
+		const { kill, assist, killLevel, tower, inhibitor } =
+			packagedMatchContent.rules.economy;
+		expect(rulesOf(withPatchGold(copy({ ...V4_RULES, economy })))).toEqual({
+			...V4_RULES,
+			economy: {
+				passive: 7,
+				firstTower: 9,
+				kill,
+				assist,
+				killLevel,
+				tower,
+				inhibitor,
+			},
+		});
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withPatchGold(copy(V4_RULES));
+		expect(withPatchGold(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withPatchGold(json)).toBe(json);
+	});
+});
+
+describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29])(
 	"a saved career of schema v%i",
 	(version) => {
 		it("opens with the rules of this build in a copy the match accepts", () => {
@@ -669,6 +706,7 @@ describe.each([
 	["schema-v26.sql", "v26"],
 	["schema-v27.sql", "v27"],
 	["schema-v28.sql", "v28"],
+	["schema-v29.sql", "v29"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);

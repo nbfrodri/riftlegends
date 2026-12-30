@@ -807,6 +807,25 @@ Quedan dos diferencias: hay alguna torre temprana en más partidas que en el pro
 
 **Carreras guardadas.** Sus hechos no cambian. En las partidas ya jugadas, un asedio del 14:00 al 15:00 se lee ahora como placas de la línea, también en el reparto del oro.
 
+#### Cuándo llegan las primeras bajas (#1301)
+
+Aprobado por el usuario (28-12). `SIM_VERSION` 89, sin migración.
+
+**Causa.** Cada gank, escaramuza y pelea de línea tenía la misma probabilidad en todos los minutos del 2:00 al 14:00. En los pros los ganks y las escaramuzas van a más y las bajas en solitario, a menos, así que en el juego moría demasiada gente antes del 5:00. Con las bajas a 300 de oro, esas muertes de más ensanchaban las ventajas.
+
+**Regla** (`early-minutes.ts`). `pro-early.json` cuenta cada tipo por minuto en las 1.721 timelines. Cada jugada se multiplica por lo que pesa su minuto frente a la media de los doce. El total de cada tipo no cambia, y nada se ajusta a una banda.
+
+Con 8.000 partidas del pool real (semillas 940.000 a 947.999):
+
+| | Pros | Antes (88) | Ahora (89) |
+| --- | ---: | ---: | ---: |
+| Muertes del 2:00 al 5:00, por partida | 1,06 | 1,63 | 1,27 |
+| Del 2:00 al 10:00 | 3,73 | 4,38 | 3,97 |
+| Del 2:00 al 14:00 | 6,59 | 6,56 | 6,60 |
+| Exteriores antes del 15:00, por partida | 0,463 | 0,485 | 0,489 |
+
+**Quedan más bajas que en los pros antes del 5:00**, unas 0,2 por partida. Los dives, los roams y las invasiones siguen saliendo igual en todos los minutos; el resto no se ha estudiado.
+
 #### Calendario e identidades
 
 **Ganks variables (E1).** Cada minuto del 3 al 14, el flujo 49 decide si hay gank y en qué línea, con una probabilidad base que da la media pro de E0 y se mueve con Escaramuzas y Presión de línea del jungla y el ritmo del plan. Si hay gank, su disputa tira de su flujo de siempre (4).

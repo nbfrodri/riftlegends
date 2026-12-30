@@ -8,6 +8,7 @@ import {
 	withGoldWeights,
 	withLaneKills,
 	withObjectiveRules,
+	withPatchGold,
 	withPlayChances,
 	withSideAndNoBaronPlays,
 } from "../rules";
@@ -19,7 +20,7 @@ import { peek, tempDir, writeFrozen } from "./toy";
 // career and nobody a year older (#1433). Of the copy, only the rules
 // change: they get the early fade (#354), the chances of the plays (#1347), the
 // drake effects (#911), the objectives (#893, #1254), how often a won lane kills
-// (#540) and what the gold weighs (#1926).
+// (#540), what the gold weighs (#1926) and what the plays pay (#1301).
 
 const dir = tempDir();
 
@@ -60,13 +61,15 @@ it.each([15, 16])(
 				seed: createdSeed(before.facts),
 				development: [],
 			}),
-			content: withSideAndNoBaronPlays(
-				withBaronAfterPick(
-					withGoldWeights(
-						withLaneKills(
-							withObjectiveRules(
-								withDrakeEffects(
-									withPlayChances(withEarlyFade(String(before.content))),
+			content: withPatchGold(
+				withSideAndNoBaronPlays(
+					withBaronAfterPick(
+						withGoldWeights(
+							withLaneKills(
+								withObjectiveRules(
+									withDrakeEffects(
+										withPlayChances(withEarlyFade(String(before.content))),
+									),
 								),
 							),
 						),
