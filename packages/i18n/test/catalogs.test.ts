@@ -189,3 +189,45 @@ it.each([
 		expect(unmarked).toEqual([]);
 	},
 );
+
+// Every league is feminine in Spanish («la LEC») but for the CBLOL, a
+// «campeonato» (#2234).
+const LEAGUE_NAMES = {
+	LCK: "la",
+	LPL: "la",
+	LEC: "la",
+	LCS: "la",
+	LCP: "la",
+	CBLOL: "el",
+	"Liga Rift": "la",
+} as const;
+const withLeague = Object.entries(es).filter(([, text]) =>
+	/\{\{\s*(league|competition)\b[^}]*league\s*\}\}/i.test(text),
+);
+
+it("never write in Spanish the article of a league by hand (#2234)", () => {
+	const byHand = Object.entries(es).filter(([, text]) =>
+		/\b(la|el|del) \{\{\s*(league|competition)\b/i.test(text),
+	);
+	expect(byHand).toEqual([]);
+	expect(withLeague.length).toBeGreaterThan(15);
+});
+
+it.each(Object.entries(LEAGUE_NAMES))(
+	"names the %s with «%s» in every Spanish text (#2234)",
+	async (name, article) => {
+		const { t } = await createI18n("es");
+		const [good, bad] =
+			article === "el"
+				? [`(del|el|El) ${name}`, `\\b(la|La|de el) ${name}`]
+				: [`(la|La) ${name}`, `\\b(el|El|del) ${name}`];
+		for (const [key] of withLeague) {
+			const text = t(key as "history.best", {
+				league: name,
+				competition: name,
+			} as never);
+			expect(text, key).toMatch(new RegExp(good));
+			expect(text, key).not.toMatch(new RegExp(bad));
+		}
+	},
+);

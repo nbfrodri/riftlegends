@@ -100,6 +100,7 @@ describe("the text of the news", () => {
 
 	it.each([
 		["es", "LEC", "Vuelve la LEC el 17 de enero"],
+		["es", "CBLOL", "Vuelve el CBLOL el 17 de enero"],
 		["es", "worlds", "Vuelve Worlds el 17 de enero"],
 		["en", "LEC", "The LEC returns on January 17"],
 		["en", "msi", "MSI returns on January 17"],
