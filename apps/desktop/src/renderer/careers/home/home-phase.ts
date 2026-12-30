@@ -24,18 +24,20 @@ function phaseOf(season: SeasonOverview, { competition, stage }: Series) {
 	return { competition, stage, row, closes: row === split.at(-1) };
 }
 
-/**
- * The phases of the team's next series and of its latest ones, first the one
- * to show: the next, unless it is a table the team has not played in yet.
- * Until then, how the last one ended says more.
- */
-export function homePhases(
+/** The phases of the team's next series and of its latest ones, in that order. */
+export const seriesPhases = (
 	{ next, recent }: CareerOverview,
 	season: SeasonOverview,
-): Phase[] {
-	const phases = [...(next ? [next] : []), ...recent].flatMap(
+): Phase[] =>
+	[...(next ? [next] : []), ...recent].flatMap(
 		(series) => phaseOf(season, series) ?? [],
 	);
+
+/**
+ * `phases` with the one to show first: the next, unless it is a table the team
+ * has not played in yet. Until then, how the last one ended says more.
+ */
+export function shownPhases({ next }: CareerOverview, phases: Phase[]) {
 	const [first, last, ...earlier] = phases;
 	const waits =
 		next && first && last && !isBracket(first.row) && last.row !== first.row;

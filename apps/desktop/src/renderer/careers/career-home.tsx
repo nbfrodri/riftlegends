@@ -194,7 +194,7 @@ function ClubHome({
 				<NextSeries
 					home={home}
 					season={season}
-					standings={standings}
+					table={data.table}
 					places={data.places}
 					mine={mine}
 					rival={rival}

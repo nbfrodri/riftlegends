@@ -21,7 +21,7 @@ import { TeamCrest } from "../../draft/team-crest";
 import { capitalize } from "../objective-text";
 import { startersOf } from "../starters";
 import type { ProfileRead } from "./home-data";
-import { type HomeStandings, tableOf } from "./home-standings";
+import { type HomeTable, tableOf } from "./home-standings";
 import { PlayedSeries } from "./played-series";
 import { body, figure, opens } from "./section";
 
@@ -50,7 +50,7 @@ export const heroPanel = "bg-panel p-[clamp(12px,2.1vh,28px)]";
 interface HeroProps {
 	home: CareerOverview;
 	season: SeasonOverview;
-	standings: HomeStandings;
+	table: HomeTable;
 	/** Where each side stands in the world. */
 	places: { mine: number | undefined; rival: number | undefined };
 	mine: ProfileRead;
@@ -178,7 +178,7 @@ function When({
 function Side({
 	home,
 	season,
-	standings,
+	table,
 	places,
 	size,
 	teamName,
@@ -249,7 +249,7 @@ function Side({
 					)}
 					<Places
 						id={id}
-						standings={standings}
+						table={table}
 						world={away ? places.rival : places.mine}
 						away={away}
 					/>
@@ -316,26 +316,24 @@ function Handle({
 /** Where a team stands in its table, once it has played, and in the world. */
 function Places({
 	id,
-	standings,
+	table,
 	world,
 	away,
 }: {
 	id: string;
-	standings: HomeStandings;
+	table: HomeTable;
 	world: number | undefined;
 	away: boolean;
 }) {
 	const { t } = useTranslation();
-	const row = tableOf(standings.data, id).find(({ team }) => team === id);
-	const table = () => {
-		if (standings.data?.groups) return "group";
-		return isInternational(standings.stage?.competition ?? "")
-			? "event"
-			: "league";
+	const row = tableOf(table.data, id).find(({ team }) => team === id);
+	const scope = () => {
+		if (table.data?.groups) return "group";
+		return isInternational(table.stage?.competition ?? "") ? "event" : "league";
 	};
 	const stands = [
 		...(row && row.seriesWins + row.seriesLosses > 0
-			? [{ n: row.rank, of: table() } as const]
+			? [{ n: row.rank, of: scope() } as const]
 			: []),
 		...(world ? [{ n: world, of: "world" } as const] : []),
 	];

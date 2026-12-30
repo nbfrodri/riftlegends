@@ -152,13 +152,15 @@ function rangeOf(
 		.map(({ teams: [a, b], bestOf, round }) => ({ a, b, bestOf, round }));
 	const { play } = node.stage;
 	if (play.type === "swiss") {
-		const round = fixtures[0]?.round;
-		if (round === undefined) return anywhere;
 		const results = played.map(({ fixture, winner }) => ({
 			winner,
 			loser: fixture.teams[0] === winner ? fixture.teams[1] : fixture.teams[0],
 		}));
 		const most = play.wins + play.losses - 1;
+		const rounds = min(play.maxRounds ?? most, most);
+		// Each round is paired as the last one ends: with none, only tiebreakers
+		// are left.
+		const round = fixtures[0]?.round ?? rounds;
 		return swissRange(team, {
 			records: swissStandings(
 				teams.map((id) => ({ id })),
@@ -166,7 +168,7 @@ function rangeOf(
 				play,
 			),
 			pending: fixtures,
-			roundsLeft: max(0, min(play.maxRounds ?? most, most) - round),
+			roundsLeft: max(0, rounds - round),
 			rules: play,
 			byLosses: second === "seriesLosses",
 		});

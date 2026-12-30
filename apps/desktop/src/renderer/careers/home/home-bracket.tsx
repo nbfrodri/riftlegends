@@ -71,10 +71,12 @@ function outcomeOf(
 		return {
 			text: stageLabel(t, stageRowOf(season, { competition, stage })).stage,
 		};
-	// A bracket that ends below, as the Road to MSI, has no champion.
+	// Only what closes its split is won: a series that leads nowhere before that
+	// orders teams that are out. One that ends below, as the Road to MSI, has no
+	// champion.
 	const last = matches.at(-1);
 	const title = closes && last?.side !== "lower";
-	if (won)
+	if (won && closes)
 		return title
 			? { text: t("competition.champion"), Icon: Trophy, tone: "text-good" }
 			: { text: t("career.home.stageWon"), Icon: Check, tone: "text-good" };
