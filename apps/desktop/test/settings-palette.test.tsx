@@ -73,7 +73,7 @@ describe("plan 32, A3: colour-blind side palette", () => {
 		expect(getPalette({ reload: true })).toBe("cvd");
 	});
 
-	test("says the sides keep their names, in Spanish", async () => {
+	test("says which side changes its colour, in Spanish", async () => {
 		await renderAccessibility("es-ES");
 		const panel = screen.getByRole("tabpanel");
 		expect(
@@ -81,7 +81,6 @@ describe("plan 32, A3: colour-blind side palette", () => {
 				name: "Colores para daltonismo",
 			}),
 		).toBeTruthy();
-		expect(within(panel).getByText(/naranja/)).toBeTruthy();
-		expect(within(panel).getByText(/azul y rojo/)).toBeTruthy();
+		expect(within(panel).getByText("El lado rojo se ve naranja")).toBeTruthy();
 	});
 });
