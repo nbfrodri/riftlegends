@@ -4,6 +4,7 @@ import { idiv } from "../../math/int";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
 import { invadeVictim } from "../attribution/victim";
+import { killGold } from "../bounty";
 import { planCause, plannedChance } from "../initiative";
 import { pitTimers } from "../pits";
 import { aliveRoles, gameSecond } from "../player-state";
@@ -138,15 +139,16 @@ export const INVADE_CONTEST: Contest = {
 			slot,
 			invaders,
 		);
-		const { kill: killGold, assist } = state.context.rules.economy;
+		const { economy } = state.context.rules;
+		const kills = [kill(state, invader, killer, victim, assists)];
 		return [
 			{
 				kind: "invade",
 				side: invader,
 				zone: zoneOf(state, victim, invaded),
 				second,
-				kills: [kill(state, invader, killer, victim, assists)],
-				gold: { blue: 0, red: 0, [invader]: killGold + assist },
+				kills,
+				gold: { blue: 0, red: 0, [invader]: killGold(kills, economy) },
 				...outcome(result, invader),
 			},
 		];

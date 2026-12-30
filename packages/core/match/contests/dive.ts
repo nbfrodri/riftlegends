@@ -12,13 +12,14 @@ import {
 	withMarks,
 } from "../attribution/champion-weights";
 import { BOT_LANE_DEATHS, laneVictim } from "../attribution/victim";
+import { killGold } from "../bounty";
 import { plannedChance, startChance } from "../initiative";
 import { LANERS, LANES, type Lane, towersDownAt } from "../map-state";
 import { MID_GAME } from "../phase";
 import { aliveRoles, gameSecond } from "../player-state";
 import { playerPoints } from "../presence";
 import { type MatchState, other } from "../state";
-import { type Contest, roll } from "./contest";
+import { type Contest, paid, roll } from "./contest";
 import { type Edge, edge, outcome } from "./edge";
 import { kill } from "./lane";
 
@@ -232,12 +233,17 @@ export const DIVE_CONTEST: Contest = {
 						avengers,
 					)
 				: undefined;
-		const dies = diverDies && (!won || avenger !== undefined);
-		const { kill: killGold, assist } = state.context.rules.economy;
-		const gold = { blue: 0, red: 0 };
-		// The avenger's kill pays his assistants' bag too (review of #1557).
-		if (dies) gold[defender] += avenger ? killGold + assist : killGold;
-		if (won) gold[attacker] += killGold + assist;
+		const taken = won ? [kill(state, attacker, diver, victim, helpers)] : [];
+		const denied = won ? [] : [kill(state, defender, victim, diver, [])];
+		const avenged = avenger
+			? [
+					{
+						...kill(state, defender, avenger.killer, diver, avenger.assists),
+						fightSecond: 1,
+					},
+				]
+			: [];
+		const { economy } = state.context.rules;
 		return [
 			{
 				kind: "dive",
@@ -246,25 +252,11 @@ export const DIVE_CONTEST: Contest = {
 				zone: `lane-${lane}`,
 				tier: (towersDownAt(state[defender], lane, at) + 1) as 1 | 2,
 				second,
-				kills: [
-					...(won ? [kill(state, attacker, diver, victim, helpers)] : []),
-					...(dies && avenger
-						? [
-								{
-									...kill(
-										state,
-										defender,
-										avenger.killer,
-										diver,
-										avenger.assists,
-									),
-									fightSecond: 1,
-								},
-							]
-						: []),
-					...(dies && !won ? [kill(state, defender, victim, diver, [])] : []),
-				],
-				gold,
+				kills: [...taken, ...avenged, ...denied],
+				gold: {
+					...paid(attacker, killGold(taken, economy)),
+					[defender]: killGold([...avenged, ...denied], economy),
+				},
 				...withMarks(
 					outcome(result, winner),
 					won ? lowMobility(state, defender, victim) : [],

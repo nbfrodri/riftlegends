@@ -6,6 +6,7 @@ import type { Rng } from "../../rng/streams";
 import { attribute, type Engagement } from "../attribution/attribute";
 import { meleeSupport, withMarks } from "../attribution/champion-weights";
 import { fightVictims } from "../attribution/victim";
+import { killGold } from "../bounty";
 import type { MatchCause } from "../cause-keys";
 import { FIRST_EARLY_MINUTE } from "../early-minutes";
 import { withKills } from "../events";
@@ -14,7 +15,7 @@ import { MID_GAME } from "../phase";
 import { aliveRoles, gameSecond } from "../player-state";
 import { type MatchState, other } from "../state";
 import { windowBoost } from "../ultimates";
-import { type Contest, type ContestEvent, roll } from "./contest";
+import { type Contest, type ContestEvent, paid, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { fightPace } from "./fight-pace";
 import { fightShape } from "./fight-rate";
@@ -267,9 +268,7 @@ export function fightAt(
 		const fell = list[deaths.indexOf(place)] as ReturnType<typeof kill>;
 		return { ...fell, fightSecond: time(place) };
 	});
-	const { kill: killGold, assist } = state.context.rules.economy;
-	const wonGold = won * (killGold + assist);
-	const lostGold = lost * (killGold + assist);
+	const { economy } = state.context.rules;
 	return [
 		{
 			kind: "fight",
@@ -278,10 +277,10 @@ export function fightAt(
 			zone,
 			second,
 			kills,
-			gold:
-				winner === "blue"
-					? { blue: wonGold, red: lostGold }
-					: { blue: lostGold, red: wonGold },
+			gold: {
+				...paid(winner, killGold(wonKills, economy)),
+				[loser]: killGold(lostKills, economy),
+			},
 			...withMarks(outcome(result, winner), [
 				...meleeSupport(state, loser, victims.loser),
 				...marks,

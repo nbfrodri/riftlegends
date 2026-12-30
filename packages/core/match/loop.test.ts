@@ -2,7 +2,7 @@ import type { MatchContent, MatchEvent } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { lazy } from "../test/lazy";
-import { deadThrough } from "./dead-passive";
+import { activeFarm, deadThrough } from "./dead-passive";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { type Contest, LANE_CONTESTS, playMatch, playMinute } from "./loop";
@@ -149,11 +149,11 @@ describe("lanes and jungle", () => {
 				(sum, e) => sum + e.gold[side],
 				0,
 			);
-			// A player down loses the passive income of those seconds (#528).
+			// A player down keeps only the ambient gold of those seconds (#2186).
 			const down = deadThrough(
 				played().events,
 				slots,
-				farm,
+				activeFarm(farm),
 				played().state.minute,
 			)[side].reduce((sum, gold) => sum + gold, 0);
 			const passive = farm[side].reduce((sum, gold) => sum + gold, 0);

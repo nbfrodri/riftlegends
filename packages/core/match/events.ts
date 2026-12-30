@@ -1,6 +1,6 @@
 import { type MatchEvent, ROLES, type Role } from "@rift-legends/contracts";
 import { max } from "../math";
-import { assistLevelGold } from "./economy";
+import { afterKill, type Discounts, priceGold, withDiscount } from "./bounty";
 import { levelIn } from "./experience";
 import { spreeBounty } from "./spree";
 import type { Lane, MatchState } from "./state";
@@ -18,12 +18,15 @@ export interface MatchPlays {
 	readonly kills: ReadonlyMap<string, number>;
 	readonly streaks: ReadonlyMap<string, number>;
 	readonly laneExperience: Readonly<Record<Lane, number>>;
+	/** What the deaths of each player take off his price (#2186). */
+	readonly discounts: Discounts;
 }
 
 export const startPlays = (): MatchPlays => ({
 	kills: new Map(),
 	streaks: new Map(),
 	laneExperience: { top: 0, mid: 0, bot: 0 },
+	discounts: new Map(),
 });
 
 /**
@@ -59,7 +62,8 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 	const taken = new Map(current.plays.kills);
 	const streaks = new Map(current.plays.streaks);
 	const laneExperience = { ...current.plays.laneExperience };
-	const { slots } = current.context;
+	let { discounts } = current.plays;
+	const { slots, rules } = current.context;
 	let withoutKills = current.blue.kills + current.red.kills === 0;
 	const events = resolved.map((event) => {
 		if (event.kills.length === 0) return event;
@@ -71,19 +75,23 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 				const side = slots.get(kill.killer)?.side;
 				const victimSide = slots.get(kill.victim)?.side;
 				if (!side || !victimSide || side === victimSide) return kill;
-				const recorded = { ...withLevelGold(current, kill) };
-				gold[side] += (recorded.levelGold ?? 0) + assistLevelGold(recorded);
 				const shutdown = spreeBounty(streaks.get(kill.victim) ?? 0);
+				const levelled = withLevelGold(current, kill);
+				const recorded = {
+					...withDiscount(
+						discounts,
+						shutdown > 0 ? { ...levelled, shutdown } : levelled,
+						rules.economy,
+					),
+				};
+				gold[side] += priceGold(recorded) + shutdown;
+				discounts = afterKill(discounts, recorded, rules.economy);
 				streaks.delete(kill.victim);
 				const count = (streaks.get(kill.killer) ?? 0) + 1;
 				streaks.set(kill.killer, count);
 				taken.set(kill.killer, (taken.get(kill.killer) ?? 0) + 1);
 				const spree = SPREE_TIERS[count - 3];
 				if (spree) recorded.spree = spree;
-				if (shutdown > 0) {
-					gold[side] += shutdown;
-					recorded.shutdown = shutdown;
-				}
 				if (withoutKills) {
 					const assistGold = kill.assists.length > 0 ? FIRST_BLOOD_ASSIST : 0;
 					recorded.firstBlood = { killerGold: FIRST_BLOOD_KILLER, assistGold };
@@ -105,5 +113,8 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 			});
 		return { ...event, kills, gold };
 	});
-	return { plays: { kills: taken, streaks, laneExperience }, events };
+	return {
+		plays: { kills: taken, streaks, laneExperience, discounts },
+		events,
+	};
 }

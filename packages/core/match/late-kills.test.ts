@@ -148,9 +148,9 @@ describe("no kill comes after the nexus (#1991)", () => {
 
 	const fight = (id: number, second: number, kills: readonly Kill[]) => {
 		const gold = { blue: 0, red: 0 };
-		for (const { killer } of kills)
+		for (const { killer, assists } of kills)
 			gold[players.find((p) => p.id === killer)?.side as Side] +=
-				killGold + assist;
+				killGold + (assists.length > 0 ? assist : 0);
 		return once(id, 3, second, {
 			kind: "fight",
 			side: "blue",

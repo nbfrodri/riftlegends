@@ -97,7 +97,7 @@ describe("the price of a victim who keeps dying (#2186)", () => {
 		// He is back in lane, and a whole minute of farm comes in.
 		state = minuteWith(state, []).state;
 		const { event } = minuteWith(state, [falls("mid")]);
-		const farm = (state.context.farm[mid] as number) - 122;
+		const farm = (state.context.farm.red[mid] as number) - 122;
 		const back = 2 * idiv(farm, 5);
 		const [discount = 0] = discounts(event);
 		expect(discount).toBeLessThan(120);

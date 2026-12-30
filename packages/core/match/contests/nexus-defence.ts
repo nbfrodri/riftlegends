@@ -6,6 +6,7 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng } from "../../rng/streams";
 import { withMarks } from "../attribution/champion-weights";
+import { killGold } from "../bounty";
 import type { MatchCause } from "../cause-keys";
 import { CONVERSION_TIME, type ConversionWindow } from "../conversion-window";
 import { gameSecond } from "../player-state";
@@ -61,7 +62,7 @@ function defendersFall(
 	const second = now - gameSecond(state.minute, 0);
 	const contest = CONTEST_IDS.nexusDefence;
 	const { kills, marks } = killsOver(state, side, count, second, up, contest);
-	const { kill, assist } = state.context.rules.economy;
+	const { economy } = state.context.rules;
 	const result = edge(state, "siege", {}, undefined, now);
 	return {
 		kind: "kill",
@@ -69,7 +70,7 @@ function defendersFall(
 		zone: `base-${rival}`,
 		second,
 		kills,
-		gold: { blue: 0, red: 0, [side]: count * (kill + assist) },
+		gold: { blue: 0, red: 0, [side]: killGold(kills, economy) },
 		...withMarks(outcome(result, side), [FELL, ...marks]),
 	};
 }

@@ -8,7 +8,8 @@ import {
 	type Side,
 } from "@rift-legends/contracts";
 import { idiv, max, min } from "../math/int";
-import { deadNow, lostInMinute } from "./dead-passive";
+import { assistPrice, killerExtra, killGold } from "./bounty";
+import { activeFarm, deadNow, lostInMinute } from "./dead-passive";
 import { SOLO_GOLD } from "./events";
 import { PLATE_GOLD } from "./map-state";
 import { farmsAt } from "./player-state";
@@ -107,16 +108,6 @@ export interface Slot {
 	readonly index: number;
 }
 
-type Kill = MatchEvent["kills"][number];
-
-/** What assists share of the gold the victim's level adds to `kill` (#1301). */
-export const assistLevelGold = ({ assists, levelGold = 0 }: Kill) =>
-	assists.length > 0 ? idiv(levelGold, 2) : 0;
-
-/** What `kill` pays its killer over the usual: the victim's level, first blood and shutdown. */
-const killerExtra = ({ levelGold = 0, firstBlood, shutdown = 0 }: Kill) =>
-	levelGold + (firstBlood?.killerGold ?? 0) + shutdown;
-
 /**
  * Gold each player earned in one event, by side and role (the passive income
  * is not here): kills and assists pay who made them, each side from what it
@@ -143,7 +134,7 @@ export function paidByRole(
 		if (killer) pay(side, killer, economy.kill + killerExtra(k));
 		// One bag per kill, split among the assistants; the first takes the rest.
 		const bag =
-			economy.assist + assistLevelGold(k) + (k.firstBlood?.assistGold ?? 0);
+			economy.assist + assistPrice(k) + (k.firstBlood?.assistGold ?? 0);
 		const share = idiv(bag, k.assists.length || 1);
 		for (const [index, id] of k.assists.entries()) {
 			const helper = slots.get(id);
@@ -176,7 +167,7 @@ const LANE_FARM = 150;
 /**
  * Lane farm of one event, by side and role (#1174): the farm of a lane trade,
  * to its winner's laners. The gold of its kills (the kill, its victim's level,
- * first blood or shutdown, a solo bonus or the assist bag of the bot lane) is not farm: the
+ * first blood or shutdown, a solo bonus or the assist bag) is not farm: the
  * rest is the lane gold, which farms up to `LANE_FARM`. Any other event farms
  * nothing.
  */
@@ -187,14 +178,12 @@ export function laneFarmByRole(
 	const farm = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
 	const lane = LANE_SHARE[event.zone];
 	if (event.kind !== "lane" || !lane) return farm;
-	const bag = event.zone === "lane-bot" ? economy.assist : 0;
 	const kills = event.kills.reduce(
 		(sum, k) =>
 			sum +
-			economy.kill +
-			bag +
+			killGold([k], economy) +
 			killerExtra(k) +
-			assistLevelGold(k) +
+			assistPrice(k) +
 			(k.firstBlood?.assistGold ?? 0) +
 			(k.soloKill ? SOLO_GOLD : 0),
 		0,
@@ -218,7 +207,7 @@ export interface SideEconomy {
 /**
  * Adds the passive income of `minute` to a side, by role. A player still down
  * from a death in an earlier minute loses what the seconds down in this one
- * farm (plan 08, #528); `deadNow` takes the part of a death in its own minute.
+ * farm but the ambient gold (plan 38, #2186); `deadNow` takes the part of a death in its own minute.
  */
 export function earnPassive(
 	state: MatchState,
@@ -228,9 +217,10 @@ export function earnPassive(
 	const own = state[side];
 	const farm = state.context.farm[side];
 	const income = farm.reduce((a, b) => a + b, 0);
+	const active = activeFarm(state.context.farm)[side];
 	const down = ROLES.map((role, i) =>
 		lostInMinute(
-			farm[i] as number,
+			active[i] as number,
 			own.players[role].idleFrom,
 			farmsAt(i, own.players[role].respawnAt),
 			minute,
@@ -256,7 +246,7 @@ export function markEconomy(state: MatchState, e: MatchEvent, loserSide: Side) {
 	).length;
 	const { slots, rules, farm } = state.context;
 	const paid = paidByRole(e, slots, rules.economy);
-	const down = deadNow(e, slots, farm, {
+	const down = deadNow(e, slots, activeFarm(farm), {
 		blue: state.blue.players,
 		red: state.red.players,
 	});

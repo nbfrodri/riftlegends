@@ -3,7 +3,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { idiv } from "../math/int";
 import { creepScore } from "./creep-score";
-import { deadThrough } from "./dead-passive";
+import { AMBIENT_GOLD, activeFarm, deadThrough } from "./dead-passive";
 import { earnPassive, farmed } from "./economy";
 import { earlyMarks } from "./ended-marks";
 import { matchSetup } from "./fixtures/setup";
@@ -240,12 +240,15 @@ describe("J5 · a dead jungler walks back to his camps", () => {
 			farm.blue.map(
 				(gold, i) =>
 					gold * minutes -
-					(deadThrough(deaths, slots, farm, minutes).blue[i] as number),
+					(deadThrough(deaths, slots, activeFarm(farm), minutes).blue[
+						i
+					] as number),
 			),
 		);
 		const own = farm.blue[JUNGLE] as number;
 		return {
-			perMinute: own,
+			// The ambient gold he keeps (#2186).
+			perMinute: own - AMBIENT_GOLD,
 			jungle: own * minutes - (state.blue.paid[JUNGLE] as number),
 			mid:
 				(farm.blue[MID] as number) * minutes - (state.blue.paid[MID] as number),
@@ -266,7 +269,7 @@ describe("J5 · a dead jungler walks back to his camps", () => {
 	it("nothing for another role, nor for a death without its timer", () => {
 		const { mid, jungle } = missed([falls("mid", 10, 450)]);
 		const setup = createMatch(matchSetup()).context.farm.blue;
-		expect(mid).toBe(idiv((setup[MID] as number) * 20, 60));
+		expect(mid).toBe(idiv(((setup[MID] as number) - AMBIENT_GOLD) * 20, 60));
 		expect(jungle).toBe(0);
 		expect(missed([falls("jungle", 10, undefined)]).jungle).toBe(0);
 	});

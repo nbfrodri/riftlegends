@@ -230,6 +230,11 @@ export const matchEventFact = {
 			 * who assisted share half as much on top of their own (#1301).
 			 */
 			levelGold: z.int().positive().optional(),
+			/**
+			 * What the victim's recent deaths take off the kill's gold, when they take
+			 * any; those who assisted lose half as much among them (#2186).
+			 */
+			discount: z.int().positive().optional(),
 			/** Additional gold paid to the killer for ending the victim's spree. */
 			shutdown: z.int().positive().optional(),
 			soloKill: z.literal(true).optional(),
@@ -792,8 +797,8 @@ export const matchContent = z
 				 */
 				killLevel: z.strictObject({ after: position, gold: position }),
 				/**
-				 * Outer with its plates, inner, inhibitor's and nexus tower, the
-				 * last one each time it falls (#1301).
+				 * Outer, inner and inhibitor's tower, each with its plates (#2186),
+				 * and nexus tower each time it falls (#1301).
 				 */
 				tower: z.tuple([position, position, position, position]),
 				inhibitor: position,
