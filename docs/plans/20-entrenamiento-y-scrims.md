@@ -29,6 +29,7 @@ Cada semana tus jugadores tienen unas sesiones de entrenamiento, menos si la sem
 | Selector de foco | Las cinco áreas con lo que sube cada una y el techo; «Lo decide el coach» como opción |
 | Ficha del jugador | Maestría por campeón con su tendencia (sube, baja o estable) y el motivo en el tooltip |
 | Scrims | Bloques automáticos y «Pedir scrim» (también en la ficha de un equipo); la respuesta del rival con su motivo; el resultado con el resumen del staff |
+| Historial de scrims | Entero en Entrenamiento y, contra cada rival, en la pestaña «Scrims» de su ficha: lo practicado, lo que visteis y lo que os vieron. El marcador, pequeño y sin colores |
 | Preparación (parada) | Informe del rival (plan 19), foco de la semana, scrims pendientes y avisos; «Continuar» sigue |
 | Guía | Una página nueva, `docs/guia/entrenamiento.md`, al implementar |
 
@@ -151,6 +152,7 @@ Issues del milestone de la Fase 7, en el tablero. **Espera** = espera al cierre 
 | 7 | [#1096](https://github.com/nbfrodri/riftlegends/issues/1096) `career`: a preparation stop the day before your series | D1–D4 | No |
 | 8 | [#1647](https://github.com/nbfrodri/riftlegends/issues/1647) `persistence`: migrate saved careers to training and mastery | H1, H2 | No |
 | 9 | [#1648](https://github.com/nbfrodri/riftlegends/issues/1648) `ui`: Training screen, scrims and the preparation stop | U1–U3 | No |
+| 10 | [#2250](https://github.com/nbfrodri/riftlegends/issues/2250) `ui`: history of your scrims, apart from the official one | Las del issue | No |
 
 ## 5. Riesgos
 
