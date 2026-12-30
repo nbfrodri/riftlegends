@@ -61,7 +61,7 @@ export function SeriesPressure({
 	const { options } = useDraftSession();
 	if (!preview) return null;
 	return (
-		<div className="mt-auto flex items-start justify-center gap-4 empty:hidden">
+		<div className="mt-auto flex items-start justify-center gap-2 empty:hidden">
 			{teams.map((id) => {
 				const team = preview.teams.find((w) => w.id === id);
 				return (
@@ -74,7 +74,7 @@ export function SeriesPressure({
 								<NamedCrest
 									id={id}
 									name={teamName(options, id)}
-									className="h-5 w-7"
+									className="h-5 w-7 short:h-4"
 								/>
 							}
 						/>

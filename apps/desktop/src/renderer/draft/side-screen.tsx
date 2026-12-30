@@ -258,36 +258,40 @@ function Decision(props: {
 	const { options } = useDraftSession();
 	const { team, taken, reason, preview } = props;
 	return (
-		<li className="flex min-w-0 flex-col items-center justify-center gap-[clamp(2px,0.6vh,10px)] bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-center text-[clamp(14px,1vw,20px)] short:py-1">
-			<p className="text-[0.9em] text-muted">
+		<li className="row-span-6 grid min-w-0 grid-rows-subgrid justify-items-center gap-y-[clamp(2px,0.6vh,10px)] bg-panel px-[clamp(12px,1.4vw,28px)] py-2 text-center text-[clamp(14px,1vw,20px)] short:py-1">
+			<p className="row-start-2 text-[0.9em] text-muted">
 				{t(props.first ? "draft.side.priority" : "draft.side.reply")}
 			</p>
-			<NamedCrest
-				id={team}
-				name={teamName(options, team)}
-				className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
-			/>
-			<p className="font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
+			<span className="row-start-3 flex">
+				<NamedCrest
+					id={team}
+					name={teamName(options, team)}
+					className="h-[clamp(24px,4.4vh,64px)] w-[clamp(32px,5.8vh,84px)] shrink-0"
+				/>
+			</span>
+			<p className="row-start-4 font-bold font-display text-[clamp(18px,1.6vw,34px)] leading-tight">
 				{t(taken ? `draft.side.${taken}` : "draft.side.awaiting")}
 			</p>
-			{reason && taken && (
-				<small className="text-muted">
-					{t("draft.side.reason", {
-						reason: reason.components.length
-							? new Intl.ListFormat(i18n.language).format(
-									reason.components.map(({ key }) =>
-										t(
-											`draft.aiPanel.factor.${key}` as "draft.aiPanel.factor.meta",
+			<div className="row-start-5 flex flex-col items-center gap-[clamp(2px,0.6vh,10px)]">
+				{reason && taken && (
+					<small className="text-muted">
+						{t("draft.side.reason", {
+							reason: reason.components.length
+								? new Intl.ListFormat(i18n.language).format(
+										reason.components.map(({ key }) =>
+											t(
+												`draft.aiPanel.factor.${key}` as "draft.aiPanel.factor.meta",
+											),
 										),
-									),
-								)
-							: t("draft.side.variation"),
-					})}
-				</small>
-			)}
-			{preview?.adaptation?.team === team && (
-				<CoachAdaptation adaptation={preview.adaptation} />
-			)}
+									)
+								: t("draft.side.variation"),
+						})}
+					</small>
+				)}
+				{preview?.adaptation?.team === team && (
+					<CoachAdaptation adaptation={preview.adaptation} />
+				)}
+			</div>
 		</li>
 	);
 }
@@ -367,7 +371,8 @@ export function SideScreen() {
 				<div className="flex min-h-0 min-w-0 flex-col gap-3 short:gap-1">
 					<ol
 						aria-label={t("draft.side.decisions")}
-						className="grid min-h-fit flex-1 grid-cols-2 gap-gap"
+						// Both cards share their rows, so what one adds moves neither (#2229).
+						className="grid min-h-fit flex-1 grid-cols-2 grid-rows-[1fr_repeat(4,auto)_1fr] gap-x-gap"
 					>
 						{[priority, rival].map((team, index) => (
 							<Decision

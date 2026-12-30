@@ -82,7 +82,8 @@ function PressedPlayer({
 				<PlayerPortrait
 					id={id}
 					handle={handle}
-					size="h-[clamp(48px,7vh,80px)] w-[clamp(40px,3.8vw,68px)]"
+					// Compact, four of them have to fit half the series panel (#2229).
+					size={`h-[clamp(48px,7vh,80px)] ${compact ? "w-[clamp(40px,2.9vw,68px)]" : "w-[clamp(40px,3.8vw,68px)]"}`}
 				/>
 				{!compact && <span className="max-w-full truncate">{handle}</span>}
 				<LevelBar
@@ -108,7 +109,7 @@ export function PressedPlayers({
 	compact?: boolean;
 }) {
 	return (
-		<div className="flex justify-center gap-2">
+		<div className={`flex justify-center ${compact ? "gap-1" : "gap-2"}`}>
 			<PressedPlayer
 				attribute={attribute}
 				player={best}
@@ -212,7 +213,7 @@ export function TeamPressure({
 		reason: string,
 	) =>
 		players && (
-			<div className="grid justify-items-center gap-1">
+			<div className="grid justify-items-center gap-1 short:gap-0">
 				<p className="max-w-[22ch] text-balance leading-tight">
 					{compact ? t(`draft.preview.attr.${attribute}`) : reason}
 				</p>
@@ -226,10 +227,10 @@ export function TeamPressure({
 	return (
 		<div
 			data-pressure=""
-			className="grid min-w-0 justify-items-center gap-1 text-center text-[clamp(13px,0.9vw,17px)]"
+			className="grid min-w-0 justify-items-center gap-1 short:gap-0 text-center text-[clamp(13px,0.9vw,17px)]"
 		>
 			{crest}
-			<div className="flex justify-center gap-3">
+			<div className={`flex justify-center ${compact ? "gap-1.5" : "gap-3"}`}>
 				{stage !== "regular" &&
 					block("experience", experience, t(`draft.preview.${stage}`))}
 				{block("resilience", resilience, t("draft.preview.slump"))}
