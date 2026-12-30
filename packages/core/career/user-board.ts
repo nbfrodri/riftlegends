@@ -3,7 +3,7 @@ import type { Career } from "./career";
 import { resolveObjectives } from "./objectives";
 import { withClosedSeason } from "./offer-flow";
 import { sackingReason } from "./sacking";
-import { currentSeason, isProtectedYear } from "./sacking-state";
+import { isProtectedYear, seasonInPlay } from "./sacking-state";
 import { leaveStaff } from "./staff";
 import { dayOf, withoutUser } from "./waiting";
 
@@ -59,7 +59,7 @@ export function userBoard(career: Career, season: SeasonSession) {
 function sackedBy(career: Career): Career["sacked"] {
 	const { history, sacking } = career;
 	if (!sacking || isProtectedYear(career)) return null;
-	const season = currentSeason(career);
-	const reason = season && sackingReason([...history, season]);
-	return season && reason ? { season: season.season, reason } : null;
+	const played = seasonInPlay(career);
+	const reason = sackingReason([...history, played]);
+	return reason && { season: played.season, reason };
 }

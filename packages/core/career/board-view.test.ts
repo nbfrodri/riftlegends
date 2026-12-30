@@ -84,8 +84,8 @@ describe("the board of an AI club in its card", () => {
 					// What each took when it came: the second miss made the year bad.
 					objectives: [
 						{ id: "o0", met: true, moved: 0 },
-						{ id: "o1", met: false, moved: -333 },
-						{ id: "o2", met: false, moved: -5999 },
+						{ id: "o1", met: false, moved: -222 },
+						{ id: "o2", met: false, moved: -6110 },
 					],
 					delta: -6332,
 					trust: 3668,
@@ -109,6 +109,28 @@ describe("the board of an AI club in its card", () => {
 			game.query("career.overview", {}).board,
 		);
 		expect(boardOf(game, "forge")).toMatchObject({ inDanger: true });
+	});
+
+	it("forgets the year before last as the season starts, not with its first verdict", () => {
+		const { career } = withBoard(after());
+		const [asked] = career.objectives;
+		if (!asked) throw new Error("no objective");
+		const trustAt = (placement?: number) => {
+			const { game } = withBoard(after(), {
+				history: [
+					{ season: year - 2, objectives: verdicts(true, false, false) },
+					{ season: year - 1, objectives: verdicts(true, true, false) },
+				],
+				objectives: [asked, { ...asked, id: "forge-league/summer" }],
+				verdicts: placement
+					? [{ objective: asked.id, met: false, placement }]
+					: [],
+			});
+			return boardOf(game, "forge");
+		};
+		expect(trustAt()?.steps.map(({ season }) => season)).toEqual([year - 1]);
+		// So a miss can never raise what the meter shows.
+		expect(trustAt(9)?.trust).toBeLessThan(trustAt()?.trust ?? 0);
 	});
 
 	it("counts only the objectives still to come (M2)", () => {

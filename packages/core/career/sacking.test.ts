@@ -93,8 +93,8 @@ describe("T1 board trust from the verdicts", () => {
 		expect(result.steps[1]?.objectives).toEqual([
 			// Full trust gives nothing back; two misses of three then cost it.
 			{ id: "o0", met: true, moved: 0 },
-			{ id: "o1", met: false, moved: -333 },
-			{ id: "o2", met: false, moved: -5999 },
+			{ id: "o1", met: false, moved: -222 },
+			{ id: "o2", met: false, moved: -6110 },
 		]);
 		expect(result.steps[1]?.delta).toBeLessThan(0);
 		expect(result.trust).toBe(result.steps.at(-1)?.trust);
@@ -339,10 +339,13 @@ describe("the objectives still to come (#2236)", () => {
 
 	it("a met one never lowers the trust and a missed one never raises it (property)", async () => {
 		await fc.assert(
-			fc.property(pasts, ending, (past, kinds) => {
-				const closed = before(past);
-				fc.pre(sackingReason(closed) === null);
-				let last = boardTrust(closed).trust;
+			fc.property(fc.array(ending, { maxLength: 3 }), ending, (past, kinds) => {
+				const closed = past.map((given, n) => ({
+					...{ season: n - 3, objectives: verdicts(given) },
+				}));
+				for (const [n] of closed.entries())
+					fc.pre(sackingReason(closed.slice(0, n + 1)) === null);
+				let last = boardTrust([...closed, inPlay(kinds, 0)]).trust;
 				for (const [n, kind] of kinds.entries()) {
 					const seasons = [...closed, inPlay(kinds, n + 1)];
 					const { trust, steps } = boardTrust(seasons);

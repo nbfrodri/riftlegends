@@ -2,7 +2,11 @@ import type { Outcome } from "../server/dispatcher";
 import { reject } from "../server/reject";
 import type { Career, CareerState } from "./career";
 import { type Asked, clubObjectives } from "./club-objectives";
-import { type BoardSeason, resolveObjectives } from "./objectives";
+import {
+	type BoardSeason,
+	pendingObjectives,
+	resolveObjectives,
+} from "./objectives";
 import type { SeasonResult } from "./sacking";
 import { judged } from "./verdict-grade";
 
@@ -31,6 +35,27 @@ export function currentSeason({
 		objectives: judged(season, objectives, verdicts).filter(
 			({ id, met }) => met || !inherited.has(id),
 		),
+	};
+}
+
+/**
+ * The season in play as the board weighs it: its verdicts so far and how many
+ * more can cost trust. An inherited objective takes none, so it is not one.
+ */
+export function seasonInPlay(
+	career: Pick<Career, "season" | "objectives" | "verdicts" | "team">,
+): SeasonResult {
+	const { objectives, verdicts, team } = career;
+	const { season } = career.season;
+	const given = verdicts.map(({ objective }) => objective);
+	return {
+		season: season?.year ?? 0,
+		objectives: currentSeason(career)?.objectives ?? [],
+		pending: season
+			? pendingObjectives(season, team, objectives, given).filter(
+					({ inherited }) => !inherited,
+				).length
+			: 0,
 	};
 }
 

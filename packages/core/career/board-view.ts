@@ -3,7 +3,7 @@ import type { Emitted } from "../server/dispatcher";
 import { canSack, ownVerdicts } from "./ai-boards";
 import type { Career } from "./career";
 import { type Asked, clubObjectives } from "./club-objectives";
-import type { BoardSeason } from "./objectives";
+import { type BoardSeason, pendingObjectives } from "./objectives";
 import {
 	boardTrust,
 	inDanger,
@@ -11,31 +11,28 @@ import {
 	nextMissSacks,
 	type SeasonResult,
 } from "./sacking";
-import { currentSeason, isProtectedYear } from "./sacking-state";
+import { isProtectedYear, seasonInPlay } from "./sacking-state";
 
 // How much a board trusts its manager, as the screens tell it: the user's
 // (plan 14 §6, T4) and those of the AI clubs (plan 52, part A).
 
-const NO_VERDICTS: SeasonResult = { season: 0, objectives: [] };
-
-const pendingOf = ({ objectives, verdicts }: Career) =>
-	objectives.length - verdicts.length;
-
 function viewOf(
 	closed: readonly SeasonResult[],
-	/** The season in play, or `null` before its first verdict. */
-	current: SeasonResult | null,
-	pending: number,
+	/** The season in play, with what is still to come. */
+	current: SeasonResult,
+	/** Whether it has something to tell yet, among the seasons that count. */
+	told: boolean,
 	isProtected: boolean,
 ): CareerBoard {
-	const { trust, steps } = boardTrust(current ? [...closed, current] : closed);
-	const soFar = current ?? NO_VERDICTS;
+	const { trust, steps } = boardTrust([...closed, current]);
 	return {
 		trust,
-		steps: steps.map((step) => ({ ...step, objectives: [...step.objectives] })),
+		steps: steps
+			.filter(({ season }) => told || season !== current.season)
+			.map((step) => ({ ...step, objectives: [...step.objectives] })),
 		protected: isProtected,
-		inDanger: !isProtected && inDanger(closed, soFar, pending),
-		nextMissSacks: !isProtected && nextMissSacks(closed, soFar, pending),
+		inDanger: !isProtected && inDanger(closed, current),
+		nextMissSacks: !isProtected && nextMissSacks(closed, current),
 	};
 }
 
@@ -44,8 +41,8 @@ export function userBoardView(career: Career): CareerBoard | undefined {
 	if (!career.sacking) return undefined;
 	return viewOf(
 		career.history,
-		currentSeason(career),
-		pendingOf(career),
+		seasonInPlay(career),
+		career.verdicts.length > 0,
 		isProtectedYear(career),
 	);
 }
@@ -53,11 +50,7 @@ export function userBoardView(career: Career): CareerBoard | undefined {
 /** What missing an objective can bring the user: no more where none sacks. */
 export const userMissRisk = (career: Career) =>
 	career.sacking && !isProtectedYear(career)
-		? missRisk(
-				career.history,
-				currentSeason(career) ?? NO_VERDICTS,
-				pendingOf(career),
-			)
+		? missRisk(career.history, seasonInPlay(career))
 		: "counts";
 
 /** The board of the AI club `team`; none without a manager or the sacking. */
@@ -70,12 +63,20 @@ export function aiBoardView(
 	const board = career.aiBoards.get(team);
 	if (!career.sacking || !manager || !board) return undefined;
 	const { previous, current } = board;
+	const { objectives } = clubObjectives(season, career)(team);
 	const own = ownVerdicts(board);
-	const asked = clubObjectives(season, career)(team).objectives;
 	return viewOf(
 		previous ? [previous] : [],
-		own.objectives.length ? own : null,
-		asked.length - current.objectives.length,
+		{
+			...own,
+			pending: pendingObjectives(
+				season,
+				team,
+				objectives,
+				current.objectives.map(({ id }) => id),
+			).length,
+		},
+		own.objectives.length > 0,
 		!canSack(manager.since, season.year),
 	);
 }

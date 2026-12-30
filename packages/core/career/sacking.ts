@@ -33,9 +33,14 @@ export interface SeasonResult {
 	 * season the board forgave, so it never counts towards the trust.
 	 */
 	readonly protected?: boolean | undefined;
+	/**
+	 * How many objectives of the season in play have no verdict yet: they can
+	 * still be met, so none counts as missed. A closed season has none.
+	 */
+	readonly pending?: number | undefined;
 }
 
-interface TrustStep extends SeasonResult {
+interface TrustStep extends Omit<SeasonResult, "pending"> {
 	/** Each verdict with what it moved the trust when it came. */
 	readonly objectives: readonly (Judged & { readonly moved: number })[];
 	/** What the season added to the trust (negative: took away). */
@@ -58,44 +63,42 @@ const halvesOf = ({ met, grade }: Judged) => (met ? 0 : grade ? 1 : HALVES);
 const missedHalves = ({ objectives }: SeasonResult) =>
 	objectives.reduce((sum, verdict) => sum + halvesOf(verdict), 0);
 
-/** Whether `halves` missed are more than half of `total` objectives. */
-const overHalf = (halves: number, total: number) => halves > total;
+/** The season's objectives, with those still to come. */
+const totalOf = ({ objectives, pending = 0 }: SeasonResult) =>
+	objectives.length + pending;
 
-/** A season of more than half of its objectives missed. */
+/** More than half of the season missed, whatever is still to come. */
 const mostlyMissed = (result: SeasonResult) =>
-	overHalf(missedHalves(result), result.objectives.length);
+	missedHalves(result) > totalOf(result);
 
 /** All missed by far. One miss alone can repeat a bad season, but is never grave. */
 const grave = (result: SeasonResult) =>
-	result.objectives.length >= 2 &&
-	missedHalves(result) === HALVES * result.objectives.length;
+	totalOf(result) >= 2 && missedHalves(result) === HALVES * totalOf(result);
 
-/** What the titles of a season add to it: each, half of an objective met. */
-function titleGain({ objectives }: SeasonResult) {
-	const titles = objectives.filter(({ grade }) => grade === "champion").length;
-	return idiv(GAIN * titles, HALVES * objectives.length);
-}
+/** What a season gives back, in halves: a title is worth one more. */
+const gainedHalves = ({ objectives }: SeasonResult) =>
+	objectives.reduce(
+		(sum, verdict) =>
+			sum + HALVES - halvesOf(verdict) + (verdict.grade === "champion" ? 1 : 0),
+		0,
+	);
 
 /**
  * What one season does to the trust. Every missed objective costs more, a near
  * miss half as much as a far one, and every met one gives back more, a title
- * the most. A grave season takes everything; a season of more than half missed
- * takes at least half, so two in a row take all of it;
- * a smaller failure takes at most a sixth, so it never adds up to a sacking
- * with a failure that was not grave or repeated.
+ * the most; one still to come does neither. A grave season takes everything; a
+ * season of more than half missed takes at least half, so two in a row take all
+ * of it; a smaller failure takes at most a sixth, so it never adds up to a
+ * sacking with a failure that was not grave or repeated.
  */
 function seasonDelta(result: SeasonResult): number {
-	const total = result.objectives.length;
-	if (total === 0) return 0;
+	const halves = HALVES * totalOf(result);
+	if (halves === 0) return 0;
 	if (grave(result)) return -TRUST_MAX;
-	const share = idiv(missedHalves(result) * TRUST_MAX, HALVES * total);
+	const share = idiv(missedHalves(result) * TRUST_MAX, halves);
 	if (mostlyMissed(result))
 		return -(REPEATED_LOSS + idiv((share - REPEATED_LOSS) * 4, 5));
-	return (
-		idiv(GAIN * (TRUST_MAX - share), TRUST_MAX) +
-		titleGain(result) -
-		idiv(share, 6)
-	);
+	return idiv(GAIN * gainedHalves(result), halves) - idiv(share, 6);
 }
 
 /** Each verdict of `result` with what it moved the trust, which was `before`. */
@@ -103,11 +106,9 @@ function movedBy(result: SeasonResult, before: number) {
 	let last = before;
 	return result.objectives.map((verdict, n) => {
 		const objectives = result.objectives.slice(0, n + 1);
-		const trust = clamp(
-			before + seasonDelta({ ...result, objectives }),
-			0,
-			TRUST_MAX,
-		);
+		const pending = totalOf(result) - objectives.length;
+		const delta = seasonDelta({ ...result, objectives, pending });
+		const trust = clamp(before + delta, 0, TRUST_MAX);
 		const moved = trust - last;
 		last = trust;
 		return { ...verdict, moved };
@@ -130,7 +131,8 @@ export function boardTrust(seasons: readonly SeasonResult[]): BoardTrust {
 			const delta = seasonDelta(result);
 			const objectives = movedBy(result, trust);
 			trust = clamp(trust + delta, 0, TRUST_MAX);
-			return { ...result, objectives, delta, trust };
+			const { pending: _, ...season } = result;
+			return { ...season, objectives, delta, trust };
 		});
 	return { trust, steps };
 }
@@ -144,43 +146,43 @@ export function sackingReason(
 	return last && grave(last) ? "grave" : "repeated";
 }
 
+/** The season in play once `misses` of the pending ones are missed by far. */
+const missing = (
+	{ objectives, pending = 0, ...season }: SeasonResult,
+	misses: number,
+): SeasonResult => ({
+	...season,
+	objectives: [
+		...objectives,
+		...Array.from({ length: misses }, (_, n) => ({
+			...{ id: `next-${n}`, met: false },
+		})),
+	],
+	pending: pending - misses,
+});
+
 /**
  * Whether missing the next objective sacks at once, while something is still
- * `pending` in the season in play (plan 52, M2).
+ * pending in the season in play (plan 52, M2).
  */
 export const nextMissSacks = (
 	closed: readonly SeasonResult[],
 	current: SeasonResult,
-	pending: number,
 ) =>
-	pending > 0 &&
-	sackingReason([
-		...closed,
-		{
-			...current,
-			objectives: [...current.objectives, { id: "next", met: false }],
-		},
-	]) !== null;
+	!!current.pending && sackingReason([...closed, missing(current, 1)]) !== null;
 
 /**
- * What missing one of the `pending` objectives can bring (plan 55, B3): the
+ * What missing one of the pending objectives can bring (plan 55, B3): the
  * sacking, at once or with the rest missed too, which is its worst ending;
  * less trust than now; or only a miss that counts.
  */
 export function missRisk(
 	closed: readonly SeasonResult[],
 	current: SeasonResult,
-	pending: number,
 ): "sacking" | "trust" | "counts" {
-	const missing = (misses: number) => {
-		const missed = Array.from({ length: misses }, (_, n) => ({
-			...{ id: `next-${n}`, met: false },
-		}));
-		const objectives = [...current.objectives, ...missed];
-		return [...closed, { ...current, objectives }];
-	};
-	if (sackingReason(missing(pending))) return "sacking";
-	return boardTrust(missing(1)).trust < boardTrust(missing(0)).trust
+	const after = (misses: number) => [...closed, missing(current, misses)];
+	if (sackingReason(after(current.pending ?? 0))) return "sacking";
+	return boardTrust(after(1)).trust < boardTrust(after(0)).trust
 		? "trust"
 		: "counts";
 }
@@ -193,22 +195,21 @@ const BAD_SEASON: SeasonResult = {
 
 /**
  * Whether another season of more than half missed would sack the manager
- * (plan 52, M2): the one in play, while its `pending` objectives can still make
- * it one, or the one after it. A season of everything missed sacks anyone, so
- * it puts nobody in danger. `closed` are the seasons before `current`.
+ * (plan 52, M2): the one in play, while its pending objectives can still make
+ * it one, or the one after it; or whether the next miss does. A season of
+ * everything missed sacks anyone, so it puts nobody in danger before its last
+ * miss. `closed` are the seasons before `current`.
  */
 export function inDanger(
 	closed: readonly SeasonResult[],
 	current: SeasonResult,
-	pending: number,
 ): boolean {
 	const sacksAfter = (seasons: readonly SeasonResult[]) =>
 		sackingReason([...seasons, BAD_SEASON]) !== null;
-	const canStillBeBad = overHalf(
-		missedHalves(current) + HALVES * pending,
-		current.objectives.length + pending,
-	);
+	const canStillBeBad = mostlyMissed(missing(current, current.pending ?? 0));
 	return (
-		(canStillBeBad && sacksAfter(closed)) || sacksAfter([...closed, current])
+		(canStillBeBad && sacksAfter(closed)) ||
+		sacksAfter([...closed, current]) ||
+		nextMissSacks(closed, current)
 	);
 }

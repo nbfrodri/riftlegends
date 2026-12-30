@@ -38,6 +38,7 @@ import {
 } from "./reputation";
 import { closedSeason } from "./restored-boards";
 import { boardTrust } from "./sacking";
+import { seasonInPlay } from "./sacking-state";
 import { isPreseason } from "./season-days";
 
 // The money of a career (plan 30, #1612). In each preseason the board of every
@@ -217,11 +218,12 @@ export function restoreFinances(
  * The trust the request reads: the one the board shows. With the sacking off
  * it shows none and forgives every season, so here they count as played (A2).
  */
-function requestTrust({ sacking, history }: Career) {
-	const seasons = sacking
+function requestTrust(career: Career) {
+	const { sacking, history } = career;
+	const closed = sacking
 		? history
 		: history.map(({ season, objectives }) => ({ season, objectives }));
-	return boardTrust(seasons).trust;
+	return boardTrust([...closed, seasonInPlay(career)]).trust;
 }
 
 /** The club's yearly transfer budget while the user can ask for more (A1). */

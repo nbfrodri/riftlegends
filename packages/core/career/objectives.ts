@@ -1,7 +1,7 @@
 import type { BoardObjective, Competition } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
 import { eventPlaces } from "../competition/region-seats";
-import { splitsOf, stageKey } from "../competition/stage-model";
+import { sourcesOf, splitsOf, stageKey } from "../competition/stage-model";
 import type { Standings } from "../competition/standings";
 import { BY_PLACE, type ObjectiveRule, objectivesOf } from "./objective-rules";
 
@@ -74,12 +74,19 @@ export interface BoardSeason
 export type PlayedSplits = Pick<BoardSeason, "formats" | "stages">;
 
 /** The stages of the split of `objective`, in order. */
-function splitStages(season: PlayedSplits, { competition, split }: Placement) {
+export function splitStages(
+	season: PlayedSplits,
+	{ competition, split }: Placement,
+) {
 	const format = season.formats.find(({ id }) => id === competition);
 	return format ? (new Map(splitsOf(format)).get(split) ?? []) : [];
 }
 
-/** The last stage each team of a split reached, once every one is done. */
+/**
+ * Where each team finished a split, once every stage of it is done: teams that
+ * reached a later stage rank above, then the place in that stage. Tied teams
+ * share the better place.
+ */
 export function splitField(season: PlayedSplits, objective: Placement) {
 	const { competition } = objective;
 	const reached = new Map<string, { stage: number; rank: number }>();
@@ -89,14 +96,19 @@ export function splitField(season: PlayedSplits, objective: Placement) {
 		for (const { team: entrant, rank } of progress.standings.rows)
 			reached.set(entrant, { stage: index, rank });
 	}
-	return reached;
+	const all = [...reached.values()];
+	const placeOf = ({ stage, rank }: (typeof all)[number]) =>
+		1 +
+		all.filter(
+			(other) =>
+				other.stage > stage || (other.stage === stage && other.rank < rank),
+		).length;
+	return new Map(
+		[...reached].map(([team, own]) => [team, { ...own, place: placeOf(own) }]),
+	);
 }
 
-/**
- * Where `team` finished a split, once every stage of it is done: teams that
- * reached a later stage rank above, then the place in that stage. Tied teams
- * share the better place.
- */
+/** Where `team` finished a split, once every stage of it is done. */
 function splitPlacement(
 	season: BoardSeason,
 	objective: Placement,
@@ -105,19 +117,53 @@ function splitPlacement(
 	const reached = splitField(season, objective);
 	const own = reached?.get(team);
 	if (!reached || !own) return undefined;
-	let ahead = 0;
-	for (const other of reached.values())
-		if (
-			other.stage > own.stage ||
-			(other.stage === own.stage && other.rank < own.rank)
-		)
-			ahead++;
 	return {
-		placement: ahead + 1,
+		placement: own.place,
 		teams: reached.size,
 		playoffs: own.stage === splitStages(season, objective).length - 1,
 	};
 }
+
+/** Whether the seats of a split are given and none is for `team`. */
+function leftOut(season: PlayedSplits, objective: Placement, team: string) {
+	const stages = splitStages(season, objective);
+	const own = new Set(stages.map(({ id }) => id));
+	const closedTo = (source: ReturnType<typeof sourcesOf>[number]) => {
+		if (source.kind === "fixed") return !source.teams.includes(team);
+		if (source.kind !== "standing" && source.kind !== "bracket") return false;
+		const { competition = objective.competition, stage } = source;
+		// A seat from within the split is only for who already plays it.
+		if (competition === objective.competition && own.has(stage)) return true;
+		const origin = season.stages.get(stageKey({ competition, stage }));
+		return (
+			!!origin?.done &&
+			!origin.standings.rows.some(
+				(row) =>
+					row.team === team &&
+					(source.kind === "bracket" ||
+						(row.rank >= source.from && row.rank <= source.to)),
+			)
+		);
+	};
+	return stages.flatMap(sourcesOf).every(closedTo);
+}
+
+/**
+ * The `objectives` of `team` without a verdict, whose ids are `given`, that it
+ * can still meet: not those of a split it no longer reaches, which never get
+ * one (#2236).
+ */
+export const pendingObjectives = (
+	season: PlayedSplits,
+	team: string,
+	objectives: readonly BoardObjective[],
+	given: readonly string[],
+) =>
+	objectives.filter(
+		(objective) =>
+			!given.includes(objective.id) &&
+			(objective.kind === "qualify" || !leftOut(season, objective, team)),
+	);
 
 /** Whether `stages` of `competition` have played a series, or finished. */
 function underWay(

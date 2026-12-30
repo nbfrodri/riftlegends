@@ -104,7 +104,19 @@ describe("objectives by rank in the league (O1)", () => {
 				"notLast",
 			],
 		],
-		["LCS", []],
+		[
+			"LCS",
+			[
+				"final, worlds",
+				"top4, worlds",
+				"top4, msi or worlds",
+				"top6",
+				"playoffs",
+				"playoffs",
+				"notLast",
+				"notLast",
+			],
+		],
 		[
 			"CBLOL",
 			[

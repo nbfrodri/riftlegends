@@ -4,6 +4,7 @@ import { type Asked, clubObjectives } from "./club-objectives";
 import {
 	type BoardObjectives,
 	type BoardSeason,
+	pendingObjectives,
 	resolveObjectives,
 } from "./objectives";
 import {
@@ -60,7 +61,7 @@ function decision(
 
 /** A vacant club keeps its results but has no manager's history or decision. */
 function reviewClub(
-	current: SeasonResult,
+	{ current, pending }: ReturnType<typeof resultOf>,
 	sacking: boolean,
 	since?: number,
 	last?: AiBoard,
@@ -77,7 +78,8 @@ function reviewClub(
 			? last.inherited
 			: undefined;
 	const own = ownVerdicts({ current, ...(inherited && { inherited }) });
-	const seasons = previous ? [previous, own] : [own];
+	const played = { ...own, pending };
+	const seasons = previous ? [previous, played] : [played];
 	const { trust } = boardTrust(seasons);
 	const reason =
 		eligible && trust === 0 ? decision(seasons, last, current) : null;
@@ -92,19 +94,24 @@ function reviewClub(
 	};
 }
 
-/** The verdicts of the club's objectives so far this season. */
+/** The club's verdicts so far this season, and how many are still to come. */
 function resultOf(
 	season: BoardSeason,
 	{ objectives }: BoardObjectives,
 	team: string,
 ) {
+	const verdicts = resolveObjectives(season, team, objectives, []);
 	return {
-		season: season.year,
-		objectives: judged(
+		current: {
+			season: season.year,
+			objectives: judged(season, objectives, verdicts),
+		},
+		pending: pendingObjectives(
 			season,
+			team,
 			objectives,
-			resolveObjectives(season, team, objectives, []),
-		),
+			verdicts.map(({ objective }) => objective),
+		).length,
 	};
 }
 
@@ -114,7 +121,8 @@ export function startBoard(
 	team: string,
 	asked: Asked,
 ): AiBoard {
-	const current = resultOf(season, clubObjectives(season, asked)(team), team);
+	const objectives = clubObjectives(season, asked)(team);
+	const { current } = resultOf(season, objectives, team);
 	const inherited = current.objectives.map(({ id }) => id);
 	return {
 		previous: undefined,
@@ -139,10 +147,10 @@ export function reviewAiBoards(
 	);
 	for (const team of season.graph.teams.keys()) {
 		if (team === clubs.team && !clubs.sacked) continue;
-		const current = resultOf(season, objectivesOf(team), team);
+		const played = resultOf(season, objectivesOf(team), team);
 		result.set(
 			team,
-			reviewClub(current, clubs.sacking, arrivals.get(team), boards.get(team)),
+			reviewClub(played, clubs.sacking, arrivals.get(team), boards.get(team)),
 		);
 	}
 	return result;
@@ -161,11 +169,12 @@ export function applyAiVerdicts(
 		if (team === null) return manager;
 		const board = aiBoards.get(team);
 		const last = career.aiBoards.get(team);
-		if (!board?.reason || (last && sameVerdicts(last, board.current)))
-			return manager;
+		if (!season || !board?.reason) return manager;
+		if (last && sameVerdicts(last, board.current)) return manager;
 		vacancies.push(team);
+		const objectives = clubObjectives(season, career)(team);
 		aiBoards.set(team, {
-			...reviewClub(board.current, career.sacking),
+			...reviewClub(resultOf(season, objectives, team), career.sacking),
 			dismissed: id,
 		});
 		facts.push(

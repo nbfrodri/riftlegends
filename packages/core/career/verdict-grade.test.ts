@@ -32,8 +32,14 @@ const league = (size: number, type = "doubleElim") =>
 	({
 		id: "L",
 		stages: [
-			{ id: "regular", play: { type: "roundRobin", size: 16 } },
-			{ id: "playoffs", play: { type, size } },
+			{
+				...{ id: "regular", play: { type: "roundRobin", size: 16 } },
+				entrants: { kind: "fixed", teams: [] },
+			},
+			{
+				...{ id: "playoffs", play: { type, size } },
+				entrants: { kind: "standing", stage: "regular", from: 1, to: size },
+			},
 		],
 	}) as unknown as Competition;
 

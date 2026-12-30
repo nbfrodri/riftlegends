@@ -182,8 +182,7 @@ describe("D2, the last chance", () => {
 	 * the first split by one place, which alone does not sack (#2236), and would
 	 * reach the top four of the second one.
 	 */
-	function inDanger(sacking = true) {
-		const best = ["shoal", "breakwater"];
+	function inDanger(sacking = true, best = ["shoal", "breakwater"]) {
 		const game = askedCareer({
 			...{ rows: rowsOf("last-chance"), sacking },
 			content: forgeAt(50, (team) => (best.includes(team) ? 100 : 0), 6),
@@ -216,6 +215,20 @@ describe("D2, the last chance", () => {
 		answer(game, "stake-the-job");
 		// It is the worst ending: third again is a near miss, and the board waits.
 		expect(tells("career.sacked")(stepUntil(game, judged))).toBe(false);
+	});
+
+	it("ends in the sacking if the job at stake is lost by far", () => {
+		// Fifth of six: far from the final, which the stake asks for again.
+		const four = ["shoal", "breakwater", "sunspoke", "nightjar"];
+		const game = inDanger(true, four);
+		expect(careerOf(game).career.sacked).toBeNull();
+		answer(game, "stake-the-job");
+		const told = ofDecisions(stepUntil(game, judged));
+		expect(told).toMatchObject([
+			{ type: "career.objectiveResolved", met: false },
+			{ type: "career.sacked", reason: "grave" },
+		]);
+		expect(careerOf(game).career.sacked).toMatchObject({ reason: "grave" });
 	});
 
 	it("never comes with the sacking off", () => {
