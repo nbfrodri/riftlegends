@@ -4,6 +4,7 @@ import {
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
+import { weakPointsOf } from "../club-ai/profiles";
 import { lineupsOf } from "../content/content-index";
 import { roundHalfEven } from "../math/int";
 import type { MarketPlayer, MarketState } from "./market-people";
@@ -38,9 +39,6 @@ export interface Squads {
 	/** Whether he would start in `team`: until #1705 a club does not choose. */
 	readonly wouldStart: (player: MarketPlayer, team: string) => boolean;
 }
-
-/** From this many points below its squad, a position is weak (M1). */
-const WEAK_POINTS = 5;
 
 const slot = (team: string, role: Role) => `${team}/${role}`;
 
@@ -140,14 +138,14 @@ export const vacanciesOf = ({ starters }: Squad): Gap[] =>
 		starter: null,
 	}));
 
-/** Whether a starter of `level` is well below his squad. */
-const isWeak = (level: number, squad: Pick<Squad, "level">) =>
-	level <= squad.level - WEAK_POINTS;
-
-/** What the club needs, the most urgent first: vacancies and weak positions. */
-export function gapsOf(squad: Squad): Gap[] {
+/**
+ * What the club needs, the most urgent first: vacancies and the positions its
+ * manager sees as weak.
+ */
+export function gapsOf(squad: Squad, profile: ManagerProfile): Gap[] {
+	const weakest = squad.level - weakPointsOf(profile);
 	const weak = [...squad.starters]
-		.filter(([, { level }]) => isWeak(level, squad))
+		.filter(([, { level }]) => level <= weakest)
 		.sort(([, a], [, b]) => a.level - b.level)
 		.map(([role, starter]) => ({ role, starter }));
 	return [...vacanciesOf(squad), ...weak];

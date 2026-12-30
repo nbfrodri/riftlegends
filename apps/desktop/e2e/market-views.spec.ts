@@ -17,7 +17,8 @@ const words = {
 		turn: "Te toca responder",
 		over: "Cerradas en esta ventana",
 		contract: "Contrato",
-		dearest: /Aiming.*Mejoran en ADC/,
+		dearest: /Aiming.*Mejoran en ADC(?!, y )/,
+		decisive: /VicLa.*quieren ganar ya/,
 		joins: "Llegan",
 	},
 	"en-US": {
@@ -29,7 +30,8 @@ const words = {
 		turn: "Your turn",
 		over: "Closed in this window",
 		contract: "Contract",
-		dearest: /Aiming.*They get better at ADC/,
+		dearest: /Aiming.*They get better at ADC(?!, and )/,
+		decisive: /VicLa.*they want to win now/,
 		joins: "Arrivals",
 	},
 } as const;
@@ -104,6 +106,9 @@ for (const [systemLocale, text] of Object.entries(words))
 			await view(text.moves).check({ force: true });
 			const chosen = main.getByRole("button", { name: text.dearest }).last();
 			await expect(chosen).toBeVisible();
+			await expect(
+				main.getByRole("button", { name: text.decisive }).first(),
+			).toBeVisible();
 			await fits(page);
 			const face = main
 				.getByRole("listitem", { name: "Gen.G", exact: true })

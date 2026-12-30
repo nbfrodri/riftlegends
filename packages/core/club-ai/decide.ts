@@ -1,4 +1,5 @@
 import type {
+	ClubDecision,
 	ClubDecisionFactor,
 	ManagerProfile,
 } from "@rift-legends/contracts";
@@ -52,6 +53,17 @@ function score(option: DecisionOption, profile: ManagerProfile): ScoredOption {
 		? { ...option, total }
 		: { ...option, profile: { profile, points }, total };
 }
+
+/** The breakdown of an option as the facts tell it. */
+export const toldDecision = ({
+	lines,
+	profile,
+}: ScoredOption): ClubDecision => ({
+	points: Object.fromEntries(
+		lines.map(({ factor, points }) => [factor, points]),
+	),
+	...(profile && { profile }),
+});
 
 const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 

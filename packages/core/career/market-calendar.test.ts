@@ -4,7 +4,8 @@ import type { RunningSeason } from "../competition/handlers";
 import { client, factsOf } from "../competition/season.fixtures";
 import { packagedMatchContent } from "../content";
 import { min } from "../math/int";
-import { internationalsOf, lastWindow, marketDays } from "./market-calendar";
+import { lastWindow, marketDays } from "./market-calendar";
+import { internationalsOf } from "./market-internationals";
 
 // Plan 17, W1 to W4 (#1617): the days a career's clubs can trade, from the
 // formats and the results of the season in play.
