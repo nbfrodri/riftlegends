@@ -43,6 +43,15 @@ interface EventProps {
 	onOpenEvent: () => void;
 }
 
+/** Nothing is being played before the first series of an event. */
+function titleOf({ over, row, slots }: EventRead) {
+	if (over) return "competition.champion";
+	return row.status === "pending" &&
+		slots.every(({ status }) => status !== "played")
+		? "career.home.event.soon"
+		: "career.home.event.title";
+}
+
 export function EventCard(props: EventProps) {
 	const { t } = useTranslation();
 	const { event, home, season, teamName } = props;
@@ -60,7 +69,7 @@ export function EventCard(props: EventProps) {
 					id={title}
 					className="shrink-0 font-semibold text-[clamp(15px,1.15vw,20px)] leading-tight"
 				>
-					{t(event.over ? "competition.champion" : "career.home.event.title")}
+					{t(titleOf(event))}
 				</h2>
 				<p className={cn(body, "truncate text-muted leading-tight")}>
 					<BackText
@@ -123,7 +132,12 @@ function Upcoming({
 	const side = (index: 0 | 1) => {
 		const { id, ...read } = sides[index];
 		const away = index === 1;
-		if (!id) return <Undecided away={away} />;
+		if (!id)
+			return (
+				<Undecided away={away}>
+					{t("competition.schedule.toBeDecided")}
+				</Undecided>
+			);
 		return (
 			<Side
 				{...{ id, away, size, standings, teamName }}

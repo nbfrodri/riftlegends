@@ -341,6 +341,7 @@
 	"career.home.record": "Series",
 	"career.home.noStandings": "Tu fase no tiene clasificación.",
 	"career.home.event.title": "En juego, sin tu equipo",
+	"career.home.event.soon": "Próximo torneo, sin tu equipo",
 	"career.home.event.backAgainst": "Vuelves a jugar el {{date}} contra {{team}}",
 	"career.home.event.back": "Vuelves a jugar el {{date}}",
 	"career.home.event.backIn": "Vuelves a jugar en {{event}}",

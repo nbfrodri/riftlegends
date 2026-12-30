@@ -128,7 +128,7 @@ export function NextSeries(props: HeroProps) {
 							/>
 						</Side>
 					) : (
-						<Undecided away />
+						<Undecided away>{t("career.home.tbd")}</Undecided>
 					)}
 				</>
 			) : (
@@ -173,8 +173,13 @@ export function seriesLabel(
 }
 
 /** The side of a team that others still have to decide. */
-export function Undecided({ away = false }: { away?: boolean }) {
-	const { t } = useTranslation();
+export function Undecided({
+	away = false,
+	children,
+}: {
+	away?: boolean;
+	children: string;
+}) {
 	return (
 		<p
 			className={cn(
@@ -182,7 +187,7 @@ export function Undecided({ away = false }: { away?: boolean }) {
 				away && "justify-self-end text-right",
 			)}
 		>
-			{t("career.home.tbd")}
+			{children}
 		</p>
 	);
 }
