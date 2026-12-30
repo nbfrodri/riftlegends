@@ -82,6 +82,8 @@ export const NEWS_VARIANTS = 2;
 
 /** The most items a week tells (N2). */
 export const NEWS_MAX = 8;
+/** The most series of a streak that are drawn. */
+export const NEWS_RUN = 8;
 
 const manager = aiManager.pick({ id: true, nick: true });
 
@@ -203,6 +205,18 @@ const figure = z.discriminatedUnion("kind", [
 			z.strictObject({ league: competitionId, club: teamId.nullable() }),
 		),
 	}),
+	/** The last series of a streak, the first one first, its club's games first. */
+	z.strictObject({
+		kind: z.literal("run"),
+		series: z
+			.array(
+				z.strictObject({
+					rival: teamId,
+					score: z.tuple([z.int().min(0), z.int().min(0)]),
+				}),
+			)
+			.max(NEWS_RUN),
+	}),
 	/** How a decision ended, with what that gave or took. */
 	z.strictObject({
 		kind: z.literal("outcome"),
@@ -244,6 +258,13 @@ export const newsItem = z.strictObject({
 		}),
 	),
 	clubs: z.array(teamId),
+	/**
+	 * The clubs that are drawn whole, each with who played its last game until
+	 * the week ended, in lineup order.
+	 */
+	fives: z.array(
+		z.strictObject({ club: teamId, players: z.array(playerId).max(5) }),
+	),
 	/** 3, the most important. */
 	importance: z.int().min(1).max(3),
 	/** About the user's club of that day, its league or the rest. */
