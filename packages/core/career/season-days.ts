@@ -33,7 +33,9 @@ export const isPreseason = ({ season, dayLog }: Days) =>
 
 /** The day of the last series still to play; none once the season is over. */
 export const lastSeriesDay = (season: RunningSeason) =>
-	projectSchedule(season).findLast(({ status }) => status !== "played")?.day;
+	projectSchedule(season)
+		.filter(({ status }) => status !== "played")
+		.at(-1)?.day;
 
 /**
  * The next series, market round or search return. A half-played day stays

@@ -13,7 +13,8 @@ export type MailKind =
 	| "objective"
 	| "poached"
 	| "ending"
-	| "dilemma";
+	| "dilemma"
+	| "search";
 
 /** A message that is over, as the store keeps it. */
 export interface MailRow extends MailCursor {

@@ -46,7 +46,7 @@ import { careerOffers, careerOverview, careerSeasonOverview } from "./overview";
 import { answerRequest, withRequests } from "./requests";
 import { enableSacking } from "./sacking-state";
 import { cancelSearch, marketSearches, startSearch } from "./search/orders";
-import { closeSearches } from "./search/state";
+import { closeSearches, leaveSearches } from "./search/state";
 import { orRest } from "./season-days";
 import { careerSoloqView } from "./soloq";
 import { assignStaff, withSeriesStaff } from "./staff";
@@ -125,7 +125,7 @@ const withSearches = following((before, career) => {
 	if (before.season.season?.year !== career.season.season?.year)
 		return closeSearches(step, "seasonEnded");
 	return before.team !== career.team || career.sacked
-		? closeSearches(step, "changedClub")
+		? leaveSearches(step)
 		: step;
 });
 

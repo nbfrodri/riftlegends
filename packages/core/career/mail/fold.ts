@@ -42,6 +42,8 @@ export const MAIL_FACTS = [
 	"dilemma.opened",
 	"dilemma.answered",
 	"dilemma.settled",
+	"search.started",
+	"search.finished",
 ] as const;
 
 class MailFold extends OfferThreads {
@@ -77,6 +79,11 @@ class MailFold extends OfferThreads {
 	private leaveClub(position: number) {
 		for (const thread of [...this.threads.values()]) {
 			if (thread.kind === "bench") continue;
+			// Whoever it was for has gone, and nobody will read its list (N1).
+			if (thread.kind === "search") {
+				this.threads.delete(thread.id);
+				continue;
+			}
 			if (thread.kind === "talks" && waits(thread)) this.drop(thread);
 			else if (!isOver(thread))
 				this.keep({
@@ -102,6 +109,8 @@ class MailFold extends OfferThreads {
 
 	private openSeason(fact: Fact) {
 		for (const thread of [...this.threads.values()]) {
+			// Its own fact, right after, says that it ended with the season.
+			if (thread.kind === "search") continue;
 			if (thread.kind === "talks" && waits(thread)) this.drop(thread);
 			// The facts of a season end the matters of the last one, not older.
 			else if (thread.year < this.year && !isOver(thread))
@@ -173,12 +182,45 @@ class MailFold extends OfferThreads {
 					() => fact.answer === "expired",
 				);
 			case "staff.signed":
-				if (this.team !== null && fact.from === this.team)
-					this.tell("poached", `poached-${fact.person}`, [position], position);
-				return;
+				if (this.team === null || fact.from !== this.team) return;
+				this.tell("poached", `poached-${fact.person}`, [position], position);
+				return this.searchEnded(fact.person, position, this.day);
+			case "search.started": {
+				const { person, until } = fact;
+				const matter = { of: person, facts: [position], turn: "other" } as const;
+				return this.keep({
+					...this.open("search", `search-${person}`, position),
+					// Its list has no day of its own: it comes on this one.
+					day: until,
+					matters: [matter],
+				});
+			}
+			case "search.finished": {
+				const { found, person } = fact;
+				if (!("closed" in found)) return this.searchEnded(person, position);
+				return found.closed === "seasonEnded"
+					? this.searchEnded(person, position, this.day)
+					: this.searchEnded(person, null);
+			}
 			default:
 				return this.boardStep(fact);
 		}
+	}
+
+	/** What the user ended has no message (N1): then `position` is `null`. */
+	private searchEnded(person: string, position: number | null, day?: number) {
+		const thread = this.find(({ key }) => key === `search-${person}`);
+		const [matter] = thread?.matters ?? [];
+		if (!thread || !matter) return;
+		if (position !== null) {
+			const facts = [...matter.facts, position];
+			this.keep({
+				...{ ...thread, position, news: position, year: this.year },
+				day: day ?? thread.day,
+				matters: [{ ...matter, facts, turn: "over" }],
+			});
+		}
+		this.threads.delete(thread.id);
 	}
 
 	private boardStep(fact: NewsFact) {

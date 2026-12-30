@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { contractMoney, money } from "../finance";
 import { playerId, staffId } from "../ids";
+import { ROLES } from "../roles";
 import { dilemmaAbout, dilemmaChoice, openDilemma } from "./dilemmas";
 import { marketOfferId, offerAsk, openRequest } from "./market";
 import { boardObjective, competitionId, offerId, teamId } from "./schemas";
@@ -167,6 +168,19 @@ const keptPoached = kept.extend({
 	fee: money,
 });
 
+/** Someone of the user's staff is back from a search, or never will be. */
+const keptSearch = kept.extend({
+	kind: z.literal("search"),
+	staff: staffId,
+	role: z.enum(ROLES),
+	/** The day they were due: with `staff` and the season, its list. */
+	until: z.int(),
+	/** `left`: another club took them halfway. */
+	outcome: z.enum(["found", "nobody", "left", "seasonEnded"]),
+	/** Those found, the best first. */
+	players: z.array(playerId).max(5),
+});
+
 /** A decision the user was asked for. */
 const keptDilemma = kept.extend({
 	kind: z.literal("dilemma"),
@@ -201,6 +215,7 @@ export const keptMail = z.strictObject({
 				keptPoached,
 				keptEnding,
 				keptDilemma,
+				keptSearch,
 			]),
 		)
 		.max(MAIL_PAGE),

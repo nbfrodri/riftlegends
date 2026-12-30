@@ -177,6 +177,20 @@ function toldDilemma([facts = []]: readonly Facts[]): Told<"dilemma"> | null {
 	};
 }
 
+function toldSearch([facts = []]: readonly Facts[]): Told<"search"> | null {
+	const started = factIn(facts, "search.started");
+	const end = facts.at(-1);
+	if (!started || !end || end === started) return null;
+	const { person: staff, until, need } = started;
+	const told = { staff, until, role: need.role, players: [] };
+	if (end.type !== "search.finished") return { ...told, outcome: "left" };
+	const { found } = end;
+	if ("closed" in found) return { ...told, outcome: "seasonEnded" };
+	if ("limit" in found) return { ...told, outcome: "nobody" };
+	const players = found.candidates.map(({ player }) => player);
+	return { ...told, players, outcome: "found" };
+}
+
 const TOLD = {
 	offers: toldOffers,
 	talks: toldTalks,
@@ -186,6 +200,7 @@ const TOLD = {
 	poached: toldPoached,
 	ending: toldEnding,
 	dilemma: toldDilemma,
+	search: toldSearch,
 };
 
 /** The message of a row; none if its facts are not ones this build writes. */

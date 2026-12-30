@@ -29,6 +29,7 @@ const message = {
 		"poached",
 		"ending",
 		"dilemma",
+		"search",
 	]),
 	team: z.string().nullable(),
 	news: z.int().nullable(),

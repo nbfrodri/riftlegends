@@ -507,7 +507,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 10 });
+		).toEqual({ version: 11 });
 	});
 
 	// #1733 shipped version 5 with the ranking and none of the history (#1716).
@@ -544,7 +544,7 @@ describe("projection tables apart from the facts (R2)", () => {
 			peek(path, (db) =>
 				db.prepare("SELECT version FROM projections_meta").get(),
 			),
-		).toEqual({ version: 10 });
+		).toEqual({ version: 11 });
 		for (const key of ["placings", "rosters", "rankingWeeks"] as const)
 			expect(rows[key].length).toBeGreaterThan(0);
 	});
@@ -554,7 +554,7 @@ describe("the columns of the projections", () => {
 	// The tables are a cache: changing a column without raising the version
 	// leaves old files with the old columns. When this fails, raise
 	// PROJECTIONS_VERSION and pin the new columns and version here.
-	it("are the ones of version 10", () => {
+	it("are the ones of version 11", () => {
 		const path = save(file(), [50]);
 		const columns = (table: string) =>
 			peek(path, (db) =>
@@ -579,7 +579,7 @@ describe("the columns of the projections", () => {
 			newsWeeks: columns("projections_weeks"),
 			mail: columns("projections_mail"),
 		}).toEqual({
-			version: { version: 10 },
+			version: { version: 11 },
 			newsWeeks: ["year", "week", "position"],
 			mail: ["id", "position", "row"],
 			honours: ["year", "competition", "team", "position", "mvp"],

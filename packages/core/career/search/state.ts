@@ -68,3 +68,11 @@ export function closeSearches(
 	}
 	return { career, facts };
 }
+
+/** The lists stay with the club they were made for, as who made them does. */
+export function leaveSearches(step: MarketStep): MarketStep {
+	const { career, facts } = closeSearches(step, "changedClub");
+	return career.searches?.lists.length
+		? { career: { ...career, searches: empty }, facts }
+		: { career, facts };
+}

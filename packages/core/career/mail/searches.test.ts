@@ -30,6 +30,11 @@ const searchesIn = (game: StaffGame) =>
 function delivered(level: number) {
 	const game = staffMarket();
 	enrich(game, "forge");
+	game.move({
+		type: "contract.released",
+		player: "sunspoke-mid",
+		team: "sunspoke",
+	});
 	setLevels(game, { "forge-top": 50, [target]: level });
 	sign(game, target, { buyout: 50_000 });
 	rest(game, -20);
