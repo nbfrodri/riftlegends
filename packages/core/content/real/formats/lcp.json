@@ -12,7 +12,34 @@
 				"startWeek": 2,
 				"weeks": 4,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					2,
+					2,
+					2,
+					0,
+					0,
+					0,
+					0,
+					2,
+					2,
+					2,
+					0,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2
+				]
 			},
 			"entrants": {
 				"kind": "fixed",
@@ -44,7 +71,27 @@
 				"startWeek": 6,
 				"weeks": 3,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					1,
+					1,
+					1,
+					1,
+					0,
+					0,
+					0,
+					0,
+					0,
+					0,
+					0,
+					0,
+					0,
+					0,
+					1,
+					1,
+					1,
+					1
+				]
 			},
 			"entrants": {
 				"kind": "standing",
@@ -92,7 +139,55 @@
 				"startWeek": 13,
 				"weeks": 7,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					2,
+					2,
+					0,
+					0,
+					0,
+					0,
+					0,
+					2,
+					2,
+					0,
+					0,
+					0,
+					0,
+					0,
+					2,
+					2,
+					0,
+					0,
+					0,
+					0,
+					0,
+					2,
+					2,
+					0,
+					0,
+					0,
+					0,
+					0,
+					2,
+					2,
+					0,
+					0,
+					0,
+					0,
+					0,
+					2,
+					2,
+					0,
+					0,
+					0,
+					0,
+					0,
+					2,
+					2
+				]
 			},
 			"entrants": {
 				"kind": "fixed",
@@ -124,7 +219,27 @@
 				"startWeek": 20,
 				"weeks": 3,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					1,
+					1,
+					0,
+					0,
+					0,
+					0,
+					1,
+					1,
+					1,
+					0,
+					0,
+					0,
+					0,
+					1,
+					1,
+					1
+				]
 			},
 			"entrants": {
 				"kind": "standing",
@@ -172,7 +287,31 @@
 				"startWeek": 29,
 				"weeks": 4,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					2,
+					2,
+					0,
+					0,
+					0,
+					2,
+					2,
+					2,
+					1,
+					0,
+					0,
+					0,
+					1,
+					1,
+					1,
+					1,
+					0,
+					0,
+					0,
+					1
+				]
 			},
 			"entrants": {
 				"kind": "fixed",
@@ -218,7 +357,11 @@
 				"startWeek": 32,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					1
+				]
 			},
 			"parallelGroup": "split-3-seeding",
 			"entrants": {
@@ -245,7 +388,12 @@
 				"startWeek": 32,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					1
+				]
 			},
 			"parallelGroup": "split-3-seeding",
 			"entrants": {
@@ -272,7 +420,13 @@
 				"startWeek": 32,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					0,
+					1
+				]
 			},
 			"entrants": [
 				{
@@ -306,7 +460,20 @@
 				"startWeek": 33,
 				"weeks": 2,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					1,
+					1,
+					1,
+					1,
+					0,
+					0,
+					0,
+					0,
+					0,
+					1,
+					1
+				]
 			},
 			"entrants": [
 				{

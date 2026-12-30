@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import {
 	type Competition,
 	competitionSchema,
+	MAX_SERIES_PER_DAY,
 } from "@rift-legends/contracts/competition-format";
 import { realSnapshotSchema } from "@rift-legends/contracts/real-snapshot";
 import type { LeagueStage } from "./league-format-definitions.ts";
@@ -49,15 +50,44 @@ export function leagueSource(id: LeagueId) {
 	return { definition, file, snapshot, all, roster, evidence };
 }
 
+/** Series the game plays in a round robin, which can have fewer teams than the real one. */
+const seriesIn = ({ play }: LeagueStage) =>
+	play.type === "roundRobin"
+		? (play.rounds * play.size * (play.size - 1)) / 2
+		: 0;
+
+/**
+ * The series of each day from `start`, as they were played. Those over the cap
+ * of a day go to one more day, just before the last days in a row.
+ */
+function seriesByDay(
+	stage: LeagueStage,
+	days: readonly number[],
+	start: number,
+) {
+	const last = Math.max(...days);
+	const planned = Array.from({ length: last - start + 1 }, (_, index) =>
+		Math.min(
+			days.filter((day) => day === start + index).length,
+			MAX_SERIES_PER_DAY,
+		),
+	);
+	const missing =
+		seriesIn(stage) - planned.reduce((sum, series) => sum + series, 0);
+	if (missing > 0) planned[planned.lastIndexOf(0)] = missing;
+	return planned;
+}
+
 function realWindow(stage: LeagueStage, rows: LeagueSeries[]) {
 	if (!rows.length) throw new Error(`No snapshot series for ${stage.id}`);
-	const first = Math.floor(Math.min(...rows.map(({ day }) => day)) / 7);
-	const last = Math.floor(Math.max(...rows.map(({ day }) => day)) / 7);
+	const days = rows.map(({ day }) => day);
+	const startWeek = Math.floor(Math.min(...days) / 7);
 	return {
-		startWeek: first,
-		weeks: last + 1 - first,
+		startWeek,
+		weeks: Math.floor(Math.max(...days) / 7) + 1 - startWeek,
 		matchDays: 7,
-		maxSeriesPerDay: 4,
+		maxSeriesPerDay: MAX_SERIES_PER_DAY,
+		seriesByDay: seriesByDay(stage, days, startWeek * 7),
 	};
 }
 

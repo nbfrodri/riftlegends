@@ -12,7 +12,34 @@
 				"startWeek": 1,
 				"weeks": 4,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					1,
+					1,
+					1,
+					1,
+					1
+				]
 			},
 			"entrants": {
 				"kind": "fixed",
@@ -55,7 +82,11 @@
 				"startWeek": 5,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					1
+				]
 			},
 			"parallelGroup": "cup-playin-r1",
 			"entrants": [
@@ -92,7 +123,11 @@
 				"startWeek": 5,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					1
+				]
 			},
 			"parallelGroup": "cup-playin-r1",
 			"entrants": [
@@ -129,7 +164,12 @@
 				"startWeek": 5,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					1
+				]
 			},
 			"parallelGroup": "cup-playin-r2",
 			"entrants": [
@@ -165,7 +205,12 @@
 				"startWeek": 5,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					1
+				]
 			},
 			"parallelGroup": "cup-playin-r2",
 			"entrants": [
@@ -201,7 +246,13 @@
 				"startWeek": 5,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					0,
+					1
+				]
 			},
 			"entrants": [
 				{
@@ -235,7 +286,27 @@
 				"startWeek": 6,
 				"weeks": 3,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					1,
+					1,
+					1,
+					1,
+					0,
+					0,
+					0,
+					1,
+					1,
+					1,
+					1,
+					0,
+					0,
+					0,
+					0,
+					0,
+					1,
+					1
+				]
 			},
 			"entrants": [
 				{
@@ -313,7 +384,76 @@
 				"startWeek": 12,
 				"weeks": 10,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2
+				]
 			},
 			"entrants": {
 				"kind": "fixed",
@@ -347,7 +487,20 @@
 				"startWeek": 22,
 				"weeks": 2,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					1,
+					1,
+					0,
+					0,
+					0,
+					0,
+					1,
+					1,
+					1
+				]
 			},
 			"entrants": {
 				"kind": "standing",
@@ -391,7 +544,41 @@
 				"startWeek": 29,
 				"weeks": 5,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2,
+					0,
+					0,
+					2,
+					2,
+					2,
+					2,
+					2
+				]
 			},
 			"entrants": {
 				"kind": "standing",
@@ -420,7 +607,16 @@
 				"startWeek": 33,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					0,
+					0,
+					0,
+					0,
+					1
+				]
 			},
 			"parallelGroup": "season-playin-r1",
 			"entrants": [
@@ -455,7 +651,10 @@
 				"startWeek": 34,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					1
+				]
 			},
 			"parallelGroup": "season-playin-r1",
 			"entrants": [
@@ -490,7 +689,11 @@
 				"startWeek": 34,
 				"weeks": 1,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					1
+				]
 			},
 			"entrants": [
 				{
@@ -524,7 +727,27 @@
 				"startWeek": 34,
 				"weeks": 3,
 				"matchDays": 7,
-				"maxSeriesPerDay": 4
+				"maxSeriesPerDay": 4,
+				"seriesByDay": [
+					0,
+					0,
+					1,
+					1,
+					0,
+					1,
+					1,
+					1,
+					1,
+					1,
+					1,
+					0,
+					0,
+					0,
+					0,
+					0,
+					1,
+					1
+				]
 			},
 			"entrants": [
 				{
