@@ -1,5 +1,6 @@
 import type { DraftView } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { Check, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,7 +24,10 @@ const WAITING =
 
 export const HELP_BUTTON = "[data-help-button]";
 
-/** The big text: the user's selection, whose turn it is or why it stopped. */
+/**
+ * The big text: the user's selection, whose turn it is or why it stopped. The
+ * user's shrinks with the room Confirm leaves it, so it is never cut.
+ */
 function TurnText(props: {
 	team: string;
 	mine: boolean;
@@ -33,9 +37,12 @@ function TurnText(props: {
 	const { rejection } = useDraftSession();
 	return (
 		// The failed save's dialog, or an alert, has already said a refusal.
-		<div aria-live={rejection ? "off" : "polite"} className="min-w-0">
+		<div
+			aria-live={rejection ? "off" : "polite"}
+			className="@container min-w-0 flex-1"
+		>
 			{props.mine ? (
-				<h2 className="truncate font-bold font-display text-[clamp(24px,2.5vw,38px)] leading-[1.15] tracking-champion">
+				<h2 className="truncate font-bold font-display text-[min(clamp(24px,2.5vw,38px),8cqi)] leading-[1.15] tracking-champion">
 					{props.selected?.name ?? t("draft.board.choose")}
 				</h2>
 			) : rejection ? (
@@ -68,6 +75,7 @@ export function TurnBar(props: {
 	const { options, coached, inSeason, rejection } = useDraftSession();
 	const { turn, view, mine, selected, helpOpen } = props;
 	const [confirmedView, setConfirmedView] = useState<DraftView | null>(null);
+	const missing = !!inSeason?.career && view.assistant !== "ready";
 	const busy = confirmedView === view;
 	const confirm = async () => {
 		setConfirmedView(view);
@@ -116,20 +124,30 @@ export function TurnBar(props: {
 					{label}
 				</p>
 				<div className="flex min-w-0 shrink-0 items-center gap-2">
-					{/* In a career the assistant helps, not the coach (#1626). */}
-					{!coached && !inSeason?.career && (
-						<Button
-							variant="secondary"
-							className={COMPACT}
-							data-help-button
-							aria-expanded={helpOpen}
-							aria-controls={helpOpen ? HELP_PANEL_ID : undefined}
-							disabled={!mine || busy}
-							onClick={() => props.onHelpOpen(!helpOpen)}
+					{!coached && (
+						<Tooltip
+							disabled={!missing}
+							content={t(
+								view.assistant === "searching"
+									? "draft.help.searching"
+									: "draft.help.missing",
+							)}
+							focusable
 						>
-							<Lightbulb aria-hidden="true" className="size-3.5" />
-							{t("draft.help.ask")}
-						</Button>
+							<Button
+								variant="secondary"
+								className={COMPACT}
+								data-help-button
+								aria-expanded={helpOpen}
+								aria-controls={helpOpen ? HELP_PANEL_ID : undefined}
+								disabled={!mine || busy || missing}
+								focusableWhenDisabled={missing}
+								onClick={() => props.onHelpOpen(!helpOpen)}
+							>
+								<Lightbulb aria-hidden="true" className="size-3.5" />
+								{t("draft.help.ask")}
+							</Button>
+						</Tooltip>
 					)}
 					{helpOpen && (
 						<CoachHelp

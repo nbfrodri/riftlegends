@@ -1,4 +1,4 @@
-import type { AiSettings } from "@rift-legends/contracts";
+import type { AiContent, AiSettings } from "@rift-legends/contracts";
 import {
 	chooseRanked,
 	type Decision,
@@ -21,6 +21,8 @@ import { lookahead, type Reply } from "../ai/lookahead";
 import { PROFILES } from "../ai/profiles";
 import type { DraftAction, Order } from "../draft-rules/order";
 import { type Fixed, mul, SCALE } from "../math/fixed";
+import type { ByRole } from "../meta/power";
+import type { Tier } from "../meta/tiers";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
@@ -90,18 +92,34 @@ interface TurnDecision {
 	readonly replies: ReadonlyMap<string, Reply>;
 }
 
+/** A separate content identity keeps the scorer caches private to this reading. */
+function asRead(content: AiContent, tiers: ByRole<Tier>): AiContent {
+	return {
+		...content,
+		champions: content.champions.map((champion) => ({
+			...champion,
+			positions: champion.positions.map((position) => ({
+				...position,
+				tier: tiers[position.role].get(champion.id) ?? position.tier,
+			})),
+		})),
+	};
+}
+
 /** What the AI reads of the series in the turn of `next`. */
 function contextOf(
 	state: SeriesState,
 	config: SeriesConfig,
 	next: ChampionTurn,
 	settings: AiSettings,
+	tiers?: ByRole<Tier>,
 ): AiContext {
 	const draft = state.draft as GameDraft;
+	const content = state.content as AiContent;
 	const mine = config.teams.indexOf(next.team);
 	const { picks, bans } = availabilityInput(config, state);
 	return {
-		content: state.content as NonNullable<SeriesState["content"]>,
+		content: tiers ? asRead(content, tiers) : content,
 		team: next.team,
 		rival: other(config, next.team),
 		order: (draft.first === next.side ? "first" : "last") as Order,
@@ -178,8 +196,9 @@ export function decideTurn(
 	next: ChampionTurn,
 	settings: AiSettings,
 	scope: "ai" | "assist",
+	tiers?: ByRole<Tier>,
 ): TurnDecision | null {
-	const ctx = contextOf(state, config, next, settings);
+	const ctx = contextOf(state, config, next, settings, tiers);
 	const free = freeIn(state, config);
 	const ids = free(next.team, ctx.picks);
 	if (ids.length === 0) return null;
