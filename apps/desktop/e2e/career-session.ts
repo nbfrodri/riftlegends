@@ -40,5 +40,13 @@ export async function careerSession(app: ElectronApplication) {
 				body({ kind, params: {} }),
 			)) as Answer
 		).view as V;
-	return { send, query };
+	const end = async () => {
+		if (opened.sessionId === undefined) throw new Error("no career session");
+		const answer = await app.evaluate(
+			(_, id) => riftCore.end(id),
+			opened.sessionId,
+		);
+		expect(answer).toMatchObject({ ok: true });
+	};
+	return { send, query, end };
 }

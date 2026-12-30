@@ -98,6 +98,20 @@ describe("draft.ai with the user's coach (plan 59)", () => {
 		expect(none).not.toEqual(balanced(5));
 	});
 
+	it("T9: quick advice without a coach still uses balanced normal", () => {
+		const advice = (match: MatchContent) => {
+			const series = userSeries({ match });
+			draftUntil(series, (t) => t.team === USER && t.action === "ban");
+			return series.advice();
+		};
+		const none = advice(withCoach(null));
+		expect(none).not.toHaveProperty("assistant");
+		expect(none.options).toHaveLength(3);
+		expect(none).toEqual(
+			advice(withCoach({ name: "A", personality: "balanced", rating: 30 })),
+		);
+	});
+
 	it("N2: without the coach, the user's turn stays the user's", () => {
 		const series = userSeries();
 		for (const action of ["side", "ban", "pick", "roles"]) {

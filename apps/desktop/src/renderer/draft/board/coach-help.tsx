@@ -2,6 +2,7 @@ import { CONTRACT_VERSION, type DraftAdvice } from "@rift-legends/contracts";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
+import { Level } from "../../database/staff-person";
 import { ChampionPortrait } from "../champion-portrait";
 import { useMyCoach } from "../coach-control";
 import { championLabel, teamName, useDraftSession } from "../session";
@@ -12,6 +13,10 @@ export const HELP_PANEL_ID = "coach-help";
 
 /** Reasons of each option in view (user decision, 28-12). */
 const REASONS = 3;
+
+/** The small text over the assistant's name. */
+const NOTE =
+	"block self-start font-normal font-sans text-[13px] text-muted leading-tight tracking-normal";
 
 const everyFact = () => true;
 
@@ -71,7 +76,7 @@ export function CoachHelp(props: {
 }) {
 	const { t } = useTranslation();
 	const id = useId();
-	const { sessionId, options, view, mine } = useDraftSession();
+	const { sessionId, options, view, mine, inSeason } = useDraftSession();
 	const coach = useMyCoach();
 	const advice = useCoreQuery(
 		{ v: CONTRACT_VERSION, kind: "draft.advice", sessionId, params: {} },
@@ -81,6 +86,8 @@ export function CoachHelp(props: {
 		advice.data?.game === view?.game && advice.data?.step === props.step
 			? advice.data
 			: null;
+	const assistant = current?.assistant;
+	const career = !!inSeason?.career;
 	const strongest = strongestOf(
 		current?.options.flatMap((option) => option.components) ?? [],
 	);
@@ -91,23 +98,45 @@ export function CoachHelp(props: {
 			aria-busy={advice.isFetching}
 			className="absolute inset-x-0 bottom-full z-20 max-h-[min(58vh,560px)] scroll-edge overscroll-contain border-line border-t bg-panel py-3 pr-[7px] pl-[15px] text-[13px] shadow-[0_-12px_32px_rgb(0_0_0/0.45)]"
 		>
-			<h3
-				id={id}
+			<div
+				data-help-header
 				className="mb-2 flex items-center gap-2 font-bold font-display text-[17px] tracking-heading"
 			>
 				{mine && (
 					<TeamCrest
 						id={mine}
 						name={teamName(options, mine)}
-						className="size-6 shrink-0"
+						className={`${career ? "size-8" : "size-6"} shrink-0`}
 					/>
 				)}
-				<span className="truncate">
-					{coach
-						? t("draft.help.title", { coach })
-						: t("draft.help.titleUnnamed")}
-				</span>
-			</h3>
+				{career ? (
+					<div className="grid min-w-0 flex-1 leading-tight">
+						{/* The name has its own line, kept while it loads: a long one is never cut. */}
+						<h3 id={id} className="col-start-1 row-start-1 min-w-0">
+							<span className={NOTE}>{t("draft.help.assistant")}</span>{" "}
+							<span className="flex min-h-[1.25em] items-baseline gap-2">
+								{assistant && (
+									<>
+										<span className="min-w-0 truncate">{assistant.name}</span>{" "}
+										<span className="sr-only">{t("draft.coach.level")}</span>
+										<Level value={assistant.level} className="shrink-0" />
+									</>
+								)}
+							</span>
+						</h3>
+						{/* On the first line, but out of the name of the panel. */}
+						<p className={`${NOTE} col-start-1 row-start-1 justify-self-end`}>
+							{t("draft.help.meta")}
+						</p>
+					</div>
+				) : (
+					<h3 id={id} className="truncate">
+						{coach
+							? t("draft.help.title", { coach })
+							: t("draft.help.titleUnnamed")}
+					</h3>
+				)}
+			</div>
 			{current && (
 				<ol aria-labelledby={id} className="grid grid-cols-3 gap-2">
 					{current.options.map((option, index) => (
