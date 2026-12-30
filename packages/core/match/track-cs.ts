@@ -9,6 +9,10 @@ import { trackDown } from "./dead-passive";
 import { farmed, laneFarmByRole, type Slot } from "./economy";
 import { epicCs, jungleFarm } from "./jungle-farm";
 
+/** What a solo kill in top or mid paid on top before version 91 (#2186). */
+const OLD_SOLO_GOLD = 50;
+const NO_SOLO_GOLD_SINCE = 91;
+
 const JUNGLE = ROLES.indexOf("jungle");
 const SIDES: readonly Side[] = ["blue", "red"];
 
@@ -25,6 +29,8 @@ export function trackCs(
 	sim?: number,
 ) {
 	const apart = sim === undefined || sim >= JUNGLE_SINCE;
+	const soloGold =
+		sim !== undefined && sim < NO_SOLO_GOLD_SINCE ? OLD_SOLO_GOLD : 0;
 	const role = farmed(economy.passive);
 	const { pace } = jungleFarm(economy.passive, farming);
 	const down = trackDown(slots, { blue: role, red: role }, apart);
@@ -37,7 +43,7 @@ export function trackCs(
 	return {
 		record(event: MatchEvent) {
 			down.add(event);
-			const lane = laneFarmByRole(event, economy);
+			const lane = laneFarmByRole(event, economy, soloGold);
 			for (const side of SIDES)
 				lane[side].forEach((gold, i) => {
 					add(extra[side], i, gold);

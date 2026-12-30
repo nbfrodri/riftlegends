@@ -268,7 +268,6 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 **Lo que no se copia, a propósito:**
 
 - **La rebaja de las asistencias al principio.** Pagan el 50 % hasta el 0:55 y suben hasta el 100 % en el 2:55 ([V26.01](https://wiki.leagueoflegends.com/en-us/V26.01)). Aquí pagan siempre el 100 %: casi no hay bajas antes del 3:00.
-- **Los 50 de más de una baja en solitario en un duelo de top o mid.** Son de la simulación, no del parche. Siguen: quitarlos no se ha decidido. Medido en #2186, casi no cambia nada: el P90 del top al 15:00 baja de 1.103 a 1.090.
 - **Las bajas de un nivel mayor que 18.** La wiki no da cifra. Aquí ningún campeón pasa del 18.
 
 **El nivel de la víctima** (decisión del usuario del 29-12, en lugar de 300 y 150 fijos). Sin él, una ventaja del 20:00 crecía muy poco hasta el 25:00 (K74 1.191; mínimo 1.224). Es el nivel que tiene cuando empieza la jugada, el mismo que decide cuánto tarda en volver. Lo que añade va en la propia baja (`levelGold`), como las recompensas por cortar una racha.

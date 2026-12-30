@@ -8,7 +8,6 @@ import type { Lane, MatchState } from "./state";
 type Kill = MatchEvent["kills"][number];
 const FIRST_BLOOD_KILLER = 100;
 const FIRST_BLOOD_ASSIST = 50;
-export const SOLO_GOLD = 50;
 const SOLO_EXPERIENCE = 60;
 const SOLO_LANES = new Set(["lane-top", "lane-mid"]);
 const SPREE_TIERS = [3, 4, 5, 6, 7, 8] as const;
@@ -105,7 +104,6 @@ export function recordPlays(current: MatchState, resolved: MatchEvent[]) {
 				) {
 					const lane = event.zone === "lane-top" ? "top" : "mid";
 					recorded.soloKill = true;
-					gold[side] += SOLO_GOLD;
 					laneExperience[lane] +=
 						side === "blue" ? SOLO_EXPERIENCE : -SOLO_EXPERIENCE;
 				}

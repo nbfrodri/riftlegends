@@ -10,7 +10,6 @@ import {
 import { idiv, max, min } from "../math/int";
 import { assistPrice, killerExtra, killGold } from "./bounty";
 import { activeFarm, deadNow, lostInMinute } from "./dead-passive";
-import { SOLO_GOLD } from "./events";
 import { PLATE_GOLD } from "./map-state";
 import { farmsAt } from "./player-state";
 import type { MatchState } from "./state";
@@ -169,11 +168,12 @@ const LANE_FARM = 150;
  * to its winner's laners. The gold of its kills (the kill, its victim's level,
  * first blood or shutdown, a solo bonus or the assist bag) is not farm: the
  * rest is the lane gold, which farms up to `LANE_FARM`. Any other event farms
- * nothing.
+ * nothing. `soloGold`: the bonus of a solo kill, which only older games have.
  */
 export function laneFarmByRole(
 	event: MatchEvent,
 	economy: MatchContent["rules"]["economy"],
+	soloGold = 0,
 ): Record<Side, number[]> {
 	const farm = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
 	const lane = LANE_SHARE[event.zone];
@@ -185,7 +185,7 @@ export function laneFarmByRole(
 			killerExtra(k) +
 			assistPrice(k) +
 			(k.firstBlood?.assistGold ?? 0) +
-			(k.soloKill ? SOLO_GOLD : 0),
+			(k.soloKill ? soloGold : 0),
 		0,
 	);
 	const laneGold = max(0, event.gold[event.side] - kills);
