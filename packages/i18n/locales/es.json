@@ -3307,7 +3307,7 @@
 	"news.awards.0": "{{person}}, MVP del año en {{competition}}",
 	"news.awards.1": "El MVP del año en {{competition}} es para {{person}}",
 	"news.awards.detail": "En el equipo ideal, {{players}}",
-	"news.weekly.0": "El equipo de la semana de {{competition}}",
+	"news.weekly.0": "El equipo de la semana {{of}}",
 	"news.weekly.1": "Los cinco mejores de la semana en {{competition}}",
 	"news.weekly.detail": "La mejor nota es de {{person}}: {{rating}}",
 	"news.balance.0": "Cierra el mercado de {{competition}}",

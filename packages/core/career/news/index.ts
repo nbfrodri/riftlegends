@@ -14,10 +14,11 @@ import { balance } from "./balance";
 import { awards, titles, upsets } from "./competitions";
 import { decisions } from "./decisions";
 import { acclaimed, inDanger, managers, transfers } from "./people";
-import { reunion, teamOfTheWeek, youngster } from "./players";
+import { reunion, youngster } from "./players";
 import { type NewsFile, type NewsWeek, readWeek } from "./read";
 import { extraPlaces, fans, numberOne } from "./standings";
 import { itemOf, type NewsSource } from "./story";
+import { teamOfTheWeek } from "./team-of-week";
 
 // The news of a week (plan 22; #2043): each class has a source that tells
 // stories of the week's facts, and the best ones are chosen here. Nothing is
@@ -89,9 +90,14 @@ function storiesOf(week: NewsWeek) {
 	};
 }
 
+/** Of two as important, the user's league goes before the rest of the world. */
+const leagueFirst = (a: NewsItem, b: NewsItem) =>
+	b.importance - a.importance ||
+	Number(a.closeness === "world") - Number(b.closeness === "world");
+
 /**
  * The user's own, the best new star, whose place no legend takes, and the best
- * of the rest while there is room (N2).
+ * of the rest while there is room, first of the user's league (N2).
  */
 export function chosenOf(items: readonly NewsItem[]) {
 	const chosen = items
@@ -101,7 +107,8 @@ export function chosenOf(items: readonly NewsItem[]) {
 	const star = items.find(
 		({ template, closeness }) => template === "star" && closeness !== "own",
 	);
-	for (const item of star ? [star, ...items] : items) {
+	const rest = [...items].sort(leagueFirst);
+	for (const item of star ? [star, ...rest] : rest) {
 		if (chosen.length === NEWS_MAX) break;
 		const count = told.get(item.class) ?? 0;
 		if (chosen.includes(item) || item.closeness === "own") continue;

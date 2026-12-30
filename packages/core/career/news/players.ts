@@ -1,20 +1,13 @@
-import { ROLES } from "@rift-legends/contracts";
 import { ageOn, seasonDate } from "@rift-legends/contracts/age";
-import { max, roundHalfEven } from "../../math/int";
-import { byId, groupBy } from "../awards";
+import { groupBy } from "../awards";
 import { seriesEvent } from "./competitions";
-import {
-	type Appearance,
-	appearancesIn,
-	type Recorded,
-	recorded,
-} from "./games";
+import { appearancesIn, type Recorded, recorded } from "./games";
 import { knownFact, type NewsWeek } from "./read";
 import { isBefore, stayOn } from "./stays";
-import { type NewsSource, type Story, toCompetition, toPlayer } from "./story";
+import { type NewsSource, type Story, toPlayer } from "./story";
 
-// What the games of a week tell of their players (plan 22; #2081): the team of
-// the week, who faces the club he left and the youngsters who win a place.
+// What the games of a week tell of their players (plan 22; #2081): who faces the
+// club he left and the youngsters who win a place.
 
 /** The series of the user's league, with the club they had that day. */
 const ofLeague = (week: NewsWeek) =>
@@ -24,68 +17,6 @@ const ofLeague = (week: NewsWeek) =>
 			club !== null && week.graph.teams.get(club)?.competition === competition
 		);
 	});
-
-/** The games that are enough for the team of the week, however many others play. */
-const ENOUGH = 2;
-
-/**
- * The best mean of each position, among those who played enough games or half as
- * many as who played most in it; of a tie, who played more.
- */
-const bestFive = (lines: readonly Appearance[]) =>
-	ROLES.flatMap((role) => {
-		const own = lines.filter((line) => line.role === role);
-		const all = [...groupBy(own, ({ player }) => player).values()];
-		const most = all.map((games) => games.length).reduce(max, 0);
-		const [best] = all
-			.filter(({ length }) => length >= ENOUGH || length * 2 >= most)
-			.map((games) => ({
-				games,
-				sum: games.reduce((sum, { rating }) => sum + rating, 0),
-			}))
-			.sort(
-				(a, b) =>
-					b.sum * a.games.length - a.sum * b.games.length ||
-					b.games.length - a.games.length ||
-					byId(a.games[0]?.player ?? "", b.games[0]?.player ?? ""),
-			);
-		const last = best?.games.at(-1);
-		if (!best || !last) return [];
-		return [{ ...last, rating: roundHalfEven(best.sum, best.games.length) }];
-	});
-
-export const teamOfTheWeek: NewsSource = {
-	facts: ["competition.seriesRecorded"],
-	tell: (week) => {
-		const all = ofLeague(week);
-		const last = all.at(-1);
-		if (!last) return [];
-		const { competition, position, day } = last;
-		const five = bestFive(
-			all
-				.filter((series) => series.competition === competition)
-				.flatMap((series) => appearancesIn(week, series)),
-		);
-		const [best] = [...five].sort((a, b) => b.rating - a.rating);
-		const players = five.map(({ player }) => player);
-		// Someone may play two positions in a week.
-		if (!best || new Set(players).size !== ROLES.length) return [];
-		const { player, rating } = best;
-		return [
-			{
-				class: "weekly",
-				template: "weekly",
-				position,
-				day,
-				event: "weekly",
-				values: { competition, player, rating, players },
-				importance: 1,
-				link: toCompetition(competition),
-				figure: () => ({ kind: "lineup", players: five }),
-			},
-		];
-	},
-};
 
 /** The seasons back someone may have left a club for it to be news. */
 const LATELY = 1;
