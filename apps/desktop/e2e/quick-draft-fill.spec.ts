@@ -194,8 +194,7 @@ test("#876: side and order, roles, game plan and results fill the window at ever
 			await appWindow.setViewportSize(viewport);
 			await expectNoScroll(appWindow, size);
 			await expectPanelsToFill(appWindow, parts(), size);
-			if (screen.startsWith("side-"))
-				await expectSideCentred(appWindow, size);
+			if (screen.startsWith("side-")) await expectSideCentred(appWindow, size);
 		}
 		await appWindow.setViewportSize({ width: 1366, height: 768 });
 		seen.add(screen);
