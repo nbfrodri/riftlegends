@@ -67,7 +67,7 @@ Cada ajuste tiene un test de componente con su **valor por defecto**, el **cambi
 | --- | --- | --- |
 | J1 | Temporizador del draft: apagado por defecto; el valor elegido es el inicial en el draft rápido y en la serie del usuario en Torneo y Competición | En la pantalla de cada serie se puede cambiar solo para esa serie, sin tocar el ajuste |
 | J2 | Duración por turno: 20, 30, 45 o 60 s, 30 s por defecto; la barra, el texto del lector de pantalla y el `draft.timeout` usan la duración elegida | Los tics de los últimos 10 s (#505) siguen igual; con la duración más corta también caben |
-| J3 | Velocidad por defecto de la partida: ×1; cada serie empieza con ella | Cambiarla dentro de la partida vale para el resto de la serie, no cambia el ajuste |
+| J3 | Velocidad por defecto de la partida: ×1, entre ×0,25, ×0,5, ×1, ×4 y ×16 (#2231); cada serie empieza con ella | Cambiarla dentro de la partida vale para el resto de la serie, no cambia el ajuste |
 | J4 | Fearless por defecto: hard; es el valor inicial en el draft rápido y en Torneo | La serie y el torneo aún pueden elegir otro |
 | J5 | Al llegar tu serie: «Parar» por defecto (como hoy) | Con «Simular», la juega la IA como una serie suya, cada equipo con su coach, y el avance sigue ([decisión 4](#5-decisiones-del-usuario-29-11-2026)) |
 
@@ -104,6 +104,8 @@ Una captura por pestaña en `e2e:visual`, para el visto bueno del usuario.
 ## 3. Diseño
 
 ### Pestañas
+
+Cada ajuste muestra solo la pista que ayuda a elegir (#2230). Pantalla conserva el atajo F11. La escala explica en el tooltip por qué una opción no cabe.
 
 - Un componente `Tabs` nuevo en `packages/ui-kit` sobre `Tabs` de Base UI 1.9 (`Tabs.Root` controlado con `value` y `onValueChange`, `Tabs.List`, `Tabs.Tab` y `Tabs.Panel`). Base UI ya da los roles, las flechas y `loopFocus`.
 - **Activación al enfocar** (`activateOnFocus`): los paneles son ligeros y así una flecha basta para ver la pestaña, como recomienda WAI-ARIA cuando el panel se muestra al momento.

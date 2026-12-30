@@ -243,8 +243,10 @@ export function LeadersView({
 					filterPlaceholder={t("stats.leaders.search")}
 					filterClearLabel={t("search.clear")}
 					emptyText={t("stats.leaders.noMatch")}
-					countLabel={(count) =>
-						t("stats.leaders.count", { shown: count, total: shown.length })
+					countLabel={(shown, total, filtered) =>
+						filtered
+							? t("stats.leaders.count", { shown, total })
+							: t("stats.leaders.all", { shown })
 					}
 					locale={i18n.language}
 					onRowActivate={(line) => {
