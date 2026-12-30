@@ -673,6 +673,8 @@ test("replays a drafted game and continues to its result", async ({
 			log.locator('[data-play-icon="plates"]').first(),
 		).toBeVisible();
 		await expectRightColumnFits(page);
+		// The log scrolls under a resting pointer, which would close the tooltip.
+		await page.mouse.move(0, 0);
 		await page.keyboard.press("Tab");
 		await lane.focus();
 		await expect(page.getByRole("tooltip")).toContainText(
