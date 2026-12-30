@@ -114,6 +114,85 @@ async function useWidestDragons(app: ElectronApplication) {
 	});
 }
 
+/**
+ * #2258: every map is told with the longest reasons: the rival pair with poor
+ * chemistry, two long causes and a draft that cost the user an edge. Only what
+ * the screen reads changes.
+ */
+async function useLongestReasons(app: ElectronApplication) {
+	await app.evaluate(() => {
+		const { query } = riftCore;
+		const chance = (low: number) => ({
+			kind: "range",
+			analyst: "ana",
+			provisional: false,
+			low,
+			high: low + 15,
+		});
+		const longest = ["chemistry", "earlyFade", "openLanes"] as const;
+		riftCore.query = async (body) => {
+			const { kind, params } = JSON.parse(body);
+			if (kind === "odds.view" && params.screen === "result")
+				return { ok: true, view: { before: chance(45), after: chance(35) } };
+			const result = await query(body);
+			if (!result.ok || !("view" in result) || kind !== "match.view")
+				return result;
+			const match = result.view as MatchView;
+			const started = match.facts.find((f) => f.type === "match.started");
+			const ended = match.facts.find((f) => f.type === "match.ended");
+			if (!started || !ended) return result;
+			const favored = ended.winner === started.blue ? "blue" : "red";
+			const [first, second] = ended.players.filter(
+				({ team }) => team !== ended.winner,
+			);
+			const events = match.facts.filter((f) => f.type === "match.event");
+			const reason = new Map(
+				ended.decisive.map(({ event }, i) => [events[event], longest[i]]),
+			);
+			return {
+				...result,
+				view: {
+					...match,
+					facts: match.facts.map((fact) => {
+						const key = fact.type === "match.event" && reason.get(fact);
+						return key ? { ...fact, causes: [{ key, points: 90 }] } : fact;
+					}),
+					chemistry: {
+						favored,
+						side: favored === "blue" ? "red" : "blue",
+						pair: [first?.player, second?.player],
+					},
+				},
+			};
+		};
+	});
+}
+
+/** #2258: why the map ended so is whole, on screen. */
+async function expectReasonsWhole(page: Page) {
+	const why = page.getByRole("region", { name: /^Por qué / });
+	await expect(why).toBeInViewport({ ratio: 1 });
+	await expect(why.getByText("Tu draft te costó ventaja")).toBeInViewport({
+		ratio: 1,
+	});
+	await expect(why.getByText(/^La poca química de /)).toBeVisible();
+	const problems = await why.evaluate((section) => {
+		const box = section.getBoundingClientRect();
+		return [...section.querySelectorAll("h2, p, span, img, svg")]
+			.filter((el) => {
+				const own = el.getBoundingClientRect();
+				return (
+					own.right > box.right + 1 ||
+					own.bottom > box.bottom + 1 ||
+					el.scrollWidth > el.clientWidth + 1
+				);
+			})
+			.filter((el) => el.clientWidth > 0)
+			.map((el) => `${el.tagName}:${el.textContent}`);
+	});
+	expect(problems, `reasons at ${page.viewportSize()?.width}px`).toEqual([]);
+}
+
 /** The names of the six souls, in Spanish and in English. */
 const soulNames = [es, en].flatMap((catalog) =>
 	DRAKES.map((drake) => catalog[`draft.match.drake.soulTitle.${drake}`]),
@@ -589,6 +668,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 	test.setTimeout(240_000);
 	await useLongNames(electronApp);
 	await useWidestDragons(electronApp);
+	await useLongestReasons(electronApp);
 	await appWindow.reload();
 	const seen = new Set<string>();
 	// The default window size; the compositor may tile the window otherwise.
@@ -636,6 +716,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await appWindow.setViewportSize(size);
 					await expectToFit(appWindow);
 					await expectGapsToFit(appWindow, seen);
+					await expectReasonsWhole(appWindow);
 					await expectNoTruncation(appWindow);
 					await expectSummaryFacing(appWindow);
 					await expectSummaryHeadersCentred(appWindow);
@@ -687,6 +768,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await appWindow.setViewportSize(size);
 					await expectToFit(appWindow);
 					await expectGapsToFit(appWindow, seen);
+					await expectReasonsWhole(appWindow);
 					await expectNoTruncation(appWindow);
 					await expectSummaryFacing(appWindow);
 					await expectSummaryHeadersCentred(appWindow);

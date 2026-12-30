@@ -1,5 +1,6 @@
 import type { SeriesOptions } from "@rift-legends/contracts";
 import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { SeriesScreen } from "../src/renderer/competition/series-screen";
@@ -43,12 +44,21 @@ const matchView = (n: number, winner: string) => {
 		facts: [
 			{ type: "match.started", blue, red },
 			{
+				type: "match.event",
+				minute: 20,
+				second: 0,
+				kind: "baron",
+				side: winner === blue ? "blue" : "red",
+				kills: [],
+				causes: [{ key: "vision", points: 10 }],
+			},
+			{
 				type: "match.ended",
 				winner,
 				duration: 1800,
 				players,
 				multikills: [],
-				decisive: [],
+				decisive: [{ event: 0 }],
 			},
 		],
 	};
@@ -142,5 +152,20 @@ test.each([
 			.getAllByRole("columnheader")
 			.filter((head) => head.hasAttribute("data-side"));
 		expect(heads.map((head) => head.textContent)).toEqual(title.split(" vs "));
+	},
+);
+
+test.each([
+	["shoal", "Why you lost"],
+	[undefined, "Why Forge won"],
+] as const)(
+	"a reopened map says why it ended so to the user's team (%s), without its draft",
+	async (mine, heading) => {
+		season.mine = mine;
+		await renderInLocale(<SeriesScreen series="s1" />);
+		await userEvent.click(screen.getByRole("tab", { name: "Map 1" }));
+		const why = screen.getByRole("region", { name: heading });
+		expect(within(why).getByText("Better vision")).toBeTruthy();
+		expect(screen.queryByText(/Your draft/)).toBeNull();
 	},
 );

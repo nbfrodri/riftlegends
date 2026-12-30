@@ -184,7 +184,8 @@ export function draftCore(
 			if (!session) throw new Error("no session");
 			if (query.kind === "odds.view") {
 				const chance = oddsRange(45, 65);
-				return (query.params as { screen: string }).screen === "plan"
+				const { screen } = query.params as { screen: string };
+				return screen === "plan" || screen === "result"
 					? oddsAnswer({ before: chance, after: chance })
 					: oddsAnswer({ chance, name: "Ana" });
 			}
