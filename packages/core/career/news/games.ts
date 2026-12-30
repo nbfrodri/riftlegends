@@ -1,6 +1,6 @@
 import { type MatchEndedLine, ROLES, type Role } from "@rift-legends/contracts";
 import type { Fact } from "../../server/dispatcher";
-import type { NewsWeek } from "./read";
+import { knownFact, type NewsWeek } from "./read";
 import type { PlayerId } from "./story";
 
 // Who played the series of a week, read from their games once for every class.
@@ -25,6 +25,21 @@ const playedIn = ({ players }: Fact): Appearance[] =>
 			return role ? [{ player: player as PlayerId, club, role, rating }] : [];
 		},
 	);
+
+/**
+ * Who played the last game of `club` until the week ends, in lineup order;
+ * nobody if it has none.
+ */
+export function lastFive(week: NewsWeek, club: string): PlayerId[] {
+	const end = week.end ?? Number.MAX_SAFE_INTEGER;
+	const series = week.lastSeries(club, end);
+	const last = series && knownFact(series.fact);
+	if (last?.type !== "competition.seriesRecorded") return [];
+	return week
+		.gamesBefore(last.position, 1)
+		.flatMap(playedIn)
+		.flatMap((line) => (line.club === club ? [line.player] : []));
+}
 
 const known = new WeakMap<NewsWeek, Map<number, readonly Appearance[]>>();
 

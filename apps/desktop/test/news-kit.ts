@@ -22,6 +22,7 @@ export function newsItem(change: object): NewsItem {
 		variant: 0,
 		values: { club: "forge", rival: "shoal" },
 		figure: null,
+		fives: [],
 		people: [],
 		clubs: ["forge", "shoal"],
 		importance: 1,

@@ -36,6 +36,7 @@ const items = fc
 				variant: 0,
 				values: {},
 				figure: null,
+				fives: [],
 				people: [],
 				clubs: [],
 				link: { to: "ranking" },

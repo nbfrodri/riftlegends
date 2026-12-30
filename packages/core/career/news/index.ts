@@ -14,6 +14,7 @@ import { balance } from "./balance";
 import { awards, titles, upsets } from "./competitions";
 import { decisions } from "./decisions";
 import { events, qualified } from "./events";
+import { fivesOf } from "./fives";
 import { playoffs, regular } from "./leagues";
 import { acclaimed, inDanger, managers, transfers } from "./people";
 import { reunion, youngster } from "./players";
@@ -209,6 +210,7 @@ export function careerNews(
 	const items = told.items.map((item) => ({
 		...item,
 		figure: told.figures.get(item.id)?.() ?? null,
+		fives: fivesOf(told.week, item),
 	}));
 	return {
 		year,

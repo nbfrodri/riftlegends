@@ -1,4 +1,5 @@
 import { idiv } from "../../math/int";
+import { runFigure } from "./fives";
 import { recorded } from "./games";
 import type { NewsWeek } from "./read";
 import { type NewsSource, type Story, toCompetition } from "./story";
@@ -80,6 +81,7 @@ export const streaks: NewsSource = {
 					},
 					importance: 1,
 					link: toCompetition(competition),
+					figure: runFigure(week, { club, count: run.count, last: position }),
 				},
 			];
 		});

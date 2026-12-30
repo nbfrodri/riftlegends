@@ -86,7 +86,7 @@ function closenessOf(
 	return about.includes(league) ? "league" : "world";
 }
 
-/** The item of `story`, still without its figure. */
+/** The item of `story`, still without what only its page draws. */
 export function itemOf(week: NewsWeek, story: Story): NewsItem {
 	const { template, position, subject, values, importance, day, link } = story;
 	const { club, rival, clubs: others = [] } = values;
@@ -101,6 +101,7 @@ export function itemOf(week: NewsWeek, story: Story): NewsItem {
 		figure: null,
 		people: peopleOf(values),
 		clubs,
+		fives: [],
 		importance,
 		closeness: closenessOf(week, story, clubs),
 		day,

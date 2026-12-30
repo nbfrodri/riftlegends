@@ -29,7 +29,7 @@ const run = (count: number, day: number, won = true) =>
 	}).flat();
 
 const streakOf = (items: readonly NewsItem[]) =>
-	items.find((item) => item.class === "streak");
+	items.find((item) => item.class === "streak" && item.values.club === "shoal");
 const five = (club: string) => ROLES.map((role) => `${club}-${role}`);
 
 describe("the figure of a streak", () => {
