@@ -12,12 +12,11 @@ import { stageKey } from "./stage-model";
 /**
  * The most series a team played in one real week of a group stage or a round
  * robin of 2026, from its snapshot. In a bracket it depends on who wins.
- * The LCK played two, but its rounds 3 and 4 have a team of each group resting,
- * so two matchdays and a half a week give some teams three.
+ * The LPL played four, but its days allow three.
  */
 const BUSIEST_WEEK: Record<string, number> = {
-	LCK: 3,
-	LPL: 4,
+	LCK: 2,
+	LPL: 3,
 	LEC: 4,
 	LCP: 2,
 	LCS: 2,
@@ -31,6 +30,7 @@ it.each([
 	[2026, 1],
 	[2027, 2],
 	[2028, 3],
+	[2029, 5],
 	[2034, 4],
 ])("the year %i fits (results %i)", { timeout: 120_000 }, (year, results) => {
 	const end = quickYear(42, results, { year }).at(-1) as RunningSeason;
