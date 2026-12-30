@@ -121,16 +121,7 @@ function Caption({
 			className="grid h-full place-content-center justify-items-center px-2"
 		>
 			<span className="flex items-center gap-1.5">
-				{award ? (
-					<Award
-						aria-hidden="true"
-						size={18}
-						strokeWidth={2.3}
-						className="shrink-0 text-warn"
-					/>
-				) : (
-					<RoleMark role={player.role} />
-				)}
+				<RoleMark role={player.role} />
 				<b
 					className={cn(
 						"leading-tight",
@@ -141,7 +132,13 @@ function Caption({
 				</b>
 			</span>
 			{award && (
-				<span className="text-[13px] text-muted leading-tight">
+				<span className="flex items-center gap-1 text-[13px] text-muted leading-tight">
+					<Award
+						aria-hidden="true"
+						size={15}
+						strokeWidth={2.3}
+						className="shrink-0 text-warn"
+					/>
 					{t(`history.mvp.${award}`)}
 				</span>
 			)}
