@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { hasBackground } from "../../shared/photo-head";
 import { createAssetCache } from "./cache";
 import { serveAsset } from "./protocol";
 import type { AssetTransport } from "./transport";
@@ -178,4 +179,40 @@ test("sends where the head is with the photo it was measured on", async () => {
 	const replaced = { ...photos[0], sha256: "a".repeat(64) };
 	const later = createAssetCache(root, { transport, photos: [replaced] });
 	await expect(later.getPlayerPhotos()).resolves.toEqual({ portrait: local });
+});
+
+describe("a photo of Wikimedia Commons", () => {
+	const name = "Someone_at_a_final_%28cropped%29.jpg";
+	const commons = `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/${name}/960px-${name}`;
+	const credit = {
+		author: "Someone",
+		licence: "CC BY-SA 3.0",
+		licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+		page: `https://commons.wikimedia.org/wiki/File:${name}`,
+	};
+	const head = { image: [960, 640], box: [200, 20, 380, 440], end: 640 };
+	const photo = {
+		...source("portrait", jpeg, "image/jpeg"),
+		name: "Portrait",
+		url: commons,
+		head,
+	};
+
+	test("downloads with a user agent and says it has a background", async () => {
+		const transport = vi.fn<AssetTransport>(async () => response(jpeg));
+		const photos = [{ ...photo, credit }];
+		const cache = createAssetCache(root, { transport, photos });
+		await cache.syncPlayerPhotos();
+		expect(transport.mock.calls[0]?.[0].href).toBe(commons);
+		expect(transport.mock.calls[0]?.[1]["User-Agent"]).toBeTruthy();
+		const { portrait: shown = "" } = await cache.getPlayerPhotos();
+		expect(hasBackground(shown)).toBe(true);
+	});
+
+	test("is not used without its author and its licence", async () => {
+		const transport = vi.fn<AssetTransport>(async () => response(jpeg));
+		const cache = createAssetCache(root, { transport, photos: [photo] });
+		await cache.syncPlayerPhotos();
+		expect(transport).not.toHaveBeenCalled();
+	});
 });
