@@ -118,6 +118,12 @@ describe("match.started", () => {
 
 	it("round-trips with a profile per side", () => roundTrips(fact));
 
+	it("round-trips with the Farming of the junglers (#2247)", () =>
+		roundTrips({
+			...fact,
+			jungle: { farming: { blue: 80, red: 60 }, edge: 250 },
+		}));
+
 	it("rejects a profile without a phase", () => {
 		const { late: _, ...phases } = profile.phases;
 		rejects({

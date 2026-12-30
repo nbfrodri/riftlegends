@@ -516,6 +516,7 @@ El campeón concreto explica un 4 % más (Skarner o Pantheon farmean menos; Jayc
 | FJ3 | Dragón, heraldo, barón y anciano dan 3 CS a quien los remata, y cada larva, 1 | Nadie los remata; larvas repartidas |
 | FJ4 | Una partida de una simulación anterior conserva su CS | — |
 | FJ5 | Una muerte del jungla le quita 7 segundos más de farmeo que lo que pasa abajo, en oro y en CS, en el minuto en que caen | Otro rol: como hoy. Vuelve a morir antes de llegar a sus campos: los segundos no se cuentan dos veces, y nunca pierde más de lo que farmea. La baja se cuenta en un minuto y cae en el siguiente: el final de la vuelta anterior también se descuenta |
+| FJ6 | Los CS del jungla que farmea más rápido por su Farming dicen la causa, con el Farming de los dos y el porcentaje | Mismo Farming, otro rol o partida anterior: nada. En rojo, primero el suyo |
 
 **Resultado.** Mismas partidas, pool real, dos bloques de 4.000 (0 y 4.000). Ninguna banda queda fuera.
 
@@ -531,7 +532,7 @@ Cada causa pesa en la simulación lo que en los pros: 0,26 CS por punto de Farmi
 
 ### Dónde lo ve el jugador
 
-Del farmeo (#2247), los CS y el oro del cara a cara y del resultado; la guía dice las tres causas. De #1301, nada nuevo: GD@15 y Solo ya salen por mapa en el resultado (#1300) y por temporada en la ficha y en Líderes (E7 y E9), que dejan de estar vacíos en lo simulado con E4. Al no cambiar el rendimiento, no llevan línea en ningún desglose. La guía dirá que son información y no cuentan para el MVP.
+Del farmeo (#2247), los CS y el oro del cara a cara y del resultado, y la causa sobre los CS del jungla que limpia más rápido: «Farmea más rápido: Farming 80 contra 60 (+2,5 %)», texto aprobado por el usuario (30-12). `match.started` guarda para eso el Farming de los dos; en una partida anterior no sale. La guía dice las tres causas. De #1301, nada nuevo: GD@15 y Solo ya salen por mapa en el resultado (#1300) y por temporada en la ficha y en Líderes (E7 y E9), que dejan de estar vacíos en lo simulado con E4. Al no cambiar el rendimiento, no llevan línea en ningún desglose. La guía dirá que son información y no cuentan para el MVP.
 
 ### Qué puede leer #1301 desde E4
 

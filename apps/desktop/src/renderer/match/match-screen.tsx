@@ -199,6 +199,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 								player.second,
 								match.snapshots[index + 1],
 							)}
+							jungle={start.jungle}
 						/>
 					</div>
 				</div>
