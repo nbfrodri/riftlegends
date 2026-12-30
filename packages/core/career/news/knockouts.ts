@@ -18,8 +18,8 @@ type Season = NonNullable<NewsWeek["career"]["season"]["season"]>;
 
 /**
  * The stages of `nodes` that lead to the last one: a series for a seed that
- * nothing takes keeps nobody in (#2234). The race of a table reads the same
- * (`stage-race.ts`, #2232).
+ * nothing takes keeps nobody in (#2234). The race of a table (#2232) follows
+ * the same idea.
  */
 function leadingToEnd(nodes: readonly StageNode[]): StageNode[] {
 	const leading = new Set(
@@ -48,26 +48,33 @@ export const splitsIn = (
 			.map((node) => ({ ...node, name: node.stage.name })),
 	}).map(([, nodes]) => leadingToEnd(nodes));
 
-/** The clubs with a place in an event that no stage of it has yet. */
-function placedIn({ stages, qualifications }: Season, node: StageNode) {
-	const { competition } = node.ref;
+/** The clubs with a place in the event of `nodes` that no stage has yet. */
+function placedIn(
+	{ stages, qualifications }: Season,
+	nodes: readonly StageNode[],
+) {
+	const event = nodes[0]?.ref.competition;
 	const seated = new Set(
-		[...stages]
-			.filter(([key]) => JSON.parse(key)[0] === competition)
-			.flatMap(([, { standings }]) => standings.rows.map(({ team }) => team)),
+		nodes.flatMap(({ ref }) =>
+			(stages.get(stageKey(ref))?.standings.rows ?? []).map(({ team }) => team),
+		),
 	);
 	return [...qualifications.values()]
-		.filter(({ to }) => to === competition)
+		.filter(({ to }) => to === event)
 		.map(({ team }) => String(team))
 		.filter((team) => !seated.has(team));
 }
 
 /** The clubs that `node`, whose field is not known yet, already waits for. */
-const awaitedBy = (season: Season, node: StageNode) =>
+const awaitedBy = (
+	season: Season,
+	nodes: readonly StageNode[],
+	node: StageNode,
+) =>
 	sourcesOf(node.stage).flatMap((source) => {
 		const { stages } = season;
 		if (source.kind === "qualified" || source.kind === "pots")
-			return placedIn(season, node);
+			return placedIn(season, nodes);
 		if (source.kind === "fixed") return source.teams;
 		const origin = stages.get(stageKey(sourceRef(source, node)));
 		if (source.kind === "bracket") {
@@ -109,7 +116,7 @@ function fatalLosses(nodes: readonly StageNode[], { ref, stage }: StageNode) {
 const awaited = (season: Season, nodes: readonly StageNode[]) =>
 	nodes.flatMap((node) => {
 		const stage = season.stages.get(stageKey(node.ref));
-		if (!stage) return awaitedBy(season, node);
+		if (!stage) return awaitedBy(season, nodes, node);
 		if (stage.done) return [];
 		const fatal = fatalLosses(nodes, node) ?? Number.MAX_SAFE_INTEGER;
 		return stage.bracket
