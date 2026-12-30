@@ -24,6 +24,7 @@ import { trajectory } from "./trajectory";
 // each offer, and with no club at the start of the season the career ends.
 
 type Game = ReturnType<typeof careerCore>;
+type SeasonFormats = NonNullable<Career["season"]["season"]>["formats"];
 
 const careerOf = (game: Game): Career => {
 	const { career } = game.session().state;
@@ -57,10 +58,26 @@ const playDay = (game: Game) => {
 	return facts;
 };
 
+/** The playoffs only for the two first clubs: the last has nothing left to meet. */
+const finalOfTwo = (formats: SeasonFormats): SeasonFormats =>
+	formats.map((format) => ({
+		...format,
+		stages: format.stages.map((stage) =>
+			stage.id === "playoffs"
+				? {
+						...stage,
+						entrants: { kind: "standing", stage: "regular", from: 1, to: 2 },
+						play: { type: "singleElim", size: 2, bestOf: [5] },
+					}
+				: stage,
+		),
+	}));
+
 /**
  * Forge, at 0, misses every objective. Its league has two splits, the second
- * the playoffs. The board already had a bad season to add to, so it sacks the
- * user in 2027 at the first verdict, with the playoffs still to play.
+ * the playoffs, which it does not reach. The board already had a bad season to
+ * add to, so it sacks the user in 2027 at the first verdict, with the playoffs
+ * still to play.
  */
 function sackedMidSeason(
 	content = forgeAt(0),
@@ -77,7 +94,10 @@ function sackedMidSeason(
 	if (!season.season) throw new Error("no season");
 	const { history, formats } = sackable(season.season.formats);
 	change(game, {
-		season: { ...season, season: { ...season.season, formats } },
+		season: {
+			...season,
+			season: { ...season.season, formats: finalOfTwo(formats) },
+		},
 		history,
 	});
 	facts.push(...game.send("career.nextSeason", {}));
