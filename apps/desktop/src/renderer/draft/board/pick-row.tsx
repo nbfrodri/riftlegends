@@ -75,7 +75,13 @@ export function DraftPickRow({
 							{handle}
 						</strong>
 						{current && (
-							<small className="absolute top-full left-0 whitespace-nowrap text-[11px] leading-none">
+							<small
+								className={
+									pending
+										? "absolute top-full left-0 whitespace-nowrap text-[11px] leading-none"
+										: "sr-only"
+								}
+							>
 								{t(pending ? "draft.board.choosing" : "draft.board.yourPick")}
 							</small>
 						)}

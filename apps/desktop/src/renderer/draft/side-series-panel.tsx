@@ -1,7 +1,8 @@
-import type { Side } from "@rift-legends/contracts";
+import type { MatchPreview, Side } from "@rift-legends/contracts";
 import { MousePointer2 } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
+import { TeamPressure } from "./match-preview";
 import type { GameResult } from "./result-data";
 import { teamName, useDraftSession } from "./session";
 import type { SeriesRules } from "./session-facts";
@@ -49,6 +50,41 @@ function SideCells({
 	});
 }
 
+/** What weighs on each team in this game, side by side (#2229). */
+export function SeriesPressure({
+	preview,
+	teams,
+}: {
+	preview: MatchPreview | null | undefined;
+	teams: readonly string[];
+}) {
+	const { options } = useDraftSession();
+	if (!preview) return null;
+	return (
+		<div className="mt-auto flex items-start justify-center gap-2 empty:hidden">
+			{teams.map((id) => {
+				const team = preview.teams.find((w) => w.id === id);
+				return (
+					team && (
+						<TeamPressure
+							key={id}
+							stage={preview.stage}
+							team={team}
+							crest={
+								<NamedCrest
+									id={id}
+									name={teamName(options, id)}
+									className="h-5 w-7 short:h-4"
+								/>
+							}
+						/>
+					)
+				);
+			})}
+		</div>
+	);
+}
+
 /**
  * The series so far: its rules, then each map with the team on each side, who
  * chose it and who won. The current map closes the table.
@@ -56,6 +92,8 @@ function SideCells({
 export function SideSeriesPanel(props: {
 	rules: SeriesRules;
 	games: readonly GameResult[];
+	/** At the bottom of the panel. */
+	children?: ReactNode;
 }) {
 	const { t } = useTranslation();
 	const { view, firstPickers, options } = useDraftSession();
@@ -158,6 +196,7 @@ export function SideSeriesPanel(props: {
 					</span>
 				</p>
 			)}
+			{props.children}
 		</section>
 	);
 }
