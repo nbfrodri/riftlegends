@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
 import type { RunningSeason, SeasonSession } from "./handlers";
-import { quickYear } from "./quick-season.fixtures";
-import { realSeason } from "./season-replay.fixtures";
+import { leagueYear } from "./quick-season.fixtures";
 import { bracketView } from "./season-views";
 import { type StageRef, stageKey } from "./stage-model";
 import { bracketExits, stageRace } from "./stage-race";
@@ -13,15 +12,6 @@ import { bracketExits, stageRace } from "./stage-race";
 const LEAGUES = ["LCK", "LPL", "LEC", "LCS", "LCP", "CBLOL"] as const;
 type League = (typeof LEAGUES)[number];
 
-/** The year of a league alone, without the events its places lead to. */
-function leagueYear(league: League) {
-	const { competitions, teams } = realSeason(7);
-	const own = competitions.find(({ id }) => id === league);
-	return quickYear(7, 0, {
-		competitions: [{ ...own, slots: [] }],
-		teams: teams.filter(({ competition }) => competition === league),
-	});
-}
 const years = new Map(
 	LEAGUES.map((league) => [league, lazy(() => leagueYear(league))]),
 );

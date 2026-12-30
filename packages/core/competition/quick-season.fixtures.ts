@@ -1,3 +1,4 @@
+import { competitionSchema } from "@rift-legends/contracts";
 import { deriveSeed, idWords } from "../rng/seeds";
 import type { Emitted } from "../server/dispatcher";
 import type { RunningSeason } from "./handlers";
@@ -15,6 +16,7 @@ import {
 } from "./season-play";
 import { realSeason } from "./season-replay.fixtures";
 import { projectSchedule } from "./season-views";
+import { sourcesOf } from "./stage-model";
 
 // A real year without playing its games: each series gets a made-up result
 // that depends only on its teams, its id and `results`, never on the season's
@@ -27,6 +29,8 @@ function quickSeason(body: object): RunningSeason {
 	if (!season) throw new Error("no season");
 	return season;
 }
+
+type Source = ReturnType<typeof sourcesOf>[number];
 
 const nextDay = (season: RunningSeason) =>
 	projectSchedule(season).find(({ status }) => status !== "played")?.day;
@@ -97,6 +101,41 @@ export function quickYear(
 		next = quickDay(next.season, results);
 	}
 	return days;
+}
+
+/** The year of a league alone, without the events its places lead to. */
+export function leagueYear(league: string) {
+	const { competitions, teams } = realSeason(7);
+	const own = competitions.find(({ id }) => id === league);
+	return quickYear(7, 0, {
+		competitions: [{ ...own, slots: [] }],
+		teams: teams.filter(({ competition }) => competition === league),
+	});
+}
+
+/** The year of an international alone: its places go to set teams. */
+export function eventYear(event: string) {
+	const { competitions, teams } = realSeason(7);
+	const { seating: _, ...own } = competitionSchema.parse(
+		competitions.find(({ id }) => id === event),
+	);
+	const placed = (source: Source) => {
+		if (source.kind !== "qualified" || !source.places) return source;
+		return {
+			kind: "fixed",
+			...(source.group && { group: source.group }),
+			teams: source.places.map(
+				({ league, place }) =>
+					teams.filter(({ competition }) => competition === league)[place - 1]
+						?.id,
+			),
+		};
+	};
+	const stages = own.stages.map((stage) => ({
+		...stage,
+		entrants: sourcesOf(stage).map(placed),
+	}));
+	return quickYear(7, 0, { competitions: [{ ...own, stages }] });
 }
 
 /** The season with the first seed that would draw `stage` otherwise. */

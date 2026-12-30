@@ -1,22 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
 import type { RunningSeason } from "./handlers";
-import { quickYear } from "./quick-season.fixtures";
+import { eventYear, leagueYear } from "./quick-season.fixtures";
 import { projectSchedule } from "./season-views";
 import { type StageRef, stageKey } from "./stage-model";
 import { stagesAhead } from "./stages-ahead";
 
-// Where a team still has to play as far as the results tell (#2241), over a
-// real year with made-up results.
+// Where a team still has to play as far as the results tell (#2241), over the
+// real year of each competition alone, with made-up results.
 
-const year = lazy(() => quickYear(7));
+const LEAGUES = ["LCK", "LPL", "LEC", "LCS", "LCP", "CBLOL"] as const;
+const EVENTS = ["first-stand", "msi", "worlds"] as const;
+const yearOf = new Map<string, () => RunningSeason[]>([
+	...LEAGUES.map((id) => [id, lazy(() => leagueYear(id))] as const),
+	...EVENTS.map((id) => [id, lazy(() => eventYear(id))] as const),
+]);
+const daysOf = (id: string) => yearOf.get(id)?.() ?? [];
 
 const keys = (season: RunningSeason, team: string) =>
 	stagesAhead(season, team).map(stageKey);
 
-/** The season once `stage` is over, or on the first day `when` holds. */
-function seasonWhen(when: (season: RunningSeason) => boolean) {
-	const found = year().find(when);
+/** The season of `competition` on the first day `when` holds. */
+function seasonWhen(
+	competition: string,
+	when: (season: RunningSeason) => boolean,
+) {
+	const found = daysOf(competition).find(when);
 	if (!found) throw new Error("the year never gets there");
 	return found;
 }
@@ -35,6 +44,7 @@ const bracketOf = (season: RunningSeason, key: string) =>
 describe("the stages a team still has to play in (#2241)", () => {
 	it("leaves the playoffs to the teams that got there", () => {
 		const season = seasonWhen(
+			"LEC",
 			(day) => day.stages.has(LEC_PLAYOFFS) && !day.outcomes.has(LEC_PLAYOFFS),
 		);
 		const entrants = new Set(
@@ -53,7 +63,7 @@ describe("the stages a team still has to play in (#2241)", () => {
 	});
 
 	it("keeps a team that waits for its rival and leaves out a beaten one", () => {
-		const season = seasonWhen((day) =>
+		const season = seasonWhen("LEC", (day) =>
 			bracketOf(day, LEC_PLAYOFFS).some(
 				({ status, teamA, teamB }) =>
 					status === "waiting" && (teamA === null) !== (teamB === null),
@@ -66,7 +76,7 @@ describe("the stages a team still has to play in (#2241)", () => {
 		expect(keys(season, waiting?.teamA ?? waiting?.teamB ?? "")).toContain(
 			LEC_PLAYOFFS,
 		);
-		const later = seasonWhen((day) =>
+		const later = seasonWhen("LEC", (day) =>
 			bracketOf(day, LEC_PLAYOFFS).some(
 				({ side, status }) => side === "lower" && status === "done",
 			),
@@ -79,6 +89,7 @@ describe("the stages a team still has to play in (#2241)", () => {
 
 	it("drops a team knocked out of a Swiss still in play and keeps the one through", () => {
 		const season = seasonWhen(
+			"worlds",
 			(day) =>
 				!day.outcomes.has(SWISS) &&
 				(day.stages.get(SWISS)?.standings.rows ?? []).some(
@@ -96,43 +107,49 @@ describe("the stages a team still has to play in (#2241)", () => {
 	});
 
 	it("has nothing ahead for anyone once the year is over", () => {
-		const season = year().at(-1) as RunningSeason;
+		const season = daysOf("worlds").at(-1) as RunningSeason;
 		const champion = season.stages.get(KNOCKOUT)?.bracket?.champion ?? "";
 		expect(champion).not.toBe("");
 		expect(stagesAhead(season, champion)).toEqual([]);
 	});
 
-	it("never forgets a team that plays again in the same event", () => {
-		/** The split of a league, or the whole of an international. */
-		const eventOf = ({ graph }: RunningSeason, at: StageRef) =>
-			`${at.competition}/${graph.nodes.get(stageKey(at))?.stage.name?.split}`;
-		const seasons = year();
-		const last = seasons.at(-1) as RunningSeason;
-		// A tiebreaker is known only once a table ends level.
-		const played = projectSchedule(last).filter(
-			({ round }) => round?.kind !== "tiebreaker",
-		);
-		const missing: string[] = [];
-		for (const season of seasons) {
-			const today =
-				projectSchedule(season).find(({ status }) => status !== "played")
-					?.day ?? 999;
-			const at = { past: new Set<string>(), next: new Map<string, string>() };
-			for (const slot of played)
-				for (const team of slot.teams) {
-					const key = `${team} ${eventOf(last, slot)}`;
-					if (slot.day < today) at.past.add(key);
-					else at.next.set(key, team as string);
+	it.each([...LEAGUES, ...EVENTS])(
+		"never forgets a team that plays again in the same event of %s",
+		(id) => {
+			/** The split of a league, or the whole of an international. */
+			const eventOf = ({ graph }: RunningSeason, at: StageRef) =>
+				`${at.competition}/${graph.nodes.get(stageKey(at))?.stage.name?.split}`;
+			const seasons = daysOf(id);
+			const last = seasons.at(-1) as RunningSeason;
+			// A tiebreaker is known only once a table ends level.
+			const played = projectSchedule(last).filter(
+				({ round }) => round?.kind !== "tiebreaker",
+			);
+			let again = 0;
+			const missing: string[] = [];
+			for (const season of seasons) {
+				const today =
+					projectSchedule(season).find(({ status }) => status !== "played")
+						?.day ?? 999;
+				const at = { past: new Set<string>(), next: new Map<string, string>() };
+				for (const slot of played)
+					for (const team of slot.teams) {
+						const key = `${team} ${eventOf(last, slot)}`;
+						if (slot.day < today) at.past.add(key);
+						else at.next.set(key, team as string);
+					}
+				for (const [key, team] of at.next) {
+					if (!at.past.has(key)) continue;
+					again++;
+					const events = stagesAhead(season, team).map((stage) =>
+						eventOf(season, stage),
+					);
+					if (!events.includes(key.slice(team.length + 1)))
+						missing.push(`day ${today}: ${key}`);
 				}
-			for (const [key, team] of at.next) {
-				if (!at.past.has(key)) continue;
-				const events = stagesAhead(season, team).map((stage) =>
-					eventOf(season, stage),
-				);
-				if (!events.includes(key.slice(team.length + 1)))
-					missing.push(`day ${today}: ${key}`);
 			}
-		}
-		expect(missing).toEqual([]);
-	});
+			expect(again).toBeGreaterThan(0);
+			expect(missing).toEqual([]);
+		},
+	);
 });
