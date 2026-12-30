@@ -23,6 +23,7 @@ import { toldPlacesKey } from "./won-place";
 // so the draft goes on at the same step, and `series-mark` keeps what it does
 // not know: the replay or the result on screen (#2239).
 
+/** The career's series on screen, and the career as it was before it. */
 export interface SeriesInPlay extends SeriesOnScreen {
 	/** What the career shows and has told until the user sees it decided. */
 	readonly before?: BeforeSeries | undefined;
