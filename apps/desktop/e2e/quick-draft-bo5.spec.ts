@@ -8,8 +8,7 @@ declare const riftCore: CoreBridge;
 
 /**
  * #1273: «[logo][roles] 2 contra 3 [roles][logo]» stays on one line in the
- * event log at 1280×720 and 1366×768, without overflowing its row; the
- * outnumbered tag goes on a line of its own.
+ * event log at 1280×720 and 1366×768, without overflowing its row.
  */
 async function expectMatchupsOnOneLine(page: Page) {
 	for (const size of [
@@ -19,6 +18,9 @@ async function expectMatchupsOnOneLine(page: Page) {
 		await page.setViewportSize(size);
 		const rows = page.locator(":has(> [data-contest-team])");
 		await expect(rows.first()).toBeVisible();
+		await expect(
+			page.getByText("En inferioridad", { exact: true }),
+		).toHaveCount(0);
 		const found = await rows.evaluateAll((items) =>
 			items.map((row) => {
 				const box = row.getBoundingClientRect();

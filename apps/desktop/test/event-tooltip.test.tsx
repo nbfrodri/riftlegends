@@ -81,7 +81,7 @@ test("#1050: the tooltip of an event has a section for what helped, what held ba
 		Disputa: [
 			"Disputaron 1 contra 4: su top, su jungla, su mid y su ADC no estaban disponibles. Los rivales tampoco tenían a su top.",
 			"Shoal disputó el objetivo sin la ulti de su support. Forge disputó el objetivo sin la ulti de su jungla.",
-			"El oro pesa mucho más en peleas, asedios y objetivos que en las líneas y la jungla, y sobre todo desde el segundo barón. Ahí pesa menos hasta el 20:00, y menos aún hasta el 15:00. Mientras un equipo tiene el efecto del Barón, cuenta poco en las peleas.",
+			"Aquí el oro pesa más que en las líneas",
 		],
 	});
 });
@@ -116,18 +116,14 @@ test.each(MATCH_EVENTS.map((kind) => [kind, HEAVY_GOLD.has(kind)] as const))(
 			onCooldown: undefined,
 		});
 		expect(sections(tip).Contest).toEqual(
-			says
-				? [
-						"Gold weighs far more in fights, sieges and objectives than in the lanes and the jungle, most of all from the second baron on. There it weighs less until 20:00, and even less until 15:00. While a team has the Baron buff, it counts for little in fights.",
-					]
-				: undefined,
+			says ? ["Gold matters more here than in lanes"] : undefined,
 		);
 	},
 );
 
 test.each([
 	[14, undefined],
-	[15, "Gold weighs far more"],
+	[15, "Gold matters more here than in lanes"],
 ] as const)(
 	"#2028: a tower of minute %i, taken in its lane before 14:00, says that gold weighs more: %s",
 	async (minute, says) => {
@@ -142,7 +138,7 @@ test.each([
 			onCooldown: undefined,
 		});
 		const [text] = sections(tip).Contest ?? [];
-		expect(text?.slice(0, 20)).toBe(says);
+		expect(text).toBe(says);
 	},
 );
 
