@@ -81,14 +81,14 @@ function qualify(team: string) {
 }
 
 it("F2: a buyout needs the window of both clubs", () => {
-	// The LPL's offseason ends on day 4 and the LEC's, on day 11.
+	// The LPL's offseason ends on day 10 and the LEC's, on day 13.
 	const chinese = coachIn("LPL");
 	const european = coachIn("LEC");
-	onDay(game, 4);
+	onDay(game, 10);
 	expect(game.attempt("staff.offer", terms(chinese))).toMatchObject({
 		ok: true,
 	});
-	onDay(game, 5);
+	onDay(game, 11);
 	expect(game.attempt("staff.offer", terms(chinese))).toEqual(closed);
 	expect(game.attempt("staff.offer", terms(european))).toMatchObject({
 		ok: true,
@@ -127,8 +127,8 @@ function offerFor(from: string, staff: string, raise = 1) {
 it("F1: with their windows closed on different days, everybody's offer waits for the open one", () => {
 	const free = coachIn("LCK");
 	game.move({ type: "contract.released", staff: free, team: "x" });
-	// The LEC closes on day 81; the LCS's market moves on the 84th.
-	onDay(game, 82);
+	// The LEC closes on day 83; the LCS's market moves on the 84th.
+	onDay(game, 84);
 	const before = game.session();
 	expect(offerFor(G2, free)).toBe("accept");
 	expect(staffIn(game, free)).toBe(G2);

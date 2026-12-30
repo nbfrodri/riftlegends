@@ -137,12 +137,12 @@ const qualify = (team: string) =>
 
 describe("whether both clubs can trade", () => {
 	it("W2: needs the window of each one", () => {
-		// The LPL's offseason ends on day 4 and the LEC's, on day 11.
+		// The LPL's offseason ends on day 10 and the LEC's, on day 13.
 		const player = terms(starterOf("LPL").id);
-		onDay(game, 4);
+		onDay(game, 10);
 		expect(game.attempt("market.offer", player)).toMatchObject({ ok: true });
 		game.restore(opened);
-		onDay(game, 5);
+		onDay(game, 11);
 		expect(game.attempt("market.offer", player)).toEqual(closed);
 		expect(
 			game.attempt("market.offer", terms(starterOf("LEC").id)),
@@ -372,32 +372,32 @@ describe("two leagues that close on different days", () => {
 	const lcs = () => clubsOf("LCS")[0] as string;
 
 	it("W2: the user cannot sell once the buyer's window is closed", () => {
-		onDay(game, 4);
+		onDay(game, 10);
 		const { from, id, salary } = suitor();
 		offersFor(from, id, salary);
 		const { offerId } = careerOf(game).market.negotiations[0] ?? {};
-		onDay(game, 5);
+		onDay(game, 11);
 		expect(game.attempt("market.answer", { offerId, answer: "sell" })).toEqual(
 			closed,
 		);
 	});
 
 	it("N2: he answers to a paid clause before either window closes", () => {
-		// The LEC closes on day 81; the LPL's next market day is the 84th.
+		// The LEC closes on day 83; the LPL's next market day is the 84th.
 		onDay(game, 78);
 		const { from, id, salary } = suitor();
 		sign(game, id, { buyout: 1_000 });
 		offersFor(from, id, salary, 1_000);
 		const paid = game.session();
 		// By then G2 could not replace him, so he stays if nobody else has come.
-		expect(about(id, marketUntil(82))).toMatchObject([{ answer: "expired" }]);
+		expect(about(id, marketUntil(84))).toMatchObject([{ answer: "expired" }]);
 		game.restore(paid);
 		const him = players().find((player) => player.id === id);
 		if (!him) throw new Error("nobody");
 		signsAnother(him);
-		expect(about(id, marketUntil(82))).toMatchObject([
+		expect(about(id, marketUntil(84))).toMatchObject([
 			{ type: "market.offerAnswered", by: "player", answer: "accept" },
-			{ type: "market.transferred", player: id, to: from, day: 81 },
+			{ type: "market.transferred", player: id, to: from, day: 83 },
 			{ type: "finance.moved" },
 			{ type: "finance.moved" },
 		]);
@@ -426,12 +426,12 @@ describe("two leagues that close on different days", () => {
 	it("P7: a free agent compares them all when the first is due", () => {
 		const id = cheapest(starterOf("LEC").team);
 		game.move({ type: "contract.released", player: id, team: "x" });
-		// The LEC's market moves on day 81; the LCS's, not until the 84th.
+		// The LEC's market moves on day 83; the LCS's, not until the 84th.
 		onDay(game, 79);
 		const salary = wantedSalary(G2, id);
 		offersFor(G2, id, salary ?? 0);
 		offersFor(lcs(), id, 3 * (wantedSalary(lcs(), id) ?? 0));
-		const facts = about(id, marketUntil(82));
+		const facts = about(id, marketUntil(84));
 		expect(facts).toMatchObject([
 			{ by: "player", answer: "reject", components: expect.any(Array) },
 			{ by: "player", answer: "accept" },
@@ -661,18 +661,18 @@ describe("what the views say between two leagues (#1881)", () => {
 
 	it("an offer goes on only while the seller's window is open too", () => {
 		game.send("market.offer", terms(starterOf("LPL").id));
-		onDay(game, 4);
+		onDay(game, 10);
 		expect(row()).toMatchObject({ status: "your-turn", asks: { by: "club" } });
-		onDay(game, 5);
+		onDay(game, 11);
 		expect(clubOverview(game).window.status).toBe("open");
 		expect(row()?.status).toBe("closed");
 	});
 
 	it("the user answers before the first of both windows closes", () => {
-		// The LPL's closes on day 4; in spring, the LEC's is first, on day 81.
+		// The LPL's closes on day 10; in spring, the LEC's is first, on day 83.
 		for (const [day, closes] of [
-			[0, 4],
-			[78, 81],
+			[0, 10],
+			[78, 83],
 		] as const) {
 			game.restore(opened);
 			onDay(game, day);
@@ -685,11 +685,12 @@ describe("what the views say between two leagues (#1881)", () => {
 	it("P7: a free agent answers when the first of their offers is due", () => {
 		const id = cheapest(starterOf("LEC").team);
 		game.move({ type: "contract.released", player: id, team: "x" });
-		onDay(game, 0);
+		// The next round is on day 13; the LPL's market closes before, on day 10.
+		onDay(game, 7);
 		offersFor(G2, id, wantedSalary(G2, id) ?? 0);
 		expect(row()).toMatchObject({ from: G2, status: "waiting" });
-		expect(row()?.day).toBeGreaterThan(4);
+		expect(row()?.day).toBe(13);
 		offersFor(LPL(), id, wantedSalary(LPL(), id) ?? 0);
-		expect(negotiationsOf(game)).toMatchObject([{ from: G2, day: 4 }]);
+		expect(negotiationsOf(game)).toMatchObject([{ from: G2, day: 10 }]);
 	});
 });
