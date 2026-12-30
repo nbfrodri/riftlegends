@@ -9,6 +9,7 @@ import { earlyMarks, objectiveMarks } from "./ended-marks";
 import { levelIn } from "./experience";
 import { decisive, weighedAs } from "./explain";
 import { itemsIn } from "./items";
+import { jungleEdge } from "./jungle-farm";
 import { MATCH_CONTESTS, matchDuration, playEvents, playMatch } from "./loop";
 import { multikillsOf } from "./multikills";
 import { playerStats } from "./player-stats";
@@ -100,6 +101,7 @@ function gameOf(
 			form: context.red.form,
 		},
 	};
+	const farming = { blue: context.blue.farming, red: context.red.farming };
 	const swings = decisive(indexed, side);
 	const top = swings[0] ? events[swings[0].event] : undefined;
 	const early = earlyMarks(events, marked, setup.match.rules);
@@ -112,6 +114,7 @@ function gameOf(
 			profiles: Object.fromEntries(
 				SIDES.map((s) => [s, summarize(context[s].profile)]),
 			),
+			jungle: { farming, edge: jungleEdge(farming) },
 		},
 		...events.map((event) => ({ type: "match.event", ...event })),
 		{

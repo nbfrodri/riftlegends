@@ -29,8 +29,8 @@ const NO_FORM = {
  * the user's series; the farm gold does not depend on the content, so any
  * version reads the same. The CS of a minute of farm is the one of `sim`, the
  * simulation the game was played with (#1869).
- * Since #2247 it also takes the Farming of the junglers, which the facts do not
- * have: only equal ones read the same.
+ * Since #2247 it also takes the Farming of the junglers, which the facts of the
+ * games it counts again do not have: only equal ones read the same.
  * Snapshot players go blue top to support, then red.
  */
 export function recountCs(

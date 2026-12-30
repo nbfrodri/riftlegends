@@ -47,6 +47,10 @@ type BySide<T> = Readonly<Record<Side, T>>;
 const campGold = (farm: readonly number[]): number =>
 	max(0, (farm[JUNGLE] as number) - AMBIENT_GOLD);
 
+/** How much faster blue's jungler clears than his role, per 10,000; red's, as much slower. */
+export const jungleEdge = (farming: BySide<number>): number =>
+	roundHalfEven(PACE * (farming.blue - farming.red), 2);
+
 /**
  * What each side farms in a minute, by role, and how fast each jungler clears
  * (per 10,000 of the role's pace), from the Farming of both. What one gains the
@@ -60,7 +64,7 @@ export function jungleFarm(
 	readonly pace: BySide<number>;
 } {
 	const farm = farmed(passive);
-	const edge = roundHalfEven(PACE * (farming.blue - farming.red), 2);
+	const edge = jungleEdge(farming);
 	const gold = roundHalfEven(campGold(farm) * edge, SCALE);
 	const plus = (extra: number) =>
 		farm.map((own, i) => (i === JUNGLE ? own + extra : own));
