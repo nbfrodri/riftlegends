@@ -25,6 +25,12 @@ describe("shortRange", () => {
 		expect(en(1_600_000, 2_100_000)).toBe("$1.6–2.1M");
 	});
 
+	test("the column switches units at 100,000 in the displayed currency", () => {
+		const range = { min: 33_900, max: 67_800 };
+		expect(shortRange(range, "en", "eur", 112_999)).toBe("€30,000–60,000");
+		expect(shortRange(range, "en", "eur", 113_000)).toBe("€0.03–0.06M");
+	});
+
 	test("has two decimals only below a million", () => {
 		expect(es(640_000, 912_000)).toBe("0,64–0,92 M$");
 		expect(es(910_000, 1_200_000)).toBe("0,91–1,2 M$");
