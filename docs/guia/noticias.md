@@ -22,8 +22,8 @@ Cada barra, arriba, es una semana: cuanto más alta, más pasó. Pulsa cualquier
 | Sorpresa | Lo mismo, con una barra: lo que el [ranking](ranking.md) daba al ganador |
 | Final de un internacional | Igual que una sorpresa, con la serie que llevó a cada finalista hasta ella |
 | Cómo va un internacional | Su logo y los clubes que siguen; en color apagado, los eliminados esa semana |
-| Eliminatorias de una liga | Lo mismo. Cuando solo quedan dos, dice qué final se juega |
-| Fin de una fase con tabla | Los tres primeros y tu club, por series ganadas. Si es tu liga, dice si sigues |
+| Eliminatorias de una liga | Lo mismo. Cuando solo quedan dos, dice qué final se juega. Si cae tu club, sale siempre |
+| Fin de una fase con tabla | Los tres primeros y tu club, por series ganadas. Si es tu liga, dice si sigues. Quedar fuera es siempre de ese split o, en primavera en la LCK, del Road to MSI |
 | Clubes que van a un internacional | Su logo, y cada club junto a su liga |
 | Racha | El club. Sale con 7 victorias seguidas; en tu liga, con 5 victorias o 5 derrotas, y otra vez cada tres más |
 | Fichaje o fin de contrato | De qué club sale, a cuál llega y hasta qué temporada firma. Un recuadro vacío es «sin equipo» |
