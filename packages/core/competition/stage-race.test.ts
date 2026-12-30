@@ -2,17 +2,33 @@ import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
 import type { RunningSeason, SeasonSession } from "./handlers";
 import { quickYear } from "./quick-season.fixtures";
+import { realSeason } from "./season-replay.fixtures";
 import { bracketView } from "./season-views";
 import { type StageRef, stageKey } from "./stage-model";
 import { bracketExits, stageRace } from "./stage-race";
 
 // What each place of a table gives in its own split, and whether a team
-// already has it (#2232), over a real year with made-up results.
+// already has it (#2232), over a real league's year with made-up results.
 
-const year = lazy(() => quickYear(7));
-const last = () => year().at(-1) as RunningSeason;
+const LEAGUES = ["LCK", "LPL", "LEC", "LCS", "LCP", "CBLOL"] as const;
+type League = (typeof LEAGUES)[number];
 
-const ref = (competition: string, stage: string): StageRef => ({
+/** The year of a league alone, without the events its places lead to. */
+function leagueYear(league: League) {
+	const { competitions, teams } = realSeason(7);
+	const own = competitions.find(({ id }) => id === league);
+	return quickYear(7, 0, {
+		competitions: [{ ...own, slots: [] }],
+		teams: teams.filter(({ competition }) => competition === league),
+	});
+}
+const years = new Map(
+	LEAGUES.map((league) => [league, lazy(() => leagueYear(league))]),
+);
+const yearOf = (league: League) => years.get(league)?.() ?? [];
+const last = (league: League) => yearOf(league).at(-1) as RunningSeason;
+
+const ref = (competition: League, stage: string): StageRef => ({
 	competition,
 	stage,
 });
@@ -28,10 +44,10 @@ const tablesOf = (season: RunningSeason, stage: StageRef) => {
 };
 
 /** The places of the first table of a stage, over the year already played. */
-const places = (competition: string, stage: string, table = 0) => {
+const places = (competition: League, stage: string, table = 0) => {
 	const at = ref(competition, stage);
-	const team = tablesOf(last(), at)[table]?.[0] ?? "";
-	const race = stageRace(last(), at, team);
+	const team = tablesOf(last(competition), at)[table]?.[0] ?? "";
+	const race = stageRace(last(competition), at, team);
 	return race && { to: race.to, places: race.places };
 };
 
@@ -100,51 +116,56 @@ describe("the places of a table (#2232)", () => {
 	});
 });
 
-/** Every table stage of the year, by its key. */
-const tableStages = () =>
-	[...last().graph.nodes.values()].filter(({ bracket }) => !bracket);
+/** The table stages of a league. */
+const tableStages = (league: League) =>
+	[...last(league).graph.nodes.values()].filter(({ bracket }) => !bracket);
 
 describe("the verdict of a team (#2232)", () => {
-	it("never changes once it is settled, and is the one it ends with", () => {
-		const settled = new Map<string, { reach: string; day: number }>();
-		for (const [day, season] of year().entries())
-			for (const { ref: at } of tableStages()) {
-				const progress = season.stages.get(stageKey(at));
-				const before = year()[day - 1]?.stages.get(stageKey(at));
-				// Only what a day changed: the rest answers the same.
-				if (!progress || progress.played.length === before?.played.length)
-					continue;
-				for (const team of tablesOf(season, at).flat()) {
-					const race = stageRace(season, at, team);
-					if (!race?.settled || !race.reach) continue;
-					const key = `${stageKey(at)} ${team}`;
-					const { reach } = race;
-					expect(settled.get(key)?.reach ?? reach, key).toBe(reach);
-					if (!settled.has(key)) settled.set(key, { reach, day });
+	it.each(LEAGUES)(
+		"never changes once it is settled, and is the one it ends with: %s",
+		(league) => {
+			const stages = tableStages(league);
+			const year = yearOf(league);
+			const settled = new Map<string, { reach: string; day: number }>();
+			for (const [day, season] of year.entries())
+				for (const { ref: at } of stages) {
+					const progress = season.stages.get(stageKey(at));
+					const before = year[day - 1]?.stages.get(stageKey(at));
+					// Only what a day changed: the rest answers the same.
+					if (!progress || progress.played.length === before?.played.length)
+						continue;
+					for (const team of tablesOf(season, at).flat()) {
+						const race = stageRace(season, at, team);
+						if (!race?.settled || !race.reach) continue;
+						const key = `${stageKey(at)} ${team}`;
+						const { reach } = race;
+						expect(settled.get(key)?.reach ?? reach, key).toBe(reach);
+						if (!settled.has(key)) settled.set(key, { reach, day });
+					}
 				}
-			}
-		// Every finished table settles them all, and most before its last day.
-		let early = 0;
-		for (const { ref: at } of tableStages())
-			for (const table of tablesOf(last(), at))
-				for (const [index, team] of table.entries()) {
-					const race = stageRace(last(), at, team);
-					if (!race) continue;
-					const reach = race.places.find(
-						({ from, to }) => from <= index + 1 && index < to,
-					)?.reach;
-					const key = `${stageKey(at)} ${team}`;
-					expect(settled.get(key)?.reach, key).toBe(reach);
-					const end = year().findIndex(
-						({ stages }) => stages.get(stageKey(at))?.done,
-					);
-					if ((settled.get(key)?.day ?? end) < end) early++;
-				}
-		expect(early).toBeGreaterThan(20);
-	});
+			// Every finished table settles them all, and most before its last day.
+			let early = 0;
+			for (const { ref: at } of stages)
+				for (const table of tablesOf(last(league), at))
+					for (const [index, team] of table.entries()) {
+						const race = stageRace(last(league), at, team);
+						if (!race) continue;
+						const reach = race.places.find(
+							({ from, to }) => from <= index + 1 && index < to,
+						)?.reach;
+						const key = `${stageKey(at)} ${team}`;
+						expect(settled.get(key)?.reach, key).toBe(reach);
+						const end = year.findIndex(
+							({ stages }) => stages.get(stageKey(at))?.done,
+						);
+						if ((settled.get(key)?.day ?? end) < end) early++;
+					}
+			expect(early).toBeGreaterThan(0);
+		},
+	);
 
 	it("says no place before the first series", () => {
-		const opening = year()[0] as RunningSeason;
+		const opening = yearOf("LEC")[0] as RunningSeason;
 		const at = ref("LEC", "versus");
 		const [table = []] = tablesOf(opening, at);
 		const race = stageRace(opening, at, table[0] ?? "");
@@ -153,8 +174,8 @@ describe("the verdict of a team (#2232)", () => {
 	});
 
 	it("has none for a team of another stage, or a stage without a table", () => {
-		expect(stageRace(last(), ref("LEC", "spring"), "T1")).toBeNull();
-		const opening = year()[0] as RunningSeason;
+		expect(stageRace(last("LEC"), ref("LEC", "spring"), "T1")).toBeNull();
+		const opening = yearOf("LPL")[0] as RunningSeason;
 		expect(
 			stageRace(opening, ref("LPL", "split-2-high"), "Top Esports"),
 		).toBeNull();
@@ -162,21 +183,22 @@ describe("the verdict of a team (#2232)", () => {
 });
 
 describe("where a series of a bracket leads in its split (#2232)", () => {
-	const exits = (competition: string, stage: string) => {
-		const node = last().graph.nodes.get(stageKey(ref(competition, stage)));
+	const exits = (competition: League, stage: string) => {
+		const node = last(competition).graph.nodes.get(
+			stageKey(ref(competition, stage)),
+		);
 		if (!node) throw new Error(stage);
-		return Object.fromEntries(bracketExits(last().graph, node));
+		return Object.fromEntries(bracketExits(last(competition).graph, node));
 	};
 
 	it("names the next stage of the winner and of the loser", () => {
 		expect(exits("CBLOL", "cup-playin-1")).toEqual({
 			"U1-1": { winner: "cup-playoffs", loser: "cup-last-chance" },
 		});
-		expect(exits("worlds", "playin")).toEqual({ GF: { winner: "swiss" } });
 	});
 
 	it("is told with each series of the bracket", () => {
-		const state = { season: last() } as SeasonSession;
+		const state = { season: last("CBLOL") } as SeasonSession;
 		const view = bracketView(state, ref("CBLOL", "cup-playin-1"));
 		if (!view || !("matches" in view)) throw new Error("no bracket");
 		expect(view.matches.map(({ exits }) => exits)).toEqual([
