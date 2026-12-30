@@ -1,0 +1,234 @@
+import {
+	type MatchEvent,
+	type OddsView,
+	ROLES,
+	type SeriesOptions,
+	type WinChance,
+} from "@rift-legends/contracts";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import type { GameResult } from "../src/renderer/draft/result-data";
+import { ResultWhy } from "../src/renderer/draft/result-why";
+import type { CoreApi } from "../src/shared/bridge";
+import { oddsRange } from "./draft-core";
+import { renderWithCore } from "./season-core";
+
+// #2258 and #1784: why a game was won or lost, and what the draft gave.
+
+const options = {
+	champions: [],
+	teams: ["forge", "shoal"].map((id) => ({
+		id,
+		name: id === "forge" ? "Forge" : "Shoal",
+		players: ROLES.map((role) => ({
+			id: `${id}-${role}`,
+			handle: `${id === "forge" ? "Forge" : "Shoal"}${role}`,
+		})),
+	})),
+} as unknown as SeriesOptions;
+vi.mock("../src/renderer/draft/session", async (original) => ({
+	...(await original<typeof import("../src/renderer/draft/session")>()),
+	useSeriesOptions: () => options,
+}));
+
+afterEach(cleanup);
+
+const dispute = (
+	kind: MatchEvent["kind"],
+	minute: number,
+	causes: Record<string, number>,
+) => ({
+	type: "match.event" as const,
+	game: 1,
+	minute,
+	second: 5,
+	kind,
+	side: "blue" as const,
+	zone: "baron-pit" as const,
+	kills: [],
+	gold: { blue: 0, red: 0 },
+	chance: 4000,
+	causes: Object.entries(causes).map(([key, points]) => ({ key, points })),
+});
+
+/** A game Forge won as blue. */
+const game = (more: Partial<GameResult> = {}) =>
+	({
+		game: 1,
+		blue: "forge",
+		red: "shoal",
+		winner: "forge",
+		duration: 1800,
+		lines: [],
+		kills: { blue: 10, red: 5 },
+		disputes: [
+			dispute("baron", 28, { gold: 90, objectiveControl: 40, vision: -10 }),
+			dispute("fight", 31, { gold: 80, chemistry: 50, teamfight: 20 }),
+			dispute("tower", 33, { gold: 70 }),
+		],
+		...more,
+	}) as GameResult;
+
+type Answer = OddsView | "wrong-action";
+
+async function show({
+	result = game(),
+	mine = "forge",
+	answer = "wrong-action",
+	locale = "es-ES",
+}: {
+	result?: GameResult;
+	mine?: string | null;
+	answer?: Answer;
+	locale?: string;
+} = {}) {
+	const query = vi.fn(async () =>
+		answer === "wrong-action"
+			? { ok: false as const, error: { code: answer, params: {} } }
+			: { ok: true as const, view: answer },
+	);
+	const core = { query, subscribe: () => () => {} } as unknown as CoreApi;
+	await renderWithCore(
+		<ResultWhy game={result} mine={mine} sessionId={1} />,
+		core,
+		locale,
+	);
+	return { query };
+}
+
+const reasons = () => within(screen.getByRole("list")).getAllByRole("listitem");
+
+describe("the heading speaks to the user", () => {
+	test.each([
+		["es-ES", "forge", "Por qué habéis ganado"],
+		["es-ES", "shoal", "Por qué habéis perdido"],
+		["es-ES", null, "Por qué ganó Forge"],
+		["en-US", "forge", "Why you won"],
+		["en-US", "shoal", "Why you lost"],
+		["en-US", null, "Why Forge won"],
+	])("%s, playing as %s: %s", async (locale, mine, heading) => {
+		await show({ locale, mine });
+		expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
+		expect(screen.getByRole("list", { name: heading })).toBeTruthy();
+	});
+});
+
+describe("the decisive disputes", () => {
+	test("each says when, what and the reason that weighed most, without repeating it", async () => {
+		await show();
+		expect(reasons().map((item) => item.textContent)).toEqual([
+			expect.stringMatching(/27:05.*Barón.*La ventaja de oro/),
+			expect.stringMatching(/30:05.*Pelea.*Una mejor química/),
+			// Nothing else explains it: the gold is said again.
+			expect.stringMatching(/32:05.*Torre.*La ventaja de oro/),
+		]);
+	});
+
+	test("the rest of what helped is in the tooltip and in the description, by keyboard", async () => {
+		await show();
+		const tile = within(reasons()[0] as HTMLElement).getByRole("group", {
+			name: "Barón para Forge",
+		});
+		expect(tile.getAttribute("aria-description")).toContain(
+			"control de objetivos",
+		);
+		// What held the winner back is not why it won.
+		expect(tile.getAttribute("aria-description")).not.toContain("visión");
+		await userEvent.tab();
+		expect(document.activeElement).toBe(tile);
+		expect((await screen.findByRole("tooltip")).textContent).toContain(
+			"control de objetivos",
+		);
+	});
+
+	test("shows the winner's crest", async () => {
+		await show({ mine: "shoal" });
+		for (const item of reasons())
+			expect(item.querySelector("[data-crest]")).toBeTruthy();
+	});
+
+	test("a game with none shows nothing", async () => {
+		await show({ result: game({ disputes: [] }) });
+		expect(screen.queryByRole("heading")).toBeNull();
+	});
+});
+
+describe("the chemistry names its pair", () => {
+	const pair = (side: "blue" | "red", favored: "blue" | "red" = "blue") => {
+		const team = side === "blue" ? "forge" : "shoal";
+		return game({
+			chemistry: {
+				favored,
+				side,
+				pair: [`${team}-bot`, `${team}-support`],
+			} as NonNullable<GameResult["chemistry"]>,
+		});
+	};
+
+	test.each([
+		["es-ES", "blue", "La química de Forgebot y Forgesupport"],
+		["es-ES", "red", "La poca química de Shoalbot y Shoalsupport"],
+		["en-US", "blue", "The chemistry of Forgebot and Forgesupport"],
+		["en-US", "red", "The poor chemistry of Shoalbot and Shoalsupport"],
+	] as const)("%s, a pair of %s", async (locale, side, text) => {
+		await show({ locale, result: pair(side) });
+		const item = reasons()[1] as HTMLElement;
+		expect(item.textContent).toContain(text);
+		expect(item.querySelectorAll("[data-portrait]")).toHaveLength(2);
+		expect(item.querySelector("[data-crest]")).toBeNull();
+	});
+
+	test("a pair that favours the other side is not named", async () => {
+		await show({ result: pair("red", "red") });
+		expect(reasons()[1]?.textContent).toContain("Una mejor química");
+	});
+});
+
+describe("your draft", () => {
+	const chances = (before: WinChance, after: WinChance) => ({ before, after });
+	const better = chances(oddsRange(45, 60), oddsRange(55, 70));
+	const worse = chances(oddsRange(45, 60), oddsRange(35, 50));
+
+	test.each([
+		["won", "es-ES", "forge", better, "Tu draft te dio ventaja", "good"],
+		["lost", "es-ES", "shoal", better, "Tu draft te dio ventaja", "good"],
+		["won", "es-ES", "forge", worse, "Tu draft te costó ventaja", "bad"],
+		["lost", "en-US", "shoal", better, "Your draft gave you an edge", "good"],
+		["won", "en-US", "forge", worse, "Your draft cost you an edge", "bad"],
+	] as const)(
+		"%s, %s, as %s: from the chances, never from the result",
+		async (_, locale, mine, answer, text, tone) => {
+			const { query } = await show({ locale, mine, answer });
+			const line = await screen.findByText(text);
+			expect(line.closest(`.text-${tone}`)).toBeTruthy();
+			expect(query).toHaveBeenCalledWith(
+				expect.objectContaining({
+					kind: "odds.view",
+					params: { screen: "result", game: 1 },
+				}),
+			);
+			const described = line.closest("[aria-description]");
+			expect(described?.getAttribute("aria-description")).toMatch(
+				/45–60.*(55–70|35–50)/,
+			);
+		},
+	);
+
+	test.each([
+		["barely moved", chances(oddsRange(45, 60), oddsRange(50, 65))],
+		["is still being estimated", { before: oddsRange(45, 60), after: null }],
+		["is not known", "wrong-action" as const],
+	])("says nothing when its chance %s", async (_, answer) => {
+		const { query } = await show({ answer });
+		await waitFor(() => expect(query).toHaveBeenCalled());
+		expect(reasons()).toHaveLength(3);
+		expect(screen.queryByText(/Tu draft/)).toBeNull();
+	});
+
+	test("a game without the user's team never asks", async () => {
+		const { query } = await show({ mine: null, answer: better });
+		expect(query).not.toHaveBeenCalled();
+		expect(screen.queryByText(/Tu draft/)).toBeNull();
+	});
+});
