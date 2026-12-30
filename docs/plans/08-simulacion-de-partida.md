@@ -3474,6 +3474,18 @@ Decisión del usuario del 29-12: corregir la ventaja de equipo al 15:00 en este 
 
 **Una definitiva o un hechizo se gasta una sola vez.** Dos sucesos del mismo minuto podían gastar lo mismo: un roam tras la baja que lo trae, el empuje tras un asedio del nexo y la caída de los últimos defensores. Pasaba en el 18 % de las partidas, también en `main`. Ahora cada uno ve lo que gastó el anterior (`withPlayersOf`).
 
+### Oro de placas, muertos y precio de la víctima: `blueSide` (#2186)
+
+El oro que cambia está en el [plan 38](38-estructuras-economia-y-cierre.md#placas-interiores-y-lo-que-vale-una-baja-2186).
+
+**Regla para `blueSide`, escrita antes de medir** (30-12). La de #1926 y #2005 solo miraba el máximo de K5 y dejó el mínimo al borde. Ahora mira los dos:
+
+1. Se prueban múltiplos de 10.000, con el oro nuevo ya puesto y sin mover nada más.
+2. Se miden los cuatro pools en tres bloques sin usar (2.100.000, 2.104.000 y 2.108.000), 12.000 partidas por pool y valor.
+3. Pasa el valor que deja los cuatro pools entre 50,8 y 53,2 %: a un error típico de un bloque (0,8) de los límites de K5, que no cambian (50 y 54).
+4. Si pasan varios, el que deja la media de los cuatro más cerca de 52 %, el centro. A igualdad, el más cercano a 20.000.
+5. Se confirma una vez en 0, 4.000, 8.000 y en dos bloques sin usar (2.120.000 y 2.124.000). Si no pasa ninguno, o la confirmación falla, se para y se pregunta.
+
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
 En la línea inferior la víctima ya no es siempre el ADC: muere el ADC o el apoyo del perdedor, entre los vivos, con el peso de sus muertes pro en la fase de líneas. Vale para la disputa de línea y para el gank al bot.
