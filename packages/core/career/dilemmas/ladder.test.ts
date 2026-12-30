@@ -26,6 +26,9 @@ describe("the steps around an objective", () => {
 		["playoffs", 6, 10, "top4", "notLast"],
 		// Four in the playoffs: a top 6 asks for less than them.
 		["notLast", 4, 8, "top6", undefined],
+		// In a league of six, nobody could miss a top 6.
+		["top4", 4, 6, "final", "notLast"],
+		["notLast", 4, 6, "top4", undefined],
 	] as const)(
 		"%s, with %i of %i in the playoffs: %s above, %s below",
 		(target, playoffs, teams, above, below) => {
