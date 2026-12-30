@@ -1,6 +1,6 @@
 import { competitionViews } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
-import { internationalsOf } from "../career/market-calendar";
+import { internationalsOf } from "../career/market-internationals";
 import { resolveObjectives } from "../career/objectives";
 import { readSeason, saveSeason } from "../career/saved-season";
 import { lazy } from "../test/lazy";

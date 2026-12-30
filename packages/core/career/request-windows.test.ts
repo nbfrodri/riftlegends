@@ -109,8 +109,12 @@ describe("a window that opens on a day without series", () => {
 		const { setup } = session.state;
 		game.restore({ ...session, state: { ...reread(session.state), setup } });
 		change(game, { market: { ...careerOf(game).market, requests: [] } });
-		expect(playPast(42)).not.toEqual([]);
-		expect(careerOf(game).market.requests).toEqual([]);
+		const facts = playPast(42);
+		expect(facts).not.toEqual([]);
+		expect(requested(facts)).toEqual([]);
+		// The AI clubs hear theirs apart (#1763).
+		const { requests } = careerOf(game).market;
+		expect(requests.filter(({ player }) => /^forge-/.test(player))).toEqual([]);
 	});
 
 	it("starts again from the first one in the next season", () => {

@@ -7,7 +7,6 @@ import { limitsLeft } from "../finance/limits";
 import { max, min } from "../math/int";
 import type { Emitted } from "../server/dispatcher";
 import { reject } from "../server/reject";
-import type { Career } from "./career";
 import {
 	answered,
 	askPlayer,
@@ -19,6 +18,7 @@ import {
 	termsOf,
 } from "./market-answers";
 import { canTrade } from "./market-calendar";
+import { deny } from "./market-club-answer";
 import { lossRefusal } from "./market-cover";
 import type { MarketStep, PlayerNegotiation } from "./market-deals";
 import { departureRefusal } from "./market-imports";
@@ -51,7 +51,9 @@ function raisedFact(
 	offer: PlayerNegotiation,
 	contract: PlayerContract,
 ): Emitted {
-	const decision = reasonsFor(state, player, offer.from, offer);
+	// A raise follows the asking price and the budget, regardless of style.
+	const reasons = reasonsFor(state, player, offer.from, offer);
+	const decision = reasons && { points: reasons.points };
 	return { ...madeFact(offer, contract), ...(decision && { decision }) };
 }
 
@@ -93,29 +95,6 @@ function sell(
 	const agreed =
 		offer.kind === "buyout" ? [] : [answered(offer, "club", "accept")];
 	return { career, facts: [...agreed, ...facts] };
-}
-
-/** Whether denying him the offer unsettles him: he wanted it (N4). */
-export const wouldUpset = (
-	state: MarketState,
-	player: MarketPlayer,
-	offer: PlayerNegotiation,
-) =>
-	player.personality !== "loyal" &&
-	!state.career.market.unsettled.includes(player.id) &&
-	decide(state, player, offer)?.answer === "accept";
-
-/** Denying him an offer he wanted unsettles him, unless he is loyal (N4). */
-export function deny(
-	state: MarketState,
-	player: MarketPlayer,
-	offer: PlayerNegotiation,
-): Career {
-	const { career } = state;
-	if (!wouldUpset(state, player, offer)) return career;
-	const { market } = career;
-	const unsettled = [...market.unsettled, player.id];
-	return { ...career, market: { ...market, unsettled } };
 }
 
 const refuse = (
