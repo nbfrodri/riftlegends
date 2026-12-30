@@ -1,20 +1,25 @@
 import type {
 	MarketSearches,
 	PlayerNeed,
+	SavedSearches,
 	StaffId,
 } from "@rift-legends/contracts";
 import { reject } from "../../server/reject";
 import type { CareerState } from "../career";
 import { clubMarket } from "../market-appraisal";
 import { marketNow } from "../market-commands";
-import type { MarketState } from "../market-people";
+import { type MarketState, playerIn, playsIn } from "../market-people";
+import { usualSalary } from "../market-seen";
+import { lastSeriesDay } from "../season-days";
 import { teamPositions } from "../staff";
 import { staffIn } from "../staff-people";
 import { searchTerms } from "./report";
 import { empty, record } from "./state";
 
 function available(state: MarketState) {
-	const { career } = state;
+	const { career, season, day } = state;
+	// A list that comes after the last series would never come.
+	const last = lastSeriesDay(season) ?? day;
 	const posts = teamPositions(career, career.team);
 	return [...posts.analysts, posts.assistantCoach].flatMap((person) => {
 		if (!person || career.searches?.running.some((s) => s.person === person))
@@ -22,15 +27,40 @@ function available(state: MarketState) {
 		const member = staffIn(state, person);
 		if (member?.team !== career.team) return [];
 		const { confidence, days } = searchTerms(member.attributes.talentSpotting);
-		return [{ person, days, confidence }];
+		const until = day + days;
+		return [{ person, days, until, inTime: until <= last, confidence }];
 	});
+}
+
+/** With what of each one is not saved: his wage and if he has signed since. */
+function readList(
+	state: MarketState,
+	{ found, ...list }: SavedSearches["lists"][number],
+): MarketSearches["lists"][number] {
+	if (!("candidates" in found)) return { ...list, found };
+	const candidates = found.candidates.map((own) => {
+		const player = playerIn(state, own.player);
+		const usual =
+			player && playsIn(state, player) ? usualSalary(state, player) : null;
+		return {
+			...own,
+			salary: usual && { min: usual.min, max: usual.max },
+			signed:
+				(state.career.market.joined[own.player] ?? list.year - 1) >= list.year,
+		};
+	});
+	return { ...list, found: { candidates } };
 }
 
 export function marketSearches(state: CareerState): MarketSearches | null {
 	const market = clubMarket(state);
-	return market
-		? { ...(market.career.searches ?? empty), available: available(market) }
-		: null;
+	if (!market) return null;
+	const { running, lists } = market.career.searches ?? empty;
+	return {
+		running,
+		lists: lists.map((list) => readList(market, list)),
+		available: available(market),
+	};
 }
 
 export function startSearch(
@@ -40,14 +70,14 @@ export function startSearch(
 	const market = marketNow(state);
 	if (!market.ok) return market;
 	const scout = available(market).find((own) => own.person === person);
-	if (!scout) return reject("wrong-action");
+	if (!scout?.inTime) return reject("wrong-action");
 	const { day } = market;
 	const { career, facts } = record(market.career, {
 		type: "search.started",
 		person,
 		need,
 		day,
-		until: day + scout.days,
+		until: scout.until,
 	});
 	return { ok: true as const, state: { ...state, career }, facts };
 }

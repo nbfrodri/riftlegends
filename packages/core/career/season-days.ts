@@ -1,6 +1,6 @@
 import type { SavedSearches } from "@rift-legends/contracts";
 import type { RunningSeason, SeasonSession } from "../competition/handlers";
-import { nextSlot } from "../competition/season-views";
+import { nextSlot, projectSchedule } from "../competition/season-views";
 import { max, min } from "../math/int";
 import type { CommandHandler, Emitted } from "../server/dispatcher";
 import { marketDays, seasonWindows } from "./market-calendar";
@@ -30,6 +30,10 @@ export function lastDayOf({ season, dayLog }: Days) {
 /** Whether no series of the season has been played yet, on whatever day. */
 export const isPreseason = ({ season, dayLog }: Days) =>
 	season !== undefined && !dayLog && season.playedDays.size === 0;
+
+/** The day of the last series still to play; none once the season is over. */
+export const lastSeriesDay = (season: RunningSeason) =>
+	projectSchedule(season).findLast(({ status }) => status !== "played")?.day;
 
 /**
  * The next series, market round or search return. A half-played day stays

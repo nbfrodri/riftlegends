@@ -27,7 +27,7 @@ import { competitionId, teamId } from "./schemas";
 // can work out the value of an estimated one.
 
 /** Both ends in whole dollars; the real figure is always inside. */
-const moneyRange = z
+export const moneyRange = z
 	.strictObject({ min: money, max: money })
 	.refine(({ min, max }) => min <= max);
 export type MoneyRange = z.infer<typeof moneyRange>;

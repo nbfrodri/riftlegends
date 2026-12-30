@@ -3,6 +3,7 @@ import type { FactOf } from "../facts";
 import { contractMoney } from "../finance";
 import { playerId, staffId } from "../ids";
 import { ROLES } from "../roles";
+import { moneyRange } from "./market-views";
 
 const limits = z.strictObject({
 	transfers: contractMoney,
@@ -40,15 +41,15 @@ const candidate = z.strictObject({
 		.min(1)
 		.max(3),
 });
-const report = z.union([
-	z.strictObject({ candidates: z.array(candidate).min(1).max(5) }),
-	z.strictObject({
-		limit: z.union([
-			z.enum(["squadFull", "importSlots", "noMatch"]),
-			limits.partial().refine((change) => Object.keys(change).length > 0),
-		]),
-	}),
-]);
+const nobody = z.strictObject({
+	limit: z.union([
+		z.enum(["squadFull", "importSlots", "noMatch"]),
+		limits.partial().refine((change) => Object.keys(change).length > 0),
+	]),
+});
+const listOf = <Candidate extends z.ZodType>(own: Candidate) =>
+	z.strictObject({ candidates: z.array(own).min(1).max(5) });
+const report = z.union([listOf(candidate), nobody]);
 const closed = z.enum([
 	"cancelled",
 	"leftClub",
@@ -88,11 +89,29 @@ export const savedSearches = z.strictObject({
 });
 export type SavedSearches = z.infer<typeof savedSearches>;
 
+/** What a list says today of someone in it, which is not saved. */
+const candidateNow = candidate.extend({
+	/** What someone of his value earns a year; `null` if he plays no more. */
+	salary: moneyRange.nullable(),
+	/** Whether some club has signed him since. */
+	signed: z.boolean(),
+});
+
 export const marketSearches = savedSearches.extend({
+	lists: z.array(
+		order.extend({
+			year: z.int(),
+			found: z.union([listOf(candidateNow), nobody]),
+		}),
+	),
 	available: z.array(
 		z.strictObject({
 			person: staffId,
 			days: z.int().min(5).max(14),
+			/** The season day they would be back. */
+			until: z.int(),
+			/** Whether the season still goes on by then; if not, nobody can go. */
+			inTime: z.boolean(),
 			confidence: z.enum(["unsure", "fairlySure", "sure"]),
 		}),
 	),
