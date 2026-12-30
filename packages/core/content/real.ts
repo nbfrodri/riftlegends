@@ -1,6 +1,8 @@
 import {
 	type AiContent,
 	aiContent,
+	type CareerPeople,
+	careerPeople,
 	type MatchContent,
 	matchContent,
 	type PreviousSeason,
@@ -11,17 +13,23 @@ import {
 import { contentVersionOf, playerContentVersionOf } from "../version";
 import { identities, rules, spellCooldowns } from "./data";
 import { withoutPersonality } from "./personalities";
+import academies from "./real/academies.json";
 import champions from "./real/champions/champions.json";
 import counters from "./real/champions/counters.json";
 import matchups from "./real/champions/matchups.json";
 import provenance from "./real/champions/provenance.json";
 import synergies from "./real/champions/synergies.json";
+import { players as freeAgents } from "./real/free-agents.json";
+import { players as legends } from "./real/legends.json";
 import {
 	competitions as honourCompetitions,
 	players as honourPlayers,
 } from "./real/player-honours.json";
 import playerStats from "./real/player-stats.json";
 import players from "./real/players.json";
+import secondPlayers from "./real/second-division-players.json";
+import secondStaff from "./real/second-division-staff.json";
+import secondTeams from "./real/second-division-teams.json";
 import staff from "./real/staff.json";
 import summoners from "./real/summoners.json";
 import teamStats from "./real/team-stats.json";
@@ -138,16 +146,38 @@ export const loadRealContent = (): PackagedContent => {
 	return loaded;
 };
 
+let careerOnly: { people: CareerPeople; version: number } | undefined;
+
+/** What only a career copies (plan 53): quick draft and Torneo never load it. */
+function loadPeople(version: number) {
+	const people = careerPeople.parse({
+		season: provenance.tierSeasons.current,
+		secondDivisions: {
+			teams: secondTeams,
+			players: secondPlayers,
+			staff: secondStaff,
+			academies,
+		},
+		legends: legends.map(
+			({ points: _points, status: _status, ...rest }) => rest,
+		),
+		freeAgents: freeAgents.map(({ levelToday: _level, ...rest }) => rest),
+	});
+	return { people, version: contentVersionOf({ version, people }) };
+}
+
 export function loadRealCareerContent() {
-	const {
-		draft: content,
+	const { draft, match, version, previousSeason, honours, season } =
+		loadRealContent();
+	careerOnly ??= loadPeople(version);
+	return {
+		content: draft,
 		match,
-		version,
 		previousSeason,
 		honours,
 		season,
-	} = loadRealContent();
-	return { content, match, version, previousSeason, honours, season };
+		...careerOnly,
+	};
 }
 
 let exhibitionVersion: number | undefined;

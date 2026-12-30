@@ -13,7 +13,7 @@ const text = z.string().min(1);
 const year = z.int().min(2011);
 const level = z.int().min(0).max(100);
 
-const realFreeAgent = z
+export const realFreeAgent = z
 	.strictObject({
 		id: text,
 		handle: text,

@@ -10,6 +10,7 @@ import {
 } from "./career/index";
 import { savedMarket } from "./career/market";
 import { competitionId, offerId, offerKind, uint32 } from "./career/schemas";
+import { careerPeople, outsideTopLeagues } from "./career-people";
 import { seriesId, stageId } from "./competition/format";
 import { competitionCommands } from "./competition/index";
 import { aiContent, contentSet, matchContent } from "./draft/index";
@@ -49,6 +50,8 @@ const savedContent = z.strictObject({
 	previousSeason: previousSeason.exactOptional(),
 	/** A career saved before them has none and never gets them (plan 27, R3). */
 	honours: realHonours.exactOptional(),
+	/** Absent in the fictional content (plan 53, #1800). */
+	people: careerPeople.exactOptional(),
 	content: aiContent,
 	match: matchContent,
 	version: z.int(),
@@ -294,11 +297,14 @@ function closedSeasons(
  * Whether the state and the content copy agree on the people of the clubs: in
  * a season, every club's player has the attributes his contract is valued
  * from, and the saved contracts, if any, and years are of people of the copy.
+ * Nobody of its clubs is outside them too (plan 53).
  */
 function agreeOnPeople(
 	{ season: { season }, contracts, development }: SavedCareerState,
-	{ content, match }: ContentCopy,
+	copy: ContentCopy,
 ): boolean {
+	const { content, match, people } = copy;
+	if (people && !outsideTopLeagues(people, copy)) return false;
 	const attributes = new Set(match.players.map(({ id }) => id));
 	const clubs = season?.graph.teams;
 	const valued = content.players.every(

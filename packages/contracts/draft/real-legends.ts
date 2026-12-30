@@ -35,7 +35,7 @@ const provenance = z.strictObject({
 		)
 		.min(1),
 });
-const legend = z
+export const legend = z
 	.strictObject({
 		id: text,
 		handle: text,

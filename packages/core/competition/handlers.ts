@@ -1,4 +1,5 @@
 import {
+	type CareerPeople,
 	competitionCommands,
 	competitionQueries,
 	type StaffPositions,
@@ -70,6 +71,8 @@ interface MovedRoster extends RosterView {
 export interface SeasonContent extends LoadedContent {
 	readonly version: number;
 	readonly roster?: MovedRoster;
+	/** Outside the season's clubs; only a real career has them (plan 53). */
+	readonly people?: CareerPeople;
 }
 
 export interface RunningSeason {
