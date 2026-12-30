@@ -140,10 +140,7 @@ it("U1: a list says whose club cannot sell while the user can buy", () => {
 	const { graph } = season;
 	const abroad = [...graph.teams].map(
 		([id, team]) =>
-			[
-				id,
-				id === "shoal" ? { ...team, competition: "elsewhere" } : team,
-			] as const,
+			[id, id === "shoal" ? { ...team, competition: "LCK" } : team] as const,
 	);
 	const moved = { ...season, graph: { ...graph, teams: new Map(abroad) } };
 	change(game, {

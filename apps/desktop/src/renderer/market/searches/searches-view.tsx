@@ -1,6 +1,6 @@
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../../assets/game-role-icon";
 import { useGameDate, useSeasonYear } from "../../careers/career-session";
@@ -33,8 +33,22 @@ export function SearchesView({ first, ...props }: SearchesProps) {
 	if (!data) return null;
 	const { running, lists } = data;
 	const open = lists.find((list) => listId(list) === picked) ?? lists[0];
+	if (!open && running.length === 0)
+		return (
+			<Empty title={t("market.search.none")}>
+				<p className="max-w-[46ch] text-[15px] text-muted">
+					{props.blocked ?? t("market.search.text")}
+				</p>
+				<Button
+					disabled={props.blocked !== null}
+					onClick={() => props.onOrder()}
+				>
+					{t("market.search.order")}
+				</Button>
+			</Empty>
+		);
 	return (
-		<div className="grid min-h-0 flex-1 grid-cols-[clamp(236px,20vw,330px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-[clamp(10px,1vw,16px)]">
+		<div className="grid min-h-0 flex-1 grid-cols-[clamp(216px,17vw,330px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-[clamp(10px,1vw,16px)]">
 			<div className="scroll-edge flex min-h-0 flex-col gap-4">
 				{running.length > 0 && (
 					<section
@@ -75,11 +89,7 @@ export function SearchesView({ first, ...props }: SearchesProps) {
 			{open ? (
 				<OpenList key={listId(open)} list={open} {...props} />
 			) : (
-				<NoLists
-					isWaiting={running.length > 0}
-					blocked={props.blocked}
-					onOrder={() => props.onOrder()}
-				/>
+				<Empty title={t("market.search.waiting")} />
 			)}
 		</div>
 	);
@@ -201,32 +211,17 @@ function ListChoice({
 	);
 }
 
-/** Before the first list. */
-function NoLists({
-	isWaiting,
-	blocked,
-	onOrder,
+const Empty = ({
+	title,
+	children,
 }: {
-	isWaiting: boolean;
-	blocked: string | null;
-	onOrder: () => void;
-}) {
-	const { t } = useTranslation();
-	return (
-		<div className="grid place-content-center justify-items-center gap-4 bg-panel p-6 text-center">
-			<h2 className="font-bold font-display text-[24px] leading-tight tracking-[-0.03em]">
-				{t(isWaiting ? "market.search.waiting" : "market.search.none")}
-			</h2>
-			{!isWaiting && (
-				<>
-					<p className="max-w-[46ch] text-[15px] text-muted">
-						{blocked ?? t("market.search.text")}
-					</p>
-					<Button disabled={blocked !== null} onClick={onOrder}>
-						{t("market.search.order")}
-					</Button>
-				</>
-			)}
-		</div>
-	);
-}
+	title: string;
+	children?: ReactNode;
+}) => (
+	<div className="grid min-h-0 flex-1 place-content-center justify-items-center gap-4 bg-panel p-6 text-center">
+		<h2 className="font-bold font-display text-[24px] leading-tight tracking-[-0.03em]">
+			{title}
+		</h2>
+		{children}
+	</div>
+);

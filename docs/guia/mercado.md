@@ -191,7 +191,7 @@ Te falta un Mid y no quieres mirar cien fichas. Pulsa **Encargar búsqueda** y m
 - **Si vuelve con el mercado cerrado**, te avisa: verás la lista, pero no podrás fichar hasta que abra.
 - **Si se va del club o cambia de puesto**, te quedas sin lista. También puedes cancelar.
 
-En **Mercado > Búsquedas** están quien busca, con los días que faltan, y las cinco últimas listas. De cada nombre ves por qué lo trae, el traspaso, el sueldo estimado y si querría venir. «Contrato» abre su ficha para ofrecerle. Quien ya fichó por otro club sigue en la lista, apagado.
+En **Mercado > Búsquedas** están quien busca, con los días que faltan, y las cinco últimas listas. De cada nombre ves por qué lo trae, el traspaso, el sueldo estimado y si querría venir. «Contrato» abre su ficha para ofrecerle. Quien ya fichó por otro club sigue en la lista, apagado. «Su club no puede vender ahora» avisa de que el mercado de su liga ya cerró, aunque el tuyo siga abierto.
 
 Si nadie cumple lo que pediste, dice qué cambio lo arreglaría. «Encargar otra» ya lo trae puesto.
 

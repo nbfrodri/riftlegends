@@ -95,6 +95,8 @@ const candidateNow = candidate.extend({
 	salary: moneyRange.nullable(),
 	/** Whether some club has signed him since. */
 	signed: z.boolean(),
+	/** Whether the user could buy today but his club's league is closed. */
+	clubClosed: z.boolean(),
 });
 
 const confidence = z.enum(["unsure", "fairlySure", "sure"]);

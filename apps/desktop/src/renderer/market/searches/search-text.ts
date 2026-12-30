@@ -74,7 +74,10 @@ export function useSearchText() {
 			wages !== undefined && one.wages(wages),
 			maxAge !== undefined && one.maxAge(maxAge),
 			minLevel !== undefined && one.minLevel(minLevel),
-		].filter((change) => change !== false);
+		]
+			.filter((change) => change !== false)
+			// Inside a sentence, not as the labels they are elsewhere.
+			.map((change) => change.charAt(0).toLowerCase() + change.slice(1));
 		return t("market.search.limit.change", {
 			changes: new Intl.ListFormat(i18n.language).format(changes),
 		});

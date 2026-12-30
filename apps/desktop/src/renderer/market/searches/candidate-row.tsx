@@ -18,7 +18,7 @@ import { type Candidate, useSearchText } from "./search-text";
 // Market.
 
 export const CANDIDATE =
-	"grid grid-cols-[minmax(150px,1fr)_minmax(170px,1.25fr)_112px_112px_minmax(120px,0.8fr)_92px] items-center gap-x-3";
+	"grid grid-cols-[minmax(176px,1fr)_minmax(148px,1.25fr)_98px_98px_minmax(108px,0.6fr)_86px] items-center gap-x-3";
 
 const INTEREST = {
 	willing: { Icon: Check, tone: "bg-good" },
@@ -53,7 +53,7 @@ const Amount = ({ children }: { children: ReactNode }) => (
 );
 
 export function CandidateRow({
-	candidate: { interest, reasons, salary, signed },
+	candidate: { interest, reasons, salary, signed, clubClosed },
 	player,
 	mine,
 	onContract,
@@ -80,11 +80,11 @@ export function CandidateRow({
 				signed && "bg-transparent outline outline-line -outline-offset-1",
 			)}
 		>
-			<span className="flex h-full min-w-0 items-center gap-3">
+			<span className="flex h-full min-w-0 items-center gap-2.5">
 				<PersonCut
 					person={player}
 					className={cn(
-						"h-full w-[clamp(56px,5vw,84px)]",
+						"h-full w-[clamp(56px,4.4vw,84px)]",
 						signed && "opacity-60 grayscale",
 					)}
 				/>
@@ -92,7 +92,7 @@ export function CandidateRow({
 					<b className="truncate pb-0.5 font-semibold text-[17px]">
 						{player.handle}{" "}
 					</b>
-					<span className="flex items-center gap-2.5 text-[13px] text-muted">
+					<span className="flex items-center gap-2 whitespace-nowrap text-[13px] text-muted">
 						<Level
 							value={player.level}
 							className="font-bold font-display text-[17px]"
@@ -122,23 +122,30 @@ export function CandidateRow({
 						{others.length > 0 && (
 							<span className="text-[13px] text-muted">
 								{others.map(({ kind, text }) => (
-									<span key={kind} className="block truncate">
+									<span key={kind} className="block">
 										{text}{" "}
 									</span>
 								))}
 							</span>
 						)}
 					</span>
-					<Amount>
-						{price ? (
-							<ValueText range={price} />
-						) : (
-							market && (
-								<span className="text-good">{t("market.status.free")}</span>
-							)
+					<span className="col-span-2 grid grid-cols-subgrid gap-y-1">
+						<Amount>
+							{price ? (
+								<ValueText range={price} />
+							) : (
+								market && (
+									<span className="text-good">{t("market.status.free")}</span>
+								)
+							)}
+						</Amount>
+						<Amount>{salary && <ValueText range={salary} />}</Amount>
+						{clubClosed && (
+							<span className="col-span-2 text-right text-[13px] text-warn leading-tight">
+								{t("contract.state.theirClub")}
+							</span>
 						)}
-					</Amount>
-					<Amount>{salary && <ValueText range={salary} />}</Amount>
+					</span>
 					<Interest interest={interest} />
 					<Button
 						variant="secondary"
