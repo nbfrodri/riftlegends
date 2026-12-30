@@ -1,4 +1,5 @@
 import type { CareerOverview } from "@rift-legends/contracts";
+import type { Translate } from "@rift-legends/i18n";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,15 +20,19 @@ import { PlayerPortrait } from "../../draft/board/player-card";
 import { TeamCrest } from "../../draft/team-crest";
 import { capitalize } from "../objective-text";
 import { startersOf } from "../starters";
-import type { ProfileRead } from "./home-data";
-import { type HomeStandings, tableOf } from "./home-standings";
+import { type HomeStandings, type TableRead, tableOf } from "./home-standings";
 import { PlayedSeries } from "./played-series";
 import { body, figure, opens } from "./section";
+import type { ProfileRead } from "./team-profile";
 
 // The next series as a match poster (plan 14, I2; #1996): the user's side, the
 // day and the rival's side, each with its five players and where it stands.
 
-type Next = NonNullable<CareerOverview["next"]>;
+/** What the poster says of a series, the user's or another. */
+type PosterSeries = Pick<
+	NonNullable<CareerOverview["next"]>,
+	"competition" | "stage" | "day" | "bestOf"
+>;
 
 /** Without alerts there is room for larger crests and faces. */
 const SIZES = {
@@ -43,6 +48,9 @@ const SIZES = {
 export type HeroSize = keyof typeof SIZES;
 
 export const heroPanel = "bg-panel p-[clamp(12px,2.1vh,28px)]";
+/** A side, the day and the other side. */
+export const heroColumns =
+	"grid-cols-[minmax(0,1fr)_clamp(130px,13vw,250px)_minmax(0,1fr)]";
 
 interface HeroProps {
 	home: CareerOverview;
@@ -58,13 +66,15 @@ interface HeroProps {
 }
 
 export function NextSeries(props: HeroProps) {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { home, season, teamName } = props;
 	const { next, team } = home;
 	const title = useId();
 	const where = (series: { competition: string; stage: string }) =>
 		whereText(t, season, series);
 	const shared = { year: home.year, where, teamName };
+	const { standings, places, size } = props;
+	const sides = { standings, size, teamName };
 	return (
 		<section
 			aria-labelledby={title}
@@ -72,14 +82,13 @@ export function NextSeries(props: HeroProps) {
 				heroPanel,
 				// Its faces give up height when the board needs it (I3).
 				"grid min-h-0 grid-rows-[minmax(0,1fr)] gap-3",
-				next &&
-					"grid-cols-[minmax(0,1fr)_clamp(130px,13vw,250px)_minmax(0,1fr)]",
+				next && heroColumns,
 			)}
 		>
 			<h2 id={title} className="sr-only">
 				{t("career.home.next")}
 			</h2>
-			<Side {...props} id={team} profile={props.mine}>
+			<Side {...sides} id={team} world={places.mine} profile={props.mine}>
 				<PlayedSeries
 					{...shared}
 					label={t("career.home.recent")}
@@ -89,9 +98,24 @@ export function NextSeries(props: HeroProps) {
 			</Side>
 			{next ? (
 				<>
-					<When next={next} home={home} season={season} />
+					<When series={next} home={home} season={season} />
 					{next.opponent ? (
-						<Side {...props} id={next.opponent} profile={props.rival} away>
+						<Side
+							{...sides}
+							id={next.opponent}
+							world={places.rival}
+							profile={props.rival}
+							label={seriesLabel(t, {
+								teams: [team, next.opponent],
+								series: next,
+								year: home.year,
+								season,
+								teamName,
+								language: i18n.language,
+							})}
+							onOpen={props.onOpen}
+							away
+						>
 							<PlayedSeries
 								{...shared}
 								label={t("career.home.recentOf", {
@@ -101,9 +125,7 @@ export function NextSeries(props: HeroProps) {
 							/>
 						</Side>
 					) : (
-						<p className="max-w-[14ch] self-center justify-self-end text-right font-bold font-display text-[clamp(22px,2.1vw,42px)] text-muted leading-tight tracking-[-0.03em]">
-							{t("career.home.tbd")}
-						</p>
+						<Undecided away />
 					)}
 				</>
 			) : (
@@ -113,19 +135,68 @@ export function NextSeries(props: HeroProps) {
 	);
 }
 
+/** The series in words: who plays, where, to how many games and when. */
+export function seriesLabel(
+	t: Translate,
+	{
+		teams: [a, b],
+		series,
+		year,
+		season,
+		teamName,
+		language,
+	}: {
+		teams: readonly [string | null, string | null];
+		series: PosterSeries;
+		year: number;
+		season: SeasonOverview;
+		teamName: (id: string) => string;
+		language: string;
+	},
+) {
+	const name = (id: string | null) =>
+		id ? teamName(id) : t("competition.schedule.toBeDecided");
+	return t("career.home.nextLabel", {
+		a: name(a),
+		b: name(b),
+		where: [
+			whereText(t, season, series),
+			series.bestOf && t("competition.bracket.bestOf", { n: series.bestOf }),
+		]
+			.filter(Boolean)
+			.join(", "),
+		date: dayDate(year, series.day, language),
+	});
+}
+
+/** The side of a team that others still have to decide. */
+export function Undecided({ away = false }: { away?: boolean }) {
+	const { t } = useTranslation();
+	return (
+		<p
+			className={cn(
+				"max-w-[14ch] self-center font-bold font-display text-[clamp(22px,2.1vw,42px)] text-muted leading-tight tracking-[-0.03em]",
+				away && "justify-self-end text-right",
+			)}
+		>
+			{t("career.home.tbd")}
+		</p>
+	);
+}
+
 /** The day of the series, the closer the plainer: «Hoy», «Mañana» or its date. */
-function When({
-	next,
+export function When({
+	series,
 	home,
 	season,
 }: {
-	next: Next;
-	home: CareerOverview;
+	series: PosterSeries;
+	home: Pick<CareerOverview, "day" | "year">;
 	season: SeasonOverview;
 }) {
 	const { t, i18n } = useTranslation();
-	const days = next.day - (home.day ?? next.day);
-	const date = dayDate(home.year, next.day, i18n.language);
+	const days = series.day - (home.day ?? series.day);
+	const date = dayDate(home.year, series.day, i18n.language);
 	const left = capitalize(
 		new Intl.RelativeTimeFormat(i18n.language, { numeric: "auto" }).format(
 			days,
@@ -133,13 +204,13 @@ function When({
 		),
 	);
 	const [lead, detail] = days > 1 ? [date, left] : [left, date];
-	const { split, stage } = stageLabel(t, stageRowOf(season, next));
-	const name = competitionName(t, next.competition);
+	const { split, stage } = stageLabel(t, stageRowOf(season, series));
+	const name = competitionName(t, series.competition);
 	return (
 		<div className="grid content-center justify-items-center gap-[clamp(6px,1.1vh,14px)] text-center">
 			<span aria-hidden="true">
 				<LeagueLogo
-					id={competitionLogoId(next.competition)}
+					id={competitionLogoId(series.competition)}
 					name={name}
 					className="size-[clamp(34px,5.6vh,60px)]"
 				/>
@@ -162,7 +233,8 @@ function When({
 				<p className="text-muted">
 					{[
 						stage,
-						next.bestOf && t("competition.bracket.bestOf", { n: next.bestOf }),
+						series.bestOf &&
+							t("competition.bracket.bestOf", { n: series.bestOf }),
 					]
 						.filter(Boolean)
 						.join(", ")}
@@ -172,28 +244,33 @@ function When({
 	);
 }
 
-function Side({
-	home,
-	season,
+export function Side({
 	standings,
-	places,
+	world,
 	size,
 	teamName,
+	label,
 	onOpen,
 	id,
 	profile,
 	away = false,
 	children,
-}: HeroProps & {
+}: Pick<HeroProps, "size" | "teamName"> & {
 	id: string;
+	standings: TableRead;
+	/** Where it stands in the world. */
+	world: number | undefined;
 	profile: ProfileRead;
-	/** The rival's side mirrors the user's and opens its page. */
+	/** What its button says, if more than its name. */
+	label?: string;
+	/** Opens its page; the user's own side has no need of it. */
+	onOpen?: (team: string) => void;
+	/** The side on the right mirrors the one on the left. */
 	away?: boolean;
-	children: ReactNode;
+	children?: ReactNode;
 }) {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const name = teamName(id);
-	const { next } = home;
 	const nameLines = cn(
 		// A long name takes two lines, never an ellipsis.
 		name.length > 12
@@ -211,32 +288,23 @@ function Side({
 			<div
 				className={cn(
 					"relative flex max-w-full shrink-0 items-center gap-[clamp(12px,1.4vw,28px)]",
-					away && "flex-row-reverse text-right has-[button:hover]:bg-surface",
+					away && "flex-row-reverse text-right",
+					onOpen && "has-[button:hover]:bg-surface",
 				)}
 			>
 				<span aria-hidden="true" className="shrink-0">
 					<TeamCrest id={id} name={name} className={SIZES[size].crest} />
 				</span>
 				<div className="grid min-w-0 gap-[clamp(6px,1.2vh,14px)]">
-					{away && next ? (
+					{onOpen ? (
 						<button
 							type="button"
-							aria-label={t("career.home.nextLabel", {
-								a: teamName(home.team),
-								b: name,
-								where: [
-									whereText(t, season, next),
-									next.bestOf &&
-										t("competition.bracket.bestOf", { n: next.bestOf }),
-								]
-									.filter(Boolean)
-									.join(", "),
-								date: dayDate(home.year, next.day, i18n.language),
-							})}
+							aria-label={label}
 							onClick={() => onOpen(id)}
 							className={cn(
 								opens,
-								"cursor-pointer text-right outline-none after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action focus-visible:after:outline-offset-2",
+								away ? "text-right" : "text-left",
+								"cursor-pointer outline-none after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-action focus-visible:after:outline-offset-2",
 							)}
 						>
 							<span className={nameLines}>{name}</span>
@@ -244,12 +312,7 @@ function Side({
 					) : (
 						<p className={nameLines}>{name}</p>
 					)}
-					<Places
-						id={id}
-						standings={standings}
-						world={away ? places.rival : places.mine}
-						away={away}
-					/>
+					<Places id={id} standings={standings} world={world} away={away} />
 				</div>
 			</div>
 			{profile.error ? (
@@ -293,7 +356,7 @@ function Places({
 	away,
 }: {
 	id: string;
-	standings: HomeStandings;
+	standings: TableRead;
 	world: number | undefined;
 	away: boolean;
 }) {

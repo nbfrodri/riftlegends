@@ -17,7 +17,14 @@ import { TeamCrest } from "../../draft/team-crest";
 import { ScoreText } from "../../score-text";
 import type { HomeData } from "./home-data";
 import type { Phase } from "./home-phase";
-import { HomeSection, opens, rowTone, small } from "./section";
+import {
+	HomeSection,
+	OpenWhole,
+	opens,
+	rowCrest,
+	rowTone,
+	small,
+} from "./section";
 
 // The team's way through a bracket (plan 14, I2; #2232): what it played, what
 // comes next and where each result leads.
@@ -126,17 +133,7 @@ export function HomeBracket({
 		<HomeSection
 			title={stageLabel(t, row).stage}
 			side={
-				<button
-					type="button"
-					className={cn(
-						opens,
-						small,
-						"ms-auto shrink-0 cursor-pointer text-action",
-					)}
-					onClick={open}
-				>
-					{t("career.home.viewBracket")}
-				</button>
+				<OpenWhole onClick={open}>{t("career.home.viewBracket")}</OpenWhole>
 			}
 		>
 			<div className="flex min-h-0 flex-1 flex-col gap-px">
@@ -231,15 +228,13 @@ function Played({
 					</span>
 					<span className="flex shrink-0 items-center gap-2">
 						<ScoreText left={score[0]} right={score[1]} />
-						<TeamCrest id={rival} name={teamName(rival)} className={crest} />
+						<TeamCrest id={rival} name={teamName(rival)} className={rowCrest} />
 					</span>
 				</button>
 			</Tooltip>
 		</li>
 	);
 }
-
-const crest = "h-[clamp(18px,2.8vh,28px)] w-[clamp(24px,2vw,36px)]";
 
 /** The next series: its rival, or where it comes from, and what is at stake. */
 function Upcoming({
@@ -288,7 +283,7 @@ function Upcoming({
 						<TeamCrest
 							id={rival}
 							name={teamName(rival)}
-							className={cn(crest, "shrink-0")}
+							className={cn(rowCrest, "shrink-0")}
 						/>
 					) : (
 						<span className={cn(small, "shrink-0 font-normal text-muted")}>

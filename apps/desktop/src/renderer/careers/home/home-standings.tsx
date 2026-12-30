@@ -14,9 +14,9 @@ import { TeamCrest } from "../../draft/team-crest";
 import { ScoreText } from "../../score-text";
 import { isBracket, type Phase } from "./home-phase";
 import { RaceLine } from "./race-line";
-import { HomeSection, rowTone, small } from "./section";
+import { HomeSection, rowCrest, rowTone, small } from "./section";
 
-const SHOWN = 5;
+export const SHOWN = 5;
 
 /** What the career's day changes on Inicio. */
 export const careerFact = ({ type }: CoreFact) =>
@@ -60,6 +60,12 @@ export function useHomeStandings(
 }
 
 export type HomeStandings = ReturnType<typeof useHomeStandings>;
+
+/** A table and the stage it is of, as much as a team's place needs. */
+export interface TableRead {
+	readonly stage: { readonly competition: string } | undefined;
+	readonly data: StandingsView | null | undefined;
+}
 
 /** The table a team is in: its group's, where the stage has groups. */
 export function tableOf(
@@ -133,64 +139,87 @@ export function Standings({
 				/>
 			)}
 			{rows.length ? (
-				<table className="min-h-0 w-full flex-1 table-fixed border-collapse bg-panel">
-					<colgroup>
-						<col className="w-10" />
-						<col />
-						<col className="w-16" />
-					</colgroup>
-					<thead className="sr-only">
-						<tr>
-							<th scope="col">#</th>
-							<th scope="col">{t("competition.standings.column.team")}</th>
-							<th scope="col">{t("career.home.record")}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{rows.map((row) => {
-							const name = teamName(row.team);
-							const mine = row.team === home.team;
-							return (
-								<tr
-									key={row.team}
-									aria-current={mine ? "true" : undefined}
-									data-cut={cuts.has(row.rank) || undefined}
-									className={cn(
-										"relative border-canvas border-b last:border-b-0 hover:bg-surface",
-										cuts.has(row.rank) && "border-muted last:border-b",
-										rowTone(mine),
-									)}
-								>
-									<td className="ps-3 text-muted">{row.rank}</td>
-									<td className="p-0">
-										<button
-											type="button"
-											onClick={() => onOpen(row.team)}
-											className="press flex w-full min-w-0 cursor-pointer items-center gap-2 py-1 text-left after:absolute after:inset-0"
-										>
-											<span aria-hidden="true" className="shrink-0">
-												<TeamCrest
-													id={row.team}
-													name={name}
-													className="h-[clamp(18px,2.8vh,28px)] w-[clamp(24px,2vw,36px)]"
-												/>
-											</span>
-											<span className="truncate">{name}</span>
-										</button>
-									</td>
-									<td className="pe-3 text-right">
-										<ScoreText left={row.seriesWins} right={row.seriesLosses} />
-									</td>
-								</tr>
-							);
-						})}
-					</tbody>
-				</table>
+				<StandingsTable
+					rows={rows}
+					cuts={cuts}
+					isOurs={(team) => team === home.team}
+					teamName={teamName}
+					onOpen={onOpen}
+				/>
 			) : (
 				(!stage || data) && (
 					<p className="text-muted">{t("career.home.noStandings")}</p>
 				)
 			)}
 		</HomeSection>
+	);
+}
+
+/** Some rows of a table, ours marked; each opens its team. */
+export function StandingsTable({
+	rows,
+	cuts,
+	isOurs,
+	teamName,
+	onOpen,
+}: {
+	rows: StandingsView["rows"];
+	/** The last place of what leads to the same. */
+	cuts?: ReadonlySet<number>;
+	isOurs: (team: string) => boolean;
+	teamName: (id: string) => string;
+	onOpen: (team: string) => void;
+}) {
+	const { t } = useTranslation();
+	return (
+		<table className="min-h-0 w-full flex-1 table-fixed border-collapse bg-panel">
+			<colgroup>
+				<col className="w-10" />
+				<col />
+				<col className="w-16" />
+			</colgroup>
+			<thead className="sr-only">
+				<tr>
+					<th scope="col">#</th>
+					<th scope="col">{t("competition.standings.column.team")}</th>
+					<th scope="col">{t("career.home.record")}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{rows.map((row) => {
+					const name = teamName(row.team);
+					const mine = isOurs(row.team);
+					return (
+						<tr
+							key={row.team}
+							aria-current={mine ? "true" : undefined}
+							data-cut={cuts?.has(row.rank) || undefined}
+							className={cn(
+								"relative border-canvas border-b last:border-b-0 hover:bg-surface",
+								cuts?.has(row.rank) && "border-muted last:border-b",
+								rowTone(mine),
+							)}
+						>
+							<td className="ps-3 text-muted">{row.rank}</td>
+							<td className="p-0">
+								<button
+									type="button"
+									onClick={() => onOpen(row.team)}
+									className="press flex w-full min-w-0 cursor-pointer items-center gap-2 py-1 text-left after:absolute after:inset-0"
+								>
+									<span aria-hidden="true" className="shrink-0">
+										<TeamCrest id={row.team} name={name} className={rowCrest} />
+									</span>
+									<span className="truncate">{name}</span>
+								</button>
+							</td>
+							<td className="pe-3 text-right">
+								<ScoreText left={row.seriesWins} right={row.seriesLosses} />
+							</td>
+						</tr>
+					);
+				})}
+			</tbody>
+		</table>
 	);
 }

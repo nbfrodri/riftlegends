@@ -9,9 +9,11 @@ import { useFinances } from "../finances";
 import { useNews } from "../news/news-data";
 import { useOffers, useWaitingMail } from "../offers";
 import { useTrajectory } from "../trajectory";
+import { useHomeEvent } from "./event-data";
 import { homePhases, isBracket, type Phase } from "./home-phase";
 import { careerFact, useHomeStandings } from "./home-standings";
 import { TOP } from "./ranking-card";
+import { useTeamProfile } from "./team-profile";
 
 // What the career's home reads of the core (plan 14, I1).
 
@@ -31,26 +33,6 @@ const useManagerNews = (sessionId: number) =>
 		{ v: CONTRACT_VERSION, kind: "career.managerNews", sessionId, params: {} },
 		{ affectedBy: () => false },
 	);
-
-/** The players and the latest series of a team, if there is one to read. */
-const useTeamProfile = (sessionId: number, team: string | null | undefined) => {
-	const profile = useCoreQuery(
-		{
-			v: CONTRACT_VERSION,
-			kind: "team.profile",
-			sessionId,
-			params: { team: team ?? "" },
-		},
-		{ affectedBy: careerFact, enabled: !!team },
-	);
-	return {
-		data: profile.data,
-		error: profile.error,
-		isPending: !!team && profile.isPending,
-	};
-};
-
-export type ProfileRead = ReturnType<typeof useTeamProfile>;
 
 /** The bracket of the phase shown, if it is one. */
 function useHomeBracket(session: number, shown: Phase | undefined) {
@@ -85,6 +67,7 @@ export function useHomeData(session: number) {
 	const sacked = home?.sacked;
 	const club = sacked ? undefined : home;
 	const phases = club && season ? homePhases(club, season) : [];
+	const standings = useHomeStandings(session, club?.team, phases);
 	const reads = {
 		bracket: useHomeBracket(session, phases[0]),
 		ranking: useCoreQuery(
@@ -105,9 +88,10 @@ export function useHomeData(session: number) {
 		weekly: useNews(session),
 		mail: useWaitingMail(session),
 		finances: useFinances(session),
-		standings: useHomeStandings(session, club?.team, phases),
+		standings,
 		mine: useTeamProfile(session, club?.team),
 		rival: useTeamProfile(session, club?.next?.opponent),
+		event: useHomeEvent(session, club, season, standings),
 	};
 	const trajectory = useTrajectory(session, sacked !== undefined);
 	const { ranking } = reads;

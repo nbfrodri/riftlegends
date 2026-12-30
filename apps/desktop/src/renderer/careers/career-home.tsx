@@ -17,6 +17,8 @@ import { useHomeAlerts } from "./home/alert-sources";
 import { AlertList } from "./home/alerts";
 import { Board } from "./home/board";
 import { CalledPlayer } from "./home/called-player";
+import { EventCard } from "./home/event-card";
+import { EventStage } from "./home/event-stage";
 import { HomeBracket } from "./home/home-bracket";
 import { type HomeData, useHomeData } from "./home/home-data";
 import { Standings } from "./home/home-standings";
@@ -170,9 +172,31 @@ function ClubHome({
 	const { standings, ranking, mine, rival, teamName } = data;
 	const openTeam = (team: string) =>
 		void navigate({ to: "/carrera/equipo/$team", params: { team } });
+	const event = data.event.data;
+	const openEvent = () =>
+		event &&
+		void navigate({
+			to: "/carrera/competicion/$competition",
+			params: { competition: event.competition },
+			search: {
+				stage: event.row.stage,
+				view: event.table.isTable ? "standings" : "bracket",
+			},
+		});
 	return (
 		<>
-			{home.day === null ? (
+			{data.event.error && <CoreErrorMessage error={data.event.error} />}
+			{event ? (
+				<EventCard
+					event={event}
+					home={home}
+					season={season}
+					size={size}
+					teamName={teamName}
+					onOpenTeam={openTeam}
+					onOpenEvent={openEvent}
+				/>
+			) : home.day === null ? (
 				<SeasonOver
 					home={home}
 					season={season}
@@ -195,7 +219,15 @@ function ClubHome({
 			{children}
 			<div className="grid flex-[1_0_auto] grid-cols-[minmax(0,1.92fr)_minmax(0,1.055fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.1vw,28px)]">
 				<Board session={session} home={home} roomy={roomy} />
-				{data.bracket.phase ? (
+				{event ? (
+					<EventStage
+						event={event}
+						year={home.year}
+						teamName={teamName}
+						onOpenTeam={openTeam}
+						onOpenEvent={openEvent}
+					/>
+				) : data.bracket.phase ? (
 					<HomeBracket
 						read={data.bracket}
 						season={season}

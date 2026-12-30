@@ -1,5 +1,5 @@
 import type { QueryViews } from "@rift-legends/contracts";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { careersCore } from "./careers-core";
 import { openCareer } from "./open-career";
@@ -68,6 +68,22 @@ const final = (more: Partial<Slot> = {}) =>
 
 /** The teams of the fictional league that play abroad in these tests. */
 const ABROAD = ["longreach", "switchyard", "flintwake"];
+
+const worldsTable = {
+	destinations: [],
+	pending: [],
+	rows: [...ABROAD, "sunspoke", "nightjar", "breakwater", "shoal"].map(
+		(team, index) => ({
+			team,
+			rank: index + 1,
+			seriesWins: 1,
+			seriesLosses: 1,
+			gameWins: 1,
+			gameLosses: 1,
+			explanation: { criterion: "none", tied: [], values: {} },
+		}),
+	),
+} as unknown as QueryViews["competition.standings"];
 
 async function open({
 	slots,
@@ -144,24 +160,6 @@ async function open({
 		);
 	});
 	withView(apis, "competition.ahead", () => ahead);
-	withView(apis, "competition.standings", (view, params) => {
-		if ((params as { competition: string }).competition !== "worlds")
-			return view;
-		const teams = [...ABROAD, "sunspoke", "nightjar", "breakwater", "shoal"];
-		return {
-			destinations: [],
-			pending: [],
-			rows: teams.map((team, index) => ({
-				team,
-				rank: index + 1,
-				seriesWins: 1,
-				seriesLosses: 1,
-				gameWins: 1,
-				gameLosses: 1,
-				explanation: { criterion: "none", tied: [], values: {} },
-			})),
-		};
-	});
 	withView(apis, "content.database", (content) => ({
 		...content,
 		teams: content.teams.map((team) => ({
@@ -169,7 +167,22 @@ async function open({
 			league: ABROAD.includes(team.id) ? "LCK" : LEAGUE,
 		})),
 	}));
-	return openCareer({ ...careers, apis: () => apis }, locale);
+	// The core of the fictional league knows no Worlds.
+	const query = apis.core.query.getMockImplementation();
+	apis.core.query.mockImplementation(async (request) =>
+		request.kind === "competition.standings" &&
+		request.params.competition === "worlds"
+			? ({ ok: true, view: worldsTable } as never)
+			: (query?.(request) as never),
+	);
+	const opened = await openCareer({ ...careers, apis: () => apis }, locale);
+	// The home takes the focus once it is whole.
+	await waitFor(() =>
+		expect(document.activeElement).toBe(
+			screen.getByRole("heading", { level: 1 }),
+		),
+	);
+	return opened;
 }
 
 const region = (name: string | RegExp) =>
@@ -190,9 +203,10 @@ test("the league's playoffs go on without a team that was knocked out", async ()
 	).toBeTruthy();
 	for (const team of ["Sunspoke", "Nightjar"]) {
 		expect(hero().getByRole("button", { name: team })).toBeTruthy();
-		expect(
-			hero().getByRole("list", { name: `Titulares de ${team}` }).children,
-		).toHaveLength(5);
+		const lineup = within(
+			hero().getByRole("list", { name: `Titulares de ${team}` }),
+		);
+		expect(await lineup.findAllByRole("listitem")).toHaveLength(5);
 	}
 	expect(hero().getByText("Mañana")).toBeTruthy();
 	expect(screen.queryByRole("region", { name: "Próxima serie" })).toBeNull();
@@ -215,7 +229,7 @@ test("the league's playoffs go on without a team that was knocked out", async ()
 
 test("the series and «Ver cuadro» open the bracket by keyboard", async () => {
 	for (const name of [
-		/^Sunspoke contra Nightjar, Rift League, Playoffs, Bo5, 16 feb$/,
+		/^Sunspoke contra Nightjar, Liga Rift, Playoffs, Bo5, 16 feb$/,
 		"Ver cuadro",
 	]) {
 		const { router, user } = await open({ slots: [semi, other], ...own });
@@ -276,9 +290,17 @@ test("Worlds shows its table with the teams of the league marked", async () => {
 	// The series with a team of the league goes first.
 	expect(hero().getByRole("button", { name: "Sunspoke" })).toBeTruthy();
 	const rows = region("Swiss").getAllByRole("row").slice(1);
-	expect(
-		rows.map((row) => within(row).getByRole("button").textContent),
-	).toEqual(["Longreach", "Sunspoke", "Nightjar", "Breakwater", "Shoal"]);
+	expect(rows).toHaveLength(5);
+	for (const [index, name] of [
+		"Longreach",
+		"Sunspoke",
+		"Nightjar",
+		"Breakwater",
+		"Shoal",
+	].entries())
+		expect(
+			within(rows[index] as HTMLElement).getByRole("button", { name }),
+		).toBeTruthy();
 	expect(
 		rows.map((row) => row.getAttribute("aria-current") === "true"),
 	).toEqual([false, true, true, true, true]);

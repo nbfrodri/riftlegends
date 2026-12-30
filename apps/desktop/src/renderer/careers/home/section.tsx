@@ -52,3 +52,29 @@ export function HomeSection({
 /** A row of a home table, ours marked. */
 export const rowTone = (mine: boolean) =>
 	cn(body, "tabular-nums", mine && "bg-surface font-bold");
+
+/** The crest of a team in a row of a home card. */
+export const rowCrest = "h-[clamp(18px,2.8vh,28px)] w-[clamp(24px,2vw,36px)]";
+
+/** What stands next to a heading and opens the whole of its card. */
+export function OpenWhole({
+	onClick,
+	children,
+}: {
+	onClick: () => void;
+	children: ReactNode;
+}) {
+	return (
+		<button
+			type="button"
+			className={cn(
+				opens,
+				small,
+				"ms-auto shrink-0 cursor-pointer text-action",
+			)}
+			onClick={onClick}
+		>
+			{children}
+		</button>
+	);
+}
