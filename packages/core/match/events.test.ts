@@ -300,7 +300,7 @@ test("each player's kills of the game add up, his deaths included, and an execut
 	);
 });
 
-test("solo kills pay extra lane gold and give experience pressure only in the winning lane", () => {
+test("solo kills pay no more gold and give experience pressure only in the winning lane", () => {
 	const [first, second] = resolvesFirst([100, 101]);
 	const duel = event([blueKill()], { kind: "lane", zone: "lane-top" });
 	const solo = playMinute(base(), [
@@ -311,7 +311,7 @@ test("solo kills pay extra lane gold and give experience pressure only in the wi
 		),
 	]);
 	expect(solo.events[0]?.kills[0]).toHaveProperty("soloKill", true);
-	expect(solo.events[0]?.gold.blue).toBe(rules.kill + 100 + 50);
+	expect(solo.events[0]?.gold.blue).toBe(rules.kill + 100);
 	expect(solo.events[1]?.kills[0]).not.toHaveProperty("soloKill");
 	expect(edge(solo.state, "lane", {}, "top", 200).causes).toContainEqual({
 		key: "soloExperience",

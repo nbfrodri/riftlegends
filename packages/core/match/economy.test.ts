@@ -3,7 +3,6 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { idiv } from "../math/int";
 import { FARM_SHARE, farmed, paidByRole, restOfEvent, split } from "./economy";
-import { SOLO_GOLD } from "./events";
 import { nexusAt } from "./fixtures/nexus";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
@@ -242,8 +241,7 @@ describe("a kill nobody assists pays no assists (#2186)", () => {
 						price +
 						bag +
 						(first ? first.killerGold + first.assistGold : 0) +
-						(each.shutdown ?? 0) +
-						(each.soloKill ? SOLO_GOLD : 0)
+						(each.shutdown ?? 0)
 					);
 				}, 0);
 				expect(event.gold.blue + event.gold.red, event.kind).toBe(spent);
