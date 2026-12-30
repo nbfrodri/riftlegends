@@ -111,6 +111,27 @@ describe("the price of a victim who keeps dying (#2186)", () => {
 		expect(discounts(event)).toEqual([0, 0, 120 - 100]);
 	});
 
+	it("comes back with his assists too, and with the shutdown he takes", () => {
+		const helper = kill(base(), "red", "mid", "jungle", []);
+		const helped = minuteWith(base(), [
+			helper,
+			falls("top", ["jungle"]),
+			helper,
+		]);
+		// The 150 of the assists are all his.
+		expect(discounts(helped.event)).toEqual([0, 0, 120 - 50]);
+
+		const spree = [falls("mid"), falls("jungle"), falls("support")];
+		const ended = minuteWith(base(), [
+			...spree,
+			kill(base(), "red", "mid", "top", []),
+			falls("mid"),
+		]);
+		expect(ended.event.kills[3]).toHaveProperty("shutdown", 150);
+		// 450 paid, 150 back: the 300 of the kill alone would leave 20.
+		expect(discounts(ended.event)).toEqual([0, 0, 0, 0, 0]);
+	});
+
 	it("a shutdown is paid whole and leaves its victim at his base price", () => {
 		const spree = Array.from({ length: 3 }, () => falls("jungle"));
 		const ended = kill(base(), "red", "mid", "top", []);
