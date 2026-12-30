@@ -465,6 +465,8 @@ Medido el 30-12 con una copia de una carrera real de dos temporadas (`SIM_VERSIO
 | Comprimir una copia de seguridad ya escrita | no se hacía | 3,0 s y 13 a 31 MB |
 | Descomprimir al restaurar | no se hacía | 1,0 s |
 
+Con los benches, el mismo día: cinco temporadas suman 142,7 MB, unos 28 MB cada una, y sus cinco copias, 159 MB en vez de 713. `backups.bench` da +110 MB de memoria con una carrera de 74 MB y +306 MB con una de 270 MB, dentro de sus límites (124 y 370 MB). Frente a las 1,05 veces de #1417 son unos 35 MB más, que no crecen con la carrera.
+
 El tiempo de más no lo espera nadie: ningún comando se detiene por la copia, y al restaurar solo cuenta la última fila. `backups.bench` anota el tamaño, el tiempo y la memoria, y exige que la copia ocupe menos de la mitad que la carrera, además de V2 y V3.
 
 ### Abrir una carrera larga (#1966)
