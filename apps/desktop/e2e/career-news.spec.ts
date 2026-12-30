@@ -68,7 +68,10 @@ test("Home tells the week once and the news tell the rest", async ({
 			.getByRole("radio");
 		await weeks.last().focus();
 		await page.keyboard.press("ArrowLeft");
-		await expect(lead).toHaveText("A quiet week");
+		await expect(lead).toHaveText("No matches this week");
+		await expect(
+			page.getByText("The Rift League returns on February 12"),
+		).toBeVisible();
 		await expect(weeks.nth(-2)).toBeFocused();
 		await page.keyboard.press("ArrowLeft");
 		await expect(lead).toHaveText("Shoal, world number 1");

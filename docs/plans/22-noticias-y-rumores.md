@@ -1,6 +1,6 @@
 # Plan 22: noticias y rumores de fichajes
 
-- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§3](#3-troceado). Hechos #2043, #2044 y la [primera parte de #2081](#más-clases-2081); siguen el resto de #2081 (Fase 6) y los rumores (#2041, #2042 y #2079, Fase 8). **Propuesto y sin aprobar:** [más noticias de otras ligas e internacionales](#noticias-de-todas-las-ligas-y-de-los-internacionales-2234) (#2234). Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
+- **Estado:** aprobado por el usuario (24-12-2026), con las [decisiones de §5](#5-decisiones-del-usuario-24-12-2026); troceado en [§3](#3-troceado). Hechos #2043, #2044 y la [primera parte de #2081](#más-clases-2081); siguen el resto de #2081 (Fase 6) y los rumores (#2041, #2042 y #2079, Fase 8). **En marcha:** [más noticias de otras ligas e internacionales](#noticias-de-todas-las-ligas-y-de-los-internacionales-2234) (#2234), aprobado el 30-12. Issue [#2011](https://github.com/nbfrodri/riftlegends/issues/2011).
 - **Fase:** las noticias, en la 6 (decisión del usuario del 25-12, que cambia [D1](#5-decisiones-del-usuario-24-12-2026)); los rumores, en la 8.
 - **Espera a:** los rumores, a #1619 y #1763 (la IA usa el perfil de su manager). Las noticias no esperan a nadie: cada clase entra cuando existe [su hecho](#qué-es-noticia).
 - **Ya decidido:** las historias salen solo de hechos de la carrera; los rumores, solo del interés real de un club de la IA; como mucho un aviso por semana; de personas reales, solo hechos deportivos, sin citas ni motivos personales. Los fichajes ya tienen su lista en Mercado > Movimientos (#1888): aquí se cuentan, no se duplica la tabla.
@@ -38,8 +38,8 @@ Cada lunes lees lo que ha pasado en tu liga y en el mundo: fichajes, títulos, p
 
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
-| N1 | Cada noticia apunta a un hecho guardado; sin hecho, no hay noticia (fast-check) | Semana vacía: lo dice |
-| N2 | Orden fijo por importancia y cercanía a ti; como mucho ocho por semana y tres de cada clase, salvo las tuyas; la mejor estrella nueva tiene sitio aunque haya más leyendas | La semana de la final de Worlds |
+| N1 | Cada noticia apunta a un hecho guardado; sin hecho, no hay noticia (fast-check) | Semana sin partidos: dice cuándo vuelven |
+| N2 | Orden fijo por importancia y cercanía a ti; como mucho ocho por semana y tres de cada clase, salvo los títulos y las tuyas; a igual importancia, las de tu liga entran antes que las del mundo; la mejor estrella nueva tiene sitio aunque haya más leyendas | La semana de la final de Worlds |
 | N3 | Un mismo suceso da una sola noticia | Título y MVP de la misma final |
 | N4 | Golden de todos los textos, en ES y EN, con valores fijos: así un cambio de la simulación no lo toca | Las dos variantes de cada uno |
 | N5 | Los textos solo admiten club, persona, competición, cifra y fecha: sin citas, salud, vida privada ni opiniones | Repaso de todas las claves |
@@ -71,9 +71,9 @@ Cada lunes se calcula esa lista **como si la ventana se abriera ese día**. Hoy 
 
 | Clase | Noticia | Hecho del que cuelga |
 | --- | --- | --- |
-| `title` | Título, con el MVP de la final | `competition.stageFinished` de la última fase |
+| `title` | Título del año y de cada split, con el MVP de la final | `competition.stageFinished` de la última fase de cada split |
 | `awards` | MVP y equipo ideal de una liga | El mismo, el de su última final del año |
-| `weekly` | Equipo de la semana de tu liga: la mejor nota media de cada posición | La última serie de tu liga esa semana y los `match.ended` de todas |
+| `weekly` | Equipo de la semana: la mejor nota media de cada posición en tu liga o, si no juega, en [otra competición](#noticias-de-todas-las-ligas-y-de-los-internacionales-2234) | Su última serie de esa semana y los `match.ended` de todas |
 | `balance` | Cierra el mercado de una liga: quién gastó más y el fichaje más caro | Los `market.transferred` con pago de toda la ventana |
 | `reunion` | Un jugador se mide por primera vez al club que dejó esta temporada o la anterior | `competition.seriesRecorded`, si jugó |
 | `youngster` | Un suplente de 20 años o menos pasa a titular en tu liga | `competition.seriesRecorded`, si jugó |
@@ -134,7 +134,7 @@ Diseño «Portada ilustrada», elegido por el usuario el 26-12 entre cinco (`car
 - **Destacada e intercambio.** La primera noticia va en grande y las demás en filas; con una o dos, en casillas con el dibujo encima. Al elegir una, cambia su sitio con la grande y el foco se queda donde estaba.
 - **Un dibujo por `figure`,** el mismo en grande y en pequeño. Sin `figure`, la persona y su club, o solo el club.
 - **La línea de la temporada** sustituye a «Anterior» y «Siguiente»: un botón de radio por semana cerrada (flechas, Inicio y Fin), y con el ratón pulsado se recorre. Semana, filtro y noticia van en la ruta, así que volver de una ficha deja todo igual.
-- **Sin noticias:** los cinco titulares de tu club y una frase, distinta en la primera semana de la carrera.
+- **Sin noticias:** los cinco titulares de tu club y una frase: cuándo vuelve el juego si no hubo partidos (`resumes` en la vista) y otra distinta en la primera semana de la carrera.
 - **Aviso de Inicio:** la última semana abierta se recuerda por carrera (`riftlegends.news.seen`), también al reabrirla. Abre Noticias en lo que cuenta. La afición, los cambios de manager y las plazas de Worlds no lo usan, porque ya tienen su propio aviso.
 - **Decisiones del plan 55 (#2090):** la de prensa o afición ocupa la columna de la destacada; «Tus promesas» va bajo ella o, si hay una decisión, en la derecha.
 
@@ -164,7 +164,7 @@ Primera parte: `weekly`, `balance`, `reunion` y `youngster`. Ninguna guarda nada
 
 ### Noticias de todas las ligas y de los internacionales (#2234)
 
-**Propuesta, sin aprobar ni construir.** Petición del usuario (30-12): con «Todo» salen muchas semanas tranquilas. Medido, tiene razón: **de las 75 semanas con partidos de dos temporadas, 17 salen vacías y 19 con una sola noticia.** Con lo propuesto no queda ninguna vacía y solo una se queda en una noticia.
+**Aprobado por el usuario (30-12-2026)**, con sus clases, textos y reglas. [Hechas](#troceado-de-2234) las partes 1, 2 y 6. Su petición: con «Todo» salen muchas semanas tranquilas. Medido, tiene razón: **de las 75 semanas con partidos de dos temporadas, 17 salen vacías y 19 con una sola noticia.** Con lo propuesto no queda ninguna vacía y solo una se queda en una noticia.
 
 #### La medida
 
@@ -187,7 +187,7 @@ Una carrera real de dos temporadas completas (2026 y 2027) con Team Vitality, de
 - **Falta un hecho que ya se guarda:** solo es noticia el título de la última final del año. **Los 11 títulos de split de cada año no salen**, tampoco los tuyos: Vitality ganó el Winter Split de 2026 y Noticias no lo contó.
 - **Las 13 semanas vacías sin partidos** (antes de First Stand y del MSI, a finales de abril y antes de Worlds) siguen vacías: no ha pasado nada.
 
-#### Clases que se proponen
+#### Las clases
 
 Todas leen hechos que ya existen: sin hechos nuevos ni migración, y valen para las carreras guardadas. «Veces» son las que salen en esas dos temporadas, tras los topes.
 
@@ -202,7 +202,7 @@ Todas leen hechos que ya existen: sin hechos nuevos ni migración, y valen para 
 | `weekly` (se amplía) | Si tu liga no juega, el equipo de la semana del internacional o de la liga que más jugó | El de hoy | 1, relleno | `lineup` | 44 de fuera de tu liga |
 
 - **Qué arregla cada una.** Semanas vacías con partidos, sumándolas en orden: 17 hoy, 12 con `title`, 11 con `qualified`, 8 con `event`, 7 con `regular`, 1 con `playoffs` y 0 con `weekly`.
-- **`weekly` es la garantía:** si se juega algo, hay equipo de la semana. Hoy no sale si alguien juega dos posiciones; ese caso tendrá que elegir a otro.
+- **`weekly` es la garantía:** si se juega algo, hay equipo de la semana. Si alguien es el mejor en dos posiciones, sale en la primera y la otra es del siguiente.
 - **Internacionales:** First Stand, MSI y Worlds, los que tiene el contenido. **EWC no está en el contenido**; si entra, `event` lo cubre sin cambios.
 - **`clubs`,** el único dibujo nuevo: el logo de la competición y los escudos, apagados los eliminados. `places` tendrá que admitir los ocho de cuartos de Worlds. Capturas al usuario antes del PR.
 
@@ -233,7 +233,7 @@ Los clubes, cifras y cruces de la tabla son ejemplos. En una lista, tu club va p
 
 #### El ruido
 
-| Regla | Propuesta |
+| Regla | Decidido |
 | --- | --- |
 | Ocho por semana | **No cambia.** Se llena en 20 semanas de 90, en vez de 4: mercado, cierres de fase y finales |
 | Tres por clase | **No cambia, salvo los títulos,** que no tienen tope: la semana que acaban cuatro splits se perdía uno |
@@ -241,7 +241,7 @@ Los clubes, cifras y cruces de la tabla son ejemplos. En una lista, tu club va p
 | Tu liga | **Cambia:** a igual importancia, sus noticias entran antes que las del mundo, también el relleno. Hoy «Mi liga» filtra lo que ya pasó el tope de ocho y puede perder las suyas. Las semanas en que juega la LEC y «Mi liga» tiene una sola noticia bajan así de 6 a 2 |
 | Relleno | `streak` va con `weekly`: detrás de lo demás de su importancia. La racha se cuenta el domingo, una por club y solo si sigue viva |
 
-**La semana sin partidos** cambia de texto, porque hoy dice «Una semana tranquila. No ha pasado nada que contar» y parece un fallo. Propuesta: «Semana sin partidos. Vuelve el MSI el 25 de junio» / “No matches this week. MSI returns on 25 June”. No es una noticia: sale del calendario.
+**La semana sin partidos** dice «Semana sin partidos. Vuelve el MSI el 25 de junio» / “No matches this week. MSI returns on June 25”, en vez de «Una semana tranquila», que parecía un fallo. No es una noticia: sale del calendario y, en un año ya cerrado, de lo que se jugó. Si ese día vuelven varias, nombra tu liga y, si no, el internacional.
 
 #### Fuera
 
@@ -257,26 +257,24 @@ Los clubes, cifras y cruces de la tabla son ejemplos. En una lista, tu club va p
 
 #### Tests
 
-- **Límite:** con el contenido real y dos temporadas, **ninguna semana en la que se juegue algo sale vacía en «Todo»**, y como mucho dos se quedan en una noticia (medido: una). Va al grupo lento.
+- **Límite:** con el calendario real y dos temporadas, **ninguna semana en la que se juegue algo sale vacía en «Todo»** (`weeks-real.test.ts`, grupo lento, con resultados inventados). Con las seis partes, como mucho dos se quedan en una noticia (medido: una).
 - **La garantía, aparte:** una semana con una sola serie de cualquier competición da al menos una noticia, también sin club.
 - **N1–N5 con cada clase:** golden ES y EN, un suceso una noticia y el orden nuevo con fast-check. Los títulos no se cortan, salvo que ocho más importantes o tuyas llenen la semana.
 - **C1 y C2:** lo eliminado se decide solo con los hechos hasta ese domingo; jugar más semanas no cambia una anterior.
 - **Coste:** la semana peor se mide otra vez frente a los 18 ms de hoy. Cuidado con `streak`, que mira series anteriores de cada club.
 
-#### Troceado propuesto
+#### Troceado de #2234
 
-| # | Issue | Depende de |
+| # | Parte | Depende de |
 | --- | --- | --- |
-| 1 | `fix(career): tell every split title in the news`, con los títulos sin tope por clase | — |
-| 2 | `feat(career): a team of the week whenever anything is played`, con el límite de semanas vacías y el orden de tu liga | 1 |
+| 1 (hecha) | `fix(career): tell every split title in the news`, con los títulos sin tope por clase | — |
+| 2 (hecha) | `feat(career): a team of the week whenever anything is played`, con el límite de semanas vacías y el orden de tu liga | 1 |
 | 3 | `feat(career): follow the internationals in the news` (`event`, `qualified`) | 1 |
 | 4 | `feat(career): regular season ends and knockouts of every league` (`regular`, `playoffs`) | 1 |
 | 5 | `feat(career): winning and losing streaks in the news` | 2 |
-| 6 | `feat(desktop): weeks without matches say when play returns` | — |
+| 6 (hecha) | `feat(desktop): weeks without matches say when play returns` | — |
 
-Cada uno lleva sus textos, su dibujo y la [guía](../guia/noticias.md). Con 1 y 2 ya no hay semanas vacías; 3 y 4 son los que hablan de verdad de otras ligas y torneos.
-
-**Por decidir:** las clases y sus textos, el orden de tu liga, los títulos sin tope por clase y el texto de la semana sin partidos.
+Van en dos PR: 1, 2 y 6, y después 3, 4 y 5. Cada parte lleva sus textos, su dibujo y la [guía](../guia/noticias.md). Con 1 y 2 ya no hay semanas vacías; 3 y 4 son las que hablan de verdad de otras ligas y torneos.
 
 ## 3. Troceado
 

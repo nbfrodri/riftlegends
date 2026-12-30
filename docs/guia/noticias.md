@@ -5,23 +5,24 @@ Cada lunes, **Noticias** cuenta lo que pasó en tu carrera la semana anterior: t
 ## La semana
 
 - La noticia más importante sale en grande, a la izquierda, y las demás a su derecha. Pulsa una y pasa a ser la grande.
-- Hay ocho por semana como mucho. Una semana sin nada que contar lo dice.
+- Hay ocho por semana como mucho. Entran primero las tuyas y, entre dos igual de importantes, antes la de tu liga que la del resto del mundo. Los títulos salen todos los que quepan.
+- Si se jugó algo, siempre hay al menos una. Una semana sin partidos ni noticias dice qué competición vuelve y qué día.
 - El botón de la noticia grande lleva a más detalle: la ficha de la persona, el club, la competición o el ranking.
 - **Mi club**, **Mi liga** y **Todo** eligen de quién son las noticias. «Mi liga» incluye las de tu club.
 
 ## La línea de la temporada
 
-Cada barra, arriba, es una semana: cuanto más alta, más pasó. Pulsa cualquiera para leerla, o muévete con las flechas del teclado, Inicio y Fin. Las semanas tranquilas son barras bajas, y las que aún no has jugado, puntos. La primera es la pretemporada. Desde tu segunda temporada puedes elegir el año.
+Cada barra, arriba, es una semana: cuanto más alta, más pasó. Pulsa cualquiera para leerla, o muévete con las flechas del teclado, Inicio y Fin. Las semanas sin noticias son barras bajas, y las que aún no has jugado, puntos. La primera es la pretemporada. Desde tu segunda temporada puedes elegir el año.
 
 ## Qué dice cada dibujo
 
 | Noticia | Dibujo |
 | --- | --- |
-| Título | El mejor jugador de cada finalista, el resultado y la competición |
+| Título del año o de un split | El mejor jugador de cada finalista, el resultado y la competición |
 | Sorpresa | Lo mismo, con una barra: lo que el [ranking](ranking.md) daba al ganador |
 | Fichaje o fin de contrato | De qué club sale, a cuál llega y hasta qué temporada firma. Un recuadro vacío es «sin equipo» |
 | Premios de la liga | El equipo ideal, con el MVP marcado |
-| Equipo de la semana | Los cinco mejores de tu liga, uno por posición, con su nota media de esos días |
+| Equipo de la semana | Los cinco mejores de tu liga, uno por posición, con su nota media de esos días. Si tu liga no juega, los del internacional o los de la liga con más series |
 | Cierre del mercado | Los clubes de la liga que más han pagado por fichajes y cuánto |
 | Reencuentro | El jugador entre el club que dejó y el suyo, la primera vez que se cruzan |
 | Suplente que pasa a titular | El jugador, de 20 años o menos, y su club |
