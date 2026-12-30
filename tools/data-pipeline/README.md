@@ -229,7 +229,7 @@ Un test falla si un campeón o finalista de `past-titles.json` no está en ning�
 TMPDIR=/home/phobos/.cache/rift-tmp mise exec -- pnpm data:photos
 ```
 
-Ejecuta el comando desde la raíz con acceso a los servidores de Riot. Reutiliza la respuesta `getTeams` de `data:logos` y lee `teams.json` y `players.json` del snapshot. Descarga cada URL válida para calcular sus metadatos y escribe `packages/core/content/real/photos.json`, ordenado por id de jugador. La caché solo guarda metadatos. El comando lista los jugadores que quedan sin foto. Si una descarga falla, el jugador conserva la foto que ya tenía y el comando lo dice (`kept the last photo`).
+Ejecuta el comando desde la raíz con acceso a los servidores de Riot. Reutiliza la respuesta `getTeams` de `data:logos` y lee `teams.json` y `players.json` del snapshot. Descarga cada URL válida para calcular sus metadatos y escribe `packages/core/content/real/photos.json`, ordenado por id de jugador. La caché solo guarda metadatos. El comando lista los jugadores que quedan sin foto. Si una descarga falla o el club no aparece en la respuesta, el jugador conserva la foto que ya tenía y el comando lo dice (`kept the last photo`).
 
 Después añade las de campeones y finalistas de `past-titles.json` que aún no tienen ([champion-photos.ts](champion-photos.ts), #2220). Busca su nick en todos los equipos de `getTeams`, también los archivados, y solo acepta la foto si el equipo lo confirma: un club con el que jugó una final o el equipo de leyendas de su liga (este último, solo si nadie más usa ese nick). El mismo nick en otro equipo no vale.
 

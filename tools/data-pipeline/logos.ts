@@ -29,6 +29,7 @@ export const teamsUrl = `${lolesportsApi}/getTeams?hl=en-US`;
 /** Snapshot team id to lolesports team slug, for names and codes that differ. */
 const aliases: Readonly<Record<string, string>> = {
 	"Team Liquid": "team-liquid",
+	"Keyd Stars": "vivo-keyd",
 };
 
 export interface SnapshotTeam {

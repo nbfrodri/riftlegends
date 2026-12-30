@@ -102,14 +102,19 @@ export async function writePhotos(
 		});
 		return found.length === 1 && mine.length === 1 ? found[0] : undefined;
 	};
+	/** What fails says nothing of the photo, if there was one: it stays. */
+	function keepLast(player: string, reason: string) {
+		const before = last.get(player);
+		if (before) photos.push(before);
+		(before ? kept : unmatched).push({ player, reason });
+	}
+
 	function recordFailure(id: string, error: unknown) {
 		if (error instanceof OfflineCacheMiss || error instanceof StaleCache)
 			throw error;
 		const reason = error instanceof Error ? error.message : String(error);
-		// A download that fails says nothing of the photo: the last one stays.
-		const before = error instanceof Permanent ? undefined : last.get(id);
-		if (before) photos.push(before);
-		(before ? kept : unmatched).push({ player: id, reason });
+		if (error instanceof Permanent) unmatched.push({ player: id, reason });
+		else keepLast(id, reason);
 	}
 
 	async function downloadPhoto(id: string, url: URL) {
@@ -132,7 +137,7 @@ export async function writePhotos(
 		const { id, team } = player;
 		const match = matches.get(team);
 		if (!match || typeof match === "string") {
-			unmatched.push({ player: id, reason: match ?? "no snapshot team" });
+			keepLast(id, match ?? "no snapshot team");
 			continue;
 		}
 		const handle = handleKey(player);
@@ -194,7 +199,7 @@ export async function writePhotos(
 		/** Of them, those who only come from a past final. */
 		past: rows.length - ofPlayers.size,
 		unmatched: unmatched.filter(({ player }) => !has(player)),
-		/** Their download failed: they keep the row they had. */
+		/** Their club or their download failed: they keep the row they had. */
 		kept,
 		/** The app shows these whole and small until someone corrects them. */
 		unmeasured: rows.filter(({ head }) => !head).map(({ player }) => player),

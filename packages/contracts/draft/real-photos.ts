@@ -51,13 +51,14 @@ export const photoHeadSchema = z
 	);
 export type PhotoHead = z.infer<typeof photoHeadSchema>;
 
-const measuredPhoto = z.strictObject({
-	player: z.string().min(1),
-	...riotImageMetadata(maxPlayerPhotoBytes),
-});
+const urlOf = (parse: (value: string) => URL | undefined) =>
+	z.string().refine((value) => parse(value) !== undefined);
 
-export const realPhotoSchema = measuredPhoto.extend({
-	url: z.string().refine((value) => parseRiotPhotoUrl(value) !== undefined),
+/** `photos.json` is written in this order. */
+export const realPhotoSchema = z.strictObject({
+	player: z.string().min(1),
+	url: urlOf(parseRiotPhotoUrl),
+	...riotImageMetadata(maxPlayerPhotoBytes),
 	/** Missing when the photo could not be measured: the app shows it whole. */
 	head: photoHeadSchema.optional(),
 });
@@ -78,10 +79,10 @@ const photoCredit = z.strictObject({
  * A photo of Wikimedia Commons (#2220), with its background: the box is the
  * portrait to show, chosen by eye, and not the bare head.
  */
-export const commonsPhotoSchema = measuredPhoto.extend({
+export const commonsPhotoSchema = realPhotoSchema.extend({
 	/** As they are called in the credits. */
 	name: z.string().min(1),
-	url: z.string().refine((value) => parseCommonsPhotoUrl(value) !== undefined),
+	url: urlOf(parseCommonsPhotoUrl),
 	head: photoHeadSchema,
 	credit: photoCredit,
 });
