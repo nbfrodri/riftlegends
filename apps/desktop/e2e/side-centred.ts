@@ -13,20 +13,32 @@ export async function expectSideCentred(page: Page, size: string) {
 	const off = await panels.evaluateAll((nodes) =>
 		nodes.flatMap((panel) => {
 			const box = panel.getBoundingClientRect();
-			return [...panel.children].flatMap((child) => {
-				if (getComputedStyle(child).position === "absolute") return [];
-				const range = document.createRange();
-				range.selectNodeContents(child);
-				const drawn = range.getBoundingClientRect();
-				const centre = Math.abs(
-					drawn.left + drawn.right - box.left - box.right,
-				);
-				const inside =
-					drawn.top >= box.top - 1 && drawn.bottom <= box.bottom + 1;
-				return centre <= 4 && inside
-					? []
-					: [{ text: child.textContent, off: centre / 2, inside }];
-			});
+			// A decision's own column, between what weighs on its team.
+			const middle = panel.querySelector(":scope > [data-middle]") ?? panel;
+			// A panel taller than its row would slide under what comes next.
+			const row = panel.parentElement?.getBoundingClientRect().bottom;
+			const spills =
+				box.bottom > (row ?? box.bottom) + 1
+					? [{ text: panel.textContent, off: 0, inside: false }]
+					: [];
+			return spills.concat(
+				[...middle.children].flatMap((child) => {
+					if (getComputedStyle(child).position === "absolute") return [];
+					const range = document.createRange();
+					range.selectNodeContents(child);
+					const drawn = range.getBoundingClientRect();
+					// A box with nothing to draw, like the empty pressure of a plain map.
+					if (!drawn.width && !drawn.height) return [];
+					const centre = Math.abs(
+						drawn.left + drawn.right - box.left - box.right,
+					);
+					const inside =
+						drawn.top >= box.top - 1 && drawn.bottom <= box.bottom + 1;
+					return centre <= 4 && inside
+						? []
+						: [{ text: child.textContent, off: centre / 2, inside }];
+				}),
+			);
 		}),
 	);
 	expect(await panels.count(), size).toBeGreaterThanOrEqual(2);
