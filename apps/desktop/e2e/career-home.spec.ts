@@ -84,6 +84,7 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	for (const size of [
 		{ width: 1280, height: 720 },
 		{ width: 1366, height: 768 },
+		{ width: 1920, height: 1080 },
 	]) {
 		await appWindow.setViewportSize(size);
 		await expect(
@@ -91,6 +92,17 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		).not.toHaveCount(0);
 		expect(await fits(appWindow)).toBe(true);
 		expect(await spilled(home), `${size.width}px`).toEqual([]);
+		// The hover of a table's row reaches the edge of its panel (#1491).
+		const [table, row] = await home
+			.getByRole("region", { name: "Standings" })
+			.locator("tbody tr")
+			.first()
+			.evaluate((el) =>
+				[el.closest("table") as Element, el].map(
+					(box) => box.getBoundingClientRect().right,
+				),
+			);
+		expect(row).toBeCloseTo(table as number, 0);
 	}
 
 	// The season opens with the board's meeting (#817), before any day.
@@ -179,8 +191,7 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	).toHaveCount(5);
 	expect(await fits(appWindow)).toBe(true);
 
-	// #1996: at any size, nothing leaves its block and the hover of a table's
-	// row reaches the edge of its panel (#1491).
+	// #1996: at any size, nothing leaves its block.
 	for (const size of [
 		{ width: 1280, height: 720 },
 		{ width: 1366, height: 768 },
@@ -189,16 +200,6 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		await appWindow.setViewportSize(size);
 		expect(await fits(appWindow)).toBe(true);
 		expect(await spilled(home), `${size.width}px`).toEqual([]);
-		const [table, row] = await home
-			.getByRole("region", { name: "Standings" })
-			.locator("tbody tr")
-			.first()
-			.evaluate((el) =>
-				[el.closest("table") as Element, el].map(
-					(box) => box.getBoundingClientRect().right,
-				),
-			);
-		expect(row).toBeCloseTo(table as number, 0);
 	}
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
 
