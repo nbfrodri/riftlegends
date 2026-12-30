@@ -88,7 +88,7 @@ const dead = (state: MatchState): MatchState => {
 			players: Object.fromEntries(
 				ROLES.map((role) => [
 					role,
-					{ respawnAt: window.until, diedAt: 0, busyUntil: 0 },
+					{ respawnAt: window.until, diedAt: 0, idleFrom: 0, busyUntil: 0 },
 				]),
 			) as typeof state.red.players,
 		},

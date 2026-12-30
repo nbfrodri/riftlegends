@@ -4,7 +4,12 @@ import timelines from "../../content/real/timelines.json";
 import { lazy } from "../../test/lazy";
 import { earlyMarks } from "../ended-marks";
 import { MATCH_CONTESTS, playEvents } from "../loop";
-import { goldAhead, goldAt15Rows, jungleCsAhead } from "./gold-at-15";
+import {
+	aheadAt15,
+	goldAhead,
+	goldAt15Rows,
+	jungleCsAhead,
+} from "./gold-at-15";
 import { scenario } from "./scenarios";
 
 // K61 and G1 of plan 42 §10 (#1301): how far ahead of its rival at 15:00 each
@@ -105,11 +110,7 @@ const rows = lazy(() =>
 				scenario(0, seed, "real"),
 				MATCH_CONTESTS,
 			);
-			const marks = earlyMarks(events, marked, state.context.rules);
-			return {
-				goldAhead: goldAhead(marks),
-				jungleCsAhead: jungleCsAhead(marks),
-			};
+			return aheadAt15(earlyMarks(events, marked, state.context.rules));
 		}),
 	),
 );

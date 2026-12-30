@@ -511,9 +511,9 @@ El campeón concreto explica un 4 % más (Skarner o Pantheon farmean menos; Jayc
 | K75 | La desviación típica de la diferencia de CS de los junglas a las 15:00, en el pool real y 4.000 partidas, va de 6,7 (lo que explican las causas, menos un 20 % como en K61) a 15,4 (la de los pros) | Un mapa que acaba antes de las 15:00 no cuenta |
 | J1 | El jungla con más Farmeo que su rival gana más CS y más oro; la suma de los dos no cambia | Iguales: como hoy |
 | J2 | El oro de un jugador es el mismo contado por el estado y desde los hechos | Muerto, partida que acaba a mitad de minuto |
-| J3 | Dragón, heraldo, barón y anciano dan 4 CS a quien los remata, y las tres larvas, 4 entre todas | Nadie los remata; larvas repartidas |
+| J3 | Dragón, heraldo, barón y anciano dan 3 CS a quien los remata, y cada larva, 1 | Nadie los remata; larvas repartidas |
 | J4 | Una partida de una simulación anterior conserva su CS | — |
-| J5 | Una muerte del jungla le quita 7 segundos más de campos que lo que pasa abajo, en oro y en CS; el oro pasivo que cobra todo el mundo no se toca | Otro rol: como hoy |
+| J5 | Una muerte del jungla le quita 7 segundos más de farmeo que lo que pasa abajo, en oro y en CS, en el minuto en que caen | Otro rol: como hoy. Vuelve a morir antes de llegar a sus campos: los segundos no se cuentan dos veces, y nunca pierde más de lo que farmea |
 
 ### Dónde lo ve el jugador
 

@@ -87,6 +87,7 @@ function gameOf(
 			champions: setup.blue.roles,
 			kinds: context.blue.kinds,
 			vision: context.blue.vision,
+			farming: context.blue.farming,
 			form: context.blue.form,
 		},
 		red: {
@@ -95,6 +96,7 @@ function gameOf(
 			champions: setup.red.roles,
 			kinds: context.red.kinds,
 			vision: context.red.vision,
+			farming: context.red.farming,
 			form: context.red.form,
 		},
 	};

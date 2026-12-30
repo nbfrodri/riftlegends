@@ -17,8 +17,13 @@ import type { MatchState } from "./state";
 export interface PlayerState {
 	/** Second of the game the player comes back; alive when it is not ahead. */
 	readonly respawnAt: number;
-	/** Second of the game of the last death; it prices the passive gold lost. */
+	/** Second of the game of the last death. */
 	readonly diedAt: number;
+	/**
+	 * Second since which he farms nothing, for the passive gold he loses: his
+	 * last death, or one before it if he was not back at his farm yet (#2247).
+	 */
+	readonly idleFrom: number;
 	/**
 	 * Second of the game of the last kill the player took part in. Another
 	 * contest of the minute that starts earlier leaves him out: he is still in
@@ -50,6 +55,7 @@ export const startPlayers = (
 			{
 				respawnAt: 0,
 				diedAt: 0,
+				idleFrom: 0,
 				busyUntil: 0,
 				ultReadyAt: 0,
 				ultHaste: 0,
@@ -91,6 +97,19 @@ export const isStanding = (player: PlayerState, second: number) =>
 export const aliveRoles = (state: MatchState, side: Side, second: number) =>
 	ROLES.filter((role) => isAlive(state, side, role, second));
 
+/**
+ * Seconds of camps a death costs a jungler besides the time down: walking back
+ * to them (plan 42 §10, #2247). A pro loses 3.6 CS with each; the time down
+ * alone takes 2.7.
+ */
+const WALK_BACK = 7;
+
+/** Second from which the player of `index`, by role, farms again after a death. */
+export const farmsAt = (index: number, respawnAt: number) =>
+	ROLES[index] === "jungle" && respawnAt > 0
+		? respawnAt + WALK_BACK
+		: respawnAt;
+
 /** Second of the game a kill happens: its event plus its place in the fight. */
 export const killSecond = (
 	event: MatchEvent,
@@ -131,13 +150,13 @@ export function markDeaths(
 	};
 	const take = (
 		id: string,
-		change: (own: PlayerState) => Partial<PlayerState>,
+		change: (own: PlayerState, index: number) => Partial<PlayerState>,
 	) => {
 		const slot: Slot | undefined = state.context.slots.get(id);
 		if (!slot) return;
 		const role = ROLES[slot.index] as Role;
 		const own = players[slot.side][role];
-		players[slot.side][role] = { ...own, ...change(own) };
+		players[slot.side][role] = { ...own, ...change(own, slot.index) };
 	};
 	for (const kill of event.kills) {
 		const second = killSecond(event, kill);
@@ -146,11 +165,16 @@ export function markDeaths(
 		});
 		take(kill.killer, busy);
 		for (const id of kill.assists) take(id, busy);
-		take(kill.victim, (own) => ({
+		take(kill.victim, (own, index) => ({
 			...busy(own),
 			...(kill.respawnAt === undefined
 				? {}
-				: { respawnAt: kill.respawnAt, diedAt: second }),
+				: {
+						respawnAt: kill.respawnAt,
+						diedAt: second,
+						idleFrom:
+							second < farmsAt(index, own.respawnAt) ? own.idleFrom : second,
+					}),
 		}));
 	}
 	return players;

@@ -11,6 +11,7 @@ import { idiv, max, min } from "../math/int";
 import { deadNow, lostInMinute } from "./dead-passive";
 import { SOLO_GOLD } from "./events";
 import { PLATE_GOLD } from "./map-state";
+import { farmsAt } from "./player-state";
 import type { MatchState } from "./state";
 
 /**
@@ -225,13 +226,13 @@ export function earnPassive(
 	minute: number,
 ): MatchState[Side] {
 	const own = state[side];
-	const income = state.context.rules.economy.passive;
-	const { farm } = state.context;
+	const farm = state.context.farm[side];
+	const income = farm.reduce((a, b) => a + b, 0);
 	const down = ROLES.map((role, i) =>
 		lostInMinute(
 			farm[i] as number,
-			own.players[role].diedAt,
-			own.players[role].respawnAt,
+			own.players[role].idleFrom,
+			farmsAt(i, own.players[role].respawnAt),
 			minute,
 		),
 	);
@@ -253,9 +254,12 @@ export function markEconomy(state: MatchState, e: MatchEvent, loserSide: Side) {
 	const loserKills = e.kills.filter((kill) =>
 		loserPlayers.includes(kill.killer),
 	).length;
-	const { slots, rules } = state.context;
+	const { slots, rules, farm } = state.context;
 	const paid = paidByRole(e, slots, rules.economy);
-	const down = deadNow(e, slots, state.context.farm);
+	const down = deadNow(e, slots, farm, {
+		blue: state.blue.players,
+		red: state.red.players,
+	});
 	const earned = (own: SideEconomy, side: Side) =>
 		own.paid.map(
 			(gold, i) => gold + (paid[side][i] as number) - (down[side][i] as number),

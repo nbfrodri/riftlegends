@@ -1,18 +1,21 @@
 import { type MatchEvent, ROLES } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { idiv } from "../math/int";
 import { creepScore } from "./creep-score";
-import { farmed } from "./economy";
+import { deadThrough } from "./dead-passive";
+import { earnPassive, farmed } from "./economy";
 import { earlyMarks } from "./ended-marks";
 import { matchSetup } from "./fixtures/setup";
-import { epicCs, jungleFarm, walkLoss } from "./jungle-farm";
+import { epicCs, jungleFarm } from "./jungle-farm";
 import { MATCH_CONTESTS, playEvents } from "./loop";
-import { createMatch, type MatchState } from "./state";
+import { applyEvents, createMatch } from "./state";
 import { trackPlayerStats } from "./stats";
 
 // J1–J5 of plan 42 §10 (#2247): why a jungler farms more than his rival.
 
 const JUNGLE = ROLES.indexOf("jungle");
+const MID = ROLES.indexOf("mid");
 const PASSIVE = 1520;
 const attribute = fc.integer({ min: 0, max: 100 });
 const sum = (gold: readonly number[]) => gold.reduce((a, b) => a + b, 0);
@@ -95,13 +98,11 @@ describe("J1 · the jungler with more Farming farms more, his rival less", () =>
 			return earlyMarks(events, states, context.rules);
 		};
 		const [even, better] = [marks(70, 70), marks(90, 50)];
-		const red = JUNGLE + ROLES.length;
 		for (const key of ["cs15", "gold15"]) {
 			const gained = (i: number) =>
 				(better[i]?.[key] ?? 0) - (even[i]?.[key] ?? 0);
 			expect(gained(JUNGLE), key).toBeGreaterThan(0);
-			// Each one's CS is rounded.
-			expect([-1, 0, 1], key).toContain(gained(JUNGLE) + gained(red));
+			expect(gained(JUNGLE + ROLES.length), key).toBeLessThan(0);
 			expect(gained(ROLES.indexOf("mid")), key).toBe(0);
 		}
 	});
@@ -200,9 +201,16 @@ describe("J4 · a game of an older simulation keeps its CS", () => {
 });
 
 describe("J5 · a dead jungler walks back to his camps", () => {
-	const { context }: MatchState = createMatch(matchSetup());
-	const death = (role: "jungle" | "mid", respawnAt?: number) =>
-		event({
+	const falls = (
+		role: "jungle" | "mid",
+		second: number,
+		respawnAt: number | undefined,
+		minute = 8,
+	) => {
+		const { context } = createMatch(matchSetup());
+		return event({
+			minute,
+			second,
 			kills: [
 				{
 					killer: context.red.players.mid,
@@ -212,18 +220,96 @@ describe("J5 · a dead jungler walks back to his camps", () => {
 				},
 			],
 		});
-	const perMinute = { blue: 205, red: 199 };
+	};
+	/** What the blue jungler and mid miss of `minutes`, by the state and by the facts. */
+	const missed = (deaths: readonly MatchEvent[], minutes = 10) => {
+		let state = createMatch(matchSetup());
+		const { farm, slots, rules } = state.context;
+		const stats = trackPlayerStats(state.context, rules);
+		for (let minute = 1; minute <= minutes; minute++) {
+			state = { ...state, blue: earnPassive(state, "blue", minute) };
+			const now = deaths.filter((death) => death.minute === minute);
+			state = applyEvents(state, now);
+			for (const death of now) stats.record(death);
+			const facts = stats
+				.at(minute, (_slot, _line, gold) => gold)
+				.slice(0, ROLES.length);
+			expect(state.blue.paid).toEqual(facts);
+		}
+		expect(state.blue.paid).toEqual(
+			farm.blue.map(
+				(gold, i) =>
+					gold * minutes -
+					(deadThrough(deaths, slots, farm, minutes).blue[i] as number),
+			),
+		);
+		const own = farm.blue[JUNGLE] as number;
+		return {
+			perMinute: own,
+			jungle: own * minutes - (state.blue.paid[JUNGLE] as number),
+			mid:
+				(farm.blue[MID] as number) * minutes - (state.blue.paid[MID] as number),
+		};
+	};
 
-	it("7 seconds of camps for each death", () => {
-		expect(walkLoss(death("jungle", 450), context.slots, perMinute)).toEqual({
-			blue: 23,
-			red: 0,
-		});
+	it("7 seconds more than he is down, in the minutes they fall in", () => {
+		// Down from 7:10 to 7:30, and back at his camps at 7:37.
+		const { jungle, perMinute } = missed([falls("jungle", 10, 450)]);
+		expect(jungle).toBe(idiv(perMinute * 27, 60));
+		// Down to 7:58: five of the seven are of the next minute.
+		const late = missed([falls("jungle", 38, 478)]);
+		expect(late.jungle).toBe(
+			idiv(perMinute * 22, 60) + idiv(perMinute * 5, 60),
+		);
 	});
 
 	it("nothing for another role, nor for a death without its timer", () => {
-		const none = { blue: 0, red: 0 };
-		expect(walkLoss(death("mid", 450), context.slots, perMinute)).toEqual(none);
-		expect(walkLoss(death("jungle"), context.slots, perMinute)).toEqual(none);
+		const { mid, jungle } = missed([falls("mid", 10, 450)]);
+		const setup = createMatch(matchSetup()).context.farm.blue;
+		expect(mid).toBe(idiv((setup[MID] as number) * 20, 60));
+		expect(jungle).toBe(0);
+		expect(missed([falls("jungle", 10, undefined)]).jungle).toBe(0);
+	});
+
+	it("a death on his way back does not count the same seconds twice", () => {
+		// Up at 7:30, down again at 7:33 until 7:50.
+		const { jungle, perMinute } = missed([
+			falls("jungle", 10, 450),
+			falls("jungle", 33, 470),
+		]);
+		expect(jungle).toBe(idiv(perMinute * 47, 60));
+		// Up at 7:55, down again at 8:01: he farms nothing in between.
+		const across = missed([
+			falls("jungle", 30, 475),
+			falls("jungle", 1, 500, 9),
+		]);
+		expect(across.jungle).toBe(
+			idiv(perMinute * 30, 60) + idiv(perMinute * 27, 60),
+		);
+	});
+
+	it("never takes more than he farms, whenever he dies", async () => {
+		await fc.assert(
+			fc.property(
+				fc.array(
+					fc.record({
+						gap: fc.integer({ min: 0, max: 40 }),
+						down: fc.integer({ min: 10, max: 75 }),
+					}),
+					{ maxLength: 8 },
+				),
+				(lives) => {
+					let at = 60;
+					const deaths = lives.map(({ gap, down }) => {
+						const died = at + gap;
+						at = died + down;
+						return falls("jungle", died % 60, at, idiv(died, 60) + 1);
+					});
+					const { jungle, perMinute } = missed(deaths, 20);
+					expect(jungle).toBeGreaterThanOrEqual(0);
+					expect(jungle).toBeLessThanOrEqual(perMinute * 20);
+				},
+			),
+		);
 	});
 });

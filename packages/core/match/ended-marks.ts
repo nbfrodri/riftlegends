@@ -4,7 +4,6 @@ import {
 	ROLES,
 	type Side,
 } from "@rift-legends/contracts";
-import { creepScore } from "./creep-score";
 import type { MatchState } from "./state";
 import { trackPlayerStats } from "./stats";
 
@@ -44,12 +43,11 @@ export function earlyMarks(
 		for (; (events[next]?.minute ?? Infinity) <= minute; next++)
 			stats.record(events[next] as MatchEvent);
 		stats
-			.at(minute, ({ side, role }, _line, gold, _damage, farmGold) => {
+			.at(minute, ({ side, role }, _line, gold, _damage, cs) => {
 				const index = ROLES.indexOf(role);
-				const farm = stats.farmPerMinute[index] ?? 0;
 				return {
 					[`gold${minute}`]: gold,
-					[`cs${minute}`]: creepScore(role, farmGold, farm),
+					[`cs${minute}`]: cs,
 					[`xp${minute}`]: state[side].xp[index] ?? 0,
 				};
 			})

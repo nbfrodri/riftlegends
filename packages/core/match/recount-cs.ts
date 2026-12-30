@@ -7,7 +7,6 @@ import {
 	type Side,
 } from "@rift-legends/contracts";
 import type { Emitted } from "../server/dispatcher";
-import { creepScore } from "./creep-score";
 import { minuteOf } from "./state";
 import { trackPlayerStats } from "./stats";
 
@@ -30,6 +29,8 @@ const NO_FORM = {
  * the user's series; the farm gold does not depend on the content, so any
  * version reads the same. The CS of a minute of farm is the one of `sim`, the
  * simulation the game was played with (#1869).
+ * Since #2247 it also takes the Farming of the junglers, which the facts do not
+ * have: only equal ones read the same.
  * Snapshot players go blue top to support, then red.
  */
 export function recountCs(
@@ -50,12 +51,23 @@ export function recountCs(
 			players: Record<Role, string>;
 			kinds: typeof NO_KINDS;
 			form: typeof NO_FORM;
+			farming: number;
 		}
 	> = {
-		blue: { players: playersOf(0), kinds: NO_KINDS, form: NO_FORM },
-		red: { players: playersOf(ROLES.length), kinds: NO_KINDS, form: NO_FORM },
+		blue: {
+			players: playersOf(0),
+			kinds: NO_KINDS,
+			form: NO_FORM,
+			farming: 0,
+		},
+		red: {
+			players: playersOf(ROLES.length),
+			kinds: NO_KINDS,
+			form: NO_FORM,
+			farming: 0,
+		},
 	};
-	const stats = trackPlayerStats(teams, rules);
+	const stats = trackPlayerStats(teams, rules, sim);
 	const events = facts.flatMap(({ type, ...event }) =>
 		type === "match.event" ? [event as unknown as MatchEvent] : [],
 	);
@@ -70,16 +82,7 @@ export function recountCs(
 		const cs = new Map(
 			stats.at(
 				minuteOf(elapsed),
-				({ player, role }, _line, _gold, _damage, farmGold) =>
-					[
-						player,
-						creepScore(
-							role,
-							farmGold,
-							stats.farmPerMinute[ROLES.indexOf(role)] ?? 0,
-							sim,
-						),
-					] as const,
+				({ player }, _line, _gold, _damage, cs) => [player, cs] as const,
 				elapsed,
 			),
 		);
