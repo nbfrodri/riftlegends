@@ -186,6 +186,12 @@ function Career({
 	// The section the user left the decided series for (#2239): what waits for
 	// Inicio opens there too.
 	const [landing, setLanding] = useState<string | null>(null);
+	const section = useRef(pathname);
+	useEffect(() => {
+		if (section.current === pathname) return;
+		section.current = pathname;
+		if (pathname !== landing) setLanding(null);
+	}, [pathname, landing]);
 	const home = pathname === "/carrera" || pathname === landing;
 	const meetingDue = owed && home;
 	// From the click of «Continuar» until all it opens is known: nothing else
@@ -199,9 +205,21 @@ function Career({
 		if (meetingDue) void openMeeting().finally(() => setOwed(false));
 	}, [meetingDue, openMeeting]);
 	const leave = useLeaveCareer(session);
-	const date = overview.data && careerDate(overview.data);
+	const inPlay = playing.data ?? null;
+	const undecided = inPlay !== null && !step?.over;
+	const today = overview.data && careerDate(overview.data);
+	const waitingMail = mail.data?.length;
+	const { keepBefore } = playing;
+	// Its last map changes the career before the user has watched it.
+	const before = undecided ? inPlay.before : undefined;
+	const captures = undecided && !before && !!career.data;
+	useEffect(() => {
+		if (captures && today && waitingMail !== undefined)
+			keepBefore({ date: today, mail: waitingMail });
+	}, [captures, today, waitingMail, keepBefore]);
+	const date = before?.date ?? today;
 	const teamId = career.data?.team;
-	const sacked = career.data?.sacked !== undefined;
+	const sacked = !undecided && career.data?.sacked !== undefined;
 	const mine = sacked ? undefined : teamId;
 	const scope = useMemo(
 		() => ({ season, routes: careerRoutes, mine }),
@@ -225,7 +243,6 @@ function Career({
 	const rival = simulate
 		? undefined
 		: advance.pending?.teams.find((id) => id !== teamId);
-	const inPlay = playing.data ?? null;
 	// Inicio takes the loading screen away; an error or a series in play
 	// shows instead of it (#1490).
 	useCareerEntered(
@@ -235,7 +252,7 @@ function Career({
 	const seriesPage = pathname.startsWith("/carrera/serie/") ? pathname : null;
 	const onScreen = inPlay?.series ?? seriesPage;
 	const watching = onScreen ? `${season.career}/${onScreen}` : null;
-	const locked = inPlay && !step?.over ? t("career.continue.playing") : null;
+	const locked = undecided ? t("career.continue.playing") : null;
 	const blocked =
 		locked ?? (career.data?.ended ? t("career.continue.ended") : short);
 	// A sacked user answers every offer before the wait goes on (W2).
@@ -332,6 +349,7 @@ function Career({
 		if (going.current) return;
 		going.current = true;
 		setContinuing(true);
+		setLanding(null);
 		try {
 			if (inPlay) closeSeries();
 			// Won in the user's own series, whose result is still on screen.
@@ -422,13 +440,9 @@ function Career({
 		setOwed(true);
 	}
 	function onMainMenu() {
-		if (locked) {
-			setLeaving(true);
-			return;
-		}
-		// Decided and seen: the career opens on Inicio.
-		showSeries(null);
-		void leave();
+		// Without a step, as when its draft cannot be read, there is no question.
+		if (locked && step) setLeaving(true);
+		else void leave();
 	}
 
 	return (
@@ -436,7 +450,7 @@ function Career({
 			<CareerSidebar
 				team={team === "" ? undefined : team}
 				date={date}
-				mail={mail.data?.length ?? 0}
+				mail={before?.mail ?? waitingMail ?? 0}
 				advance={
 					overview.data && {
 						running: advance.run !== null,

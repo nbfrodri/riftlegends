@@ -156,6 +156,8 @@ interface DraftSession {
 	planDraft: PlanDraft | null;
 	setPlanDraft(draft: PlanDraft | null): void;
 	presentation: Presentation | null;
+	/** The stage to go on with, also while its map waits for the answer. */
+	kept: Presentation | null;
 	/** Shows a presentation stage over the core's phase; `null` goes back to it. */
 	present(stage: Presentation | null): void;
 	/** Throws the series away and starts over at the setup, with a fresh session. */
@@ -462,6 +464,7 @@ function LoadedSession(props: {
 						setPlanDraft,
 						send,
 						presentation,
+						kept: chosen,
 						present,
 						restart: onLost,
 						inSeason,
@@ -487,6 +490,7 @@ function LoadedSession(props: {
 			planDraft,
 			send,
 			presentation,
+			chosen,
 			present,
 			onLost,
 			timer,

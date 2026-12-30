@@ -20,6 +20,7 @@ import {
 } from "../core";
 import { type CareerShown, useCareerEntry } from "./career-entry";
 import { trimSeenMail } from "./seen-marks";
+import { markSeries } from "./series-mark";
 
 // The careers saved on disk (plan 28): the list, opening, deleting,
 // restoring a copy of, exporting and importing one.
@@ -252,6 +253,7 @@ export function useRemoveCareer() {
 		mutationFn: async (id) => {
 			const result = await careers.remove(id);
 			if (!result.ok) throw new CoreRequestError(result.error);
+			markSeries(id, undefined);
 		},
 		onSuccess: () => client.invalidateQueries({ queryKey: careersKey }),
 	});

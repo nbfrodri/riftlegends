@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION } from "@rift-legends/contracts";
+import { CONTRACT_VERSION, type ScheduleView } from "@rift-legends/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	useCallback,
@@ -22,7 +22,14 @@ import {
 import { type DraftStage, stageOf } from "../draft/stages";
 import type { PlaybackClock } from "../match/playback";
 import { preloadSounds } from "../sound";
-import { markedSeries, markSeries } from "./series-mark";
+import { heldMeetingsKey, type Seen } from "./board-meeting";
+import {
+	type BeforeSeries,
+	markedSeries,
+	markSeries,
+	type SeriesMark,
+} from "./series-mark";
+import { toldPlacesKey } from "./won-place";
 
 // The user's series in the career (plan 14, S2): played with the draft flow
 // inside the career's layout until the user leaves its result. The
@@ -39,6 +46,8 @@ export interface SeriesInPlay {
 	readonly presentation?: Presentation | null;
 	/** Back from Ajustes, the second its replay was at. */
 	readonly second?: number | undefined;
+	/** What the career shows and has told until the user sees it decided. */
+	readonly before?: BeforeSeries | undefined;
 }
 
 /** Where the user is in the series, for the sidebar and to go on there. */
@@ -48,6 +57,7 @@ export interface SeriesStep {
 	readonly game: number;
 	/** Decided, and the user has seen it: the career goes on. */
 	readonly over: boolean;
+	/** What to go on with if the user leaves now. */
 	readonly presentation: Presentation | null;
 }
 
@@ -61,6 +71,25 @@ export function usePlayingSeries({
 }: SeasonHandle) {
 	const core = useCore();
 	const client = useQueryClient();
+	/** Whether the mark is of the series in play or, with none, the last played. */
+	const isLastSeries = async (
+		{ series }: SeriesMark,
+		inPlay: SeriesInPlay | null,
+	) => {
+		if (inPlay) return inPlay.series === series;
+		const result = await core.query({
+			v: CONTRACT_VERSION,
+			kind: "competition.schedule",
+			sessionId,
+			params: {},
+		});
+		if (!result.ok) throw new CoreRequestError(result.error);
+		const played = (result.view as ScheduleView).filter(
+			({ status }) => status === "played",
+		);
+		const marked = played.find(({ id }) => id === series);
+		return !!marked && played.every(({ day }) => day <= marked.day);
+	};
 	const playing = useQuery<SeriesInPlay | null, CoreRequestError>({
 		queryKey: playingKey(sessionId),
 		gcTime: Number.POSITIVE_INFINITY,
@@ -73,10 +102,22 @@ export function usePlayingSeries({
 			});
 			if (!result.ok) throw new CoreRequestError(result.error);
 			const inPlay = result.view as SeriesInPlay | null;
-			const mark = career && markedSeries(career, position.current);
-			if (!mark) return inPlay;
-			const { series, started, presentation } = mark;
-			return { ...(inPlay ?? { series, facts: [started] }), presentation };
+			if (!career) return inPlay;
+			const mark = markedSeries(career, position.current);
+			if (!mark || !(await isLastSeries(mark, inPlay))) {
+				markSeries(career, undefined);
+				return inPlay;
+			}
+			const { series, started, presentation, before } = mark;
+			if (before) {
+				client.setQueryData(heldMeetingsKey(sessionId), before.meetings);
+				client.setQueryData(toldPlacesKey(sessionId), before.places);
+			}
+			return {
+				...(inPlay ?? { series, facts: [started] }),
+				presentation,
+				before,
+			};
 		},
 	});
 	const set = useCallback(
@@ -87,19 +128,23 @@ export function usePlayingSeries({
 			),
 		[client, sessionId],
 	);
-	const shown = useRef<Presentation | null>(null);
+	/** Until its screen tells, what it was left at. */
+	const shown = useRef<Presentation | null>(undefined);
 	const mark = useCallback(() => {
 		if (!career) return;
 		const now = client.getQueryData<SeriesInPlay | null>(playingKey(sessionId));
 		const started = now?.facts.find(({ type }) => type === "series.started");
+		const presentation =
+			shown.current === undefined ? now?.presentation : shown.current;
 		markSeries(
 			career,
-			now && started && shown.current
+			now && started && presentation
 				? {
 						position: position.current,
 						series: now.series,
 						started,
-						presentation: shown.current,
+						presentation,
+						before: now.before,
 					}
 				: undefined,
 		);
@@ -121,7 +166,24 @@ export function usePlayingSeries({
 		},
 		[set, mark],
 	);
+	/** Keeps the career as it is before the series, from its first screen. */
+	const keepBefore = useCallback(
+		({ date, mail }: Pick<BeforeSeries, "date" | "mail">) => {
+			const meetings = client.getQueryData<Seen>(heldMeetingsKey(sessionId));
+			const places = client.getQueryData<readonly string[]>(
+				toldPlacesKey(sessionId),
+			);
+			if (!meetings || !places) return;
+			set(
+				(current) =>
+					current && { ...current, before: { date, mail, meetings, places } },
+			);
+			mark();
+		},
+		[client, sessionId, set, mark],
+	);
 	return {
+		keepBefore,
 		/** Keeps what the series shows now, for a career opened again. */
 		show,
 		/** Adds the facts of a command, also if they arrive once it was left. */
@@ -130,7 +192,13 @@ export function usePlayingSeries({
 		pause: (second: number | undefined) =>
 			set(
 				(current) =>
-					current && { ...current, presentation: shown.current, second },
+					current && {
+						...current,
+						second,
+						...(shown.current !== undefined && {
+							presentation: shown.current,
+						}),
+					},
 			),
 		data: playing.data,
 		error: playing.error,
@@ -203,7 +271,7 @@ function StepReport({
 	endedGame: number | undefined;
 	onStep: (step: SeriesStep) => void;
 }) {
-	const { view, presentation } = useDraftSession();
+	const { view, presentation, kept } = useDraftSession();
 	const stage = stageOf(view, presentation);
 	const phase = view?.phase;
 	const next = view?.game;
@@ -216,8 +284,8 @@ function StepReport({
 			over:
 				phase === "over" &&
 				(stage === "result" || (stage === "match" && endedGame === next)),
-			presentation,
+			presentation: kept,
 		});
-	}, [stage, phase, next, presentation, endedGame, onStep]);
+	}, [stage, phase, next, kept, endedGame, onStep]);
 	return null;
 }
