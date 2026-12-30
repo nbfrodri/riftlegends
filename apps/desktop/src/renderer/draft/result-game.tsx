@@ -16,6 +16,7 @@ import { playerProfile, teamName, useSeriesOptions } from "./session";
 /** Winner banner shared by map and series results. */
 export function Victory(props: {
 	label: string;
+	showLabel?: boolean;
 	title: string;
 	side: "blue" | "red";
 	/** Decorative logo alongside the title. */
@@ -32,9 +33,11 @@ export function Victory(props: {
 			<div className="flex items-center gap-4">
 				{props.crest}
 				<div>
-					<p className="mb-1 font-semibold text-[12px] text-muted uppercase tracking-[0.055em]">
-						{props.label}
-					</p>
+					{props.showLabel && (
+						<p className="mb-1 font-semibold text-[12px] text-muted uppercase tracking-[0.055em]">
+							{props.label}
+						</p>
+					)}
 					<h2
 						aria-label={props.title}
 						className={`font-bold font-display text-[32px] leading-none tracking-heading short:text-[28px] ${props.side === "blue" ? "text-side-blue" : "text-side-red"}`}

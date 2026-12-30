@@ -105,6 +105,8 @@ Una captura por pestaña en `e2e:visual`, para el visto bueno del usuario.
 
 ### Pestañas
 
+Cada ajuste muestra solo la pista que ayuda a elegir (#2230). Pantalla conserva el atajo F11. La escala explica en el tooltip por qué una opción no cabe.
+
 - Un componente `Tabs` nuevo en `packages/ui-kit` sobre `Tabs` de Base UI 1.9 (`Tabs.Root` controlado con `value` y `onValueChange`, `Tabs.List`, `Tabs.Tab` y `Tabs.Panel`). Base UI ya da los roles, las flechas y `loopFocus`.
 - **Activación al enfocar** (`activateOnFocus`): los paneles son ligeros y así una flecha basta para ver la pestaña, como recomienda WAI-ARIA cuando el panel se muestra al momento.
 - Aspecto de pestaña de navegador en estilo Caja: la elegida tiene el fondo `panel` y se une al panel de debajo con un borde completo; las demás, fondo `canvas` y texto atenuado; hover y pulsado con `press` (#376). Sin líneas inferiores ni insignias.

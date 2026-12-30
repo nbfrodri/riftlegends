@@ -116,9 +116,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 		<>
 			<PageHeader stage="match" score={score}>
 				<div className="text-right">
-					<p className="text-xs font-bold uppercase tracking-wider text-muted">
-						{t("draft.match.clock")}
-					</p>
+					<p className="sr-only">{t("draft.match.clock")}</p>
 					<time
 						role="timer"
 						aria-label={t("draft.match.clock")}
@@ -214,7 +212,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 				/>
 			</div>
 			<footer className="flex items-center gap-3 border-t border-line pt-3 short:pt-2">
-				<span className="text-muted">{t("draft.match.panel")}</span>
+				<span className="sr-only">{t("draft.match.panel")}</span>
 				<SegmentedControl
 					label={t("draft.match.panel")}
 					options={[
