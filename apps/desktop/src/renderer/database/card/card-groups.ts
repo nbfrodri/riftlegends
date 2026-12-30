@@ -16,6 +16,7 @@ import type { DatabasePlayer } from "../database-filters";
 import type { Member } from "../staff-table";
 import { type ShownStat, STAT_GROUPS } from "../stat-format";
 import type { useStatText } from "../stat-text";
+import { type Change, changesOf } from "./development";
 
 // What a card tells of a person (#2002): attributes or stats by group, ready
 // for the wheel, the lists beside it and the detail of each.
@@ -52,6 +53,8 @@ export interface CardItem {
 	readonly estimated?: string | undefined;
 	/** The same, of the other's figure. */
 	readonly otherEstimated?: string | undefined;
+	/** What the last preseason did to it (plan 16). */
+	readonly change?: Change | undefined;
 }
 
 export interface CardGroup {
@@ -85,6 +88,7 @@ interface Words<K extends string, A extends string> {
 	readonly what: (key: K) => string;
 	readonly estimated: string;
 	readonly notes: (key: K) => readonly string[];
+	readonly change?: ((key: K) => Change | undefined) | undefined;
 }
 
 /** Somebody's attributes, or an average, which has no estimates. */
@@ -130,6 +134,7 @@ function attributeGroups<K extends string, A extends string>(
 		place: placeBy((attributes) => attributes[key]),
 		notes: words.notes(key),
 		estimated: whyOf(person, key),
+		change: words.change?.(key),
 	});
 	return areas.map(([area, keys]) => {
 		const average = (attributes: Values<K>) => areaAverage(attributes, keys);
@@ -157,6 +162,9 @@ export function playerGroups(
 	t: Translate,
 ) {
 	const minor = new Set<PlayerAttribute>(LOW_RELEVANCE[player.role]);
+	// Two compared are looked at as they are now.
+	const changes =
+		other || !player.development ? undefined : changesOf(player.development, t);
 	const full = (key: PlayerAttribute) => t(`draft.board.attr.${key}`);
 	return attributeGroups(
 		player,
@@ -171,6 +179,7 @@ export function playerGroups(
 			what: (key) => t(`draft.board.attrHelp.${key}`),
 			estimated: t("draft.board.estimatedWhy"),
 			notes: (key) => (minor.has(key) ? [t("draft.board.lowRelevance")] : []),
+			change: (key) => changes?.get(key),
 		},
 		t,
 	);

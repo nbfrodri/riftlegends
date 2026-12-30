@@ -31,6 +31,7 @@ async function open(ready = false) {
 	);
 	const user = userEvent.setup();
 	await screen.findByRole("navigation", { name: "Main menu" });
+	expect(screen.getByText("Main menu").className).toContain("sr-only");
 	await user.click(
 		within(screen.getByRole("navigation", { name: "Main menu" })).getByRole(
 			"button",
@@ -256,11 +257,10 @@ it("frames every portrait in the tier list and in the full list", async () => {
 		expect(row.querySelector("[data-portrait-frame]")).not.toBeNull();
 });
 
-it("labels the tiers as the quick draft's: each career has its own", async () => {
+it("labels the tiers as the quick draft's", async () => {
 	const user = await open();
 	await screen.findByRole("heading", { name: "Champions" });
-	const note =
-		"Quick draft tier list. Each career has its own, which changes with its patches.";
+	const note = "Quick draft tier list";
 	expect(screen.getByText(note)).toBeTruthy();
 	await user.click(
 		within(viewSwitch()).getByRole("radio", { name: "Full list" }),

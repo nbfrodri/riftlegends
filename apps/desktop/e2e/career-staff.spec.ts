@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
+import { closeMarketStops } from "./market-stop-flow";
 import {
 	careerWithStaff,
 	misfits,
@@ -62,6 +63,7 @@ test("the assistant promoted to head coach stays there in every view, the next d
 				.getByRole("dialog", { name: dialog })
 				.getByRole("button", { name: button })
 				.click();
+		await closeMarketStops(page);
 		await day.click();
 		await answer("Board meeting", "Close");
 		// The market's days come first, one press each (plan 17, W6).
