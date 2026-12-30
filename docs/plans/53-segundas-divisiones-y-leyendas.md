@@ -387,7 +387,8 @@ Petición del usuario (17-12): «¿Perkz se podría reasignar de mid con estadí
 - **Va en la copia, no en el estado.** La copia se escribe una vez, al crear la carrera; el estado, en cada comando, y no crece. Cuando los nuevos evolucionen (#1801), sus cambios irán en el estado, como los de los demás.
 - **Draft rápido y Torneo** no los cargan y conservan su `content_version`. Solo sube el de las carreras nuevas; de los goldens cambia una cabecera, la de `player-years` (#656), y ningún hecho.
 - **Aún sin envejecer ni contrato:** hacerlo cambiaría hechos, y eso toca desde #1801.
-- **Carreras guardadas:** la migración les da estas personas desde un fichero congelado (`frozen-people.json`), como el staff en #1438. Quien ya está en un club de la copia no se repite. Es distinto de C11, que pedía listas vacías; **está pendiente de confirmar por el usuario** y va en un commit aparte. El fichero congelado suma 2,1 MB a la app: con los 2,1 MB del contenido son 4,2 MB, por encima de los 3,5 MB de B1, que solo cumple el contenido.
+- **Carreras guardadas:** la migración v31 les da la sección con sus listas vacías (C11). Siguen igual, sin estas personas.
+- **Tamaño (B1):** el contenido nuevo ocupa 2,1 MB, por debajo de los 3,5 MB.
 
 ### 4.11 Tamaño y coste
 
