@@ -32,8 +32,14 @@ const nothing: Seed = () => ({});
 const OTHER = "breakwater sub";
 const OWN = "forge sub";
 
-async function openCard(handle: string, seed = nothing, locale = "es-ES") {
-	careerWith(careers, seed);
+async function openCard(
+	handle: string,
+	seed = nothing,
+	locale = "es-ES",
+	team?: string,
+) {
+	if (team) careers.create({ name: team, bench: true, team });
+	else careerWith(careers, seed);
 	const opened = await openCareer(careers, locale);
 	const { user, sidebar } = opened;
 	const es = locale === "es-ES";
@@ -763,4 +769,24 @@ test("in English and in euros", async () => {
 			vi.mocked(card.core.send).mock.calls.at(-1)?.[0].payload,
 		).toMatchObject({ salary: 339_000 }),
 	);
+});
+
+test("warns before signing a replacement and explains recovery on focus", async () => {
+	const { press, view, user } = await openCard(
+		"Emberjaw",
+		nothing,
+		"es-ES",
+		"shoal",
+	);
+	await press("Ofrecer");
+	await view.findByRole("group", { name: /Años/ });
+	const warning = view.getByRole("note", {
+		name: /Pierdes la química con Kelpo/,
+	});
+	expect(warning.tabIndex).toBe(0);
+	act(() => warning.focus());
+	await user.tab();
+	await user.tab({ shift: true });
+	expect(document.activeElement).toBe(warning);
+	expect((await screen.findByRole("tooltip")).textContent).toMatch(/6 series/);
 });

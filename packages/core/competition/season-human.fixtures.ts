@@ -48,13 +48,13 @@ export const season = {
 	],
 };
 
-export function core() {
+export function core(match = packagedMatchContent) {
 	let session = openSession<SeasonSession>(
 		1,
 		seasonStateWith(function* () {
 			yield {
 				content: packagedDraftContent,
-				match: packagedMatchContent,
+				match,
 				version: CONTENT_VERSION,
 			};
 		}),

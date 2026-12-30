@@ -709,3 +709,10 @@ describe("a request", () => {
 		}
 	});
 });
+
+test("selling the starter warns about his partner in the user's team", async () => {
+	const { view } = await openCard(offers({ player: "forge-top" }));
+	expect(
+		view.getByRole("note", { name: /Pierdes la química con Slagwick/ }),
+	).toBeTruthy();
+});

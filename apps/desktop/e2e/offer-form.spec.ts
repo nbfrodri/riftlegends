@@ -236,3 +236,37 @@ test("a free agent gets an offer, a better one and joins the squad", async ({
 		await app.close();
 	}
 });
+
+test("the offer names the broken pair and explains recovery by keyboard", async ({
+	playwright,
+}, testInfo) => {
+	const { app, page } = await editedCareer(
+		playwright,
+		{
+			profileDir: testInfo.outputPath("profile"),
+			systemLocale: "es-ES",
+			team: "T1",
+		},
+		() => {},
+	);
+	try {
+		await page.setViewportSize({ width: 1280, height: 720 });
+		const { dialog, open, button } = marketOf(page, words["es-ES"]);
+		await page
+			.getByRole("complementary")
+			.first()
+			.getByRole("button", { name: "Mercado", exact: true })
+			.click();
+		await open("Bin");
+		await button("Ofrecer").press("Enter");
+		const warning = dialog.getByRole("note", {
+			name: /Pierdes la química con Oner/,
+		});
+		await expect(warning).toBeVisible();
+		await expect.poll(() => misfits(dialog, 6)).toEqual([]);
+		await warning.focus();
+		await expect(page.getByRole("tooltip")).toContainText(/series/);
+	} finally {
+		await app.close();
+	}
+});

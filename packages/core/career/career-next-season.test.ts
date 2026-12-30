@@ -772,3 +772,19 @@ describe("saving the career that opens the next season", () => {
 		expect(saveCareer(previous).closedSeason).toBeUndefined();
 	});
 });
+
+it("keeps the chemistry earned in a closed season when the next one reopens", () => {
+	const { game } = finishedCareer();
+	const pairs = () => game.query("team.profile", { team: "forge" }).chemistry;
+	const earned = pairs();
+	expect(earned).toContainEqual({
+		a: "forge-top",
+		b: "forge-jungle",
+		value: 75,
+	});
+	game.send("career.nextSeason", {});
+	expect(pairs()).toEqual(earned);
+	const session = game.session();
+	game.restore({ ...session, state: reread(session.state) });
+	expect(pairs()).toEqual(earned);
+});

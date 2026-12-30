@@ -1,7 +1,12 @@
 import { encodeFact } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { core } from "../competition/season-human.fixtures";
-import { loadRealContent } from "../content";
+import {
+	loadRealContent,
+	packagedDraftContent,
+	packagedMatchContent,
+} from "../content";
+import { CONTENT_VERSION } from "../version";
 import { careerCore, type Fact, playToTheEnd } from "./career.fixtures";
 
 // Plan 13, C3: the season's commands work the same inside the career as in the
@@ -12,8 +17,15 @@ const bytes = (facts: readonly Fact[]) =>
 	facts.map(({ position: _, ...fact }) => encodeFact(fact));
 
 describe("the season inside the career (C3)", () => {
-	it("emits the exhibition season's facts byte for byte with the same seed", () => {
-		const exhibition = core();
+	it("emits the exhibition facts byte for byte with the same seed and capped pairs", () => {
+		const match = {
+			...packagedMatchContent,
+			teams: packagedMatchContent.teams.map((team) => ({
+				...team,
+				chemistry: team.chemistry.map((pair) => ({ ...pair, value: 75 })),
+			})),
+		};
+		const exhibition = core(match);
 		const body = exhibition.query("season.exhibition", {
 			content: "fictional",
 		});
@@ -26,7 +38,13 @@ describe("the season inside the career (C3)", () => {
 			...playToTheEnd({ ...exhibition, season: exhibition.state }, "forge"),
 		];
 
-		const career = careerCore();
+		const career = careerCore({
+			fictional: () => ({
+				content: packagedDraftContent,
+				match,
+				version: CONTENT_VERSION,
+			}),
+		});
 		const [created, ...rest] = career.send("career.create", {
 			team: "forge",
 			content: "fictional",
@@ -60,5 +78,14 @@ describe("the season inside the career (C3)", () => {
 		};
 		expect(overview.competitions).toHaveLength(9);
 		expect(career.loads).toEqual({ fictional: 0, real: 1 });
+		const bin = career
+			.session()
+			.state.career?.content.content.players.find(
+				(player) => player.handle === "Bin",
+			);
+		expect(career.query("market.outlook", { player: bin?.id })).toMatchObject({
+			actions: { offer: { refusal: null } },
+			chemistry: { lost: [{ partner: "Oner", series: 10 }] },
+		});
 	}, 60_000);
 });

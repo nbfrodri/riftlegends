@@ -145,9 +145,10 @@ it("uses only the lineup's chemistry and restores the original pairs on a return
 			?.chemistry;
 	const initial = pairs();
 	game.move(...swap);
-	expect(pairs()).toEqual(
-		initial?.filter(({ a, b }) => a !== "forge-top" && b !== "forge-top"),
-	);
+	expect(pairs()).toEqual([
+		{ a: "shoal-top", b: "forge-jungle", value: 0 },
+		...(initial?.slice(1) ?? []),
+	]);
 	while (!game.season()?.season?.pending)
 		game.send("season.playDay", { day: game.query("season.overview", {}).day });
 	const series = game.season()?.season?.pending;
@@ -159,7 +160,13 @@ it("uses only the lineup's chemistry and restores the original pairs on a return
 	const replay = () => game.query("season.matchView", { series, game: 1 });
 	const original = replay();
 	game.move(...swap.map((move) => ({ ...move, from: move.to, to: move.from })));
-	expect(pairs()).toEqual(initial);
+	expect(pairs()).toEqual(
+		initial?.map((pair) =>
+			pair.a === "forge-bot"
+				? { ...pair, value: pair.value + 3 * played.length }
+				: pair,
+		),
+	);
 	expect(replay()).toEqual(original);
 	for (const [index, ended] of played.entries()) {
 		const view = game.query("season.matchView", { series, game: index + 1 });
