@@ -35,7 +35,8 @@ import {
 import { valueIn } from "./market-value";
 
 // Who answers an offer for a player, and what (plan 17, N1, N2 and N5; #1617):
-// the limits of the club that makes it, the AI club that has him and then he.
+// the limits of the club that makes it, and then he; his club, in
+// `market-club-answer.ts`.
 // The rules are the same whoever makes the offer.
 
 type Contract = Career["contracts"][number];
@@ -235,41 +236,4 @@ export function answerWith(
 	}
 	const asks = answer === "counter" ? { by, amount: decision.ask } : undefined;
 	return { career: answeredBack(career, offer, asks), facts: [fact] };
-}
-
-/** An AI club answers: at its price or above it, yes (N2). */
-function askClub(
-	state: MarketState,
-	player: MarketPlayer,
-	offer: PlayerNegotiation,
-): { readonly sells: boolean } & MarketStep {
-	const { price } = termsOf(state, player);
-	const { career } = state;
-	if (offer.kind !== "transfer") return { sells: true, career, facts: [] };
-	if (price !== null && offer.fee >= price)
-		return { sells: true, career, facts: [answered(offer, "club", "accept")] };
-	const amount = offer.round < MAX_ROUNDS ? price : null;
-	const asks = amount === null ? undefined : { by: "club" as const, amount };
-	return {
-		sells: false,
-		career: answeredBack(career, offer, asks),
-		facts: [
-			asks
-				? answered(offer, "club", "counter", { ask: asks.amount })
-				: answered(offer, "club", "reject"),
-		],
-	};
-}
-
-/** The club, unless the user has it, and then the player answer an offer. */
-export function resolveOffer(
-	state: MarketState,
-	player: MarketPlayer,
-	offer: PlayerNegotiation,
-	contract: PlayerContract,
-): MarketStep {
-	const club = askClub(state, player, offer);
-	if (!club.sells) return club;
-	const own = askPlayer(state, player, offer, contract);
-	return { career: own.career, facts: [...club.facts, ...own.facts] };
 }
