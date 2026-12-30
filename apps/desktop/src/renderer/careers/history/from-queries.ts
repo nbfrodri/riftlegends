@@ -55,21 +55,11 @@ export const personOf = ({ id, handle }: HistoryPerson): PastPerson => ({
 const orderOf = (role: Role | null) =>
 	role === null ? ROLES.length : ROLES.indexOf(role);
 
-/**
- * Five by role; whose role is not known, at the end. More are known of some
- * real years: the second one of a role only fills a place nobody has.
- */
-export function fiveOf(players: readonly HistoryPlayer[]): PastPlayer[] {
-	const need = (player: HistoryPlayer) => {
-		if (player.role === null) return 1;
-		return players.find(({ role }) => role === player.role) === player ? 0 : 2;
-	};
-	return [...players]
-		.sort((a, b) => need(a) - need(b))
-		.slice(0, ROLES.length)
+/** By role; whose role is not known, at the end. */
+export const fiveOf = (players: readonly HistoryPlayer[]): PastPlayer[] =>
+	[...players]
 		.sort((a, b) => orderOf(a.role) - orderOf(b.role))
 		.map((player) => ({ ...personOf(player), role: player.role }));
-}
 
 /** A real year names its split: «Spring», of «EU LCS 2018 Spring». */
 const realSplit = (competition: string) =>
