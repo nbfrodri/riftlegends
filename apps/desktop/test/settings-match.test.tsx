@@ -235,8 +235,10 @@ describe("plan 32, E3: default match speed", () => {
 		expect(
 			screen.getByRole("heading", { name: "Velocidad de la partida" }),
 		).toBeTruthy();
-		expect(speedOf("Velocidad de la partida")).toEqual(["×1"]);
-		expect(screen.getByRole("radio", { name: "×0,5" })).toBeTruthy();
+		const radio = (name: string) =>
+			screen.getByRole("radio", { name }) as HTMLInputElement;
+		expect(radio("×1").checked).toBe(true);
+		expect(radio("×0,5").checked).toBe(false);
 	});
 });
 

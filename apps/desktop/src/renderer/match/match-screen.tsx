@@ -38,7 +38,7 @@ const eventRoles = ["top", "jungle", "mid", "bot", "support"] as const;
 
 function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 	const { options, present, rules, speed, setSpeed } = useDraftSession();
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const start = match.facts[0];
 	const last = match.facts.at(-1);
 	const end = last?.type === "match.ended" ? last : undefined;
@@ -238,7 +238,7 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 						<span className="text-muted">{t("draft.match.speed")}</span>
 						<SegmentedControl
 							label={t("draft.match.speed")}
-							options={speedOptions(t)}
+							options={speedOptions(t, i18n.language)}
 							value={player.speed}
 							onChange={player.setSpeed}
 						/>
