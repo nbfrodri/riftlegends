@@ -150,7 +150,8 @@ function GameResultScreen(props: {
 	return (
 		<>
 			<Victory
-				label={t("draft.result.game.winner", { game: game.game })}
+				showLabel
+				label={t("draft.result.tabs.map", { game: game.game })}
 				title={victory}
 				titleCrest={
 					<span className="flex items-center gap-3">

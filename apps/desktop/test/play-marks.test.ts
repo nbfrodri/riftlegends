@@ -311,12 +311,13 @@ test("a mark shows whole until its last 10 seconds, then fades out", () => {
 test("a mark lives 30 seconds, or two samples at speeds where that is longer", () => {
 	expect(gameSecondsPerSample("1")).toBe(3);
 	expect(gameSecondsPerSample("16")).toBe(48);
+	expect(markSeconds("0.25")).toBe(30);
 	expect(markSeconds("1")).toBe(30);
 	expect(markSeconds("4")).toBe(30);
 	expect(markSeconds("16")).toBe(96);
 });
 
-test.each(["1", "4", "16"] as const)(
+test.each(["0.25", "0.5", "1", "4", "16"] as const)(
 	"at ×%s every play is seen whole in some sample",
 	(speed) => {
 		const step = gameSecondsPerSample(speed);
