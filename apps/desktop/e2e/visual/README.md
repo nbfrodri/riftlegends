@@ -8,7 +8,7 @@ Las pantallas de Competición y Torneo (plan 31, E2) se capturan con la semilla 
 
 Los managers de la IA (plan 52, V4) se capturan en una carrera ficticia con semilla fija, tras cambiar de club (`career-managers.spec.ts`, #1762): el aviso de Inicio, la ficha del club que se deja y la trayectoria de su nuevo manager.
 
-Noticias (plan 22, #2044) se captura a 1280×720 en una carrera ficticia ya jugada y congelada (`career-news.spec.ts` y `e2e/careers/news.rlcareer`), que no cambia con la versión de la simulación: el aviso de Inicio, la última semana con cada noticia en grande, una semana tranquila y la primera de la carrera.
+Noticias (plan 22, #2044) se captura a 1280×720 en una carrera ficticia ya jugada y congelada (`career-news.spec.ts` y `e2e/careers/news.rlcareer`), que no cambia con la versión de la simulación: el aviso de Inicio, la última semana con cada noticia en grande, una semana sin partidos y la primera de la carrera.
 
 Correo (planes 55 y 56, #2090) se captura a 1280×720 en una carrera con el contenido real a la que la directiva pide una decisión (`career-mail.spec.ts`): la tarjeta con sus tres opciones, una elegida y la decisión respondida.
 
