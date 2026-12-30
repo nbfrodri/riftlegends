@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { mapPoint, PITS } from "../src/renderer/match/rift-layout";
 import { expect, test } from "./fixtures";
 import { playQuickDraftBo5 } from "./quick-draft-flow";
+import { expectSideCentred } from "./side-centred";
 
 test.use({ systemLocale: "es-ES", appEnv: { RIFT_E2E_CORE: "1" } });
 
@@ -162,6 +163,11 @@ test("#876: side and order, roles, game plan and results fill the window at ever
 			appWindow.getByRole("radiogroup", { name: /^Elección de / }),
 			appWindow.getByRole("region", { name: "Serie", exact: true }),
 		],
+		// Map 3: the champions fearless locks take a third of the column.
+		"side-locked": () => [
+			appWindow.getByRole("region", { name: "Campeones bloqueados" }),
+			appWindow.getByRole("region", { name: "Serie", exact: true }),
+		],
 		roles: () => [
 			appWindow.getByRole("region", { name: "Quinteto de Forge" }),
 			appWindow.getByRole("region", { name: "Quinteto de Shoal" }),
@@ -188,6 +194,8 @@ test("#876: side and order, roles, game plan and results fill the window at ever
 			await appWindow.setViewportSize(viewport);
 			await expectNoScroll(appWindow, size);
 			await expectPanelsToFill(appWindow, parts(), size);
+			if (screen.startsWith("side-"))
+				await expectSideCentred(appWindow, size);
 		}
 		await appWindow.setViewportSize({ width: 1366, height: 768 });
 		seen.add(screen);
