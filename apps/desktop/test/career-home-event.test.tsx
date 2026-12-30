@@ -398,7 +398,10 @@ test("the way back says what is known of it", async () => {
 	for (const [more, text] of [
 		[{ next: { opponent: null } }, "Vuelves a jugar el 1 de abril"],
 		[
-			{ slots: [...slots, played(43, ["shoal", "forge"])] },
+			{
+				slots: [...slots, played(43, ["shoal", "forge"])],
+				worlds: [stage("swiss", "swiss", "pending", { stage: "swiss" })],
+			},
 			"Tu próxima serie está por decidir",
 		],
 		[

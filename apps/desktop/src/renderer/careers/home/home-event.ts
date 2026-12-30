@@ -195,11 +195,16 @@ export function comeback({
 	const splits = eventsOf(season, league, slots).filter(
 		({ competition }) => competition === league,
 	);
+	/** Its place in the split may still take it to one of them. */
+	const abroad = season.competitions.some(
+		({ id, stages }) =>
+			isInternational(id) && stages.some(({ status }) => status === "pending"),
+	);
 	const open = splits.some(({ stages, slots }) => {
 		if (stages.every(({ status }) => status === "finished")) return false;
 		return (
 			stages.every(({ status }) => status === "pending") ||
-			slots.some(({ teams }) => teams.includes(team))
+			(abroad && slots.some(({ teams }) => teams.includes(team)))
 		);
 	});
 	return { kind: open ? "open" : "never" };

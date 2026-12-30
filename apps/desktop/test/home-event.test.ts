@@ -343,7 +343,7 @@ describe("when the team plays again", () => {
 				next: null,
 				season: {
 					...rest,
-					competitions: competitions.filter(({ id }) => id !== "worlds"),
+					competitions: competitions.filter(({ id }) => id === "LEC"),
 				},
 				slots: [played("LEC", "versus-playoffs", 45, ["g2", ME])],
 			}),
