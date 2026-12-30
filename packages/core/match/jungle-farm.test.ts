@@ -205,7 +205,7 @@ describe("J5 · a dead jungler walks back to his camps", () => {
 		role: "jungle" | "mid",
 		second: number,
 		respawnAt: number | undefined,
-		minute = 8,
+		{ minute = 8, fightSecond = 0 } = {},
 	) => {
 		const { context } = createMatch(matchSetup());
 		return event({
@@ -216,6 +216,7 @@ describe("J5 · a dead jungler walks back to his camps", () => {
 					killer: context.red.players.mid,
 					victim: context.blue.players[role],
 					assists: [],
+					...(fightSecond > 0 && { fightSecond }),
 					...(respawnAt !== undefined && { respawnAt }),
 				},
 			],
@@ -281,10 +282,23 @@ describe("J5 · a dead jungler walks back to his camps", () => {
 		// Up at 7:55, down again at 8:01: he farms nothing in between.
 		const across = missed([
 			falls("jungle", 30, 475),
-			falls("jungle", 1, 500, 9),
+			falls("jungle", 1, 500, { minute: 9 }),
 		]);
 		expect(across.jungle).toBe(
 			idiv(perMinute * 30, 60) + idiv(perMinute * 27, 60),
+		);
+	});
+
+	it("the end of his walk still counts if he dies again in a fight that goes past it", () => {
+		// At his camps at 8:02, and down again at 8:06 in a fight of 7:56.
+		const { jungle, perMinute } = missed([
+			falls("jungle", 30, 475),
+			falls("jungle", 56, 520, { fightSecond: 10 }),
+		]);
+		expect(jungle).toBe(
+			idiv(perMinute * 30, 60) +
+				idiv(perMinute * 2, 60) +
+				idiv(perMinute * 41, 60),
 		);
 	});
 
@@ -294,16 +308,20 @@ describe("J5 · a dead jungler walks back to his camps", () => {
 				fc.array(
 					fc.record({
 						gap: fc.integer({ min: 0, max: 40 }),
+						fightSecond: fc.integer({ min: 0, max: 25 }),
 						down: fc.integer({ min: 10, max: 75 }),
 					}),
 					{ maxLength: 8 },
 				),
 				(lives) => {
 					let at = 60;
-					const deaths = lives.map(({ gap, down }) => {
-						const died = at + gap;
-						at = died + down;
-						return falls("jungle", died % 60, at, idiv(died, 60) + 1);
+					const deaths = lives.map(({ gap, fightSecond, down }) => {
+						const start = at + gap;
+						at = start + fightSecond + down;
+						return falls("jungle", start % 60, at, {
+							minute: idiv(start, 60) + 1,
+							fightSecond,
+						});
 					});
 					const { jungle, perMinute } = missed(deaths, 20);
 					expect(jungle).toBeGreaterThanOrEqual(0);
