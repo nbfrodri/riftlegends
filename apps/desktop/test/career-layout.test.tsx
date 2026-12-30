@@ -178,6 +178,11 @@ test("My club opens the team directly and returns to the previous section", asyn
 	await screen.findByRole("radio", { name: "Historial" });
 	expect(router.state.location.pathname).toBe("/carrera/equipo/forge");
 	expect(club.getAttribute("aria-current")).toBe("page");
+	// Its icon is the club's own crest, the one of the header.
+	const crest = sidebar.getByRole("button", { name: "Forge" });
+	expect(club.querySelector("svg path")?.getAttribute("d")).toBe(
+		crest.querySelector("svg path")?.getAttribute("d"),
+	);
 	expect(
 		sidebar
 			.getByRole("button", { name: "Competición" })
