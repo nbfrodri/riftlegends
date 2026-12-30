@@ -56,7 +56,10 @@ for (const { locale, menuName, career, resume, next } of [
 				const home = await game.query<CareerOverview>("career.overview");
 				if (home.day === null || !home.next) throw new Error("no next series");
 				if (home.next.day - home.day === 1) break;
-				const facts = await game.send("season.playDay", { day: home.day });
+				const { day } = await game.query<{ day: number | null }>(
+					"season.overview",
+				);
+				const facts = await game.send("season.playDay", { day });
 				const pending = facts.find(
 					(f) => f.type === "competition.seriesPending",
 				);
