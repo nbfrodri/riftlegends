@@ -33,6 +33,7 @@ const sections = {
 	es: [
 		"Inicio",
 		"Correo",
+		"Mi club",
 		"Calendario",
 		"Plantilla",
 		"Staff",
@@ -52,6 +53,7 @@ const sections = {
 	en: [
 		"Home",
 		"Mail",
+		"My club",
 		"Calendar",
 		"Roster",
 		"Staff",
@@ -121,18 +123,19 @@ test.each([
 	async (locale, names, soon) => {
 		careers.create({ name: "Forge 2026" });
 		const { sidebar } = await openCareer(locale);
+		await sidebar.findByRole("button", { name: names[2] as string });
 		const buttons = sidebar.getAllByRole("button");
-		// The collapse button, «Continuar» and «Un día» head the sidebar; the sections follow.
-		expect(buttons[1]?.textContent).toBe(
+		// The club, collapse button, «Continuar» and «Un día» head the sidebar; the sections follow.
+		expect(buttons[2]?.textContent).toBe(
 			locale === "es-ES" ? "Continuar" : "Continue",
 		);
-		expect(buttons.slice(3).map((b) => b.getAttribute("aria-label"))).toEqual(
+		expect(buttons.slice(4).map((b) => b.getAttribute("aria-label"))).toEqual(
 			names,
 		);
 		const disabled = buttons
 			.filter((b) => b.getAttribute("aria-disabled") === "true")
 			.map((b) => b.getAttribute("aria-label"));
-		expect(disabled).toEqual([names[12]]);
+		expect(disabled).toEqual([names[13]]);
 		for (const name of disabled)
 			expect(
 				sidebar.getByRole("button", {
@@ -147,7 +150,7 @@ test.each([
 		).toBe("page");
 		// The sidebar's «Menú principal» is the only one: the title bar has none.
 		expect(
-			screen.getAllByRole("button", { name: names[16] as string }),
+			screen.getAllByRole("button", { name: names[17] as string }),
 		).toHaveLength(1);
 	},
 );
@@ -164,6 +167,27 @@ test("#1038: the career's Inicio keeps the house and Menú principal has its own
 	expect(
 		icon("Menú principal")?.classList.contains("lucide-panels-top-left"),
 	).toBe(true);
+});
+
+test("My club opens the team directly and returns to the previous section", async () => {
+	careers.create({ name: "Forge 2026" });
+	const { user, sidebar, router } = await openCareer();
+	await user.click(sidebar.getByRole("button", { name: "Calendario" }));
+	const club = sidebar.getByRole("button", { name: "Mi club" });
+	await user.click(club);
+	await screen.findByRole("radio", { name: "Historial" });
+	expect(router.state.location.pathname).toBe("/carrera/equipo/forge");
+	expect(club.getAttribute("aria-current")).toBe("page");
+	expect(
+		sidebar
+			.getByRole("button", { name: "Competición" })
+			.hasAttribute("aria-current"),
+	).toBe(false);
+	await user.click(screen.getByRole("button", { name: "Volver" }));
+	await screen.findByRole("heading", { name: "Calendario", level: 1 });
+	await user.click(sidebar.getByRole("button", { name: "Forge" }));
+	await screen.findByRole("radio", { name: "Historial" });
+	expect(router.state.location.pathname).toBe("/carrera/equipo/forge");
 });
 
 test("M3: Calendario and Competición open their screens inside the career", async () => {
@@ -233,9 +257,9 @@ test("M4: collapsed, only the crest shows and its tooltip names the team; Alt+B 
 	expect(sidebar.queryByText(name)).toBeNull();
 	expect(sidebar.queryByText("Calendario")).toBeNull();
 	expect(sidebar.getByRole("button", { name: "Calendario" })).toBeTruthy();
-	expect(sidebar.getByRole("img", { name }).getAttribute("data-tooltip")).toBe(
-		name,
-	);
+	expect(
+		sidebar.getByRole("button", { name }).getAttribute("data-tooltip"),
+	).toBe(name);
 	const expand = sidebar.getByRole("button", { name: "Expandir" });
 	expect(expand.getAttribute("aria-expanded")).toBe("false");
 
