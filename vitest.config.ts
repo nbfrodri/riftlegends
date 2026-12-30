@@ -141,6 +141,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/competition/stage-dates-real.test.ts",
 		// Seasons played to rebuild their draws, some from the real content (#852).
 		"packages/core/competition/draw-view.test.ts",
+		// Two made-up years, their market read each day (#2246).
+		"packages/core/career/market-late-final.test.ts",
 		"packages/core/career/saved-season.test.ts",
 		"packages/core/career/objectives-real.test.ts",
 		"packages/core/career/split-reopen.test.ts",
