@@ -9,6 +9,7 @@ import {
 	syncTeamLogos,
 	type TeamLogoSource,
 } from "./logos";
+import { paceOf } from "./paced-downloads";
 import { readPlayerPhotos, syncPlayerPhotos } from "./photos";
 import { readSounds, type SoundSource, syncSounds } from "./sounds";
 import { acquireSyncLock } from "./sync-lock";
@@ -81,14 +82,25 @@ export function createOptionalAssets(
 	for (const { id } of sources) counts.set(id, (counts.get(id) ?? 0) + 1);
 	const uniquePhotos = sources.filter(({ id }) => counts.get(id) === 1);
 
+	/** Ends the wait of the photos that are downloaded one by one (#2220). */
+	let waiting = new AbortController();
+	const tellPhotos = () => {
+		for (const listener of photoListeners) listener();
+	};
+
 	async function syncPhotos(): Promise<void> {
+		waiting = new AbortController();
+		const { signal } = waiting;
 		const root = await photoRoot();
 		const release = await acquireSyncLock(root);
 		try {
-			await syncPlayerPhotos(root, uniquePhotos, transport);
+			await syncPlayerPhotos(root, uniquePhotos, transport, {
+				...paceOf(signal),
+				landed: tellPhotos,
+			});
 		} finally {
 			await release();
-			for (const listener of photoListeners) listener();
+			tellPhotos();
 		}
 	}
 
@@ -185,8 +197,12 @@ export function createOptionalAssets(
 			await syncingSounds;
 			return readSounds(await soundRoot(), sounds);
 		},
-		/** Settles once no logo, photo or sound download of this cache runs. */
+		/**
+		 * Settles once no logo, photo or sound download of this cache runs; the
+		 * photos that wait their turn are left for the next sync.
+		 */
 		async idle(): Promise<void> {
+			waiting.abort();
 			await Promise.all([
 				syncingLogos,
 				syncingLeagueLogos,

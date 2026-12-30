@@ -206,7 +206,8 @@ export async function downloadFile(
 					prefix = Buffer.alloc(0);
 					await rm(metadata, { force: true });
 				} else {
-					throw new AssetHttpError(response.status);
+					const retry = response.headers["retry-after"];
+					throw new AssetHttpError(response.status, retry?.toString());
 				}
 				if (
 					expected !== undefined &&

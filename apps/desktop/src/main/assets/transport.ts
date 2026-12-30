@@ -16,7 +16,7 @@ export type AssetTransport = (
 ) => Promise<AssetResponse | undefined>;
 
 const timeoutMs = 15_000;
-const wikimedia = "https://upload.wikimedia.org";
+export const wikimedia = "https://upload.wikimedia.org";
 /** Wikimedia refuses who does not say what they are. */
 const userAgent = "RiftLegends/1.0";
 const hosts = new Set([
@@ -41,7 +41,11 @@ const offlineCodes = new Set([
 export class NetworkUnavailable extends Error {}
 
 export class AssetHttpError extends Error {
-	constructor(readonly status: number) {
+	constructor(
+		readonly status: number,
+		/** Seconds to wait before another request, as the server says it. */
+		readonly retryAfter?: string,
+	) {
 		super(`Asset request failed (HTTP ${status})`);
 	}
 }
