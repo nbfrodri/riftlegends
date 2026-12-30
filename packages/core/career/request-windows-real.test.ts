@@ -22,14 +22,18 @@ beforeAll(() => {
 		content: "real",
 		seed: 7,
 	});
-	playToTheEnd(
-		game,
-		"Team Liquid",
-		() => 100,
-		() => dayIn(game) >= OPENS,
-	);
-	eve = game.session();
 }, 180_000);
+// A hook per part: half a year is too much for one on a busy machine (#1967).
+for (const until of [40, 100, 135, OPENS])
+	beforeAll(() => {
+		playToTheEnd(
+			game,
+			"Team Liquid",
+			() => 100,
+			() => dayIn(game) >= until,
+		);
+		eve = game.session();
+	}, 180_000);
 
 /** What `team`'s players ask until the leagues have resumed. */
 function askedBy(team: string, batch: number) {
@@ -56,10 +60,10 @@ describe("a window that opens between two days with series", () => {
 		expect(dayIn(game)).toBe(OPENS);
 		const slot = nextSlot(careerOf(game).season.season as RunningSeason);
 		expect(slot?.day).toBe(RESUMES);
+		expect(slot?.teams).toContain("G2 Esports");
 	});
 
-	// The first series of the day is Bilibili Gaming's.
-	it.each(["Team Liquid", "Deep Cross Gaming", "Bilibili Gaming"])(
+	it.each(["Shopify Rebellion", "Bilibili Gaming", "G2 Esports"])(
 		"has %s's players ask, however many series a command plays",
 		(team) => {
 			const whole = askedBy(team, 100);

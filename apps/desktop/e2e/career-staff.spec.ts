@@ -3,6 +3,7 @@ import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 import {
 	careerWithStaff,
+	closeMarketStops,
 	misfits,
 	openTeamStaff,
 	windowScroll,
@@ -66,6 +67,7 @@ test("the assistant promoted to head coach stays there in every view, the next d
 		await answer("Board meeting", "Close");
 		// The market's days come first, one press each (plan 17, W6).
 		const series = page.getByRole("dialog", { name: /^Your series against / });
+		await closeMarketStops(page);
 		while (!(await series.isVisible())) {
 			const last = await date.getAttribute("datetime");
 			await day.click();

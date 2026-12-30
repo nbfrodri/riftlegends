@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { misfits } from "./player-card-fit";
-import { editedCareer } from "./team-staff-flow";
+import { closeMarketStops, editedCareer } from "./team-staff-flow";
 
 // Plan 29, hiring, U2 to U6 (#1944), with the real core and content: the
 // contract in the card of someone of the staff fits from the smallest window
@@ -213,6 +213,7 @@ test("a sacked head coach is replaced and the new one is there for the next seri
 		});
 		const series = page.getByRole("dialog", { name: /^Tu serie contra / });
 		const date = page.getByRole("complementary").locator("time");
+		await closeMarketStops(page);
 		await goOn.click();
 		await expect(meeting).toBeVisible();
 		await page.keyboard.press("Escape");

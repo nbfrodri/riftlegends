@@ -217,3 +217,12 @@ export const windowScroll = (page: Page) =>
 			document.documentElement.scrollHeight -
 			document.documentElement.clientHeight,
 	);
+
+/** Closes the news of the market that stop the career on the way to a series. */
+export const closeMarketStops = (page: Page) =>
+	page.addLocatorHandler(
+		page.getByRole("dialog", {
+			name: /market|mercado|^Something ends today$|^Algo acaba hoy$/,
+		}),
+		() => page.keyboard.press("Escape"),
+	);
