@@ -539,6 +539,20 @@ test("one minute takes five seconds at normal speed, with pause and both faster 
 	expect(result.querySelector("svg")).toBeNull();
 });
 
+test("below ×1 the clock keeps its pace and a change of speed does not jump (#2231)", async () => {
+	await renderInLocale(<Match />);
+	fireEvent.click(screen.getByRole("radio", { name: "×0.25" }));
+	// Three game seconds each real one, however the samples fall.
+	advance(1000);
+	expect(clock()).toBe("00:03");
+	advance(3000);
+	expect(clock()).toBe("00:12");
+	fireEvent.click(screen.getByRole("radio", { name: "×0.5" }));
+	expect(clock()).toBe("00:12");
+	advance(2000);
+	expect(clock()).toBe("00:24");
+});
+
 test("reveals facts at their second and updates the map and gold from the completed minute", async () => {
 	await renderInLocale(<Match />, "es");
 	const feed = within(

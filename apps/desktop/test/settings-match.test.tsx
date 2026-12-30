@@ -182,7 +182,7 @@ describe("plan 32, E4: default fearless mode", () => {
 
 // Plan 32, E3 (J3): the speed each series' games start at.
 
-const speedNames = ["×1", "×4", "×16"];
+const speedNames = ["×0.25", "×0.5", "×1", "×4", "×16"];
 const speedOf = (group: string) => {
 	const radios = within(screen.getByRole("radiogroup", { name: group }));
 	return speedNames.filter(
@@ -191,7 +191,7 @@ const speedOf = (group: string) => {
 };
 
 describe("plan 32, E3: default match speed", () => {
-	test("the Match tab offers ×1, ×4 and ×16, with ×1 by default", async () => {
+	test("the Match tab offers ×0.25 to ×16, with ×1 by default", async () => {
 		await renderMatchTab();
 		const panel = screen.getByRole("tabpanel");
 		const group = within(panel).getByRole("radiogroup", {
@@ -205,17 +205,20 @@ describe("plan 32, E3: default match speed", () => {
 			speedNames.map((name) =>
 				radios.indexOf(within(group).getByRole("radio", { name })),
 			),
-		).toEqual([0, 1, 2]);
+		).toEqual([0, 1, 2, 3, 4]);
 		expect(speedOf("Match speed")).toEqual(["×1"]);
 	});
 
-	test("J3: a change is stored and read back", async () => {
-		const user = await renderMatchTab();
-		await user.click(screen.getByRole("radio", { name: "×16" }));
-		expect(localStorage.getItem(MATCH_SPEED_STORAGE_KEY)).toBe("16");
-		expect(matchSpeed.get({ reload: true })).toBe("16");
-		expect(speedOf("Match speed")).toEqual(["×16"]);
-	});
+	test.each(["0.25", "0.5", "16"])(
+		"J3: a change to ×%s is stored and read back",
+		async (value) => {
+			const user = await renderMatchTab();
+			await user.click(screen.getByRole("radio", { name: `×${value}` }));
+			expect(localStorage.getItem(MATCH_SPEED_STORAGE_KEY)).toBe(value);
+			expect(matchSpeed.get({ reload: true })).toBe(value);
+			expect(speedOf("Match speed")).toEqual([`×${value}`]);
+		},
+	);
 
 	test.each(["2", "fast", "[4]", '"16"x', "true"])(
 		"a stored value that is not valid (%s) falls back to ×1",
@@ -233,6 +236,7 @@ describe("plan 32, E3: default match speed", () => {
 			screen.getByRole("heading", { name: "Velocidad de la partida" }),
 		).toBeTruthy();
 		expect(speedOf("Velocidad de la partida")).toEqual(["×1"]);
+		expect(screen.getByRole("radio", { name: "×0,5" })).toBeTruthy();
 	});
 });
 
