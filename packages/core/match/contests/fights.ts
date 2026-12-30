@@ -7,6 +7,7 @@ import { attribute, type Engagement } from "../attribution/attribute";
 import { meleeSupport, withMarks } from "../attribution/champion-weights";
 import { fightVictims } from "../attribution/victim";
 import type { MatchCause } from "../cause-keys";
+import { FIRST_EARLY_MINUTE } from "../early-minutes";
 import { withKills } from "../events";
 import { fightInitiator, plannedChance } from "../initiative";
 import { MID_GAME } from "../phase";
@@ -16,7 +17,7 @@ import { windowBoost } from "../ultimates";
 import { type Contest, type ContestEvent, roll } from "./contest";
 import { edge, outcome } from "./edge";
 import { fightPace } from "./fight-pace";
-import { FIRST_FIGHT_MINUTE, fightShape } from "./fight-rate";
+import { fightShape } from "./fight-rate";
 import { fightZone } from "./fight-zone";
 import { kill } from "./lane";
 import { objectiveUp } from "./objectives";
@@ -33,14 +34,13 @@ const FULL_TEAM_BOOST = 145;
  * the loser lost 1 + Binomial(4, 37.4 %), the exchange chance at the real
  * players' style, and the winner as the pros with that many lost, so 13.6 %
  * ended 1–0. Since #1471 every fight from 14:00 leaves two or more dead (the
- * pros' scores of its phase), so it comes this much less often: the pros'
- * rate of those fights stays.
+ * pros' scores of its phase), so it comes this much less often.
  */
 const TWO_OR_MORE = 8641;
 /**
  * The draws of the exchange of kills the fights made before the pros'
- * scores (#1396, #1471): eight rolls, taken and dropped, so the rest of the
- * fight draws what it always drew (plan 08, R4).
+ * scores (#1396, #1471): eight rolls, taken and dropped, so the rest draws
+ * the same (plan 08, R4).
  */
 function dropExchange(rng: Rng) {
 	for (let i = 0; i < 2 * (ROLES.length - 1); i++) roll(rng, 0);
@@ -143,7 +143,7 @@ export const fightPlay = (state: MatchState, now: number) =>
 
 export const FIGHT_CONTEST: Contest = {
 	id: FIGHT_ID,
-	due: (state) => state.minute >= FIRST_FIGHT_MINUTE,
+	due: (state) => state.minute >= FIRST_EARLY_MINUTE,
 	resolve(state, rng, second) {
 		const now = gameSecond(state.minute, second);
 		const play = fightPlay(state, now);

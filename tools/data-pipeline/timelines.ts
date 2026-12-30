@@ -3,8 +3,10 @@ import { join } from "node:path";
 import type { RealProBarons } from "@rift-legends/contracts/real-pro-barons";
 import type { RealProBase } from "@rift-legends/contracts/real-pro-base";
 import type { RealProChampions } from "@rift-legends/contracts/real-pro-champions";
+import type { RealProEarly } from "@rift-legends/contracts/real-pro-early";
 import type { RealProFights } from "@rift-legends/contracts/real-pro-fights";
 import type { RealProGanks } from "@rift-legends/contracts/real-pro-ganks";
+import type { RealProGold } from "@rift-legends/contracts/real-pro-gold";
 import type { RealProLeads } from "@rift-legends/contracts/real-pro-leads";
 import type { RealProPlates } from "@rift-legends/contracts/real-pro-plates";
 import type { RealProPlays } from "@rift-legends/contracts/real-pro-plays";
@@ -42,10 +44,12 @@ import {
 import { chases } from "./timeline-chases.ts";
 import { inhibitorFights, openBaseDelays } from "./timeline-closing.ts";
 import { dives } from "./timeline-dives.ts";
+import { earlyMinutes, isEarlySkirmish } from "./timeline-early-minutes.ts";
 import { earlyPlates } from "./timeline-early-plates.ts";
 import { fightScores, fightsBySpan } from "./timeline-fight-scores.ts";
 import { fullTeams } from "./timeline-full-teams.ts";
-import { gankTrades, hasGankKill, loneGanks } from "./timeline-gank-trades.ts";
+import { gankTrades, loneGanks } from "./timeline-gank-trades.ts";
+import { goldWeights } from "./timeline-gold-weight.ts";
 import { invades } from "./timeline-invades.ts";
 import { laneKills, specialKills } from "./timeline-kills.ts";
 import {
@@ -694,14 +698,11 @@ function trades(games: readonly GameDigest[]): RealProPlays["trades"] {
  * not all in a lane and have no gank kill (K20): the ganks make those
  * (#1535).
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function earlyTrades(games: readonly GameDigest[]): RealProPlays["trades"] {
 	const rows = [2, 3, 4, 5, 6].map((length) => Array.from({ length }, () => 0));
 	for (const game of games)
 		for (const fight of fights(game)) {
-			if (fight.deaths.length < 2 || fight.first < phaseStarts[0]) continue;
-			if (fight.first >= laningEnd || inLane(game, fight.deaths)) continue;
-			if (hasGankKill(game, fight.deaths)) continue;
+			if (!isEarlySkirmish(game, fight.deaths)) continue;
 			const most = Math.max(fight.lost[100], fight.lost[200]);
 			const least = Math.min(fight.lost[100], fight.lost[200]);
 			const row = rows[most - 1];
@@ -1255,6 +1256,8 @@ export function serializeTimelines(
 		| RealTimelines
 		| RealProPlays
 		| RealProGanks
+		| RealProEarly
+		| RealProGold
 		| RealProChampions
 		| RealProTowers
 		| RealProFights
@@ -1371,6 +1374,24 @@ export async function writeTimelines(
 			provenance,
 			games: counts,
 			gankTrades: gankTrades(digests),
+		}),
+	);
+	// When the early plays happen, apart for the same reason (#1301).
+	await writeFile(
+		join(options.outputDir, "pro-early.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			...earlyMinutes(digests),
+		}),
+	);
+	// How much gold weighs by the clock (#1301).
+	await writeFile(
+		join(options.outputDir, "pro-gold.json"),
+		serializeTimelines({
+			provenance,
+			games: counts,
+			...goldWeights(games, snapshots),
 		}),
 	);
 	// The lane towers' falls by exposed minute, apart for the same reason

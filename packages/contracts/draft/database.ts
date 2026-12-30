@@ -6,6 +6,7 @@ import {
 	staffPositions,
 } from "../staff";
 import { positionMastery } from "./ai";
+import { annualBefore, annualChanges } from "./developed";
 import { ROLES, seriesOptions } from "./index";
 import { matchContent } from "./match";
 
@@ -66,6 +67,25 @@ export const contentDatabase = z.strictObject({
 			positions: z.array(positionMastery).min(1),
 			/** A bench player rather than the starter of the role. */
 			sub: z.boolean(),
+			/** What his age makes of him; only in a career (plan 16, #1434). */
+			development: z
+				.strictObject({
+					age: z.int(),
+					/** Nobody knows when he was born: the median of his role. */
+					estimated: z.boolean(),
+					/** One age when it is known, and otherwise a range. */
+					peak: z.strictObject({ min: z.int(), max: z.int() }),
+					/** What the last preseason changed, if anything that is seen. */
+					last: z
+						.strictObject({
+							levelBefore: z.int(),
+							/** The figures of `changes` in the season before. */
+							before: annualBefore,
+							changes: annualChanges,
+						})
+						.optional(),
+				})
+				.optional(),
 		}),
 	),
 	/** Each attribute's whole mean by role and reference (#865). */

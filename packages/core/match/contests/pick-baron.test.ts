@@ -8,7 +8,7 @@ import { gap } from "../calibration/band-math";
 import { withChoices } from "../choices";
 import type { ConversionWindow } from "../conversion-window";
 import { matchSetup } from "../fixtures/setup";
-import { playMinute } from "../loop";
+import { MATCH_CONTESTS, playMinute } from "../loop";
 import { gameSecond } from "../player-state";
 import { createMatch, type MatchState } from "../state";
 import { UNGUARDED } from "./baron-marks";
@@ -45,17 +45,19 @@ function given({
 }: Given = {}): MatchState {
 	const state = created();
 	const ahead = Number((100 * percent).toFixed());
-	const side = (team: Side, gold: number) => {
+	const golds = { blue: five(10_000 + ahead), red: five(10_000 - ahead) };
+	const side = (team: Side) => {
 		const players = { ...state[team].players };
 		for (const [of, role, diedAt, respawnAt] of deaths)
 			if (of === team) players[role] = { ...players[role], diedAt, respawnAt };
-		return { ...state[team], paid: five(gold), players };
+		return { ...state[team], paid: golds[team], players };
 	};
 	return {
 		...state,
 		minute,
-		blue: { ...side("blue", 10_000 + ahead), barons: taken },
-		red: side("red", 10_000 - ahead),
+		blue: { ...side("blue"), barons: taken },
+		red: side("red"),
+		goldMark: golds,
 		objectives: { ...state.objectives, baron: 0 },
 		...over,
 	};
@@ -124,6 +126,26 @@ describe("whether the side that picks off a rival goes for the baron (#2073)", (
 				odds({ taken, percent: 4 }),
 				5,
 			);
+		}
+	});
+
+	it("reads the gold of the last five-minute mark, as the pros' is counted: what came since changes nothing (#1301)", () => {
+		const level = given();
+		const richer = { ...level.blue, paid: five(12_000) };
+		expect(pickChance({ ...level, blue: richer }, "blue", died)).toBe(
+			pickChance(level, "blue", died),
+		);
+	});
+
+	it("the mark is the gold of both at the last minute that is a multiple of five (#1301)", () => {
+		let state = created();
+		let mark = state.goldMark;
+		expect(mark).toEqual({ blue: five(0), red: five(0) });
+		for (let minute = 1; minute <= 16; minute++) {
+			state = playMinute(state, MATCH_CONTESTS).state;
+			if (minute % 5 === 0)
+				mark = { blue: state.blue.paid, red: state.red.paid };
+			expect(state.goldMark).toEqual(mark);
 		}
 	});
 

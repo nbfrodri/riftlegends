@@ -1,12 +1,5 @@
 import { daysInYear, stageDays } from "../competition/calendar-windows";
 import type { RunningSeason } from "../competition/handlers";
-import { enteringPlaces, eventPlaces } from "../competition/region-seats";
-import type { StageProgress } from "../competition/season-stages";
-import {
-	type StageNode,
-	sourcesOf,
-	stageKey,
-} from "../competition/stage-model";
 import { leagueFinances } from "../content/league-finances";
 import {
 	type MarketAction,
@@ -15,15 +8,16 @@ import {
 	windowsForLeague,
 } from "../market/windows";
 import { max, min } from "../math/int";
+import { internationalsOf } from "./market-internationals";
 
 // The days a career's clubs can trade (plan 17, W1 to W4; #1617). Nothing of
 // it is saved: windows come from the season's formats, and who is in an
-// international, from its results.
+// international, from its results (`market-internationals`).
 
 /** Days between two rounds of the market while a window is open (W4). */
 const ROUND_DAYS = 7;
 
-type Season = Pick<
+export type Season = Pick<
 	RunningSeason,
 	| "year"
 	| "formats"
@@ -128,129 +122,6 @@ export function marketDays(
 			if (isMarketDay(window, day)) days.add(day);
 	}
 	return [...days].sort((a, b) => a - b);
-}
-
-/** Whether a team of an unfinished `stage` still plays in it or goes on. */
-function staysIn({ stage }: StageNode, progress: StageProgress, team: string) {
-	const series = progress.played.filter(({ fixture }) =>
-		fixture.teams.includes(team),
-	);
-	const { play } = stage;
-	if (play.type === "swiss")
-		return series.filter(({ winner }) => winner !== team).length < play.losses;
-	if (!progress.bracket) return true;
-	const awaits = progress.bracket.matches.some(
-		({ status, teamA, teamB }) =>
-			(status === "ready" || status === "waiting") &&
-			(teamA === team || teamB === team),
-	);
-	// Out of the bracket after a win, it goes on to the next stage.
-	return awaits || series.at(-1)?.winner === team;
-}
-
-/** Whether `team` is out of the competition of `nodes`, its stages in order. */
-function isOut(
-	season: Season,
-	nodes: readonly StageNode[],
-	team: string,
-): boolean {
-	const progressOf = ({ ref }: StageNode) => season.stages.get(stageKey(ref));
-	const own = nodes
-		.filter((node) =>
-			progressOf(node)?.standings.rows.some((row) => row.team === team),
-		)
-		.at(-1);
-	const progress = own && progressOf(own);
-	// Qualified for a stage that has not drawn its teams yet.
-	if (!own || !progress) return nodes.every((node) => progressOf(node));
-	if (!progress.done) return !staysIn(own, progress, team);
-	const awaitsNext = nodes
-		.slice(nodes.indexOf(own) + 1)
-		.some((node) => !progressOf(node));
-	return !awaitsNext || !staysIn(own, progress, team);
-}
-
-/**
- * The first day of the stage that takes `place` of `league`: the first of the
- * event while a result still decides who takes each one.
- */
-function entryDay(
-	season: Season,
-	nodes: readonly StageNode[],
-	league: string,
-	place: number,
-) {
-	const entry = nodes.find((node) =>
-		sourcesOf(node.stage).some((source) => {
-			if (source.kind !== "qualified" && source.kind !== "pots") return false;
-			const taken = enteringPlaces(season.graph, node, source, season.outcomes);
-			return (
-				"pending" in taken ||
-				taken.places.some((own) => own.league === league && own.place === place)
-			);
-		}),
-	);
-	return entry && stageDays(entry.stage.window, season.year).startDay;
-}
-
-/** The days `team` plays in `nodes`, as far as the season knows them. */
-function firstKnownDay(
-	season: Season,
-	nodes: readonly StageNode[],
-	team: string,
-) {
-	const days = nodes.flatMap(({ ref }) => {
-		const progress = season.stages.get(stageKey(ref));
-		const entry = season.calendar.find(
-			(stage) => stageKey(stage.ref) === stageKey(ref),
-		);
-		const own = new Set(
-			[
-				...(progress?.played.map(({ fixture }) => fixture) ?? []),
-				...(progress?.fixtures ?? []),
-			]
-				.filter(({ teams }) => teams.includes(team))
-				.map(({ id }) => JSON.stringify([ref.competition, ref.stage, id])),
-		);
-		return (
-			entry?.series.filter(({ id }) => own.has(id)).map((s) => s.day) ?? []
-		);
-	});
-	return days.length ? days.reduce(min) : undefined;
-}
-
-/** The teams qualified for the internationals of the season (W3). */
-export function internationalsOf(season: Season) {
-	return season.formats
-		.filter(({ kind }) => kind === "international")
-		.flatMap(({ id: competition }) => {
-			const nodes = [...season.graph.nodes.values()].filter(
-				({ ref }) => ref.competition === competition,
-			);
-			const { places } = eventPlaces(
-				season.graph,
-				competition,
-				season.outcomes,
-			);
-			return places.flatMap(({ league, place }) => {
-				const key = JSON.stringify([competition, league, place]);
-				const team = season.qualifications.get(key)?.team;
-				if (typeof team !== "string") return [];
-				const firstSeriesDay =
-					firstKnownDay(season, nodes, team) ??
-					entryDay(season, nodes, league, place);
-				return firstSeriesDay === undefined
-					? []
-					: [
-							{
-								competition,
-								team,
-								firstSeriesDay,
-								eliminated: isOut(season, nodes, team),
-							},
-						];
-			});
-		});
 }
 
 /** Whether each club can take part in `action` on `day` (W2, W3). */

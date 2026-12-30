@@ -253,6 +253,8 @@ const careerRules: typeof sharedRules = {
 	...sharedRules,
 	"series.options": squadFact,
 	"content.database": (fact) =>
+		newSeason(fact) ||
+		fact.type === "career.sacked" ||
 		squadFact(fact) ||
 		fact.type.startsWith("staff.") ||
 		// The club that is left gets its AI's posts back.
