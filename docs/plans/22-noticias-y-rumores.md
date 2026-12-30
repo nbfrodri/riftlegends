@@ -111,7 +111,7 @@ Las demás se dibujan con su persona y su club. Una clase nueva reutiliza una de
 
 **Añadir una clase** es una función que lee la semana y devuelve sus noticias (`packages/core/career/news`), sus textos ES y EN y sus tests. Los valores son de una lista cerrada, así que un texto no puede colar una opinión ni una causa (N5).
 
-Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar. Un fichaje de un club de la IA añadirá el motivo en una línea cuando exista #1763.
+Los textos tienen dos variantes, elegidas por la posición del hecho, no al azar. El motivo de cada movimiento de la IA está en su hecho desde #1763; añadirlo a la noticia queda pendiente.
 
 ### Leer una semana
 

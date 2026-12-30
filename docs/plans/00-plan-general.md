@@ -262,7 +262,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (hecho) | 5 |
 | 15 | [Plantilla](15-plantilla.md) (aprobado; hecho: #1889 y #1890) | 6 |
-| 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; hechos #1430–#1433 y #1435, sigue #1434); [regens y retiradas de jugadores y staff](16-regens-y-retiradas.md) (aprobado; hechos #1686, #1687 y #1688, siguen #1689–#1696) | 6 |
+| 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (hecho, #1057 y #1430–#1435); [regens y retiradas de jugadores y staff](16-regens-y-retiradas.md) (aprobado; hechos #1686, #1687 y #1688, siguen #1689–#1696) | 6 |
 | 17 | Mercado, contratos y offseason: [decisiones de los jugadores](17-decisiones-de-jugadores.md) (aprobado, #1062; hechos #1614–#1620 y #1740–#1743, sigue #1624); [pantalla del Mercado y sus acciones](17-mercado.md) (hecho) | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
 | 19 | [Scouting, información imperfecta y SoloQ](19-scouting.md) (aprobado; troceado en #1056 y #1636–#1641; hecho #1636) | 6 y 7 |
@@ -298,7 +298,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 49 | [La personalidad del jugador en todos los sistemas](49-personalidad.md) (aprobado; hecho #1709, siguen #1710–#1713, #1715 y #1717–#1719) | 6 y 7 |
 | 50 | [Jugadores con varios roles y cambios de rol](50-roles-del-jugador.md) (aprobado, #1684; hechos #1700–#1703, siguen #1704–#1708) | 6 |
 | 51 | [Ranking mundial de equipos](51-ranking-mundial.md) (hecho): puntos tipo Elo por serie, flechas semanales y gráfica por equipo; solo lee resultados | 6 |
-| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; hechos #1604, #1758, #1760–#1762 y #1764, siguen #1763 y #1765–#1769); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; hechos #2045–#2047, sigue #2048) | 6 y 7 |
+| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; hechos #1604, #1758 y #1760–#1764, siguen #1765–#1769); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; hechos #2045–#2047, sigue #2048) | 6 y 7 |
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; hechos #1796–#1799, siguen #1800–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
 | 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; hechos #2084–#2087, siguen #2088–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
@@ -306,6 +306,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; troceado en #2112–#2115) | 7 |
 | 58 | [Búsqueda de candidatos](58-busqueda-de-candidatos.md) (aprobado; troceado en #2116–#2119 para la Fase 6, #1638 y #2120 para la 7) | 6 y 7 |
 | 59 | [Ayuda del coach y draft en sus manos](59-draft-con-el-coach.md) (aprobado; troceado en #2139, #1276 y #2140, antes que #1625 y #1626) | 6 |
+| 60 | [Tensión y lo que te juegas: «Por poco», reintentar el draft, qué te da cada serie y tres jugadas en las pausas](60-tension-y-lo-que-te-juegas.md) (aprobado) | 7 |
 
 ## Riesgos y dependencias clave
 

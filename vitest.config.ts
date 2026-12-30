@@ -157,6 +157,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/market-stops.test.ts",
 		// Twenty-five sequences of purchases in four real markets (#1742).
 		"packages/core/career/market-cover-real.test.ts",
+		// The search of a club of the real content with 15 substitutes (#1763).
+		"packages/core/career/market-releasing.test.ts",
 		// Offers to a sixth of the real players, and a week of their market (#1620).
 		"packages/core/career/market-opinions-real.test.ts",
 		// Careers played to the end of their season (#1205, #1304).

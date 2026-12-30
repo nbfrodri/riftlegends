@@ -26,8 +26,8 @@ function phaseOf(season: SeasonOverview, { competition, stage }: Series) {
 
 /**
  * The phases of the team's next series and of its latest ones, first the one
- * to show: the next, unless it is a table nobody has played in yet. Until it
- * starts, how the last one ended says more.
+ * to show: the next, unless it is a table the team has not played in yet.
+ * Until then, how the last one ended says more.
  */
 export function homePhases(
 	{ next, recent }: CareerOverview,
@@ -36,8 +36,8 @@ export function homePhases(
 	const phases = [...(next ? [next] : []), ...recent].flatMap(
 		(series) => phaseOf(season, series) ?? [],
 	);
-	const [first, ...others] = phases;
-	const empty =
-		next && first && !isBracket(first.row) && first.row.status === "pending";
-	return empty ? [...others, first] : phases;
+	const [first, last, ...earlier] = phases;
+	const waits =
+		next && first && last && !isBracket(first.row) && last.row !== first.row;
+	return waits ? [last, ...earlier, first] : phases;
 }

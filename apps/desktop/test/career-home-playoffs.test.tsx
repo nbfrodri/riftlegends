@@ -226,21 +226,22 @@ test("a series that leads to another stage names it, also for its loser", async 
 	expect(card("Play-in").getByText("Última oportunidad")).toBeTruthy();
 });
 
-test("the next table waits for its first series behind the last playoffs", async () => {
-	const status = (status: "pending" | "live") => (overview: Overview) => ({
+test("the last playoffs stay until the team plays in its next table", async () => {
+	// Others have played in it already.
+	const season = (overview: Overview): Overview => ({
 		...overview,
 		competitions: overview.competitions.map((competition) => ({
 			...competition,
 			stages: competition.stages.map((stage) =>
-				stage.stage === "regular" ? { ...stage, status } : stage,
+				stage.stage === "regular" ? { ...stage, status: "live" } : stage,
 			),
 		})),
 	});
-	const series = { matches: [loss], next: "regular", recent: ["playoffs"] };
-	await open({ ...series, season: status("pending") });
+	const series = { matches: [loss], next: "regular", season };
+	await open({ ...series, recent: ["playoffs", "regular"] });
 	expect(card().getByText("Subcampeón")).toBeTruthy();
 	cleanup();
-	const { core } = await open({ ...series, season: status("live") });
+	const { core } = await open({ ...series, recent: ["regular", "playoffs"] });
 	expect(screen.getByRole("region", { name: "Clasificación" })).toBeTruthy();
 	expect(
 		core.query.mock.calls.some(([q]) => q.kind === "competition.bracket"),

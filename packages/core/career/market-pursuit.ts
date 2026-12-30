@@ -80,11 +80,10 @@ export function purseFor(
 	const finances = clubFinances(state, club);
 	return (
 		finances &&
-		purseOf(
-			limitsLeft(finances),
-			finances,
-			others * finances.rules.minimumSalary,
-		)
+		purseOf(limitsLeft(finances), finances, {
+			wages: others * finances.rules.minimumSalary,
+			players: others,
+		})
 	);
 }
 
