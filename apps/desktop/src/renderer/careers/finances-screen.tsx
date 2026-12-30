@@ -7,10 +7,12 @@ import { CoreErrorMessage } from "../core";
 import { SeriesContentProvider } from "../draft/session";
 import { FansView } from "../fans/fans-view";
 import { ContractsStrip } from "./contracts-strip";
+import { PendingMoney } from "./decision/pending-money";
 import { TransferAnswer, WageAnswer } from "./finance-answers";
 import { useFinanceDetails } from "./finance-details";
 import { seasonFlow } from "./finance-flow";
 import { useFinances } from "./finances";
+import { usePromises } from "./news/promises";
 import { SeasonFlow } from "./season-flow";
 
 // Carrera > Finanzas (plan 30, U1; #1622), read only: how much can still be
@@ -95,6 +97,7 @@ function Money({
 }) {
 	const flow = seasonFlow(finances);
 	const details = useFinanceDetails(finances, flow);
+	const promises = usePromises(sessionId);
 	const team = database.teams.find(({ id }) => id === finances.team);
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-[clamp(12px,2vh,26px)]">
@@ -102,6 +105,7 @@ function Money({
 				<TransferAnswer finances={finances} details={details} />
 				<WageAnswer finances={finances} details={details} />
 			</div>
+			<PendingMoney finances={finances} promises={promises.data ?? []} />
 			<SeasonFlow
 				sessionId={sessionId}
 				finances={finances}

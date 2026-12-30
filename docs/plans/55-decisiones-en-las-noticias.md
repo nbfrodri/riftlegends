@@ -1,6 +1,6 @@
 # Plan 55: decisiones en las noticias
 
-- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)). Hechos #2084–#2088.
+- **Estado:** aprobado por el usuario (26-12-2026), con las [decisiones de §8](#8-decisiones-del-usuario-26-12-2026). Troceado en #2084–#2105 ([§6](#6-troceado)). Hechos #2084–#2090.
 - **Fase:** por partes. De 48 situaciones, 21 caben en la Fase 6, 24 en la 7 y 3 en la 8 ([catálogo](#3-catálogo)).
 - **Espera a:** #2043 y #2044 (noticias y su pantalla, Fase 6) y #1886 (ofertas). Cada situación espera, además, a los sistemas que mueve ([troceado](#6-troceado)).
 - **Ya decidido por el usuario:** cuatro familias (prensa, rumores, afición y patrocinadores, directiva), ampliadas el 26-12 con vestuario, staff, veteranos y jóvenes, tu futuro, preparar torneos, proyecto del club, crisis con la afición, y exhibiciones y retos; solo si pasa algo grande, de 8 a 10 al año; no responder es «sin comentarios», sin castigo; «Continuar» nunca se para por una.
@@ -399,7 +399,7 @@ El lector da lo que había **al cerrar el día anterior.** Si leyera «hasta el 
 
 El núcleo abre, cierra y guarda la decisión: `packages/core/career/dilemmas` (`open.ts`, `cycle.ts` y `answer.ts`).
 
-- **Aún no sale ninguna en el juego.** La carrera recibe sus situaciones en `CareerSetup.dilemmas` y la app no se las pasa: la tarjeta no existe (#2090). El último de los pasos 5 a 7 pasa `DILEMMAS` desde `core-host/career.ts`. Hasta entonces una carrera no guarda nada de esto.
+- **Situaciones:** la carrera las recibe en `CareerSetup.dilemmas`; la app le pasa `DILEMMAS` desde `core-host/career.ts` (#2090).
 - **Plazo:** la decisión caduca al empezar tu segunda serie desde que se abrió, o con la temporada. La primera es la parada en la que la ves.
 - **Responder** es el comando `dilemma.answer`. También vale con una serie tuya esperando. «Sin comentarios» y caducar dejan el mismo hecho.
 - **Consulta:** `career.dilemma` da las opciones, el último día si ya se sabe y, en cada opción, por qué ya no se puede elegir: el dinero para fichar, el tope de la liga, un objetivo ya resuelto, una ventana ya cerrada o unas rondas gastadas.
@@ -432,6 +432,46 @@ Promesas y apuestas se resuelven solas al comparar la carrera antes y después d
 | Un internacional | 93 % | 84 % | 75 % | 47 % | 38 % | 23 % | 17 % | 14 % | 14 % | 6 % |
 
 Las demás promesas de [§4](#4-efectos) y el efecto «Su club» llegan con las filas que las usan (#2091–#2093).
+
+### Hecho en #2089
+
+D1, D2 y D5 salen, se responden y acaban en una carrera del núcleo. En el juego salen desde #2090. Sus filas y sus efectos ya estaban; esto es lo que faltaba:
+
+- **Textos** ES y EN de las tres: `dilemmaText`, en `packages/i18n/src/dilemmas.ts`, da el nombre, el texto y las opciones a la tarjeta de #2090.
+- **Cifras del texto** (`figures`): el puesto y lo que se pedía en D1; los sueldos y el tope en D5. Se guardan como eran al preguntar y van también en el mensaje del correo.
+- **Aviso de cada opción** (B3): la consulta `career.dilemma` dice en `miss` qué pasa si fallas el objetivo que cambia.
+
+| `miss` | Cuándo |
+| --- | --- |
+| `sacking` | Fallar puede despedirte, ya o si después fallas también lo que quede. Sale en las tres opciones de D2, también en las que bajan el objetivo |
+| `trust` | La opción sube el objetivo y fallarlo baja la confianza de la directiva |
+| `counts` | La opción sube el objetivo, pero fallarlo no baja la confianza: vas sobrado, el despido está desactivado o es tu primer año |
+
+- **Golden de las decisiones:** `dilemmas/board.test.ts`, con capturas de Vitest: cuándo sale cada una, sus opciones con cifras y cómo acaba. Va aparte de los goldens de la simulación, para que retocar una cifra no obligue a subir `SIM_VERSION`.
+
+**Frecuencia medida** en contenido real: 10 temporadas (cuatro semillas, 2027–2029), 57 clubes de seis ligas. Decisiones por club y temporada, con los descansos de [§2](#2-cómo-se-elige):
+
+| Puesto por afición | D1 | D2 | D5 | Las tres |
+| --- | --- | --- | --- | --- |
+| 1 a 3 | 0,06 | 0,31 | 0 | 0,38 |
+| 4 a 7 | 0,18 | 0,23 | 0 | 0,41 |
+| 8 o peor | 0,26 | 0,01 | 0 | 0,26 |
+
+- **No dominan:** 0,36 al año de media. Sin los descansos serían 0,67.
+- **D5 no salió:** en los clubes de la IA los sueldos no pasaron del 91 % del tope. Solo puede verla quien apure el suyo.
+- **Son de la misma familia,** así que mientras no haya otras sale una cada dos temporadas como mucho.
+
+### Hecho en #2090
+
+La tarjeta que responde (`careers/decision`), con el diseño A: una tarjeta por opción y lo que da y cuesta en cifras. Desde aquí las decisiones de la directiva salen en el juego.
+
+- **Un componente para los dos sitios.** En Correo ocupa el mensaje abierto; en Noticias, la columna de la destacada en la última semana, y vuelve a ella desde un recuadro si lees otra noticia. De prensa y afición aún no hay ninguna (#2091, #2092): los tests usan una de prueba.
+- **Al responder** la tarjeta se queda cerrada con lo elegido. En Correo se guarda; en Noticias, hasta salir de la pantalla. No se responde mientras la carrera avanza. Ya cerrada nombra años y split («para fichar en 2027»), para leerla en otra temporada.
+- **«Con los que hay»** dice hasta cuándo no fichas (`closes`) y cuántas ofertas a agentes libres retira (`withdraws`), con la misma regla de `signings.ts` que las retira.
+- **«Tus promesas»** en la última semana: la promesa, su avance si va de sueldos y hasta cuándo.
+- **Finanzas y la reunión** dan una línea a cada decisión en el tope que mueve. «Pendiente para {año}» suma lo ya seguro y los dos finales de cada promesa abierta.
+- **El desenlace** es la noticia `decision`: siete plantillas, según cumpla, falle, gane, pierda o quede sin efecto (cambio de club, despido o persona que se va). `dilemma.settled` lleva lo que prometías y el dinero sale de su `finance.adjusted`: la noticia no depende del estado.
+- **Carreras de antes:** sin migración. Ninguna tenía decisiones; las primeras salen al cerrar la semana siguiente.
 
 ### Los clubes de la IA
 

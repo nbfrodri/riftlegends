@@ -5,6 +5,7 @@ import {
 	type MailMessage,
 	type MarketNegotiations,
 } from "@rift-legends/contracts";
+import { dilemmaName } from "@rift-legends/i18n";
 import { useTranslation } from "react-i18next";
 import { competitionName } from "../../competition/names";
 import type { MarketTerms } from "../../market-rows";
@@ -178,9 +179,9 @@ export function useWaitingLetters(context: MailContext) {
 		};
 	}
 
-	/** Its own words and options come with its card (#2090). */
-	const dilemma = ({ about }: MessageOf<"dilemma">): Letter => ({
-		title: t("career.mail.decision"),
+	/** Its text and its answers are in its card (#2090). */
+	const dilemma = ({ about, situation }: MessageOf<"dilemma">): Letter => ({
+		title: dilemmaName(t, situation),
 		team: home.team,
 		people: about.map(mine),
 		clubs: [],

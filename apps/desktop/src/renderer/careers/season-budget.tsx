@@ -5,7 +5,9 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { CoreErrorMessage } from "../core";
+import { withSign } from "../fans/club-fans";
 import { useMoney } from "../money";
+import { movedNow, useDecisionName } from "./decision/decision-money";
 import { useFinances } from "./finances";
 import { Meter } from "./meter";
 import { type MoneyLine, MoneyLines } from "./money-lines";
@@ -47,9 +49,15 @@ export function SeasonBudget({
 				<Amount
 					label={t("career.budget.transfers")}
 					{...data.transferBudget}
+					decisions={movedNow(data, "transfers")}
 					main
 				/>
-				<Amount label={t("career.budget.wages")} {...data.wageCap} main />
+				<Amount
+					label={t("career.budget.wages")}
+					{...data.wageCap}
+					decisions={movedNow(data, "wageCap")}
+					main
+				/>
 			</div>
 			<Amount label={t("career.budget.income")} {...data.income} />
 			<AskMore finances={data} command={command} teamName={teamName} />
@@ -71,10 +79,18 @@ const tone = (part: Part, amount: number) => {
 export function useBudgetLines() {
 	const { t } = useTranslation();
 	const { moneyParts } = useMoney();
-	/** With `only`, the lines of those parts, which add up on their own. */
+	const nameOf = useDecisionName();
 	return (
 		parts: Partial<Record<Part, number>>,
-		only?: readonly Part[],
+		{
+			only,
+			decisions = [],
+		}: {
+			/** The lines of those parts, which add up on their own. */
+			readonly only?: readonly Part[];
+			/** What the user's decisions add to them, a line each. */
+			readonly decisions?: ReturnType<typeof movedNow>;
+		} = {},
 	): MoneyLine[] => {
 		// The carry-over stops at the year's budget: from there on it is not half.
 		const capped =
@@ -83,8 +99,14 @@ export function useBudgetLines() {
 			([part, amount]) => amount !== 0 && (only?.includes(part) ?? true),
 		);
 		// The board's answer says the granted part too, in its sentence and button.
-		const amounts = moneyParts(counted, "granted");
-		return counted.map(([part, amount], i) => ({
+		const amounts = moneyParts<string>(
+			[
+				...counted,
+				...decisions.map(({ dilemma, amount }) => [dilemma, amount] as const),
+			],
+			"granted",
+		);
+		const board: MoneyLine[] = counted.map(([part, amount], i) => ({
 			key: part,
 			label: t(
 				part === "carryover" && capped
@@ -94,6 +116,15 @@ export function useBudgetLines() {
 			amount: amounts[i] ?? "",
 			tone: tone(part, amount),
 		}));
+		return [
+			...board,
+			...decisions.map(({ situation, amount }, i) => ({
+				key: `decision-${i}`,
+				label: nameOf(situation),
+				amount: withSign(amount, amounts[counted.length + i] ?? ""),
+				tone: amount < 0 ? ("bad" as const) : ("good" as const),
+			})),
+		];
 	};
 }
 
@@ -102,15 +133,17 @@ function Amount({
 	label,
 	value,
 	parts,
+	decisions,
 	main = false,
 }: {
 	label: string;
 	value: number;
 	parts: Partial<Record<Part, number>>;
+	decisions?: ReturnType<typeof movedNow>;
 	main?: boolean;
 }) {
 	const { money } = useMoney();
-	const lines = useBudgetLines()(parts);
+	const lines = useBudgetLines()(parts, { ...(decisions && { decisions }) });
 	const id = useId();
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not figures.
