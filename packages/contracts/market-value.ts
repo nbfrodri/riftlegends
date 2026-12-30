@@ -117,6 +117,7 @@ export const MARKET_VALUE: MarketValueTables = {
 		analyst: 2000,
 		positionalCoach: 2000,
 		psychologist: 2000,
+		sportingDirector: 4000,
 	},
 	transfer: {
 		/** One, two, three, or four or more seasons remaining. */

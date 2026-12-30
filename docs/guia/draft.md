@@ -122,7 +122,7 @@ En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas
 ### Cómo leerla
 
 - **Lectura de la IA:** una entrada por decisión, la última arriba, con el logo del equipo que la tomó. Salen las del rival y, si draftea por ti, las de tu coach. «Motivos» y «En contra» con una barra de peso (alto, medio o bajo), sin cifras.
-- **Otras opciones:** lo que casi eligió («Casi empatado: pudo haberlo elegido», «Quedó fuera de su lista corta»).
+- **Otras opciones:** «Igual de buena», «Casi igual», «Algo peor» o «Descartado». En «Igual de buena», pasa el ratón o usa Tab para ver por qué la IA eligió otra opción.
 - **Respuesta que espera de ti:** el pick tuyo que intenta evitar o castigar. Si no lo haces, su cálculo falla.
 - Antes del draft, «Lado y orden» muestra el motivo de su elección («Motivo del coach: …»). Un coach con plan de objetivos prefiere el lado que lo favorece: el de su estrategia o, si no tiene, el de su personalidad (Inicio fuerte, dragones y lado rojo; Escalado y Líneas laterales, barón y lado azul).
 

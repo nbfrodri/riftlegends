@@ -18,6 +18,7 @@ import { soloqParams } from "./soloq";
 export * from "./club-decision";
 export * from "./club-fans";
 export * from "./dilemmas";
+export * from "./director";
 export * from "./facts";
 export * from "./finances";
 export * from "./mail";

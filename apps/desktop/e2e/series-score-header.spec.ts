@@ -8,6 +8,7 @@ import {
 	sideChoices,
 	viewAt,
 } from "./quick-draft-flow";
+import { expectSideCentred } from "./side-centred";
 
 declare const riftCore: CoreBridge;
 
@@ -81,7 +82,11 @@ test("the header score fills the map winner's lane in its side colour after ever
 		else await radios.last().check({ force: true });
 		const from = await core.mark();
 		await button(page, "Confirmar decisión").click();
-		await button(page, "Ir al draft").click();
+		const toDraft = button(page, "Ir al draft");
+		await expect(toDraft).toBeVisible();
+		// Both decisions taken, with the coach's reason.
+		await expectSideCentred(page, `after the choices, map ${game}`);
+		await toDraft.click();
 		await expect(heading(page, "Draft")).toBeVisible();
 		await makeDraftMoves(page, undefined, { core, from });
 		await expect(heading(page, "Roles")).toBeVisible();

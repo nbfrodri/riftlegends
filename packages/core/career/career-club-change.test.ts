@@ -93,6 +93,14 @@ function midSeason() {
 }
 
 describe("C7 a change of club in the middle of a season", () => {
+	it("leaves behind what the sporting director was told", () => {
+		const game = midSeason();
+		game.send("market.instruct", { maxFee: 5 });
+		expect(careerOf(game).directorLimits).toEqual({ maxFee: 5 });
+		game.send("career.acceptOffer", { offerId: offer.offerId });
+		expect(careerOf(game)).not.toHaveProperty("directorLimits");
+	});
+
 	it("goes on with the new club's season from that point", () => {
 		const game = midSeason();
 		const records = game.season()?.season?.records;

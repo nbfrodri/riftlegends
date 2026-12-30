@@ -110,6 +110,17 @@ const plates = (
 		plates: { blue: 0, red: 0, [side]: count },
 		gold: { blue: 0, red: 0, [side]: count * 120 },
 	});
+const players = new Map(
+	(["blue", "red"] as const).flatMap((side) =>
+		(["top", "mid", "bot", "support"] as const).map((role) => {
+			const handle = side + role;
+			return [
+				handle,
+				{ side, role, handle, champion: "Ahri", championName: "Ahri" },
+			] as const;
+		}),
+	),
+);
 const feed = (facts: readonly unknown[], second: number, locale: string) =>
 	renderInLocale(
 		<EventFeed
@@ -117,7 +128,7 @@ const feed = (facts: readonly unknown[], second: number, locale: string) =>
 			second={second}
 			names={{ blue: "T1", red: "Gen.G" }}
 			ids={{ blue: "T1", red: "Gen.G" }}
-			players={new Map()}
+			players={players}
 			ended
 		/>,
 		locale,
@@ -153,7 +164,16 @@ test.each([
 	async (locale, titles, taken) => {
 		await feed(early, 10 * 60, locale);
 		expect(headings().sort()).toEqual([...titles].sort());
-		for (const line of taken) expect(screen.getByText(line)).toBeTruthy();
+		for (const line of taken) {
+			const sentence = screen.getByText(line);
+			expect(sentence.classList.contains("sr-only")).toBe(true);
+			expect(sentence.closest('[aria-hidden="true"]')).toBeNull();
+		}
+		const top = document.querySelector('[data-lane="lane-top"]');
+		expect(top?.getAttribute("aria-description")).toContain(
+			locale === "es-ES" ? "T1 ganó Top" : "T1 won Top",
+		);
+		expect(top?.getAttribute("tabindex")).toBe("0");
 	},
 );
 
@@ -174,6 +194,60 @@ test("plates of the side that won a lane with a row of its own are told there (#
 	expect(headings()).toEqual(["Lanes and plates", "Lane pressure"]);
 	expect(screen.getByText("Took 3 plates")).toBeTruthy();
 	expect(screen.getByText("Gen.G took 1 plate: Top")).toBeTruthy();
+	expect(document.querySelectorAll('[data-play-icon="plates"]')).toHaveLength(
+		2,
+	);
+	expect(
+		document.querySelector('[data-lane] [data-side="blue"] [data-play-icon]'),
+	).toBeNull();
+});
+
+test("players face each other and plates need not go to the winner", async () => {
+	await feed(
+		[
+			...early,
+			lane(7, "lane-bot", { side: "red" }),
+			plates(7, "lane-top", "blue", 1),
+		],
+		600,
+		"en-US",
+	);
+	expect(document.querySelectorAll("[data-lane]")).toHaveLength(3);
+	for (const [role, label] of Object.entries({
+		top: "Top",
+		mid: "Mid",
+		bot: "ADC",
+		support: "Support",
+	})) {
+		const zone = role === "support" ? "bot" : role;
+		const row = document.querySelector(`[data-lane="lane-${zone}"]`);
+		const winner = zone === "bot" ? "red" : "blue";
+		expect(row?.querySelector(`[aria-label="${label}"]`)).toBeTruthy();
+		for (const side of ["blue", "red"]) {
+			const name = screen.getByText(side + role);
+			expect(row?.contains(name)).toBe(true);
+			const color = side === winner ? "text-(--side)" : "text-muted";
+			expect(name.classList.contains(color)).toBe(true);
+		}
+	}
+	for (const [zone, side, team, count] of [
+		["top", "blue", "T1", "2"],
+		["mid", "red", "Gen.G", "2"],
+		["bot", "blue", "T1", "1"],
+	]) {
+		const badge = document.querySelector(
+			`[data-lane="lane-${zone}"] [data-side="${side}"] [data-play-icon="plates"]`,
+		)?.parentElement;
+		expect(badge?.textContent).toContain(count);
+		expect(badge?.querySelector(`[aria-label="${team}"]`)).toBeTruthy();
+	}
+});
+
+test("a quiet lane without plates shows both players and no plate icon", async () => {
+	await feed([lane(2, "lane-mid")], 180, "en-US");
+	expect(screen.getByText("bluemid")).toBeTruthy();
+	expect(screen.getByText("redmid")).toBeTruthy();
+	expect(document.querySelector('[data-play-icon="plates"]')).toBeNull();
 });
 
 test("the log tells only the plates taken so far (#2028)", async () => {

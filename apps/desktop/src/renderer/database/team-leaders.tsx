@@ -96,8 +96,10 @@ export function TeamLeaders({
 			filterPlaceholder={t("market.column.team")}
 			filterClearLabel={t("search.clear")}
 			emptyText={t("database.filters.noMatch")}
-			countLabel={(shown) =>
-				t("stats.teams.count", { shown, total: data.length })
+			countLabel={(shown, total, filtered) =>
+				filtered
+					? t("stats.teams.count", { shown, total })
+					: t("stats.teams.all", { shown })
 			}
 			locale={i18n.language}
 		/>
