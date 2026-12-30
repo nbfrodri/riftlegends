@@ -41,7 +41,7 @@ const SOURCES: Readonly<Record<NewsClass, NewsSource>> = {
 	decision: decisions,
 };
 
-/** The most of a class in a week, but for the user's own (N2). */
+/** The most of a class in a week, but for titles and the user's own (N2). */
 const MAX_OF_CLASS = 3;
 const CLOSENESS = ["own", "league", "world"];
 
@@ -105,7 +105,7 @@ export function chosenOf(items: readonly NewsItem[]) {
 		if (chosen.length === NEWS_MAX) break;
 		const count = told.get(item.class) ?? 0;
 		if (chosen.includes(item) || item.closeness === "own") continue;
-		if (count === MAX_OF_CLASS) continue;
+		if (count === MAX_OF_CLASS && item.class !== "title") continue;
 		told.set(item.class, count + 1);
 		chosen.push(item);
 	}

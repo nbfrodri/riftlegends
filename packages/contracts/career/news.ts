@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stageNameSchema } from "../competition/format";
 import { money } from "../finance";
 import { playerId, staffId } from "../ids";
 import { ROLES } from "../roles";
@@ -12,7 +13,8 @@ import { competitionId, teamId } from "./schemas";
 
 /** The texts of each class: one key of the catalogues for each and variant. */
 export const NEWS_TEMPLATES = {
-	title: ["title", "titleMvp"],
+	/** Of the year, and of a split that is not its last one. */
+	title: ["title", "titleMvp", "titleSplit", "titleSplitMvp"],
 	awards: ["awards"],
 	weekly: ["weekly"],
 	balance: ["balance"],
@@ -89,6 +91,8 @@ const values = z.strictObject({
 	/** Who takes the club that `manager` leaves, or that had nobody. */
 	hired: manager.optional(),
 	competition: competitionId.optional(),
+	/** The split of `competition` that was won. */
+	split: stageNameSchema.shape.split,
 	/** The team of the season or the week, in lineup order. */
 	players: z.array(playerId).max(5).optional(),
 	leagues: z.array(competitionId).optional(),

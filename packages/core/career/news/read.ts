@@ -61,6 +61,8 @@ export interface NewsFile {
 	): PastSeries | undefined;
 	/** The user's clubs and every title. */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
+	/** Every split won, the last of each year too. */
+	titles(): Projections["titles"];
 	/** What the awards of the season `year` are worked out of. */
 	awardRows(year: number): AwardRows;
 }
@@ -79,6 +81,8 @@ export interface NewsWeek
 	): Dated<Extract<NewsFact, { type: T }>>[];
 	/** Every title of the career, each at the fact that gave it. */
 	readonly honours: Projections["honours"];
+	/** Every split won, read only the weeks that end a stage. */
+	readonly titles: () => Projections["titles"];
 	readonly awardRows: () => AwardRows;
 	readonly gamesBefore: NewsFile["newsGames"];
 	readonly transfersBefore: NewsFile["newsTransfers"];
@@ -127,6 +131,7 @@ export function readWeek(
 	const { facts, ...rows } = file.newsRows(week, end, types);
 	const { trajectory, honours } = record;
 	const all = dated(facts, firstDay(week, facts));
+	let titles: Projections["titles"] | undefined;
 	return {
 		...week,
 		career,
@@ -137,6 +142,7 @@ export function readWeek(
 				wanted.some((type) => type === fact.type),
 			) as unknown as Dated<Extract<NewsFact, { type: T }>>[],
 		honours,
+		titles: () => (titles ??= file.titles()),
 		awardRows: () => file.awardRows(week.year),
 		gamesBefore: file.newsGames,
 		transfersBefore: file.newsTransfers,

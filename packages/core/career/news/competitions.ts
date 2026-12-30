@@ -1,3 +1,4 @@
+import { stageNameSchema } from "@rift-legends/contracts";
 import { mvpOf } from "../../draft/summary";
 import { SCALE } from "../../math/fixed";
 import { idiv, roundHalfEven } from "../../math/int";
@@ -39,44 +40,54 @@ const seriesFigure =
 	};
 
 /** The series that gave its title, if a final did: only that one has an MVP. */
-function finalOf(week: NewsWeek, { position, honour }: Final) {
-	if (!honour.mvp) return undefined;
+function finalOf(week: NewsWeek, { position, title }: Final) {
+	if (!title.mvp) return undefined;
 	const last = week.series
 		.filter(
-			(row) =>
-				row.position < position && row.competition === honour.competition,
+			(row) => row.position < position && row.competition === title.competition,
 		)
 		.at(-1);
-	return last?.team === honour.team ? last : undefined;
+	return last?.team === title.team ? last : undefined;
 }
 
 interface Final {
 	readonly position: number;
 	readonly day: number;
-	readonly honour: NewsWeek["honours"][number];
+	readonly title: ReturnType<NewsWeek["titles"]>[number];
+	/** The title of the year, and not only of a split before the last one. */
+	readonly isYear: boolean;
 }
 
-/** The facts that finished a competition, each with its title. */
+/** The facts that finished a competition or a split, each with its title. */
 const finals = (week: NewsWeek): Final[] =>
 	week.facts("competition.stageFinished").flatMap(({ position, day }) => {
-		const honour = week.honours.find((won) => won.position === position);
-		return honour ? [{ position, day, honour }] : [];
+		const at = (won: { readonly position: number }) =>
+			won.position === position;
+		const title = week.titles().find(at);
+		return title
+			? [{ position, day, title, isYear: week.honours.some(at) }]
+			: [];
 	});
 
 /** What the series at `position` is of: its title if it decided one, or itself. */
 export function seriesEvent(week: NewsWeek, position: number) {
-	const title = finals(week).find(
-		(won) => finalOf(week, won)?.position === position,
+	const won = finals(week).find(
+		(final) => finalOf(week, final)?.position === position,
 	);
-	return title ? eventOf.title(title.honour.competition) : `series:${position}`;
+	return won ? eventOf.title(won.title.competition) : `series:${position}`;
 }
+
+/** The split of `title` as the texts name it; none in a career without them. */
+const splitOf = ({ split }: Final["title"]) =>
+	stageNameSchema.shape.split.safeParse(split).data;
 
 export const titles: NewsSource = {
 	facts: ["competition.stageFinished"],
 	tell: (week) =>
 		finals(week).map((won) => {
-			const { position, day, honour } = won;
-			const { competition, team: club, mvp } = honour;
+			const { position, day, title, isYear } = won;
+			const { competition, team: club, mvp } = title;
+			const split = isYear ? undefined : splitOf(title);
 			const final = finalOf(week, won);
 			const told = mvp &&
 				final && {
@@ -86,11 +97,11 @@ export const titles: NewsSource = {
 				};
 			return {
 				class: "title",
-				template: told ? "titleMvp" : "title",
+				template: `title${split ? "Split" : ""}${told ? "Mvp" : ""}` as const,
 				position,
 				day,
 				event: eventOf.title(competition),
-				values: { club, competition, ...told },
+				values: { club, competition, ...(split && { split }), ...told },
 				importance: week.graph.leagues.has(competition) ? 2 : 3,
 				link: toCompetition(competition),
 				...(final && { figure: seriesFigure(week, final) }),
@@ -101,15 +112,16 @@ export const titles: NewsSource = {
 export const awards: NewsSource = {
 	facts: ["competition.stageFinished"],
 	tell: (week) => {
-		const leagues = finals(week).filter(({ honour }) =>
-			week.graph.leagues.has(honour.competition),
+		const leagues = finals(week).filter(
+			({ isYear, title }) =>
+				isYear && week.graph.leagues.has(title.competition),
 		);
 		// Only the week a league ends reads its year.
 		if (!leagues.length) return [];
 		const rows = week.awardRows();
 		const given = yearAwards(week.graph, rows, week.year);
-		return leagues.flatMap(({ position, day, honour }): Story[] => {
-			const { competition } = honour;
+		return leagues.flatMap(({ position, day, title }): Story[] => {
+			const { competition } = title;
 			const mvp = given.competitions.find(
 				(row) => row.competition === competition,
 			)?.mvp;

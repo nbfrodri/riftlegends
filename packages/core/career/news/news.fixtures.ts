@@ -223,7 +223,11 @@ export function careerAt(day: number): Career {
 	return career;
 }
 
-type Won = readonly [position: number, team: string, split?: string];
+type Won = readonly [
+	position: number,
+	team: string,
+	split?: string | undefined,
+];
 const wonBy = ([position, team]: Won) => ({
 	...{ year: YEAR, competition: LEAGUE, position, team },
 	mvp: { player: `${team}-mid`, team } as never,

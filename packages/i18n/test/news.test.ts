@@ -35,8 +35,8 @@ const values = {
 const LOCALES = ["es", "en"] as const;
 
 const catalogs: Record<string, Record<string, string>> = { es, en };
-const newsKeys = Object.keys(es).filter(
-	(key) => key.startsWith("news.") && !key.startsWith("news.name."),
+const newsKeys = Object.keys(es).filter((key) =>
+	/^news\.(?!name\.|of\.)/.test(key),
 );
 const templates = [...new Set(newsKeys.map((key) => key.split(".")[1] ?? ""))];
 

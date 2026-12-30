@@ -17,6 +17,7 @@ interface NewsLine {
 		readonly manager?: { readonly nick: string } | undefined;
 		readonly hired?: { readonly nick: string } | undefined;
 		readonly competition?: string | undefined;
+		readonly split?: string | undefined;
 		readonly players?: readonly string[] | undefined;
 		readonly leagues?: readonly string[] | undefined;
 		readonly place?: number | undefined;
@@ -58,6 +59,37 @@ const personOf = ({ player, staff }: NewsLine["values"], names: NewsNames) =>
 const INTERNATIONALS = ["worlds", "msi", "first-stand"] as const;
 
 /**
+ * A competition inside a text: its `name` with the article, which only the
+ * leagues always have, or what is `of` it.
+ */
+const competitionText = (
+	t: TFunction,
+	form: "name" | "of",
+	id: string,
+	names: Pick<NewsNames, "competition">,
+) => {
+	const cup = INTERNATIONALS.find((known) => known === id);
+	return cup
+		? t(`news.${form}.${cup}`)
+		: t(`news.${form}.league`, { competition: names.competition(id) });
+};
+
+/** What was played, in each form that a text may need. */
+function playedIn(
+	t: TFunction,
+	{ competition, split }: NewsLine["values"],
+	names: NewsNames,
+) {
+	return {
+		competition: competition && competitionText(t, "name", competition, names),
+		of: competition && competitionText(t, "of", competition, names),
+		name: competition && names.competition(competition),
+		split:
+			split && t(`competition.split.${split}` as "competition.split.winter"),
+	};
+}
+
+/**
  * The headline of an item and the line under it, if it has one, in `locale`,
  * the language of `t`.
  */
@@ -69,13 +101,7 @@ export function newsText(
 ): { title: string; detail: string | null } {
 	const list = (items: readonly string[]) =>
 		new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
-	/** With its article, which only the leagues always have. */
-	const competition = (id: string) => {
-		const cup = INTERNATIONALS.find((known) => known === id);
-		return cup
-			? t(`news.name.${cup}`)
-			: t("news.name.league", { competition: names.competition(id) });
-	};
+	const competition = (id: string) => competitionText(t, "name", id, names);
 	const { club, rival, manager, hired } = values;
 	const { players, leagues, place, percent, fee, spent, rating, age, score } =
 		values;
@@ -87,7 +113,7 @@ export function newsText(
 		person,
 		manager: manager?.nick,
 		hired: hired?.nick,
-		competition: values.competition && competition(values.competition),
+		...playedIn(t, values, names),
 		players: players && list(players.map(names.player)),
 		leagues: leagues && list(leagues.map(competition)),
 		place,
