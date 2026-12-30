@@ -224,21 +224,23 @@ Decisión del usuario (30-12-2026). Las ligas dejan de llenar el primer día lib
 | D3 | Un desempate va al día siguiente de la última serie, aunque se pase de sus semanas |
 | D4 | El número de jornada crece con los días, sin mezclar rondas, con una o dos vueltas y con un equipo que descansa (fast-check) |
 | D5 | LEC Versus llena sus días y acaba el mismo día que la real, aunque una jornada no cabe en un día |
+| O1–O3 | Cada equipo reparte sus series por las semanas, y un día se llena con la jornada siguiente si alguna serie puede |
 | M1 | En las ligas reales, cada jornada es una ronda y van en orden |
 | M2 | Las fases paralelas comparten días aunque no se sepan sus equipos |
 | M3, M4 | Una carrera anterior sigue con su calendario, y los internacionales también |
 | C3 | Cada fase empieza y acaba a menos de 7 días de la real, sin semanas vacías que en la realidad tuvieron series |
-| Años | 2026, 2027, 2028 y 2034 caben con otros resultados y desempates: un equipo no juega dos veces el mismo día, ni más por semana, en grupos y todos contra todos, que en la semana real más cargada de su liga (LCK: 3 en lugar de 2, porque en las rondas 3 y 4 descansa un equipo por grupo) |
+| Años | 2026, 2027, 2028, 2029 y 2034 caben con otros resultados y desempates: un equipo no juega dos veces el mismo día, ni más por semana, en grupos y todos contra todos, que en la semana real más cargada de su liga (LCK, 2 como mucho; LPL, 3, aunque en la real llegó a 4) |
+| Final tardía | Si los desempates llevan la final más allá de sus semanas, el mercado abre después de ella |
 
 **Diseño:**
 
 - **Dato:** `window.seriesByDay`, las series de cada día desde el primer jueves de la ventana. Las semanas de 2026 empiezan en jueves porque el 1 de enero lo fue. Es opcional: sin él vale el reparto anterior, que es lo que tienen las carreras ya creadas.
 - **Días de la semana:** en otros años la liga se mueve hasta 3 días para que un sábado siga siendo sábado. Los internacionales no se mueven.
 - **Tope de 4 series:** lo que no cabe en LEC Versus y en la CBLOL Cup, que tenían 5 o 6 al día, va a un viernes más en la última semana.
-- **Orden:** `matchday-order.ts` ordena las series por jornadas. Dos jornadas comparten un día solo si ningún equipo repite; elige qué series cierran cada jornada mirando la siguiente.
+- **Orden:** `matchday-order.ts` ordena las series por jornadas. Dentro de cada una van antes las de los equipos que menos han jugado esa semana, de lunes a domingo. Dos jornadas comparten un día solo si ningún equipo repite.
 - **Desempates y retrasos:** después del último día previsto se puede jugar cualquier día, hasta 14 más allá de la ventana.
-- **Mercado:** la ventana cierra 3 días antes de la primera serie real de la fase, no del inicio de su semana.
-- **Número de jornada:** es la ronda de la serie (`round.n` de `competition.schedule`), la misma en el calendario y en la lista de competiciones.
+- **Mercado:** la ventana cierra 3 días antes de la primera serie real de la fase, no del inicio de su semana. Abre tras la última serie del split, también si un desempate la llevó más allá de sus semanas.
+- **Número de jornada:** es la ronda de la serie (`round.n` de `competition.schedule`), la misma en el calendario y en la lista de competiciones. En un suizo es la ronda. La barra de la lista solo cuenta jornadas acabadas.
 
 **Lo medido** (Leaguepedia, `content/real/*.json`, temporada 2026; fechas UTC). Están todas las fases, así que nada es estimado.
 
