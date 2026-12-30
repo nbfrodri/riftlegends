@@ -315,6 +315,46 @@ describe("the drawing of", () => {
 		);
 	});
 
+	test("each club that goes to an event is next to its league", async () => {
+		const lead = await drawingOf({
+			class: "qualified",
+			template: "qualified",
+			values: { competition: "worlds", leagues: ["LCK"], clubs: ["forge"] },
+			figure: {
+				kind: "places",
+				leagues: ["forge", "shoal", "breakwater"].map((club) => ({
+					league: "LCK",
+					club,
+				})),
+			},
+		});
+		expect(images(lead).filter((name) => name === "LCK")).toHaveLength(3);
+		expect(images(lead)).toEqual(
+			expect.arrayContaining(["Worlds", "Forge", "Shoal", "Breakwater"]),
+		);
+	});
+
+	test("the clubs of some knockouts are there, dim those that are out", async () => {
+		const lead = await drawingOf({
+			class: "playoffs",
+			template: "playoffsOut",
+			values: { competition: "LCK", clubs: ["shoal"], count: 2 },
+			figure: {
+				kind: "clubs",
+				clubs: [
+					{ club: "forge", isOut: false },
+					{ club: "shoal", isOut: true },
+				],
+			},
+		});
+		expect(images(lead)).toEqual(
+			expect.arrayContaining(["LCK", "Forge", "Shoal"]),
+		);
+		const isDim = (name: string) =>
+			Boolean(lead.getByRole("img", { name }).closest(".grayscale"));
+		expect([isDim("Forge"), isDim("Shoal")]).toEqual([false, true]);
+	});
+
 	test("anything else has who it is about and their club", async () => {
 		const lead = await drawingOf({
 			class: "popularity",

@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { playOut } from "../../competition/quick-season.fixtures";
+import { stageKey } from "../../competition/stage-model";
 import type { Fact } from "../../server/dispatcher";
 import { lazy } from "../../test/lazy";
+import type { Career } from "../career";
 import { careerCore } from "../career.fixtures";
 import { careerOf, change } from "../prestige.fixtures";
 import { fileOf, game, inPositions, newsOf } from "./news.fixtures";
 
 // Plan 22 (#2234): two whole seasons of the real calendar, with made-up
 // results and games, have no empty week in which anything was played.
+
+function careerSeason({ season }: Career) {
+	if (!season.season) throw new Error("no season");
+	return season.season;
+}
 
 /** Every series after its games, as a career saves them. */
 const withGames = (facts: readonly { readonly type: string }[]) =>
@@ -57,22 +64,26 @@ const twoSeasons = lazy(() => {
 					: [],
 			),
 	);
-	return weeks.map((week) => ({
-		...week,
-		isPlayed: played.has(`${week.year} ${week.week}`),
-	}));
+	return {
+		career,
+		saved,
+		weeks: weeks.map((week) => ({
+			...week,
+			isPlayed: played.has(`${week.year} ${week.week}`),
+		})),
+	};
 });
 
 describe("two seasons of the real calendar", { timeout: 60_000 }, () => {
 	it("have news every week in which anything is played", () => {
-		const played = twoSeasons().filter(({ isPlayed }) => isPlayed);
+		const played = twoSeasons().weeks.filter(({ isPlayed }) => isPlayed);
 		expect(played.length).toBeGreaterThan(60);
 		const empty = played.filter(({ items }) => items.length === 0);
 		expect(empty.map(({ year, week }) => [year, week])).toEqual([]);
 	});
 
 	it("say when play returns every other week, on a day of series", () => {
-		const weeks = twoSeasons();
+		const { weeks } = twoSeasons();
 		expect(weeks.some(({ isPlayed }) => !isPlayed)).toBe(true);
 		for (const { isPlayed, resumes, monday, year } of weeks) {
 			expect(resumes === null).toBe(isPlayed);
@@ -97,11 +108,68 @@ describe("two seasons of the real calendar", { timeout: 60_000 }, () => {
 	});
 
 	it("tell every split won, and those of one week together", () => {
-		const titles = twoSeasons().flatMap(({ items }) =>
+		const titles = twoSeasons().weeks.flatMap(({ items }) =>
 			items.filter((item) => item.class === "title"),
 		);
 		const splits = titles.filter(({ values }) => values.split !== undefined);
 		expect(splits.length).toBeGreaterThan(10);
 		expect(titles.length).toBeGreaterThan(splits.length);
+	});
+
+	it("say who is out only of clubs that play no more there", () => {
+		const { career, saved, weeks } = twoSeasons();
+		const { graph } = careerSeason(career);
+		const splitOf = (competition: string, stage: string) =>
+			graph.nodes.get(stageKey({ competition, stage }))?.stage.name?.split;
+		const seasons = saved.filter(({ type }) => type === "season.created");
+		const told = weeks.flatMap(({ items }) =>
+			items.filter(({ template }) =>
+				["playoffsOut", "playoffsFinal", "eventOut", "regular"].includes(
+					template,
+				),
+			),
+		);
+		expect(new Set(told.map(({ template }) => template)).size).toBe(4);
+		for (const { id, values } of told) {
+			const from = Number(id.split(":")[1]);
+			const fact = saved[from];
+			const until =
+				seasons.find(({ position }) => position > from)?.position ??
+				saved.length;
+			const split = splitOf(String(fact?.competition), String(fact?.stage));
+			const later = saved
+				.slice(from + 1, until)
+				.filter(
+					(one) =>
+						one.type === "competition.seriesRecorded" &&
+						one.competition === fact?.competition &&
+						splitOf(String(one.competition), String(one.stage)) === split,
+				)
+				.flatMap(({ teams }) => teams as string[]);
+			expect(later.filter((club) => values.clubs?.includes(club))).toEqual([]);
+		}
+	});
+
+	it("have no two items with the same id in a week", () => {
+		for (const { items } of twoSeasons().weeks)
+			expect(new Set(items.map(({ id }) => id)).size).toBe(items.length);
+	});
+
+	it("follow every league and international", () => {
+		const { career, weeks } = twoSeasons();
+		const about = new Map<string, Set<string>>();
+		for (const { class: kind, values } of weeks.flatMap(({ items }) => items))
+			for (const id of [values.competition, ...(values.leagues ?? [])])
+				if (id) about.set(id, (about.get(id) ?? new Set()).add(kind));
+		const { graph } = careerSeason(career);
+		for (const { ref } of graph.nodes.values()) {
+			const { competition } = ref;
+			const wanted = graph.leagues.has(competition)
+				? ["title", "regular", "playoffs"]
+				: ["title", "event", "qualified"];
+			expect([...(about.get(competition) ?? [])], competition).toEqual(
+				expect.arrayContaining(wanted),
+			);
+		}
 	});
 });

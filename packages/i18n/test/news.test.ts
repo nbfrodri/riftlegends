@@ -21,6 +21,8 @@ const values = {
 	competition: "LCK",
 	players: ["Ash", "Birch", "Cedar", "Dogwood", "Elm"],
 	leagues: ["LCK", "LPL"],
+	clubs: ["Forge", "Tide"],
+	count: 7,
 	place: 2,
 	percent: 18,
 	fee: 500,
@@ -56,7 +58,8 @@ describe("the text of the news", () => {
 			...["club", "rival", "person", "manager", "hired"],
 			...["competition", "players", "leagues", "place", "percent", "fee"],
 			...["score", "spent", "rating", "age", "decision", "pledge"],
-			...["split", "of", "name"],
+			...["split", "of", "name", "clubs", "number", "pair"],
+			...["league", "ofLeague"],
 		];
 		for (const key of newsKeys) {
 			const text = catalogs[locale]?.[key] ?? "";
@@ -82,6 +85,44 @@ describe("the text of the news", () => {
 			),
 		).toEqual({ title, detail: null });
 	});
+
+	it.each([
+		["es", ["Tide"], "Queda fuera Tide; siguen 4"],
+		["es", ["Forge", "Tide"], "Quedan fuera Forge y Tide; siguen 4"],
+		["en", ["Tide"], "Out: Tide; 4 still in"],
+	])("counts in %s who is out: %j (#2234)", async (locale, clubs, detail) => {
+		const { t } = await createI18n(locale);
+		const told = { competition: "CBLOL", clubs, count: 4 };
+		const line = { template: "playoffsOut", variant: 1, values: told };
+		expect(newsText(t, line, names, locale)).toEqual({
+			title:
+				locale === "es"
+					? "Más eliminados en el CBLOL"
+					: "More teams out in the CBLOL",
+			detail,
+		});
+	});
+
+	it.each([
+		["es", "Decididas las plazas del CBLOL en Worlds", "Va Forge"],
+		["en", "The CBLOL places at Worlds are decided", "Going: Forge"],
+	])(
+		"names in %s a league and its event (#2234)",
+		async (locale, title, detail) => {
+			const { t } = await createI18n(locale);
+			const told = {
+				competition: "worlds",
+				leagues: ["CBLOL"],
+				clubs: ["Forge"],
+			};
+			const line = { template: "qualified", variant: 0, values: told };
+			const named = {
+				...names,
+				competition: (id: string) => (id === "worlds" ? "Worlds" : id),
+			};
+			expect(newsText(t, line, named, locale)).toEqual({ title, detail });
+		},
+	);
 
 	it.each([
 		["es", "El equipo de la semana del MSI"],
