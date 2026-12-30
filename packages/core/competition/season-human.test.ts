@@ -370,11 +370,15 @@ function handOver(core: ReturnType<typeof client>, series: string) {
 	while (!facts.some(({ type }) => type === "competition.seriesRecorded")) {
 		const { turn, phase } = draftView(core);
 		const mine = turn?.team === "forge";
-		if (mine && (turn.action === "ban" || turn.action === "pick"))
-			expect(core.query("draft.advice", {})).toMatchObject({
+		if (mine && (turn.action === "ban" || turn.action === "pick")) {
+			const advice = core.query("draft.advice", {});
+			expect(advice).toMatchObject({
 				ok: true,
 				view: { team: "forge", action: turn.action },
 			});
+			expect(advice).not.toHaveProperty("view.assistant");
+			expect(advice).toHaveProperty("view.options.length", 3);
+		}
 		facts.push(
 			...(phase === "result"
 				? factsOf(core, "match.play", {})

@@ -55,10 +55,10 @@ En tu turno puedes pedir ayuda: salen tres campeones con sus motivos y tú decid
 | Delegar la serie | Hecho: la previa y «Al llegar tu serie: Simular». Da el resultado, sin ver el draft en directo | Nada |
 | IA para el equipo del usuario | Hecho en #2139 (`draft.ai { coach: true }`) y #1276 (el botón) | Nada |
 | Ver decidir a la IA | Hecho para los dos equipos: ritmo, amagos y lectura (#1276) | Nada |
-| Tres opciones con desglose | Hecho en #2139 (la consulta `draft.advice`) y #2140 (el panel) | En la carrera, con el assistant (#1625 y #1626) |
+| Tres opciones con desglose | Hecho en #2139 (la consulta `draft.advice`) y #2140 (el panel); en la carrera, con el assistant (#1625 y #1626) | — |
 | Partida tras el draft | La misma, drafteara quien drafteara | Nada |
 | Nivel del head coach | La nota del coach del contenido | Sus atributos, con #1442 |
-| Meta que lee tu staff | Calculada (#997) | Usarla en la ayuda (#1625) y en la IA (#998, Fase 6 por P4) |
+| Meta que lee tu staff | Calculada (#997) | Usada en la ayuda (#1625); falta en la IA (#998, Fase 6 por P4) |
 
 ## 3. Diseño
 
@@ -79,10 +79,10 @@ En tu turno puedes pedir ayuda: salen tres campeones con sus motivos y tú decid
 
 - **Mismo hecho, dos equipos:** `ai.decided` y `ai.sideDecided` llevan `team`; con él, la pantalla sabe de quién es cada decisión (U4).
 - **Los roles pueden llegar en otro orden** que al delegar: el rival enseña los suyos antes que el usuario. El reparto es el mismo.
-- **Meta:** el coach lee lo mismo que la IA de cualquier equipo, hoy la tier list del contenido, porque la lectura de cada staff aún no está conectada. #998 la conecta para todos en `contextOf` (`ai-decision.ts`), también para la ayuda.
+- **Meta:** el coach lee lo mismo que la IA de cualquier equipo, hoy la tier list del contenido, porque la lectura de cada staff aún no está conectada. #998 la conecta para todos en `contextOf` (`ai-decision.ts`). La ayuda de la carrera ya la usa (#1625).
 - **Solo con un usuario:** en una serie sin IA o con dos equipos humanos no hay ayuda ni se puede ceder el turno. Ningún modo del juego la empieza así.
 - **Puesto de head coach vacío:** aún draftea el coach del contenido, también si dejas el puesto vacío con `staff.assign`. Leer quién ocupa el puesto, y la dificultad Normal sin nadie, llega con [#1442](https://github.com/nbfrodri/riftlegends/issues/1442).
-- **En la carrera,** `draft.advice` ya responde, con el head coach. #1625 lo cambia por el assistant; hasta entonces ninguna pantalla lo pide.
+- **En la carrera**, la consulta usa al [assistant del inicio de la serie](29-staff-sugerencias-en-el-draft.md#4-troceado). El panel es el mismo y nombra al assistant (#1626).
 
 ### Hecho en #1276 y #2140
 

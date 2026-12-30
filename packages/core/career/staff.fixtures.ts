@@ -32,15 +32,16 @@ const STAFF = [
 	staffPerson("eli", "shoal", { role: "analyst" }),
 ];
 
+/** The content of a league of four with `staff`. */
+export const staffedContent = (staff: readonly StaffMember[]) => () => ({
+	content: packagedDraftContent,
+	match: { ...shortLeague(4), staff: [...staff] },
+	version: CONTENT_VERSION,
+});
+
 /** Forge's career, in a league of four whose content has `staff`. */
 export function staffedCareer(staff: readonly StaffMember[] = STAFF) {
-	const game = careerCore({
-		fictional: () => ({
-			content: packagedDraftContent,
-			match: { ...shortLeague(4), staff: [...staff] },
-			version: CONTENT_VERSION,
-		}),
-	});
+	const game = careerCore({ fictional: staffedContent(staff) });
 	const start = { team: "forge", content: "fictional", seed: 5 };
 	return { game, created: game.send("career.create", start) };
 }
