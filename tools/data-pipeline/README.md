@@ -106,7 +106,7 @@ La caché de años cerrados va aparte (`RIFT_LEGENDS_HISTORY_CACHE`, por defecto
 
 ## Leyendas (plan 53)
 
-`pnpm data:legends` genera `packages/core/content/real/legends.json` a mano. Guarda la selección, el mejor año y las decisiones de los 24 casos de control del [plan 53](../../docs/plans/53-segundas-divisiones-y-leyendas.md#45-leyendas-selección-y-versión-actual). La carrera todavía no lee este fichero.
+`pnpm data:legends` genera `packages/core/content/real/legends.json` a mano. Guarda la selección, el mejor año y las decisiones de los 24 casos de control del [plan 53](../../docs/plans/53-segundas-divisiones-y-leyendas.md#45-leyendas-selección-y-versión-actual). La carrera lo copia desde #1800 sin los puntos ni el motivo de cada uno.
 
 - Sin `--season` se usa el año del snapshot. `pnpm data:legends --season 2026` fija el año de corte de las partidas y de la edad. El equipo y el rol actuales salen de la consulta de jugadores guardada para esa temporada. Se cruzan con las plantillas y el staff publicados.
 - [Consultas de selección](legend-queries.ts). Desde 2011 se guardan por año cerrado los totales y las finales. La última partida oficial incluye todas las ligas, pero no los showmatches ni los eventos sin liga. Los enlaces se comparan sin mayúsculas, como hace Cargo («imp» es Imp). De Worlds solo puntúa el evento principal, una vez por año, sin clasificatorios, finales regionales ni play-in. Las [excepciones](legend-exceptions.ts) respetan la elegibilidad.

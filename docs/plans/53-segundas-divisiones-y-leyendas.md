@@ -1,6 +1,6 @@
 # Plan 53: segundas divisiones, academias, leyendas y agentes libres reales
 
-- **Estado:** aprobado por el usuario (17-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-17-12-2026); troceado en [§5](#5-troceado). Hechos #1796–#1799; siguen #1800–#1806. Petición del usuario del 17-12: empezar ya este punto de la Fase 6 y que los jugadores reales sin equipo estén en el mundo desde el primer día (§4.7).
+- **Estado:** aprobado por el usuario (17-12-2026), con las [decisiones de §9](#9-decisiones-del-usuario-17-12-2026); troceado en [§5](#5-troceado). Hechos #1796–#1800; siguen #1801–#1806. Petición del usuario del 17-12: empezar ya este punto de la Fase 6 y que los jugadores reales sin equipo estén en el mundo desde el primer día (§4.7).
 - **Fase:** 6. **No toca la partida:** ni `core/match`, ni goldens de partida, ni bandas, ni el contenido que lee la simulación de los equipos top. Ningún paso sube `SIM_VERSION` ni va por la cadena `sim:` ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version); corregido el 26-12).
 - **Depende de:** pipeline del [plan 11](11-datos-reales.md), [curvas de edad](16-curvas-de-edad.md) (#1430–#1435), [regens y retiradas](16-regens-y-retiradas.md) (#1686–#1696), [decisiones de los jugadores](17-decisiones-de-jugadores.md) (agentes libres y ventanas), [scouting](19-scouting.md) (conocimiento y SoloQ), [finanzas](30-finanzas.md) (reglas de liga y valor de mercado), [roles](50-roles-del-jugador.md) y [clubes de la IA](52-ia-de-los-clubes.md).
 - **Ya decidido y no se reabre:** segundas divisiones reales desde Leaguepedia, con atributos por liga, que son también la liga de las academias; leyendas como agentes libres al empezar la carrera, que la IA también ficha, con su prime mezclado con su edad actual ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim), 23-11). Conocimiento inicial de un jugador de segunda: 30 ([plan 19](19-scouting.md#conocimiento)). Una segunda división hereda el estilo de su región (#996). La referencia «Su región» de la ficha ya incluye la segunda división (#865). Ascensos y descensos en la Fase 10, con franquicias por defecto (#1517).
@@ -334,7 +334,7 @@ Petición del usuario (17-12): los jugadores reales sin equipo (exprofesionales,
 - **Cómo se ven:** como cualquier jugador real: foto si la hay, bandera, trayectoria real y su último equipo, «Agente libre desde 2021». Los iconos de estado (agente libre, suplente por rol, coach y streamer, como en Leaguepedia) van en un issue aparte del coordinador.
 - **Determinismo (R7, R8):** la lista y su orden los fija el pipeline; la carrera solo envejece con el pico propio (`agePeak`, ámbito ya registrado). Sin ámbito RNG nuevo.
 
-**Hecho en #1799** (`free-agents.json`; ninguna carrera lo lee hasta #1800):
+**Hecho en #1799** (`free-agents.json`; la carrera lo copia desde #1800):
 
 - **Salen 778**, 743 hasta 2025: LCK 51, LPL 228, LEC 130, LCP 186, LCS 95 y CBLOL 88. Son más que los 680 estimados: las redirecciones de Leaguepedia suman partidas con enlaces antiguos y se valoran más ligas antiguas.
 - **Un año con muestra:** 20 o más partidas en una misma liga de las que valoran a alguien. Los internacionales y EMEA Masters no valoran: mezclan ligas.
@@ -381,7 +381,32 @@ Petición del usuario (17-12): «¿Perkz se podría reasignar de mid con estadí
 - **Contenido:** sube `content_version`. La copia del contenido de las carreras guardadas recibe listas vacías por migración, con su `schema-vN.sql` congelado (#934); se coordina con cualquier PR de esquema abierto en ese momento.
 - **`SIM_VERSION`:** no sube. La IA que sube y baja jugadores y las leyendas en el mercado cambian quién juega, no cómo se juega.
 
+**Hecho en #1800** (contenido de la carrera y esquema v31):
+
+- **Sección propia.** La copia del contenido guarda en `people` las segundas divisiones (equipos, jugadores, staff y academias), las leyendas y los agentes libres reales, sin procedencia. Los clubes y jugadores de la temporada siguen en `content` y `match`, así que nada de lo que juega, clasifica, ficha o muestra la carrera ve todavía a los nuevos. Cada paso siguiente los lee cuando llegan sus reglas.
+- **Va en la copia, no en el estado.** La copia se escribe una vez, al crear la carrera; el estado, en cada comando, y no crece. Cuando los nuevos evolucionen (#1801), sus cambios irán en el estado, como los de los demás.
+- **Draft rápido y Torneo** no los cargan y conservan su `content_version`. Solo sube el de las carreras nuevas, y ningún golden cambia.
+- **Aún sin envejecer ni contrato:** hacerlo cambiaría hechos, y eso toca desde #1801.
+- **Carreras guardadas:** la migración les da estas personas desde un fichero congelado (`frozen-people.json`), como el staff en #1438. Quien ya está en un club de la copia no se repite. Es distinto de C11, que pedía listas vacías; **está pendiente de confirmar por el usuario** y va en un commit aparte.
+
 ### 4.11 Tamaño y coste
+
+Medido en #1800 con 1.932 jugadores (385 de hoy, 745 de segunda, 24 leyendas y 778 agentes libres), jugando un año entero de T1 en un portátil cargado:
+
+| Medida | Antes | Con #1800 | Límite |
+| --- | --- | --- | --- |
+| Copia del contenido (una vez por carrera) | 4,3 MB | 6,4 MB | — |
+| Fichero al crear la carrera | 10,5 MB | 14,7 MB | — |
+| Fichero tras el año | 53,0 MB | 55,4 MB | 64 MB (B2) |
+| Estado al final | 2,4 MB | 2,4 MB | — |
+| Guardar un día, p95 | 28,4 ms | 27,1 ms | 50 ms (B2) |
+| Abrir la carrera, mediana | 400 ms | 360 ms (ruido) | — |
+| CPU del año | 98,5 s | 96,2 s (ruido) | — |
+| Evolución anual, si todos envejecen | 20 ms | 119 ms | Una pasada (B4) |
+
+La CPU es la de una carrera con series del usuario, no la del año IA de B3, que no se ha vuelto a medir. Al evolucionar y firmar contratos, el estado crecerá: con una carga simulada llega a 3,1 MB y el fichero, a 65,4 MB, en un año con más series del usuario. Hay que medir B2 otra vez en #1801 y #1803.
+
+Estimación inicial del plan:
 
 | Medida | Estimación | Límite |
 | --- | --- | --- |

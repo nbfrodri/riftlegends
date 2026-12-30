@@ -403,6 +403,10 @@ Mismo año (semilla 9: 163 días, 990 series y 2.704 games), 28-12, `SIM_VERSION
 - **Las series de la IA** ya no guardan `ai.decided`, `ai.sideDecided` ni el `pool`: eran 26 MB de hechos al año. La serie que juega el usuario no cambia; la que simula se guarda como una de la IA.
 - **Los tiempos de guardar no se comparan entre sí:** el portátil estaba cargado, y más en la primera medida. En la carrera, la última da de 17,5 a 25,3 ms según el comando y 41,8 ms tras cuatro games de un Bo5.
 
+#### Segundas divisiones, leyendas y agentes libres (#1800)
+
+Van en la copia del contenido, que se escribe una vez: suma 2,1 MB por carrera, y el estado que guarda cada comando no cambia. Cifras en el [plan 53](53-segundas-divisiones-y-leyendas.md#411-tamaño-y-coste).
+
 #### Cómo se juzga el p95 de guardar (#1416)
 
 **El bench juega 3 veces el mismo año y la misma carrera, y juzga la mediana de los p95 de las 3 pasadas** (`judgeRounds` en `save-p95.fixtures.ts`). El límite de 50 ms no cambia. La carrera es determinista, así que cada pasada hace el mismo trabajo; lo que cambia entre pasadas es la máquina (otros procesos y el disco del runner).
