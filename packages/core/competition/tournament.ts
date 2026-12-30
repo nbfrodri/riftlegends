@@ -30,7 +30,7 @@ export type TournamentContents = () => Iterable<{
 	readonly match: { readonly teams: readonly ContentTeam[] };
 }>;
 
-const PRESETS: Record<Preset, unknown> = {
+export const PRESETS: Record<Preset, unknown> = {
 	"first-stand": firstStand,
 	msi,
 	worlds,
@@ -52,7 +52,7 @@ const TIEBREAK = [
 const invalid = (path: string) => reject("invalid-format", { path });
 
 /** Every place a preset takes from the leagues, in stage and seed order. */
-function presetPlaces(format: Competition) {
+export function presetPlaces(format: Competition) {
 	return format.stages.flatMap((stage) =>
 		sourcesOf(stage).flatMap((source) =>
 			// Sibling group stages repeat the places of the first.
