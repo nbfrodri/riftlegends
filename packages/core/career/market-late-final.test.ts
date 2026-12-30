@@ -38,12 +38,12 @@ it.each([
 		const openings = (season: RunningSeason, day: number) =>
 			seasonWindows(season).filter(({ openDay }) => openDay <= day);
 		for (const season of days) {
-		const day = [...season.records.values()].at(-1)?.day;
-		if (day !== undefined)
-			expect(openings(season, day)).toEqual(openings(end, day));
-	}
+			const day = [...season.records.values()].at(-1)?.day;
+			if (day !== undefined)
+				expect(openings(season, day)).toEqual(openings(end, day));
+		}
 
-	const [finalist = ""] = cup.at(-1)?.teams ?? [];
+		const [finalist = ""] = cup.at(-1)?.teams ?? [];
 		const seriesBy = (day: number) =>
 			lastSplitOf(end, finalist, day)("nobody").series;
 		expect([seriesBy(final), seriesBy(final + 1) > 0]).toEqual([0, true]);
