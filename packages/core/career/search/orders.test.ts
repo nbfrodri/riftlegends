@@ -18,7 +18,7 @@ const order = (game: MarketGame, person = "cy") =>
 const searches = (game: MarketGame) =>
 	marketSearches.parse(game.query("market.searches", {}));
 
-it("E1: only the club's assistant and analysts can take one order each", () => {
+it("E1: the club's assistant and analysts can take one order each", () => {
 	const game = staffMarket();
 	const [started] = order(game);
 	expect(careerFacts.schema.parse(started)).toMatchObject({
@@ -48,6 +48,22 @@ it("E1: only the club's assistant and analysts can take one order each", () => {
 		running: [{ person: "cy" }],
 		lists: [],
 	});
+});
+
+it("E1, P9: the director appraises unless out searching", () => {
+	const game = staffMarket();
+	const by = () => game.query("market.appraisal", { player: "shoal-mid" }).by;
+	game.send("staff.assign", {
+		team: "forge",
+		post: { role: "sportingDirector" },
+		person: "bo",
+	});
+	expect(by()).toBe("bo");
+	order(game, "bo");
+	expect(by()).toBe("cy");
+	expect(reopened(game).career?.searches).toEqual(careerOf(game).searches);
+	game.send("search.cancel", { person: "bo" });
+	expect(by()).toBe("bo");
 });
 
 it("E2: the next analyst appraises, or nobody, until they return", () => {

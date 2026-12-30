@@ -23,39 +23,57 @@ export const careerFact = ({ type }: CoreFact) =>
 	type.startsWith("career.") || type.startsWith("competition.");
 
 /**
- * The standings of the first of the team's phases that has a table, and what
- * its places give. Pending only while a table it has is on its way.
+ * The standings of the first of the team's phases that has a table. Pending
+ * only while a table it has is on its way.
  */
-export function useHomeStandings(
-	session: number,
-	team: string | undefined,
-	phases: readonly Phase[],
-) {
+export function useHomeTable(session: number, phases: readonly Phase[]) {
 	const stage = phases.find(({ row }) => !isBracket(row));
 	const at = {
 		competition: stage?.competition ?? "",
 		stage: stage?.stage ?? "",
 	};
-	const options = { affectedBy: careerFact, enabled: stage !== undefined };
-	const query = { v: CONTRACT_VERSION, sessionId: session } as const;
-	const standings = useCoreQuery(
-		{ ...query, kind: "competition.standings", params: at },
-		options,
-	);
-	const race = useCoreQuery(
+	const { data, error, isPending } = useCoreQuery(
 		{
-			...query,
-			kind: "competition.race",
-			params: { ...at, team: team ?? "" },
+			v: CONTRACT_VERSION,
+			sessionId: session,
+			kind: "competition.standings",
+			params: at,
 		},
-		options,
+		{ affectedBy: careerFact, enabled: stage !== undefined },
 	);
 	return {
 		stage,
-		data: standings.data,
+		at,
+		data,
+		error,
+		isPending: stage !== undefined && isPending,
+	};
+}
+
+export type HomeTable = ReturnType<typeof useHomeTable>;
+
+/** That table and what its places give the team. */
+export function useHomeStandings(
+	session: number,
+	team: string | undefined,
+	phases: readonly Phase[],
+) {
+	const table = useHomeTable(session, phases);
+	const enabled = table.stage !== undefined;
+	const race = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			sessionId: session,
+			kind: "competition.race",
+			params: { ...table.at, team: team ?? "" },
+		},
+		{ affectedBy: careerFact, enabled },
+	);
+	return {
+		...table,
 		race: race.data ?? undefined,
-		error: standings.error ?? race.error,
-		isPending: stage !== undefined && (standings.isPending || race.isPending),
+		error: table.error ?? race.error,
+		isPending: table.isPending || (enabled && race.isPending),
 	};
 }
 

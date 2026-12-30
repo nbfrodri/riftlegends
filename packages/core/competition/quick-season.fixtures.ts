@@ -104,10 +104,10 @@ export function quickYear(
 }
 
 /** The year of a league alone, without the events its places lead to. */
-export function leagueYear(league: string) {
+export function leagueYear(league: string, results = 0) {
 	const { competitions, teams } = realSeason(7);
 	const own = competitions.find(({ id }) => id === league);
-	return quickYear(7, 0, {
+	return quickYear(7, results, {
 		competitions: [{ ...own, slots: [] }],
 		teams: teams.filter(({ competition }) => competition === league),
 	});

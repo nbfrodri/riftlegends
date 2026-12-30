@@ -113,6 +113,7 @@ function HomeOf({
 		mail: mail.data ?? [],
 		news: news.data ?? [],
 		weekly: data.weekly.data,
+		question: data.decision.data,
 		content,
 		teamName,
 		nameOf,
@@ -217,7 +218,7 @@ function ClubHome({
 				<NextSeries
 					home={home}
 					season={season}
-					standings={standings}
+					table={data.table}
 					places={data.places}
 					mine={mine}
 					rival={rival}

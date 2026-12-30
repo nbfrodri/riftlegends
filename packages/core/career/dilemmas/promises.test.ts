@@ -18,6 +18,7 @@ import { careerOf, change } from "../prestige.fixtures";
 import { dayOf } from "../waiting";
 import {
 	type AskedGame,
+	answer,
 	askedAbout,
 	askedBy,
 	askedCareer,
@@ -278,6 +279,39 @@ describe("no signings in a window", () => {
 		expect(negotiationOf(market(game), "shoal-sub")?.status).toBe("open");
 	});
 
+	/** What the answer that gives it says before it is chosen. */
+	const said = (game: AskedGame) => {
+		askNow(game, [{ ...quiet, id: "yes" }, { id: "nothing" }]);
+		return openOf(game).options;
+	};
+
+	it("says its last day, the one it is settled after", () => {
+		const game = askedAbout([], ROW);
+		const [yes, nothing] = said(game);
+		expect(nothing).not.toHaveProperty("closes");
+		answer(game, "yes");
+		expect(yes?.closes).toBe(progress(game)[0]?.day);
+		expect(yes?.closes).toEqual(expect.any(Number));
+	});
+
+	it("says how many offers it takes back, and takes back those", () => {
+		const game = askedAbout([], ROW);
+		for (const player of ["forge-top", SUB, "shoal-sub", "breakwater-top"])
+			free(game, player);
+		const isWithdrawn = tells("market.offerAnswered");
+		// One for the empty position, which the word lets go on.
+		expect(offer(game, "breakwater-top").ok).toBe(true);
+		expect(said(game)[0]).not.toHaveProperty("withdraws");
+		const other = askedAbout([], ROW);
+		free(other, "shoal-sub");
+		expect(offer(other, "shoal-sub").ok).toBe(true);
+		const [yes, nothing] = said(other);
+		expect(yes?.withdraws).toBe(1);
+		expect(nothing).not.toHaveProperty("withdraws");
+		expect(isWithdrawn(answer(other, "yes"))).toBe(true);
+		expect(isWithdrawn(answer(game, "yes"))).toBe(false);
+	});
+
 	it.each(["before", "after"] as const)(
 		"covers an empty position once, with two offers made %s it",
 		(when) => {
@@ -310,6 +344,28 @@ describe("no signings in a window", () => {
 		const facts = game.send("market.offer", {
 			...{ player, fee, salary: 3_000_000, years: 2 },
 		});
+		expect(typesOf(facts)).toContain("market.transferred");
+		expect(facts).toContainEqual(
+			expect.objectContaining({ offerId, answer: "withdrawn", day: -1 }),
+		);
+	});
+
+	it("binds the sporting director, whose signings fill the position too (#1621)", () => {
+		const game = askedAbout([], ROW);
+		game.send("staff.assign", {
+			...{ team: "forge", person: "cy" },
+			post: { role: "sportingDirector" },
+		});
+		for (const player of ["forge-top", SUB, "shoal-sub"]) free(game, player);
+		take(game, quiet);
+		const delegate = (player: string) =>
+			game.attempt("market.delegate", { player });
+		expect(delegate("shoal-mid")).toMatchObject({
+			error: { code: "promised-no-signings" },
+		});
+		expect(offer(game, "shoal-sub").ok).toBe(true);
+		const { offerId } = negotiationOf(market(game), "shoal-sub") ?? {};
+		const facts = game.send("market.delegate", { player: "breakwater-top" });
 		expect(typesOf(facts)).toContain("market.transferred");
 		expect(facts).toContainEqual(
 			expect.objectContaining({ offerId, answer: "withdrawn", day: -1 }),

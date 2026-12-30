@@ -167,6 +167,30 @@ describe("leagueRange", () => {
 		expect(leagueRange("A", input, 0)).toEqual({ best: 1, worst: 2 });
 		expect(leagueRange("D", input, 0)).toEqual({ best: 4, worst: 4 });
 	});
+
+	it("takes every rival as able from twelve on, which costs nothing", () => {
+		// The first team has the only win. Nine rivals meet in a circle, so only
+		// they can reach it; the others have nothing left.
+		const range = (size: number) => {
+			const [own = "", ...rivals] = Array.from(
+				{ length: size },
+				(_, i) => `${i}`,
+			);
+			const circle = rivals.slice(0, 9);
+			return leagueRange(own, {
+				teams: [own, ...rivals],
+				results: [{ a: own, b: rivals[0] ?? "", winsA: 1, winsB: 0 }],
+				fixtures: circle.map((a, i) => ({
+					a,
+					b: circle[(i + 1) % 9] ?? "",
+					bestOf: 1,
+				})),
+				table: () => [],
+			});
+		};
+		expect(range(12)).toEqual({ best: 1, worst: 10 });
+		expect(range(13)).toEqual({ best: 1, worst: 13 });
+	});
 });
 
 describe("settledCriteria", () => {

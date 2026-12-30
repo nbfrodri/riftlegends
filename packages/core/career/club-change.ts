@@ -58,8 +58,10 @@ export function acceptOffer(
 	if (season.pending) return reject("wrong-action");
 	const board = arrivalObjectives(season, career, offer.team);
 	const left = leaveStaff(career, dayOf(career.season));
+	// The instructions were for the director of that club, with its money.
+	const { directorLimits: _, ...kept } = left.career;
 	const moved = handOver({
-		...left.career,
+		...kept,
 		team: offer.team,
 		aiBoards: reviewAiBoards(
 			season,

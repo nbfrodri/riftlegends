@@ -21,7 +21,7 @@ import { PlayerPortrait } from "../../draft/board/player-card";
 import { TeamCrest } from "../../draft/team-crest";
 import { capitalize } from "../objective-text";
 import { startersOf } from "../starters";
-import { type HomeStandings, type TableRead, tableOf } from "./home-standings";
+import { type HomeTable, type TableRead, tableOf } from "./home-standings";
 import { PlayedSeries } from "./played-series";
 import { body, figure, opens } from "./section";
 import type { ProfileRead } from "./team-profile";
@@ -58,7 +58,7 @@ export const heroColumns =
 interface HeroProps {
 	home: CareerOverview;
 	season: SeasonOverview;
-	standings: HomeStandings;
+	table: HomeTable;
 	/** Where each side stands in the world. */
 	places: { mine: number | undefined; rival: number | undefined };
 	mine: ProfileRead;
@@ -76,8 +76,8 @@ export function NextSeries(props: HeroProps) {
 	const where = (series: { competition: string; stage: string }) =>
 		whereText(t, season, series);
 	const shared = { year: home.year, where, teamName };
-	const { standings, places, size } = props;
-	const sides = { standings, size, teamName };
+	const { table, places, size } = props;
+	const sides = { table, size, teamName };
 	return (
 		<section
 			aria-labelledby={title}
@@ -253,7 +253,7 @@ export function When({
 }
 
 export function Side({
-	standings,
+	table,
 	world,
 	size,
 	teamName,
@@ -265,7 +265,7 @@ export function Side({
 	children,
 }: Pick<HeroProps, "size" | "teamName"> & {
 	id: string;
-	standings: TableRead;
+	table: TableRead;
 	/** Where it stands in the world. */
 	world: number | undefined;
 	profile: ProfileRead;
@@ -320,7 +320,7 @@ export function Side({
 					) : (
 						<p className={nameLines}>{name}</p>
 					)}
-					<Places id={id} standings={standings} world={world} away={away} />
+					<Places id={id} table={table} world={world} away={away} />
 				</div>
 			</div>
 			{profile.error ? (
@@ -384,26 +384,24 @@ function Handle({
 /** Where a team stands in its table, once it has played, and in the world. */
 function Places({
 	id,
-	standings,
+	table,
 	world,
 	away,
 }: {
 	id: string;
-	standings: TableRead;
+	table: TableRead;
 	world: number | undefined;
 	away: boolean;
 }) {
 	const { t } = useTranslation();
-	const row = tableOf(standings.data, id).find(({ team }) => team === id);
-	const table = () => {
-		if (standings.data?.groups) return "group";
-		return isInternational(standings.stage?.competition ?? "")
-			? "event"
-			: "league";
+	const row = tableOf(table.data, id).find(({ team }) => team === id);
+	const scope = () => {
+		if (table.data?.groups) return "group";
+		return isInternational(table.stage?.competition ?? "") ? "event" : "league";
 	};
 	const stands = [
 		...(row && row.seriesWins + row.seriesLosses > 0
-			? [{ n: row.rank, of: table() } as const]
+			? [{ n: row.rank, of: scope() } as const]
 			: []),
 		...(world ? [{ n: world, of: "world" } as const] : []),
 	];

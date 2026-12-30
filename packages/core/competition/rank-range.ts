@@ -21,7 +21,7 @@ interface Pair {
 /** The most ways to end that are ranked one by one: four Bo3, a matchday. */
 const WAYS = 256;
 /** Above it, 2^n sets are too many: every rival is taken as able. */
-const RIVALS = 15;
+const RIVALS = 11;
 
 /** The criteria that the series themselves decide, up to the first that waits. */
 export function settledCriteria(criteria: readonly Criterion[]) {

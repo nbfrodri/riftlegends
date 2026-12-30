@@ -80,6 +80,11 @@ const inputArb: fc.Arbitrary<StaffValueInput> = fc.record({
 });
 
 describe("T6: the staff value", () => {
+	test("a director is worth 40% of the base", () => {
+		const director = coach({ position: "sportingDirector" });
+		expect(staffMarketValue(director).value).toBe(1_100_000);
+	});
+
 	test("a head coach of level 90 in the best league", () => {
 		expect(staffMarketValue(coach())).toEqual({
 			value: 1_375_000,

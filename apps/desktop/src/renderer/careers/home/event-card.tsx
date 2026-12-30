@@ -140,7 +140,8 @@ function Upcoming({
 			);
 		return (
 			<Side
-				{...{ id, away, size, standings, teamName }}
+				{...{ id, away, size, teamName }}
+				table={standings}
 				profile={read.profile}
 				world={read.world}
 				onOpen={onOpenTeam}
@@ -194,7 +195,8 @@ function Champion({
 	return (
 		<div className={cn("grid min-h-0 gap-3", heroColumns)}>
 			<Side
-				{...{ size, standings, teamName }}
+				{...{ size, teamName }}
+				table={standings}
 				id={champion.id}
 				profile={champion.profile}
 				world={champion.world}

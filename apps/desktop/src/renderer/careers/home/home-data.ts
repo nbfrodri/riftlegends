@@ -5,13 +5,14 @@ import {
 	useTeamNames,
 } from "../../competition/season";
 import { useCoreQuery } from "../../core";
+import { useOpenDecision } from "../decision/decision";
 import { useFinances } from "../finances";
 import { useNews } from "../news/news-data";
 import { useOffers, useWaitingMail } from "../offers";
 import { useTrajectory } from "../trajectory";
 import { useHomeEvent } from "./event-data";
-import { homePhases, isBracket, type Phase } from "./home-phase";
-import { careerFact, useHomeStandings } from "./home-standings";
+import { isBracket, type Phase, seriesPhases, shownPhases } from "./home-phase";
+import { careerFact, useHomeStandings, useHomeTable } from "./home-standings";
 import { TOP } from "./ranking-card";
 import { useTeamProfile } from "./team-profile";
 
@@ -66,7 +67,8 @@ export function useHomeData(session: number) {
 	const home: CareerOverview | undefined = career.data ?? undefined;
 	const sacked = home?.sacked;
 	const club = sacked ? undefined : home;
-	const phases = club && season ? homePhases(club, season) : [];
+	const series = club && season ? seriesPhases(club, season) : [];
+	const phases = club ? shownPhases(club, series) : [];
 	const standings = useHomeStandings(session, club?.team, phases);
 	const reads = {
 		bracket: useHomeBracket(session, phases[0]),
@@ -87,8 +89,11 @@ export function useHomeData(session: number) {
 		news: useManagerNews(session),
 		weekly: useNews(session),
 		mail: useWaitingMail(session),
+		decision: useOpenDecision(session),
 		finances: useFinances(session),
 		standings,
+		/** The table the next series is in, or the one that led to its bracket. */
+		table: useHomeTable(session, series),
 		mine: useTeamProfile(session, club?.team),
 		rival: useTeamProfile(session, club?.next?.opponent),
 		event: useHomeEvent(session, club, season, standings),
