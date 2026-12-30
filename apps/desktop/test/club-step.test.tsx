@@ -12,6 +12,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
 import { ClubStep } from "../src/renderer/careers/club/club-step";
+import { randomClub } from "../src/renderer/careers/club/random-club";
 import { DraftContentProvider } from "../src/renderer/draft/session";
 import { currency } from "../src/renderer/settings/currency";
 import { fakeAssets } from "./fake-assets";
@@ -175,6 +176,7 @@ function Harness(props: {
 	onPick: (club: string) => void;
 	onNext: () => void;
 	error?: CoreError;
+	random?: () => number;
 }) {
 	const [value, setValue] = useState(props.initial);
 	return (
@@ -188,6 +190,7 @@ function Harness(props: {
 			onNext={props.onNext}
 			error={props.error}
 			title={<h1>Nueva carrera</h1>}
+			{...(props.random && { random: props.random })}
 		/>
 	);
 }
@@ -199,6 +202,7 @@ async function open(
 		locale?: string;
 		error?: CoreError;
 		photos?: Record<string, string>;
+		random?: () => number;
 	} = {},
 ) {
 	const onPick = vi.fn();
@@ -216,6 +220,7 @@ async function open(
 					onPick={onPick}
 					onNext={onNext}
 					{...(options.error && { error: options.error })}
+					{...(options.random && { random: options.random })}
 				/>
 			</DraftContentProvider>
 		</AssetsProvider>,
@@ -556,6 +561,67 @@ describe("the comparison", () => {
 		]);
 		await user.click(screen.getByRole("button", { name: "Siguiente" }));
 		expect(onNext).toHaveBeenCalledOnce();
+	});
+});
+
+describe("«Al azar» (#2240)", () => {
+	const all = [lck, lpl].flatMap(({ teams }) => teams.map(({ id }) => id));
+	const dice = () => screen.getByRole("button", { name: "Al azar" });
+
+	test("every club of every league can come up but the one there is", () => {
+		for (const current of all) {
+			const rest = all.filter((id) => id !== current);
+			const drawn = rest.map((_, index) =>
+				randomClub([lck, lpl], current, () => (index + 0.5) / rest.length),
+			);
+			expect(drawn).toEqual(rest);
+		}
+	});
+
+	test("both ends of the draw give a club, and a lone club none", () => {
+		expect(randomClub([lck, lpl], "Alpha", () => 0)).toBe("Beta");
+		expect(randomClub([lck, lpl], "Alpha", () => 1 - 2 ** -53)).toBe(
+			all.at(-1),
+		);
+		const alone = { ...lck, teams: lck.teams.slice(0, 1) };
+		expect(randomClub([alone], "Alpha", () => 0.5)).toBeUndefined();
+	});
+
+	test("shows the club with its league as if it had been chosen", async () => {
+		const { user, onPick } = await open({ random: () => 0.999 });
+		const last = all.at(-1) ?? "";
+		await user.click(dice());
+		expect(onPick).toHaveBeenLastCalledWith(last);
+		expect(ladder("LPL")).toBeTruthy();
+		expect(step(last).checked).toBe(true);
+		expect(poster(last)).toBeTruthy();
+		await user.click(step(lpl.teams[0]?.id ?? ""));
+		expect(onPick).toHaveBeenLastCalledWith(lpl.teams[0]?.id);
+	});
+
+	test("the keyboard draws again and again, and the reader hears each club", async () => {
+		const { user } = await open({ random: () => 0 });
+		dice().focus();
+		await user.keyboard("{Enter}");
+		expect(screen.getByRole("status").textContent).toBe("Beta, LCK");
+		await user.keyboard(" ");
+		expect(screen.getByRole("status").textContent).toBe("Alpha, LCK");
+		expect(document.activeElement).toBe(dice());
+		await user.click(step("Gamma"));
+		expect(screen.getByRole("status").textContent).toBe("");
+	});
+
+	test("ends the comparison there was", async () => {
+		const { user } = await open({ random: () => 0 });
+		await user.click(compare());
+		await user.click(dice());
+		expect(screen.queryByRole("region", { name: "Cara a cara" })).toBeNull();
+		expect(poster("Beta")).toBeTruthy();
+	});
+
+	test("is not there with a single club", async () => {
+		await open({ leagues: [{ ...lck, teams: lck.teams.slice(0, 1) }] });
+		expect(screen.queryByRole("button", { name: "Al azar" })).toBeNull();
 	});
 });
 
