@@ -110,6 +110,7 @@ function HomeOf({
 		mail: mail.data ?? [],
 		news: news.data ?? [],
 		weekly: data.weekly.data,
+		question: data.decision.data,
 		content,
 		teamName,
 		nameOf,

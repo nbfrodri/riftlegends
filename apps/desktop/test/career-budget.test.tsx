@@ -480,3 +480,19 @@ describe("«Reunión con la directiva» on Inicio while «Pedir más» is open",
 		await waitFor(async () => expect(await offered()).toBeNull());
 	});
 });
+
+test("a decision has its line in the limit it moves this season (#2090)", async () => {
+	const { budget, says } = await meet("es-ES", (view) => ({
+		...view,
+		adjusted: [0, 1].map((later) => ({
+			...{ dilemma: `d${later}`, situation: "board-challenge" },
+			...{ kind: "transfers", season: view.season + later, amount: -104_000 },
+		})) as never,
+	}));
+	const terms = within(group(budget, says.transfers))
+		.getAllByRole("term")
+		.map(plain);
+	expect(terms.filter((term) => term === "El reto")).toHaveLength(1);
+	expect(plain(group(budget, says.transfers))).toContain("El reto−104.000 $");
+	expect(plain(group(budget, says.wages))).not.toContain("El reto");
+});

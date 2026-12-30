@@ -1,4 +1,5 @@
 import type { CareerOverview, MailMessage } from "@rift-legends/contracts";
+import { dilemmaName } from "@rift-legends/i18n";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -123,14 +124,17 @@ function useBenchText({ teamName }: MailContext) {
 	};
 }
 
-/** Its own words and figures come with its card (#2090). */
-function useDecision({ home, teamName }: MailContext): Told {
+/** Whom it is about, or the club, and the name of the decision (#2090). */
+function useDecisionText({ home, teamName, nameOf }: MailContext) {
 	const { t } = useTranslation();
-	const club = teamName(home.team);
-	return {
-		picture: <TeamCrest id={home.team} name={club} className={crest} />,
-		text: t("career.mail.decision"),
-	};
+	return ({ situation, about: [who] }: MessageOf<"dilemma">): Told => ({
+		picture: who ? (
+			<Portrait id={who} handle={nameOf(who)} />
+		) : (
+			<TeamCrest id={home.team} name={teamName(home.team)} className={crest} />
+		),
+		text: dilemmaName(t, situation),
+	});
 }
 
 export function useMailAlerts(
@@ -143,7 +147,7 @@ export function useMailAlerts(
 	const counter = useCounterText(context);
 	const requests = useRequestsAlert(context);
 	const bench = useBenchText(context);
-	const decision = useDecision(context);
+	const decision = useDecisionText(context);
 	const told = (message: MailMessage): Told => {
 		switch (message.kind) {
 			case "offers":
@@ -155,7 +159,7 @@ export function useMailAlerts(
 			case "bench":
 				return bench(message);
 			case "dilemma":
-				return decision;
+				return decision(message);
 		}
 	};
 	return mail.map((message) => ({

@@ -7,6 +7,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { currency } from "../src/renderer/settings/currency";
 import { careersCore } from "./careers-core";
+import { promise, withDecisions } from "./decision-kit";
 import { openCareer } from "./open-career";
 import { withFinances } from "./with-finances";
 
@@ -83,9 +84,11 @@ const plain = (element: Element | null | undefined) =>
 async function open(
 	locale: Locale = "es-ES",
 	change: (view: CareerFinances) => CareerFinances = (view) => view,
+	promises: Parameters<typeof withDecisions>[2] = [],
 ) {
 	careers.create({ name: "Forge", staff: [coach] });
 	const apis = careers.apis();
+	withDecisions(apis, null, promises);
 	let view: CareerFinances | undefined;
 	withFinances(apis, (real) => {
 		view = change(real);
@@ -429,5 +432,71 @@ describe("on Inicio", () => {
 		const before = panel();
 		await user.click(await meeting.findByRole("button", { name: "Pedir más" }));
 		await waitFor(() => expect(panel()).not.toBe(before));
+	});
+});
+
+describe("what the decisions move (#2090)", () => {
+	const line = (
+		kind: "transfers" | "wageCap",
+		season: number,
+		amount: number,
+		change: object = {},
+	) => ({
+		...{ dilemma: `d${amount}`, situation: "board-challenge" },
+		...{ kind, season, amount },
+		...change,
+	});
+	const adjusted =
+		(...lines: ((season: number) => object)[]) =>
+		(view: CareerFinances): CareerFinances => ({
+			...busy(view),
+			adjusted: lines.map((of) => of(view.season)) as never,
+		});
+	const pending = () =>
+		within(screen.getByRole("region", { name: /^Pendiente para \d+$/ }))
+			.getAllByRole("listitem")
+			.map(plain)
+			.map((text) => text.replace(/\s+/g, " ").trim());
+
+	test("has the name of the decision in the breakdown of each limit", async () => {
+		await openFinances(
+			"es-ES",
+			adjusted(
+				(season) => line("transfers", season, 208),
+				(season) => line("wageCap", season, -90, { situation: undefined }),
+			),
+		);
+		expect(figure(region(es.budget), "Libre para fichar")).toContain(
+			"Concedido al pedir más: 250 $. El reto: +208 $. Ventas",
+		);
+		expect(figure(region(es.wages), "Libre para sueldos")).toContain(
+			"Una decisión tuya: −90 $",
+		);
+		expect(screen.queryByRole("region", { name: /^Pendiente/ })).toBeNull();
+	});
+
+	test("shows on screen what is settled for next year", async () => {
+		const { view } = await openFinances(
+			"es-ES",
+			adjusted((season) => line("transfers", season + 1, 260_000)),
+		);
+		expect(
+			screen.getByRole("region", { name: `Pendiente para ${view.season + 1}` }),
+		).toBeTruthy();
+		expect(pending()).toEqual(["El reto +260.000 $ para fichar"]);
+	});
+
+	test("and both ends of what is promised, but not what is of this year", async () => {
+		await openFinances("es-ES", undefined, [
+			promise(),
+			promise({
+				dilemma: "other",
+				kept: [{ kind: "transfers", season: "this", amount: 5, share: 0 }],
+				broken: [],
+			}),
+		]);
+		expect(pending()).toEqual([
+			"El reto Si cumples +260.000 $ para fichar Si no cumples −156.000 $ para fichar",
+		]);
 	});
 });
