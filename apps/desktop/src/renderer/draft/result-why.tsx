@@ -17,6 +17,9 @@ import { playerProfile, teamName, useSeriesOptions } from "./session";
 type Dispute = GameResult["disputes"][number];
 type CauseKey = MatchEvent["causes"][number]["key"];
 
+/** A dispute can have over ten causes; past the first few they barely weighed. */
+const ALSO_SHOWN = 3;
+
 /**
  * What to say of each dispute: the cause that weighed most for its winner,
  * unless an earlier one said it already and there is another.
@@ -29,7 +32,8 @@ function reasonsOf(disputes: readonly Dispute[]) {
 			.map(({ key }) => key);
 		const main = helped.find((key) => !told.has(key)) ?? helped[0];
 		if (main) told.add(main);
-		return { event, main, rest: helped.filter((key) => key !== main) };
+		const rest = helped.filter((key) => key !== main).slice(0, ALSO_SHOWN);
+		return { event, main, rest };
 	});
 }
 
@@ -168,7 +172,7 @@ export function ResultWhy(props: {
 			</div>
 			<ul
 				aria-labelledby={id}
-				className="mt-1.5 flex gap-4 short:mt-0.5 short:gap-3"
+				className="mt-1.5 flex gap-4 short:mt-1 short:gap-3"
 			>
 				{reasonsOf(game.disputes).map((reason, i) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: the disputes keep the core's order
