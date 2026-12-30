@@ -59,7 +59,11 @@ function inTwo(previous: AiBoard["previous"], ...met: boolean[]) {
 	const two = inTwoSplits(season.season);
 	const asked = boardObjectives(prestigeContent(two, finances), "shoal");
 	expect(asked.objectives).toHaveLength(2);
-	const current = { season: year, objectives: verdicts(...met) };
+	const objectives = verdicts(...met).map((verdict, n) => ({
+		...verdict,
+		id: asked.objectives[n]?.id ?? verdict.id,
+	}));
+	const current = { season: year, objectives };
 	return withBoard(
 		{ ...after(), previous, current },
 		{ season: { ...season, season: two } },

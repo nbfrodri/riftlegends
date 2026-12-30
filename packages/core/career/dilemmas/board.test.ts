@@ -218,9 +218,8 @@ describe("D2, the last chance", () => {
 	});
 
 	it("ends in the sacking if the job at stake is lost by far", () => {
-		// Fifth of six: far from the final, which the stake asks for again.
-		const four = ["shoal", "breakwater", "sunspoke", "nightjar"];
-		const game = inDanger(true, four);
+		// Fourth of six, it reaches the playoffs, always far from the final.
+		const game = inDanger(true, ["shoal", "breakwater", "sunspoke"]);
 		expect(careerOf(game).career.sacked).toBeNull();
 		answer(game, "stake-the-job");
 		const told = ofDecisions(stepUntil(game, judged));
