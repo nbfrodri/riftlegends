@@ -116,6 +116,16 @@ function lowered(people: readonly Chin[]): number[] {
 	return chins;
 }
 
+/**
+ * What shows of a photo with a background: its box as a portrait, down to where
+ * the person ends, with the corners of the app's controls.
+ */
+export const portrait = ({ image, box: [x, y, width] }: PhotoHead) => {
+	const side = (pixels: number) => `${((pixels / image[0]) * 100).toFixed(2)}%`;
+	const top = `${((y / image[1]) * 100).toFixed(2)}%`;
+	return `inset(${top} ${side(image[0] - x - width)} 0 ${side(x)} round 4px)`;
+};
+
 /** How the shoulders fall to the cut sleeve, in heights of the head. */
 const SLEEVE = [
 	[0, 0],

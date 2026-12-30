@@ -8,12 +8,21 @@ import {
 // in the W3C's Media Fragments; `size` and `end` are ours: the
 // image they are read off, and the row where the person ends.
 
-const fragment = /#xywh=(\d+),(\d+),(\d+),(\d+)&size=(\d+),(\d+)&end=(\d+)$/;
+const fragment =
+	/#xywh=(\d+),(\d+),(\d+),(\d+)&size=(\d+),(\d+)&end=(\d+)(&background)?$/;
 
-export const withHead = (url: string, head: PhotoHead | undefined) =>
+/** `background`: the person is not cut out, and the box is their portrait. */
+export const withHead = (
+	url: string,
+	head: PhotoHead | undefined,
+	background = false,
+) =>
 	head
-		? `${url}#xywh=${head.box.join()}&size=${head.image.join()}&end=${head.end}`
+		? `${url}#xywh=${head.box.join()}&size=${head.image.join()}&end=${head.end}${background ? "&background" : ""}`
 		: url;
+
+export const hasBackground = (url: string) =>
+	fragment.exec(url)?.[8] !== undefined;
 
 /** The head in a photo's address; `undefined` when nobody measured it. */
 export function headIn(url: string): PhotoHead | undefined {

@@ -233,6 +233,8 @@ Ejecuta el comando desde la raíz con acceso a los servidores de Riot. Reutiliza
 
 Después añade las de campeones y finalistas de `past-titles.json` que aún no tienen ([champion-photos.ts](champion-photos.ts), #2220). Busca su nick en todos los equipos de `getTeams`, también los archivados, y solo acepta la foto si el equipo lo confirma: un club con el que jugó una final o el equipo de leyendas de su liga (este último, solo si nadie más usa ese nick). El mismo nick en otro equipo no vale.
 
+Las de Wikimedia Commons (`commons-photos.json`, #2220) **se eligen a mano** y ningún comando las cambia: un retrato claro, con licencia CC BY o CC BY-SA, de una categoría de la persona y con un club suyo en el título, la descripción o las categorías. Cada fila lleva la URL reducida (330, 500 o 960 px), SHA-256, tamaño, `head` con el encuadre del retrato y el crédito.
+
 Al descargar cada foto mide dónde está la cabeza, pelo incluido, por la silueta de su transparencia, y lo guarda en `head`: tamaño de la imagen y caja `x, y, ancho, alto` en píxeles, y la fila donde acaba la persona (`end`). La app encuadra con eso cada foto en cualquier hueco ([plan 11](../../docs/plans/11-datos-reales.md#fotos-de-jugadores-en-la-caché-360)). Si sale `no head found`, la app enseña esa foto entera y más pequeña, y un test falla hasta que se añade su caja en `photo-heads.ts`, con el SHA-256 de la foto. Mira también las fotos nuevas en la app. Si cambia la forma de medir, sube `headVersion` para que se vuelvan a leer.
 
 Admite `--cache-dir`, `--max-attempts` y `--offline`. En modo offline solo puede regenerar el manifiesto cuando la caché ya tiene todos los metadatos de las imágenes válidas. [Plan 11](../../docs/plans/11-datos-reales.md#fotos-de-jugadores-en-la-caché-360).

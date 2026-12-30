@@ -12,6 +12,7 @@ import {
 	shell,
 	utilityProcess,
 } from "electron";
+import commonsPhotos from "../../../../packages/core/content/real/commons-photos.json";
 import itemBuilds from "../../../../packages/core/content/real/item-builds.json";
 import leagueLogos from "../../../../packages/core/content/real/leagues.json";
 import teamLogos from "../../../../packages/core/content/real/logos.json";
@@ -110,7 +111,7 @@ async function start() {
 		upscale: upscaleInWorker,
 		// The present ones first: a cut leaves out the past clubs (#2109).
 		logos: [...teamLogos.logos, ...pastLogos.logos],
-		photos: Array.isArray(playerPhotos.photos) ? playerPhotos.photos : [],
+		photos: [...playerPhotos.photos, ...commonsPhotos.photos],
 		leagueLogos: leagueLogos.leagues,
 		sounds: championSelectSounds,
 		itemBuilds,

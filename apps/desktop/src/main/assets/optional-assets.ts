@@ -1,5 +1,5 @@
 import { dirname } from "node:path";
-import { realPhotoSchema } from "@rift-legends/contracts/real-photos";
+import { anyPhotoSchema } from "@rift-legends/contracts/real-photos";
 import { withHead } from "../../shared/photo-head";
 import { cachePath } from "./disk";
 import {
@@ -66,16 +66,16 @@ export function createOptionalAssets(
 
 	/** Untrusted snapshot rows; the ones that are not a photo are skipped. */
 	const photoRows = photos.flatMap((photo) => {
-		const parsed = realPhotoSchema.safeParse(photo);
+		const parsed = anyPhotoSchema.safeParse(photo);
 		return parsed.success ? [parsed.data] : [];
 	});
 	/** Where the head is, by the bytes it was measured on (#2066). */
-	const heads = new Map(photoRows.map(({ sha256, head }) => [sha256, head]));
+	const measured = new Map(photoRows.map((photo) => [photo.sha256, photo]));
 
 	/** An id listed twice is skipped altogether, even before the first sync. */
-	const sources = photoRows.map(({ player, head: _, ...source }) => ({
+	const sources = photoRows.map(({ player, url, sha256, size, mime }) => ({
 		id: player,
-		...source,
+		...{ url, sha256, size, mime },
 	}));
 	const counts = new Map<string, number>();
 	for (const { id } of sources) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -148,7 +148,8 @@ export function createOptionalAssets(
 					id,
 					withHead(
 						`rift-asset://photos/${path}?v=${sha256}`,
-						heads.get(sha256),
+						measured.get(sha256)?.head,
+						"credit" in (measured.get(sha256) ?? {}),
 					),
 				]),
 			);

@@ -1,9 +1,9 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
-import { headIn } from "../../shared/photo-head";
+import { hasBackground, headIn } from "../../shared/photo-head";
 import { useSize } from "../use-size";
 import { softEdges } from "./photo-framing";
-import { outline, type Standing, standing } from "./team-framing";
+import { outline, portrait, type Standing, standing } from "./team-framing";
 
 export interface TeamPhotoPerson {
 	readonly id: string;
@@ -84,7 +84,7 @@ export function TeamPhoto({
 							alt=""
 							onError={mate.onError}
 							className="absolute max-w-none"
-							style={photoStyle(mate.head, place)}
+							style={photoStyle(mate.head, place, hasBackground(mate.src))}
 						/>
 					) : (
 						mate.drawing
@@ -136,6 +136,7 @@ function Slot({
 function photoStyle(
 	measured: NonNullable<ReturnType<typeof headIn>>,
 	{ head: [, tall], chin }: Standing,
+	background: boolean,
 ): CSSProperties {
 	const { image, box } = measured;
 	const [x, y, width, height] = box;
@@ -144,7 +145,15 @@ function photoStyle(
 		height: percent(image[1], height),
 		left: percent(-x, width),
 		top: percent(-y, height),
-		clipPath: outline(measured, tall, ((y + height) / height) * tall + chin),
-		...softEdges(measured, SIDE),
+		...(background
+			? { clipPath: portrait(measured) }
+			: {
+					clipPath: outline(
+						measured,
+						tall,
+						((y + height) / height) * tall + chin,
+					),
+					...softEdges(measured, SIDE),
+				}),
 	};
 }
