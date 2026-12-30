@@ -17,6 +17,7 @@ import { useHomeAlerts } from "./home/alert-sources";
 import { AlertList } from "./home/alerts";
 import { Board } from "./home/board";
 import { CalledPlayer } from "./home/called-player";
+import { useDevelopmentReport } from "./home/development-report";
 import { type HomeData, useHomeData } from "./home/home-data";
 import { Standings } from "./home/home-standings";
 import { NextSeries } from "./home/next-series";
@@ -114,14 +115,23 @@ function HomeOf({
 		nameOf,
 		openPlayer: setCall,
 	});
+	const development = useDevelopmentReport(home, content, setCall);
+	const shown = [
+		// The fourth at the latest, as the list shows four.
+		...alerts.slice(0, 3),
+		...development.alerts,
+		...alerts.slice(3),
+	];
 	const list = (
 		<>
-			<AlertList alerts={alerts} />
+			<AlertList alerts={shown} />
+			{development.report}
 			{call && content && (
 				<CalledPlayer
 					session={session}
 					content={content}
 					call={call}
+					view={call.view ?? "contract"}
 					fallback={heading}
 					onClose={() => setCall(null)}
 				/>
@@ -130,7 +140,7 @@ function HomeOf({
 	);
 	if (!home.sacked)
 		return (
-			<ClubHome {...props} roomy={!alerts.length}>
+			<ClubHome {...props} roomy={!shown.length}>
 				{list}
 			</ClubHome>
 		);
