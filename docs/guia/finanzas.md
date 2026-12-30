@@ -110,7 +110,7 @@ Está en la barra lateral, y el panel «Finanzas» de Inicio también la abre. S
 
 El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha y, los jugadores, también en el [Mercado](mercado.md).
 
-- **Es un rango** porque lo estima tu mejor analista (Detectar talento). Cuanto mejor es, más estrecho; sin analista, es el más ancho. La cifra real siempre está dentro, pero no tiene por qué estar en el centro.
+- **Es un rango** porque lo estima el mejor entre tus analistas (Detectar talento) y tu director deportivo (su nivel). Cuanto mejor es, más estrecho; sin ninguno, es el más ancho. La cifra real siempre está dentro, pero no tiene por qué estar en el centro.
 - **Por qué vale eso** sale al pasar el ratón por el valor: quién lo estima y qué sube o baja la cifra, cada cosa con una barra de una a tres partes.
 
 | Qué cuenta | Qué se lee |
@@ -127,7 +127,3 @@ El valor dice cuánto vale una persona hoy, jugador o staff. Lo ves en su ficha 
 - **El contrato no cambia el valor**, solo el precio de traspaso: cuantos más años le quedan, más pide su club, y nunca más que su [cláusula](mercado.md#el-contrato-de-un-jugador).
 
 **Ejemplo:** «1,6–2,1 M$» y «2.º ADC*» quiere decir que vale entre 1,6 y 2,1 millones y que, por lo que se ve, solo hay un ADC más caro en su liga.
-
-## En camino
-
-- Las instrucciones para el director deportivo ([plan 30](../plans/30-finanzas.md#4-troceado)).

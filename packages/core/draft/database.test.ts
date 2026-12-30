@@ -170,5 +170,5 @@ it("returns the staff and the level in each post", () => {
 	expect(staff?.members.map((m) => m.id)).toEqual(
 		realContent.match.staff?.map((m) => m.id),
 	);
-	expect(Object.keys(staff?.members[0]?.levels ?? {})).toHaveLength(5);
+	expect(Object.keys(staff?.members[0]?.levels ?? {})).toHaveLength(6);
 });

@@ -1,10 +1,11 @@
 import {
 	type ContentDatabase,
+	KNOWN_STAFF_ROLES,
 	ROLES,
 	type Role,
-	STAFF_ROLES,
 	type StaffId,
 	type StaffMember,
+	type StaffPost,
 	type StaffRole,
 } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
@@ -36,7 +37,7 @@ export function staffRows(data?: ContentDatabase) {
 }
 export type Member = ReturnType<typeof staffRows>[number];
 export function knownRole(
-	{ knownRole: post }: Pick<StaffMember, "knownRole">,
+	{ knownRole: post }: { knownRole: StaffMember["knownRole"] | StaffPost },
 	t: Translate,
 ) {
 	const label = t(`staff.role.${post.role}`);
@@ -100,7 +101,7 @@ export function StaffTable({
 					label={t("staff.known")}
 					searchLabel={t("staff.roleSearch")}
 					anyLabel={t("staff.all")}
-					items={STAFF_ROLES.map((value) => ({
+					items={KNOWN_STAFF_ROLES.map((value) => ({
 						value,
 						label: t(`staff.role.${value}`),
 					}))}
@@ -162,6 +163,11 @@ export function staffSlots(
 			role: "psychologist",
 			label: role("psychologist"),
 			id: posts?.psychologist,
+		},
+		{
+			role: "sportingDirector",
+			label: role("sportingDirector"),
+			id: posts?.sportingDirector,
 		},
 	];
 }
