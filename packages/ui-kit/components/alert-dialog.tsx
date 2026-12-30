@@ -67,6 +67,7 @@ export function AlertDialogContent({
 	body,
 	children,
 	className,
+	initialFocus,
 }: {
 	title: ReactNode;
 	description: ReactNode;
@@ -74,6 +75,8 @@ export function AlertDialogContent({
 	/** The buttons, Cancel first. */
 	children: ReactNode;
 	className?: string;
+	/** What takes the focus on opening, instead of the first control. */
+	initialFocus?: () => HTMLElement | null;
 }) {
 	return (
 		<Primitive.Portal>
@@ -83,6 +86,7 @@ export function AlertDialogContent({
 			/>
 			<Primitive.Popup
 				data-slot="alert-dialog"
+				{...(initialFocus && { initialFocus })}
 				className={withState(
 					`fixed top-1/2 left-1/2 z-50 w-[min(460px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 border border-line bg-panel p-6 text-text ${fade}`,
 					className,

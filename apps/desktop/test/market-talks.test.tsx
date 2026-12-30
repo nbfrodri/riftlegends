@@ -471,3 +471,23 @@ test("a link from another screen opens this view", async () => {
 	await act(() => router.navigate({ to: "/carrera/mercado" }));
 	await waitFor(() => expect(isOpen(/Jugadores/)).toBe(true));
 });
+
+test("a director the club's own limits stop does not wait for the user's (#1621)", async () => {
+	await openTalks({
+		negotiations: [
+			open({
+				asks: { by: "player", amount: 273_216 },
+				director: {
+					person: "bo",
+					level: 68,
+					limits: {},
+					saved: null,
+					stopped: "clubLimits",
+				},
+			}),
+		],
+	});
+	const [row] = await rows("Te toca responder");
+	expect(row).toContain("Los límites del club frenan a bo");
+	expect(row).not.toContain("otro límite");
+});

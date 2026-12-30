@@ -13,7 +13,7 @@ export interface TalkWords {
 	readonly club: string;
 }
 
-const last = (facts: readonly CoreFact[], type: string) =>
+export const last = (facts: readonly CoreFact[], type: string) =>
 	facts.filter((fact) => fact.type === type).at(-1);
 
 /** The figure of a counter; `null` if the answer has none. */
@@ -22,7 +22,7 @@ const askIn = (answer: CoreFact | undefined) =>
 
 /** They changed club, or signed again with theirs. */
 const DONE = ["market.transferred", "staff.signed", "contract.renewed"];
-const isDone = (facts: readonly CoreFact[]) =>
+export const isDone = (facts: readonly CoreFact[]) =>
 	facts.some(({ type }) => DONE.includes(type));
 
 /** After selling him or asking for more. */
