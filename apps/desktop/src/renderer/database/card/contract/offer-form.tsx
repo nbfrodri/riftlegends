@@ -8,6 +8,7 @@ import { type Words, whenSigned, whyNotOffered } from "./action-state";
 import { Act, Acts, Rounds } from "./acts";
 import { idOf, offerOf, type Terms } from "./commands";
 import type { Club, ContractFile } from "./contract-data";
+import { DirectorAct } from "./hand-over";
 import { Room } from "./money-room";
 import { type AskedFor, Lanes } from "./offer-lanes";
 import { HubSays, Scene } from "./scene";
@@ -31,6 +32,8 @@ interface FormProps {
 	/** One is on its way. */
 	readonly off: boolean;
 	readonly onChange: () => void;
+	/** To hand it over to the director, with the post chosen. */
+	readonly onDelegate: (post: Terms["post"]) => void;
 	readonly onBack: () => void;
 	readonly onSend: (terms: Terms) => void;
 }
@@ -225,6 +228,10 @@ function Form(props: OpenedProps) {
 }
 
 function Buttons({
+	file,
+	last,
+	clause,
+	onDelegate,
 	opening: { round },
 	terms,
 	kind,
@@ -247,6 +254,14 @@ function Buttons({
 			<Act off={off} onClick={onBack}>
 				{t("contract.answer.back")}
 			</Act>
+			{!clause && (
+				<DirectorAct
+					file={file}
+					last={last?.offer}
+					off={off}
+					onClick={() => onDelegate(terms.post)}
+				/>
+			)}
 			<Act
 				main
 				off={isOff}

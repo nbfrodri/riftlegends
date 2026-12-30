@@ -109,8 +109,9 @@ const situations = fc
 		}),
 	);
 
-/** The better the post, the higher; the last three are worth the same. */
-const rank = (role: StaffRole) => max(0, 2 - STAFF_ROLES.indexOf(role));
+/** Rank by the value factors of plan 30, independent of display order. */
+const rank = (role: StaffRole) =>
+	["assistantCoach", "sportingDirector", "headCoach"].indexOf(role);
 
 describe("R1 more wage or a better post", () => {
 	test("raising the wage never loses an acceptance", async () => {
