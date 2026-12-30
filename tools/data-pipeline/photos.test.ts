@@ -30,6 +30,10 @@ beforeEach(async () => {
 		JSON.stringify({ retrievedAt, body: fixture }),
 	);
 	await writeFile(
+		join(root, "past-titles.json"),
+		JSON.stringify({ titles: [] }),
+	);
+	await writeFile(
 		join(root, "teams.json"),
 		JSON.stringify([{ id: "Team Liquid", name: "Team Liquid", league: "LCS" }]),
 	);
@@ -229,6 +233,28 @@ function portrait() {
 	fill(10, 55, 90, 80);
 	return new Uint8Array(encodePng({ width, height, data }));
 }
+test("adds who played a final, and only once who is also a player (#2220)", async () => {
+	const squad = ["One-Ace", "Old"].map((id) => [id, id, "mid", 5]);
+	await writeFile(
+		join(root, "past-titles.json"),
+		JSON.stringify({
+			titles: [
+				{
+					...{ year: 2013, event: "league", name: "NA LCS 2013 Spring" },
+					champion: { name: "Gone", id: "Gone", squad },
+					places: [["Gone", "Gone", 1]],
+				},
+			],
+		}),
+	);
+	const gone = { ...apiTeam("gone", "Gone", "GON", ["Old", "One-Ace"]) };
+	const result = await run([one, gone], [["One", "Ace"]]);
+	expect(result).toMatchObject({ photos: 2, players: 1, past: 1 });
+	expect(
+		(await readPhotos()).map(({ player }: { player: string }) => player),
+	).toEqual(["Old", "One-Ace"]);
+});
+
 const one = apiTeam("one", "One", "ONE", ["Ace"]);
 const readPhotos = async () =>
 	JSON.parse(await readFile(join(root, "photos.json"), "utf8")).photos;
