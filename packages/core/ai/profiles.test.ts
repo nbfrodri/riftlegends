@@ -10,6 +10,8 @@ import {
 	PROFILE_DEFINITIONS,
 	PROFILES,
 	type Profile,
+	WINNING_PICKS,
+	weightsFor,
 } from "./profiles";
 
 function candidate(champion: string, scores: Record<string, number>): Scored {
@@ -112,5 +114,34 @@ describe("balanced (D2)", () => {
 	it("lets a personality override the base for the keys it names", () => {
 		const own = PROFILE_DEFINITIONS.comfort.weights;
 		expect(PROFILES.comfort.weights).toEqual({ ...BASE_WEIGHTS, ...own });
+	});
+});
+
+describe("what a strong coach weighs (#2256)", () => {
+	it("weighs a pick by what wins, and a ban as anyone", () => {
+		expect(weightsFor("balanced", "hard", "pick")).toEqual({
+			...BASE_WEIGHTS,
+			...WINNING_PICKS,
+		});
+		expect(weightsFor("balanced", "hard", "ban")).toEqual(BASE_WEIGHTS);
+	});
+
+	it.each(["easy", "normal"] as const)(
+		"leaves an %s coach with the weights of the pro drafts",
+		(difficulty) => {
+			for (const personality of PERSONALITIES)
+				expect(weightsFor(personality, difficulty, "pick")).toEqual(
+					PROFILES[personality].weights,
+				);
+		},
+	);
+
+	it.each(PERSONALITIES)("keeps what %s names of its own", (personality) => {
+		const own = PROFILE_DEFINITIONS[personality].weights;
+		expect(weightsFor(personality, "hard", "pick")).toEqual({
+			...BASE_WEIGHTS,
+			...WINNING_PICKS,
+			...own,
+		});
 	});
 });

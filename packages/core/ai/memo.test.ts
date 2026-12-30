@@ -31,6 +31,7 @@ const decision = fc
 			fc.integer({ min: 0, max: 2 }),
 		),
 		knowsRivalPools: fc.boolean(),
+		readsMastery: fc.boolean(),
 	})
 	.map(({ teams: [team, rival], step, taken, split, ...rest }): AiContext => {
 		const picks = taken.slice(0, split);
@@ -79,6 +80,7 @@ const variant = (ctx: AiContext) =>
 		// A first-phase ban and a second-phase one.
 		fc.constantFrom(2, 13).map((step) => ({ ...ctx, step })),
 		fc.boolean().map((knowsRivalPools) => ({ ...ctx, knowsRivalPools })),
+		fc.boolean().map((readsMastery) => ({ ...ctx, readsMastery })),
 		fc
 			.constantFrom("first", "last" as const)
 			.map((order) => ({ ...ctx, order })),

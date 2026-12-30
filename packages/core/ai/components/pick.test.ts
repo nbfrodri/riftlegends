@@ -180,3 +180,12 @@ it("A6 needs a playable champion for each remaining player", () => {
 		0,
 	);
 });
+
+it("a coach who reads mastery values a main less, still above a secondary (#2256)", () => {
+	const comfort = (id: string, readsMastery: boolean) =>
+		points(scorePick(scenario({ readsMastery }), id), "comfort");
+	expect(comfort("cragbell", false)).toBe(4 * SCALE);
+	expect(comfort("cragbell", true)).toBe(3 * SCALE);
+	for (const id of ["saltspire", "mosshelm", "siltwing"])
+		expect(comfort(id, true)).toBe(comfort(id, false));
+});
