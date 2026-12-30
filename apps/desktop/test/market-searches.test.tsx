@@ -43,6 +43,7 @@ const candidate = (player: string, change: object = {}) => ({
 	reasons: [{ kind: "upgrade", value: 4 }],
 	salary: { min: 180_000, max: 210_000 },
 	signed: false,
+	clubClosed: false,
 	...change,
 });
 const listed =
@@ -243,6 +244,23 @@ describe("a list", () => {
 		).toBeTruthy();
 	});
 
+	test("says whose club cannot sell now", async () => {
+		const career = await opened({
+			searches: listed({
+				candidates: [
+					candidate("shoal-top", { clubClosed: true }),
+					candidate("sunspoke-top"),
+				],
+			}),
+		});
+		await toSearches(career);
+		const list = await screen.findByRole("region", { name: /^Lista de Top/ });
+		await waitFor(() => expect(rowsIn(list)).toHaveLength(2));
+		expect(
+			rowsIn(list).map((row) => text(row).includes("no puede vender ahora")),
+		).toEqual([true, false]);
+	});
+
 	test("whoever has signed since stays, without a way to his contract", async () => {
 		const career = await opened({
 			searches: listed({
@@ -269,7 +287,7 @@ describe("a list", () => {
 		await toSearches(career);
 		const list = await screen.findByRole("region", { name: /^Lista de Top/ });
 		expect(text(list)).toMatch(
-			/Sí habría alguien con esto: Hasta 26 años y Nivel 55 o más\./,
+			/Sí habría alguien con esto: hasta 26 años y nivel 55 o más\./,
 		);
 		await career.user.click(
 			within(list).getByRole("button", { name: "Encargar otra" }),

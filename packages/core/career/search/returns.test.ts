@@ -124,6 +124,37 @@ it("U1: a list says today's wage of each one and who has signed since", () => {
 	);
 });
 
+it("U1: a list says whose club cannot sell while the user can buy", () => {
+	const game = dueOn(-10);
+	levels(game, 100);
+	game.send("season.playDay", { day: -10 });
+	const clubClosed = () => {
+		const [list] = searches(game).lists;
+		if (!list || !("candidates" in list.found)) throw new Error("no list");
+		return list.found.candidates.find(({ player }) => player === target)
+			?.clubClosed;
+	};
+	expect(clubClosed()).toBe(false);
+	// His league has no window open; the user's does.
+	const { career, season } = marketOf(game);
+	const { graph } = season;
+	const abroad = [...graph.teams].map(
+		([id, team]) =>
+			[
+				id,
+				id === "shoal" ? { ...team, competition: "elsewhere" } : team,
+			] as const,
+	);
+	const moved = { ...season, graph: { ...graph, teams: new Map(abroad) } };
+	change(game, {
+		season: { ...career.season, season: moved as typeof season },
+	});
+	expect(clubClosed()).toBe(true);
+	// With the user's closed too, the header of the Market says it for all.
+	rest(game, 60);
+	expect(clubClosed()).toBe(false);
+});
+
 it.each(["between rounds", "last day"])(
 	"E5: Continue stops on delivery, %s",
 	(when) => {
