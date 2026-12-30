@@ -18,7 +18,7 @@ Hoy las torres caen el doble de rápido que en el pro y la base se abre hacia el
 
 ## Cómo se le explica al jugador
 
-Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: antes casi nunca caen, ni empujando ni tras ganar una pelea. Una pelea ganada solo tira una torre si al equipo le da tiempo antes de que vuelvan los rivales, y cada torre tarda según su vida; más tarde en la partida, con más daño, los asedios son más rápidos. Un inhibidor solo cae cuando el equipo está cerca de cerrar la partida, y cuando un equipo rompe la base, normalmente acaba enseguida. El oro sale sobre todo de farmear; una torre exterior da bastante, casi todo por sus placas, y las demás torres y el inhibidor, poco (#1301).
+Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: antes casi nunca caen, ni empujando ni tras ganar una pelea. Una pelea ganada solo tira una torre si al equipo le da tiempo antes de que vuelvan los rivales, y cada torre tarda según su vida; más tarde en la partida, con más daño, los asedios son más rápidos. Un inhibidor solo cae cuando el equipo está cerca de cerrar la partida, y cuando un equipo rompe la base, normalmente acaba enseguida. El oro sale sobre todo de farmear; una torre de calle da bastante, casi todo por sus placas (las interiores y de inhibidor, desde #2186); las del nexo y el inhibidor, poco (#1301).
 
 | Dónde | Qué ve |
 | --- | --- |
@@ -280,7 +280,7 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 
 ## Placas interiores y lo que vale una baja (#2186)
 
-30-12-2026, `SIM_VERSION` 90. Completa el [oro real de 26.01](#oro-real-de-2601-1301-28-12-2026): lo que quedaba fuera, porque con las placas solas el ganador acababa con demasiada ventaja (K16).
+30-12-2026, `SIM_VERSION` 91, justo después de [#2247](42-estadisticas-pro.md#el-farmeo-de-la-jungla-2247). Completa el [oro real de 26.01](#oro-real-de-2601-1301-28-12-2026): lo que quedaba fuera, porque con las placas solas el ganador acababa con demasiada ventaja (K16).
 
 | Regla | Antes | Ahora | Fuente |
 | --- | --- | --- | --- |
@@ -288,6 +288,7 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 | Oro de un muerto | Perdía todo su oro pasivo | Sigue cobrando el de ambiente, 122 por minuto. Cambia la [decisión 4 de #528](08-simulacion-de-partida.md#decisiones-del-usuario-25-11-2026) | Medido en los pros, abajo |
 | Baja sin asistencias | Fuera de las líneas pagaba 150 a repartir entre los cinco | No paga asistencias | [Wiki «Champion gold bounties»](https://wiki.leagueoflegends.com/en-us/Champion_gold_bounties) |
 | Precio de quien muere mucho | Siempre su base (de 300 a 420) | Baja 1 de oro por cada 2,5 que pagó su última muerte, asistencias incluidas, con un mínimo de 50. Sube 1 por cada 5 que farmea y 1 por cada 3 que gana en bajas y asistencias. Las asistencias, la mitad del precio | Notas de 26.1 (0,2 a 0,4 por muerte y 0,1 a 0,2 al ganar oro) y la wiki |
+| Baja en solitario en top o mid | 50 de oro de más, solo de la simulación | Nada de más. Conserva sus 60 de experiencia | El juego no lo paga |
 
 - **Con racha no baja.** Quien lleva tres bajas seguidas paga su base y la recompensa, y al morir vuelve a la base.
 - **Lo que no se copia.** El oro de las disputas de línea no devuelve precio, solo el farmeo de cada minuto. Medido: no cambia ninguna cifra de abajo.
@@ -297,7 +298,7 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 
 **El precio, contrastado con los pros.** Oro que gana en ese minuto quien hace una sola baja, frente al precio de la regla: pendiente de 1,00 ± 0,20 sin asistencias (44 casos) y de 1,15 ± 0,25 con ellas (63). Con una víctima sin rebaja gana 736 y con una rebajada en 120 o más, 538.
 
-**Causa de K16.** El ganador ya hacía las mismas bajas, placas, torres y CS que los pros. Lo que sobraba era oro por baja y oro perdido por muerte. Pool real, 8.000 partidas (bloques 2.000.000 y 2.004.000), partidas de 30 a 34 min:
+**Causa de K16, medida antes de #2247 y con los 50 de la baja en solitario.** El ganador ya hacía las mismas bajas, placas, torres y CS que los pros. Lo que sobraba era oro por baja y oro perdido por muerte. Pool real, 8.000 partidas (bloques 2.000.000 y 2.004.000), partidas de 30 a 34 min:
 
 | Ventaja final del ganador | P10 | Mediana | P90 | Ventaja al 15:00 en la misma liga, mediana y P90 |
 | --- | ---: | ---: | ---: | ---: |
@@ -311,15 +312,17 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 
 El precio que baja explica 87 de los 463 que sobraban en la mediana al 15:00 y 187 de los 641 del P90; el oro de ambiente, 112 y 182. No hay ningún factor de ajuste.
 
-**K61 de la jungla queda fuera, y por qué.** Con las cuatro reglas, el P90 de su ventaja al 15:00 da 757 (pros, 964; mínimo, 771). El oro de las bajas ya separa a los junglas como en los pros (desviación de 510 frente a 514). Lo que falta es el farmeo:
+**Resultado.** Pool real, dos bloques de 4.000 partidas (0 y 4.000). Las 807 filas del informe cumplen en los dos.
 
-| Diferencia entre los dos junglas al 15:00, desviación | Pros | Simulación |
-| --- | ---: | ---: |
-| Oro de bajas y asistencias | 514 | 510 |
-| Resto del oro | 423 | 180 |
-| CS | 15,4 | 2,7 |
+| Medida | Límite | Antes (#1301) | Con #2247 | Con #2186 | Pros |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Ventaja final del ganador, mediana (K16) | 7.500 a 13.000 | 11.022 y 11.168 | 11.257 y 11.281 | 10.488 y 10.632 | 10.490 |
+| Ventaja final del ganador, P90 (K16) | hasta 20.000 | 18.155 y 17.881 | 18.587 y 18.226 | 16.268 y 16.312 | 14.934 |
+| Oro que añade del 20:00 al 25:00 quien va por delante (K74) | 1.224 a 2.060 | 1.325 y 1.301 | 1.390 y 1.359 | 1.316 y 1.397 | 1.642 |
+| Ventaja de la jungla al 15:00, P90 (K61) | 771 a 1.157 | 850 y 865 | 905 y 925 | 812 y 819 | 964 |
+| Gana el azul, % (K5) | 50 a 54 | 50,0 y 50,7 | 50,4 y 50,6 | 50,0 y 50,5 | — |
 
-En la simulación los dos junglas farmean lo mismo salvo cuando mueren. Antes no se veía porque una baja y una muerte movían demasiado oro. Con un farmeo de la jungla tan distinto como el de los pros (359 de oro por sus 15,4 CS), el P90 subiría a unos 890 (92 %) y K16 apenas se movería (10.576 y 16.306). Está sin construir y pendiente de decidir.
+**Por qué va después de #2247.** Sin él, K61 de la jungla quedaba fuera (758 y 763). El oro de las bajas ya separaba a los junglas como en los pros (desviación de 510 frente a 514), pero los dos farmeaban casi lo mismo. Una baja y una muerte que movían demasiado oro lo tapaban.
 
 **Carreras guardadas.** La migración v31 pone siempre las torres y `blueSide`, con constantes congeladas.
 

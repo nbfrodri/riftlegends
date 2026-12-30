@@ -3495,7 +3495,8 @@ El oro que cambia está en el [plan 38](38-estructuras-economia-y-cierre.md#plac
 | 30.000 | 52,72 | 52,05 | 52,00 | 52,26 | 52,26 | Sí |
 
 - **Confirmación** (0, 4.000, 8.000, 2.120.000 y 2.124.000): de 50,1 a 53,4, dentro de 50 a 54 en los 20 casos.
-- **El pool real del bloque 0 sigue justo: 50,1.** Es ese bloque: los otros cuatro dan de 50,6 a 52,2. Con 30.000 daría 50,3, y el control llegaría a 53,6.
+- **Repetida con el código final**, tras #2247 y sin los 50 de la baja en solitario: de 50,0 a 53,5, también los 20 dentro. La elección no se repite.
+- **El pool real del bloque 0 queda en el mínimo exacto:** 2.000 de 4.000. Es ese bloque: los otros cuatro dan de 50,5 a 52,3, y los cinco juntos, 51,1. Con esa media, un bloque nuevo saldría por debajo de 50 unas 8 veces de cada 100, así que otro cambio de la simulación puede sacarlo.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
