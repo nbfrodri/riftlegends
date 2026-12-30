@@ -48,24 +48,15 @@ test("R5: there is a Worlds every year since 2011, each with its two finalists",
 	]);
 });
 
-test("R5: no league has a year without a title between two that have it", () => {
-	const years = Map.groupBy(titles, tournamentOf);
-	// The LCS and the CBLOL shared the LTA of 2025.
-	const shared = ["LTA"];
-	for (const [league, own] of years) {
-		if (shared.includes(league)) continue;
-		const known = new Set(own.map(({ year }) => year));
-		const first = Math.min(...known);
-		const missing = Array.from(
-			{ length: Math.max(...known) - first },
-			(_, at) => first + at,
-		).filter((year) => !known.has(year));
-		expect({ league, missing }).toEqual({
-			league,
-			// Cancelled.
-			missing: league === "msi" ? [2020] : [],
-		});
-	}
+test("R5: no competition skips a year between two that it has", () => {
+	const gaps = [...Map.groupBy(titles, tournamentOf)].flatMap(
+		([tournament, own]) =>
+			own
+				.filter(({ year }, at) => year - (own[at - 1]?.year ?? year) > 1)
+				.map(({ year }) => `${tournament} before ${year}`),
+	);
+	// Cancelled in 2020; and the LTA took the place of two leagues in 2025.
+	expect(gaps).toEqual(["msi before 2021"]);
 });
 
 test("R6: the finalists lead the places, each club has one and nobody jumps one", () => {
