@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { lazy } from "../test/lazy";
-import type { RunningSeason } from "./handlers";
+import type { RunningSeason, SeasonSession } from "./handlers";
 import { quickYear } from "./quick-season.fixtures";
+import { bracketView } from "./season-views";
 import { type StageRef, stageKey } from "./stage-model";
 import { bracketExits, stageRace } from "./stage-race";
 
@@ -172,6 +173,15 @@ describe("where a series of a bracket leads in its split (#2232)", () => {
 			"U1-1": { winner: "cup-playoffs", loser: "cup-last-chance" },
 		});
 		expect(exits("worlds", "playin")).toEqual({ GF: { winner: "swiss" } });
+	});
+
+	it("is told with each series of the bracket", () => {
+		const state = { season: last() } as SeasonSession;
+		const view = bracketView(state, ref("CBLOL", "cup-playin-1"));
+		if (!view || !("matches" in view)) throw new Error("no bracket");
+		expect(view.matches.map(({ exits }) => exits)).toEqual([
+			{ winner: "cup-playoffs", loser: "cup-last-chance" },
+		]);
 	});
 
 	it("leaves out the next split", () => {
