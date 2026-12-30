@@ -31,7 +31,42 @@ function gamesOf(rows: readonly CargoRow[], deciding: string | undefined) {
 	};
 }
 
-/** Those who played for `team`: in each role, first who played the most at the end. */
+type Played = ReturnType<typeof gamesOf> & { own: readonly CargoRow[] };
+
+const more = (a: Omit<Played, "own">, b: Omit<Played, "own">) =>
+	b.last - a.last || b.all - a.all;
+
+/**
+ * One role for each of `five`, those in which they played the most between
+ * them; none if they did not play the five roles.
+ */
+function rolesOf(five: readonly Played[], deciding: string | undefined) {
+	let best: (Omit<Played, "own"> & { by: Map<Played, Player[2]> }) | undefined;
+	function assign(at: number, sum: NonNullable<typeof best>) {
+		const role = roles[at];
+		if (!role) {
+			if (!best || more(sum, best) < 0) best = sum;
+			return;
+		}
+		for (const player of five) {
+			if (sum.by.has(player)) continue;
+			const { last, all } = gamesOf(
+				player.own.filter(({ Role }) => roleOf(Role ?? "") === role),
+				deciding,
+			);
+			if (!all) continue;
+			const by = new Map(sum.by).set(player, role);
+			assign(at + 1, { last: sum.last + last, all: sum.all + all, by });
+		}
+	}
+	assign(0, { last: 0, all: 0, by: new Map() });
+	return best?.by;
+}
+
+/**
+ * Those who played for `team`: in each role, first who played the most at the
+ * end. The five who played the most share the roles; the rest have their own.
+ */
 function squadOf(
 	competition: Competition,
 	team: string,
@@ -42,12 +77,15 @@ function squadOf(
 	const mostPlayed = (rows: readonly CargoRow[], of: PersonOf) =>
 		[...groupBy(rows, of).values()]
 			.map((own) => ({ own, ...gamesOf(own, deciding) }))
-			.sort((a, b) => b.last - a.last || b.all - a.all);
+			.sort(more);
 	const mostOf = (rows: readonly CargoRow[], name: string) =>
 		mostPlayed(rows, (row) => required(row, name))[0]?.own[0]?.[name] ?? "";
-	return mostPlayed(playersOf(competition, team, played), personOf)
-		.flatMap(({ own, all }): Player[] => {
-			const role = roleOf(mostOf(own, "Role"));
+	const players = mostPlayed(playersOf(competition, team, played), personOf);
+	const shared = rolesOf(players.slice(0, roles.length), deciding);
+	return players
+		.flatMap((player): Player[] => {
+			const { own, all } = player;
+			const role = shared?.get(player) ?? roleOf(mostOf(own, "Role"));
 			return own[0] && role
 				? [[personOf(own[0]), mostOf(own, "Name"), role, all]]
 				: [];
