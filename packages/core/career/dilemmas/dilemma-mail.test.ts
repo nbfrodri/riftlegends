@@ -42,11 +42,12 @@ function challenged() {
 describe("a decision in the mail", () => {
 	it("waits until it is answered, and is then kept", () => {
 		const game = challenged();
-		const { id, day } = openOf(game);
+		const { id, day, objective } = openOf(game);
 		expect(waiting(game)).toEqual([
 			{
 				...{ kind: "dilemma", id, day, situation: "board-challenge" },
 				...{ asker: "board", text: 0, about: [] },
+				figures: { place: 1, asked: "notLast" },
 			},
 		]);
 		expect(kept(game)).toEqual([]);
@@ -58,7 +59,11 @@ describe("a decision in the mail", () => {
 		expect(kept(game)).toMatchObject([
 			{
 				...{ situation: "board-challenge", asker: "board", text: 0 },
-				...{ team: "forge", option: "accept", outcome: "answered" },
+				...{ team: "forge", outcome: "answered" },
+				// With what it gave and cost, as the card said it (#2090).
+				option: { id: "accept", effects: [{ kind: "transfers" }, {}] },
+				// The split it changed, to be named whenever it is read.
+				objective,
 			},
 		]);
 	});
@@ -89,7 +94,8 @@ describe("a decision in the mail", () => {
 		const { career } = careerOf(game);
 		change(game, { dilemmas: { ...career.dilemmas, open: null } });
 		game.told.push({
-			...{ type: "dilemma.settled", id, outcome: "void" },
+			...{ type: "dilemma.settled", id, outcome: "void", team: "forge" },
+			situation: "board-challenge",
 			...{ reason: "personLeft", position: game.session().position },
 		});
 		const [message] = kept(game);
