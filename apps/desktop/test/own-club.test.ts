@@ -18,7 +18,7 @@ const club = { id: "mine", lineup };
 const found = (
 	who: DatabasePlayer,
 	bench: readonly DatabasePlayer[] = [],
-	of: typeof club | undefined = club,
+	of = club,
 ) =>
 	ownPlayers(who, [rival, free, ...bench, ...five], of).map(
 		({ player: { id }, starts }) => [id, starts],
@@ -62,14 +62,13 @@ describe("the user's players in a position", () => {
 		]);
 	});
 
-	test("nobody with the position empty or without a club", () => {
+	test("nobody with the position empty", () => {
 		const noMid = {
 			id: "mine",
 			lineup: lineup.filter(({ role }) => role !== "mid"),
 		};
 		const others = five.filter(({ role }) => role !== "mid");
 		expect(ownPlayers(rival, [rival, ...others], noMid)).toEqual([]);
-		expect(ownPlayers(rival, [rival, ...five], undefined)).toEqual([]);
 	});
 
 	test("one of the club gets his mates of the position, never himself", () => {

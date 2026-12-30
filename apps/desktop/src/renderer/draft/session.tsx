@@ -181,6 +181,10 @@ export function useSeriesOptions(): SeriesOptions {
 	return options;
 }
 
+/** Who starts for a team, each in the position they play; `undefined` without the team or its provider. */
+export const useLineup = (team: string | undefined) =>
+	use(OptionsContext)?.teams.find(({ id }) => id === team)?.players;
+
 /** The content set of a screen without a session, so its people have photos. */
 export const DraftContentProvider = ({
 	content,

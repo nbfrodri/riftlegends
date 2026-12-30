@@ -22,7 +22,7 @@ import { useCareerSession } from "../careers/career-session";
 import { PlayerHistory } from "../careers/history/player-history";
 import type { CardPerson } from "../careers/history/use-content-cards";
 import { useCareerClub } from "../competition/active-season";
-import { useSeriesOptions } from "../draft/session";
+import { useLineup } from "../draft/session";
 import { PlayerValue } from "../market/value-in-card";
 import { type Cohort, playerGroups } from "./card/card-groups";
 import { Champions } from "./card/champions";
@@ -99,13 +99,14 @@ export function useOwnPlayers(
 	players: readonly DatabasePlayer[],
 ): readonly OwnPlayer[] {
 	const club = useCareerClub();
-	const { teams } = useSeriesOptions();
-	return useMemo(() => {
-		const team = teams.find(({ id }) => id === club);
-		return player && team
-			? ownPlayers(player, players, { id: team.id, lineup: team.players })
-			: [];
-	}, [player, players, club, teams]);
+	const lineup = useLineup(club);
+	return useMemo(
+		() =>
+			player && club !== undefined && lineup
+				? ownPlayers(player, players, { id: club, lineup })
+				: [],
+		[player, players, club, lineup],
+	);
 }
 
 /**

@@ -27,9 +27,8 @@ export interface OwnPlayer {
 export function ownPlayers(
 	{ id, role }: Pick<DatabasePlayer, "id" | "role">,
 	players: readonly DatabasePlayer[],
-	club: OwnClub | undefined,
+	club: OwnClub,
 ): OwnPlayer[] {
-	if (!club) return [];
 	const starting = new Map(club.lineup.map((one) => [one.id, one.role]));
 	return players
 		.filter(
