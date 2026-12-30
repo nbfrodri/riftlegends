@@ -14,7 +14,7 @@ Plan: [30, finanzas](../plans/30-finanzas.md). Decisiones: [índice](../decision
 | **Fichajes** | El 20 % de los ingresos, menos el recorte por objetivos no cumplidos, más la mitad de lo que sobró el año pasado |
 | **Tope de sueldos** | El 60 % de los ingresos, y nunca menos de lo que cuesta una plantilla con el sueldo mínimo de la liga |
 
-- **Recorte:** si la temporada anterior el club falló todos sus objetivos, pierde la mitad del presupuesto de fichajes; si falló una parte, lo que toca. El tope de sueldos no baja por eso.
+- **Recorte:** si la temporada anterior el club falló todos sus objetivos, pierde la mitad del presupuesto de fichajes; si falló una parte, lo que toca. Aquí un fallo por poco cuenta entero, no medio como en la confianza de la directiva. El tope de sueldos no baja por eso.
 - **Lo que sobra:** pasa la mitad, como mucho otro presupuesto anual.
 - Los demás clubes siguen las mismas reglas.
 

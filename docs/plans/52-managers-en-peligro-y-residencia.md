@@ -37,7 +37,7 @@ Las directivas de los demás clubes también se cansan. En la ficha de cada club
 
 - **Una sola regla:** `inDanger` (`career/sacking.ts`) añade una temporada mala a las que cuentan y pregunta a `sackingReason`, la función que despide. No repite ningún corte.
 - **«En peligro» no es lo mismo que «Confianza baja».** Un club que falló el año pasado y este ya no puede acabar con más de la mitad de fallos sigue con la confianza baja, pero otra mala temporada no lo despide: la del año pasado ya no contará. En la pretemporada sí coinciden.
-- **Temporada en juego:** cuentan los objetivos pendientes. El aviso se quita cuando ya no puede ser mala y aparece si empieza mal.
+- **Temporada en juego:** cuentan los objetivos pendientes. El aviso se quita cuando ya no puede ser mala y aparece cuando ya no puede dejar de serlo, o si el próximo fallo despide (#2236).
 - **Dónde:** `career/board-view.ts` da la misma vista para tu directiva y las de la IA, en `career.manager` y `career.offers`. En la ficha de tu club ves la tuya; Inicio no cambia.
 - **El motivo lo decide el núcleo:** mientras queda algún objetivo, `nextMissSacks` pregunta a `sackingReason` con un fallo más. Si despide, ese es el motivo; si no, otra mala temporada.
 - **D1 (M6):** `impatientClubs` (`board-view.ts`) da los clubes en peligro al sorteo de pretemporada. Sin ninguno, el sorteo es el de antes.
