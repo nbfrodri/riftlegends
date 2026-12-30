@@ -11,8 +11,7 @@ import { useNews } from "../news/news-data";
 import { useOffers, useWaitingMail } from "../offers";
 import { useTrajectory } from "../trajectory";
 import { useHomeEvent } from "./event-data";
-import { useHomeBracket } from "./home-bracket-data";
-import { seriesPhases, shownPhases } from "./home-phase";
+import { isBracket, type Phase, seriesPhases, shownPhases } from "./home-phase";
 import { careerFact, useHomeStandings, useHomeTable } from "./home-standings";
 import { TOP } from "./ranking-card";
 import { useTeamProfile } from "./team-profile";
@@ -35,6 +34,29 @@ const useManagerNews = (sessionId: number) =>
 		{ v: CONTRACT_VERSION, kind: "career.managerNews", sessionId, params: {} },
 		{ affectedBy: () => false },
 	);
+
+/** The bracket of the phase shown, if it is one. */
+function useHomeBracket(session: number, shown: Phase | undefined) {
+	const phase = shown && isBracket(shown.row) ? shown : undefined;
+	const bracket = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "competition.bracket",
+			sessionId: session,
+			params: {
+				competition: phase?.competition ?? "",
+				stage: phase?.stage ?? "",
+			},
+		},
+		{ enabled: phase !== undefined, affectedBy: careerFact },
+	);
+	return {
+		phase,
+		data: bracket.data,
+		error: bracket.error,
+		isPending: phase !== undefined && bracket.isPending,
+	};
+}
 
 export function useHomeData(session: number) {
 	const teamName = useTeamNames(session);
