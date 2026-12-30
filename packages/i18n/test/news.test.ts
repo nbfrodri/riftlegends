@@ -28,6 +28,8 @@ const values = {
 	rating: 87,
 	age: 19,
 	score: [3, 1] as const,
+	decision: "board-challenge",
+	pledge: { kind: "place", target: "final" } as const,
 };
 const LOCALES = ["es", "en"] as const;
 
@@ -52,7 +54,7 @@ describe("the text of the news", () => {
 		const allowed = [
 			...["club", "rival", "person", "manager", "hired"],
 			...["competition", "players", "leagues", "place", "percent", "fee"],
-			...["score", "spent", "rating", "age"],
+			...["score", "spent", "rating", "age", "decision", "pledge"],
 		];
 		for (const key of newsKeys) {
 			const text = catalogs[locale]?.[key] ?? "";

@@ -27,7 +27,15 @@ export function financesView({ career }: CareerState): CareerFinances | null {
 	if (!budget || !club || league === undefined) return null;
 	const { income, transferBudget, wageCap } = budget;
 	const base = askableBase(career);
-	const adjusted = adjustmentsOf(finances, team);
+	const adjusted = adjustmentsOf(finances, team).map((adjustment) => {
+		const decision = career.dilemmas.past.find(
+			({ id }) => id === adjustment.dilemma,
+		);
+		return {
+			...adjustment,
+			...(decision && { situation: decision.situation }),
+		};
+	});
 	return {
 		season: finances.season,
 		team,

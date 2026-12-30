@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
 	boardTrust,
 	inDanger,
+	missRisk,
 	nextMissSacks,
 	type SeasonResult,
 	sackingReason,
@@ -281,5 +282,57 @@ describe("M2 a manager in danger (plan 52, part A)", () => {
 
 	it("forgets a season in which the board could not sack", () => {
 		expect(inDanger([protectedSeason(0, 3)], none, 3)).toBe(false);
+	});
+});
+
+describe("what a miss can bring (plan 55, B3)", () => {
+	const objectives = (mets: readonly boolean[]) =>
+		mets.map((met, n) => ({ id: `${n}`, met }));
+	const current = (...mets: readonly boolean[]): SeasonResult => ({
+		season: 2,
+		objectives: objectives(mets),
+	});
+	const bad = season(1, 3);
+
+	it.each([
+		["with room to spare, takes no trust", [], [true, true], 1, "counts"],
+		["with one met, takes some", [], [true], 1, "trust"],
+		["below full trust, takes some", [bad], [true, true], 1, "trust"],
+		["after another miss, can sack", [], [false], 1, "sacking"],
+		["with the next one, repeats a bad year", [bad], [true], 2, "sacking"],
+		["alone, does not repeat a bad year", [bad], [true], 1, "trust"],
+	] as const)("%s", (_, closed, mets, pending, risk) => {
+		expect(missRisk(closed, current(...mets), pending)).toBe(risk);
+	});
+
+	/** Every way the `pending` objectives can end. */
+	const endings = (pending: number): boolean[][] =>
+		pending === 0
+			? [[]]
+			: endings(pending - 1).flatMap((end) => [
+					[...end, true],
+					[...end, false],
+				]);
+
+	it("says it can sack just when some ending with a miss does", async () => {
+		await fc.assert(
+			fc.property(
+				fc.array(shapes, { maxLength: 2 }),
+				fc.array(fc.boolean(), { maxLength: 3 }),
+				fc.integer({ min: 1, max: 4 }),
+				(list, mets, pending) => {
+					const closed = list.map(({ met, total }) => season(met, total));
+					const sacks = (more: readonly boolean[]) =>
+						sackingReason([...closed, current(...mets, ...more)]) !== null;
+					fc.pre(!sacks([]));
+					const can = endings(pending).some((end) =>
+						end.some((met, n) => !met && sacks(end.slice(0, n + 1))),
+					);
+					expect(
+						missRisk(closed, current(...mets), pending) === "sacking",
+					).toBe(can);
+				},
+			),
+		);
 	});
 });

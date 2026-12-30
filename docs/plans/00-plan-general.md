@@ -275,7 +275,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | [Historial, premios y perfiles de carrera](27-historial.md) (aprobado; hecha la parte de la Fase 6, siguen #1725–#1728): historial por temporada, premios y carrera del jugador en la Fase 6; Hall of Fame, récords y partidos en la 8 | 6 y 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
-| 29 | [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; hechos #1436–#1441 y #1600, siguen #1442–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; hechos #1625 y #1626); [contratar, despedir y pagar al staff](29-staff-contratacion.md) (aprobado, #1936; hechos #1938–#1941, siguen #1942–#1945); roles y draft delegado, en ampliaciones | 6 |
+| 29 | [Menos puestos y un segundo puesto](29-staff-puestos.md) (aprobado, #2223, #2224 y #2225); [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; hechos #1436–#1441 y #1600, siguen #1442–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; hechos #1625 y #1626); [contratar, despedir y pagar al staff](29-staff-contratacion.md) (aprobado, #1936; hechos #1938–#1941, siguen #1942–#1945); roles y draft delegado, en ampliaciones | 6 |
 | 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; hechos #1608–#1613 y #1622, siguen #1621 y #1623); [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (aprobado, #2008; hechos #2013–#2020, sigue #2021) | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
 | 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |
@@ -301,7 +301,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; hechos #1604, #1758 y #1760–#1764, siguen #1765–#1769); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; hechos #2045–#2047, sigue #2048) | 6 y 7 |
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; hechos #1796–#1799, siguen #1800–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
-| 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; hechos #2084–#2087, siguen #2088–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
+| 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; hechos #2084–#2090, siguen #2091–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |
 | 56 | [Correo del mánager](56-correo-del-manager.md) (aprobado; #2121–#2124; pasos 1 y 2 hechos) | 6 |
 | 57 | [Forma de los jugadores](57-forma-de-los-jugadores.md) (aprobado, #1453; troceado en #2112–#2115) | 7 |
 | 58 | [Búsqueda de candidatos](58-busqueda-de-candidatos.md) (aprobado; troceado en #2116–#2119 para la Fase 6, #1638 y #2120 para la 7) | 6 y 7 |

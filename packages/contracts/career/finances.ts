@@ -2,6 +2,7 @@ import { z } from "zod";
 import { defineFacts, type FactOf } from "../facts";
 import { money, savedContracts } from "../finance";
 import { playerId, staffId } from "../ids";
+import { situation } from "./dilemmas";
 import { dilemmaId, teamId } from "./schemas";
 
 // The money of a career (plan 30, #1612): what the board of every club sets
@@ -171,7 +172,15 @@ export const careerFinances = z.strictObject({
 	}),
 	wageCap: clubBudget.shape.wageCap,
 	/** What decisions give or take, this season and the next one, if any. */
-	adjusted: z.array(seasonAdjustment).min(1).exactOptional(),
+	adjusted: z
+		.array(
+			seasonAdjustment.extend({
+				/** The situation of the decision, which names it. */
+				situation: situation.exactOptional(),
+			}),
+		)
+		.min(1)
+		.exactOptional(),
 	/** What its contracts in force cost this season: finished ones do not count. */
 	wages: z.strictObject({
 		value: money,

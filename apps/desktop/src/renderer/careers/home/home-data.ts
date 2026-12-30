@@ -5,6 +5,7 @@ import {
 	useTeamNames,
 } from "../../competition/season";
 import { useCoreQuery } from "../../core";
+import { useOpenDecision } from "../decision/decision";
 import { useFinances } from "../finances";
 import { useNews } from "../news/news-data";
 import { useOffers, useWaitingMail } from "../offers";
@@ -104,6 +105,7 @@ export function useHomeData(session: number) {
 		news: useManagerNews(session),
 		weekly: useNews(session),
 		mail: useWaitingMail(session),
+		decision: useOpenDecision(session),
 		finances: useFinances(session),
 		standings: useHomeStandings(session, club?.team, phases),
 		mine: useTeamProfile(session, club?.team),
