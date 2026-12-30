@@ -223,17 +223,18 @@ Decisión del usuario (30-12-2026). Las ligas dejan de llenar el primer día lib
 | D2 | Sus días de la semana no cambian de un año a otro |
 | D3 | Un desempate va al día siguiente de la última serie, aunque se pase de sus semanas |
 | D4 | El número de jornada crece con los días, sin mezclar rondas, con una o dos vueltas y con un equipo que descansa (fast-check) |
-| D5 | LEC Versus acaba un día después de la real, por el tope de 4 series |
+| D5 | LEC Versus llena sus días y acaba el mismo día que la real, aunque una jornada no cabe en un día |
 | M1 | En las ligas reales, cada jornada es una ronda y van en orden |
 | M2 | Las fases paralelas comparten días aunque no se sepan sus equipos |
 | M3, M4 | Una carrera anterior sigue con su calendario, y los internacionales también |
 | C3 | Cada fase empieza y acaba a menos de 7 días de la real, sin semanas vacías que en la realidad tuvieron series |
-| Años | 2026, 2027, 2028 y 2034 caben con otros resultados y desempates: un equipo no juega dos veces el mismo día, ni más por semana que en la semana real más cargada de su liga |
+| Años | 2026, 2027, 2028 y 2034 caben con otros resultados y desempates: un equipo no juega dos veces el mismo día, ni más por semana, en grupos y todos contra todos, que en la semana real más cargada de su liga (LCK: 3 en lugar de 2, porque en las rondas 3 y 4 descansa un equipo por grupo) |
 
 **Diseño:**
 
 - **Dato:** `window.seriesByDay`, las series de cada día desde el primer jueves de la ventana. Las semanas de 2026 empiezan en jueves porque el 1 de enero lo fue. Es opcional: sin él vale el reparto anterior, que es lo que tienen las carreras ya creadas.
 - **Días de la semana:** en otros años la liga se mueve hasta 3 días para que un sábado siga siendo sábado. Los internacionales no se mueven.
+- **Tope de 4 series:** lo que no cabe en LEC Versus y en la CBLOL Cup, que tenían 5 o 6 al día, va a un viernes más en la última semana.
 - **Orden:** `matchday-order.ts` ordena las series por jornadas. Dos jornadas comparten un día solo si ningún equipo repite; elige qué series cierran cada jornada mirando la siguiente.
 - **Desempates y retrasos:** después del último día previsto se puede jugar cualquier día, hasta 14 más allá de la ventana.
 - **Mercado:** la ventana cierra 3 días antes de la primera serie real de la fase, no del inicio de su semana.

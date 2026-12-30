@@ -1,6 +1,7 @@
 import {
 	CONTRACT_VERSION,
 	type competitionViews,
+	type ScheduleView,
 } from "@rift-legends/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
@@ -91,7 +92,10 @@ export function useSeasonOverview(sessionId: number) {
 	);
 }
 
-/** Match days of a stage: those already played and all of them. */
+/**
+ * How far a stage is: the matchday it is on and how many it has, numbered as
+ * its series are. A bracket or a Swiss has none, so its match days count.
+ */
 export interface Matchdays {
 	readonly played: number;
 	readonly total: number;
@@ -107,6 +111,26 @@ export interface SeasonSchedule {
 export const stageKeyOf = (competition: string, stage: string) =>
 	`${competition}/${stage}`;
 
+/** The matchday `slots`, the series of one stage by day, are on, and their total. */
+export function matchdaysOf(slots: ScheduleView): Matchdays {
+	const numbered = slots.flatMap(({ round, status }) =>
+		round?.kind === "matchday" ? [{ n: round.n ?? 0, status }] : [],
+	);
+	if (numbered.length)
+		return {
+			played: Math.max(
+				0,
+				...numbered.flatMap(({ n, status }) => (status === "played" ? n : [])),
+			),
+			total: Math.max(...numbered.map(({ n }) => n)),
+		};
+	const days = new Set(slots.map(({ day }) => day));
+	const toPlay = new Set(
+		slots.flatMap(({ day, status }) => (status === "played" ? [] : day)),
+	);
+	return { played: days.size - toPlay.size, total: days.size };
+}
+
 /** The whole calendar, read again after each day, as match days per stage. */
 export function useSeasonSchedule(sessionId: number): SeasonSchedule {
 	const schedule = useCoreQuery(
@@ -120,26 +144,15 @@ export function useSeasonSchedule(sessionId: number): SeasonSchedule {
 	);
 	return useMemo(() => {
 		const nextDay = new Map<string, number>();
-		const days = new Map<string, Map<number, boolean>>();
+		const stages = new Map<string, ScheduleView[number][]>();
 		for (const slot of schedule.data ?? []) {
 			if (slot.status !== "played" && !nextDay.has(slot.competition))
 				nextDay.set(slot.competition, slot.day);
 			const key = stageKeyOf(slot.competition, slot.stage);
-			const stage = days.get(key) ?? new Map<number, boolean>();
-			stage.set(
-				slot.day,
-				(stage.get(slot.day) ?? true) && slot.status === "played",
-			);
-			days.set(key, stage);
+			stages.set(key, [...(stages.get(key) ?? []), slot]);
 		}
 		const matchdays = new Map(
-			[...days].map(([key, stage]) => [
-				key,
-				{
-					played: [...stage.values()].filter(Boolean).length,
-					total: stage.size,
-				},
-			]),
+			[...stages].map(([key, slots]) => [key, matchdaysOf(slots)]),
 		);
 		return { nextDay, matchdays };
 	}, [schedule.data]);

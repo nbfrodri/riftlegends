@@ -13,7 +13,9 @@ Planes: [12, formatos de competición](../plans/12-formatos-de-competicion.md) y
 | MSI | Play-in y cuadro de 8 en doble eliminación |
 | Worlds | Play-in, Swiss de 16 y eliminatoria de 8 |
 
-El calendario empieza el 1 de enero y acaba el 31 de diciembre. Cada fase empieza a lo sumo 7 días después que la real, hay hasta 4 series por día en cada competición y ningún equipo juega dos series el mismo día.
+El calendario empieza el 1 de enero y acaba el 31 de diciembre. Cada liga se juega en sus días reales de la semana: la LEC, sobre todo sábado, domingo y lunes; la LCK, de miércoles a domingo. Cada fase empieza y acaba a menos de una semana de la real, hay hasta 4 series por día en cada competición y ningún equipo juega dos series el mismo día.
+
+**Las jornadas** se reparten por las semanas de la fase y van en orden: la 4 no empieza hasta que la 3 está jugada, aunque la última serie de una y la primera de la siguiente pueden caer el mismo día. La lista de competiciones dice por cuál va cada liga: «Jornada 4 de 18».
 
 **Las fechas de una fase** son las de su primera y su última serie: «Del 26 mar al 6 abr». Antes de jugarla son las previstas en el calendario, y pueden moverse unos días si hay series de desempate o si sobra alguna.
 
