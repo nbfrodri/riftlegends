@@ -162,6 +162,8 @@ const championAliases = new Map([
 	["Nunu & Willump", "Nunu"],
 	["Nunu", "Nunu"],
 ]);
+/** The ids Data Dragon writes differently from the catalogue. */
+const catalogueIds = new Map([["Fiddlesticks", "FiddleSticks"]]);
 
 export function championResolver(source: Pick<SourceData, "champions">) {
 	const byName = new Map(source.champions.map(({ id, name }) => [name, id]));
@@ -171,7 +173,7 @@ export function championResolver(source: Pick<SourceData, "champions">) {
 		find(value: string | undefined): string | undefined {
 			if (!value) return;
 			const id = championAliases.get(value) ?? byName.get(value);
-			if (id && ids.has(id)) return id;
+			if (id && ids.has(id)) return catalogueIds.get(id) ?? id;
 			missing.add(value);
 		},
 		check() {
