@@ -32,7 +32,7 @@ it("tells the matchday in play when each one takes several days", () => {
 		matchday(93, 2, "ready"),
 		matchday(94, 3, "ready"),
 	];
-	expect(matchdaysOf(season)).toEqual({ played: 2, total: 3 });
+	expect(matchdaysOf(season)).toEqual({ current: 2, finished: 1, total: 3 });
 });
 
 it("does not count a tiebreaker as one more matchday", () => {
@@ -41,7 +41,7 @@ it("does not count a tiebreaker as one more matchday", () => {
 		matchday(87, 2, "played"),
 		slot(88, "played", { kind: "tiebreaker" }),
 	];
-	expect(matchdaysOf(season)).toEqual({ played: 2, total: 2 });
+	expect(matchdaysOf(season)).toEqual({ current: 2, finished: 2, total: 2 });
 });
 
 it("counts the match days of a bracket, which has no matchdays", () => {
@@ -50,5 +50,25 @@ it("counts the match days of a bracket, which has no matchdays", () => {
 		slot(142, "ready", { kind: "semifinal", index: 2 }),
 		slot(143, "pending", { kind: "final" }),
 	];
-	expect(matchdaysOf(season)).toEqual({ played: 0, total: 2 });
+	expect(matchdaysOf(season)).toEqual({ current: 0, finished: 0, total: 2 });
+});
+
+it("finishes the last matchday with its last series, not its first", () => {
+	const season = [
+		matchday(86, 1, "played"),
+		matchday(93, 2, "played"),
+		matchday(94, 2, "ready"),
+	];
+	expect(matchdaysOf(season)).toEqual({ current: 2, finished: 1, total: 2 });
+});
+
+it("counts the rounds of a Swiss, as the calendar does, and not their days", () => {
+	const season = [
+		slot(20, "played", { kind: "swiss", n: 1 }),
+		slot(21, "played", { kind: "swiss", n: 1 }),
+		slot(22, "played", { kind: "swiss", n: 2 }),
+		slot(23, "ready", { kind: "swiss", n: 2 }),
+		slot(24, "pending", { kind: "swiss", n: 3 }),
+	];
+	expect(matchdaysOf(season)).toEqual({ current: 2, finished: 1, total: 3 });
 });
