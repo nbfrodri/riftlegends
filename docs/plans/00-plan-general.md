@@ -298,7 +298,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 49 | [La personalidad del jugador en todos los sistemas](49-personalidad.md) (aprobado; hecho #1709, siguen #1710–#1713, #1715 y #1717–#1719) | 6 y 7 |
 | 50 | [Jugadores con varios roles y cambios de rol](50-roles-del-jugador.md) (aprobado, #1684; hechos #1700–#1703, siguen #1704–#1708) | 6 |
 | 51 | [Ranking mundial de equipos](51-ranking-mundial.md) (hecho): puntos tipo Elo por serie, flechas semanales y gráfica por equipo; solo lee resultados | 6 |
-| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; hechos #1604, #1758, #1760–#1762 y #1764, siguen #1763 y #1765–#1769); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; hechos #2045–#2047, sigue #2048) | 6 y 7 |
+| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; hechos #1604, #1758 y #1760–#1764, siguen #1765–#1769); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; hechos #2045–#2047, sigue #2048) | 6 y 7 |
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; hechos #1796–#1799, siguen #1800–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
 | 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; hechos #2084–#2087, siguen #2088–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |

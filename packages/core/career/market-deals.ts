@@ -8,10 +8,11 @@ import {
 import { foldFinances } from "../finance/season-finances";
 import type { Emitted } from "../server/dispatcher";
 import type { Career } from "./career";
-import { type Move, movements } from "./history";
+import { movements } from "./history";
 import { awaitsAnswer } from "./market-budget";
 import { NO_MARKET } from "./market-empty";
 import { missedOffers } from "./market-missed";
+import { withoutMoved } from "./market-moved";
 import type { MarketState } from "./market-people";
 import { withRosterMoves } from "./rosters";
 import { foldTenures } from "./staff-tenure";
@@ -77,26 +78,6 @@ const asFinance = (fact: Emitted): FinanceFact[] =>
 	fact.type.startsWith("finance.")
 		? [financeFacts.schema.parse({ ...fact, position: 0 })]
 		: [];
-
-/** Whoever changes club is not for sale there, nor unsettled by it (K3). */
-function withoutMoved(
-	market: Career["market"],
-	moves: readonly Move[],
-): Career["market"] {
-	const gone = new Set(
-		moves.flatMap(({ kind, person, from, to }) =>
-			kind === "player" && from !== to ? [person] : [],
-		),
-	);
-	if (!gone.size) return market;
-	const stays = (id: string) => !gone.has(id);
-	return {
-		...market,
-		listed: market.listed.filter(stays),
-		unsettled: market.unsettled.filter(stays),
-		extended: market.extended.filter(stays),
-	};
-}
 
 /**
  * The career once `facts` happened: who leaves a club without joining another

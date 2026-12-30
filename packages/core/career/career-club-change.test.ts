@@ -65,17 +65,17 @@ const offer = {
 	kind: "vacancy",
 } as const;
 
-/** Plays until `count` series are recorded, the user's simulated, none in play. */
-function playSeries(game: Game, count: number) {
-	const season = () => game.season()?.season;
-	while ((season()?.records.size ?? 0) < count || season()?.pending) {
-		const pending = season()?.pending;
-		if (pending) game.send("season.simulateSeries", { series: pending });
-		else {
-			const { day } = game.query("season.overview", {}) as { day: number };
-			game.send("season.playDay", { day });
-		}
-	}
+/** Made-up results in which Shoal misses the final. */
+const SHOAL_MISSES = 0;
+
+/** The next `days` of the season, with made-up results instead of games. */
+function skipDays(game: Game, days: number) {
+	const session = careerOf(game).season;
+	let { season } = session;
+	for (let day = 0; day < days && season; day++)
+		season = quickDay(season, SHOAL_MISSES)?.season;
+	if (!season) throw new Error("the season is over");
+	withCareer(game, { season: { ...session, season } });
 }
 
 /** A career in the middle of its regular season, with an offer from Shoal. */
@@ -83,7 +83,7 @@ function midSeason() {
 	const game = careerCore({ fictional: shoalAtZero });
 	game.send("career.create", { team: "forge", content: "fictional", seed: 5 });
 	// Two days of the league of six: every team has played.
-	playSeries(game, 6);
+	skipDays(game, 2);
 	withCareer(game, {
 		offers: [offer],
 		// A season the old board would sack after: the new one does not know it.
@@ -116,7 +116,19 @@ describe("C7 a change of club in the middle of a season", () => {
 		expect(careerOf(game).objectives).toMatchObject([
 			{ target: "final", inherited: true },
 		]);
-		const rest = playToTheEnd(game, "shoal");
+		// The user plays Shoal's last series of five, and then only the final is
+		// played: it settles the objective.
+		skipDays(game, 2);
+		const recorded = () => game.season()?.season?.records.size;
+		const shoals = playToTheEnd(
+			game,
+			"shoal",
+			undefined,
+			() => recorded() === 15,
+		);
+		expect(game.season()?.human?.series.fixture.teams).toContain("shoal");
+		skipDays(game, 1);
+		const rest = [...shoals, ...playToTheEnd(game, "shoal")];
 		const resolved = rest.filter(
 			({ type }) => type === "career.objectiveResolved",
 		);
