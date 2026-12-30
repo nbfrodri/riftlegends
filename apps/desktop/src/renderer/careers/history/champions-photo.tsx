@@ -43,7 +43,12 @@ export function ChampionsPhoto({
 		near,
 		onOpen: opening(cards("player", player.id), nameOf(player)),
 		...photoOf(player.id),
-		drawing: <DrawnPlayer person={player} club={club} />,
+		drawing: (
+			<DrawnPlayer
+				id={player.id}
+				crest={<ClubCrest club={club} className="size-full" />}
+			/>
+		),
 		caption: (
 			<Caption
 				id={nameOf(player)}

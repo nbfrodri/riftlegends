@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlayerPhotos } from "../../assets";
 import { FramedPhoto } from "../../assets/framed-photo";
@@ -44,11 +44,14 @@ export function PersonPhoto({
 	person,
 	kind,
 	isWhole = false,
+	drawing,
 	className,
 }: {
 	person: CardPerson;
 	kind: CardKind;
 	isWhole?: boolean;
+	/** Stands for them without a photo, in place of the figure. */
+	drawing?: ReactNode;
 	className?: string;
 }) {
 	const { t } = useTranslation();
@@ -56,13 +59,15 @@ export function PersonPhoto({
 	const label = t("draft.board.playerPortrait", { handle: person.handle });
 	if (!src)
 		return (
-			<Silhouette
-				person={person}
-				kind={kind}
-				label={label}
-				isWhole={isWhole}
-				className={className}
-			/>
+			drawing ?? (
+				<Silhouette
+					person={person}
+					kind={kind}
+					label={label}
+					isWhole={isWhole}
+					className={className}
+				/>
+			)
 		);
 	return (
 		<FramedPhoto

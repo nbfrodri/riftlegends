@@ -1,3 +1,4 @@
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 import { headIn } from "../../shared/photo-head";
@@ -17,6 +18,8 @@ export interface TeamPhotoPerson {
 	readonly drawing: ReactNode;
 	/** Under them, on the strip. */
 	readonly caption: ReactNode;
+	/** In a tooltip over them, where there is no strip to read it. */
+	readonly name?: string | undefined;
 }
 
 /** Before it is measured, as at 1280×720. */
@@ -39,7 +42,7 @@ export function TeamPhoto({
 	people: readonly TeamPhotoPerson[];
 	/** Names the list of who they are. */
 	label: string;
-	/** The height of the names' strip, in pixels. */
+	/** The height of the names' strip, in pixels; 0, only for readers. */
 	strip: number;
 	/** The slot: its size and its place. */
 	className?: string | undefined;
@@ -68,6 +71,7 @@ export function TeamPhoto({
 			{shown.map(({ mate, place }) => (
 				<Slot
 					key={mate.id}
+					name={mate.name}
 					onOpen={mate.onOpen}
 					style={{
 						zIndex: Math.round(mate.near * 100),
@@ -93,8 +97,12 @@ export function TeamPhoto({
 			))}
 			<ul
 				aria-label={label}
-				className="absolute inset-x-0 bottom-0 z-[200] bg-canvas"
-				style={{ height: strip }}
+				className={cn(
+					strip > 0
+						? "absolute inset-x-0 bottom-0 z-[200] bg-canvas"
+						: "sr-only",
+				)}
+				style={strip > 0 ? { height: strip } : undefined}
 			>
 				{shown.map(({ mate, place }) => (
 					<li
@@ -112,15 +120,22 @@ export function TeamPhoto({
 
 /** The place of someone, which lights up when it can be pressed. */
 function Slot({
+	name,
 	onOpen,
 	...rest
 }: {
+	name: string | undefined;
 	onOpen: (() => void) | undefined;
 	style: CSSProperties;
 	children: ReactNode;
 }) {
 	const slot = { ...rest, "data-slot": "mate", "aria-hidden": true } as const;
-	if (!onOpen) return <span {...slot} className="absolute" />;
+	if (!onOpen)
+		return (
+			<Tooltip content={name} disabled={name === undefined}>
+				<span {...slot} className="absolute" />
+			</Tooltip>
+		);
 	return (
 		<button
 			{...slot}

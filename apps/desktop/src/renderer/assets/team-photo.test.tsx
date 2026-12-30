@@ -66,3 +66,15 @@ test("who is nearer is in front, and a photo that fails says so", () => {
 	expect(front.onError).toHaveBeenCalledTimes(1);
 	expect(behind.onError).not.toHaveBeenCalled();
 });
+
+test("without a strip, a reader has the names and the pointer their tooltip", () => {
+	const people = [{ ...mate("Siwoo", photo("siwoo")), name: "Siwoo" }];
+	const { container } = render(
+		<TeamPhoto people={people} label="Team" strip={0} />,
+	);
+	const list = screen.getByRole("list", { name: "Team" });
+	expect(list.classList.contains("sr-only")).toBe(true);
+	expect(screen.getByRole("listitem").textContent).toBe("Siwoo");
+	const slot = container.querySelector<HTMLElement>("[data-slot=mate]");
+	expect(slot?.dataset.tooltip).toBe("Siwoo");
+});

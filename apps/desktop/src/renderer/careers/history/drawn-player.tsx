@@ -1,9 +1,10 @@
-import { useId } from "react";
-import { ClubCrest } from "./club-crest";
-import type { PastClub, PastPerson } from "./history-view";
+import type { PhotoHead } from "@rift-legends/contracts/real-photos";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { type ReactNode, useId } from "react";
+import { framing } from "../../assets/photo-framing";
 
-// Someone without a photo among the ones who have it (#1723): the svg's box is
-// the head, as `TeamPhoto` asks, and the shoulders go on out of it.
+// Someone without a photo among the ones who have it (#1723), drawn like them:
+// the head as large and the shoulders under the chin, so that they stand level.
 
 const HAIR = [
 	"M101 150C88 92 104 36 170 34c66 0 86 54 70 116-3-16-7-28-15-38-32 0-66-8-88-28-6 20-20 34-28 42-4 8-6 16-8 24z",
@@ -15,20 +16,71 @@ const HAIR = [
 const hairOf = (id: string) =>
 	HAIR[[...id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 3];
 
-export function DrawnPlayer({
-	person,
-	club,
-}: {
-	person: PastPerson;
-	club: PastClub;
-}) {
+/** The head in the drawing, and all of it that shows as a photo would. */
+const HEAD = { left: 93, top: 34, width: 154, height: 214 };
+const WHOLE = { left: -30, top: 22, width: 400, height: 362 };
+
+/** The drawing measured as a photo is, for the frame of the photos. */
+const MEASURED: PhotoHead = {
+	image: [WHOLE.width, WHOLE.height],
+	box: [HEAD.left - WHOLE.left, HEAD.top - WHOLE.top, HEAD.width, HEAD.height],
+	end: WHOLE.height,
+};
+
+const viewBox = ({ left, top, width, height }: typeof HEAD) =>
+	`${left} ${top} ${width} ${height}`;
+
+interface Drawn {
+	/** Of the person, who always looks the same. */
+	readonly id: string;
+	/** Of the club, on the chest; it fills its place. */
+	readonly crest: ReactNode;
+}
+
+/** In a `TeamPhoto`: its box is the head, and the shoulders go on out of it. */
+export const DrawnPlayer = (drawn: Drawn) => (
+	<svg
+		viewBox={viewBox(HEAD)}
+		aria-hidden="true"
+		className="absolute size-full overflow-visible"
+	>
+		<Player {...drawn} />
+	</svg>
+);
+
+/** In a slot of any shape, framed on the head as `FramedPhoto` does. */
+export const FramedPlayer = ({
+	label,
+	className,
+	...drawn
+}: Drawn & {
+	label: string;
+	/** The slot: its size and its place. */
+	className?: string | undefined;
+}) => (
+	<span
+		data-slot="photo"
+		className={cn(
+			"relative block overflow-hidden [container-type:size]",
+			className,
+		)}
+	>
+		<svg
+			viewBox={viewBox(WHOLE)}
+			role="img"
+			aria-label={label}
+			className="absolute max-w-none"
+			style={framing(MEASURED)}
+		>
+			<Player {...drawn} />
+		</svg>
+	</span>
+);
+
+function Player({ id: person, crest }: Drawn) {
 	const id = useId();
 	return (
-		<svg
-			viewBox="93 34 154 214"
-			aria-hidden="true"
-			className="absolute size-full overflow-visible"
-		>
+		<>
 			<defs>
 				<linearGradient id={`${id}skin`}>
 					<stop offset="0" stopColor="#626b85" />
@@ -52,10 +104,10 @@ export function DrawnPlayer({
 				d="M170 56c46 0 70 32 68 82-2 62-30 110-68 110s-66-48-68-110c-2-50 22-82 68-82z"
 				fill={`url(#${id}skin)`}
 			/>
-			<path d={hairOf(person.id)} fill="#485270" />
+			<path d={hairOf(person)} fill="#485270" />
 			<foreignObject x="194" y="294" width="62" height="48">
-				<ClubCrest club={club} className="size-full" />
+				{crest}
 			</foreignObject>
-		</svg>
+		</>
 	);
 }
