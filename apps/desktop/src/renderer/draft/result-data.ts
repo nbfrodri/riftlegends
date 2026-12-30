@@ -38,6 +38,8 @@ export interface GameResult {
 	/** The decisive events; `soul` on a dragon that completed one (#913). */
 	disputes: (Event & { soul?: true })[];
 	multikills?: Ended["multikills"];
+	/** The pair behind the chemistry cause, when it is not even (#1784). */
+	chemistry?: MatchView["chemistry"];
 	/** Objectives taken from the pit by the opposing jungler (#1015). */
 	steals?: Event[];
 	/** The map's minute-by-minute snapshots, for the gold chart (#1082). */
@@ -166,6 +168,7 @@ export function readGame(view: MatchView): GameResult | null {
 		lines,
 		kills: { blue: killsOf("blue"), red: killsOf("red") },
 		multikills: ended.multikills,
+		chemistry: view.chemistry,
 		steals: events.filter((e) => e.steal),
 		snapshots: view.snapshots,
 		...(last && { objectives: objectivesOf(last) }),

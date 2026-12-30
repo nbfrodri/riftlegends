@@ -11,6 +11,7 @@ import {
 } from "./result-data";
 import { GapsTable } from "./result-gaps";
 import { Stats } from "./result-stats";
+import { ResultWhy } from "./result-why";
 import { playerProfile, teamName, useSeriesOptions } from "./session";
 
 /** Winner banner shared by map and series results. */
@@ -148,6 +149,10 @@ export function GameReport(props: {
 	showWinner: boolean;
 	/** The team on the left, as the series header puts it; without it, blue. */
 	leftTeam?: string | undefined;
+	/** The user's team, to tell the result from its side. */
+	mine?: string | null | undefined;
+	/** The series on screen, while the core still knows its chances. */
+	sessionId?: number | undefined;
 }) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
@@ -162,25 +167,28 @@ export function GameReport(props: {
 			: gap,
 	);
 	return (
-		// #876: the report fills the rest of the window; the stats rows share its height.
-		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
-			<Stats game={game} showWinner={props.showWinner} sides={sides} />
-			{/* #1016: the differences take the height the gold panel leaves, down to
+		<div className="flex min-h-0 min-w-0 flex-[1_0_auto] flex-col gap-3">
+			<ResultWhy game={game} mine={props.mine} sessionId={props.sessionId} />
+			{/* #876: the report fills the rest of the window; the stats rows share its height. */}
+			<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
+				<Stats game={game} showWinner={props.showWinner} sides={sides} />
+				{/* #1016: the differences take the height the gold panel leaves, down to
 			    200 px; past that the gold panel scrolls (#1065). At their smallest
 			    scale they take 190 px, one more with some fonts (#1067). Its
 			    content never sets the height: the stats do (#380). The grid fills
 			    a box of its own, so its rows know the height they share. */}
-			<div className="relative min-h-0">
-				<div className="absolute inset-0 grid grid-rows-[minmax(200px,1fr)_minmax(0,auto)] gap-3">
-					<GapsTable
-						gaps={gaps}
-						options={options}
-						sideOf={(team) => (team === game.blue ? "blue" : "red")}
-						leftSide={sides[0]}
-						name={t("draft.result.gaps.name")}
-						className="min-h-[200px]"
-					/>
-					<GoldPanel game={game} />
+				<div className="relative min-h-0">
+					<div className="absolute inset-0 grid grid-rows-[minmax(200px,1fr)_minmax(0,auto)] gap-3">
+						<GapsTable
+							gaps={gaps}
+							options={options}
+							sideOf={(team) => (team === game.blue ? "blue" : "red")}
+							leftSide={sides[0]}
+							name={t("draft.result.gaps.name")}
+							className="min-h-[200px]"
+						/>
+						<GoldPanel game={game} />
+					</div>
 				</div>
 			</div>
 		</div>

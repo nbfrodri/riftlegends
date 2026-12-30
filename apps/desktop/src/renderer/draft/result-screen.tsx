@@ -89,6 +89,10 @@ export function SeriesResult(props: {
 	format?: SeriesRules["format"] | undefined;
 	/** The two teams left to right, the user's first (#1499). */
 	teams: readonly [string, string];
+	/** The user's team, to tell each map from its side. */
+	mine?: string | null | undefined;
+	/** The series still in play, whose drafts the core can weigh. */
+	sessionId?: number | undefined;
 }) {
 	const [selected, setSelected] = useState<TabId>(SERIES);
 	if (props.games.length === 0) return null;
@@ -119,6 +123,8 @@ export function SeriesResult(props: {
 							summary={props.summary}
 							showWinner
 							leftTeam={props.teams[0]}
+							mine={props.mine}
+							sessionId={props.sessionId}
 						/>
 					) : (
 						<SeriesReport
@@ -140,7 +146,7 @@ function GameResultScreen(props: {
 	teams: readonly [string, string];
 }) {
 	const { t } = useTranslation();
-	const { present, coached } = useDraftSession();
+	const { sessionId, mine, present, coached } = useDraftSession();
 	const next = useRef<HTMLButtonElement>(null);
 	const options = useSeriesOptions();
 	const { game } = props;
@@ -178,6 +184,8 @@ function GameResultScreen(props: {
 				summary={props.summary}
 				showWinner={false}
 				leftTeam={props.teams[0]}
+				mine={mine}
+				sessionId={sessionId}
 			/>
 		</>
 	);
@@ -214,6 +222,8 @@ function LoadedResult(props: { played: number; over: boolean }) {
 			summary={summary.data}
 			format={rules?.format}
 			teams={teams}
+			mine={mine}
+			sessionId={sessionId}
 			action={
 				inSeason ? (
 					<Button onClick={inSeason.onExit}>{inSeason.exit}</Button>

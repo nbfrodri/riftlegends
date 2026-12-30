@@ -17,9 +17,11 @@ import { useCore } from "../core";
 
 const POLL_MS = 200;
 
+type Asked = Exclude<OddsRequest, { screen: "cancel" }>;
+
 interface Props {
 	sessionId: number;
-	params: Exclude<OddsRequest, { screen: "cancel" }>;
+	params: Exclude<Asked, { screen: "result" }>;
 	/** The heading over the range, for a centred layout. */
 	stacked?: boolean;
 }
@@ -31,7 +33,13 @@ const isFinal = (view: OddsView) =>
 const kept = (view: OddsView | null): OddsView | null =>
 	view && "before" in view ? { before: view.before, after: null } : null;
 
-function useReading({ sessionId, params }: Props) {
+export function useReading({
+	sessionId,
+	params,
+}: {
+	sessionId: number;
+	params: Asked;
+}) {
 	const core = useCore();
 	// As text: a new object that asks for the same is not a change.
 	const asked = JSON.stringify([sessionId, params]);
@@ -41,7 +49,7 @@ function useReading({ sessionId, params }: Props) {
 		failed: boolean;
 	}>({ asked, view: null, failed: false });
 	useEffect(() => {
-		const [sessionId, params] = JSON.parse(asked) as [number, Props["params"]];
+		const [sessionId, params] = JSON.parse(asked) as [number, Asked];
 		let closed = false;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const query = (params: OddsRequest) =>
@@ -79,7 +87,7 @@ function useReading({ sessionId, params }: Props) {
 	return read.asked === asked ? read : { view: kept(read.view), failed: false };
 }
 
-function useChanceText() {
+export function useChanceText() {
 	const { t } = useTranslation();
 	return (chance: WinChance) =>
 		chance.kind === "range"
@@ -112,17 +120,17 @@ function toneOf(chance: WinChance | null | undefined) {
 const MOVED_POINTS = 2 * WIN_RANGE_STEP;
 
 /** Both moments share the width and the shift, so the lower bounds compare. */
-function effectOf(before: WinChance, after: WinChance) {
-	const moved =
+export function effectOf(before: WinChance, after: WinChance) {
+	const steps =
 		before.kind === "range" && after.kind === "range"
 			? Math.trunc((after.low - before.low) / MOVED_POINTS)
 			: before.kind === "word" && after.kind === "word"
 				? WORDS[after.word].rank - WORDS[before.word].rank
 				: 0;
-	if (moved === 0) return { text: "odds.same", tone: "text-muted" } as const;
-	return moved > 0
-		? ({ text: "odds.up", tone: "text-good" } as const)
-		: ({ text: "odds.down", tone: "text-bad" } as const);
+	if (steps === 0) return { moved: "same", tone: "text-muted" } as const;
+	return steps > 0
+		? ({ moved: "up", tone: "text-good" } as const)
+		: ({ moved: "down", tone: "text-bad" } as const);
 }
 
 /** As wide as the longest range or word, so nothing moves when it arrives. */
@@ -202,7 +210,7 @@ function GameChance(props: {
 			<span>{t("odds.after")}</span>
 			<Value chance={view?.after} />
 			<span className={`w-[14em] text-left ${effect?.tone ?? "text-muted"}`}>
-				{effect ? t(effect.text) : pending}
+				{effect ? t(`odds.${effect.moved}`) : pending}
 			</span>
 			<Announced>
 				{view?.after &&
@@ -210,7 +218,7 @@ function GameChance(props: {
 					t("odds.compare", {
 						before: text(view.before),
 						after: text(view.after),
-						effect: t(effect.text),
+						effect: t(`odds.${effect.moved}`),
 					})}
 			</Announced>
 		</>

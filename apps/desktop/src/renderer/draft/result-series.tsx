@@ -1,5 +1,4 @@
 import type { SeriesSummary } from "@rift-legends/contracts";
-import type { Translate } from "@rift-legends/i18n";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactNode } from "react";
@@ -7,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { GameRoleIcon } from "../assets/game-role-icon";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { kdaRatio } from "../competition/team/team-text";
-import { namedKind } from "../match/event-title";
 import { ScoreText } from "../score-text";
 import { scoreText } from "../series-order";
 import { PlayerPortrait } from "./board/player-card";
@@ -21,6 +19,7 @@ import {
 	percent,
 	sideIn,
 } from "./result-data";
+import { eventText } from "./result-event";
 import { Victory } from "./result-game";
 import { GapsTable } from "./result-gaps";
 import { SeriesWins } from "./series-wins";
@@ -207,24 +206,6 @@ export function Mvp(props: {
 			</dl>
 		</section>
 	);
-}
-
-/** «Baron for Forge»; a dragon says its type, or the soul it completed (#913). */
-function eventText(
-	event: GameResult["disputes"][number],
-	team: string,
-	t: Translate,
-) {
-	if (event.kind === "dragon" && event.drake)
-		return t("draft.match.drake.for", {
-			name: t(
-				event.soul
-					? `draft.match.drake.soulTitle.${event.drake}`
-					: `draft.match.drake.title.${event.drake}`,
-			),
-			team,
-		});
-	return t(`draft.result.event.${namedKind(event)}`, { team });
 }
 
 /** The decisive dispute that weighed the most, as the core ranked them. */

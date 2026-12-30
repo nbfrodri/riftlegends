@@ -120,7 +120,14 @@ function LoadedSeries({
 		// A map the screen cannot read is a failure of its own.
 		if (!summary.data || !teams || loaded.length < games.length)
 			return <CoreErrorMessage />;
-		return <SeriesResult games={loaded} summary={summary.data} teams={teams} />;
+		return (
+			<SeriesResult
+				games={loaded}
+				summary={summary.data}
+				teams={teams}
+				mine={mine}
+			/>
+		);
 	};
 	return (
 		<>
