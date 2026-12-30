@@ -81,7 +81,12 @@ describe("the board of an AI club in its card", () => {
 			steps: [
 				{
 					season: year - 1,
-					objectives: verdicts(true, false, false),
+					// What each took when it came: the second miss made the year bad.
+					objectives: [
+						{ id: "o0", met: true, moved: 0 },
+						{ id: "o1", met: false, moved: -333 },
+						{ id: "o2", met: false, moved: -5999 },
+					],
 					delta: -6332,
 					trust: 3668,
 				},

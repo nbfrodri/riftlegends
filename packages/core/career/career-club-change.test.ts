@@ -21,7 +21,7 @@ type Game = ReturnType<typeof careerCore>;
 
 /**
  * A league of six where Shoal's players are at 0. Shoal is the second seed,
- * so its board asks for the final, which it misses.
+ * so its board asks for a top 4, which it misses.
  */
 const shoalAtZero = (): SeasonContent => {
 	const match = shortLeague(6);
@@ -65,7 +65,7 @@ const offer = {
 	kind: "vacancy",
 } as const;
 
-/** Made-up results in which Shoal misses the final. */
+/** Made-up results in which Shoal misses the top 4. */
 const SHOAL_MISSES = 0;
 
 /** The next `days` of the season, with made-up results instead of games. */
@@ -111,10 +111,10 @@ describe("C7 a change of club in the middle of a season", () => {
 			"shoal",
 		);
 		expect(set).toMatchObject(board);
-		expect(board.objectives).toMatchObject([{ target: "final" }]);
+		expect(board.objectives).toMatchObject([{ target: "top4" }]);
 		// Its split is under way: missed, it takes no trust (decision of 16-12).
 		expect(careerOf(game).objectives).toMatchObject([
-			{ target: "final", inherited: true },
+			{ target: "top4", inherited: true },
 		]);
 		// The user plays Shoal's last series of five, and then only the final is
 		// played: it settles the objective.

@@ -161,6 +161,9 @@ describe("career.overview (I1)", () => {
 				...boardObjectives(fictional, "forge").objectives[0],
 				status: verdict?.met ? "met" : "missed",
 				placement: verdict?.placement,
+				// The title is worth more, but its trust was already full (#2236).
+				grade: "champion",
+				moved: 0,
 			},
 		]);
 	}, 60_000);

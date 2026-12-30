@@ -427,11 +427,6 @@ exports[`D2, the last chance > ends as stake-the-job says 1`] = `
       "placement": 3,
       "type": "career.objectiveResolved",
     },
-    {
-      "reason": "grave",
-      "season": 2026,
-      "type": "career.sacked",
-    },
   ],
 }
 `;

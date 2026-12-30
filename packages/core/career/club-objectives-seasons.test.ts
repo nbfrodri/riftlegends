@@ -143,9 +143,14 @@ describe("a raised objective that is missed (plan 55, B2)", () => {
 	});
 
 	it("costs trust as any other, and alone it never sacks", () => {
-		const { facts, boards } = years.later;
-		for (const board of boards)
-			expect(board).toMatchObject({ trust: 1000, reason: null });
+		const { facts, missed, boards } = years.later;
+		// Forge, the last, missed by far; the third of four, by one place, which
+		// counts half (#2236).
+		for (const [n, team] of missed.entries())
+			expect(boards[n]).toMatchObject({
+				trust: team === "forge" ? 1000 : 9667,
+				reason: null,
+			});
 		expect(facts.some(({ type }) => type === "career.managerLeft")).toBe(false);
 	});
 

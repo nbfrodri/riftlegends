@@ -39,6 +39,14 @@ function askFor(game: AskedGame, ...targets: readonly Target[]) {
 	});
 }
 
+/** A year of more than half missed: another one sacks. */
+const BAD_YEAR = [
+	{
+		season: 2025,
+		objectives: [true, false, false].map((met, n) => ({ id: `${n}`, met })),
+	},
+];
+
 /** Forge is said to have won today a split where it had not to be last. */
 function winsSplit(game: AskedGame) {
 	const { career, season } = careerOf(game);
@@ -150,10 +158,7 @@ describe("D1, the challenge", () => {
 		const game = challenged();
 		judgedSoFar(game, true);
 		expect(missOf(game).accept).toBe("trust");
-		const objectives = [true, false, false].map((met, n) => ({
-			...{ id: `${n}`, met },
-		}));
-		change(game, { history: [{ season: 2025, objectives }] });
+		change(game, { history: BAD_YEAR });
 		expect(missOf(game)).toEqual({
 			...{ accept: "sacking", "no-advance": undefined, wages: undefined },
 		});
@@ -173,8 +178,9 @@ describe("D1, the challenge", () => {
 
 describe("D2, the last chance", () => {
 	/**
-	 * Forge is always the third of six: it misses the final of the first split
-	 * and would reach the top four of the second one.
+	 * Forge is always the third of six: after a bad year, it misses the final of
+	 * the first split by one place, which alone does not sack (#2236), and would
+	 * reach the top four of the second one.
 	 */
 	function inDanger(sacking = true) {
 		const best = ["shoal", "breakwater"];
@@ -182,8 +188,7 @@ describe("D2, the last chance", () => {
 			...{ rows: rowsOf("last-chance"), sacking },
 			content: forgeAt(50, (team) => (best.includes(team) ? 100 : 0), 6),
 		});
-		// Its board can already sack: this is not the first year of its manager.
-		change(game, { history: sackable([]).history });
+		change(game, { history: BAD_YEAR });
 		askFor(game, "final", "top4");
 		if (sacking) untilAsked(game);
 		return game;
@@ -201,7 +206,7 @@ describe("D2, the last chance", () => {
 		expect(told(inDanger(), option, isOver)).toMatchSnapshot();
 	});
 
-	it("B3: after an objective missed, says that the next one sacks", () => {
+	it("B3: after an objective missed, says that the next one can sack", () => {
 		const game = inDanger();
 		expect(missOf(game)).toEqual({
 			"stake-the-job": "sacking",
@@ -209,7 +214,8 @@ describe("D2, the last chance", () => {
 			"same-squad": "sacking",
 		});
 		answer(game, "stake-the-job");
-		expect(tells("career.sacked")(stepUntil(game, judged))).toBe(true);
+		// It is the worst ending: third again is a near miss, and the board waits.
+		expect(tells("career.sacked")(stepUntil(game, judged))).toBe(false);
 	});
 
 	it("never comes with the sacking off", () => {

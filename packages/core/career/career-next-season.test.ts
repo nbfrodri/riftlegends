@@ -238,9 +238,11 @@ describe("career.nextSeason after the final stop", () => {
 		expect(career(game).history).toEqual([
 			{
 				season: 2026,
+				// Forge won its league, which its board keeps (#2236).
 				objectives: verdicts.map(({ objective, met }) => ({
 					id: objective,
 					met,
+					grade: "champion",
 				})),
 				protected: true,
 			},
@@ -565,16 +567,15 @@ describe("five losing years with sacking off (plan 52, D3)", () => {
 			// The places the year opened with: none moved in the first one.
 			const opened = years[count - 2]?.session.state.career?.finances;
 			const { place = 1 } = opened?.clubs.get("forge")?.budget.fans ?? {};
-			// Once its fans leave, its board stops asking for the final: all four
-			// clubs do enough (P3). The dice say after which year.
-			const asksLess = place > 1;
+			// Even once its fans leave and its board asks for less, the last of
+			// four misses it (P3): any two years in a row would sack.
 			expect(forge?.current).toMatchObject({
 				season: 2025 + count,
-				objectives: [{ met: asksLess }],
+				objectives: [{ met: false }],
 			});
-			// Two misses in a row, which would sack, and in the end fewer fans.
-			if (count <= 2) expect(asksLess).toBe(false);
-			if (count === 5) expect(asksLess).toBe(true);
+			// Fewer fans in the end; the dice say after which year.
+			if (count <= 2) expect(place).toBe(1);
+			if (count === 5) expect(place).toBeGreaterThan(1);
 			expect(
 				facts.filter(({ type }) =>
 					/^career\.(sacked|managerLeft|vacancyOpened|offer)/.test(type),
