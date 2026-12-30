@@ -5,63 +5,57 @@ import {
 } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
-import { stageRowOf, stageText } from "../../competition/names";
+import type { CoreFact } from "../../../shared/bridge";
+import { stageLabel, stageRowOf, stageText } from "../../competition/names";
 import type { SeasonOverview } from "../../competition/season";
 import { whereText } from "../../competition/team/team-text";
 import { CoreErrorMessage, useCoreQuery } from "../../core";
 import { TeamCrest } from "../../draft/team-crest";
 import { ScoreText } from "../../score-text";
+import { isBracket, type Phase } from "./home-phase";
+import { RaceLine } from "./race-line";
 import { HomeSection, rowTone, small } from "./section";
 
-/** Stages played as a table: a bracket has none. */
-const TABLES = new Set(["roundRobin", "groups", "swiss"]);
 const SHOWN = 5;
 
-/**
- * The stage whose table Inicio shows: the next series' or, failing that, the
- * latest one played as a table.
- */
-function tableStage(home: CareerOverview, season: SeasonOverview) {
-	const candidates = [...(home.next ? [home.next] : []), ...home.recent];
-	return candidates.find((series) => {
-		const stage = season.competitions
-			.find(({ id }) => id === series.competition)
-			?.stages.find(({ stage }) => stage === series.stage);
-		return stage && TABLES.has(stage.play);
-	});
-}
+/** What the career's day changes on Inicio. */
+export const careerFact = ({ type }: CoreFact) =>
+	type.startsWith("career.") || type.startsWith("competition.");
 
 /**
- * The standings of the team's stage, if it plays one as a table. Pending
- * only while a table it has is on its way.
+ * The standings of the first of the team's phases that has a table, and what
+ * its places give. Pending only while a table it has is on its way.
  */
 export function useHomeStandings(
 	session: number,
-	home: CareerOverview | undefined,
-	season: SeasonOverview | undefined,
+	team: string | undefined,
+	phases: readonly Phase[],
 ) {
-	const stage = home && season ? tableStage(home, season) : undefined;
+	const stage = phases.find(({ row }) => !isBracket(row));
+	const at = {
+		competition: stage?.competition ?? "",
+		stage: stage?.stage ?? "",
+	};
+	const options = { affectedBy: careerFact, enabled: stage !== undefined };
+	const query = { v: CONTRACT_VERSION, sessionId: session } as const;
 	const standings = useCoreQuery(
+		{ ...query, kind: "competition.standings", params: at },
+		options,
+	);
+	const race = useCoreQuery(
 		{
-			v: CONTRACT_VERSION,
-			kind: "competition.standings",
-			sessionId: session,
-			params: {
-				competition: stage?.competition ?? "",
-				stage: stage?.stage ?? "",
-			},
+			...query,
+			kind: "competition.race",
+			params: { ...at, team: team ?? "" },
 		},
-		{
-			affectedBy: ({ type }) =>
-				type.startsWith("career.") || type.startsWith("competition."),
-			enabled: stage !== undefined,
-		},
+		options,
 	);
 	return {
 		stage,
 		data: standings.data,
-		error: standings.error,
-		isPending: stage !== undefined && standings.isPending,
+		race: race.data ?? undefined,
+		error: standings.error ?? race.error,
+		isPending: stage !== undefined && (standings.isPending || race.isPending),
 	};
 }
 
@@ -92,7 +86,7 @@ function around(standings: StandingsView | null | undefined, team: string) {
 
 /** The standings of the team's stage, cut around its place (I1). */
 export function Standings({
-	standings: { stage, data, error },
+	standings: { stage, data, race, error },
 	home,
 	season,
 	league,
@@ -109,6 +103,8 @@ export function Standings({
 }) {
 	const { t } = useTranslation();
 	const rows = around(data, home.team);
+	// The last place of each range but the final one: what is below gives less.
+	const cuts = new Set(race?.places.slice(0, -1).map(({ to }) => to));
 	const where = () => {
 		if (!stage) return null;
 		return stage.competition === league
@@ -125,6 +121,17 @@ export function Standings({
 			}
 		>
 			{error && <CoreErrorMessage error={error} />}
+			{stage && race && (
+				<RaceLine
+					race={race}
+					stageOf={(id) =>
+						stageLabel(
+							t,
+							stageRowOf(season, { competition: stage.competition, stage: id }),
+						).stage
+					}
+				/>
+			)}
 			{rows.length ? (
 				<table className="min-h-0 w-full flex-1 table-fixed border-collapse bg-panel">
 					<colgroup>
@@ -147,8 +154,11 @@ export function Standings({
 								<tr
 									key={row.team}
 									aria-current={mine ? "true" : undefined}
+									data-cut={cuts.has(row.rank) || undefined}
 									className={cn(
 										"relative border-canvas border-b last:border-b-0 hover:bg-surface",
+										cuts.has(row.rank) &&
+											"border-muted border-b-2 border-dashed last:border-b-2",
 										rowTone(mine),
 									)}
 								>

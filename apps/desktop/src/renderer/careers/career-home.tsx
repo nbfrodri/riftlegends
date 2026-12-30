@@ -17,6 +17,7 @@ import { useHomeAlerts } from "./home/alert-sources";
 import { AlertList } from "./home/alerts";
 import { Board } from "./home/board";
 import { CalledPlayer } from "./home/called-player";
+import { HomeBracket } from "./home/home-bracket";
 import { type HomeData, useHomeData } from "./home/home-data";
 import { Standings } from "./home/home-standings";
 import { NextSeries } from "./home/next-series";
@@ -194,14 +195,23 @@ function ClubHome({
 			{children}
 			<div className="grid flex-[1_0_auto] grid-cols-[minmax(0,1.92fr)_minmax(0,1.055fr)_minmax(0,1fr)] gap-x-[clamp(12px,1.1vw,28px)]">
 				<Board session={session} home={home} roomy={roomy} />
-				<Standings
-					standings={standings}
-					home={home}
-					season={season}
-					league={mine.data?.team.league}
-					teamName={teamName}
-					onOpen={openTeam}
-				/>
+				{data.bracket.phase ? (
+					<HomeBracket
+						read={data.bracket}
+						season={season}
+						team={home.team}
+						teamName={teamName}
+					/>
+				) : (
+					<Standings
+						standings={standings}
+						home={home}
+						season={season}
+						league={mine.data?.team.league}
+						teamName={teamName}
+						onOpen={openTeam}
+					/>
+				)}
 				{ranking.error ? (
 					<CoreErrorMessage error={ranking.error} />
 				) : (
