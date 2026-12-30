@@ -95,6 +95,25 @@ test("R5: someone of two roles has the one of the playoffs, and is there once", 
 	]);
 });
 
+test("R5: two who shared their roles get one each before someone who hardly played", () => {
+	const shared = [
+		...five.filter(({ Role }) => Role !== "Top" && Role !== "Mid"),
+		...[games("P", "Mid", 6), games("P", "Top", 5)],
+		...[games("Q", "Mid", 5), games("Q", "Top", 3)],
+		games("Z", "Top", 3),
+	];
+	expect(
+		champions(shared)?.map(([id, , role, played]) => `${role} ${id} ${played}`),
+	).toEqual([
+		"top P 11",
+		"top Z 3",
+		"jungle J 9",
+		"mid Q 8",
+		"bot B 9",
+		"support S 9",
+	]);
+});
+
 test("R5: has the name of then and the id of the content, whatever link it is under", () => {
 	const old = games("Knight9", "Mid", 9, { Page: "Knight~1" });
 	const rows = [...five.filter(({ Role }) => Role !== "Mid"), old];

@@ -30,6 +30,17 @@ test("R5: whoever changed role has in each title the one of then", () => {
 	expect(nicks("MSI 2019")).toContain("bot Perkz");
 });
 
+test("R5: two who swapped roles are both starters, each in one of theirs", () => {
+	expect(nicks("Worlds 2011")).toEqual([
+		"top Shushei",
+		"top wewillfailer",
+		"jungle Cyanide FI",
+		"mid xPeke",
+		"bot LaMiaZlt",
+		"support Mellisan",
+	]);
+});
+
 test("R5: there is a Worlds every year since 2011, each with its two finalists", () => {
 	const worlds = titles.filter(({ event }) => event === "worlds");
 	expect(worlds.map(({ year }) => year)).toEqual(
