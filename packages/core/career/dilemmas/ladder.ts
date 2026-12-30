@@ -18,7 +18,9 @@ const placeOf = (target: Target, { playoffs, teams }: SplitObjective) =>
 
 /** From the hardest to the easiest. */
 function stepsOf(split: SplitObjective): Step[] {
-	const targets: Target[] = ["final", "top4", "playoffs", "top6", "notLast"];
+	// Nobody could miss a top 6 in a league of six.
+	const top6: Target[] = split.teams > 6 ? ["top6"] : [];
+	const targets: Target[] = ["final", "top4", "playoffs", ...top6, "notLast"];
 	const steps = targets.map((target) => ({
 		target,
 		place: placeOf(target, split),

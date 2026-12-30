@@ -160,7 +160,7 @@ Son estimaciones con frecuencias puestas a mano, no una medida; M1 lo mide con c
 
 ## 3. Catálogo
 
-**Cómo leerlo.** Los porcentajes de «fichajes» y «tope» son sobre el presupuesto anual del club. «Un escalón» es un paso del objetivo: no ser último, playoffs, top 6 (si caben más de seis en playoffs), top 4, final. «Su club ±1» es lo que pesa en un jugador el trato recibido, la línea «Su club» de su ficha. «Pide un 5 % más» es al renovar. En todas se puede callar, y entonces no cambia nada. Las cifras son de partida.
+**Cómo leerlo.** Los porcentajes de «fichajes» y «tope» son sobre el presupuesto anual del club. «Un escalón» es un paso del objetivo: no ser último, playoffs, top 6 (si pide otro puesto que los playoffs y la liga tiene más de seis clubes), top 4, final. «Su club ±1» es lo que pesa en un jugador el trato recibido, la línea «Su club» de su ficha. «Pide un 5 % más» es al renovar. En todas se puede callar, y entonces no cambia nada. Las cifras son de partida.
 
 ### A. Prensa
 
