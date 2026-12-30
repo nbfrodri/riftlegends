@@ -341,6 +341,8 @@ export function careerModule(options: CareerOptions): HostModule & {
 						return open.store;
 					};
 					const reads = {
+						developed: (year: number) =>
+							file().factOfYear(year, "players.developed")?.players,
 						recordRows: () => file().recordRows(),
 						past: (before: SeasonDay) => file().past(before),
 					};

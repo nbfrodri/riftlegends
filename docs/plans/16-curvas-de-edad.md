@@ -1,6 +1,6 @@
 # Plan 16: curvas de edad por grupo de atributos
 
-- **Estado:** aprobado por el usuario (11-12-2026; [decisiones](#10-decisiones-del-usuario-11-12-2026)). Hechos #1430, [#1431](#hecho-en-1431), [#1432 y #1433](#hecho-en-1432-y-1433) y #1435. Pendiente #1434. Issue [#1057](https://github.com/nbfrodri/riftlegends/issues/1057) (petición del usuario del 04-12).
+- **Estado:** aprobado por el usuario (11-12-2026; [decisiones](#10-decisiones-del-usuario-11-12-2026)). Hechos #1430, [#1431](#hecho-en-1431), [#1432 y #1433](#hecho-en-1432-y-1433), #1434 y #1435. Issue [#1057](https://github.com/nbfrodri/riftlegends/issues/1057) (petición del usuario del 04-12).
 - **Fase:** 6. Es la primera parte del plan 16 (jugadores, evolución y regens); [regens y retiradas](16-regens-y-retiradas.md) tienen su propio fichero, y la forma, en el [plan 57](57-forma-de-los-jugadores.md).
 - **Depende de:** [plan 34](34-atributos-nuevos.md) (25 atributos), [plan 11](11-datos-reales.md) (fecha de nacimiento y nivel), [plan 14](14-carrera.md) (pretemporada y «Continuar»), [plan 05](05-rng-determinismo.md) (semillas y punto fijo) y la segunda temporada de la carrera ([#1429](https://github.com/nbfrodri/riftlegends/issues/1429)).
 
@@ -193,8 +193,8 @@ El nivel no se recalcula de cero (el del pipeline lleva un término de carrera q
 
 ## 6. UI
 
-- **Inicio, en la pretemporada:** tarjeta «Evolución de la plantilla» con tus jugadores, cada uno con sus atributos que cambiaron (icono de flecha y número nuevo). Un clic abre la ficha.
-- **Ficha:** icono junto a cada atributo cambiado en la última pretemporada, con el tooltip Caja de causas; en la cabecera, la etapa por grupo en palabras («aún mejorando», «en su mejor momento», «bajando poco a poco», «subiendo»).
+- **Inicio, en la pretemporada:** el aviso «Evolución de la plantilla» abre el informe con tus jugadores que cambiaron. Ocupa, como mucho, el cuarto de los avisos del [plan 14](14-carrera.md#inicio). Una fila por jugador, primero quien más mejora: foto, nivel con los puntos que gana o pierde y la media de cada grupo de edad con los suyos; el grupo que no cambia sale apagado. El tooltip de un grupo da cada atributo que cambió, antes y ahora, y las causas (la media de sus atributos, con un decimal). Todo un grupo se mueve siempre en el mismo sentido, así que lleva una sola flecha. El aviso cuenta quién mejora y quién baja por su nivel o, si no cambia, por la suma de sus atributos. El nombre abre la ficha en Atributos. [Guía](../guia/evolucion.md)
+- **Ficha:** en la rueda, una flecha junto al nombre de cada atributo que cambió en la última pretemporada. Las causas van en la columna de al lado, no en un tooltip: la rueda no lleva ventanas encima (#2002). En la cabecera, una curva por grupo con el punto de su etapa («aún mejora», «en su mejor momento», «va a menos»), en palabras en el tooltip.
 - **Pico propio como estimación** ([P4](#9-preguntas-para-el-usuario), cambiado en #1787): la etapa usa la curva sin el pico propio; la ficha muestra el rango de años y el informe anual deja ver si un jugador es precoz o tardío.
 
 ## 7. Troceado
