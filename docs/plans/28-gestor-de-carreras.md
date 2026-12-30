@@ -74,6 +74,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 | B4 | «Copias» lista las de una carrera con fecha del juego y fecha real; «Restaurar» guarda la actual como copia de seguridad y pone la elegida en su lugar ([P2](#5-decisiones-del-usuario-01-12-2026)) | Copia de un esquema anterior: se migra al abrirla |
 | B5 | Ironman impide restaurar una carrera sana. Si la carga rechaza el estado o faltan hechos, la lista la marca como dañada y solo se puede restaurar la última copia válida | Se salta una copia más reciente dañada. Si se repara o se sustituye el fichero, vuelve a regir el bloqueo. Una carrera bloqueada por otro programa da `career-busy` y no se toca. Sin ironman, restaurar sobre una carrera dañada conserva `safety` incluso sin abrirla antes (#1549) |
 | B6 | «Borrar» pide confirmación (`AlertDialog` del ui-kit) y borra el fichero, `-wal`, `-shm` y sus copias | No se puede borrar la carrera abierta: «Cargar» solo existe fuera de la carrera |
+| B7 | Las copias se guardan comprimidas y cada una se comprueba antes de sustituir a otra: se descomprime y se compara byte a byte con la carrera de la que salió (#1452) | No coincide: la anterior sigue y sale el aviso de copia fallida. Copias sin comprimir de versiones anteriores, solas o mezcladas: se listan, se comprueban, se restauran y se sustituyen al rotar. Copia cortada: no se lista. Copia con el contenido dañado: restaurarla da `unknown-backup` y la carrera no cambia. Disco lleno al descomprimir: `save-failed` y no se pierde nada. Proceso matado en cualquier escritura: la carrera y todas las copias siguen enteras |
 
 ### Exportar e importar
 
@@ -108,7 +109,7 @@ Los de `packages/persistence` usan SQLite real en ficheros temporales, sin mocks
 userData/careers/
   <id>.sqlite                      la carrera (y su -wal y -shm)
   backups/<id>/
-    month-<AAAA-MM>.sqlite         copias mensuales, las 3 últimas
+    month-<AAAA-MM>.sqlite         copias mensuales, las 3 últimas (comprimidas, #1452)
     safety.sqlite                  la carrera antes del último restaurar (#809)
     safety-migrate.sqlite          la carrera antes de la última migración (B2)
 ```
@@ -143,9 +144,9 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 
 ### Copias
 
-- **Cómo:** la mensual fija una instantánea al guardar y la escribe en partes de 1 MB con `datasync` (#1200, #1470). La de seguridad usa `VACUUM INTO` y la exportación toma su propia instantánea en un worker (#1406).
+- **Cómo:** la mensual fija una instantánea al guardar y la escribe comprimida, con un `datasync` por cada MB (#1200, #1470, [#1452](#hecho-en-1452)). La de seguridad usa `VACUUM INTO` y la exportación toma su propia instantánea en un worker (#1406).
 - **Cuándo:** al cruzar el primer día de un mes del juego (B1) y antes de cada operación que reemplaza el fichero (B2).
-- **Coste:** 3 copias de un año ocupan hasta unos 190 MB (64 MB por año, plan 13). La copia mensual y la exportación tienen la carrera entera en memoria: unas 1,05 veces el fichero (73 MB con 65 MB y 268 MB con 262 MB, medido el 16-12). Si se juntan varios meses hay como mucho dos: la que se escribe y la del último, que espera; al cerrar la carrera, la que espera se suelta (#1837). Se acepta y lo vigila V3 cada semana; se revisa con la compactación de temporadas ([#1452](https://github.com/nbfrodri/riftlegends/issues/1452)). Acotarla exige copiar fila a fila desde la lectura fijada (el SQLite de Node no trae `sqlite_dbpage` y `VACUUM INTO` no cabe en esa lectura), unas 3,4 veces más lento y con la lectura abierta toda la copia ([#1417](https://github.com/nbfrodri/riftlegends/issues/1417)).
+- **Coste:** una copia comprimida ocupa algo menos de la cuarta parte de la carrera (17 MB con 74). La copia mensual y la exportación tienen la carrera entera en memoria: unas 1,05 veces el fichero (73 MB con 65 MB y 268 MB con 262 MB, medido el 16-12). Si se juntan varios meses hay como mucho dos: la que se escribe y la del último, que espera; al cerrar la carrera, la que espera se suelta (#1837). Se acepta y lo vigila V3 cada semana; comprimir no la sube (#1452). Acotarla exige copiar fila a fila desde la lectura fijada (el SQLite de Node no trae `sqlite_dbpage` y `VACUUM INTO` no cabe en esa lectura), unas 3,4 veces más lento y con la lectura abierta toda la copia ([#1417](https://github.com/nbfrodri/riftlegends/issues/1417)).
 
 **Hecho en #808** (`packages/persistence/backups.ts`):
 
@@ -168,6 +169,19 @@ Las operaciones del gestor no son de una sesión: tocan ficheros, no el estado d
 - Solo espera el primer guardado, como antes: los demás no esperan a esa lectura. No hay reintentos: es un único worker.
 - Si antes de leer llega el guardado que cruza al mes siguiente, la lectura se abandona y el mes nuevo hace su copia. Se registra sin aviso al jugador, salvo si el mes abandonado esperaba detrás de otra copia: ese se suelta sin registro, como en #1837.
 - Cerrar la carrera cancela la lectura en espera que no ha arrancado. A la de la copia en curso le da hasta 5 s para arrancar, como en #1574, así que puede terminar en lugar de cancelarse. Borrar y restaurar esperan a que acabe, y ninguna lee lo que se guarde al reabrir.
+
+#### Hecho en #1452
+
+Las copias son lo que más ocupa: con diez temporadas, las cinco sumaban unos 1,7 GB. Ahora van comprimidas (`packages/persistence/packed.ts`); la carrera abierta y el fichero exportado no cambian.
+
+- **Gzip de nivel 1, no zstd:** zstd ocupa y tarda menos, pero en Node 26 sigue siendo experimental y una copia tiene que poder leerse dentro de años.
+- **Mismo nombre, otro contenido.** Una copia sigue siendo `month-<AAAA-MM>.sqlite`, `safety.sqlite` o `safety-migrate.sqlite`, y el formato se reconoce por sus primeros bytes. Así rotar, borrar, marcar y limpiar temporales no distinguen formatos y nunca hay dos copias del mismo mes. Una versión anterior del juego no lista las comprimidas.
+- **Etiqueta.** El fichero empieza con un miembro gzip vacío cuya cabecera guarda la fila `meta` y el tamaño de la carrera, con su suma de comprobación. «Copias» lee solo eso, sin descomprimir. Cualquier programa de gzip saca el SQLite.
+- **Mensual:** se escribe en el temporal del helper atómico, se comprueba y solo entonces se renombra. Si la comprobación falla cuenta como error del disco, así que Inicio lo avisa. Se comprime y descomprime fuera del hilo del núcleo.
+- **De seguridad:** se escribe sin comprimir, como antes, para no alargar la restauración ni la actualización. Justo después se comprime en segundo plano y sustituye a la primera si pasa la comprobación, con su misma fecha. Si falla o el proceso muere, queda la que ya había, sin comprimir. Borrar o restaurar la carrera espera a que acabe.
+- **Restaurar:** descomprime en un temporal, sin escribir nunca más de lo que dice la etiqueta, y desde ahí sigue como antes. Mientras dura, la carrera está reservada: abrirla o borrarla da `career-busy`.
+
+Medido el 30-12 con una carrera real de dos temporadas, en el portátil con carga alta (tres pasadas): cifras en el [plan 13, §7](13-persistencia.md#copias-comprimidas-1452).
 
 ### Restaurar
 
