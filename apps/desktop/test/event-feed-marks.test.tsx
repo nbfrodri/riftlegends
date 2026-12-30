@@ -106,6 +106,15 @@ describe("the marks of who died in the event feed (#1831)", () => {
 	});
 });
 
+function expectExplanation(text: string) {
+	const labels = document.querySelectorAll<HTMLElement>("[data-tooltip]");
+	const label = [...labels].find((node) => node.dataset.tooltip === text);
+	expect(label?.getAttribute("aria-description")).toBe(text);
+	expect(label?.tabIndex).toBe(0);
+	expect(label?.textContent).toBeTruthy();
+	expect(screen.queryByText(text)).toBeNull();
+}
+
 // #1926: a team with two or more players up over its rival goes after the ones
 // left, a mark of no points too: it moved whether there was a hunt.
 describe("the chase of the players left (#1926)", () => {
@@ -121,7 +130,7 @@ describe("the chase of the players left (#1926)", () => {
 			cleanup();
 
 			await feed(play("kill", ["chase"]), locale);
-			expect(screen.getByText(text)).toBeTruthy();
+			expectExplanation(text);
 			expect(shares()).toEqual(unmarked);
 		},
 	);
@@ -141,7 +150,7 @@ describe("the chase that went on (#1983)", () => {
 			cleanup();
 
 			await feed(play("kill", ["chase", "chaseAgain"]), locale);
-			expect(screen.getByText(text)).toBeTruthy();
+			expectExplanation(text);
 			expect(shares()).toEqual(once);
 		},
 	);
@@ -273,7 +282,7 @@ describe("the siege of a base with its defenders up (#1951)", () => {
 			cleanup();
 
 			await feed(play("tower", [mark]), locale);
-			expect(screen.getByText(text)).toBeTruthy();
+			expectExplanation(text);
 		},
 	);
 });
@@ -325,7 +334,7 @@ describe("the siege of the nexus (#1951)", () => {
 			cleanup();
 
 			await feed(play(kind, [mark]), locale);
-			expect(screen.getByText(text)).toBeTruthy();
+			expectExplanation(text);
 		},
 	);
 });

@@ -98,7 +98,7 @@ type FilterProps =
 			/** Accessible name of the filter's clear button. */
 			filterClearLabel: string;
 			/** Result count for the status line, announced while filtering. */
-			countLabel: (shown: number, total: number) => string;
+			countLabel: (shown: number, total: number, filtered: boolean) => string;
 	  }
 	| {
 			filterable: false;
@@ -322,7 +322,11 @@ export function DataTable<Row extends RowData>({
 						/>
 					</label>
 					<span role="status" className="ml-auto text-[13px] text-muted">
-						{countLabel?.(rows.length, data.length)}
+						{countLabel?.(
+							rows.length,
+							data.length,
+							Boolean(table.state.globalFilter),
+						)}
 					</span>
 				</div>
 			)}

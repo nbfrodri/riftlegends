@@ -112,6 +112,7 @@ describe("game result (U9)", () => {
 			level: 2,
 			name: /^Victory for/,
 		});
+		expect(screen.getByRole("region", { name: "Map 1" })).toBeTruthy();
 		fireEvent.click(await screen.findByRole("button", { name: "All stats" }));
 		const table = await screen.findByRole("table", { name: "Map 1 stats" });
 		// Each team's header row carries the labels over its own players, no global header.
@@ -393,7 +394,7 @@ describe("series result (U10)", () => {
 		expect(panel.textContent).toContain(
 			`${Math.round(mvp.participation / 100)} %`,
 		);
-		expect(screen.getByText("Series winner")).toBeTruthy();
+		expect(screen.queryByText("Series winner")).toBeNull();
 	});
 
 	test("recaps the maps and opens each one from a View button (#376: no arrow icon)", async () => {
