@@ -13,6 +13,8 @@ export const NEEDS = {
 	vacancy: 30,
 	/** The starter whose contract ends: letting him go leaves a vacancy. */
 	renewal: 10,
+	/** He would stay anyway, or plays behind someone: only he counts. */
+	keep: 0,
 	/** Someone plays it well below the rest of the squad. */
 	weakness: 5,
 } as const;
@@ -54,14 +56,17 @@ function lengthPoints(age: number, years: number) {
 	return age < LATE_AGE ? min(extra, 1) : -extra;
 }
 
+const potentialPoints = (age: number) => 2 * clamp(YOUNG_AGE - age, 0, 4);
+const experiencePoints = (age: number) => clamp(age - VETERAN_AGE, 0, 3);
+
 /** The breakdown of signing him, without the lines that weigh nothing. */
 export function signingLines(option: SigningCase): BreakdownLine[] {
 	const { need, level, than, age, years } = option;
 	const lines: BreakdownLine[] = [
 		{ factor: "need", points: NEEDS[need] },
 		{ factor: "level", points: level - than },
-		{ factor: "potential", points: 2 * clamp(YOUNG_AGE - age, 0, 4) },
-		{ factor: "experience", points: clamp(age - VETERAN_AGE, 0, 3) },
+		{ factor: "potential", points: potentialPoints(age) },
+		{ factor: "experience", points: experiencePoints(age) },
 		{
 			factor: "cost",
 			points: -(
@@ -74,3 +79,35 @@ export function signingLines(option: SigningCase): BreakdownLine[] {
 	];
 	return lines.filter(({ points }) => points !== 0);
 }
+
+/** What a club weighs of a substitute it could release (plan 52, K2). */
+export interface PartingCase
+	extends Pick<SigningCase, "level" | "than" | "age" | "transferBudget"> {
+	/** This season's wage, which the club pays to end his contract. */
+	readonly owed: number;
+}
+
+/**
+ * The breakdown of letting him go to make room: what it loses with him counts
+ * against, so the first to go is whoever is weaker, cheaper and has less left.
+ */
+export function partingLines(option: PartingCase): BreakdownLine[] {
+	const { level, than, age, owed, transferBudget } = option;
+	const lines: BreakdownLine[] = [
+		{ factor: "need", points: NEEDS.vacancy },
+		{ factor: "level", points: than - level },
+		{ factor: "potential", points: -potentialPoints(age) },
+		{ factor: "experience", points: -experiencePoints(age) },
+		{ factor: "cost", points: -share(owed, transferBudget, 40) },
+	];
+	return lines.filter(({ points }) => points !== 0);
+}
+
+/** What it is worth to please someone who wants to leave. */
+const REQUEST_POINTS = 20;
+
+/** The breakdown of putting up for sale someone who asks to leave (R3). */
+export const leavingLines = (isStarter: boolean): BreakdownLine[] => [
+	{ factor: "request", points: REQUEST_POINTS },
+	...(isStarter ? [{ factor: "need", points: -NEEDS.vacancy } as const] : []),
+];

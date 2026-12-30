@@ -153,9 +153,17 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 		unsettled: [],
 		joined: kept.joined,
 		extended: stayed,
-		requests: [...stayed, SUB].map((id) =>
-			expect.objectContaining({ player: id, kind: "renew", status: "open" }),
-		),
+		requests: [
+			// So does the one of an AI club, which answers at once (#1763).
+			expect.objectContaining({
+				player: "shoal-support",
+				kind: "renew",
+				status: "refused",
+			}),
+			...[...stayed, SUB].map((id) =>
+				expect.objectContaining({ player: id, kind: "renew", status: "open" }),
+			),
+		],
 	});
 
 	const { game: last } = reopen(id);
@@ -165,8 +173,12 @@ it("offers, negotiates over a close, signs, and keeps the player into the next s
 	const { closed: over, moves: since } = views(last);
 	expect(over).toEqual([]);
 	expect(since.moves).not.toEqual([]);
-	for (const { to, reason } of since.moves)
-		expect([to, reason.kind]).toEqual([null, "expired"]);
+	// An AI club also tells why it did not renew him (#1763).
+	for (const { from, to, reason } of since.moves)
+		expect([to, reason.kind]).toEqual([
+			null,
+			from === "forge" ? "expired" : "letGo",
+		]);
 	expect(last.query("team.profile", { team: "forge" }).players).toContainEqual(
 		expect.objectContaining({ id: SUB }),
 	);

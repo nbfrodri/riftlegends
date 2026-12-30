@@ -3,7 +3,13 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { max } from "../math/int";
 import { rankOptions } from "./decide";
-import { NEEDS, type SigningCase, signingLines } from "./signing";
+import {
+	NEEDS,
+	type PartingCase,
+	partingLines,
+	type SigningCase,
+	signingLines,
+} from "./signing";
 
 // Plan 17, M1, and plan 52, F4 (#1619): what an AI club weighs of a player.
 
@@ -103,5 +109,48 @@ describe("the breakdown of a signing", () => {
 		const total = (need: SigningCase["need"]) => totalOf({ ...base, need });
 		expect(total("vacancy")).toBeGreaterThan(total("renewal"));
 		expect(total("renewal")).toBeGreaterThan(total("weakness"));
+	});
+});
+
+describe("letting a substitute go (plan 52, K2; #1763)", () => {
+	const parting: fc.Arbitrary<PartingCase> = fc.record({
+		level: fc.integer({ min: 0, max: 100 }),
+		than: fc.integer({ min: 0, max: 100 }),
+		age: fc.integer({ min: 16, max: 40 }),
+		owed: money,
+		transferBudget: money,
+	});
+	const pointsOf = (option: PartingCase, profile: ManagerProfile) =>
+		rankOptions(
+			[{ id: "a", lines: partingLines(option), blocked: [] }],
+			profile,
+		)[0]?.total ?? 0;
+
+	it("never prefers to lose who is better or dearer to release, with any profile", async () => {
+		await fc.assert(
+			fc.property(
+				parting,
+				fc.nat(50),
+				money,
+				anyProfile,
+				(option, more, dearer, profile) => {
+					const points = pointsOf(option, profile);
+					const better = { ...option, level: option.level + more };
+					expect(pointsOf(better, profile)).toBeLessThanOrEqual(points);
+					const costly = { ...option, owed: option.owed + dearer };
+					expect(pointsOf(costly, profile)).toBeLessThanOrEqual(points);
+				},
+			),
+		);
+	});
+
+	it("a Youth builder keeps the young, and a Win now the veteran", () => {
+		const base = { level: 70, than: 75, owed: 0, transferBudget: 1 };
+		const young = { ...base, age: 18 };
+		const veteran = { ...base, age: 30 };
+		const gap = (profile: ManagerProfile) =>
+			pointsOf(veteran, profile) - pointsOf(young, profile);
+		expect(gap("youth")).toBeGreaterThan(gap("steady"));
+		expect(gap("winNow")).toBeLessThan(gap("steady"));
 	});
 });
