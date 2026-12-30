@@ -96,7 +96,7 @@ export const staffPost = z.discriminatedUnion("role", [
 ]);
 export type StaffPost = z.output<typeof staffPost>;
 
-const rating = z.int().min(0).max(100);
+export const rating = z.int().min(0).max(100);
 
 /** One member of the staff, as the content will carry it (#1437). */
 export const staffMember = z.strictObject({

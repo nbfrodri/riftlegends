@@ -6,6 +6,7 @@ import { money, signedContract } from "../finance";
 import { playerId } from "../ids";
 import { metaPatchedFact } from "../meta/patch";
 import {
+	rating,
 	STAFF_YEAR_ATTRIBUTES,
 	staffId,
 	staffPositions,
