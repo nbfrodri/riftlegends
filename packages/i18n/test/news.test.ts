@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "../locales/en.json";
 import es from "../locales/es.json";
-import { createI18n, newsText } from "../src/index";
+import { createI18n, newsText, returnText } from "../src/index";
 
 // Plan 22, N4 and N5 (#2043): what a news item reads like in each language.
 
@@ -97,6 +97,17 @@ describe("the text of the news", () => {
 			).toBe(title);
 		},
 	);
+
+	it.each([
+		["es", "LEC", "Vuelve la LEC el 17 de enero"],
+		["es", "worlds", "Vuelve Worlds el 17 de enero"],
+		["en", "LEC", "The LEC returns on January 17"],
+		["en", "msi", "MSI returns on January 17"],
+	])("says in %s when %s returns (#2234)", async (locale, id, text) => {
+		const { t } = await createI18n(locale);
+		const date = locale === "es" ? "17 de enero" : "January 17";
+		expect(returnText(t, id, date, names)).toBe(text);
+	});
 
 	it("names the internationals with their own article", async () => {
 		const { t } = await createI18n("es");

@@ -38,6 +38,8 @@ interface Season {
 	readonly monday: number;
 	/** The items of each week that is over. */
 	readonly weeks: readonly (readonly NewsItem[])[];
+	/** When play returns after a week without news, if nothing was played. */
+	readonly resumes?: CareerNews["resumes"];
 }
 
 type Apis = ReturnType<ReturnType<typeof careersCore>["apis"]>;
@@ -63,6 +65,7 @@ export function withNews(
 			monday: season.monday + 7 * at.week,
 			items: season.weeks[at.week],
 			notice: at === last ? notice : null,
+			resumes: (!season.weeks[at.week]?.length && season.resumes) || null,
 			weeks,
 		});
 	});

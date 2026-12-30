@@ -1,4 +1,4 @@
-import type { NewsItem } from "@rift-legends/contracts";
+import type { CareerNews, NewsItem } from "@rift-legends/contracts";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { careersCore } from "./careers-core";
@@ -49,6 +49,8 @@ const texts = {
 		myLeague: "Mi liga",
 		week: "Semana",
 		quiet: "Una semana tranquila",
+		rest: "Semana sin partidos",
+		returns: "Vuelve el MSI el 25 de junio",
 		first: "Tu carrera empieza aquí",
 	},
 	"en-US": {
@@ -65,6 +67,8 @@ const texts = {
 		myLeague: "My league",
 		week: "Week",
 		quiet: "A quiet week",
+		rest: "No matches this week",
+		returns: "MSI returns on June 25",
 		first: "Your career starts here",
 	},
 } as const;
@@ -80,13 +84,14 @@ async function open(
 		locale = "es-ES" as Locale,
 		notice = null as string | null,
 		earlier = false,
+		resumes = null as CareerNews["resumes"],
 	} = {},
 ) {
 	careers.create({ name: "Forge" });
 	const apis = careers.apis();
 	const seasons = [
 		...(earlier ? [{ year: 2025, monday: -2, weeks: [WEEK, [transfer]] }] : []),
-		{ year: 2026, monday: -3, weeks },
+		{ year: 2026, monday: -3, weeks, resumes },
 	];
 	withNews(apis, seasons, notice);
 	const career = await openCareer({ ...careers, apis: () => apis }, locale);
@@ -144,6 +149,14 @@ describe.each(Object.keys(texts) as Locale[])("the news in %s", (locale) => {
 		expect(lead()).toBe(says.quiet);
 		await user.click(weekRadio(says.preseason));
 		await waitFor(() => expect(lead()).toBe(says.first));
+	});
+
+	test("a week without matches says when they return (#2234)", async () => {
+		const resumes = { competition: "msi", day: 175 };
+		const { user } = await openNews([[], [], WEEK], { locale, resumes });
+		await user.click(weekRadio(says.before));
+		await waitFor(() => expect(lead()).toBe(says.rest));
+		expect(screen.getByText(says.returns)).toBeTruthy();
 	});
 });
 
