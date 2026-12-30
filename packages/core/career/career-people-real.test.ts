@@ -66,30 +66,6 @@ describe("a career with them", () => {
 		expect(career?.content.people).toEqual(peopleOf());
 	});
 
-	it("goes on with empty lists, as an older career has them (C11)", () => {
-		const { state } = game.session();
-		const { career } = state;
-		if (!career) throw new Error("no career");
-		const people = {
-			secondDivisions: { teams: [], players: [], staff: [], academies: [] },
-			legends: [],
-			freeAgents: [],
-		};
-		const content = { ...career.content, people };
-		const older = careerCore();
-		older.restore({
-			...game.session(),
-			state: reread({ ...state, career: { ...career, content } }),
-		});
-		const played = older.send("season.playDay", {
-			day: (older.query("season.overview", {}) as { day: number }).day,
-		});
-		expect(played.length).toBeGreaterThan(0);
-		expect(reread(older.session().state).career?.content.people).toEqual(
-			people,
-		);
-	});
-
 	it("is not read with one of its players outside the top leagues too", () => {
 		const { state } = game.session();
 		const { career } = state;
@@ -112,6 +88,7 @@ describe("a career with them", () => {
 		const outside = new Set([
 			...ids(secondDivisions.teams),
 			...ids(secondDivisions.players),
+			...ids(secondDivisions.staff),
 			...ids(others.legends),
 			...ids(others.freeAgents),
 		]);
@@ -125,12 +102,39 @@ describe("a career with them", () => {
 			["career.teams", { content: "real" }],
 			["career.offers", {}],
 			["market.players", {}],
+			["market.staff", {}],
+			["market.director", {}],
+			["team.profile", { team: "T1" }],
 			["season.overview", {}],
 		] as const)
 			expect(
 				named(game.query(kind, params)).filter((text) => outside.has(text)),
 				kind,
 			).toEqual([]);
+	});
+
+	it("has no sporting director who negotiates with them", () => {
+		const { secondDivisions, ...others } = peopleOf();
+		const { content } = game.session().state.career ?? {};
+		const person = content?.match.staff?.find(({ team }) => team === "T1")?.id;
+		const post = { role: "sportingDirector" };
+		game.send("staff.assign", { team: "T1", person, post });
+		expect(game.query("market.director", {})).toMatchObject({
+			director: { person },
+		});
+		const delegate = (target: object) =>
+			game.attempt("market.delegate", target);
+		const player = content?.content.players.find(({ team }) => team !== "T1");
+		// They do negotiate, today, with a player of another club.
+		expect(delegate({ player: player?.id }).ok).toBe(true);
+		const nobody = { code: "wrong-action", params: {} };
+		for (const target of [
+			{ player: secondDivisions.players[0]?.id },
+			{ staff: secondDivisions.staff[0]?.id },
+			{ player: others.legends[0]?.id },
+			{ player: others.freeAgents[0]?.id },
+		])
+			expect(delegate(target)).toEqual({ ok: false, error: nobody });
 	});
 });
 

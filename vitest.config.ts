@@ -247,8 +247,6 @@ const slow: Record<string, string[]> = {
 		"packages/persistence/test/migrations.test.ts",
 		// Migrates a copy of the real content to its staff (#1438).
 		"packages/persistence/test/staff-real.test.ts",
-		// Migrates a copy of the real content to its people (#1800).
-		"packages/persistence/test/people-real.test.ts",
 		// Plays a season, saving and reopening the career after each command (#1304).
 		"packages/persistence/test/season.test.ts",
 		// Saves each command of two series of the user, a checkpoint before each (#2050).
