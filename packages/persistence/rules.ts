@@ -447,3 +447,20 @@ export const withPatchGold = (json: string): string =>
 		const { rebuiltNexusTower: _, ...rest } = own.parse(economy) ?? {};
 		return { economy: { ...rest, ...PATCH_GOLD } };
 	});
+
+// The v31 migration (plan 38, #2186): the inner and the inhibitor's towers pay
+// their five plates too, and the blue side that balances it. Frozen like the
+// migration.
+
+const INNER_PLATES = {
+	/** Each of the three in a lane with its plates, and nexus. */
+	tower: [850, 725, 725, 250],
+	blueSide: 20_000,
+};
+
+/** The content copy with the plates of the deeper towers and the blue side of #2186, whatever it had. */
+export const withInnerPlates = (json: string): string =>
+	withRules(json, ({ economy }) => ({
+		blueSide: INNER_PLATES.blueSide,
+		economy: { ...own.parse(economy), tower: INNER_PLATES.tower },
+	}));
