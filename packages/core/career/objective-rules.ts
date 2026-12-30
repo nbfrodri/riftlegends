@@ -31,7 +31,7 @@ const slotsTo = ({ league }: LeaguePlace, event: string) =>
 		.reduce((sum, { count }) => sum + count, 0);
 
 /** Whether the club starts in the first `1/share` of its league. */
-export const inFirst = (
+const inFirst = (
 	share: number,
 	{ place, size }: Pick<LeaguePlace, "place" | "size">,
 ) => (place - 1) * share < size;
