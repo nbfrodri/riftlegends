@@ -2796,6 +2796,7 @@
 	"competition.advance.mySeries": "Jugar mi serie",
 	"competition.hub.back": "Volver a Sandbox",
 	"competition.hub.backCareer": "Volver a Competición",
+	"competition.hub.day": "El {{date}}",
 	"competition.hub.days": "Del {{start}} al {{end}}",
 	"competition.group.all": "Competiciones",
 	"competition.group.leagues": "Ligas",
