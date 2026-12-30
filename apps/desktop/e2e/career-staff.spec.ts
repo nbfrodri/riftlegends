@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 import { enterCareer } from "./career-entry-flow";
 import { expect, test } from "./fixtures";
 import {
+	advanceToSeries,
 	careerWithStaff,
-	closeMarketStops,
 	misfits,
 	openTeamStaff,
 	windowScroll,
@@ -67,16 +67,7 @@ test("the assistant promoted to head coach stays there in every view, the next d
 		await answer("Board meeting", "Close");
 		// The market's days come first, one press each (plan 17, W6).
 		const series = page.getByRole("dialog", { name: /^Your series against / });
-		await closeMarketStops(page);
-		while (!(await series.isVisible())) {
-			const last = await date.getAttribute("datetime");
-			await day.click();
-			await expect(date).not.toHaveAttribute("datetime", last ?? "", {
-				timeout: 60_000,
-			});
-			// The date moves before the press is over, and the series opens with it.
-			await expect(day).toHaveAttribute("aria-disabled", "false");
-		}
+		await advanceToSeries(page, day, series);
 		await answer(/^Your series against /, "Let the coach play it");
 		await expect(
 			page.getByRole("button", { name: "Back", exact: true }),

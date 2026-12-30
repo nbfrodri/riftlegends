@@ -218,11 +218,34 @@ export const windowScroll = (page: Page) =>
 			document.documentElement.clientHeight,
 	);
 
-/** Closes the news of the market that stop the career on the way to a series. */
-export const closeMarketStops = (page: Page) =>
-	page.addLocatorHandler(
-		page.getByRole("dialog", {
-			name: /market|mercado|^Something ends today$|^Algo acaba hoy$/,
-		}),
-		() => page.keyboard.press("Escape"),
-	);
+/**
+ * Presses `next` until `series`, the dialog of the club's next series, opens,
+ * past the days of the market and the news that stop the career on them.
+ */
+export async function advanceToSeries(
+	page: Page,
+	next: Locator,
+	series: Locator,
+) {
+	const date = page.getByRole("complementary").locator("time");
+	const stop = page.getByRole("dialog", {
+		name: /market|mercado|^Something ends today$|^Algo acaba hoy$/,
+	});
+	await page.addLocatorHandler(stop, () => page.keyboard.press("Escape"));
+	while (!(await series.isVisible())) {
+		const last = await date.getAttribute("datetime");
+		await next.click();
+		// The market can stop on the day of the series, which then opens on it.
+		await expect
+			.poll(
+				async () =>
+					(await series.isVisible()) ||
+					(await date.getAttribute("datetime")) !== last,
+				{ timeout: 60_000 },
+			)
+			.toBe(true);
+		// The date moves before the press is over, and the series opens with it.
+		await expect(next).toHaveAttribute("aria-disabled", "false");
+	}
+	await page.removeLocatorHandler(stop);
+}
