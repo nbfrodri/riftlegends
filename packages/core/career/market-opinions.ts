@@ -10,6 +10,7 @@ import { decide, type Rejected, termsOf } from "./market-answers";
 import { clubMarket, limitsView } from "./market-appraisal";
 import { asksToday, isStillThere, metBy } from "./market-asks";
 import { awaitsAnswer, clubFinances } from "./market-budget";
+import { wouldUpset } from "./market-club-answer";
 import type { PlayerNegotiation } from "./market-deals";
 import { isCurrent } from "./market-negotiations";
 import { clubView, type PlayerAsked } from "./market-outlook";
@@ -23,12 +24,7 @@ import {
 	situationOf,
 } from "./market-people";
 import { openMarket } from "./market-quote";
-import {
-	isPlayers,
-	raiseLeadsTo,
-	sellRefusal,
-	wouldUpset,
-} from "./market-received";
+import { isPlayers, raiseLeadsTo, sellRefusal } from "./market-received";
 import { effectOf } from "./market-seen";
 import { outlook, refusalUpsets, windowOf } from "./request-wishes";
 

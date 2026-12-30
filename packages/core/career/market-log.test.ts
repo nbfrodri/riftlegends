@@ -410,6 +410,30 @@ describe("the moves of the window (V1)", () => {
 		]);
 	});
 
+	it("an automatic wage raise keeps the reason for choosing the player", () => {
+		const game = start({ team: "shoal" });
+		const decision = {
+			points: { need: 30 },
+			profile: { profile: "saver", points: -4 },
+		};
+		game.rival({ ...low, from: "forge", decision });
+		const { offerId } = negotiationOf(game, SUB, "forge") ?? {};
+		const facts = game.send("market.answer", { offerId, answer: "sell" });
+		const raise = facts.find(({ type }) => type === "market.offerMade");
+		expect(raise?.decision).toBeDefined();
+		expect(raise?.decision).not.toHaveProperty("profile");
+		expect(only(game)[0]?.reason.profile).toBe("saver");
+	});
+
+	it("keeps the decisive profile alongside a paid clause", () => {
+		const game = start({ personality: "mercenary" });
+		paysClause(game);
+		expect(only(game)[0]?.reason).toEqual({
+			kind: "clause",
+			profile: "winNow",
+		});
+	});
+
 	it("tells a paid clause", () => {
 		const game = start({ personality: "mercenary" });
 		sign(game, SUB, { buyout: 1_000, salary: 20_000 });
@@ -438,17 +462,22 @@ describe("the moves of the window (V1)", () => {
 		]);
 	});
 
-	it("tells no profile that weighed against it, nor a steady one", () => {
-		for (const profile of [
-			{ profile: "saver", points: -4 },
-			{ profile: "steady", points: 1 },
-		]) {
-			const game = start({ free: true });
-			const decision = { points: { need: 30 }, profile };
-			game.rival({ ...low, from: "breakwater", salary: 400_000, decision });
-			while (!only(game).length) game.play();
-			expect(only(game)[0]?.reason.profile).toBeNull();
-		}
+	it.each([
+		["saver", -4, "saver"],
+		// Nobody backs the young by signing a veteran.
+		["youth", -4, null],
+		["youth", 4, "youth"],
+		["steady", 1, null],
+		// Its weights cancelled out in him, and still ruled out someone else.
+		["winNow", 0, "winNow"],
+		// He has no room to grow: no bet on the young.
+		["youth", 0, null],
+	] as const)("%s with %i points", (profile, points, expected) => {
+		const game = start({ free: true });
+		const decision = { points: { need: 30 }, profile: { profile, points } };
+		game.rival({ ...low, from: "breakwater", salary: 400_000, decision });
+		while (!only(game).length) game.play();
+		expect(only(game)[0]?.reason.profile).toBe(expected);
 	});
 
 	it("tells who is released and whose contract ended, newest first", () => {
@@ -474,6 +503,35 @@ describe("the moves of the window (V1)", () => {
 			{ player: "shoal-mid", to: null, reason: { kind: "expired" } },
 		]);
 	});
+
+	it.each([
+		// A neutral manager would have renewed him.
+		["contract.expired", 5, "saver", -9, "letGo", "saver"],
+		// Nor would a neutral one: the profile only agrees.
+		["contract.expired", -1, "saver", -9, "letGo", null],
+		["contract.expired", 0, "saver", -9, "letGo", null],
+		["contract.expired", -9, "youth", 4, "letGo", null],
+		["contract.released", -9, "winNow", 3, "room", "winNow"],
+		// A release keeps the profile only if it decided, whatever its sign.
+		["contract.released", -9, "saver", -2, "room", "saver"],
+	])(
+		"tells why an AI club did without him: %s at %i, %s %i",
+		(type, level, profile, points, kind, tips) => {
+			const game = start();
+			const decision = {
+				points: { need: 10, level: level - 10 },
+				profile: { profile, points },
+			};
+			const fact = {
+				type,
+				position: 9_000,
+				player: "shoal-top",
+				team: "shoal",
+			};
+			game.told.push({ ...fact, day: 2, decision });
+			expect(only(game)[0]?.reason).toEqual({ kind, profile: tips });
+		},
+	);
 
 	it("leaves out the staff and what an earlier window saw", () => {
 		const base = staffMarket();

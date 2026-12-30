@@ -1,5 +1,6 @@
 import { type CareerManager, CONTRACT_VERSION } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,8 +11,8 @@ import { Fact, factLabel } from "./fact";
 import { useOffers } from "./offers";
 
 // Who manages a club (plan 52, V1; #1762), on its page in a career: the user
-// or a manager of the AI with the name of their profile, and the way to their
-// trajectory.
+// or a manager of the AI, whose profile says how they run it (#1763), with the
+// way to their trajectory.
 
 type Asked = { team: string } | { manager: string };
 
@@ -87,10 +88,17 @@ function Known({ manager }: { manager: CareerManager }) {
 			</Name>
 			<dl className="flex shrink-0 gap-x-[clamp(20px,2.6vw,44px)] text-[14px]">
 				{manager.kind === "ai" && (
-					<Fact
-						name={t("career.manager.profile")}
-						value={t(`career.manager.profile.${manager.profile}`)}
-					/>
+					<div>
+						<dt className={factLabel}>{t("career.manager.profile")}</dt>
+						<dd className="mt-0.5 font-semibold">
+							<Tooltip
+								content={t(`career.manager.profile.${manager.profile}.about`)}
+								focusable
+							>
+								<span>{t(`career.manager.profile.${manager.profile}`)}</span>
+							</Tooltip>
+						</dd>
+					</div>
 				)}
 				<Fact
 					name={t("career.manager.reputation")}
@@ -115,6 +123,23 @@ function Known({ manager }: { manager: CareerManager }) {
 			>
 				{t("career.manager.open")}
 			</Button>
+		</>
+	);
+}
+
+/** The word of a profile over the sentence that says what it does. */
+export function ManagerProfile({
+	profile,
+}: {
+	profile: Extract<CareerManager, { kind: "ai" }>["profile"];
+}) {
+	const { t } = useTranslation();
+	return (
+		<>
+			<p className="font-semibold">{t(`career.manager.profile.${profile}`)}</p>
+			<p className="mt-0.5 text-muted">
+				{t(`career.manager.profile.${profile}.about`)}
+			</p>
 		</>
 	);
 }

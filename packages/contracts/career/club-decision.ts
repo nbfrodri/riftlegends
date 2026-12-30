@@ -21,6 +21,8 @@ export const CLUB_DECISION_FACTORS = [
 	"forSale",
 	/** How long it binds the club. */
 	"contract",
+	/** He asked his club to let him go. */
+	"request",
 	/** Nobody else would come and the club could not play: no limit counts. */
 	"lastResort",
 ] as const;
@@ -29,7 +31,10 @@ export type ClubDecisionFactor = (typeof CLUB_DECISION_FACTORS)[number];
 export const clubDecision = z.strictObject({
 	/** The points of each factor that weighs something. */
 	points: z.partialRecord(z.enum(CLUB_DECISION_FACTORS), z.int()),
-	/** What its manager's profile adds; absent if it changes nothing. */
+	/**
+	 * What its manager's profile adds: 0 if it decided by ruling out others.
+	 * Absent if it changes nothing.
+	 */
 	profile: z
 		.strictObject({ profile: managerProfile, points: z.int() })
 		.exactOptional(),
