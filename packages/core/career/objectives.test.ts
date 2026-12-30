@@ -104,6 +104,7 @@ describe("objectives by rank in the league (O1)", () => {
 				"notLast",
 			],
 		],
+		["LCS", []],
 		[
 			"CBLOL",
 			[

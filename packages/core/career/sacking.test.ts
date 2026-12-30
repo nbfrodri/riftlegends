@@ -42,6 +42,12 @@ const protectedSeason = (
 	protected: true,
 });
 
+/** `result` in play, with `pending` objectives still to come. */
+const waiting = (result: SeasonResult, pending: number): SeasonResult => ({
+	...result,
+	pending,
+});
+
 /** Every number of met objectives of a season of 1 to 5 objectives. */
 const shapes = fc.integer({ min: 1, max: 5 }).chain((total) =>
 	fc.record({
@@ -301,6 +307,88 @@ describe("T3 a met season between two bad ones", () => {
 	});
 });
 
+describe("the objectives still to come (#2236)", () => {
+	const ending = fc.array(
+		fc.constantFrom<Kind>("far", "near", "met", "title"),
+		{ minLength: 1, maxLength: 5 },
+	);
+	const verdicts = (kinds: readonly Kind[]) =>
+		kinds.map((kind, n) => ({ id: `${n}`, ...VERDICTS[kind] }));
+	/** The season of `kinds` in play, once its first `given` are decided. */
+	const inPlay = (kinds: readonly Kind[], given: number): SeasonResult => ({
+		season: 2,
+		objectives: verdicts(kinds.slice(0, given)),
+		pending: kinds.length - given,
+	});
+	const before = (past: readonly Kind[]): SeasonResult[] =>
+		past.length ? [{ season: 1, objectives: verdicts(past) }] : [];
+	const pasts = fc.oneof(fc.constant<Kind[]>([]), ending);
+
+	it("count as still possible: a first miss is not the whole season", () => {
+		const first = boardTrust([inPlay(["far", "met", "met"], 1)]);
+		expect(first.trust).toBeGreaterThan(TRUST_MAX * 0.9);
+		// Two missed by far do not sack while a third can still be met.
+		expect(sackingReason([inPlay(["far", "far", "far"], 2)])).toBeNull();
+		expect(sackingReason([inPlay(["far", "far", "far"], 3)])).toBe("grave");
+		// After a bad year, the season sacks once nothing can save it.
+		const bad = before(["far", "far", "met"]);
+		const again: Kind[] = ["far", "far", "met"];
+		expect(sackingReason([...bad, inPlay(again, 1)])).toBeNull();
+		expect(sackingReason([...bad, inPlay(again, 2)])).toBe("repeated");
+	});
+
+	it("a met one never lowers the trust and a missed one never raises it (property)", async () => {
+		await fc.assert(
+			fc.property(pasts, ending, (past, kinds) => {
+				const closed = before(past);
+				fc.pre(sackingReason(closed) === null);
+				let last = boardTrust(closed).trust;
+				for (const [n, kind] of kinds.entries()) {
+					const seasons = [...closed, inPlay(kinds, n + 1)];
+					const { trust, steps } = boardTrust(seasons);
+					const step = VERDICTS[kind].met ? trust - last : last - trust;
+					expect(step).toBeGreaterThanOrEqual(0);
+					// The meeting tells the same move as the meter shows.
+					expect(steps.at(-1)?.objectives.at(-1)?.moved).toBe(trust - last);
+					// Eighty points or more at once only sack, or judge the only one.
+					if (last - trust >= TRUST_MAX * 0.8 && kinds.length > 1)
+						expect(sackingReason(seasons)).not.toBeNull();
+					last = trust;
+				}
+			}),
+			{ numRuns: 1000 },
+		);
+	});
+
+	it("never sack for a season that the rest could still save (property)", async () => {
+		await fc.assert(
+			fc.property(pasts, ending, fc.nat(4), (past, kinds, at) => {
+				const closed = before(past);
+				fc.pre(sackingReason(closed) === null);
+				const given = at % kinds.length;
+				const saved = kinds.map((kind, n): Kind => (n < given ? kind : "met"));
+				const now = sackingReason([...closed, inPlay(kinds, given)]);
+				if (now)
+					expect(sackingReason([...closed, inPlay(saved, kinds.length)])).toBe(
+						now,
+					);
+			}),
+			{ numRuns: 500 },
+		);
+	});
+
+	it("leave a finished season as its verdicts alone say (property)", async () => {
+		await fc.assert(
+			fc.property(pasts, ending, (past, kinds) => {
+				const { pending: _, ...closed } = inPlay(kinds, kinds.length);
+				expect(
+					boardTrust([...before(past), inPlay(kinds, kinds.length)]).trust,
+				).toBe(boardTrust([...before(past), closed]).trust);
+			}),
+		);
+	});
+});
+
 describe("M2 a manager in danger (plan 52, part A)", () => {
 	const none = season(0, 0, 9);
 
@@ -312,7 +400,7 @@ describe("M2 a manager in danger (plan 52, part A)", () => {
 				// A grave season sacks whoever has it, so it tells nothing apart.
 				fc.pre(mostlyMissed(bad) && !grave(bad));
 				fc.pre(sackingReason(past) === null);
-				expect(inDanger(past, none, next.total)).toBe(
+				expect(inDanger(past, waiting(none, next.total))).toBe(
 					sackingReason([...past, bad]) !== null,
 				);
 			}),
@@ -321,35 +409,39 @@ describe("M2 a manager in danger (plan 52, part A)", () => {
 	});
 
 	it("starts one miss past half", () => {
-		expect(inDanger([season(2, 4)], none, 4)).toBe(false);
-		expect(inDanger([season(1, 4)], none, 4)).toBe(true);
+		expect(inDanger([season(2, 4)], waiting(none, 4))).toBe(false);
+		expect(inDanger([season(1, 4)], waiting(none, 4))).toBe(true);
 	});
 
 	it("ends once the season in play can no longer be bad", () => {
 		const past = [season(1, 4, 1)];
 		// Two of four met: at worst, half are missed.
-		expect(inDanger(past, season(1, 1, 2), 3)).toBe(true);
-		expect(inDanger(past, season(2, 2, 2), 2)).toBe(false);
+		expect(inDanger(past, waiting(season(1, 1, 2), 3))).toBe(true);
+		expect(inDanger(past, waiting(season(2, 2, 2), 2))).toBe(false);
 	});
 
 	it("starts in a season that goes badly, before it is over", () => {
 		const past = [season(3, 3, 1)];
-		expect(inDanger(past, none, 3)).toBe(false);
-		expect(inDanger(past, season(0, 1, 2), 2)).toBe(true);
-		expect(inDanger(past, season(1, 2, 2), 1)).toBe(false);
+		expect(inDanger(past, waiting(none, 3))).toBe(false);
+		// One miss of three can still end well; two can only end badly.
+		expect(inDanger(past, waiting(season(0, 1, 2), 2))).toBe(false);
+		expect(inDanger(past, waiting(season(0, 2, 2), 1))).toBe(true);
+		expect(inDanger(past, waiting(season(1, 2, 2), 1))).toBe(false);
 	});
 
 	it("knows when the next miss alone sacks", () => {
 		const bad = [season(1, 3)];
-		// Everything missed so far, or a bad year before and nothing decided yet.
-		expect(nextMissSacks([], season(0, 1), 1)).toBe(true);
-		expect(nextMissSacks(bad, none, 3)).toBe(true);
-		expect(nextMissSacks(bad, season(1, 2), 1)).toBe(true);
-		// One miss with one met is half; a first miss alone is never grave.
-		expect(nextMissSacks(bad, season(1, 1), 2)).toBe(false);
-		expect(nextMissSacks([], none, 3)).toBe(false);
+		// The last one of a season all missed, or what makes a bad year two.
+		expect(nextMissSacks([], waiting(season(0, 1), 1))).toBe(true);
+		expect(nextMissSacks(bad, waiting(season(0, 1), 2))).toBe(true);
+		expect(nextMissSacks(bad, waiting(season(1, 2), 1))).toBe(true);
+		// The rest can still make up for a first miss.
+		expect(nextMissSacks(bad, waiting(none, 3))).toBe(false);
+		expect(nextMissSacks([], waiting(season(0, 1), 2))).toBe(false);
+		expect(nextMissSacks(bad, waiting(season(1, 1), 2))).toBe(false);
+		expect(nextMissSacks([], waiting(none, 3))).toBe(false);
 		// Nothing is left to miss.
-		expect(nextMissSacks([], season(0, 1), 0)).toBe(false);
+		expect(nextMissSacks([], waiting(season(0, 1), 0))).toBe(false);
 	});
 
 	it("puts in danger everyone whom the next miss sacks (property)", async () => {
@@ -362,11 +454,11 @@ describe("M2 a manager in danger (plan 52, part A)", () => {
 					const past = list.map((shape, n) =>
 						season(shape.met, shape.total, n + 1),
 					);
-					const current = season(met, total, 9);
+					const current = waiting(season(met, total, 9), pending);
 					fc.pre(sackingReason(past) === null);
 					fc.pre(sackingReason([...past, current]) === null);
-					fc.pre(nextMissSacks(past, current, pending));
-					expect(inDanger(past, current, pending)).toBe(true);
+					fc.pre(nextMissSacks(past, current));
+					expect(inDanger(past, current)).toBe(true);
 				},
 			),
 			{ numRuns: 500 },
@@ -374,17 +466,17 @@ describe("M2 a manager in danger (plan 52, part A)", () => {
 	});
 
 	it("forgets a season in which the board could not sack", () => {
-		expect(inDanger([protectedSeason(0, 3)], none, 3)).toBe(false);
+		expect(inDanger([protectedSeason(0, 3)], waiting(none, 3))).toBe(false);
 	});
 });
 
 describe("what a miss can bring (plan 55, B3)", () => {
 	const objectives = (mets: readonly boolean[]) =>
 		mets.map((met, n) => ({ id: `${n}`, met }));
-	const current = (...mets: readonly boolean[]): SeasonResult => ({
-		season: 2,
-		objectives: objectives(mets),
-	});
+	const current = (
+		mets: readonly boolean[],
+		pending: number,
+	): SeasonResult => ({ season: 2, objectives: objectives(mets), pending });
 	const bad = season(1, 3);
 
 	it.each([
@@ -395,7 +487,7 @@ describe("what a miss can bring (plan 55, B3)", () => {
 		["with the next one, repeats a bad year", [bad], [true], 2, "sacking"],
 		["alone, does not repeat a bad year", [bad], [true], 1, "trust"],
 	] as const)("%s", (_, closed, mets, pending, risk) => {
-		expect(missRisk(closed, current(...mets), pending)).toBe(risk);
+		expect(missRisk(closed, current(mets, pending))).toBe(risk);
 	});
 
 	/** Every way the `pending` objectives can end. */
@@ -416,14 +508,17 @@ describe("what a miss can bring (plan 55, B3)", () => {
 				(list, mets, pending) => {
 					const closed = list.map(({ met, total }) => season(met, total));
 					const sacks = (more: readonly boolean[]) =>
-						sackingReason([...closed, current(...mets, ...more)]) !== null;
+						sackingReason([
+							...closed,
+							current([...mets, ...more], pending - more.length),
+						]) !== null;
 					fc.pre(!sacks([]));
 					const can = endings(pending).some((end) =>
 						end.some((met, n) => !met && sacks(end.slice(0, n + 1))),
 					);
-					expect(
-						missRisk(closed, current(...mets), pending) === "sacking",
-					).toBe(can);
+					expect(missRisk(closed, current(mets, pending)) === "sacking").toBe(
+						can,
+					);
 				},
 			),
 		);

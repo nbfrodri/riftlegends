@@ -122,10 +122,9 @@ describe("the board of an AI club in its card", () => {
 
 	it("says when the next miss alone sacks (M2)", () => {
 		const { previous } = after(true, true, true);
-		expect(boardOf(inTwo(previous, false))).toMatchObject({
-			inDanger: true,
-			nextMissSacks: true,
-		});
+		// The one still to come can be met: a first miss is not a whole season.
+		const oneOfTwo = { trust: 9167, inDanger: true, nextMissSacks: true };
+		expect(boardOf(inTwo(previous, false))).toMatchObject(oneOfTwo);
 		const { career } = withBoard(after());
 		const [asked] = career.objectives;
 		if (!asked) throw new Error("no objective");
@@ -134,10 +133,7 @@ describe("the board of an AI club in its card", () => {
 			objectives: [asked, { ...asked, id: "forge-league/summer" }],
 			verdicts: [{ objective: asked.id, met: false, placement: 9 }],
 		});
-		expect(boardOf(game, "forge")).toMatchObject({
-			inDanger: true,
-			nextMissSacks: true,
-		});
+		expect(boardOf(game, "forge")).toMatchObject(oneOfTwo);
 	});
 
 	it("says a newcomer cannot be sacked, never in danger (M3)", () => {

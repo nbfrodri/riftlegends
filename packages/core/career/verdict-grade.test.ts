@@ -1,9 +1,15 @@
 import type { BoardObjective, Competition } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { seasonBody } from "../competition/exhibition";
 import { stageKey } from "../competition/stage-model";
+import { loadRealContent } from "../content";
 import { min } from "../math/int";
-import type { BoardStage, PlayedSplits } from "./objectives";
+import {
+	type BoardStage,
+	type PlayedSplits,
+	resolveObjectives,
+} from "./objectives";
 import { boardTrust, type Judged } from "./sacking";
 import { judged } from "./verdict-grade";
 
@@ -130,6 +136,111 @@ describe("how near a verdict was", () => {
 				{ objective: "qualify", met: false, qualified: null },
 			]),
 		).toEqual([{ id: "qualify", met: false }]);
+	});
+});
+
+describe("clubs that fall in the same round of two brackets (#2236)", () => {
+	const real = seasonBody("real", loadRealContent());
+	const LPL = real.competitions.find(({ id }) => id === "LPL");
+	if (!LPL) throw new Error("no LPL");
+	/** Whoever is not named here finished in a group before these. */
+	const clubs = (prefix: string, count: number) =>
+		Array.from({ length: count }, (_, n) => `${prefix}${n + 1}`);
+
+	/** How near each of `named` was to the playoffs of `split`, and its place. */
+	function toPlayoffs(
+		split: string,
+		order: Readonly<Record<string, readonly string[]>>,
+		named: readonly string[],
+	) {
+		const stages = new Map(
+			Object.entries(order).map(([stage, teams]) => [
+				stageKey({ competition: "LPL", stage }),
+				{
+					done: true,
+					standings: { rows: teams.map((team, n) => ({ team, rank: n + 1 })) },
+				} as unknown as BoardStage,
+			]),
+		);
+		const season = {
+			...{ year: 2026, formats: [LPL], stages, qualifications: new Map() },
+			graph: {
+				teams: new Map(named.map((id) => [id, { id, competition: "LPL" }])),
+			},
+		} as unknown as Parameters<typeof resolveObjectives>[0];
+		const objective = {
+			...{ id: "split", kind: "placement", competition: "LPL", split },
+			target: "playoffs",
+		} as Placement;
+		return named.map((team) => {
+			const verdicts = resolveObjectives(season, team, [objective], []);
+			const [verdict] = judged(season, [objective], verdicts);
+			const [{ placement } = { placement: 0 }] = verdicts as {
+				placement: number;
+			}[];
+			return [placement, verdict?.met, verdict?.grade];
+		});
+	}
+
+	it("judges both losers of the LPL's last play-in alike", () => {
+		const top = clubs("top", 6);
+		const order = {
+			"split-3-high": [...top, "seven", "eight"],
+			"split-3-low": ["a", "b", "c", "d"],
+			"knights-road-1": ["seven", "b"],
+			"knights-road-2": ["eight", "a"],
+			"grand-finals": [...top, "seven", "eight"],
+		};
+		expect(toPlayoffs("summer", order, ["a", "b", "c"])).toEqual([
+			[9, false, "oneRound"],
+			[10, false, "oneRound"],
+			// Out of the groups: it never played for the place.
+			[11, false, undefined],
+		]);
+	});
+
+	it("judges the four losers of its spring play-in alike", () => {
+		const top = clubs("top", 8);
+		const low = clubs("low", 6);
+		const order = {
+			"split-2-high": top,
+			"split-2-low": low,
+			...Object.fromEntries(
+				[1, 2, 3, 4].map((n) => [
+					`split-2-playin-${n}`,
+					[`top${n + 4}`, `low${5 - n}`],
+				]),
+			),
+			"split-2-playoffs": top,
+		};
+		expect(toPlayoffs("spring", order, low)).toEqual([
+			[9, false, "oneRound"],
+			[10, false, "oneRound"],
+			[11, false, "oneRound"],
+			[12, false, "oneRound"],
+			[13, false, undefined],
+			[14, false, undefined],
+		]);
+	});
+
+	it("judges its two winter ladders alike, round by round", () => {
+		const top = clubs("top", 4);
+		const [a, b] = [clubs("a", 4), clubs("b", 4)];
+		const order = {
+			"split-1-high": [...top, "a1", "b1"],
+			"split-1-mid": ["b2", "a2", "a3", "b3"],
+			"split-1-low": ["b4", "a4", "x", "y"],
+			"split-1-ladder-a": a,
+			"split-1-ladder-b": b,
+			"split-1-playoffs": [...top, "a1", "a2", "b1", "b2"],
+		};
+		expect(toPlayoffs("winter", order, ["b3", "b4", "a3", "a4", "x"])).toEqual([
+			[9, false, "oneRound"],
+			[10, false, undefined],
+			[11, false, "oneRound"],
+			[12, false, undefined],
+			[13, false, undefined],
+		]);
 	});
 });
 
