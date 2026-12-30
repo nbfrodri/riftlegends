@@ -12,6 +12,10 @@ const valid = (birthDate: string) => {
 /** `birthDate` as validated by `BIRTH_DATE` and a real calendar day. */
 export const isBirthDate = valid;
 
+/** The date of a day of the season `year`, whose day 0 is the 1st of January. */
+export const seasonDate = (year: number, day: number) =>
+	new Date(Date.UTC(year, 0, 1 + day)).toISOString().slice(0, 10);
+
 /**
  * Whole years on the game date `today` (`YYYY-MM-DD`). Pure: the caller
  * supplies the date, so it never reads the system clock. A year-only birth

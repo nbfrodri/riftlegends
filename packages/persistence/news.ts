@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { CareerWeek, NewsRows } from "@rift-legends/core";
+import type { CareerWeek, NewsRows, PastSeries } from "@rift-legends/core";
 import { z } from "zod";
 import { rankingWeekRow, seriesOf } from "./ranking";
 import { factOf } from "./rows";
@@ -90,3 +90,43 @@ export const readNewsGames = (
 		.all(position, count)
 		.map((row) => factOf(row.fact))
 		.reverse();
+
+/** The signings of players from the fact `start` to the one before `end`. */
+export const readNewsTransfers = (
+	db: DatabaseSync,
+	start: number,
+	end: number,
+) =>
+	db
+		.prepare(
+			`SELECT fact FROM facts WHERE type = 'market.transferred' AND position IN
+			(SELECT position FROM projections_moves WHERE position >= ? AND position < ?)
+			ORDER BY position`,
+		)
+		.all(start, end)
+		.map((row) => factOf(row.fact));
+
+const pastRow = z.object({ year: z.int(), fact: z.string() });
+const played = z.looseObject({ day: z.int() });
+
+/** The last series of `team` before `position`, or its last with `rival`. */
+export function readLastSeries(
+	db: DatabaseSync,
+	team: string,
+	position: number,
+	rival: string | undefined,
+): PastSeries | undefined {
+	const row = db
+		.prepare(
+			`SELECT s.year, f.fact FROM projections_ranking_series AS s
+			JOIN facts AS f ON f.position = s.position
+			WHERE s.team = :team AND s.position < :position
+			AND (:rival IS NULL OR s.opponent = :rival)
+			ORDER BY s.year DESC, s.week DESC, s.position DESC LIMIT 1`,
+		)
+		.get({ team, position, rival: rival ?? null });
+	if (!row) return undefined;
+	const { year, fact: text } = pastRow.parse(row);
+	const fact = factOf(text);
+	return { year, day: played.parse(fact).day, fact };
+}
