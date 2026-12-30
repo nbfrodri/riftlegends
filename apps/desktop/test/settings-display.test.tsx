@@ -57,7 +57,7 @@ describe("plan 32, D2: window or full screen", () => {
 		).toBeTruthy();
 		expect(checked("Window")).toBe(true);
 		expect(checked("Full screen")).toBe(false);
-		expect(screen.getByText(/F11/)).toBeTruthy();
+		expect(screen.getByText("F11 also works")).toBeTruthy();
 	});
 
 	test("choosing Full screen asks main, and main's answer checks it", async () => {

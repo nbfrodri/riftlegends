@@ -991,9 +991,7 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 			within(screen.getByRole("region", { name: "Leaders" })).getByRole(
 				"status",
 			).textContent,
-		).toBe(
-			`${lck.lines.length} of ${lck.lines.length} players with 8 games or more`,
-		);
+		).toBe(`${lck.lines.length} players, 8 games or more`);
 		const row = within(table)
 			.getAllByText("Faker", { selector: "td, td *" })[0]
 			?.closest("tr") as HTMLElement;

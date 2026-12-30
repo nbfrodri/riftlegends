@@ -334,7 +334,10 @@ export function TournamentSetup(props: {
 							onChange={setFearless}
 						/>
 					</Setting>
-					<Setting title={t("tournament.seed")} note={t("tournament.seedNote")}>
+					<Setting
+						title={t("tournament.seed")}
+						tooltip={t("tournament.seedNote")}
+					>
 						<div className="flex shrink-0 items-center gap-2">
 							<input
 								type="text"

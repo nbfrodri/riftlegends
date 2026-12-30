@@ -42,6 +42,12 @@ test.each([
 		expect(
 			screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
 		).toEqual([heading]);
-		expect(screen.getByText(plates)).toBeTruthy();
+		const note = screen.getByText(plates).parentElement;
+		expect(note?.dataset.tooltip).toBe(plates);
+		expect(note?.querySelector('[aria-hidden="true"]')?.textContent).toContain(
+			"2",
+		);
+		expect(note?.querySelector('[aria-label="Gen.G"]')).toBeTruthy();
+		expect(note?.querySelector('[data-play-icon="plates"]')).toBeTruthy();
 	},
 );

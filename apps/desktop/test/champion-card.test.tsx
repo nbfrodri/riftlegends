@@ -228,7 +228,7 @@ it("the right click hint is the only shortcut help, from the first visit (#680)"
 	localStorage.clear();
 	await board();
 	expect(screen.queryByText(/Right click a champion or press I/)).toBeNull();
-	expect(screen.getByText("Right click: card")).toBeTruthy();
+	expect(screen.queryByText("Right click: card")).toBeNull();
 });
 
 it("updates a pinned card as allies and enemies lock in their picks", async () => {
@@ -282,9 +282,7 @@ it("explains the card shortcut in the Caja tooltip of the hint", async () => {
 	expect(hint.hasAttribute("title")).toBe(false);
 	await afterTooltipDelay(() => hover(hint));
 	const tooltip = await screen.findByRole("tooltip");
-	expect(tooltip.textContent).toBe(
-		"Open the card with right click or the key. Escape closes it.I",
-	);
+	expect(tooltip.textContent).toBe("Right click: cardEscape closes it.I");
 	expect(within(tooltip).getByText("I").tagName).toBe("KBD");
 });
 
@@ -300,6 +298,7 @@ it("shows no filler text for a relation without reasons", async () => {
 	const card = within(
 		await screen.findByRole("region", { name: "Champion card: Rimefoil" }),
 	);
+	expect(card.getByText("Champion card").className).toContain("sr-only");
 	const synergies = within(
 		await card.findByRole("region", { name: "Synergies" }),
 	);
