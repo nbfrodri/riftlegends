@@ -107,6 +107,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/test/calibration-report-coverage.test.ts",
 		// Parses the whole real content for the versions of its goldens (#1950).
 		"packages/core/test/golden-coherence.test.ts",
+		// Three AI series per seed.
+		"packages/core/test/natures-unread.test.ts",
 		// 12,000 fights: ~1.5 s idle, past 5 s under load (#1773).
 		"packages/core/match/trades-sample.test.ts",
 		// Three samples of 12,000 fights against the pro tables (#1950).
@@ -151,6 +153,8 @@ const slow: Record<string, string[]> = {
 		"packages/core/career/market-stops.test.ts",
 		// Twenty-five sequences of purchases in four real markets (#1742).
 		"packages/core/career/market-cover-real.test.ts",
+		// The search of a club of the real content with 15 substitutes (#1763).
+		"packages/core/career/market-releasing.test.ts",
 		// Offers to a sixth of the real players, and a week of their market (#1620).
 		"packages/core/career/market-opinions-real.test.ts",
 		// Careers played to the end of their season (#1205, #1304).

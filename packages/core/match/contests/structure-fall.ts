@@ -4,10 +4,8 @@ import {
 	fellNexusTower,
 	fellTower,
 	inhibitorDownIn,
-	nexusTowersAt,
 	PLATE_GOLD,
 	PLATES,
-	rebuiltNexusTower,
 	towersDownAt,
 } from "../map-state";
 import { gameSecond } from "../player-state";
@@ -110,10 +108,12 @@ export function structureEvent(
 	}
 	if (next.tier < 4) {
 		// A lane tower falls with the plates it has left; each plate pays once,
-		// so the tower pays the rest of its gold (plan 45, E3).
+		// so the outer tower pays the rest of its gold (plan 45, E3). The deeper
+		// ones pay no plate they fall with yet (#2186).
 		const taken = loss.plates[lane];
 		const left = PLATES - taken;
-		const owed = economy.tower - taken * PLATE_GOLD;
+		const full = economy.tower[next.tier - 1] ?? 0;
+		const owed = next.tier === 1 ? full - taken * PLATE_GOLD : full;
 		return {
 			event: {
 				...base,
@@ -129,13 +129,7 @@ export function structureEvent(
 			},
 		};
 	}
-	// A rebuilt nexus tower pays the bounty of a nexus turret (#904).
-	const gold = paid(
-		winner,
-		rebuiltNexusTower(nexusTowersAt(loss, fell), fell)
-			? economy.rebuiltNexusTower
-			: economy.tower,
-	);
+	const gold = paid(winner, economy.tower[3]);
 	return {
 		event: { ...base, kind: "tower", tier: 4, zone: atBase, gold },
 		loss: fellNexusTower(loss, fell, rest),

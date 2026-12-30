@@ -17,7 +17,7 @@ import { gameSample } from "./fixtures/sample";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, matchContests, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
-import { VARIABLE } from "./schedule";
+import { type Calendar, VARIABLE } from "./schedule";
 import { createMatch, type MatchState, other } from "./state";
 
 // Plan 45, E5 (#1399): invades (`invade`, stream 44), the lone kills in the
@@ -241,10 +241,10 @@ describe("V15 · only players up take part (review of #1520)", () => {
 });
 
 describe("D2 · the lane duel of minute 2 still rolls its kill", () => {
-	it("with kills from minute 1 or from minute 3, the duel and the draws after it are the same", () => {
+	it("with a kill or without, the duel and the draws after it are the same", () => {
 		const state = early(2);
-		const play = (laneKillsFrom: number) => {
-			const [, mid] = laneContests({ ...VARIABLE, laneKillsFrom });
+		const play = (calendar: Calendar) => {
+			const [, mid] = laneContests(calendar);
 			return Array.from({ length: 2000 }, (_, seed) => {
 				const rng = createRng(
 					deriveSeed(seed, SCOPES.match, 1, 2, mid?.id ?? 0),
@@ -258,8 +258,8 @@ describe("D2 · the lane duel of minute 2 still rolls its kill", () => {
 				};
 			});
 		};
-		const killing = play(1);
-		const quiet = play(3);
+		const killing = play({ ...VARIABLE, soloKill: () => 1570 });
+		const quiet = play(VARIABLE);
 		expect(killing.some((d) => d.kills > 0)).toBe(true);
 		expect(quiet.every((d) => d.kills === 0)).toBe(true);
 		expect(quiet.map(({ kills, ...rest }) => rest)).toEqual(

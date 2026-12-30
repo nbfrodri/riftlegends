@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { developedPlayers } from "../draft/developed";
 import { contentSet } from "../draft/index";
-import { PLAYER_ATTRIBUTES } from "../draft/player-attributes";
 import { defineFacts } from "../facts";
 import { money, signedContract } from "../finance";
 import { playerId } from "../ids";
@@ -41,8 +41,6 @@ export const PLAYER_MOVE_FACTS = [
 	"players.retired",
 ] as const;
 
-const rating = z.int().min(0).max(100);
-
 const factCatalog = defineFacts({
 	/** The versions the career starts with (plan 13, C1). */
 	"career.created": {
@@ -81,28 +79,7 @@ const factCatalog = defineFacts({
 	 * The players a year older as the season opens, once a year (plan 16, §5):
 	 * only whoever has an attribute that changed.
 	 */
-	"players.developed": {
-		players: z
-			.array(
-				z.strictObject({
-					player: playerId,
-					/** His age in the season that opens. */
-					age: z.int().min(0),
-					/** Nobody knows when he was born: the median of his role. */
-					estimated: z.literal(true).optional(),
-					level: rating,
-					/**
-					 * Each new value and, in hundredths of a point, what his age, his
-					 * work ethic, the ceiling and his training brought to the year.
-					 */
-					attributes: z.partialRecord(
-						z.enum(PLAYER_ATTRIBUTES),
-						z.tuple([rating, z.int(), z.int(), z.int(), z.int()]),
-					),
-				}),
-			)
-			.min(1),
-	},
+	"players.developed": { players: developedPlayers },
 	/** One row per person whose ratings or known role changed (plan 29, §5). */
 	"staff.developed": {
 		staff: z

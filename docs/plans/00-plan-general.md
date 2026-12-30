@@ -75,8 +75,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 - **Salida:** `content_version` reproducible y un comando que regenera el snapshot.
 
 ### Fase 3.5 — Simulación por composiciones
-- **Estado (27-12-2026):** en curso, con sus issues en el [hito](https://github.com/nbfrodri/riftlegends/milestone/13). `main` va por `SIM_VERSION` 86 y el [tope de fallos esperados](../audits/2026-12-09-fallos-esperados.md) ya está en 0.
-  De la partida falta sobre todo [#2073](https://github.com/nbfrodri/riftlegends/issues/2073), y después el cierre ([#1381](https://github.com/nbfrodri/riftlegends/issues/1381)): Stryker. La [auditoría](../audits/2026-12-27-auditoria-turno-2.md) está hecha. Lo hecho, paso a paso, en el [orden de trabajo](#orden-de-trabajo).
+- **Estado (29-12-2026):** cerrada, con sus issues en el [hito](https://github.com/nbfrodri/riftlegends/milestone/13). `main` va por `SIM_VERSION` 88, el [tope de fallos esperados](../audits/2026-12-09-fallos-esperados.md) está en 0, [Stryker](05-rng-determinismo.md#mutación) da 89,30 % a la simulación y el draft, y la [auditoría](../audits/2026-12-27-auditoria-turno-2.md) está hecha. Los cambios de la partida que siguen (#1301, #2186, #2148, #2155) van en la Fase 6.
 - Decisión del usuario del 23-11-2026; diseño en el [plan 08](08-simulacion-de-partida.md) (#326, #320).
 - Estadísticas por rol con oro por jugador; nota común por rol; identidades de composición y sus cruces; la composición decide las jugadas (cazada, asedio, dive, presión lateral, invasión y roam, del [plan 45](45-variedad-de-eventos.md)).
 - Ventaja de oro relativa con saturación por full build; early, mid y late viables.
@@ -90,7 +89,7 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 
 #### Orden de trabajo
 
-**Cadena en serie acordada el 21-12-2026.** Si un paso conjunto saca nuevas bandas de rango, se separan sus cambios. #1432 puede entrar cuando esté listo: no sube `SIM_VERSION` ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version)). Hecho todo lo de la tabla, salvo las filas marcadas «Pendiente». El 22-12 el usuario añadió #1905 al paso 5, colocó #1751 y #1750 entre dos pasos y puso #1927 justo después de E25, antes de #1926.
+**Cadena en serie acordada el 21-12-2026.** Si un paso conjunto saca nuevas bandas de rango, se separan sus cambios. #1432 puede entrar cuando esté listo: no sube `SIM_VERSION` ([cuándo sube](05-rng-determinismo.md#cuándo-sube-sim_version)). Hecho todo lo de la tabla. El 22-12 el usuario añadió #1905 al paso 5, colocó #1751 y #1750 entre dos pasos y puso #1927 justo después de E25, antes de #1926.
 
 | Paso | Issues | Trabajo |
 | --- | --- | --- |
@@ -118,9 +117,9 @@ Cada fase termina con un hito verificable y un commit o PR fusionado en `main`. 
 | Entre dos pasos | #1750 | No guardar los hechos del draft que nadie lee en las series entre equipos de la IA. Va con #1374 y #1332: `SIM_VERSION` 88. Un año real pasa de 59,2 a 30,9 MB. Hecho. |
 | 9 | #2069 | Quien tiene el primer barón se lleva el segundo tan a menudo como en el pro. `SIM_VERSION` 84. Hecho. |
 | 9, después de #2069 | #2028 | Las placas caen desde el 2:00 al ritmo de los pros, la quinta tira la torre y cada una paga su oro (decisión del 27-12). `SIM_VERSION` 86. Hecho. |
-| 9, después de #2028 | #2073 | Torres interiores sin barón y peleas ganadas con la base cerrada, al ritmo de los pros. Pendiente. |
+| 9, después de #2028 | #2073 | Torres interiores sin barón y peleas ganadas con la base cerrada, al ritmo de los pros. `SIM_VERSION` 87. Hecho. |
 | 9 | #2143 | El club sin titular claro alinea hoy al que menos ha jugado; debe jugar el mismo que cuentan la química y el líder. `SIM_VERSION` 85. Hecho. |
-| Cierre | #1381 | Ejecutar Stryker (pendiente) y la [auditoría rotativa](../audits/2026-12-27-auditoria-turno-2.md) (hecha). |
+| Cierre | #1381 | [Stryker](05-rng-determinismo.md#mutación) y la [auditoría rotativa](../audits/2026-12-27-auditoria-turno-2.md). Hecho. |
 
 Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el paso anterior entra en `main`, el siguiente incorpora `main`, sube `SIM_VERSION` en uno, regenera los goldens, recalibra y abre su PR.
 
@@ -159,9 +158,9 @@ Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el pa
 - **Salida:** jugar un split completo y playoffs; cerrar y reabrir la carrera con un resultado idéntico al de continuar sin cerrar.
 
 ### Fase 6 — Jugadores, mercado y temporadas
-- **Estado (27-12-2026):** avanza en paralelo a la 3.5, con sus issues en el [hito](https://github.com/nbfrodri/riftlegends/milestone/7) y en este [orden](#orden-de-trabajo-de-la-fase-6). Los cambios de la partida esperan al cierre de la 3.5; los que solo afectan a la carrera, no.
-  **Ya se juega:** varias temporadas, despido y cambio de club, Mercado (ofertas, renovaciones, cláusulas y ventas), Finanzas con afición y prestigio, Plantilla, puestos del staff, ranking mundial, estadísticas, Noticias e Historial. Los clubes de la IA fichan y cambian de manager.
-  **Falta, entre otras cosas:** ver en pantalla cómo cambian los atributos con la edad (#1434), regens y retiradas, contratar staff desde la app (#1943), segundas divisiones y agentes libres reales en la carrera (#1800), Correo, decisiones en las noticias y «Pedir ayuda» en el draft.
+- **Estado (29-12-2026):** es la fase en curso, con sus issues en el [hito](https://github.com/nbfrodri/riftlegends/milestone/7) y en este [orden](#orden-de-trabajo-de-la-fase-6).
+  **Ya se juega:** varias temporadas con jugadores que cambian con la edad, despido y cambio de club, Mercado de jugadores y staff, Finanzas con afición y prestigio, Plantilla, Staff, ranking mundial, estadísticas, Noticias, Correo e Historial. Los clubes de la IA fichan y cambian de manager.
+  **Falta, entre otras cosas:** ver en pantalla cómo cambian los atributos (#1434), regens y retiradas (#1693 a #1695), segundas divisiones y agentes libres reales en la carrera (#1800), las decisiones en Correo y Noticias (#2090) y la búsqueda de candidatos en pantalla (#2118).
 - Evolución por edad, pools de campeones, contratos, renovaciones, agentes libres, academias, **regens**, offseason y bucle de varias temporadas.
 - **Segundas divisiones y leyendas (23-11-2026):** jugadores de LCK CL, LDL, ERL, NACL y Circuito Desafiante en el snapshot (plan 11), que sirven también de liga de academias; **leyendas** históricas como agentes libres al empezar la carrera, con atributos que mezclan su prime y su edad actual ([IDEA §8](../../IDEA.md#8-novedades-respecto-a-draftsim)); jugadores reales sin equipo como agentes libres desde el primer día (petición del 17-12). Plan en el [plan 53](53-segundas-divisiones-y-leyendas.md) (aprobado; hechos #1796–#1799, siguen #1800–#1806).
 - **Staff** (plan 29): head coach, assistant coach, analistas, coaches por posición y psicólogo, con mercado y contratos. Cada rol mejora un solo sistema, salvo el head coach, que mejora tres (draft, adaptación entre games y plan de partida); su efecto se ve en el desglose. El usuario es el manager: draftea él (con sugerencias del assistant coach) o delega en el head coach.
@@ -178,23 +177,23 @@ Los PR `sim:` se preparan en ramas apiladas y se fusionan en serie. Cuando el pa
 
 #### Orden de trabajo de la Fase 6
 
-Revisado el 27-12-2026, sin lo ya hecho. Cada oleada empieza cuando se libera lo que necesita de la anterior; no hace falta que acabe entera.
+Revisado el 29-12-2026, sin lo ya hecho. Cada oleada empieza cuando se libera lo que necesita de la anterior; no hace falta que acabe entera.
 
 | Oleada | Partida (`sim:`, en serie) | Carrera y datos | Pantallas |
 | --- | --- | --- | --- |
-| **0, ahora** | Cerrar la [3.5](#orden-de-trabajo) (#1381) | #1056, #1690 y #1708, #1230 y #1415 | #1782 |
-| **1, ya se puede empezar** | La 3.5, si sigue abierta | #1432 y #1433; #1763, #1711, #1621; #2088 y #2089; correo (#2122); #1911 y #1800; #2116 | #1943, #1944 |
-| **2, tras #1381 y #1432** | #1289, #1704, #1374 y #1332, #1301, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1689, #1691, #1692; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2139 y, después, #1625; #2117 | #1434, #1712; correo (#2123) y #2090; #1276 y #2140 (tras #2139), #1626, #1783, #2080, #2081 |
-| **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094 | #1706, #1234, #1805, #1695; #2118 y #2119 |
-| **4, cierre** | — | Calibraciones de diez temporadas: #1623, #1624, #1678, #1696, #1766, #2021, #2048 y #2096; #1382 | #2124 (correo) |
+| **1, terminándose** | #1301 | #1230; #1763 y #2180; #1621; #1625; #2089; #1689 y, detrás, #1691 | #1626, #2081, #2090, #1434 |
+| **2, ya se puede empezar** | #2186, #2148, #2155, #1289, #1704, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1692; #1911 y #1800; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2158 | #1712, #1782, #2118, #2119 |
+| **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094; #2133 | #1706, #1234, #1805, #1695 |
+| **4, cierre** | — | Calibraciones de diez temporadas: #1623, #1624, #1678, #1696, #1766, #2021, #2048 y #2096; #1382 | #2124 (correo); instalador (#2198) |
 
-- **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1432, #1444, #1710 y #1693, de uno en uno.
-- **Migraciones,** una cada vez: #1433, #1800, #1694, #1705 y #1233.
+- **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1444, #1710 y #1693, de uno en uno.
+- **Migraciones,** una cada vez: #1301, #1800, #1694, #1705 y #1233.
 - **Por decidir:** #1452 (compactar las temporadas cerradas). Con #1750, un año real ocupa [30,9 MB](13-persistencia.md#lo-que-nadie-lee-1332-1750).
-- **Van juntos en un PR:** #1432 + #1433, #1693 + #1694, #1690 + #1708, #1374 + #1332, #1625 + #1626, #1230 + #1415, #1623 + #1624 + #1678, y lo que queda de #1622 (instrucciones del director) con #1621. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
+- **Van juntos en un PR:** #1693 + #1694, #1625 + #1626, #2089 + #2090, #1763 + #2180 y #1623 + #1624 + #1678. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
 
 ### Fase 7 — Profundidad de gestión
-- **Estado (27-12-2026):** sin empezar, salvo la probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)), hecha, y los datos y la lógica del meta. Planes aprobados por el usuario el 16-12 y troceados: scouting ([plan 19](19-scouting.md); el SoloQ, #1056, va en la Fase 6), entrenamiento, maestría y scrims ([plan 20](20-entrenamiento-y-scrims.md), #1096, #1489), moral y química ([plan 21](21-moral-y-quimica.md), #1055), táctica ([plan 47](47-tactica.md), #1048, #1307–#1309) y hechizos por enfrentamiento ([plan 48](48-hechizos-por-enfrentamiento.md), #1267); sus issues, en la sección de troceado de cada plan. Aprobados antes: meta ([plan 18](18-meta-y-parches.md), hechos #992–#994, #996 y #997; siguen #995 y #999–#1002, y #998 en la Fase 6; #1455), backdoor ([plan 36](36-backdoor.md), #917–#919), trabajo en equipo ([plan 34](34-atributos-nuevos.md), #909) y buffs de objetivos ([plan 08](08-simulacion-de-partida.md), #362). Lo que cambia la partida espera al cierre de la 3.5 y va por la cadena `sim:`.
+- **Estado (29-12-2026):** sin empezar, salvo la probabilidad de victoria ([plan 37](37-probabilidad-de-victoria.md)), hecha, y los datos y la lógica del meta. Planes aprobados por el usuario el 16-12 y troceados: scouting ([plan 19](19-scouting.md); el SoloQ, #1056, va en la Fase 6), entrenamiento, maestría y scrims ([plan 20](20-entrenamiento-y-scrims.md), #1096, #1489), moral y química ([plan 21](21-moral-y-quimica.md), #1055), táctica ([plan 47](47-tactica.md), #1048, #1307–#1309) y hechizos por enfrentamiento ([plan 48](48-hechizos-por-enfrentamiento.md), #1267); sus issues, en la sección de troceado de cada plan. Aprobados antes: meta ([plan 18](18-meta-y-parches.md), hechos #992–#994, #996 y #997; siguen #995 y #999–#1002, y #998 en la Fase 6; #1455), backdoor ([plan 36](36-backdoor.md), #917–#919), trabajo en equipo ([plan 34](34-atributos-nuevos.md), #909) y buffs de objetivos ([plan 08](08-simulacion-de-partida.md), #362). Lo que cambia la partida va por la cadena `sim:`.
+- **Primer bloque, el scouting:** #1637, #1640 y #1641, y después #1639 y #1638. La información oculta va primero porque la leen los regens, el mercado y los rivales.
 - Meta y parches entre splits (tiers dinámicos, notas de parche generadas).
 - **Petición del usuario (22-11-2026), parches y maestría:**
   - **Parches:** cada cierto tiempo, un parche sube o baja el tier de algunos campeones y cambia sus counters y sinergias. Las notas del parche explican qué cambió.
@@ -263,7 +262,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 13 | [Persistencia, hechos, proyecciones y migraciones](13-persistencia.md) (hecho) | 5 |
 | 14 | [Carrera: calendario, bucle diario y directiva](14-carrera.md) (hecho) | 5 |
 | 15 | [Plantilla](15-plantilla.md) (aprobado; hecho: #1889 y #1890) | 6 |
-| 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (aprobado, #1057; hechos #1430–#1433 y #1435, sigue #1434); [regens y retiradas de jugadores y staff](16-regens-y-retiradas.md) (aprobado; hechos #1686, #1687 y #1688, siguen #1689–#1696) | 6 |
+| 16 | Jugadores, evolución y regens: [curvas de edad por grupo de atributos](16-curvas-de-edad.md) (hecho, #1057 y #1430–#1435); [regens y retiradas de jugadores y staff](16-regens-y-retiradas.md) (aprobado; hechos #1686, #1687 y #1688, siguen #1689–#1696) | 6 |
 | 17 | Mercado, contratos y offseason: [decisiones de los jugadores](17-decisiones-de-jugadores.md) (aprobado, #1062; hechos #1614–#1620 y #1740–#1743, sigue #1624); [pantalla del Mercado y sus acciones](17-mercado.md) (hecho) | 6 |
 | 18 | [Meta, estilos regionales y la lectura de cada equipo](18-meta-y-parches.md) (aprobado, en curso) | 7 |
 | 19 | [Scouting, información imperfecta y SoloQ](19-scouting.md) (aprobado; troceado en #1056 y #1636–#1641; hecho #1636) | 6 y 7 |
@@ -299,7 +298,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 49 | [La personalidad del jugador en todos los sistemas](49-personalidad.md) (aprobado; hecho #1709, siguen #1710–#1713, #1715 y #1717–#1719) | 6 y 7 |
 | 50 | [Jugadores con varios roles y cambios de rol](50-roles-del-jugador.md) (aprobado, #1684; hechos #1700–#1703, siguen #1704–#1708) | 6 |
 | 51 | [Ranking mundial de equipos](51-ranking-mundial.md) (hecho): puntos tipo Elo por serie, flechas semanales y gráfica por equipo; solo lee resultados | 6 |
-| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; hechos #1604, #1758, #1760–#1762 y #1764, siguen #1763 y #1765–#1769); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; hechos #2045–#2047, sigue #2048) | 6 y 7 |
+| 52 | [Clubes de la IA que gestionan como el usuario: manager de la IA, perfil, despidos y relevos](52-ia-de-los-clubes.md) (aprobado; hechos #1604, #1758 y #1760–#1764, siguen #1765–#1769); [managers en peligro y residencia](52-managers-en-peligro-y-residencia.md) (aprobado, #2012; amplía también el 17; hechos #2045–#2047, sigue #2048) | 6 y 7 |
 | 53 | [Segundas divisiones, academias, leyendas y agentes libres reales](53-segundas-divisiones-y-leyendas.md) (aprobado; hechos #1796–#1799, siguen #1800–#1806) | 6 |
 | 54 | [Rivalidades entre clubes y ánimo de la afición](54-rivalidades-y-animo-de-la-aficion.md) (aprobado, #2010; troceado en #2036–#2040) | 7 |
 | 55 | [Decisiones en las noticias](55-decisiones-en-las-noticias.md) (aprobado; hechos #2084–#2087, siguen #2088–#2096 para la Fase 6, #2097–#2104 para la 7 y #2105 para la 8) | 6, 7 y 8 |

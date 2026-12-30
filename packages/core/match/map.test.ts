@@ -202,12 +202,9 @@ describe("M3 · map rules", () => {
 		const pit = (kind: "dragon" | "herald" | "baron" | "elder") =>
 			economy[kind].killer + 5 * economy[kind].each;
 		for (const { events } of games()) {
-			// Seconds each side's nexus towers fell at: one back pays the bounty
-			// of a nexus turret when it falls again (#904).
-			const fell: Record<Side, number[]> = { blue: [], red: [] };
 			for (const e of events) {
 				const pay: Record<string, number> = {
-					tower: economy.tower,
+					tower: economy.tower[(e.tier ?? 4) - 1] ?? 0,
 					inhibitor: economy.inhibitor,
 					dragon: pit("dragon"),
 					herald: pit("herald"),
@@ -216,18 +213,8 @@ describe("M3 · map rules", () => {
 				};
 				const amount = pay[e.kind];
 				if (amount === undefined) continue;
-				if (e.kind === "tower" && e.tier === 4) {
-					const owner = other(e.side);
-					const at = secondOf(e);
-					const back = fell[owner].some(
-						(second) => second + rules.nexusTowerRespawn <= at,
-					);
-					if (e.gold[e.side] === economy.rebuiltNexusTower)
-						expect(back).toBe(true);
-					else expect(e.gold[e.side]).toBe(economy.tower);
-					fell[owner].push(at);
-				} else if (e.kind === "tower") {
-					// A lane tower pays what its plates did not (plan 45, E3).
+				if (e.kind === "tower" && e.tier === 1) {
+					// An outer tower pays what its plates did not (plan 45, E3).
 					const taken = PLATES - (e.plates?.[e.side] ?? 0);
 					expect(e.gold[e.side]).toBe(
 						amount - taken * PLATE_GOLD + (e.firstTower ?? 0),
