@@ -2,6 +2,7 @@ import type {
 	CareerNews,
 	NewsItem,
 	NewsWeekRef,
+	OpenPromise,
 } from "@rift-legends/contracts";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
 import {
@@ -10,7 +11,7 @@ import {
 	SelectValue,
 } from "@rift-legends/ui-kit/components/select";
 import { Globe, Shield } from "lucide-react";
-import { type ReactNode, useEffect, useMemo } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
 import { useActiveSeason } from "../../competition/active-season";
@@ -28,6 +29,8 @@ import {
 	useNewsSeason,
 	useNewsText,
 } from "./news-data";
+import { DecisionTile, useNewsDecision } from "./news-decision";
+import { Promises, usePromises } from "./promises";
 import { SeasonLine, weekLabel } from "./season-line";
 import { useSeenNews } from "./seen";
 import { Lead, NoNews, type Nothing, Others } from "./stories";
@@ -96,13 +99,17 @@ function News({ session, search, onSearch }: Place & { session: number }) {
 	const cast = useMemo(() => castOf(database.data), [database.data]);
 	const links = useStoryLinks(session, database.data);
 	const { markSeen } = useSeenNews(session);
+	const decision = useNewsDecision(session);
+	const promises = usePromises(session);
 	const latest = last.data ?? undefined;
 	const shown = news.data;
 	useEffect(() => {
 		// The season may move on while an older week is read.
 		if (shown && isSame(shown, latest)) markSeen(shown);
 	}, [shown, latest, markSeen]);
-	const error = last.error ?? news.error ?? database.error;
+	// What waits or is pending is of today, whatever week is read.
+	const isLatest = at === undefined || isSame(at, latest);
+	const error = last.error ?? news.error ?? database.error ?? promises.error;
 	const isReady = news.data !== undefined && database.data !== undefined;
 
 	const items = (news.data?.items ?? []).filter(isAbout(about));
@@ -141,6 +148,9 @@ function News({ session, search, onSearch }: Place & { session: number }) {
 					story={story}
 					onStory={(id) => onSearch({ year, week, about, story: id })}
 					openerOf={links.openerOf}
+					decision={isLatest ? decision : null}
+					promises={(isLatest && promises.data) || []}
+					team={mine}
 				>
 					<NoNews why={whyNothing(news.data, about)} team={mine} />
 				</Stories>
@@ -150,42 +160,93 @@ function News({ session, search, onSearch }: Place & { session: number }) {
 	);
 }
 
-/** A story in the lead and the rest; the one picked and the main one swap places. */
+/** Which story leads and which go next to it; with a decision, none may lead. */
+function placed(
+	items: readonly NewsItem[],
+	story: string | undefined,
+	hasDecision: boolean,
+) {
+	const picked = items.find(({ id }) => id === story);
+	const main = hasDecision ? undefined : items[0];
+	const lead = picked ?? main;
+	// The one picked leaves its place to the main one.
+	const others = items
+		.filter((item) => item !== main)
+		.flatMap((item) => (item === lead ? (main ?? []) : item));
+	return { lead, others };
+}
+
+/**
+ * A story in the lead and the rest; the one picked and the main one swap
+ * places. A decision leads until a story is picked.
+ */
 function Stories({
 	items,
 	story,
 	onStory,
 	openerOf,
+	decision,
+	promises,
+	team,
 	children,
 }: {
 	items: readonly NewsItem[];
 	/** The one picked, if any. */
 	story: string | undefined;
-	onStory: (id: string) => void;
+	onStory: (id: string | undefined) => void;
 	openerOf: ReturnType<typeof useStoryLinks>["openerOf"];
+	decision: ReturnType<typeof useNewsDecision>;
+	/** What the user has pending, under the lead or, with a decision, aside. */
+	promises: readonly OpenPromise[];
+	/** The user's club, if they have one. */
+	team: string | undefined;
 	/** What takes their place without any. */
 	children: ReactNode;
 }) {
 	const text = useNewsText(useCast());
-	const [main, ...rest] = items;
-	const lead = rest.find(({ id }) => id === story) ?? main;
-	const others = rest.flatMap((item) => (item === lead ? (main ?? []) : item));
+	const { lead, others } = placed(items, story, decision !== null);
+	const asking = lead ? null : decision;
+	const pending = team !== undefined && promises.length > 0 && (
+		<Promises promises={promises} team={team} isNarrow={!!asking} />
+	);
+	const aside = [
+		decision && !asking && (
+			<DecisionTile
+				key="decision"
+				question={decision.question}
+				onPick={() => onStory(undefined)}
+			/>
+		),
+		others.length > 0 && (
+			<Others
+				key="others"
+				items={others}
+				text={text}
+				isNarrow={!!asking}
+				isShort={!!asking && !!pending}
+				onPick={({ id }) => onStory(id)}
+			/>
+		),
+		asking && pending && <Fragment key="promises">{pending}</Fragment>,
+	].filter(Boolean);
+	const leads = asking ? "minmax(0,2.74fr)" : "minmax(0,1.36fr)";
 	return (
 		<div
 			className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3"
 			style={{
-				gridTemplateColumns: others.length
-					? "minmax(0,1.36fr) minmax(0,1fr)"
+				gridTemplateColumns: aside.length
+					? `${leads} minmax(0,1fr)`
 					: "minmax(0,1fr)",
 			}}
 		>
-			{lead ? (
-				<Lead item={lead} text={text} onOpen={openerOf(lead.link)} />
-			) : (
-				children
-			)}
-			{others.length > 0 && (
-				<Others items={others} text={text} onPick={({ id }) => onStory(id)} />
+			<div className="flex min-h-0 min-w-0 flex-col gap-3 [&>article]:flex-1">
+				{asking?.card}
+				{lead && <Lead item={lead} text={text} onOpen={openerOf(lead.link)} />}
+				{!asking && !lead && children}
+				{!asking && pending}
+			</div>
+			{aside.length > 0 && (
+				<div className="flex min-h-0 min-w-0 flex-col gap-3">{aside}</div>
 			)}
 		</div>
 	);

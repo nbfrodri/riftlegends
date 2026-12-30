@@ -65,6 +65,10 @@ En una carrera, la ficha de cada jugador dice lo conocido que es hoy: Desconocid
 
 **Ejemplo:** en una carrera, Wunder llega a 2029 como «Leyenda» por sus cuatro ligas y su MSI, pero hoy es solo «Popular»: hace años que no gana.
 
+## El dinero de tus decisiones
+
+Lo que ganas o pierdes con una [decisión](correo.md#decisiones) sale con su nombre en el desglose de lo que toca, aquí y en la reunión de pretemporada. Lo que cuenta para el año siguiente está siempre a la vista en «Pendiente para 2027»: el importe si ya es seguro, o los dos posibles si depende de una promesa.
+
 ## Pedir más
 
 En esa misma reunión puedes pedir más dinero para fichajes: un 25 % de tu presupuesto anual antes del recorte. Solo una vez por temporada y antes de jugar el primer día, también si cambias de club. Si cierras la reunión sin pedirlo, Inicio tiene el botón «Reunión con la directiva» bajo los objetivos, para volver.
