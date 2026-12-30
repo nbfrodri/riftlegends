@@ -64,10 +64,17 @@ describe("match.view (Q3)", () => {
 		expect(expected.length).toBeGreaterThan(2);
 
 		const answer = view(session, 1);
-		const { view: shown } = answer as { view: { snapshots: unknown[] } };
+		const { view: shown } = answer as {
+			view: { snapshots: unknown[]; chemistry: unknown };
+		};
 		expect(answer).toEqual({
 			ok: true,
-			view: { game: 1, facts: expected, snapshots: shown.snapshots },
+			view: {
+				game: 1,
+				facts: expected,
+				snapshots: shown.snapshots,
+				chemistry: shown.chemistry,
+			},
 		});
 		// Q4: the start plus one snapshot per minute, up to the last event's.
 		const last = expected.filter((f) => f.type === "match.event").at(-1);

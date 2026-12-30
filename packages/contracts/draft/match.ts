@@ -988,8 +988,8 @@ export const mapSnapshot = z.strictObject({
 export type MapSnapshot = z.infer<typeof mapSnapshot>;
 
 /**
- * What `match.view` answers: the facts a game emitted, without positions, and
- * the state of the map at each minute.
+ * What `match.view` answers: the facts a game emitted, without positions, the
+ * state of the map at each minute and the pair its chemistry cause names.
  */
 export const matchView = z.strictObject({
 	game: position,
@@ -1001,6 +1001,13 @@ export const matchView = z.strictObject({
 		]),
 	),
 	snapshots: z.array(mapSnapshot),
+	/**
+	 * The pair behind the chemistry cause, and the side the cause favours: a good
+	 * pair of that side, or a bad one of its rival (#1784). Absent when even.
+	 */
+	chemistry: z
+		.strictObject({ favored: side, side, pair: z.tuple([id, id]) })
+		.optional(),
 });
 
 export type MatchView = z.infer<typeof matchView>;

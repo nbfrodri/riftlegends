@@ -226,11 +226,21 @@ export function seriesMatch(
 	const found = recordOf(state, params);
 	if (found instanceof QueryRejection) return found;
 	const { season, record } = found;
-	return gameView(timelineOf(season.content, record, season), params.game);
+	return gameView(season.content, record, season, params.game);
 }
 
-const gameView = (timeline: SeriesTimeline | QueryRejection, game: number) =>
-	timeline instanceof QueryRejection ? timeline : viewMatch(timeline, { game });
+/** A game of a series, whose pairs keep the chemistry of the original teams. */
+function gameView(
+	content: SeasonContent,
+	record: SeriesRecord,
+	owner: object,
+	game: number,
+) {
+	const timeline = timelineOf(content, record, owner);
+	if (timeline instanceof QueryRejection) return timeline;
+	const { match } = content.roster?.original ?? content;
+	return viewMatch({ ...timeline, match }, { game });
+}
 
 /** `season.seriesSummary` of a series of a closed season, by its record. */
 export const closedSeriesSummary = ({ games }: SeriesRecord) =>
@@ -244,4 +254,4 @@ export const closedSeriesMatch = (
 	content: SeasonContent,
 	record: SeriesRecord,
 	{ game }: { readonly game: number },
-) => gameView(timelineOf(content, record, content), game);
+) => gameView(content, record, content, game);

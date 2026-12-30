@@ -2,7 +2,7 @@ import { z } from "zod";
 import { seriesId } from "./competition/format";
 import { draftCommandSchemas } from "./draft/index";
 import { teamStrategy } from "./draft/plan";
-import { defineQueries } from "./envelope";
+import { defineQueries, position } from "./envelope";
 import { staffId } from "./staff";
 
 // Plan 37 (#1657): what a team knows of its chances to win a series or a
@@ -50,6 +50,7 @@ export const oddsQueries = defineQueries({
 		quick.extend({ screen: z.literal("quick") }),
 		z.strictObject({ screen: z.literal("preview"), series: seriesId }),
 		z.strictObject({ screen: z.literal("plan"), strategy: teamStrategy }),
+		z.strictObject({ screen: z.literal("result"), game: position }),
 		z.strictObject({ screen: z.literal("cancel") }),
 	]),
 });

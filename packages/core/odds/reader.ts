@@ -57,9 +57,9 @@ function quickSource(state: SeriesState, params: Request) {
 	const draft =
 		params.screen === "quick"
 			? quickPreview(state, params)
-			: params.screen === "plan"
-				? state
-				: undefined;
+			: params.screen === "preview"
+				? undefined
+				: state;
 	const config = draft?.config;
 	if (!draft || !config) return;
 	const content =
@@ -122,6 +122,13 @@ interface Forecast {
 	readonly before: Map<string, WinChance>;
 	readonly running: Map<string, Odds>;
 	readonly after: Map<string, WinChance>;
+	/** The draft and the strategy last asked for of each game, by its number. */
+	readonly plans: Map<number, Plan>;
+}
+
+interface Plan {
+	readonly draft: SeriesState;
+	readonly strategy: TeamStrategy;
 }
 
 /** The score and the used champions a game starts with, not just its number:
@@ -192,21 +199,50 @@ function* compare(
 	}
 }
 
-function reading(f: Forecast, draft: SeriesState, params: Request): Reading {
-	if (params.screen !== "plan") {
-		const view = { chance: f.shown ?? null, name: f.by.name };
-		return view.chance?.provisional === false
-			? { view }
-			: { view, steps: preview(f, draft) };
-	}
+function seriesReading(f: Forecast, draft: SeriesState): Reading {
+	const view = { chance: f.shown ?? null, name: f.by.name };
+	return view.chance?.provisional === false
+		? { view }
+		: { view, steps: preview(f, draft) };
+}
+
+function planReading(f: Forecast, { draft, strategy }: Plan): Reading {
 	const score = scoreOf(draft);
-	const key = JSON.stringify([score, draft.draft, params.strategy]);
+	const key = JSON.stringify([score, draft.draft, strategy]);
 	const before = f.before.get(score);
 	const after = f.after.get(key) ?? null;
 	const view = before ? { before, after } : null;
-	return after
-		? { view }
-		: { view, steps: compare(f, draft, key, params.strategy) };
+	return after ? { view } : { view, steps: compare(f, draft, key, strategy) };
+}
+
+/** Whether a game of the series was played from `plan`, with its very draft. */
+function playedFrom({ draft: plan }: Plan, series: SeriesState) {
+	const { draft, game, outcomes, previous } = plan;
+	if (!draft) return false;
+	const picks = {
+		[draft.blue]: draft.picks.blue,
+		[draft.red]: draft.picks.red,
+	};
+	return (
+		JSON.stringify([outcomes, [...previous, picks]]) ===
+		JSON.stringify([
+			series.outcomes.slice(0, game - 1),
+			series.previous.slice(0, game),
+		])
+	);
+}
+
+/**
+ * The chances around the draft of a game already played (#2258): the ones its
+ * plan had, whoever won. A session that never saw that plan has none.
+ */
+function resultReading(
+	f: Forecast | undefined,
+	series: SeriesState,
+	game: number,
+): Reading | undefined {
+	const plan = f?.plans.get(game);
+	if (f && plan && playedFrom(plan, series)) return planReading(f, plan);
 }
 
 /** The user's side of the source; nothing when it has no chance to give. */
@@ -234,6 +270,8 @@ export function createOddsReader() {
 		const { draft, id, career, mine, slot } = input;
 		const { content, match } = draft;
 		const seen = current?.id === id ? current : undefined;
+		if (params.screen === "result")
+			return resultReading(seen, draft, params.game);
 		const forecast: Forecast =
 			seen?.content === content && seen.match === match
 				? seen
@@ -246,8 +284,12 @@ export function createOddsReader() {
 						before: new Map(),
 						running: new Map(),
 						after: new Map(),
+						plans: new Map(),
 					};
 		current = forecast;
-		return reading(forecast, draft, params);
+		if (params.screen !== "plan") return seriesReading(forecast, draft);
+		const plan = { draft, strategy: params.strategy };
+		forecast.plans.set(draft.game, plan);
+		return planReading(forecast, plan);
 	};
 }
