@@ -1,6 +1,6 @@
 # Noticias
 
-Cada lunes, **Noticias** cuenta lo que pasó en tu carrera la semana anterior: títulos, premios, fichajes, despidos, sorpresas, reencuentros, el equipo de la semana y cambios en el ranking o en la afición. Todo sale de tu partida, no del mundo real. Plan: [22](../plans/22-noticias-y-rumores.md).
+Cada lunes, **Noticias** cuenta lo que pasó en tu carrera la semana anterior: títulos, premios, fichajes, despidos, sorpresas, reencuentros, el equipo de la semana y cambios en el ranking o en la afición. Todo sale de tu partida, no del mundo real. Planes: [22](../plans/22-noticias-y-rumores.md) y [55](../plans/55-decisiones-en-las-noticias.md).
 
 ## La semana
 
@@ -29,9 +29,16 @@ Cada barra, arriba, es una semana: cuanto más alta, más pasó. Pulsa cualquier
 | Afición | La grada de la liga, con la del club iluminada ([Finanzas](finanzas.md)) |
 | Manager en peligro | La confianza que le queda a su directiva |
 | Plaza extra en Worlds | Cada liga que la gana y el club que la consiguió |
+| Cómo acabó una decisión tuya | Una marca verde o roja y el dinero que te da o te quita |
+
+## Decisiones
+
+Si la prensa o la afición te preguntan algo, la pregunta ocupa el sitio de la noticia grande de la última semana y las noticias siguen a su derecha. Se responde con las mismas tarjetas que en el [Correo](correo.md#decisiones). La directiva pregunta por correo.
+
+**Tus promesas** enseña lo que has prometido y aún no ha acabado, con su avance y hasta cuándo. Al acabar, una noticia cuenta si cumpliste y qué te da o te cuesta.
 
 ## El aviso de Inicio
 
-Si algo de la semana va contigo, Inicio lo cuenta en un solo aviso. Se va al abrir Noticias.
+Si algo de la semana va contigo, Inicio lo cuenta en un solo aviso. Se va al abrir Noticias. Si hay una decisión esperando en Noticias, el aviso es ese, con su plazo.
 
-**En camino:** rumores de fichajes ([#2079](https://github.com/nbfrodri/riftlegends/issues/2079)) y decisiones que te pide la prensa o la directiva ([plan 55](../plans/55-decisiones-en-las-noticias.md)).
+**En camino:** rumores de fichajes ([#2079](https://github.com/nbfrodri/riftlegends/issues/2079)) y las preguntas de la prensa y la afición ([plan 55](../plans/55-decisiones-en-las-noticias.md)); hoy solo pregunta la directiva.

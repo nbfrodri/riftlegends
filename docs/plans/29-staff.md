@@ -65,7 +65,7 @@ Tu staff tiene fichas como las de tus jugadores: 25 atributos en cinco áreas (D
 | P2 | **Reasignar:** mover al assistant a head coach deja vacío el puesto de assistant; con `swap`, los dos cambian a la vez en un solo comando | Head coach a analista y analista a head coach |
 | P3 | **Puesto vacío:** «Vacío» quita a la persona del puesto; el sistema usa su valor base (§4) y la persona queda sin puesto | Vaciar el de head coach: la IA de draft del equipo usa Normal |
 | P4 | **Un solo puesto por persona:** asignar a quien ya ocupa otro lo saca del anterior, que queda vacío; el estado nunca tiene a nadie en dos puestos (fast-check sobre secuencias de comandos) | Asignarla al puesto que ya ocupa: sin cambios ni hecho |
-| P5 | Cupos: 1 head coach, 1 assistant, hasta 3 analistas, 1 coach por posición (5) y 1 psicólogo; quien no cabe queda sin puesto y no aporta | Equipo real con seis coaches |
+| P5 | (Cambia con los [siete puestos](29-staff-puestos.md)) Cupos: 1 head coach, 1 assistant, hasta 3 analistas, 1 coach por posición (5) y 1 psicólogo; quien no cabe queda sin puesto y no aporta | Equipo real con seis coaches |
 | P6 | Solo el equipo del usuario se reasigna; un comando sobre otro equipo o con una persona de otro equipo responde `wrong-action` | Persona inexistente |
 | P7 | Idempotente por `expectedPosition`; un hecho `staff.assigned` con el antes y el después; cerrar y reabrir da lo mismo | Reintento del mismo comando |
 | P8 | **IA:** sus equipos ocupan los puestos con el rol conocido; si el de head coach queda vacío, asciende a quien tenga más nivel de head coach entre su assistant y sus analistas, con un hecho `staff.promoted` | Empate: el de más Experiencia; sin nadie, Normal |
@@ -224,7 +224,7 @@ Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quie
 
 | Sistema | Puesto | Atributos | Base sin staff | Desde |
 | --- | --- | --- | --- | --- |
-| Dificultad de la IA de draft y draft delegado | Head coach | Media del área Draft | Normal | Este plan |
+| Dificultad de la IA de draft y draft delegado | Head coach; si falta, assistant (30-12) | Media del área Draft | Normal | #1442 |
 | Comodín de la IA (pockets) | Head coach | Creatividad | Comodín actual | Este plan |
 | Adaptación entre games (`team.adaptation`, `match/mental.ts`) | Head coach | Ajustes entre games | 50 | Este plan |
 | Lectura del meta (`analysis` del plan 18) | Mejor analista o head coach | Lectura del meta, Análisis | 50 | #997 (`metaAnalysis`); su nombre en el desglose, [#1455](https://github.com/nbfrodri/riftlegends/issues/1455) |

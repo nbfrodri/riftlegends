@@ -17,6 +17,7 @@ test("the career's sidebar, Main menu and Continue, then deleting the closed car
 	appWindow,
 	electronApp,
 }) => {
+	await appWindow.setViewportSize({ width: 1280, height: 720 });
 	await careerTile(appWindow).getByRole("button", { name: "New" }).click();
 	await appWindow.getByRole("button", { name: "Next" }).click();
 	await appWindow.getByRole("textbox", { name: "Name" }).fill("Layout");
@@ -34,8 +35,47 @@ test("the career's sidebar, Main menu and Continue, then deleting the closed car
 	await expect(
 		appWindow.getByRole("heading", { level: 1, name: "Home" }),
 	).toBeFocused();
+	const club = sidebar.getByRole("button", { name: "My club" });
+	const fits = () =>
+		club.evaluate((button) => {
+			const list = button.parentElement;
+			return list && list.scrollHeight <= list.clientHeight;
+		});
+	expect(await fits()).toBe(true);
+	await club.press("Enter");
+	await expect(club).toHaveAttribute("aria-current", "page");
+	await expect(appWindow.getByRole("radio", { name: "History" })).toBeVisible();
+	await appWindow.getByRole("button", { name: "Back", exact: true }).click();
+	await expect(sidebar.getByRole("button", { name: "Home" })).toHaveAttribute(
+		"aria-current",
+		"page",
+	);
 	await sidebar.getByRole("button", { name: "Roster" }).press("Enter");
 	await expect(appWindow.getByRole("table", { name: "Roster" })).toBeVisible();
+	await appWindow.getByRole("radio", { name: "Contracts" }).click();
+	const contracts = appWindow.getByRole("table", { name: "Contracts" });
+	const figures = contracts.locator("tbody tr td:nth-child(4) [role=img]");
+	await expect(figures.first()).toBeVisible();
+	const positions = await figures.evaluateAll((rows) =>
+		rows.map((row) =>
+			Array.from(row.children, (part) => part.getBoundingClientRect().x),
+		),
+	);
+	expect(positions.length).toBeGreaterThan(1);
+	for (const position of positions) {
+		expect(position).toHaveLength(3);
+		expect(position).toEqual(positions[0]);
+	}
+	expect(
+		await contracts.evaluate((table) => {
+			const wide: string[] = [];
+			for (let el = table.parentElement; el; el = el.parentElement) {
+				if (el.scrollWidth > el.clientWidth)
+					wide.push(`${el.className}: ${el.scrollWidth} > ${el.clientWidth}`);
+			}
+			return wide;
+		}),
+	).toEqual([]);
 	await sidebar.getByRole("button", { name: "Competition" }).click();
 	await expect(
 		appWindow.getByRole("heading", { name: "Competition", level: 1 }),
@@ -44,6 +84,9 @@ test("the career's sidebar, Main menu and Continue, then deleting the closed car
 	await sidebar.getByRole("button", { name: "Collapse" }).click();
 	await expect(sidebar.getByRole("button", { name: "Expand" })).toBeVisible();
 	await expect(sidebar.locator("time")).toHaveCount(0);
+	expect(await fits()).toBe(true);
+	await sidebar.getByRole("button").first().click();
+	await expect(club).toHaveAttribute("aria-current", "page");
 	await sidebar.getByRole("button", { name: "Expand" }).click();
 
 	await sidebar.getByRole("button", { name: "Main menu" }).click();
