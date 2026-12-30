@@ -212,10 +212,11 @@ function useContractColumns({
 			{
 				id: "value",
 				header: t("career.squad.worth"),
+				numeric: true,
 				value: ({ market }) => valueCentre(market.value),
 				cell: (row) => <Worth row={row} top={topValue} />,
 				descFirst: true,
-				width: "19.5rem",
+				width: "18.5rem",
 			},
 			{
 				id: "renew",

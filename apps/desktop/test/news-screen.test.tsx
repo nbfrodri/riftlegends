@@ -2,6 +2,7 @@ import type { NewsItem } from "@rift-legends/contracts";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { careersCore } from "./careers-core";
+import { challenge, withDecisions } from "./decision-kit";
 import { newsItem, withNews } from "./news-kit";
 import { openCareer } from "./open-career";
 import { withView } from "./with-view";
@@ -254,6 +255,26 @@ describe("the notice of Inicio (U1)", () => {
 		await goTo(es.home);
 		await screen.findByRole("heading", { level: 1, name: es.home });
 		expect(notice()).toBeNull();
+	});
+
+	test("is the decision that waits in the news, which leads there (#2090)", async () => {
+		careers.create({ name: "Forge" });
+		const apis = careers.apis();
+		withNews(apis, [{ year: 2026, monday: -3, weeks: [WEEK] }], transfer.id);
+		withDecisions(apis, challenge({ asker: "press" }));
+		const { user } = await openCareer({ ...careers, apis: () => apis });
+		const alert = await screen.findByRole("button", { name: /^El reto/ });
+		expect(plain(alert.textContent)).toBe("El reto Hasta el 28 ene");
+		// In the place of the week's, never one more.
+		expect(notice()).toBeNull();
+		await user.click(alert);
+		await screen.findByRole("heading", { level: 1, name: es.news });
+		await waitFor(() => expect(lead()).toBe("El reto"));
+		// Any story can be read, and the decision goes on waiting next to it.
+		await user.click(screen.getByRole("button", { name: /Forge ficha/ }));
+		expect(lead()).toBe(es.signing);
+		await user.click(screen.getByRole("button", { name: "El reto" }));
+		expect(lead()).toBe("El reto");
 	});
 
 	test("stays while only an older week has been read", async () => {

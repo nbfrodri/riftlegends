@@ -116,8 +116,13 @@ function benchMessages({ offers, season }: Career): MailMessage[] {
 function dilemmaMessage(state: CareerState): MailMessage[] {
 	const open = dilemmaView(state);
 	if (!open || !isMail(open.asker)) return [];
-	const { id, day, situation, asker, text, about } = open;
-	return [{ kind: "dilemma", id, day, situation, asker, text, about }];
+	const { id, day, situation, asker, text, about, figures } = open;
+	return [
+		{
+			...{ kind: "dilemma", id, day, situation, asker, text, about },
+			...(figures && { figures }),
+		},
+	];
 }
 
 const byDay = (a: MailMessage, b: MailMessage) => {

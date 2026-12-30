@@ -155,7 +155,7 @@ Tras responder, la columna derecha muestra la respuesta (desglose de #1620):
 - **Precio y cláusula:** antes de ofertar, el precio es aproximado, porque sale del valor real y una cifra exacta lo revelaría (R5 del plan 30). La cifra exacta la da el club al responder. La cláusula (`buyout` en el código y «Buyout» en inglés) se ve exacta; la de un contrato nuevo, aproximada hasta firmar.
 - **Valores iniciales:** sueldo, el actual (libre: el mínimo de la liga); traspaso, el centro del precio; dos años. Se ofrecen de 1 a 3 años, los que tienen múltiplo en el plan 30 §8.2.
 - **Cierre:** tras tres rondas sin acuerdo, la negociación acaba hasta que abra la siguiente ventana: el listón no cambia dentro de una (P4).
-- **Con director deportivo** (#1621), aparece «Que negocie el director»; sus instrucciones van en Staff.
+- **Con director deportivo** (#1621), «Que negocie el director» va junto a «Volver» y el envío de la oferta, con sus instrucciones ([plan 30](30-finanzas.md#hecho-en-1621)).
 
 ### Negociaciones y Movimientos
 

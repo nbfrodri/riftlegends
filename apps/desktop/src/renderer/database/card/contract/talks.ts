@@ -55,7 +55,9 @@ function talksOf(
 ): AnyTalk[] {
 	const talk = <K extends string>(kind: K, id: string) => {
 		const offer = offers.find(({ offerId }) => offerId === id);
-		return offer && { kind, id, step: `${id}-${offer.round}`, offer };
+		return (
+			offer && { kind, id, step: `${id}-${offer.round}-${offer.status}`, offer }
+		);
 	};
 	return [
 		...received.flatMap((said) => {

@@ -30,7 +30,7 @@ export type TournamentContents = () => Iterable<{
 	readonly match: { readonly teams: readonly ContentTeam[] };
 }>;
 
-const PRESETS: Record<Preset, unknown> = {
+export const PRESETS: Record<Preset, unknown> = {
 	"first-stand": firstStand,
 	msi,
 	worlds,

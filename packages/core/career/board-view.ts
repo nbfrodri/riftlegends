@@ -7,6 +7,7 @@ import type { BoardSeason } from "./objectives";
 import {
 	boardTrust,
 	inDanger,
+	missRisk,
 	nextMissSacks,
 	type SeasonResult,
 } from "./sacking";
@@ -14,6 +15,11 @@ import { currentSeason, isProtectedYear } from "./sacking-state";
 
 // How much a board trusts its manager, as the screens tell it: the user's
 // (plan 14 §6, T4) and those of the AI clubs (plan 52, part A).
+
+const NO_VERDICTS: SeasonResult = { season: 0, objectives: [] };
+
+const pendingOf = ({ objectives, verdicts }: Career) =>
+	objectives.length - verdicts.length;
 
 function viewOf(
 	closed: readonly SeasonResult[],
@@ -23,7 +29,7 @@ function viewOf(
 	isProtected: boolean,
 ): CareerBoard {
 	const { trust, steps } = boardTrust(current ? [...closed, current] : closed);
-	const soFar = current ?? { season: 0, objectives: [] };
+	const soFar = current ?? NO_VERDICTS;
 	return {
 		trust,
 		steps: steps.map((step) => ({
@@ -42,10 +48,20 @@ export function userBoardView(career: Career): CareerBoard | undefined {
 	return viewOf(
 		career.history,
 		currentSeason(career),
-		career.objectives.length - career.verdicts.length,
+		pendingOf(career),
 		isProtectedYear(career),
 	);
 }
+
+/** What missing an objective can bring the user: no more where none sacks. */
+export const userMissRisk = (career: Career) =>
+	career.sacking && !isProtectedYear(career)
+		? missRisk(
+				career.history,
+				currentSeason(career) ?? NO_VERDICTS,
+				pendingOf(career),
+			)
+		: "counts";
 
 /** The board of the AI club `team`; none without a manager or the sacking. */
 export function aiBoardView(

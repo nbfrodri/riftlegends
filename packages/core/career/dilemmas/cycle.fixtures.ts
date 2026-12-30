@@ -123,10 +123,15 @@ function askingCareer(
 /** Forge's career, whose level sets if it meets its objectives. */
 export function askedCareer({
 	level = 100,
+	content = forgeAt(level, 100 - level),
 	weeks,
 	...setup
-}: Setup & { readonly level?: number; readonly weeks?: Weeks } = {}) {
-	const game = askingCareer(forgeAt(level, 100 - level), setup);
+}: Setup & {
+	readonly level?: number;
+	readonly content?: () => SeasonContent;
+	readonly weeks?: Weeks;
+} = {}) {
+	const game = askingCareer(content, setup);
 	inTwoSplits(game);
 	// The windows of the first season are laid out, so these come in the next.
 	if (weeks) layOut(game, weeks);
@@ -226,14 +231,12 @@ function layOut(game: AskedGame, { regular, gap, playoffs }: Weeks) {
 		...format,
 		stages: format.stages.map((stage) => ({
 			...stage,
-			window:
-				stage.id === "regular"
-					? { ...stage.window, startWeek: 1, weeks: regular }
-					: {
-							...stage.window,
-							startWeek: 1 + regular + gap,
-							weeks: playoffs,
-						},
+			window: {
+				...stage.window,
+				...(stage.id === "regular"
+					? { startWeek: 1, weeks: regular }
+					: { startWeek: 1 + regular + gap, weeks: playoffs }),
+			},
 		})),
 	}));
 	change(game, {

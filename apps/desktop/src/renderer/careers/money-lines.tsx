@@ -6,7 +6,7 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 export interface MoneyLine {
 	readonly key: string;
 	readonly label: string;
-	/** Already in the chosen currency, without a sign: the label tells a cut. */
+	/** In the chosen currency; without a sign where the label tells a cut. */
 	readonly amount: string;
 	readonly tone?: "good" | "bad" | undefined;
 	/** A part of the line above. */

@@ -1,6 +1,7 @@
 import type { CareerFinances } from "@rift-legends/contracts";
 import { useTranslation } from "react-i18next";
 import { useMoney } from "../money";
+import { movedNow } from "./decision/decision-money";
 import type { FigureDetail } from "./figure";
 import { type limitParts, type SeasonFlow, spentOf } from "./finance-flow";
 import type { MoneyLine } from "./money-lines";
@@ -59,8 +60,11 @@ export function useFinanceDetails(finances: CareerFinances, flow: SeasonFlow) {
 		);
 	};
 	/** What a figure of the board is made of, when it is of several parts. */
-	const partsOf = (parts: Parameters<typeof budgetLines>[0]) => {
-		const own = budgetLines(parts);
+	const partsOf = (
+		parts: Parameters<typeof budgetLines>[0],
+		limit: Parameters<typeof movedNow>[1],
+	) => {
+		const own = budgetLines(parts, { decisions: movedNow(finances, limit) });
 		return own.length > 1 ? own.map((line) => ({ ...line, part: true })) : [];
 	};
 	const caps = (): MoneyLine[] => [
@@ -69,7 +73,7 @@ export function useFinanceDetails(finances: CareerFinances, flow: SeasonFlow) {
 			label: t("career.finances.line.boardCap"),
 			amount: money(wageCap.value),
 		},
-		...partsOf(wageCap.parts),
+		...partsOf(wageCap.parts, "wageCap"),
 		...(leagueCap
 			? [
 					{
@@ -102,7 +106,9 @@ export function useFinanceDetails(finances: CareerFinances, flow: SeasonFlow) {
 		}),
 		extra: () => ({
 			label: t("career.finances.extra"),
-			lines: budgetLines(transferBudget.parts, ["carryover", "granted"]),
+			lines: budgetLines(transferBudget.parts, {
+				only: ["carryover", "granted"],
+			}),
 			note: t("career.finances.signingsOnly"),
 		}),
 		sales: () => ({
@@ -183,7 +189,7 @@ export function useFinanceDetails(finances: CareerFinances, flow: SeasonFlow) {
 							["reserved", -reserved.transfers],
 						]).flatMap((line) =>
 							line.key === "board"
-								? [line, ...partsOf(transferBudget.parts)]
+								? [line, ...partsOf(transferBudget.parts, "transfers")]
 								: [line],
 						),
 					}
