@@ -1,26 +1,20 @@
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
-import type { CoreFact } from "../../shared/bridge";
 import type { PendingSeries, PendingStore } from "../competition/advance";
 import type { SeasonHandle } from "../competition/season";
 import { dropSeasonQueries } from "../competition/season-cache";
 import { CoreRequestError, useCore } from "../core";
+import type { SeriesOnScreen } from "../draft/season-series";
 
 // The tournament of «Torneo» lives for as long as the app runs (plan 31):
 // leaving the screen keeps its session, its progress, the series waiting for
 // the user and the one being played. The query cache holds it.
 
-/** The user's series on screen: its id and the facts it has returned so far. */
-interface SeriesInPlay {
-	readonly series: string;
-	readonly facts: readonly CoreFact[];
-}
-
 export interface TournamentRun {
 	readonly season: SeasonHandle;
 	readonly humanTeam: string | null;
 	readonly pending: PendingSeries | null;
-	readonly playing: SeriesInPlay | null;
+	readonly playing: SeriesOnScreen | null;
 	/** After the final: the champion screen until the user opens the hub. */
 	readonly hub: boolean;
 }

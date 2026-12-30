@@ -1,9 +1,7 @@
 import { CONTRACT_VERSION } from "@rift-legends/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { CoreFact } from "../../shared/bridge";
-import { useOptionalAssets } from "../assets";
 import { LeagueLogo } from "../assets/league-logo";
 import {
 	SeasonScopeProvider,
@@ -21,11 +19,10 @@ import { competitionLogoId, competitionName } from "../competition/names";
 import { useSeasonOverview, useTeamNames } from "../competition/season";
 import { SeriesScreen } from "../competition/series-screen";
 import { CoreErrorMessage, CoreRequestError, useCore } from "../core";
-import { DraftFlow } from "../draft/draft-screen";
-import { resetSeriesViews, SeasonSeriesProvider } from "../draft/session";
+import { resetSeriesViews } from "../draft/session";
 import { WinProbability } from "../draft/win-probability";
-import { preloadSounds } from "../sound";
 import { ChampionScreen } from "./champion-screen";
+import { MySeries } from "./my-series";
 import { useMyTeamState } from "./my-team";
 import {
 	type TournamentRun,
@@ -108,7 +105,15 @@ function Tournament({
 			</Page>
 		);
 	if (run.playing && run.humanTeam)
-		return <MySeries run={run} update={update} onLost={onNew} />;
+		return (
+			<MySeries
+				season={run.season}
+				team={run.humanTeam}
+				playing={run.playing}
+				update={update}
+				onLost={onNew}
+			/>
+		);
 
 	async function playMySeries(series: string, timer: boolean) {
 		if (!run) return;
@@ -317,60 +322,6 @@ function MyTeamLine({
 				</span>
 			)}
 		</p>
-	);
-}
-
-/** The user's series in the draft flow, back to the hub at its result. */
-function MySeries({
-	run,
-	update,
-	onLost,
-}: {
-	run: TournamentRun;
-	update: ReturnType<typeof useTournamentRun>["update"];
-	onLost: () => void;
-}) {
-	const { t } = useTranslation();
-	const sounds = useOptionalAssets()?.sounds;
-	useEffect(() => preloadSounds(sounds), [sounds]);
-	const series = run.playing?.series ?? "";
-	const inSeason = useMemo(
-		() => ({
-			series,
-			crumb: t("tournament.title"),
-			exit: t("tournament.backToHub"),
-			onExit: () => update((current) => ({ ...current, playing: null })),
-		}),
-		[series, t, update],
-	);
-	const onFacts = useMemo(
-		() => (facts: readonly CoreFact[]) =>
-			update((current) =>
-				current.playing
-					? {
-							...current,
-							playing: {
-								...current.playing,
-								facts: [...current.playing.facts, ...facts],
-							},
-						}
-					: current,
-			),
-		[update],
-	);
-	if (!run.playing || !run.humanTeam) return null;
-	return (
-		<SeasonSeriesProvider
-			sessionId={run.season.sessionId}
-			position={run.season.position}
-			facts={run.playing.facts}
-			mine={run.humanTeam}
-			inSeason={inSeason}
-			onFacts={onFacts}
-			onLost={onLost}
-		>
-			<DraftFlow />
-		</SeasonSeriesProvider>
 	);
 }
 

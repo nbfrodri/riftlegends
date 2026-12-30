@@ -36,20 +36,17 @@ import {
 	useCore,
 	useCoreQuery,
 } from "../core";
+import { LeaveSeries } from "../draft/leave-series";
+import type { SeriesStep } from "../draft/season-series";
 import { resetSeriesViews } from "../draft/session";
 import { draftTimer } from "../settings/draft-timer";
 import { mySeries } from "../settings/my-series";
 import { BoardMeeting, useBoardMeeting } from "./board-meeting";
 import { useCareerEntered } from "./career-entry";
-import {
-	CareerSeries,
-	type SeriesStep,
-	usePlayingSeries,
-} from "./career-series";
+import { CareerSeries, usePlayingSeries } from "./career-series";
 import { CareerSessionProvider } from "./career-session";
 import { CareerSidebar } from "./career-sidebar";
 import { useCareerSeason, useLeaveCareer } from "./careers";
-import { LeaveSeries } from "./leave-series";
 import { MarketStop } from "./market-stop/market-stop";
 import { useShortSquad } from "./market-stop/short-squad";
 import { OpenMeetingProvider } from "./meeting-button";
@@ -471,6 +468,7 @@ function Career({
 			/>
 			{leaving && step && (
 				<LeaveSeries
+					text="career.leave.saved"
 					step={step}
 					onClose={() => setLeaving(false)}
 					onLeave={() => void leave()}
