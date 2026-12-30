@@ -227,8 +227,17 @@ test("a series that leads to another stage names it, also for its loser", async 
 });
 
 test("the last playoffs stay until the team plays in its next table", async () => {
-	const series = { matches: [loss], next: "regular" };
-	// Others may have played there already.
+	// Others have played in it already.
+	const season = (overview: Overview): Overview => ({
+		...overview,
+		competitions: overview.competitions.map((competition) => ({
+			...competition,
+			stages: competition.stages.map((stage) =>
+				stage.stage === "regular" ? { ...stage, status: "live" } : stage,
+			),
+		})),
+	});
+	const series = { matches: [loss], next: "regular", season };
 	await open({ ...series, recent: ["playoffs", "regular"] });
 	expect(card().getByText("Subcampeón")).toBeTruthy();
 	cleanup();
