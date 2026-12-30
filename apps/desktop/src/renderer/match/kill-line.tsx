@@ -44,6 +44,20 @@ function Assister({
 	);
 }
 
+/** Why the kill pays less: its victim died a short time ago (#2186). */
+function Discount({ gold }: { gold: number }) {
+	const { t } = useTranslation();
+	const text = t("draft.match.play.discount", { gold });
+	return (
+		<Tooltip content={text}>
+			<span data-discount className="inline-flex">
+				<FeedIcon kind="gold" />
+				<span className="sr-only">{text}</span>
+			</span>
+		</Tooltip>
+	);
+}
+
 function PlayLabels({ kill, variant }: { kill: Kill; variant: 0 | 1 }) {
 	const { t } = useTranslation();
 	return (
@@ -62,6 +76,7 @@ function PlayLabels({ kill, variant }: { kill: Kill; variant: 0 | 1 }) {
 				</strong>
 			)}
 			{kill.ace && <strong>{t("draft.match.play.ace")}</strong>}
+			{kill.discount && <Discount gold={kill.discount} />}
 		</>
 	);
 }

@@ -1553,6 +1553,7 @@
 	"draft.match.play.spree.8": "Legendary",
 	"draft.match.play.shutdown.0": "Shutdown worth {{gold}} gold",
 	"draft.match.play.shutdown.1": "Spree ended for {{gold}} gold",
+	"draft.match.play.discount": "Worth less: died recently (−{{gold}} gold)",
 	"draft.match.play.ace": "Ace",
 	"draft.match.play.steal.0": "{{player}} outsmited the opposition.",
 	"draft.match.play.steal.1": "{{player}} snatched it from the pit.",
