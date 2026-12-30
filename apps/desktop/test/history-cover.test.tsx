@@ -96,6 +96,16 @@ test("the five, their substitute, their coach and the best one", async () => {
 	);
 });
 
+test("every champion has the icon of their role, the best one too", async () => {
+	await showHistory(cover());
+	const icons = within(screen.getByRole("list", { name: "Campeones" }))
+		.getAllByRole("listitem")
+		.map((item) => item.querySelectorAll("b")[0]?.parentElement)
+		.map((name) => name?.querySelector("svg, img")?.outerHTML);
+	expect(new Set(icons).size).toBe(5);
+	expect(icons.join()).not.toContain("award");
+});
+
 test("two different best ones have a line each", async () => {
 	await showHistory(
 		cover({
