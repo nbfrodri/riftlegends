@@ -171,14 +171,17 @@ async function useLongestReasons(app: ElectronApplication) {
 	});
 }
 
-/** #2258: why the map ended so is whole, on screen. */
+/** #1784, #2258: why the map ended so is whole, on screen, with its lines. */
 async function expectReasonsWhole(page: Page) {
 	const why = page.getByRole("region", { name: /^Por qué / });
 	await expect(why).toBeInViewport({ ratio: 1 });
 	await expect(why.getByText("Tu draft te costó ventaja")).toBeInViewport({
 		ratio: 1,
 	});
-	await expect(why.getByText(/^La poca química de /)).toBeVisible();
+	await expect(why.getByText(/^Poca química /)).toBeVisible();
+	const plays = await why.getByRole("listitem").count();
+	expect(plays).toBeGreaterThan(0);
+	await expect(why.locator("[data-mark]")).toHaveCount(plays);
 	const problems = await why.evaluate((section) => {
 		const box = section.getBoundingClientRect();
 		return [...section.querySelectorAll("h2, p, span, img, svg")]

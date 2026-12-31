@@ -1,8 +1,8 @@
 import type { SeriesSummary } from "@rift-legends/contracts";
 import { Trans, useTranslation } from "react-i18next";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
-import { GoldChart } from "../match/gold-chart";
 import { StealTag } from "../match/steal-note";
+import { ResultChart } from "./result-chart";
 import {
 	eventClock,
 	type GameResult,
@@ -11,7 +11,7 @@ import {
 } from "./result-data";
 import { GapsTable } from "./result-gaps";
 import { Stats } from "./result-stats";
-import { useWhyVariant, VariantA, VariantB, VariantC } from "./result-variants";
+import { ResultWhy } from "./result-why";
 import { playerProfile, teamName, useSeriesOptions } from "./session";
 
 /** Winner banner shared by map and series results. */
@@ -120,35 +120,24 @@ function Steals({ game }: { game: GameResult }) {
 }
 
 /**
- * The gold lead of the map over time (#1082), then the objectives stolen from
- * the pit (#1015, #1065) when there are any; those scroll here, not the page.
+ * The gold lead of the map over time (#1082) under why it was won (#1784), then
+ * the objectives stolen from the pit (#1015, #1065) when there are any; those
+ * scroll here, not the page.
  */
-function GoldPanel({ game, low }: { game: GameResult; low?: boolean }) {
-	const options = useSeriesOptions();
-	const steals = game.steals ?? [];
-	const snapshots = game.snapshots ?? [];
-	if (snapshots.length < 2 && steals.length === 0) return null;
+function GoldPanel(props: {
+	game: GameResult;
+	mine?: string | null | undefined;
+	sessionId?: number | undefined;
+}) {
+	const { game } = props;
+	const steals = <Steals game={game} />;
+	if (game.disputes.length > 0)
+		return <ResultWhy {...props}>{steals}</ResultWhy>;
+	if ((game.snapshots?.length ?? 0) < 2 && !game.steals?.length) return null;
 	return (
 		<section className="min-h-0 scroll-edge bg-panel text-[clamp(14px,0.95vw,20px)]">
-			{snapshots.length > 1 && (
-				<GoldChart
-					snapshots={snapshots}
-					index={snapshots.length - 1}
-					names={{
-						blue: teamName(options, game.blue),
-						red: teamName(options, game.red),
-					}}
-					duration={game.duration}
-					teamLabels
-					// The lowest windows give the reasons of the game their height (#1784).
-					className={
-						low
-							? "h-[clamp(111px,30vh-105px,min(24vh,280px))]"
-							: "h-[clamp(138px,62vh-308px,min(24vh,280px))]"
-					}
-				/>
-			)}
-			<Steals game={game} />
+			<ResultChart game={game} className="h-[clamp(150px,24vh,280px)]" />
+			{steals}
 		</section>
 	);
 }
@@ -178,26 +167,17 @@ export function GameReport(props: {
 				}
 			: gap,
 	);
-	const chosen = useWhyVariant();
-	const variant = game.disputes.length > 0 ? chosen : undefined;
-	const why = {
-		game,
-		mine: props.mine,
-		sessionId: props.sessionId,
-		children: <Steals game={game} />,
-	};
 	return (
 		// #876: the report fills the rest of the window; the stats rows share its height.
 		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
 			<Stats game={game} showWinner={props.showWinner} sides={sides} />
-			{/* #1016: the differences take the height the other panels leave, down to
+			{/* #1016: the differences share the height with the gold panel, down to
 			    200 px; past that the gold panel scrolls (#1065). At their smallest
 			    scale they take 190 px, one more with some fonts (#1067). Its
 			    content never sets the height: the stats do (#380). The column fills
 			    a box of its own, so its panels know the height they share. */}
 			<div className="relative min-h-0">
 				<div className="absolute inset-0 flex flex-col gap-3">
-					{variant === "B" && <VariantB {...why} />}
 					<GapsTable
 						gaps={gaps}
 						options={options}
@@ -206,11 +186,11 @@ export function GameReport(props: {
 						name={t("draft.result.gaps.name")}
 						className="min-h-[200px] flex-1"
 					/>
-					{variant === "A" && <VariantA {...why} />}
-					{(!variant || variant === "B") && (
-						<GoldPanel game={game} low={variant === "B"} />
-					)}
-					{variant === "C" && <VariantC {...why} />}
+					<GoldPanel
+						game={game}
+						mine={props.mine}
+						sessionId={props.sessionId}
+					/>
 				</div>
 			</div>
 		</div>

@@ -156,7 +156,8 @@ test.each([
 );
 
 test.each([
-	["shoal", "Why you lost"],
+	["forge", "Why you won"],
+	["shoal", "Why Forge won"],
 	[undefined, "Why Forge won"],
 ] as const)(
 	"a reopened map says why it ended so to the user's team (%s), without its draft",

@@ -2,7 +2,13 @@ import type { MatchEvent } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { Swords } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+	type ReactNode,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { capitalize } from "../capitalize";
@@ -10,6 +16,7 @@ import { PlayIcon } from "../match/play-icon";
 import { isPlayName } from "../match/play-marks";
 import { PlayerPortrait } from "./board/player-card";
 import { DraftVerdict } from "./draft-verdict";
+import { ResultChart } from "./result-chart";
 import { eventClock, type GameResult } from "./result-data";
 import { disputeTitle, eventText } from "./result-event";
 import { playerProfile, teamName, useSeriesOptions } from "./session";
@@ -21,15 +28,14 @@ type CauseKey = MatchEvent["causes"][number]["key"];
 const ALSO_SHOWN = 3;
 
 /** The second of the game it happened at: its minute is the one being played. */
-export const secondOf = (event: Dispute) =>
-	(event.minute - 1) * 60 + event.second;
+const secondOf = (event: Dispute) => (event.minute - 1) * 60 + event.second;
 
 /**
  * What to say of each dispute, in the order they were played: the cause that
  * weighed most for its winner, unless a more decisive one said it already and
  * there is another.
  */
-export function reasonsOf(disputes: readonly Dispute[]) {
+function reasonsOf(disputes: readonly Dispute[]) {
 	const told = new Set<CauseKey>();
 	return disputes
 		.map((event) => {
@@ -43,7 +49,9 @@ export function reasonsOf(disputes: readonly Dispute[]) {
 		})
 		.sort((a, b) => secondOf(a.event) - secondOf(b.event));
 }
-export type Reason = ReturnType<typeof reasonsOf>[number];
+type Reason = ReturnType<typeof reasonsOf>[number];
+
+const keyOf = ({ event }: Reason) => `${secondOf(event)}-${event.kind}`;
 
 const causeText = (key: CauseKey, t: Translate) =>
 	t(`draft.result.cause.${key}`, { defaultValue: key });
@@ -55,8 +63,8 @@ function shortTitle({ drake: _type, ...event }: Dispute, t: Translate) {
 	return disputeTitle(event, t);
 }
 
-export function DisputeIcon(props: { event: Dispute; size: string }) {
-	const { event, size } = props;
+function DisputeIcon({ event }: { event: Dispute }) {
+	const size = "size-6";
 	if (isObjectiveKind(event.kind))
 		return <MapIcon kind={event.kind} drake={event.drake} size={size} />;
 	if (isPlayName(event.kind))
@@ -103,104 +111,132 @@ function useReasonText(game: GameResult, { event, main, rest }: Reason) {
 }
 
 /** One dispute: its icon, or the pair that decided it, when, what and why. */
-export function Moment(props: {
-	game: GameResult;
-	reason: Reason;
-	/** Plain, without what it was: something else on screen says it. */
-	look: "row" | "cell" | "plain";
-}) {
-	const { game, reason, look } = props;
-	const row = look === "row";
+function Moment({ game, reason }: { game: GameResult; reason: Reason }) {
+	const { event } = reason;
 	const text = useReasonText(game, reason);
-	const time = (
-		<time className="font-bold text-action tabular-nums">
-			{eventClock(reason.event)}
-		</time>
-	);
-	const icon = (
-		<span
-			className={`grid shrink-0 place-items-center bg-surface ${row ? "size-7" : "size-10"}`}
-		>
-			<DisputeIcon event={reason.event} size={row ? "size-5" : "size-6"} />
-		</span>
-	);
-	const faces = text.pair?.map(({ id, handle }) => (
-		<span key={id} data-portrait className="flex">
-			<PlayerPortrait
-				id={id}
-				handle={handle}
-				size={row ? "h-7 w-6" : "h-10 w-8"}
-			/>
-		</span>
-	));
-	const why = (
-		<p className="text-balance font-semibold text-[clamp(15px,1vw,20px)] leading-tight">
-			{text.reason}
-		</p>
-	);
 	return (
 		<li className="flex min-w-0">
 			<Tooltip focusable heading={text.heading} content={text.detail}>
-				{row ? (
-					// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not an explanation.
-					<div
-						role="group"
-						aria-label={text.heading}
-						className="grid w-full grid-cols-[auto_3em_minmax(0,1fr)_minmax(0,1.6fr)_3.25rem] items-center gap-x-3 text-[clamp(14px,0.9vw,18px)]"
-					>
-						{icon}
-						{time}
-						<span className="text-muted">{text.play}</span>
-						{why}
-						<span className="flex gap-0.5">{faces}</span>
+				{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not an explanation. */}
+				<div
+					role="group"
+					aria-label={text.heading}
+					className="flex min-w-0 items-center gap-2.5"
+				>
+					<span data-lead="" className="flex shrink-0 gap-0.5">
+						{text.pair?.map(({ id, handle }) => (
+							<span key={id} data-portrait className="flex">
+								<PlayerPortrait id={id} handle={handle} size="h-10 w-8" />
+							</span>
+						)) ?? (
+							<span className="grid size-10 place-items-center bg-surface">
+								<DisputeIcon event={event} />
+							</span>
+						)}
+					</span>
+					<div className="min-w-0">
+						<p className="mb-0.5 text-[clamp(13px,0.85vw,17px)] text-muted leading-tight">
+							<time className="font-bold text-action tabular-nums">
+								{eventClock(event)}
+							</time>{" "}
+							{text.play}
+						</p>
+						<p className="text-balance font-semibold text-[clamp(15px,1vw,20px)] text-text leading-tight">
+							{text.reason}
+						</p>
 					</div>
-				) : (
-					// biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, not an explanation.
-					<div
-						role="group"
-						aria-label={text.heading}
-						className="flex min-w-0 items-center gap-2.5"
-					>
-						{faces ? <span className="flex gap-0.5">{faces}</span> : icon}
-						<div className="min-w-0">
-							<p className="mb-0.5 text-[clamp(13px,0.85vw,17px)] text-muted leading-tight">
-								{time} {look === "cell" && text.play}
-							</p>
-							{why}
-						</div>
-					</div>
-				)}
+				</div>
 			</Tooltip>
 		</li>
 	);
 }
 
-/** Why the game was won, and what the user's draft gave (#1784, #2258). */
-export function WhyHead(props: {
-	id: string;
+/**
+ * The middle of what each item of a list starts with, in % of the list's
+ * width. The items take the room their words need, so it has to be measured.
+ */
+function useLeads() {
+	const list = useRef<HTMLUListElement>(null);
+	const [leads, setLeads] = useState<readonly number[]>([]);
+	useLayoutEffect(() => {
+		const element = list.current;
+		if (!element || typeof ResizeObserver === "undefined") return;
+		const measure = () => {
+			const box = element.getBoundingClientRect();
+			const next = [...element.querySelectorAll("[data-lead]")].map((lead) => {
+				const { left, width } = lead.getBoundingClientRect();
+				return (100 * (left + width / 2 - box.left)) / box.width;
+			});
+			setLeads((now) => (String(now) === String(next) ? now : next));
+		};
+		const observer = new ResizeObserver(measure);
+		for (const item of [element, ...element.children]) observer.observe(item);
+		measure();
+		return () => observer.disconnect();
+	}, []);
+	return { list, leads };
+}
+
+/**
+ * Why the game was won (#1784) and what the user's draft gave (#2258): the
+ * disputes that decided it over the gold chart, each tied to its point of it.
+ */
+export function ResultWhy(props: {
 	game: GameResult;
 	mine?: string | null | undefined;
+	/** The series on screen, while the core still knows its chances. */
 	sessionId?: number | undefined;
-}): ReactNode {
+	/** Under the chart, in the same scroll. */
+	children?: ReactNode;
+}) {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
-	const { id, game, mine, sessionId } = props;
+	const id = useId();
+	const { list, leads } = useLeads();
+	const { game, mine, sessionId } = props;
+	const reasons = reasonsOf(game.disputes);
 	const played = mine === game.blue || mine === game.red;
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-x-3 text-[clamp(14px,0.9vw,18px)]">
-			<h2
-				id={id}
-				className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading"
-			>
-				{mine === game.winner
-					? t("draft.result.why.won")
-					: t("draft.result.why.other", {
-							team: teamName(options, game.winner),
-						})}
-			</h2>
-			{played && sessionId !== undefined && (
-				<DraftVerdict sessionId={sessionId} game={game.game} />
-			)}
-		</div>
+		<section
+			aria-labelledby={id}
+			className="flex min-h-0 flex-[1.3_1_0] scroll-edge flex-col bg-panel text-[clamp(14px,0.95vw,20px)]"
+		>
+			<div className="flex min-h-[238px] flex-1 flex-col px-3.5 py-2.5">
+				<div className="flex flex-wrap items-center justify-between gap-x-3 text-[clamp(14px,0.9vw,18px)]">
+					<h2
+						id={id}
+						className="font-bold font-display text-[clamp(19px,1.3vw,28px)] leading-tight tracking-heading"
+					>
+						{mine === game.winner
+							? t("draft.result.why.won")
+							: t("draft.result.why.other", {
+									team: teamName(options, game.winner),
+								})}
+					</h2>
+					{played && sessionId !== undefined && (
+						<DraftVerdict sessionId={sessionId} game={game.game} />
+					)}
+				</div>
+				<ul
+					ref={list}
+					aria-labelledby={id}
+					className="mt-2 mb-1 grid grid-flow-col justify-between gap-x-3"
+				>
+					{reasons.map((reason) => (
+						<Moment key={keyOf(reason)} game={game} reason={reason} />
+					))}
+				</ul>
+				<ResultChart
+					game={game}
+					marks={reasons.map((reason, i) => ({
+						id: keyOf(reason),
+						second: secondOf(reason.event),
+						from: leads[i],
+					}))}
+					className="min-h-0 flex-1 p-0"
+				/>
+			</div>
+			{props.children}
+		</section>
 	);
 }

@@ -1,7 +1,7 @@
 import type { MapSnapshot } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { type ReactNode, useId, useMemo } from "react";
+import { useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StatIcon } from "../assets/stat-icon";
 import { clockTime } from "./playback";
@@ -21,42 +21,45 @@ export function goldRange(leads: readonly number[]) {
 const WIDTH = 600;
 const ZERO = 50;
 
-/** Moments of the game to mark on the curve (#1784). */
-export interface ChartMarks {
-	seconds: readonly number[];
-	/** Where each line starts over the plot, in % of its width. */
-	anchors: (at: readonly number[]) => readonly number[];
-	/** What names them right over the plot; without it, it is outside. */
-	lane?: (at: readonly number[]) => ReactNode;
-}
+/** The plot, in % of a chart with marks, whose lines start over all of it. */
+const PLOT = 92;
 
-/** A line from what names each moment down to its point of the curve. */
-function Marks(props: {
-	points: readonly { x: number; y: number }[];
-	part: "links" | "dots";
-	anchors: readonly number[];
-}) {
-	if (props.part === "links")
-		return (
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 100 10"
-				preserveAspectRatio="none"
-				className="col-start-1 h-3 w-full overflow-visible"
-			>
-				{props.points.map(({ x }, i) => (
+/** A moment of the game marked on the curve (#1784). */
+export interface ChartMark {
+	id: string;
+	second: number;
+	/** Where its line starts over the chart, in % of its width; unknown, no line. */
+	from: number | undefined;
+}
+type Point = ChartMark & { x: number; y: number };
+
+/** From what names each moment, over the chart, to its place in the plot. */
+const MarkLines = ({ points }: { points: readonly Point[] }) => (
+	<svg
+		aria-hidden="true"
+		viewBox="0 0 100 10"
+		preserveAspectRatio="none"
+		className="col-span-2 h-3 w-full"
+	>
+		{points.map(
+			({ id, x, from }) =>
+				from !== undefined && (
 					<path
-						key={x}
-						d={`M${props.anchors[i]} 0L${x} 10`}
+						key={id}
+						d={`M${from} 0L${(x * PLOT) / 100} 10`}
 						stroke="var(--color-muted)"
 						vectorEffect="non-scaling-stroke"
 						fill="none"
 					/>
-				))}
-			</svg>
-		);
-	return props.points.map(({ x, y }) => (
-		<span key={x} aria-hidden="true">
+				),
+		)}
+	</svg>
+);
+
+/** Down the plot to the curve, and its point. */
+const MarkPoints = ({ points }: { points: readonly Point[] }) =>
+	points.map(({ id, x, y }) => (
+		<span key={id} aria-hidden="true">
 			<span
 				className="absolute top-0 w-px -translate-x-1/2 bg-muted"
 				style={{ left: `${x}%`, height: `${y}%` }}
@@ -68,7 +71,6 @@ function Marks(props: {
 			/>
 		</span>
 	));
-}
 
 export function GoldChart({
 	snapshots,
@@ -77,7 +79,6 @@ export function GoldChart({
 	duration,
 	teamLabels = false,
 	marks,
-	captionLast = false,
 	className = "h-full",
 }: {
 	snapshots: readonly MapSnapshot[];
@@ -86,9 +87,8 @@ export function GoldChart({
 	duration: number;
 	/** Name each team on its half of the plot, in its side's colour (#1082). */
 	teamLabels?: boolean;
-	marks?: ChartMarks | undefined;
-	/** The caption under the plot, when something names it from above. */
-	captionLast?: boolean;
+	/** With them, the chart follows what names them and its caption goes last. */
+	marks?: readonly ChartMark[] | undefined;
 	className?: string;
 }) {
 	const { t } = useTranslation();
@@ -116,7 +116,9 @@ export function GoldChart({
 				const i = Math.floor(second / 60);
 				const from = leads[i] ?? leads.at(-1) ?? 0;
 				const to = leads[i + 1] ?? from;
-				const lead = from + (to - from) * (second / 60 - i);
+				// The last stretch ends with the game, not with its minute.
+				const stretch = Math.max(Math.min(60, duration - i * 60), 1);
+				const lead = from + (to - from) * ((second - i * 60) / stretch);
 				return {
 					x: (100 * Math.min(second, lastSecond)) / Math.max(lastSecond, 1),
 					y: ZERO - (ZERO * lead) / range,
@@ -134,9 +136,7 @@ export function GoldChart({
 		{ side: "blue", y: 0 },
 		{ side: "red", y: ZERO },
 	] as const;
-	const points = marks?.seconds.map(chart.at) ?? [];
-	const at = points.map(({ x }) => x);
-	const anchors = marks?.anchors(at) ?? [];
+	const points = marks?.map((mark) => ({ ...mark, ...chart.at(mark.second) }));
 	return (
 		<figure
 			className={cn(
@@ -145,7 +145,7 @@ export function GoldChart({
 			)}
 		>
 			<figcaption
-				className={`flex items-center justify-between gap-2 font-bold text-[13px] ${captionLast ? "order-1" : ""}`}
+				className={`flex items-center justify-between gap-2 font-bold text-[13px] ${points ? "order-1" : ""}`}
 			>
 				<Tooltip content={title}>
 					<span className="flex min-w-0 items-center gap-1.5">
@@ -162,18 +162,13 @@ export function GoldChart({
 			</figcaption>
 			<div
 				className={
-					marks
-						? "grid min-h-0 flex-1 grid-cols-[92%_8%] grid-rows-[auto_auto_minmax(0,1fr)_auto]"
+					points
+						? "grid min-h-0 flex-1 grid-cols-[92%_8%] grid-rows-[auto_minmax(0,1fr)_auto]"
 						: "mt-1 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)_auto] gap-x-2 gap-y-1"
 				}
 			>
-				{marks && (
-					<>
-						<div className="relative col-start-1">{marks.lane?.(at)}</div>
-						<Marks points={points} part="links" anchors={anchors} />
-					</>
-				)}
-				<div className="relative col-start-1 min-h-0">
+				{points && <MarkLines points={points} />}
+				<div className="relative min-h-0">
 					<svg
 						viewBox={`0 0 ${WIDTH} 100`}
 						preserveAspectRatio="none"
@@ -236,7 +231,7 @@ export function GoldChart({
 								</span>
 							</Tooltip>
 						))}
-					<Marks points={points} part="dots" anchors={anchors} />
+					{points && <MarkPoints points={points} />}
 				</div>
 				<div
 					aria-hidden="true"

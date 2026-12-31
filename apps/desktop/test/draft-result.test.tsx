@@ -320,14 +320,14 @@ describe("game result (U9)", () => {
 	// #1784 and #2258: told from the user's side, with the chances of its draft.
 	test("says why the user's team won or lost and asks what the draft gave", async () => {
 		const core = await renderResult("game1");
-		const why = await screen.findByRole("region", { name: /^Why you/ });
+		const why = await screen.findByRole("region", { name: /^Why / });
 		const match = await ask<MatchView>(core, "match.view", { game: 1 });
 		const ended = match.facts.find((f) => f.type === "match.ended");
 		if (ended?.type !== "match.ended") throw new Error("no match.ended");
 		const mine = packagedDraftContent.players[0]?.team;
 		expect(
 			within(why).getByRole("heading", {
-				name: ended.winner === mine ? "Why you won" : "Why you lost",
+				name: ended.winner === mine ? "Why you won" : /^Why (?!you).+ won$/,
 			}),
 		).toBeTruthy();
 		expect(within(why).getAllByRole("listitem")).toHaveLength(

@@ -12,7 +12,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import es from "../../../packages/i18n/locales/es.json" with { type: "json" };
 import type { GameResult } from "../src/renderer/draft/result-data";
 import { GameReport } from "../src/renderer/draft/result-game";
-import { VariantC as ResultWhy } from "../src/renderer/draft/result-variants";
+import { ResultWhy } from "../src/renderer/draft/result-why";
 import type { CoreApi } from "../src/shared/bridge";
 import { oddsRange } from "./draft-core";
 import { renderWithCore } from "./season-core";
@@ -175,6 +175,27 @@ describe("the decisive disputes", () => {
 		);
 		expect(screen.queryByText(/Por qué/)).toBeNull();
 	});
+});
+
+test("each dispute is marked at its second, on the curve of the gold", async () => {
+	// Blue leads by 4,000 at the 20th minute, the top of the chart, and by half
+	// of it at the 10th.
+	const snapshots = [0, 10, 20].flatMap((minute, i) =>
+		Array.from({ length: i === 2 ? 1 : 10 }, (_, n) => ({
+			blue: { gold: 200 * (minute + n) },
+			red: { gold: 0 },
+		})),
+	) as unknown as NonNullable<GameResult["snapshots"]>;
+	const disputes = [
+		{ ...dispute("baron", 16, { gold: 9 }), second: 0 },
+		{ ...dispute("fight", 11, { gold: 8 }), second: 0 },
+	];
+	await show({ result: game({ snapshots, duration: 1200, disputes }) });
+	const marks = document.querySelectorAll<HTMLElement>("[data-mark]");
+	expect([...marks].map(({ style }) => [style.left, style.top])).toEqual([
+		["50%", "25%"],
+		["75%", "12.5%"],
+	]);
 });
 
 describe("the chemistry names its pair", () => {
