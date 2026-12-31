@@ -460,6 +460,9 @@ describe("competition commands and queries", () => {
 		expect(
 			q("competition.destinations", { competition: "LCK", stage: "playoffs" }),
 		).toBe(true);
+		const race = { competition: "LCK", stage: "rounds-1-2" };
+		expect(q("competition.race", { ...race, team: "T1" })).toBe(true);
+		expect(q("competition.race", race)).toBe(false);
 	});
 });
 
