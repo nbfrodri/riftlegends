@@ -133,7 +133,7 @@ const play = (game: ReturnType<typeof careerCore>, team: string) => {
 };
 
 describe("D7 sacked at a split verdict", () => {
-	it("checks the first missed split while another objective is still pending", () => {
+	it("checks the first missed split at once when the other one has no stages to play", () => {
 		const game = missing();
 		withHistory(game, earlier, {
 			objectives: [...(game.session().state.career?.objectives ?? []), pending],

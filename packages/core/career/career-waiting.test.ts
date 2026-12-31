@@ -1,6 +1,6 @@
 import { careerFacts, careerViews } from "@rift-legends/contracts";
 import * as fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { stageKey } from "../competition/stage-model";
 import type { Career } from "./career";
 import {
@@ -58,26 +58,34 @@ const playDay = (game: Game) => {
 	return facts;
 };
 
-/** The playoffs only for the two first clubs: the last has nothing left to meet. */
-const finalOfTwo = (formats: SeasonFormats): SeasonFormats =>
-	formats.map((format) => ({
+/** A third split after the playoffs, a round robin of all four clubs. */
+const withLastSplit = (formats: SeasonFormats): SeasonFormats => {
+	type Stage = SeasonFormats[number]["stages"][number];
+	const stagesOf = (stage: Stage): Stage[] => {
+		const { id, window } = stage;
+		if (id === "regular")
+			return [{ ...stage, name: { split: "winter", stage: "regular" } }];
+		return [
+			{ ...stage, name: { split: "spring", stage: "playoffs" } },
+			{
+				id: "last",
+				name: { split: "summer", stage: "regular" },
+				window: { ...window, startWeek: 9 },
+				entrants: { kind: "standing", stage: "regular", from: 1, to: 4 },
+				play: { type: "roundRobin", size: 4, rounds: 1, bestOf: 1 },
+			},
+		];
+	};
+	return formats.map((format) => ({
 		...format,
-		stages: format.stages.map((stage) =>
-			stage.id === "playoffs"
-				? {
-						...stage,
-						entrants: { kind: "standing", stage: "regular", from: 1, to: 2 },
-						play: { type: "singleElim", size: 2, bestOf: [5] },
-					}
-				: stage,
-		),
+		stages: format.stages.flatMap(stagesOf),
 	}));
+};
 
 /**
- * Forge, at 0, misses every objective. Its league has two splits, the second
- * the playoffs, which it does not reach. The board already had a bad season to
- * add to, so it sacks the user in 2027 at the first verdict, with the playoffs
- * still to play.
+ * Forge, at 0, misses every objective by far. Its board already had a bad
+ * season, so the second miss of three sacks the user in 2027 as a repeated
+ * failure, with a whole split of Forge still to play.
  */
 function sackedMidSeason(
 	content = forgeAt(0),
@@ -93,13 +101,18 @@ function sackedMidSeason(
 	const { season } = careerOf(game);
 	if (!season.season) throw new Error("no season");
 	const { history, formats } = sackable(season.season.formats);
-	change(game, {
-		season: {
-			...season,
-			season: { ...season.season, formats: finalOfTwo(formats) },
-		},
-		history,
-	});
+	// The season just played has no third split: its playoffs stand for it, so
+	// its league is over and the year is a record of the user's.
+	const { stages } = season.season;
+	const at = (stage: string) => stageKey({ competition: "rift-league", stage });
+	const last = stages.get(at("playoffs"));
+	if (!last) throw new Error("no playoffs");
+	const closed = {
+		...season.season,
+		formats: withLastSplit(formats),
+		stages: new Map([...stages, [at("last"), last]]),
+	};
+	change(game, { season: { ...season, season: closed }, history });
 	facts.push(...game.send("career.nextSeason", {}));
 	change(game, { offers: [] });
 	facts.push(...before(game));
@@ -145,6 +158,14 @@ function atTheEnd() {
 	game.restore(rest.session);
 	return { game, facts: [...rest.facts] };
 }
+
+// Two seasons are too much for the first test that needs them.
+beforeAll(() => {
+	sacked();
+});
+beforeAll(() => {
+	atTheEnd();
+});
 
 /** The next preseason, with the seed of the closed season as given. */
 function preseason(seed: number) {
@@ -239,8 +260,16 @@ describe("W2 «Continuar» stops at each offer", () => {
 describe("W4 the season goes on without the user", () => {
 	it("plays the old club's series as the AI's and gives no more verdicts", () => {
 		const { game, block } = sacked();
+		expect(careerOf(game).sacked).toMatchObject({ reason: "repeated" });
 		expect(game.season()?.season?.pending).toBeUndefined();
 		const facts = playOn(game);
+		// The club plays on: its series of the last split are the AI's.
+		const own = facts.filter(
+			({ type, teams }) =>
+				type === "competition.seriesRecorded" &&
+				(teams as string[]).includes("forge"),
+		);
+		expect(own).toHaveLength(3);
 		expect(facts.some(({ type }) => type === "competition.seriesPending")).toBe(
 			false,
 		);
