@@ -25,6 +25,12 @@ Pulsa un retrato para abrir la ficha. Pasa el ratón por el nombre de un puesto 
 
 El **assistant coach** que empieza la serie te aconseja al [pedir ayuda en el draft](draft.md#tu-coach-ayuda-o-draft-en-sus-manos). Sus sugerencias dependen de Preparación, Lectura en vivo y Gestión de pools, y de cómo lee el meta tu staff. Si dejas el puesto vacío, nadie lo sustituye.
 
+## Al cerrar la temporada
+
+El puesto que ocupa cada persona pasa a ser su **rol conocido**. Si asciendes a tu assistant a head coach y termina el año ahí, así figurará en la Base de datos. Quien no ocupa un puesto conserva su rol anterior.
+
+Con la edad pueden subir Experiencia, Análisis, Macro, Reputación y Detectar talento. Desde los 40 pueden bajar Creatividad y Mente abierta. Los playoffs, las finales, los internacionales y los títulos de su club dan puntos extra de Experiencia y Reputación. El nuevo nivel cuenta en el mercado y en las renovaciones. El sueldo firmado se mantiene. En una carrera creada antes de este cambio, quien no tiene fecha de nacimiento solo mejora por los resultados de su club.
+
 ## Contratar, renovar y despedir
 
 En tu carrera, la ficha tiene la vista **Contrato**, como la de los jugadores. La rueda dice lo que le importa de tu club; en lugar de «Jugar» está **Puesto**: uno mejor que el suyo le atrae y uno peor le echa atrás.
