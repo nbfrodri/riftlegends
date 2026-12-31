@@ -7,10 +7,10 @@ import {
 	type Role,
 	type Side,
 } from "@rift-legends/contracts";
-import { idiv, max, min } from "../math/int";
+import { clamp, idiv, max, min } from "../math/int";
 import { assistPrice, killerExtra, killGold } from "./bounty";
 import { activeFarm, deadNow, lostInMinute } from "./dead-passive";
-import { PLATE_GOLD } from "./map-state";
+import { withoutPlates } from "./map-state";
 import type { MatchState } from "./state";
 
 /**
@@ -63,7 +63,8 @@ const LANE_SHARE: Record<string, readonly number[]> = {
  * The gold of an event that no kill paid, by role: lane gold goes to its
  * laners, as do the plates they take before 15:00 and those that go with their
  * tower then (local gold, #2028), and what the first tower of the game pays
- * more, to the five alike.
+ * more, to the five alike. The gold of the plates of a fall is what it pays
+ * over the tower's own: the event tells it, whatever they were worth (#2270).
  */
 export function restOfEvent(
 	event: Pick<
@@ -71,10 +72,11 @@ export function restOfEvent(
 		"minute" | "kind" | "zone" | "tier" | "plates" | "firstTower"
 	>,
 	total: number,
+	economy: Pick<MatchContent["rules"]["economy"], "tower">,
 ): number[] {
 	const bounty = min(event.firstTower ?? 0, total);
 	const each = split(bounty, EQUAL);
-	return restByZone(event, total - bounty).map(
+	return restByZone(event, total - bounty, economy).map(
 		(gold, i) => gold + (each[i] as number),
 	);
 }
@@ -82,6 +84,7 @@ export function restOfEvent(
 function restByZone(
 	event: Pick<MatchEvent, "minute" | "kind" | "zone" | "tier" | "plates">,
 	amount: number,
+	{ tower }: Pick<MatchContent["rules"]["economy"], "tower">,
 ): number[] {
 	const lane = LANE_SHARE[event.zone];
 	if ((event.kind === "lane" || isLanePlates(event)) && lane)
@@ -89,12 +92,13 @@ function restByZone(
 	// A tower pays half to the roles of its lane and half to the five.
 	if (event.kind === "tower" && event.tier !== 4 && lane) {
 		const { blue, red } = event.plates ?? { blue: 0, red: 0 };
-		const early = event.minute <= LAST_LANE_PLATES ? blue + red : 0;
-		const local = min(early * PLATE_GOLD, amount);
+		const early = event.minute <= LAST_LANE_PLATES && blue + red > 0;
+		const own = withoutPlates(tower[(event.tier ?? 1) - 1] ?? 0);
+		const local = early ? clamp(amount - own, 0, amount) : 0;
 		const rest = amount - local;
-		const own = rest - idiv(rest, 2);
-		const byLane = split(local + own, lane);
-		const shared = split(rest - own, EQUAL);
+		const half = rest - idiv(rest, 2);
+		const byLane = split(local + half, lane);
+		const shared = split(rest - half, EQUAL);
 		return byLane.map((n, i) => n + (shared[i] as number));
 	}
 	return split(amount, EQUAL);
@@ -149,7 +153,7 @@ export function paidByRole(
 		const finisher = event.finishers?.[side];
 		if (finisher)
 			pay(side, { side, index: ROLES.indexOf(finisher.role) }, finisher.gold);
-		restOfEvent(event, left[side]).forEach((gold, i) => {
+		restOfEvent(event, left[side], economy).forEach((gold, i) => {
 			paid[side][i] = (paid[side][i] as number) + gold;
 		});
 	}

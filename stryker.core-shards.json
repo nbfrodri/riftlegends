@@ -162,7 +162,7 @@
 	"match-mental-effects": ["packages/core/match/mental.ts:106-208"],
 	"match-map-state": ["packages/core/match/map-state.ts:1-181"],
 	"match-map-kills": [
-		"packages/core/match/map-state.ts:182-245",
+		"packages/core/match/map-state.ts:182-258",
 		"packages/core/match/minute-chance.ts",
 		"packages/core/match/multikills.ts"
 	],
@@ -250,7 +250,7 @@
 		"packages/core/match/contests/siege-marks.ts"
 	],
 	"match-contests-siege-waves": ["packages/core/match/contests/siege.ts:1-103"],
-	"match-contests-siege": ["packages/core/match/contests/siege.ts:104-188"],
+	"match-contests-siege": ["packages/core/match/contests/siege.ts:104-191"],
 	"match-contests-siege-steal": [
 		"packages/core/match/contests/s!([t-z]*|iege*).ts",
 		"packages/core/match/contests/st!([r-z]*).ts"

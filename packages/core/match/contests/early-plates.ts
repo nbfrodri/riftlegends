@@ -103,7 +103,17 @@ const plates = (lane: Lane, id: number): Contest => ({
 		// A group of plates uses no spell or ultimate of its own.
 		const { spent: _, ...told } = outcome(result, winner);
 		if (taken < platesLeft(lost.towers, lost.plates, lane))
-			return [siegeEvent({ winner, lane, tier: 1, second, taken, told })];
+			return [
+				siegeEvent({
+					winner,
+					lane,
+					tier: 1,
+					minute: state.minute,
+					second,
+					taken,
+					told,
+				}),
+			];
 		if (at >= MID_GAME * 60 && !roll(rng, ALONE)) return [];
 		const { economy } = state.context.rules;
 		return [

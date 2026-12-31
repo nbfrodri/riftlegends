@@ -4,9 +4,10 @@ import {
 	fellNexusTower,
 	fellTower,
 	inhibitorDownIn,
-	PLATE_GOLD,
 	PLATES,
+	plateGold,
 	towersDownAt,
+	withoutPlates,
 } from "../map-state";
 import { gameSecond } from "../player-state";
 import {
@@ -106,13 +107,13 @@ export function structureEvent(
 			loss: fellInhibitor(loss, lane, fell, rest),
 		};
 	}
-	if (next.tier < 4) {
+	if (next.tier !== 4) {
 		// A lane tower falls with the plates it has left; each plate pays once,
-		// so the tower pays the rest of its gold (plan 45, E3, and #2186).
-		const taken = loss.plates[lane];
-		const left = PLATES - taken;
-		const full = economy.tower[next.tier - 1] ?? 0;
-		const owed = full - taken * PLATE_GOLD;
+		// so the tower pays its own gold and theirs, at what they are worth now
+		// (plan 45, E3; #2186, #2270).
+		const left = PLATES - loss.plates[lane];
+		const own = withoutPlates(economy.tower[next.tier - 1] ?? 0);
+		const owed = own + left * plateGold(next.tier, fell);
 		return {
 			event: {
 				...base,

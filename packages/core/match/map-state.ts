@@ -1,4 +1,5 @@
 import type { MatchEvent, Role } from "@rift-legends/contracts";
+import { idiv, min } from "../math/int";
 import { gameSecond } from "./player-state";
 
 export type Lane = "top" | "mid" | "bot";
@@ -192,8 +193,20 @@ export type LostPlates = Readonly<Record<Lane, number>>;
 /** Plates of each lane tower, and the towers that have them (26.01). */
 export const PLATES = 5;
 const TOWERS_WITH_PLATES = 3;
-/** Gold each plate stands for (plan 45, E1 and E3). */
-export const PLATE_GOLD = 120;
+/** Gold each plate stands for (plan 45, E1 and E3), before `OUTER_DECAY`. */
+const PLATE_GOLD = 120;
+/** From 11:00 an outer tower's plates lose 10 a minute, down to 80 at 15:00 (#2270). */
+const OUTER_DECAY = { from: 11 * 60, perMinute: 10, most: 40 } as const;
+
+/** Gold of a plate of a lane tower of `tier` taken at second `at` of the game. */
+export function plateGold(tier: 1 | 2 | 3, at: number): number {
+	const { from, perMinute, most } = OUTER_DECAY;
+	if (tier !== 1 || at < from) return PLATE_GOLD;
+	return PLATE_GOLD - min(idiv(at - from, 60) * perMinute, most);
+}
+
+/** What a lane tower pays apart from its plates, out of the rules' `full` gold. */
+export const withoutPlates = (full: number) => full - PLATES * PLATE_GOLD;
 
 /**
  * Plates left on the standing tower of `lane` of a side that has lost

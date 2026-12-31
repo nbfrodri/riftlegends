@@ -9,7 +9,7 @@ import { planCause, plannedChance } from "../initiative";
 import {
 	LANES,
 	type Lane,
-	PLATE_GOLD,
+	plateGold,
 	platesLeft,
 	towersDownAt,
 } from "../map-state";
@@ -113,6 +113,7 @@ export const siegeEvent = ({
 	winner,
 	lane,
 	tier,
+	minute,
 	second,
 	taken,
 	told,
@@ -120,6 +121,7 @@ export const siegeEvent = ({
 	winner: Side;
 	lane: Lane;
 	tier: 1 | 2 | 3;
+	minute: number;
 	second: number;
 	taken: number;
 	told: ReturnType<typeof outcome>;
@@ -131,7 +133,7 @@ export const siegeEvent = ({
 	second,
 	kills: [],
 	plates: paid(winner, taken),
-	gold: paid(winner, taken * PLATE_GOLD),
+	gold: paid(winner, taken * plateGold(tier, gameSecond(minute, second))),
 	...told,
 });
 
@@ -172,6 +174,7 @@ const siege = (id: number, poke: boolean): Contest => ({
 				winner,
 				lane,
 				tier: (towersDownAt(lost, lane, at) + 1) as 1 | 2 | 3,
+				minute: state.minute,
 				second,
 				taken,
 				told: outcome(result, winner),

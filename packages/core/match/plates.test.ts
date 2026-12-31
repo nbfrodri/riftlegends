@@ -129,7 +129,7 @@ describe("a plate of an outer tower is worth 10 less a minute from 11:00, down t
 		const { slots } = start.context;
 		for (const [clock, worth] of WORTH) {
 			const { minute, second } = moment(clock);
-			const event = { ...fell(1, 2, minute, second), minute };
+			const event = { ...fell(1, 2, minute, second), game: 1, minute };
 			const after = applyEvents({ ...start, minute }, [event]);
 			const gold = after.blue.gold - start.blue.gold;
 			expect(gold).toBe(250 + 3 * worth);
