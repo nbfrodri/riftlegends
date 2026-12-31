@@ -9,7 +9,7 @@ import { idiv } from "../math/int";
 import { bestAnalyst } from "../staff/analyst";
 import { aiPositions, emptyPositions } from "../staff/positions";
 import { ODDS_SAMPLES } from "./seeds";
-import { type Estimate, winChance } from "./win-chance";
+import { draftEffect, type Estimate, winChance } from "./win-chance";
 
 const member = (id: string, analysis: number, role = "analyst") =>
 	staffMember.parse({
@@ -284,4 +284,29 @@ test("rejects an estimate without samples", () => {
 	expect(() => winChance(final(0, { samples: 0 }), undefined)).toThrow(
 		RangeError,
 	);
+});
+
+describe("what the draft gave (#2258)", () => {
+	// 11 points of 120 samples are 13.2 games, so it takes 14.
+	test.each([
+		[60, 74, "up"],
+		[60, 73, "same"],
+		[60, 60, "same"],
+		[60, 47, "same"],
+		[60, 46, "down"],
+	] as const)("from %i to %i games won of 120: %s", (before, after, effect) => {
+		expect(draftEffect(before, after)).toBe(effect);
+	});
+
+	test("the other team gets the opposite", async () => {
+		const won = fc.integer({ min: 0, max: ODDS_SAMPLES });
+		const opposite = { up: "down", down: "up", same: "same" } as const;
+		await fc.assert(
+			fc.property(won, won, (before, after) => {
+				expect(draftEffect(ODDS_SAMPLES - before, ODDS_SAMPLES - after)).toBe(
+					opposite[draftEffect(before, after)],
+				);
+			}),
+		);
+	});
 });

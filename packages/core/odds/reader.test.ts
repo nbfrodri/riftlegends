@@ -202,6 +202,53 @@ test("U2: another series of the same teams estimates its own score", () => {
 	]);
 });
 
+describe("what the draft gave, by the exact chances (#2258)", () => {
+	const plan = { screen: "plan", strategy } as const;
+	/** An estimate the first team ends with `won` games of the 120. */
+	const winning = (won: number) =>
+		(function* () {
+			for (let n = 1; n <= 120; n++)
+				yield {
+					samples: n,
+					games: n,
+					series: [0, 0],
+					game: [Math.min(n, won), 0],
+				} as const;
+		})();
+	const compare = (before: number, after: number, members = match.staff) => {
+		vi.spyOn(estimates, "gameOdds").mockImplementation((_state, _id, moment) =>
+			winning(moment === "beforeDraft" ? before : after),
+		);
+		const read = reader();
+		const game = { ...played, match: { ...match, staff: members } };
+		return [...(read(game, plan).steps ?? [])].filter(Boolean);
+	};
+
+	test.each([
+		[60, 74, "up"],
+		[60, 73, "same"],
+		[60, 46, "down"],
+	] as const)("%i to %i games of 120: %s", (before, after, moved) => {
+		const [first, last] = compare(before, after);
+		expect(first).not.toHaveProperty("moved");
+		expect(last).toMatchObject({ moved });
+	});
+
+	test("a team without an analyst is told the same, whatever its words", () => {
+		// 61 % is the favorite and 59 % even, but two points are noise.
+		expect(compare(73, 71, []).at(-1)).toMatchObject({
+			before: { word: "favorite" },
+			after: { word: "even" },
+			moved: "same",
+		});
+		expect(compare(74, 90, []).at(-1)).toMatchObject({
+			before: { word: "favorite" },
+			after: { word: "favorite" },
+			moved: "up",
+		});
+	});
+});
+
 describe("after the game (#2258)", () => {
 	const plan = { screen: "plan", strategy } as const;
 	const result = { screen: "result", game: 1 } as const;
