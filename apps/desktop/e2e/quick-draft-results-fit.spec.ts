@@ -133,7 +133,10 @@ async function useLongestReasons(app: ElectronApplication) {
 		riftCore.query = async (body) => {
 			const { kind, params } = JSON.parse(body);
 			if (kind === "odds.view" && params.screen === "result")
-				return { ok: true, view: { before: chance(45), after: chance(35) } };
+				return {
+					ok: true,
+					view: { before: chance(45), after: chance(35), moved: "down" },
+				};
 			const result = await query(body);
 			if (!result.ok || !("view" in result) || kind !== "match.view")
 				return result;

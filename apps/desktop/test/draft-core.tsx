@@ -186,7 +186,7 @@ export function draftCore(
 				const chance = oddsRange(45, 65);
 				const { screen } = query.params as { screen: string };
 				return screen === "plan" || screen === "result"
-					? oddsAnswer({ before: chance, after: chance })
+					? oddsAnswer({ before: chance, after: chance, moved: "same" })
 					: oddsAnswer({ chance, name: "Ana" });
 			}
 			return draftDispatcher.query(session, query as never);

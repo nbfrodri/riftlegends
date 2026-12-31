@@ -1,8 +1,8 @@
 import {
 	CONTRACT_VERSION,
+	type DraftEffect,
 	type OddsRequest,
 	type OddsView,
-	WIN_RANGE_STEP,
 	type WinChance,
 } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
@@ -116,22 +116,12 @@ function toneOf(chance: WinChance | null | undefined) {
 		: WORDS[chance.word].tone;
 }
 
-/** A single step of the range can be sampling noise (plan 37). */
-const MOVED_POINTS = 2 * WIN_RANGE_STEP;
-
-/** Both moments share the width and the shift, so the lower bounds compare. */
-export function effectOf(before: WinChance, after: WinChance) {
-	const steps =
-		before.kind === "range" && after.kind === "range"
-			? Math.trunc((after.low - before.low) / MOVED_POINTS)
-			: before.kind === "word" && after.kind === "word"
-				? WORDS[after.word].rank - WORDS[before.word].rank
-				: 0;
-	if (steps === 0) return { moved: "same", tone: "text-muted" } as const;
-	return steps > 0
-		? ({ moved: "up", tone: "text-good" } as const)
-		: ({ moved: "down", tone: "text-bad" } as const);
-}
+/** The colour of what the draft gave, which the core decides. */
+export const EFFECT_TONES = {
+	up: "text-good",
+	down: "text-bad",
+	same: "text-muted",
+} as const satisfies Record<DraftEffect, string>;
 
 /** As wide as the longest range or word, so nothing moves when it arrives. */
 function Value({ chance }: { chance: WinChance | null | undefined }) {
@@ -202,23 +192,22 @@ function GameChance(props: {
 	const { t } = useTranslation();
 	const text = useChanceText();
 	const { view, pending } = props;
-	const effect = view?.after && effectOf(view.before, view.after);
+	const moved = view?.after ? view.moved : undefined;
 	return (
 		<>
 			<span>{t("odds.before")}</span>
 			<Value chance={view?.before} />
 			<span>{t("odds.after")}</span>
 			<Value chance={view?.after} />
-			<span className={`w-[14em] text-left ${effect?.tone ?? "text-muted"}`}>
-				{effect ? t(`odds.${effect.moved}`) : pending}
+			<span className={`w-[14em] text-left ${EFFECT_TONES[moved ?? "same"]}`}>
+				{moved ? t(`odds.${moved}`) : pending}
 			</span>
 			<Announced>
 				{view?.after &&
-					effect &&
 					t("odds.compare", {
 						before: text(view.before),
 						after: text(view.after),
-						effect: t(`odds.${effect.moved}`),
+						effect: t(`odds.${view.moved}`),
 					})}
 			</Announced>
 		</>

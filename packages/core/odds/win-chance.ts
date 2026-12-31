@@ -1,4 +1,8 @@
-import { WIN_RANGE_STEP, type WinChance } from "@rift-legends/contracts";
+import {
+	type DraftEffect,
+	WIN_RANGE_STEP,
+	type WinChance,
+} from "@rift-legends/contracts";
 import { SCALE } from "../math/fixed";
 import { clamp, idiv, min, roundHalfEven } from "../math/int";
 import type { BestAnalyst } from "../staff/analyst";
@@ -8,6 +12,12 @@ import { ODDS_SAMPLES, rangeShift } from "./seeds";
 // widths are counted in steps of 5 points, so everything stays an integer.
 
 const STEPS = 100 / WIN_RANGE_STEP;
+
+/**
+ * Points a draft has to move the exact estimate to count: with equal teams and
+ * drafts, the sampling error reaches them 4 % of the time each way (plan 37).
+ */
+const MOVED_POINTS = 11;
 
 /** An estimate of one team, final or still running. */
 export interface Estimate {
@@ -83,4 +93,16 @@ export function winChance(
 		...rangeOf(estimate, analyst.rating),
 		provisional,
 	};
+}
+
+/**
+ * What the draft gave a team, by the games it wins in each finished estimate.
+ * Decided here, on the exact figures: ranges round them, and say so more often
+ * by mistake.
+ */
+export function draftEffect(before: number, after: number): DraftEffect {
+	const points = 100 * (after - before);
+	const enough = MOVED_POINTS * ODDS_SAMPLES;
+	if (points >= enough) return "up";
+	return points <= -enough ? "down" : "same";
 }

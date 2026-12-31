@@ -55,10 +55,13 @@ export const oddsQueries = defineQueries({
 	]),
 });
 export type OddsRequest = z.infer<(typeof oddsQueries.kinds)["odds.view"]>;
+/** What the draft gave the user; it never says by how much. */
+export type DraftEffect = "up" | "down" | "same";
 /**
  * `name` is the analyst's, known before the first range. A chance is `null`
  * until its samples give one to show.
  */
 export type OddsView =
 	| { chance: WinChance | null; name: string | null }
-	| { before: WinChance; after: WinChance | null };
+	| { before: WinChance; after: null }
+	| { before: WinChance; after: WinChance; moved: DraftEffect };

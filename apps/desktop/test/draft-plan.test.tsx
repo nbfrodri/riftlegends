@@ -359,7 +359,10 @@ test("U2: the chance before the draft shows while the other one is on its way", 
 	let after: WinChance | null = null;
 	api.query.mockImplementation(async (query) =>
 		query.kind === "odds.view"
-			? oddsAnswer({ before: oddsRange(50, 65), after })
+			? oddsAnswer({
+					before: oddsRange(50, 65),
+					...(after ? { after, moved: "up" } : { after }),
+				})
 			: original(query),
 	);
 	const [other] = screen.getAllByRole("radio", { checked: false });

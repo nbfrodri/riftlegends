@@ -102,24 +102,22 @@ describe("the colour of the chance", () => {
 
 describe("what the draft changed", () => {
 	test.each([
-		[oddsRange(50, 65), oddsRange(55, 70), "El draft no cambia mucho", "muted"],
-		[oddsRange(50, 65), oddsRange(45, 60), "El draft no cambia mucho", "muted"],
-		[oddsRange(50, 65), oddsRange(60, 75), "El draft te favorece", "good"],
-		[oddsRange(50, 65), oddsRange(40, 55), "El draft favorece al rival", "bad"],
-		[word("even"), word("favorite"), "El draft te favorece", "good"],
-		[word("even"), word("underdog"), "El draft favorece al rival", "bad"],
-		[word("even"), word("even"), "El draft no cambia mucho", "muted"],
-	])(
-		"needs two steps of the range or another word (%#)",
-		async (before, after, text, tone) => {
-			await show({ before, after }, plan("slow"));
+		["same", oddsRange(60, 75), "El draft no cambia mucho", "muted"],
+		["up", oddsRange(60, 75), "El draft te favorece", "good"],
+		["down", oddsRange(40, 55), "El draft favorece al rival", "bad"],
+		["up", word("even"), "El draft te favorece", "good"],
+	] as const)(
+		"is what the core says, whatever the ranges (%s)",
+		async (moved, after, text, tone) => {
+			const before = after.kind === "word" ? after : oddsRange(50, 65);
+			await show({ before, after, moved }, plan("slow"));
 			expect((await seen(text)).classList.contains(`text-${tone}`)).toBe(true);
 		},
 	);
 
 	test("each moment has its own colour", async () => {
 		await show(
-			{ before: oddsRange(20, 35), after: oddsRange(65, 80) },
+			{ before: oddsRange(20, 35), after: oddsRange(65, 80), moved: "up" },
 			plan("slow"),
 		);
 		expect(toneOf(await seen("20–35 %"))).toEqual(["bad"]);
@@ -161,13 +159,16 @@ test("the space of «Calculando» stays when the analyst takes it", async () => 
 
 test("changing the plan keeps the chance before the draft on screen", async () => {
 	const before = oddsRange(50, 65);
-	const core = await show({ before, after: oddsRange(60, 75) }, plan("slow"));
+	const core = await show(
+		{ before, after: oddsRange(60, 75), moved: "up" },
+		plan("slow"),
+	);
 	await seen("60–75 %");
 	core.answer(null);
 	core.change(plan("fast"));
 	expect(screen.getByText("50–65 %")).toBeTruthy();
 	expect(screen.queryByText("60–75 %")).toBeNull();
 	expect(await seen("Calculando")).toBeTruthy();
-	core.answer({ before, after: oddsRange(40, 55) });
+	core.answer({ before, after: oddsRange(40, 55), moved: "same" });
 	expect(await seen("40–55 %")).toBeTruthy();
 });

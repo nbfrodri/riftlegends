@@ -1,7 +1,7 @@
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { effectOf, useChanceText, useReading } from "./win-probability";
+import { EFFECT_TONES, useChanceText, useReading } from "./win-probability";
 
 const VERDICTS = {
 	up: { Icon: TrendingUp, text: "draft.result.why.draftUp" },
@@ -21,7 +21,7 @@ export function DraftVerdict(props: { sessionId: number; game: number }) {
 		params: { screen: "result", game: props.game },
 	});
 	if (!view || !("before" in view) || !view.after) return null;
-	const { moved, tone } = effectOf(view.before, view.after);
+	const { moved } = view;
 	if (moved === "same") return null;
 	const { Icon, text } = VERDICTS[moved];
 	return (
@@ -33,7 +33,7 @@ export function DraftVerdict(props: { sessionId: number; game: number }) {
 			})}
 		>
 			<p
-				className={`flex w-fit max-w-full items-center gap-1.5 font-semibold ${tone}`}
+				className={`flex w-fit max-w-full items-center gap-1.5 font-semibold ${EFFECT_TONES[moved]}`}
 			>
 				<Icon aria-hidden="true" className="size-4 shrink-0" />
 				<span>{t(text)}</span>

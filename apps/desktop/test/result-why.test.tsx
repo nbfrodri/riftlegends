@@ -1,4 +1,5 @@
 import {
+	type DraftEffect,
 	type MatchEvent,
 	type OddsView,
 	ROLES,
@@ -191,9 +192,13 @@ describe("the chemistry names its pair", () => {
 });
 
 describe("your draft", () => {
-	const chances = (before: WinChance, after: WinChance) => ({ before, after });
-	const better = chances(oddsRange(45, 60), oddsRange(55, 70));
-	const worse = chances(oddsRange(45, 60), oddsRange(35, 50));
+	const chances = (after: WinChance, moved: DraftEffect) => ({
+		before: oddsRange(45, 60),
+		after,
+		moved,
+	});
+	const better = chances(oddsRange(55, 70), "up");
+	const worse = chances(oddsRange(35, 50), "down");
 
 	test.each([
 		["won", "es-ES", "forge", better, "Tu draft te dio ventaja", "good"],
@@ -221,7 +226,7 @@ describe("your draft", () => {
 	);
 
 	test.each([
-		["barely moved", chances(oddsRange(45, 60), oddsRange(50, 65))],
+		["barely moved", chances(oddsRange(55, 70), "same")],
 		["is still being estimated", { before: oddsRange(45, 60), after: null }],
 		["is not known", "wrong-action" as const],
 	])("says nothing when its chance %s", async (_, answer) => {

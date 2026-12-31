@@ -57,7 +57,7 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | U1 | La previa muestra el rango siempre al abrirse ([P3](#7-decisiones-del-usuario-16-12-2026)), sin bloquear: se calcula en el `utilityProcess`; en un Bo5 sale enseguida el provisional, con «Calculando», y se estrecha hasta el definitivo ([P4](#7-decisiones-del-usuario-16-12-2026)); en el resto aparece al terminar | Serie que se empieza antes de que termine: se cancela |
-| U2 | Plan de partida muestra el antes y el después del draft; textos en ES y EN, lector de pantalla | Draft que mueve el rango menos de 10 puntos: «El draft no cambia mucho» |
+| U2 | Plan de partida muestra el antes y el después del draft; textos en ES y EN, lector de pantalla | Draft que mueve la probabilidad exacta menos de 11 puntos: «El draft no cambia mucho», aunque el rango cambie |
 | U4 | El resultado del mapa dice lo que dio el draft con el antes y el después del plan jugado, nunca con quién ganó; textos en ES y EN, teclado y lector de pantalla (#2258) | Perder con un buen draft; cambio pequeño, carrera recargada o mapa jugado por el coach: sin frase |
 | U3 | Capturas de la previa y del Plan de partida con el rango | 1280×720 |
 
@@ -73,20 +73,20 @@ En la previa de cada serie, en la carrera, el Torneo y el draft rápido, tu anal
   - **Provisional (P4):** a mitad de cálculo, `provisional` es verdadero y el rango suma a cada lado un error estándar de lo que aún puede moverse: 15 puntos con 12 muestras, 10 con 30, 5 desde 55 y 0 al acabar. El ancho nunca crece, pero el centro sí puede moverse. La previa solo enseña unos pocos pasos (30, 60, 90 y 120 muestras): todos comparten el desplazamiento, y verlos de una en una dejaría deducir la estimación.
 - **Pantallas (#1658):** la previa es el diálogo de tu serie en la carrera, el centro del torneo parado en ella y la configuración del draft rápido. Plan de partida enseña primero el «antes» y después el «tras el draft», que se recalcula al cambiar los roles o el plan. Quien da la estimación (o que no haya nadie) se fija la primera vez que se ve la serie en la sesión. Límite aceptado: al recargar la carrera se vuelve a elegir. En un Bo5 sin analista, la palabra también sale provisional.
 - **Color (#1658):** sale del centro del rango que se ve, nunca de la estimación: 70 o más, verde; de 60 a 70, verde suave; entre 40 y 60, blanco; de 40 a 30, rojo suave (el 40 incluido); 30 o menos, rojo. «Favorito» va en verde, «Igualado» en blanco y «No favorito» en rojo. Mientras calcula, blanco. La cifra o la palabra siempre están.
-- **Efecto del draft (#1658):** un paso del rango (5 puntos) puede ser ruido, así que dice «El draft no cambia mucho». Desde 10 puntos, o si cambia la palabra, dice a quién favorece.
+- **Efecto del draft (#1658):** lo decide el núcleo con la probabilidad exacta, con analista o sin él (`draftEffect`). Desde 11 puntos dice a quién favorece; por debajo, «El draft no cambia mucho». Solo sale la palabra: la cifra sigue sin verse (R5). Antes se comparaban los rangos, desde 10 puntos.
 - **Resultado del mapa (#2258):** la pantalla `result` de `odds.view` vuelve a leer la estimación del plan con el que se jugó ese mapa, con la misma regla y el mismo umbral. No simula nada nuevo, salvo que se jugara antes de que acabara el cálculo: entonces sigue donde estaba. Si el núcleo ya no la tiene, no sale frase.
 - **Cuánto se equivoca «El draft te favorece» (#2258):** con dos equipos iguales y dos drafts iguales, cuántas veces de cada cien lo dice sin motivo. «El draft favorece al rival» falla otras tantas. Sale de la distribución binomial exacta con 120 muestras y un 50 % real antes y después.
 
-  | Umbral (puntos) | Con los rangos que se ven, como hoy | Con la diferencia exacta, dentro del núcleo |
+  | Umbral (puntos) | Con los rangos que se ven | Con la diferencia exacta, dentro del núcleo |
   | ---: | ---: | ---: |
   | 5 | 35 % | 24 % |
   | 6 | – | 17 % |
   | 7 | – | 14 % |
-  | **10 (el de hoy)** | **13 %** | 7 % |
-  | 11 | – | 4 % |
+  | 10 | 13 % (la regla anterior) | 7 % |
+  | **11 (el elegido)** | – | **4 %** |
   | 15 | 3 % | 1 % |
 
-  Bajar a 5 no se sostiene: pasa del 5 % de avisos falsos. Los menores que bajan de ahí son 11 con la diferencia exacta y 15 con los rangos. Para decidir con 5 harían falta unas 600 muestras y la diferencia exacta: cinco veces más CPU. El umbral sigue en 10 hasta que decida el usuario.
+  El usuario eligió 11 (31-12): es el menor que baja del 5 % de avisos falsos. Decidir con 5 pediría unas 600 muestras, cinco veces más CPU.
 - **Segundo plano:** el `utilityProcess` calcula una muestra por turno, fuera de la cola de peticiones, así que cualquier otra espera como mucho una muestra. La pantalla consulta `odds.view`, que solo lee el último rango o palabra. Salir de la pantalla, cualquier comando aceptado o cerrar la sesión paran el cálculo; al volver sigue donde estaba. El game 1 aprovecha las muestras de la previa.
 - **No se guarda:** no es un hecho; se recalcula igual al reabrir (W2). Se cachea en memoria por serie y momento, con el marcador y los campeones usados; si cambian las plantillas, se recalcula.
 - **`SIM_VERSION`:** no cambia; la estimación usa la partida tal cual y no toca la real (W1).

@@ -157,7 +157,7 @@ Tras los roles puedes cambiar el plan de tu equipo para ese mapa. El juego sugie
 
 Debajo, las barras comparan los dos equipos en cada fase (inicio, medio y final) y en cada disputa: el más fuerte llena su barra. Al pasar el ratón por una fila sale lo que más pesa en cada equipo, a favor y en contra. Tus barras cambian con el plan que eliges. Las del rival no cuentan su plan, porque no lo conoces.
 
-Abajo ves tu probabilidad de ganar **este mapa** antes y después del draft, por ejemplo de 50–65 % a 60–75 %: «El draft te favorece». Si se mueve menos de 10 puntos, «El draft no cambia mucho». Al cambiar los roles o el plan se recalcula la segunda.
+Abajo ves tu probabilidad de ganar **este mapa** antes y después del draft, por ejemplo de 50–65 % a 60–75 %: «El draft te favorece». Si la probabilidad se mueve menos de 11 puntos, «El draft no cambia mucho»: podría ser casualidad del cálculo. Cuenta la cifra exacta, que no ves, así que dos rangos algo distintos también pueden decirlo. Al cambiar los roles o el plan se recalcula la segunda.
 
 Al acabar el mapa, el resultado te lo recuerda: «Tu draft te dio ventaja» o «Tu draft te costó ventaja». Sale de esas mismas dos probabilidades, nunca de quién ganó: puedes perder con un buen draft y ganar con uno malo. Si apenas cambió, no dice nada. **Ejemplo:** pasas de 45–60 % a 55–70 % y pierdes; el draft fue bueno y el mapa se decidió en otra cosa.
 

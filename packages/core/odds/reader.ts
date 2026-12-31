@@ -14,7 +14,7 @@ import { bestAnalyst } from "../staff/analyst";
 import { aiPositions } from "../staff/positions";
 import { gameOdds, type Odds, resumeGameOdds, seriesOdds } from "./estimate";
 import { ODDS_SAMPLES } from "./seeds";
-import { winChance } from "./win-chance";
+import { draftEffect, winChance } from "./win-chance";
 
 /** Showing every sample would give the exact estimate away (plan 37, P4). */
 const DISCLOSED_EVERY = 30;
@@ -119,11 +119,18 @@ interface Forecast {
 	/** Samples of the series so far, for when its preview is interrupted. */
 	partial?: Odds;
 	/** Of each game before its draft, by the score it starts with. */
-	readonly before: Map<string, WinChance>;
+	readonly before: Map<string, Before>;
 	readonly running: Map<string, Odds>;
-	readonly after: Map<string, WinChance>;
+	/** Both moments, once finished. */
+	readonly after: Map<string, OddsView>;
 	/** The draft and the strategy last asked for of each game, by its number. */
 	readonly plans: Map<number, Plan>;
+}
+
+/** The chance before a draft, and the games won it comes from. */
+interface Before {
+	readonly shown: WinChance;
+	readonly won: number;
 }
 
 interface Plan {
@@ -148,13 +155,18 @@ function chance(
 	);
 }
 
+const beforeDraft = (f: Forecast, game: number, odds: Odds): Before => ({
+	shown: chance(f, game, odds, "game"),
+	won: odds.game[f.slot],
+});
+
 /** A sample between two steps the user can see yields `null`. */
 function* preview(f: Forecast, draft: SeriesState) {
 	const progressive = draft.config?.format === "bo5";
 	for (const odds of seriesOdds(draft, f.id, f.partial)) {
 		f.partial = odds;
 		const done = odds.samples === ODDS_SAMPLES;
-		if (done) f.before.set(scoreOf(draft), chance(f, 1, odds, "game"));
+		if (done) f.before.set(scoreOf(draft), beforeDraft(f, 1, odds));
 		if (done || (progressive && odds.samples % DISCLOSED_EVERY === 0)) {
 			f.shown = chance(f, 1, odds, "series");
 			yield { chance: f.shown, name: f.by.name };
@@ -184,17 +196,21 @@ function* compare(
 		for (const odds of gameLeft(f, draft, score)) {
 			f.running.set(score, odds);
 			if (odds.samples === ODDS_SAMPLES) {
-				before = chance(f, game, odds, "game");
+				before = beforeDraft(f, game, odds);
 				f.before.set(score, before);
-				yield { before, after: null };
+				yield { before: before.shown, after: null };
 			} else yield null;
 		}
 	if (!before) return;
 	for (const odds of gameOdds(draft, f.id, "afterDraft", strategy)) {
 		if (odds.samples === ODDS_SAMPLES) {
-			const after = chance(f, game, odds, "game");
-			f.after.set(key, after);
-			yield { before, after };
+			const view: OddsView = {
+				before: before.shown,
+				after: chance(f, game, odds, "game"),
+				moved: draftEffect(before.won, odds.game[f.slot]),
+			};
+			f.after.set(key, view);
+			yield view;
 		} else yield null;
 	}
 }
@@ -209,10 +225,13 @@ function seriesReading(f: Forecast, draft: SeriesState): Reading {
 function planReading(f: Forecast, { draft, strategy }: Plan): Reading {
 	const score = scoreOf(draft);
 	const key = JSON.stringify([score, draft.draft, strategy]);
+	const done = f.after.get(key);
+	if (done) return { view: done };
 	const before = f.before.get(score);
-	const after = f.after.get(key) ?? null;
-	const view = before ? { before, after } : null;
-	return after ? { view } : { view, steps: compare(f, draft, key, strategy) };
+	return {
+		view: before ? { before: before.shown, after: null } : null,
+		steps: compare(f, draft, key, strategy),
+	};
 }
 
 /** Whether a game of the series was played from `plan`, with its very draft. */
