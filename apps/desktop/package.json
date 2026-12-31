@@ -14,16 +14,16 @@
 		"@rift-legends/i18n": "workspace:*",
 		"@rift-legends/persistence": "workspace:*",
 		"@rift-legends/ui-kit": "workspace:*",
-		"@tanstack/react-query": "5.108.9",
-		"@tanstack/react-router": "1.171.0",
+		"@tanstack/react-query": "5.109.0",
+		"@tanstack/react-router": "1.172.1",
 		"country-flag-icons": "1.6.20",
 		"fast-png": "8.0.0",
-		"lucide-react": "1.95.0",
+		"lucide-react": "1.96.0",
 		"motion": "15.0.3",
 		"pixi.js": "8.23.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"react-i18next": "18.0.4",
+		"react-i18next": "18.0.5",
 		"react-is": "19.3.1",
 		"recharts": "3.11.3"
 	},
@@ -39,6 +39,6 @@
 		"electron": "45.8.2",
 		"electron-vite": "6.0.0",
 		"fast-check": "5.0.1",
-		"vite": "8.4.5"
+		"vite": "8.4.6"
 	}
 }
