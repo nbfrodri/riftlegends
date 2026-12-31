@@ -22,9 +22,9 @@ const clubs = (left: number, out: number): NewsFigure => ({
 	],
 });
 const move = { kind: "move", from: "shoal", to: club, until: null };
-const outcome = (how: string, amount?: number) => ({
+const outcome = (how: string, amount?: number, kind = "transfers") => ({
 	...{ kind: "outcome", outcome: how },
-	amounts: amount ? [{ kind: "transfers", season: "next", amount }] : [],
+	amounts: amount ? [{ kind, season: "next", amount }] : [],
 });
 
 type Change = [NewsItem["class"], NewsItem["template"], object, object?];
@@ -95,7 +95,7 @@ const STORIES: [
 	],
 	[
 		["regular", "group", { club, stage: "middleGroup" }],
-		...(["text", "1.º", null, "1st", null] as const),
+		...(["text", "1.º", "de la fase", "1st", "in the stage"] as const),
 	],
 	[
 		["regular", "regularMissed", { club, place: 7, goal: "roadToMsi" }],
@@ -147,7 +147,7 @@ const STORIES: [
 	],
 	[
 		["balance", "balance", { club, spent: 9_380_000 }],
-		...(["action", "9,38", "M$", "$9.38M", null] as const),
+		...(["action", "9,38 M$", "mayor gasto", "$9.38M", "top spend"] as const),
 	],
 	[
 		["youngster", "youngster", { club, age: 18 }],
@@ -179,7 +179,17 @@ const STORIES: [
 	],
 	[
 		["decision", "decisionKept", { club }, outcome("kept", 260_000)],
-		...(["good", "+0,26", "M$", "+$0.26M", null] as const),
+		...([
+			"good",
+			"+0,26 M$",
+			"para fichar",
+			"+$0.26M",
+			"for signings",
+		] as const),
+	],
+	[
+		["decision", "decisionLost", { club }, outcome("lost", -90_000, "wageCap")],
+		...(["bad", "−0,09 M$", "para sueldos", "−$0.09M", "for wages"] as const),
 	],
 	[
 		["decision", "decisionLost", { club }, outcome("lost")],
