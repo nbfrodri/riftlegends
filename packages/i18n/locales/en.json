@@ -1551,6 +1551,7 @@
 	"draft.match.faceToFace.ahead": "{{team}}: {{what}}",
 	"draft.match.faceToFace.and": " and ",
 	"draft.match.faceToFace.moreCs": "{{amount}} CS more",
+	"draft.match.faceToFace.farmsFaster": "Farms faster: Farming {{own}} vs {{rival}} (+{{percent}}%)",
 	"draft.match.faceToFace.vision": "Vision {{value}}",
 	"draft.match.faceToFace.respawn_one": "dead, respawns in {{count}} second",
 	"draft.match.faceToFace.respawn_other": "dead, respawns in {{count}} seconds",
