@@ -7,32 +7,22 @@ import {
 	SpentCover,
 	VersusCover,
 } from "./cover-clubs";
+import { DuelCover, EvenCover, MoveCover } from "./cover-duel";
 import { Night } from "./cover-parts";
-import {
-	BestCover,
-	BossCover,
-	DuelCover,
-	EvenCover,
-	type FigureOf,
-	FiveCover,
-	MoveCover,
-	PersonCover,
-	type Side,
-} from "./cover-people";
+import { BestCover, BossCover, FiveCover, PersonCover } from "./cover-people";
 import { toneOf } from "./kinds";
-import { useCast } from "./news-data";
+import {
+	type FigureOf,
+	hasPlayer,
+	isOfManager,
+	popularityOf,
+	useManagerOf,
+	usePlayersOf,
+	useSidesOf,
+} from "./news-people";
 import { OutcomeOver } from "./outcome-over";
 
 // Which cover each story has (plan 22; #2255), from its figure and its class.
-
-/** Who played for `club` in the story, or plays now if nobody knows. */
-export function usePlayersOf(item: NewsItem | null) {
-	const cast = useCast();
-	return (club: string) => {
-		const five = item?.fives.find((one) => one.club === club);
-		return five?.players ?? cast.lineupOf(club).map(({ player }) => player);
-	};
-}
 
 /** A club with its five, or the news when there is no club either. */
 export function ClubCover({
@@ -65,11 +55,6 @@ export function ClubCover({
 	);
 }
 
-export const hasPlayer = (side: {
-	club: string;
-	player: string | null;
-}): side is Side => side.player !== null;
-
 function Duel({ sides: [winner, loser] }: FigureOf<"series">) {
 	return hasPlayer(winner) && hasPlayer(loser) ? (
 		<DuelCover winner={winner} loser={loser} />
@@ -78,21 +63,9 @@ function Duel({ sides: [winner, loser] }: FigureOf<"series">) {
 	);
 }
 
-/** Of a club's five, who stands for it: the one that carries, usually. */
-export const CLUB_CARRY = 3;
-
 function Final({ item, clubs }: { item: NewsItem; clubs: [string, string] }) {
-	const playersOf = usePlayersOf(item);
-	const sideOf = (club: string) => {
-		const players = playersOf(club);
-		return { club, player: players[CLUB_CARRY] ?? players[0] ?? null };
-	};
-	const [one, other] = clubs.map(sideOf);
-	return one && other && hasPlayer(one) && hasPlayer(other) ? (
-		<EvenCover sides={[one, other]} />
-	) : (
-		<VersusCover clubs={clubs} />
-	);
+	const sides = useSidesOf(item)(clubs);
+	return sides ? <EvenCover sides={sides} /> : <VersusCover clubs={clubs} />;
 }
 
 function Lineup({
@@ -138,28 +111,22 @@ const Places = ({
 
 /** Of someone with no figure: how known they are, or who manages a club. */
 function Someone({ item }: { item: NewsItem }) {
-	const { club = item.clubs[0], manager, hired } = item.values;
-	const isOut = toneOf(item) === "bad";
+	const managerOf = useManagerOf();
+	const { club = item.clubs[0] } = item.values;
 	// Who arrives is after who leaves.
 	const who = item.people.at(-1);
 	if (club === undefined) return <ClubCover item={item} club={undefined} />;
-	if (item.class === "manager" || item.class === "danger") {
-		const known = isOut ? manager : (hired ?? manager);
+	if (isOfManager(item))
 		return (
 			<BossCover
-				id={known?.id ?? club}
-				name={known?.nick}
+				{...managerOf(item, club)}
 				club={club}
-				isOut={isOut}
 				trust={item.figure?.kind === "trust" ? item.figure.share : undefined}
 			/>
 		);
-	}
 	if (!who || who.kind === "manager")
 		return <ClubCover item={item} club={club} isLow={isLow(item)} />;
-	const level =
-		item.class === "popularity" ? (item.template === "legend" ? 4 : 3) : null;
-	return <PersonCover who={who} club={club} level={level ?? undefined} />;
+	return <PersonCover who={who} club={club} level={popularityOf(item)} />;
 }
 
 /** The end of a table that leaves a club out is as sad as a run of losses. */

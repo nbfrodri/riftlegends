@@ -90,6 +90,16 @@ const NEUTRAL: ClubColours = { field: "#8792a8", zone: NIGHT };
 
 export const clubColours = (club: string) => COLOURS.get(club) ?? NEUTRAL;
 
+/** The zone of a club next to another one's colour: always dark. */
+export function darkZone(club: string) {
+	const { zone } = clubColours(club);
+	return zone === LIGHT ? NIGHT : zone;
+}
+
+/** What a crest is on over `ground`: a light plate, if it needs one there. */
+export const crestGround = (club: string, ground: string) =>
+	clubColours(club).zone === LIGHT ? LIGHT : ground;
+
 /** `share` percent of a colour in the dark: of who has lost or leaves. */
 export const inTheDark = (colour: string, share: number) =>
 	`color-mix(in oklab, ${colour} ${share}%, ${NIGHT})`;

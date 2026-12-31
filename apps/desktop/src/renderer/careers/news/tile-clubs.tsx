@@ -4,10 +4,10 @@ import { useTranslation } from "react-i18next";
 import { CompetitionLogo } from "../../competition/competition-logo";
 import { Stand } from "../../fans/stand";
 import { CellCrest } from "./cover-parts";
-import type { FigureOf } from "./cover-people";
-import { Crest, DIM, display } from "./drawing-parts";
+import { DIM, display } from "./drawing-parts";
 import { TONES, toneOf } from "./kinds";
 import { useCast } from "./news-data";
+import type { FigureOf } from "./news-people";
 
 // The small pictures of the news with clubs alone (plan 22; #2255).
 
@@ -53,11 +53,13 @@ export function InAndOut({ clubs }: Pick<FigureOf<"clubs">, "clubs">) {
 	const [left, out] = [of(false), of(true)];
 	return (
 		<span className={cn(PADDED, "flex gap-[calc(12*var(--u))]")}>
-			<CrestGrid
-				clubs={left}
-				columns={columnsOf(left.length, out.length ? 4 : 8)}
-				className="flex-[1.15]"
-			/>
+			{left.length > 0 && (
+				<CrestGrid
+					clubs={left}
+					columns={columnsOf(left.length, out.length ? 4 : 8)}
+					className="flex-[1.15]"
+				/>
+			)}
 			{out.length > 0 && (
 				<span className="flex min-w-0 flex-1 bg-canvas p-[calc(6*var(--u))]">
 					<CrestGrid
@@ -111,7 +113,7 @@ export function Table({
 						>
 							{t("career.fans.finish", { count: row.place, ordinal: true })}
 						</b>
-						<Crest
+						<CellCrest
 							club={row.club}
 							className={cn(
 								"w-[calc(48*var(--u))]",

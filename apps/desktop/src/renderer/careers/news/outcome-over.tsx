@@ -2,8 +2,8 @@ import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { toneOf, withSign } from "../../fans/club-fans";
 import { useMoney } from "../../money";
 import { useEffectText } from "../decision/stakes";
-import type { FigureOf } from "./cover-people";
 import { display } from "./drawing-parts";
+import type { FigureOf } from "./news-people";
 
 /**
  * What a decision of the user's gave or took (plan 55, §4; #2090), over whom

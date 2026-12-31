@@ -1,6 +1,6 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { CellCrest } from "./cover-parts";
-import type { FigureOf } from "./cover-people";
+import type { FigureOf } from "./news-people";
 
 /** The series of a streak, the last one at the right: each rival and score. */
 export const RunChain = ({

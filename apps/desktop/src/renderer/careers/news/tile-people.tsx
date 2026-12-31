@@ -5,11 +5,19 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { EndMark } from "../mail/end-mark";
 import type { Ending } from "../mail/letter";
-import { usePlayersOf } from "./cover-art";
-import { ClubFive, Portrait } from "./cover-parts";
-import type { FigureOf, Side } from "./cover-people";
-import { Crest, DIM, display } from "./drawing-parts";
+import { CellCrest, ClubFive, Portrait } from "./cover-parts";
+import { kindOf } from "./cover-people";
+import { DIM, display } from "./drawing-parts";
 import { toneOf } from "./kinds";
+import {
+	type FigureOf,
+	isOfManager,
+	LEVELS,
+	popularityOf,
+	type Side,
+	useManagerOf,
+	usePlayersOf,
+} from "./news-people";
 import { CrestGrid, PADDED } from "./tile-clubs";
 
 // The small pictures of the news with people (plan 22; #2255).
@@ -61,16 +69,16 @@ export function Move({ item, from, to }: Told & FigureOf<"move">) {
 		<Between
 			left={
 				from !== null && (
-					<Crest club={from} className={cn(IN_SLOT, to !== null && DIM)} />
+					<CellCrest club={from} className={cn(IN_SLOT, to !== null && DIM)} />
 				)
 			}
-			right={to !== null && <Crest club={to} className={IN_SLOT} />}
+			right={to !== null && <CellCrest club={to} className={IN_SLOT} />}
 		>
 			{who && (
 				<Portrait
 					id={who.id}
 					club={to ?? from}
-					kind={who.kind === "player" ? "player" : "staff"}
+					kind={kindOf(who)}
 					className={cn(MIDDLE, to === null && "grayscale")}
 				/>
 			)}
@@ -130,8 +138,6 @@ const ENDS: Readonly<Record<FigureOf<"outcome">["outcome"], Ending>> = {
 	...{ kept: "good", won: "good", broken: "bad", lost: "bad" },
 	void: "other",
 };
-/** Of the four steps of the popularity, how many each one has. */
-const STEPS = [4, 3, 2, 1];
 
 /** What someone has at their right: how known, how trusted or how it ended. */
 function Beside({ item }: Told) {
@@ -151,11 +157,11 @@ function Beside({ item }: Told) {
 				/>
 			</span>
 		);
-	if (item.class !== "popularity") return null;
-	const level = item.template === "legend" ? 4 : 3;
+	const level = popularityOf(item);
+	if (level === undefined) return null;
 	return (
 		<span className="grid h-[78cqh] gap-[calc(5*var(--u))] self-center">
-			{STEPS.map((step) => (
+			{LEVELS.map((step) => (
 				<i
 					key={step}
 					className={cn(
@@ -169,26 +175,28 @@ function Beside({ item }: Told) {
 }
 
 export function Someone({ item }: Told) {
-	const { club = item.clubs[0], manager, hired } = item.values;
+	const managerOf = useManagerOf();
+	const { club = item.clubs[0] } = item.values;
+	const crest = club !== undefined && (
+		<CellCrest club={club} className={IN_SLOT} />
+	);
+	if (isOfManager(item) && club !== undefined) {
+		const { id, name } = managerOf(item, club);
+		const isIn = toneOf(item) === "good";
+		return (
+			<Between
+				left={!isIn && crest}
+				right={isIn ? crest : <Beside item={item} />}
+			>
+				<Portrait {...{ id, name, club }} kind="staff" className={MIDDLE} />
+			</Between>
+		);
+	}
 	const who = item.people.at(-1);
-	const isManager = item.class === "manager" || item.class === "danger";
-	const known = toneOf(item) === "bad" ? manager : (hired ?? manager);
-	const crest = club !== undefined && <Crest club={club} className={IN_SLOT} />;
-	if (!isManager && (!who || who.kind === "manager"))
-		return <Five item={item} club={club} />;
-	const isIn = isManager && toneOf(item) === "good";
+	if (!who || who.kind === "manager") return <Five item={item} club={club} />;
 	return (
-		<Between
-			left={!isIn && crest}
-			right={isIn ? crest : <Beside item={item} />}
-		>
-			<Portrait
-				id={(isManager ? known?.id : who?.id) ?? club ?? ""}
-				name={isManager ? known?.nick : undefined}
-				club={club}
-				kind={isManager || who?.kind !== "player" ? "staff" : "player"}
-				className={MIDDLE}
-			/>
+		<Between left={crest} right={<Beside item={item} />}>
+			<Portrait id={who.id} club={club} kind={kindOf(who)} className={MIDDLE} />
 		</Between>
 	);
 }

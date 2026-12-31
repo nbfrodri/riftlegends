@@ -2,7 +2,7 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { clubColours, LIGHT, NIGHT } from "../../assets/club-colours";
+import { clubColours, crestGround, NIGHT } from "../../assets/club-colours";
 import { TeamPhoto } from "../../assets/team-photo";
 import {
 	type CardKind,
@@ -48,18 +48,42 @@ const CORNER =
 	"h-[clamp(calc(44*var(--u)),18cqh,calc(76*var(--u)))] w-[clamp(calc(48*var(--u)),20cqh,calc(84*var(--u)))]";
 const BIG = "h-[42cqh] w-[clamp(calc(80*var(--u)),17cqw,calc(150*var(--u)))]";
 
+/** A crest on something dark; one that needs a light background brings it. */
+export const CellCrest = ({
+	club,
+	on = NIGHT,
+	className,
+}: {
+	club: string;
+	/** What is behind it. */
+	on?: string;
+	className: string;
+}) => (
+	<Crest
+		club={club}
+		className={cn(
+			className,
+			crestGround(club, on) !== on &&
+				"bg-[#e9edf8] p-[calc(5*var(--u))] text-canvas",
+		)}
+	/>
+);
+
 /** The crest of a club on its zone, in a corner or large at one side. */
 export const Emblem = ({
 	club,
 	side = "left",
 	isBig = false,
 	isDim = false,
+	on = clubColours(club).zone,
 }: {
 	club: string;
 	side?: "left" | "right";
 	isBig?: boolean;
 	/** Of the club that someone leaves. */
 	isDim?: boolean;
+	/** What is behind it, if not the zone of the club. */
+	on?: string;
 }) => (
 	<span
 		className={cn(
@@ -75,26 +99,8 @@ export const Emblem = ({
 			isDim && DIM,
 		)}
 	>
-		<Crest club={club} className={isBig ? BIG : CORNER} />
+		<CellCrest club={club} on={on} className={isBig ? BIG : CORNER} />
 	</span>
-);
-
-/** A crest in a cell of a grid; one that needs a light background brings it. */
-export const CellCrest = ({
-	club,
-	className,
-}: {
-	club: string;
-	className: string;
-}) => (
-	<Crest
-		club={club}
-		className={cn(
-			className,
-			clubColours(club).zone === LIGHT &&
-				"bg-[#e9edf8] p-[calc(5*var(--u))] text-canvas",
-		)}
-	/>
 );
 
 /** Someone whole in a slot, in the jersey of `club`: `className` is the slot. */

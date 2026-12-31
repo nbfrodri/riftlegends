@@ -90,6 +90,10 @@ function eventKey(item: NewsItem, { t }: Words): StoryKey {
 		figure: String(count),
 		label: t(`career.news.key.${label}`, { count }),
 	});
+	const fallen = {
+		figure: String(item.values.clubs?.length ?? 0),
+		label: t("career.news.key.fall"),
+	};
 	switch (item.template) {
 		case "eventFinalist":
 			return alone(scoreOf(item) ?? t("career.news.key.final"));
@@ -104,14 +108,10 @@ function eventKey(item: NewsItem, { t }: Words): StoryKey {
 			return counted("unbeaten");
 		case "playoffsEnd":
 			// Nobody has more to play: who made it, or else who did not.
-			return count > 0
-				? counted("through")
-				: {
-						figure: String(item.values.clubs?.length ?? 0),
-						label: t("career.news.key.fall"),
-					};
+			return count > 0 ? counted("through") : fallen;
 		default:
-			return counted("stillIn");
+			// An event that is over has nobody still in.
+			return count > 0 ? counted("stillIn") : fallen;
 	}
 }
 

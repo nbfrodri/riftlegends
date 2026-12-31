@@ -1,8 +1,7 @@
 import type { NewsItem } from "@rift-legends/contracts";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { CLUB_CARRY, hasPlayer, usePlayersOf } from "./cover-art";
-import type { FigureOf } from "./cover-people";
 import type { TileShape } from "./mosaic";
+import { type FigureOf, hasPlayer, useSidesOf } from "./news-people";
 import { RunChain } from "./run-chain";
 import { CrestGrid, Fans, InAndOut, PADDED, Places, Table } from "./tile-clubs";
 import { Best, EvenPair, Move, Pair, Someone } from "./tile-people";
@@ -19,15 +18,12 @@ function Clubs({
 	item,
 	clubs,
 }: Pick<Art, "item"> & Pick<FigureOf<"clubs">, "clubs">) {
-	const playersOf = usePlayersOf(item);
+	const sidesOf = useSidesOf(item);
 	const { club, rival } = item.values;
 	if (item.template !== "playoffsFinal" || !club || !rival)
 		return <InAndOut clubs={clubs} />;
-	const sides = [club, rival].map((id) => {
-		const players = playersOf(id);
-		return { club: id, player: players[CLUB_CARRY] ?? players[0] ?? null };
-	});
-	return sides.every(hasPlayer) ? (
+	const sides = sidesOf([club, rival]);
+	return sides ? (
 		<EvenPair sides={sides} />
 	) : (
 		<CrestGrid clubs={[club, rival]} columns={2} className={PADDED} />

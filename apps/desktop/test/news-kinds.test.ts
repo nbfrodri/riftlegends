@@ -70,7 +70,7 @@ const STORIES: [
 		...(["muted", "3", "siguen", "3", "still in"] as const),
 	],
 	[
-		["event", "eventOut", { clubs: ["a"] }, clubs(0, 2)],
+		["event", "eventOut", { clubs: ["a", "b"] }, clubs(0, 2)],
 		...(["muted", "2", "fuera", "2", "out"] as const),
 	],
 	[

@@ -1,33 +1,24 @@
-import type { NewsFigure, NewsItem, Role } from "@rift-legends/contracts";
+import type { NewsItem, Role } from "@rift-legends/contracts";
 import { ratingText } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { useTranslation } from "react-i18next";
+import { clubColours, inTheDark } from "../../assets/club-colours";
 import {
-	areAlike,
-	clubColours,
-	inTheDark,
-	LIGHT,
-	NIGHT,
-} from "../../assets/club-colours";
-import { ClubFive, Emblem, Night, Portrait, Slab, Zone } from "./cover-parts";
+	CellCrest,
+	ClubFive,
+	Emblem,
+	Night,
+	Portrait,
+	Slab,
+	Zone,
+} from "./cover-parts";
 import { Crest, display } from "./drawing-parts";
 import { useCast } from "./news-data";
+import { LEVELS } from "./news-people";
 
 // The covers with people (plan 22; #2255): the colour of their club behind
 // them, and its crest on its dark side, never on its own colour.
-
-/** What `Kind` of figure tells. */
-export type FigureOf<Kind extends NewsFigure["kind"]> = Extract<
-	NewsFigure,
-	{ kind: Kind }
->;
-
-/** The zone of a club that is next to another one's colour: always dark. */
-const darkZone = (club: string) => {
-	const { zone } = clubColours(club);
-	return zone === LIGHT ? NIGHT : zone;
-};
 
 /** A club alone: its five on its colour, or on its shade if it goes badly. */
 export function FiveCover({
@@ -42,6 +33,18 @@ export function FiveCover({
 	isLow?: boolean;
 }) {
 	const { field, zone } = clubColours(club);
+	if (!players.length)
+		return (
+			<>
+				<Zone colour={zone} />
+				<Slab colour={field} left={17} width={13} />
+				<Slab colour={field} left={70} width={13} />
+				<Crest
+					club={club}
+					className="absolute inset-0 m-auto h-[58cqh] w-[34cqw]"
+				/>
+			</>
+		);
 	return (
 		<>
 			<Zone colour={zone} />
@@ -52,125 +55,20 @@ export function FiveCover({
 				<Slab colour={zone} left={88} width={1.8} />
 			)}
 			<Emblem club={club} />
-			{players.length > 0 && (
-				<ClubFive
-					{...{ club, players, best }}
-					className="absolute! inset-x-0 bottom-0 h-[80%]"
-				/>
-			)}
-		</>
-	);
-}
-
-export interface Side {
-	readonly club: string;
-	readonly player: string;
-}
-
-/** The winner on its colour, the other one, smaller and grey, on its dark. */
-export function DuelCover({ winner, loser }: { winner: Side; loser: Side }) {
-	return (
-		<>
-			<Zone colour={clubColours(winner.club).zone} />
-			<Slab colour={clubColours(winner.club).field} left={15} width={46} />
-			<Slab colour={darkZone(loser.club)} left={62.2} />
-			<Emblem club={winner.club} />
-			{/* Cut along the slant, so that no sleeve ends in a straight line. */}
-			<span className="absolute inset-0 z-2 [clip-path:polygon(0_0,calc(61%+9.7cqh)_0,calc(61%-9.7cqh)_100%,0_100%)] pointer-events-none *:pointer-events-auto">
-				<Portrait
-					id={winner.player}
-					club={winner.club}
-					className="absolute bottom-0 left-[14%] h-[95%] w-[47%]"
-				/>
-			</span>
-			<Portrait
-				id={loser.player}
-				club={loser.club}
-				className="absolute bottom-0 left-[66%] h-[70%] w-[34%] brightness-[.92] grayscale"
+			<ClubFive
+				{...{ club, players, best }}
+				className="absolute! inset-x-0 bottom-0 h-[80%]"
 			/>
-			<Emblem club={loser.club} side="right" />
-		</>
-	);
-}
-
-/** Two clubs that have not met yet, both on their colour. */
-export function EvenCover({ sides: [one, other] }: { sides: [Side, Side] }) {
-	const { field } = clubColours(other.club);
-	return (
-		<>
-			<Zone colour={darkZone(one.club)} />
-			<Slab colour={clubColours(one.club).field} left={15} width={34} />
-			<Slab
-				colour={areAlike(one.club, other.club) ? inTheDark(field, 42) : field}
-				left={51}
-				width={35}
-			/>
-			<Emblem club={one.club} />
-			<Portrait
-				id={one.player}
-				club={one.club}
-				className="absolute bottom-0 left-[14%] h-[92%] w-[36%]"
-			/>
-			<Portrait
-				id={other.player}
-				club={other.club}
-				className="absolute bottom-0 left-[50%] h-[92%] w-[36%]"
-			/>
-			<Emblem club={other.club} side="right" />
 		</>
 	);
 }
 
 /** Where whoever a cover is about stands. */
-const ALONE = "absolute bottom-0 left-[26%] h-[94%] w-[48%]";
+export const ALONE = "absolute bottom-0 left-[26%] h-[94%] w-[48%]";
 
-type NewsPerson = NewsItem["people"][number];
-const kindOf = ({ kind }: NewsPerson) =>
+export type NewsPerson = NewsItem["people"][number];
+export const kindOf = ({ kind }: NewsPerson) =>
 	kind === "player" ? "player" : "staff";
-
-/** From the club at the left to the one at the right, whose colour it has. */
-export function MoveCover({
-	who,
-	from,
-	to,
-}: {
-	who: NewsPerson | undefined;
-	from: string | null;
-	to: string | null;
-}) {
-	const isLeft = to === null;
-	return (
-		<>
-			<Zone colour={from === null ? NIGHT : darkZone(from)} />
-			{to !== null && (
-				<>
-					<Slab colour={clubColours(to).field} left={29} width={42} />
-					<Slab colour={clubColours(to).zone} left={72.5} />
-				</>
-			)}
-			{isLeft && from !== null && (
-				<Slab
-					colour={inTheDark(clubColours(from).field, 34)}
-					left={29}
-					width={42}
-				/>
-			)}
-			{from !== null && <Emblem club={from} isBig isDim={!isLeft} />}
-			{who && (
-				<Portrait
-					id={who.id}
-					club={to ?? from}
-					kind={kindOf(who)}
-					className={cn(ALONE, isLeft && "grayscale")}
-				/>
-			)}
-			{to !== null && <Emblem club={to} isBig side="right" />}
-		</>
-	);
-}
-
-/** Of the four steps of the popularity, how many each one has. */
-const STEPS = [4, 3, 2, 1];
 
 /** Someone on the colour of their club and, with `level`, how known they are. */
 export function PersonCover({
@@ -194,7 +92,7 @@ export function PersonCover({
 					aria-hidden="true"
 					className="absolute inset-y-[12%] right-[5%] grid gap-[calc(6*var(--u))]"
 				>
-					{STEPS.map((step) => (
+					{LEVELS.map((step) => (
 						<i
 							key={step}
 							className={cn(
@@ -218,7 +116,7 @@ export function BossCover({
 	trust,
 }: {
 	id: string;
-	name: string | undefined;
+	name: string;
 	club: string;
 	isOut: boolean;
 	/** What the board still trusts them, from 0 to 10,000. */
@@ -304,7 +202,7 @@ export function BestCover({
 									isBest && "text-warn",
 								)}
 							>
-								<Crest
+								<CellCrest
 									club={club}
 									className="h-[calc(19*var(--u))] w-[calc(22*var(--u))]"
 								/>

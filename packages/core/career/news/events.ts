@@ -95,14 +95,15 @@ function eliminated(week: NewsWeek, { competition, nodes }: Event) {
 		.at(-1);
 	if (!last) return undefined;
 	const knockouts = nodes.filter(isKnockout(nodes));
-	const { out, alive } = knockoutsAt(week, nodes, knockouts);
+	const { out, stillIn, alive } = knockoutsAt(week, nodes, knockouts);
 	const own = week.clubAt(last.position);
 	const clubs = outOf(week, competition, out, own);
 	if (!clubs.length) return undefined;
 	return {
 		...{ template: "eventOut", position: last.position, day: last.day },
 		values: { clubs },
-		figure: clubsFigure(ownFirst(alive, own), clubs),
+		// Once it is over its title tells who won it, and nobody is still in.
+		figure: clubsFigure(stillIn.size ? ownFirst(alive, own) : [], clubs),
 	} satisfies State;
 }
 

@@ -155,7 +155,7 @@ describe("the drawing of", () => {
 
 	test("each crest of a final is on the dark side of its own club", async () => {
 		const five = (club: string) => ({ club, players: ["forge-top"] });
-		const lead = await drawingOf({
+		await drawingOf({
 			class: "playoffs",
 			template: "playoffsFinal",
 			values: { club: "Fnatic", rival: "T1", competition: "LEC" },

@@ -8,9 +8,9 @@ import { competitionName } from "../../competition/names";
 import { Stand, StandCrests } from "../../fans/stand";
 import { useMoney } from "../../money";
 import { CellCrest, Night, Slab, Zone } from "./cover-parts";
-import type { FigureOf } from "./cover-people";
 import { Crest, DIM } from "./drawing-parts";
 import { useCast } from "./news-data";
+import type { FigureOf } from "./news-people";
 
 // The covers with clubs and no people (plan 22; #2255).
 
@@ -67,7 +67,7 @@ function Crests({
 const columnsOf = (count: number, limits: readonly number[]) =>
 	1 + limits.filter((limit) => count > limit).length;
 
-/** Who goes on in the light and, if any, who is out in the dark. */
+/** Who goes on in the light, who is out in the dark, or those that there are. */
 export function ClubsCover({
 	left,
 	out = [],
@@ -75,19 +75,22 @@ export function ClubsCover({
 	left: readonly string[];
 	out?: readonly string[];
 }) {
-	if (!out.length)
+	if (!out.length || !left.length) {
+		const clubs = left.length ? left : out;
 		return (
 			<>
-				<Zone colour={LIT} />
+				<Zone colour={left.length ? LIT : NIGHT} />
 				<Slab colour={LIGHT} left={8} width={2.6} />
 				<Slab colour={LIGHT} left={89} width={2.6} />
 				<Crests
-					clubs={left}
-					columns={columnsOf(left.length, [1, 2, 3, 12, 15])}
+					clubs={clubs}
+					columns={columnsOf(clubs.length, [1, 2, 3, 12, 15])}
 					className="inset-x-[17%] inset-y-[10%]"
+					isDim={!left.length}
 				/>
 			</>
 		);
+	}
 	return (
 		<>
 			<Zone colour={LIT} />
@@ -170,7 +173,7 @@ export function SpentCover({ rows }: Pick<FigureOf<"table">, "rows">) {
 				{rows.map(({ club, value }) => (
 					<span key={club} className="flex h-full w-1/5 min-w-0 flex-col">
 						<span className="flex min-h-0 flex-1 flex-col items-center justify-end gap-[4cqh]">
-							<Crest club={club} className="h-[17cqh] w-[13cqw]" />
+							<CellCrest club={club} className="h-[17cqh] w-[13cqw]" />
 							<i
 								aria-hidden="true"
 								className="w-3/5 skew-x-[-11deg]"
