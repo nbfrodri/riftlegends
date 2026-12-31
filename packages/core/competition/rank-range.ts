@@ -47,11 +47,12 @@ function largest(
 	able[0] = 1;
 	let most = 0;
 	for (let mask = 1; mask < able.length; mask++) {
-		const members = teams.filter((_, i) => mask & (1 << i));
 		const smaller = teams.every(
 			(_, i) => !(mask & (1 << i)) || able[mask ^ (1 << i)],
 		);
-		if (!smaller || !fits(new Set(members))) continue;
+		if (!smaller) continue;
+		const members = teams.filter((_, i) => mask & (1 << i));
+		if (!fits(new Set(members))) continue;
 		able[mask] = 1;
 		most = max(most, members.length);
 	}
@@ -76,11 +77,19 @@ function rangeByWins(
 	const others = fixtures.filter((fixture) => !own.includes(fixture));
 	const meets = (id: string) =>
 		own.filter(({ a, b }) => a === id || b === id).length;
-	const sum = (set: ReadonlySet<string>, of: (id: string) => number) =>
-		[...set].reduce((total, id) => total + of(id), 0);
+	/** Read once each: the sets ask for them thousands of times. */
+	const each = (of: (id: string) => number) => {
+		const values = new Map(rivals.map((id) => [id, of(id)]));
+		return (id: string) => values.get(id) ?? 0;
+	};
+	const sum = (set: ReadonlySet<string>, of: (id: string) => number) => {
+		let total = 0;
+		for (const id of set) total += of(id);
+		return total;
+	};
 
 	// At worst the team loses all it has left: who can win at least as many?
-	const short = (id: string) => won(team) - won(id) - meets(id);
+	const short = each((id) => won(team) - won(id) - meets(id));
 	const level = rivals.filter((id) => short(id) <= 0).length;
 	const catching = largest(
 		rivals.filter((id) => short(id) > 0),
@@ -89,7 +98,7 @@ function rangeByWins(
 			others.filter(({ a, b }) => set.has(a) || set.has(b)).length,
 	);
 	// At best it wins it all: who can be held to that many wins?
-	const room = (id: string) => won(team) + own.length - won(id);
+	const room = each((id) => won(team) + own.length - won(id));
 	const held = largest(
 		rivals.filter((id) => room(id) >= 0),
 		(set) =>
@@ -147,13 +156,21 @@ export function leagueRange(
 		(product, { bestOf }) => product * (bestOf + 1),
 		1,
 	);
-	if (count > ways) return rangeByWins(team, teams, results, fixtures);
+	const byWins = rangeByWins(team, teams, results, fixtures);
+	if (count > ways || byWins.best === byWins.worst) return byWins;
 	let ends: SeriesResult[][] = [[...results]];
 	for (const fixture of fixtures)
 		ends = ends.flatMap((end) =>
 			scoresOf(fixture).map((score) => [...end, score]),
 		);
-	return ends.map((end) => placesOf(team, table(end))).reduce(union);
+	let range: RankRange | undefined;
+	for (const end of ends) {
+		const places = placesOf(team, table(end));
+		range = range ? union(range, places) : places;
+		// No criterion takes it out of its places by wins: the rest add nothing.
+		if (range.best <= byWins.best && range.worst >= byWins.worst) break;
+	}
+	return range ?? byWins;
 }
 
 const union = (x: RankRange, y: RankRange): RankRange => ({
