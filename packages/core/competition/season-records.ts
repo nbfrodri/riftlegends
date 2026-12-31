@@ -1,6 +1,7 @@
 import type { MapSnapshot } from "@rift-legends/contracts";
 import { viewMatch } from "../draft/match-view";
 import { summarizeGames } from "../draft/summary";
+import { CS_SAVED_SINCE } from "../match/creep-score";
 import type { SeriesStage } from "../match/mental";
 import { recountCs } from "../match/recount-cs";
 import type { Emitted } from "../server/dispatcher";
@@ -179,13 +180,6 @@ function replayed(content: SeasonContent, record: SeriesRecord, owner: object) {
 	}
 	return unavailable(record);
 }
-
-/**
- * The first simulation whose every saved snapshot has the CS of the game.
- * #1174 came without a new version, so some games of 38 still have the
- * cosmetic one; counting again those that do not gives the same CS.
- */
-const CS_SAVED_SINCE = 39;
 
 /**
  * A stored timeline with the CS each game was played with. Since #1174 it is

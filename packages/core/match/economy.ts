@@ -165,28 +165,29 @@ const LANE_FARM = 150;
 /**
  * Lane farm of one event, by side and role (#1174): the farm of a lane trade,
  * to its winner's laners. The gold of its kills (the kill, its victim's level,
- * first blood or shutdown, a solo bonus or the assist bag) is not farm: the
- * rest is the lane gold, which farms up to `LANE_FARM`. Any other event farms
- * nothing. `soloGold`: the bonus of a solo kill, which only older games have.
+ * first blood or shutdown, or the assist bag) is not farm: the rest is the lane
+ * gold, which farms up to `LANE_FARM`. Any other event farms nothing. Without
+ * `economy`, a game whose every lane trade paid the whole of it (before #1258):
+ * its kills paid something else, which its rules no longer say (#2186).
  */
 export function laneFarmByRole(
 	event: MatchEvent,
-	economy: MatchContent["rules"]["economy"],
-	soloGold = 0,
+	economy: MatchContent["rules"]["economy"] | false,
 ): Record<Side, number[]> {
 	const farm = { blue: ROLES.map(() => 0), red: ROLES.map(() => 0) };
 	const lane = LANE_SHARE[event.zone];
 	if (event.kind !== "lane" || !lane) return farm;
-	const kills = event.kills.reduce(
-		(sum, k) =>
-			sum +
-			killGold([k], economy) +
-			killerExtra(k) +
-			assistPrice(k) +
-			(k.firstBlood?.assistGold ?? 0) +
-			(k.soloKill ? soloGold : 0),
-		0,
-	);
+	const kills = economy
+		? event.kills.reduce(
+				(sum, k) =>
+					sum +
+					killGold([k], economy) +
+					killerExtra(k) +
+					assistPrice(k) +
+					(k.firstBlood?.assistGold ?? 0),
+				0,
+			)
+		: 0;
 	const laneGold = max(0, event.gold[event.side] - kills);
 	farm[event.side] = split(min(LANE_FARM, laneGold), lane);
 	return farm;

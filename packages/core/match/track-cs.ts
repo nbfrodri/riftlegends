@@ -4,14 +4,10 @@ import {
 	ROLES,
 	type Side,
 } from "@rift-legends/contracts";
-import { creepScore, JUNGLE_SINCE } from "./creep-score";
+import { CS_SAVED_SINCE, creepScore, JUNGLE_SINCE } from "./creep-score";
 import { trackDown } from "./dead-passive";
 import { farmed, laneFarmByRole, type Slot } from "./economy";
 import { epicCs, jungleFarm } from "./jungle-farm";
-
-/** What a solo kill in top or mid paid on top before version 91 (#2186). */
-const OLD_SOLO_GOLD = 50;
-const NO_SOLO_GOLD_SINCE = 91;
 
 const JUNGLE = ROLES.indexOf("jungle");
 const SIDES: readonly Side[] = ["blue", "red"];
@@ -29,8 +25,7 @@ export function trackCs(
 	sim?: number,
 ) {
 	const apart = sim === undefined || sim >= JUNGLE_SINCE;
-	const soloGold =
-		sim !== undefined && sim < NO_SOLO_GOLD_SINCE ? OLD_SOLO_GOLD : 0;
+	const paidToday = sim === undefined || sim >= CS_SAVED_SINCE;
 	const role = farmed(economy.passive);
 	const { pace } = jungleFarm(economy.passive, farming);
 	const down = trackDown(slots, { blue: role, red: role }, apart);
@@ -43,7 +38,7 @@ export function trackCs(
 	return {
 		record(event: MatchEvent) {
 			down.add(event);
-			const lane = laneFarmByRole(event, economy, soloGold);
+			const lane = laneFarmByRole(event, paidToday && economy);
 			for (const side of SIDES)
 				lane[side].forEach((gold, i) => {
 					add(extra[side], i, gold);
