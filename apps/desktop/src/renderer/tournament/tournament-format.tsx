@@ -7,6 +7,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@rift-legends/ui-kit/components/select";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -27,12 +28,15 @@ const PLAYOFF_SIZES = ["2", "4", "8", "16"] as const;
 export function Setting(props: {
 	title: string;
 	note?: string | undefined;
+	tooltip?: string;
 	children: ReactNode;
 }) {
 	return (
 		<div className="border-line border-t py-[clamp(6px,1vh,12px)] first:border-t-0 first:pt-0">
 			<div className="flex items-center justify-between gap-4">
-				<h3 className="font-semibold">{props.title}</h3>
+				<Tooltip focusable content={props.tooltip} disabled={!props.tooltip}>
+					<h3 className="font-semibold">{props.title}</h3>
+				</Tooltip>
 				{props.children}
 			</div>
 			{props.note && (

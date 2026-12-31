@@ -86,7 +86,7 @@ export function quickYear(
 	seed: number,
 	results = 0,
 	other: Partial<
-		Pick<ReturnType<typeof realSeason>, "year"> & {
+		Pick<ReturnType<typeof realSeason>, "year" | "teams"> & {
 			competitions: readonly object[];
 		}
 	> = {},

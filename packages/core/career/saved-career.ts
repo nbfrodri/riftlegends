@@ -28,6 +28,7 @@ import {
 } from "./saved-season";
 import { withSeriesStaff } from "./staff";
 import { type StaffFact, tenuresOf } from "./staff-tenure";
+import { withStaffYears } from "./staff-years";
 import {
 	aligned,
 	readState,
@@ -78,6 +79,7 @@ export function saveCareer(
 		set,
 		seed,
 		development,
+		staffDevelopment,
 		sacking,
 		sackingChosen,
 		objectives,
@@ -103,6 +105,9 @@ export function saveCareer(
 				development,
 				(years) => new StateJson(writeState(savedYears(years))),
 			),
+			...(staffDevelopment?.length && {
+				staffDevelopment: unchanged(staffDevelopment),
+			}),
 			// A save writes only the pages that differ (#2050): the contracts, which
 			// few commands change, keep their place, and the season follows them.
 			contracts: aligned(writeState(contracts)),
@@ -188,7 +193,12 @@ export function readCareer(
 		...career
 	} = saved.state;
 	const development = readYears(savedDevelopment);
-	const aged = careerChemistry(withYears(content, content, development));
+	const aged = careerChemistry(
+		withStaffYears(
+			withYears(content, content, development),
+			career.staffDevelopment,
+		),
+	);
 	const loaded = readKeptSeason(kept, saved.records, aged);
 	const season = {
 		...seasonOf(career.set, loaded.season?.content ?? aged),

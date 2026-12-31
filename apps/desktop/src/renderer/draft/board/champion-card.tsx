@@ -131,9 +131,7 @@ export function ChampionCard({
 					/>
 				</div>
 				<div className="min-w-0 flex-1">
-					<p className="text-[10px] font-semibold uppercase tracking-wider text-action">
-						{t("draft.card.title")}
-					</p>
+					<p className="sr-only">{t("draft.card.title")}</p>
 					<h3
 						className={`break-words font-display font-bold leading-tight tracking-heading ${large ? "text-3xl" : "text-[18px]"}`}
 					>

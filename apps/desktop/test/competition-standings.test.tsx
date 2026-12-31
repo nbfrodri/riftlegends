@@ -438,6 +438,29 @@ describe("standings in the competition hub (U3)", () => {
 		return { router, user: userEvent.setup() };
 	}
 
+	test("international places replace the not-started message", async () => {
+		const api = hostCore();
+		const query = api.query.getMockImplementation() as (
+			q: unknown,
+		) => Promise<{ ok: boolean; view?: unknown }>;
+		api.query.mockImplementation((async (q: { kind: string }) => {
+			if (q.kind === "competition.standings") return { ok: true, view: null };
+			if (q.kind === "competition.destinations")
+				return {
+					ok: true,
+					view: [{ from: 1, to: 3, competition: "worlds" }],
+				};
+			return query(q);
+		}) as never);
+		const router = createAppRouter("/sandbox/rift-league");
+		await renderWithCore(<RouterProvider router={router} />, api);
+		const table = await screen.findByRole("table", {
+			name: "Standings: Regular",
+		});
+		expect(table.textContent).toContain("Worlds");
+		expect(screen.queryByText("This stage has not started yet")).toBeNull();
+	});
+
 	test("opens on the Standings tab with the stage in play", async () => {
 		await openHub();
 		const regular = await screen.findByRole(

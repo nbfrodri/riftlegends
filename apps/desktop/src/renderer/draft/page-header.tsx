@@ -1,6 +1,5 @@
 import type { DraftView } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { teamsInOrder } from "../series-order";
@@ -127,14 +126,6 @@ export function PageHeader({
 				<nav aria-label={t("draft.crumb.label")}>
 					<ol className="mb-1 flex items-center gap-2 text-[13px] text-muted short:mb-0">
 						<li>{inSeason?.crumb ?? t("draft.crumb.root")}</li>
-						<li aria-hidden="true">
-							<ChevronRight className="size-3.5" />
-						</li>
-						<li aria-current="page">
-							{stage === "match" && score
-								? t("draft.score.game", { game: score.game })
-								: t(`draft.stage.${stage}.crumb`)}
-						</li>
 					</ol>
 				</nav>
 				<h1

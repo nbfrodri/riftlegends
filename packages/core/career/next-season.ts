@@ -23,6 +23,7 @@ import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
 import { openOffseason } from "./season-days";
 import { squadPopularity } from "./squad-popularity";
+import { developStaff, withStaffYears } from "./staff-years";
 import { handOver, retireIdle } from "./succession";
 import { dayOf } from "./waiting";
 
@@ -98,22 +99,32 @@ function openYear(career: Career, closed: RunningSeason) {
 		...offseason.season,
 		content: closed.content,
 	});
+	const staff = developStaff(career, closed);
+	const { staffDevelopment } = staff;
+	const content = withStaffYears(aged.content, staffDevelopment);
+	const { pairs } = closed.content;
 	const opened = {
 		...offseason.season,
-		...(closed.content.pairs && { previousPairs: closed.content.pairs }),
+		...(pairs && { previousPairs: pairs }),
 		...(closed.newPairs && { newPairs: true }),
-		content: aged.content,
+		content,
 	};
 	const session = {
 		...created.state,
-		...seasonOf(career.set, aged.content),
+		...seasonOf(career.set, content),
 		season: opened,
 	};
 	return {
 		ok: true as const,
 		session,
 		development: aged.development,
-		facts: [...created.facts, ...offseason.facts, ...aged.facts],
+		staffDevelopment,
+		facts: [
+			...created.facts,
+			...offseason.facts,
+			...aged.facts,
+			...staff.facts,
+		],
 	};
 }
 
@@ -122,7 +133,7 @@ function openYear(career: Career, closed: RunningSeason) {
  * answers every offer first (W2); without a club, the new season has no user
  * and no objectives, only the preseason's offers (W4).
  * Its facts are the new season's, the day it opens on, what the year makes
- * of the players (plan 16), every club's budget (plan 30), then
+ * of players and staff (plans 16 and 29), every club's budget (plan 30), then
  * `career.objectivesSet`, then the closed season's offers that lapse and the
  * preseason's (plan 14 §6, O7), then the market's and the players' requests
  * that nobody answered, the contracts that end (plan 17, R5), the managers
@@ -140,7 +151,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	if (offersToAnswer(career.offers, !career.sacked).length) return wrongAction;
 	const year = openYear(career, closed);
 	if (!year.ok) return year;
-	const { session, development } = year;
+	const { session } = year;
 	const opened = session.season;
 	const result = closedResult(career, closed.year);
 	const records = withClosedSeason(career, closed);
@@ -158,7 +169,8 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	const objectiveChanges = career.objectiveChanges.filter(
 		({ season: changed }) => changed >= closed.year,
 	);
-	const carried = { finances, objectiveChanges, development };
+	const { development, staffDevelopment } = year;
+	const carried = { finances, objectiveChanges, development, staffDevelopment };
 	const board = career.sacked
 		? null
 		: clubObjectives(opened, carried)(career.team);
