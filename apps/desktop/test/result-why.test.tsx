@@ -11,7 +11,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import es from "../../../packages/i18n/locales/es.json" with { type: "json" };
 import type { GameResult } from "../src/renderer/draft/result-data";
-import { ResultWhy } from "../src/renderer/draft/result-why";
+import { GameReport } from "../src/renderer/draft/result-game";
+import { VariantC as ResultWhy } from "../src/renderer/draft/result-variants";
 import type { CoreApi } from "../src/shared/bridge";
 import { oddsRange } from "./draft-core";
 import { renderWithCore } from "./season-core";
@@ -67,7 +68,7 @@ const game = (more: Partial<GameResult> = {}) =>
 		disputes: [
 			dispute("baron", 28, { gold: 90, objectiveControl: 40, vision: -10 }),
 			dispute("fight", 31, { gold: 80, chemistry: 50, teamfight: 20 }),
-			dispute("tower", 33, { gold: 70 }),
+			dispute("tower", 20, { gold: 70 }),
 		],
 		...more,
 	}) as GameResult;
@@ -101,13 +102,13 @@ async function show({
 
 const reasons = () => within(screen.getByRole("list")).getAllByRole("listitem");
 
-describe("the heading speaks to the user", () => {
+describe("the heading says whose reasons they are", () => {
 	test.each([
 		["es-ES", "forge", "Por qué habéis ganado"],
-		["es-ES", "shoal", "Por qué habéis perdido"],
-		["es-ES", null, "Por qué ganó Forge"],
+		["es-ES", "shoal", "Por qué ha ganado Forge"],
+		["es-ES", null, "Por qué ha ganado Forge"],
 		["en-US", "forge", "Why you won"],
-		["en-US", "shoal", "Why you lost"],
+		["en-US", "shoal", "Why Forge won"],
 		["en-US", null, "Why Forge won"],
 	])("%s, playing as %s: %s", async (locale, mine, heading) => {
 		await show({ locale, mine });
@@ -117,19 +118,19 @@ describe("the heading speaks to the user", () => {
 });
 
 describe("the decisive disputes", () => {
-	test("each says when, what and the reason that weighed most, without repeating it", async () => {
+	test("each says when, what and, in a few words, the reason that weighed most, in the order they were played", async () => {
 		await show();
 		expect(reasons().map((item) => item.textContent)).toEqual([
-			expect.stringMatching(/27:05.*Barón.*La ventaja de oro/),
-			expect.stringMatching(/30:05.*Pelea.*Una mejor química/),
-			// Nothing else explains it: the gold is said again.
-			expect.stringMatching(/32:05.*Torre.*La ventaja de oro/),
+			// Nothing else explains it: the gold of the baron, more decisive, again.
+			expect.stringMatching(/19:05.*Torre.*Ventaja de oro/),
+			expect.stringMatching(/27:05.*Barón.*Ventaja de oro/),
+			expect.stringMatching(/30:05.*Pelea.*Mejor química/),
 		]);
 	});
 
 	test("the rest of what helped is in the tooltip and in the description, by keyboard", async () => {
 		await show();
-		const tile = within(reasons()[0] as HTMLElement).getByRole("group", {
+		const tile = within(reasons()[1] as HTMLElement).getByRole("group", {
 			name: "Barón para Forge",
 		});
 		expect(tile.getAttribute("aria-description")).toContain(
@@ -137,6 +138,11 @@ describe("the decisive disputes", () => {
 		);
 		// What held the winner back is not why it won.
 		expect(tile.getAttribute("aria-description")).not.toContain("visión");
+		// The whole reason, which the panel shortens.
+		expect(tile.getAttribute("aria-description")).toContain(
+			"La ventaja de oro",
+		);
+		await userEvent.tab();
 		await userEvent.tab();
 		expect(document.activeElement).toBe(tile);
 		expect((await screen.findByRole("tooltip")).textContent).toContain(
@@ -155,9 +161,19 @@ describe("the decisive disputes", () => {
 		expect(text).not.toContain(es["draft.result.cause.tempo"]);
 	});
 
-	test("a game with none shows nothing", async () => {
-		await show({ result: game({ disputes: [] }) });
-		expect(screen.queryByRole("heading")).toBeNull();
+	test("a game with none shows no reasons", async () => {
+		const core = { query: vi.fn(), subscribe: () => () => {} };
+		await renderWithCore(
+			<GameReport
+				game={game({ disputes: [] })}
+				summary={undefined}
+				showWinner
+				mine="forge"
+			/>,
+			core as unknown as CoreApi,
+			"es-ES",
+		);
+		expect(screen.queryByText(/Por qué/)).toBeNull();
 	});
 });
 
@@ -174,20 +190,20 @@ describe("the chemistry names its pair", () => {
 	};
 
 	test.each([
-		["es-ES", "blue", "La química de Forgebot y Forgesupport"],
-		["es-ES", "red", "La poca química de Shoalbot y Shoalsupport"],
-		["en-US", "blue", "The chemistry of Forgebot and Forgesupport"],
-		["en-US", "red", "The poor chemistry of Shoalbot and Shoalsupport"],
+		["es-ES", "blue", "Química Forgebot–Forgesupport"],
+		["es-ES", "red", "Poca química Shoalbot–Shoalsupport"],
+		["en-US", "blue", "Chemistry Forgebot–Forgesupport"],
+		["en-US", "red", "Poor chemistry Shoalbot–Shoalsupport"],
 	] as const)("%s, a pair of %s", async (locale, side, text) => {
 		await show({ locale, result: pair(side) });
-		const item = reasons()[1] as HTMLElement;
+		const item = reasons()[2] as HTMLElement;
 		expect(item.textContent).toContain(text);
 		expect(item.querySelectorAll("[data-portrait]")).toHaveLength(2);
 	});
 
 	test("a pair that favours the other side is not named", async () => {
 		await show({ result: pair("red", "red") });
-		expect(reasons()[1]?.textContent).toContain("Una mejor química");
+		expect(reasons()[2]?.textContent).toContain("Mejor química");
 	});
 });
 
