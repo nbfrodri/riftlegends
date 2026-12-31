@@ -387,8 +387,8 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource-variable/unbounded':
-        specifier: 5.3.1
-        version: 5.3.1
+        specifier: 6.0.1
+        version: 6.0.1
       '@tanstack/react-table':
         specifier: 9.3.8
         version: 9.3.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -862,8 +862,8 @@ packages:
   '@fontsource-variable/archivo@5.3.1':
     resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
 
-  '@fontsource-variable/unbounded@5.3.1':
-    resolution: {integrity: sha512-05+bMKGnxFdMNZwlXijz5sETGkd5/pWTGkNPS9FVLzzFmFA/88J8wMBt+vQTT7Ta6dcnXwm7m0h1cWeSVN0/Pw==}
+  '@fontsource-variable/unbounded@6.0.1':
+    resolution: {integrity: sha512-aaDZu2l9bA++xvcAwsgMe38dqDE7Zz6QT9dD4FinDJQQHIxJz6ZzHWJKb3YgB9MMWxa+H68blW2BkupmAdjvKw==}
 
   '@inquirer/ansi@2.1.0':
     resolution: {integrity: sha512-63GU5AD9KhNbWM0jlhHoMJTEFck2upFOPxHlnCKf3xYTV3rjTUUQfodihmTnfYQzMLS29oy8lK/gA1eJgu4bhA==}
@@ -3635,7 +3635,7 @@ snapshots:
 
   '@fontsource-variable/archivo@5.3.1': {}
 
-  '@fontsource-variable/unbounded@5.3.1': {}
+  '@fontsource-variable/unbounded@6.0.1': {}
 
   '@inquirer/ansi@2.1.0': {}
 
