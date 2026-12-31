@@ -9,11 +9,12 @@ import { reject } from "../server/reject";
 import { withDevelopment } from "./aging";
 import { applyAiVerdicts } from "./ai-boards";
 import { newlyInDanger } from "./board-view";
-import { type CareerState, createCareer } from "./career";
+import type { CareerState } from "./career";
 import { acceptOffer, declineOffer } from "./club-change";
 import { clubFansView } from "./club-fans-view";
 import { clubManager } from "./club-manager";
 import { careerTeams } from "./clubs";
+import { createCareer } from "./create-career";
 import { answerDilemma, dilemmaView } from "./dilemmas/answer";
 import { withDilemmas } from "./dilemmas/cycle";
 import { promisesView } from "./dilemmas/promises-view";
@@ -221,6 +222,7 @@ export const careerDispatcher = createDispatcher<CareerState>()(
 			"competition.destinations": fromSeason(
 				queries["competition.destinations"],
 			),
+			"competition.race": fromSeason(queries["competition.race"]),
 			"competition.bracket": fromSeason(queries["competition.bracket"]),
 			"competition.draw": fromSeason(queries["competition.draw"]),
 			"competition.schedule": fromSeason(queries["competition.schedule"]),

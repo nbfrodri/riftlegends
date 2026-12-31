@@ -8,6 +8,7 @@ import {
 	type RealHonours,
 	realHonours,
 } from "@rift-legends/contracts";
+import { withBirthYear } from "../staff/aging";
 import { contentVersionOf, playerContentVersionOf } from "../version";
 import { identities, rules, spellCooldowns } from "./data";
 import { withoutPersonality } from "./personalities";
@@ -23,6 +24,7 @@ import {
 import playerStats from "./real/player-stats.json";
 import players from "./real/players.json";
 import staff from "./real/staff.json";
+import { staff as staffSources } from "./real/staff-roles.json";
 import summoners from "./real/summoners.json";
 import teamStats from "./real/team-stats.json";
 import teams from "./real/teams.json";
@@ -147,7 +149,19 @@ export function loadRealCareerContent() {
 		honours,
 		season,
 	} = loadRealContent();
-	return { content, match, version, previousSeason, honours, season };
+	// Only the new career consults Leaguepedia. Its copy keeps the estimate.
+	const since = new Map(staffSources.map((row) => [row.id, row.since]));
+	const members = match.staff?.map((member) =>
+		withBirthYear(member, since.get(member.id)),
+	);
+	return {
+		content,
+		match: members ? { ...match, staff: members } : match,
+		version,
+		previousSeason,
+		honours,
+		season,
+	};
 }
 
 let exhibitionVersion: number | undefined;
