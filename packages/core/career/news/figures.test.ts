@@ -158,11 +158,6 @@ describe("what the screen draws of an item", () => {
 		});
 	});
 
-	it("says until when someone signs, once the fact does", () => {
-		const { items } = week([moved("shoal-top", { untilSeason: 2028 })]);
-		expect(items[0]?.figure).toMatchObject({ kind: "move", until: 2028 });
-	});
-
 	it("says which club a free agent of this week has left", () => {
 		const { items } = week([
 			{
@@ -172,10 +167,7 @@ describe("what the screen draws of an item", () => {
 			moved("shoal-top", { from: null, untilSeason: YEAR + 1 }),
 		]);
 		expect(items.map(({ figure }) => figure)).toEqual([
-			{
-				...{ kind: "move", from: "shoal", to: "breakwater" },
-				until: YEAR + 1,
-			},
+			{ kind: "move", from: "shoal", to: "breakwater" },
 		]);
 	});
 
@@ -183,12 +175,12 @@ describe("what the screen draws of an item", () => {
 		for (const type of ["contract.expired", "contract.released"]) {
 			const left = { type, day: 11, player: "shoal-top", team: "shoal" };
 			expect(week([left]).items[0]?.figure).toEqual({
-				...{ kind: "move", from: "shoal", to: null, until: null },
+				...{ kind: "move", from: "shoal", to: null },
 			});
 		}
 	});
 
-	it("says where a head coach comes from, and until when", () => {
+	it("says where a head coach comes from", () => {
 		const signed = {
 			...{ type: "staff.signed", day: 11, person: "coach-a", fee: 0 },
 			...{ from: "shoal", to: "breakwater", post: { role: "headCoach" } },
@@ -196,10 +188,7 @@ describe("what the screen draws of an item", () => {
 		};
 		expect(week([signed]).items[0]).toMatchObject({
 			template: "coachFrom",
-			figure: {
-				...{ kind: "move", from: "shoal", to: "breakwater" },
-				until: YEAR + 2,
-			},
+			figure: { kind: "move", from: "shoal", to: "breakwater" },
 		});
 	});
 

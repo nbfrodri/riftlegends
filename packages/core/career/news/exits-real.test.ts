@@ -130,6 +130,24 @@ describe("a season of the real calendar", { timeout: 240_000 }, () => {
 		expect(drawn).toBeGreaterThan(100);
 	});
 
+	it("draws nobody as still in once an event is over (#2255)", () => {
+		const { splits, splitOf, factAt } = year();
+		const teams = ["T1", "Gen.G", "G2 Esports", "Team WE", "Team Vitality"];
+		const last = teams.flatMap((club) =>
+			itemsOf(club).filter((item) => {
+				if (item.template !== "eventOut") return false;
+				const all = splits.get(splitOf(factAt(item))) ?? [];
+				return all.at(-1)?.position === factAt(item).position;
+			}),
+		);
+		expect(last.length).toBeGreaterThan(0);
+		for (const { figure, values } of last)
+			expect(figure).toEqual({
+				kind: "clubs",
+				clubs: values.clubs?.map((club) => ({ club, isOut: true })),
+			});
+	});
+
 	it("tells who misses the playoffs of the LCP when its table ends", () => {
 		const { graph, factAt } = year();
 		// Of the club that wins it, whose item names who is out.

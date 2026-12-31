@@ -5,6 +5,7 @@ import {
 	newsSeasonView,
 	newsView,
 } from "@rift-legends/contracts";
+import { DRAWING } from "../src/renderer/assets/photo-framing";
 import type { careersCore } from "./careers-core";
 import { withView } from "./with-view";
 
@@ -32,6 +33,11 @@ export function newsItem(change: object): NewsItem {
 		...change,
 	} as NewsItem;
 }
+
+/** Whether someone without a photo is drawn in a suit and not in a jersey. */
+export const isInSuit = (drawn: Element) =>
+	drawn.querySelector("foreignObject")?.getAttribute("x") ===
+	String(DRAWING.crest.staff.x);
 
 interface Season {
 	readonly year: number;

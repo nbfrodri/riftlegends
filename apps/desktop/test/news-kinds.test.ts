@@ -21,7 +21,7 @@ const clubs = (left: number, out: number): NewsFigure => ({
 		})),
 	],
 });
-const move = { kind: "move", from: "shoal", to: club, until: null };
+const move = { kind: "move", from: "shoal", to: club };
 const outcome = (how: string, amount?: number, kind = "transfers") => ({
 	...{ kind: "outcome", outcome: how },
 	amounts: amount ? [{ kind, season: "next", amount }] : [],
@@ -68,6 +68,10 @@ const STORIES: [
 	[
 		["event", "eventOut", {}, clubs(3, 5)],
 		...(["muted", "3", "siguen", "3", "still in"] as const),
+	],
+	[
+		["event", "eventOut", { clubs: ["a"] }, clubs(0, 2)],
+		...(["muted", "2", "fuera", "2", "out"] as const),
 	],
 	[
 		["playoffs", "playoffsOut", { count: 5 }, clubs(5, 3)],

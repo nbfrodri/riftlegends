@@ -70,6 +70,9 @@ describe("the five of a club", () => {
 			// Of other clubs, after it.
 			game(["sunspoke", "breakwater"]),
 			series(["sunspoke", "breakwater"], [1, 0]),
+			// Of Shoal with others, once the week is over.
+			game(teams, {}, { "shoal-top": "shoal-other" }),
+			series(teams, [1, 0], 18),
 		];
 		const { items } = week(last, { before: run(4, 4) });
 		expect(streakOf(items)?.fives).toEqual([

@@ -247,7 +247,7 @@ describe("a player against the club he left", () => {
 					...{ player: "shoal-top", club: "forge", rival: "shoal" },
 					...{ score: [1, 0], competition: LEAGUE },
 				},
-				figure: { kind: "move", from: "shoal", to: "forge", until: null },
+				figure: { kind: "move", from: "shoal", to: "forge" },
 				link: { to: "player", player: "shoal-top" },
 			},
 		]);

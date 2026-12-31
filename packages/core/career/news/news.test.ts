@@ -463,8 +463,7 @@ describe("a week of news", () => {
 				people: [{ kind: "player", id: "shoal-top" }],
 				clubs: ["breakwater", "shoal"],
 				link: { to: "player", player: "shoal-top" },
-				// Its fact is of a time when it did not say until when.
-				figure: { kind: "move", from: "shoal", to: "breakwater", until: null },
+				figure: { kind: "move", from: "shoal", to: "breakwater" },
 			},
 			{
 				id: `danger:${first + 2}:sunspoke`,
