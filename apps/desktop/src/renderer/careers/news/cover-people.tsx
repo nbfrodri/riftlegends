@@ -292,7 +292,8 @@ export function BestCover({
 									id={player}
 									club={club}
 									className={cn(
-										"absolute inset-x-[-4%] bottom-0",
+										// Over the slab of the next one, which leans under them.
+										"absolute inset-x-[-4%] bottom-0 z-1",
 										isBest ? "h-[88%]" : "h-[76%]",
 									)}
 								/>
