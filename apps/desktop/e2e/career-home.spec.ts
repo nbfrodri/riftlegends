@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
+import type { CareerOverview } from "@rift-legends/contracts";
 import { enterCareer } from "./career-entry-flow";
+import { careerSession } from "./career-session";
 import { expectToFit } from "./fit";
 import { expect, test } from "./fixtures";
 
@@ -82,6 +84,7 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	for (const size of [
 		{ width: 1280, height: 720 },
 		{ width: 1366, height: 768 },
+		{ width: 1920, height: 1080 },
 	]) {
 		await appWindow.setViewportSize(size);
 		await expect(
@@ -89,6 +92,17 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		).not.toHaveCount(0);
 		expect(await fits(appWindow)).toBe(true);
 		expect(await spilled(home), `${size.width}px`).toEqual([]);
+		// The hover of a table's row reaches the edge of its panel (#1491).
+		const [table, row] = await home
+			.getByRole("region", { name: "Standings" })
+			.locator("tbody tr")
+			.first()
+			.evaluate((el) =>
+				[el.closest("table") as Element, el].map(
+					(box) => box.getBoundingClientRect().right,
+				),
+			);
+		expect(row).toBeCloseTo(table as number, 0);
 	}
 
 	// The season opens with the board's meeting (#817), before any day.
@@ -177,8 +191,7 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 	).toHaveCount(5);
 	expect(await fits(appWindow)).toBe(true);
 
-	// #1996: at any size, nothing leaves its block and the hover of a table's
-	// row reaches the edge of its panel (#1491).
+	// #1996: at any size, nothing leaves its block.
 	for (const size of [
 		{ width: 1280, height: 720 },
 		{ width: 1366, height: 768 },
@@ -187,16 +200,6 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		await appWindow.setViewportSize(size);
 		expect(await fits(appWindow)).toBe(true);
 		expect(await spilled(home), `${size.width}px`).toEqual([]);
-		const [table, row] = await home
-			.getByRole("region", { name: "Standings" })
-			.locator("tbody tr")
-			.first()
-			.evaluate((el) =>
-				[el.closest("table") as Element, el].map(
-					(box) => box.getBoundingClientRect().right,
-				),
-			);
-		expect(row).toBeCloseTo(table as number, 0);
 	}
 	await appWindow.setViewportSize({ width: 1280, height: 720 });
 
@@ -224,4 +227,47 @@ test("Home fits, Continue stops at the user's series and, with Simulate, at the 
 		home.getByText("You have not played a series yet."),
 	).toBeVisible();
 	expect(await fits(appWindow)).toBe(true);
+});
+
+test("the playoff path fits Home and opens the full bracket by keyboard", async ({
+	appWindow: page,
+	electronApp,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	const menu = page.getByRole("navigation", { name: "Main menu" });
+	await expect(menu).toBeVisible();
+	const game = await careerSession(electronApp);
+	await game.send("career.create", {
+		team: "forge",
+		content: "fictional",
+		seed: 11,
+		name: "Playoffs",
+		ironman: false,
+	});
+	for (;;) {
+		const { next } = await game.query<CareerOverview>("career.overview");
+		if (next?.stage === "playoffs") break;
+		const { day } = await game.query<{ day: number | null }>("season.overview");
+		if (day === null) throw new Error("Forge missed the playoffs");
+		const facts = await game.send("season.playDay", { day });
+		const pending = facts.find((f) => f.type === "competition.seriesPending");
+		if (pending)
+			await game.send("season.simulateSeries", { series: pending.series });
+	}
+	await game.end();
+	await page.reload();
+	await enterCareer(electronApp, () =>
+		menu
+			.getByRole("region", { name: "Career" })
+			.getByRole("button", { name: "Continue" })
+			.click(),
+	);
+	const home = page.getByRole("main");
+	const card = home.getByRole("region", { name: "Playoffs" });
+	const match = card.getByRole("button", { name: /Semifinal.*If you win/ });
+	await expect(match).toBeVisible();
+	expect(await fits(page)).toBe(true);
+	expect(await spilled(home)).toEqual([]);
+	await match.press("Enter");
+	await expect(page.getByRole("group", { name: "Bracket" })).toBeVisible();
 });

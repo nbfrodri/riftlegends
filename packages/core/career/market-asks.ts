@@ -1,4 +1,8 @@
-import { MAX_ROUNDS, type MarketNegotiation } from "@rift-legends/contracts";
+import {
+	MAX_ROUNDS,
+	type MarketNegotiation,
+	type MarketTerms,
+} from "@rift-legends/contracts";
 import { decide, inRound, termsOf } from "./market-answers";
 import type { PlayerNegotiation, StaffNegotiation } from "./market-deals";
 import { type MarketPlayer, type MarketState, playerIn } from "./market-people";
@@ -56,6 +60,19 @@ export function asksToday(
 	if (price !== null && (asks.by === "club" || isShort))
 		return { by: "club", amount: price };
 	return theirFigure("player", decide(state, player, offer), offer, asks);
+}
+
+/** The terms of `offer`, with what is asked for today in their place. */
+export function askedTerms(
+	state: MarketState,
+	offer: MarketNegotiation,
+): MarketTerms {
+	const { fee, salary, years } = offer;
+	const asks = asksToday(state, offer);
+	if (!asks) return { fee, salary, years };
+	return asks.by === "club"
+		? { fee: asks.amount, salary, years }
+		: { fee, salary: asks.amount, years };
 }
 
 /** What giving the figure asked for today leads to. */

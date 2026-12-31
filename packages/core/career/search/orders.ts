@@ -22,7 +22,9 @@ function available(state: MarketState) {
 	// A list that comes after the last series would never come.
 	const last = lastSeriesDay(season) ?? day;
 	const posts = teamPositions(career, career.team);
-	return [...posts.analysts, posts.assistantCoach].flatMap((person) => {
+	const { analysts, assistantCoach, sportingDirector } = posts;
+	const eligible = [...analysts, assistantCoach, sportingDirector];
+	return eligible.flatMap((person) => {
 		if (!person || career.searches?.running.some((s) => s.person === person))
 			return [];
 		const member = staffIn(state, person);

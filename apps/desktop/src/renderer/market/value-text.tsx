@@ -9,7 +9,8 @@ export function useMoneyRange() {
 	const { t, i18n } = useTranslation();
 	const shown = useSyncExternalStore(currency.subscribe, currency.get);
 	return {
-		short: (range: MoneyRange) => shortRange(range, i18n.language, shown),
+		short: (range: MoneyRange, columnTop?: number) =>
+			shortRange(range, i18n.language, shown, columnTop),
 		spoken: (range: MoneyRange) => spokenRange(range, i18n.language, shown, t),
 	};
 }

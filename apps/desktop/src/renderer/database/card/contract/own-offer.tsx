@@ -4,15 +4,18 @@ import { useTranslation } from "react-i18next";
 import { useGameDate, useSeasonYear } from "../../../careers/career-session";
 import { dayDate } from "../../../competition/names";
 import { TeamCrest } from "../../../draft/team-crest";
+import { useStaffName } from "../../../market/director";
 import { useQuote } from "../../../market/market-data";
 import { isBefore } from "../../../market/window-text";
 import { useMoney } from "../../../money";
+import { Photo } from "../../staff-person";
 import { whyNotSigned } from "./action-state";
 import { Act, Acts, Rounds } from "./acts";
 import { Amounts } from "./amounts";
 import { offerCommand, offerOf } from "./commands";
 import type { ContractFile } from "./contract-data";
 import { ContractTerms } from "./contract-terms";
+import { DirectorAct } from "./hand-over";
 import { MoneyAfter } from "./money-after";
 import { Options } from "./options";
 import { PostLine } from "./post-lane";
@@ -41,6 +44,7 @@ export function OwnOffer(props: TalkProps<Own>) {
 					<OnTheTable {...props} />
 				) : (
 					<div className="grid gap-5">
+						{talk.offer.status === "waiting" && <Handled offer={talk.offer} />}
 						{talk.offer.day !== null && <Waits day={talk.offer.day} />}
 						<ContractTerms file={file} />
 					</div>
@@ -127,6 +131,30 @@ function Answer({
 	);
 }
 
+/** The director has it: why they stopped, if they did (plan 30, U4). */
+function Handled({ offer: { director } }: { offer: Own["offer"] }) {
+	const { t } = useTranslation();
+	const nameOf = useStaffName();
+	if (!director) return null;
+	const { person, stopped } = director;
+	const name = nameOf(person);
+	return (
+		<div className="flex items-center gap-2.5 bg-surface p-2 leading-tight">
+			<Photo person={{ id: person, name }} size="h-10 w-8" />
+			<div className="min-w-0">
+				<b className="block truncate text-[15px]">
+					{t("contract.director.handles", { name })}
+				</b>{" "}
+				{stopped && (
+					<span className="block text-[13px] text-warn">
+						{t(`contract.director.stopped.${stopped}`)}
+					</span>
+				)}
+			</div>
+		</div>
+	);
+}
+
 function Waits({ day }: { day: number }) {
 	const { t, i18n } = useTranslation();
 	const today = useGameDate();
@@ -160,6 +188,7 @@ function OnTheTable({ talk, own }: TalkProps<Own>) {
 	const limits = own.club?.overview.limits;
 	return (
 		<div className="grid gap-5">
+			<Handled offer={offer} />
 			<Seller talk={talk} file={own} />
 			<hr className="border-line" />
 			<Amounts
@@ -271,6 +300,18 @@ function Give(props: TalkProps<Own>) {
 	return (
 		<Acts>
 			<Change {...props} />
+			{talk.offer.director && (
+				<DirectorAct
+					file={own}
+					last={talk.offer}
+					off={off}
+					onClick={() =>
+						props.offer({
+							post: "post" in talk.offer ? talk.offer.post : undefined,
+						})
+					}
+				/>
+			)}
 			<Act
 				main
 				off={off || !quote || !!refusal}

@@ -51,7 +51,6 @@ export interface StageTarget {
 	readonly competition: string;
 	readonly stage: string;
 	readonly name?: SeasonOverview["competitions"][number]["stages"][number]["name"];
-	readonly endDay: number;
 }
 
 /** The user's series that stopped the advance (#482, `competition.seriesPending`). */
@@ -63,6 +62,7 @@ export interface PendingSeries {
 export interface AdvanceRun {
 	readonly mode: AdvanceMode;
 	readonly fromDay: number;
+	/** The day after the last one it plays. */
 	readonly toDay: number;
 	/** The day being played. */
 	readonly day: number;
@@ -93,7 +93,6 @@ export function stageTarget(overview: SeasonOverview): StageTarget | null {
 				competition: target.competition,
 				stage: target.stage,
 				...(target.name && { name: target.name }),
-				endDay: target.endDay,
 			}
 		: null;
 }
@@ -103,10 +102,17 @@ const finished = (overview: SeasonOverview, target: StageTarget) =>
 		.find(({ id }) => id === target.competition)
 		?.stages.find(({ stage }) => stage === target.stage)?.status === "finished";
 
-const seasonEnd = (overview: SeasonOverview) =>
+/** The day after the last series of `target` or, without one, of the season. */
+const endOf = (overview: SeasonOverview, target: StageTarget | null) =>
+	1 +
 	Math.max(
-		...overview.competitions.flatMap(({ stages }) =>
-			stages.map(({ endDay }) => endDay),
+		...overview.competitions.flatMap(({ id, stages }) =>
+			stages
+				.filter(
+					({ stage }) =>
+						!target || (id === target.competition && stage === target.stage),
+				)
+				.map(({ endDay }) => endDay),
 		),
 	);
 
@@ -326,11 +332,8 @@ export function useSeasonAdvance(
 					: mode === "stage"
 						? stageTarget(current)
 						: null;
-				const toDay = resumed
-					? resumed.toDay
-					: mode === "day" || mode === "step"
-						? fromDay + 1
-						: (target?.endDay ?? seasonEnd(current));
+				const isOneDay = mode === "day" || mode === "step";
+				const toDay = isOneDay ? fromDay + 1 : endOf(current, target);
 				const plan = {
 					mode,
 					fromDay: resumed?.fromDay ?? fromDay,
@@ -420,8 +423,10 @@ export function useSeasonAdvance(
 						marketStops(current),
 					);
 					if (!mounted.current) return [];
-					const day = current.day ?? toDay;
-					setRun((shown) => shown && { ...shown, day });
+					// A tiebreaker makes its stage longer.
+					const end = isOneDay ? toDay : endOf(current, target);
+					const day = current.day ?? end;
+					setRun((shown) => shown && { ...shown, day, toDay: end });
 					unseen();
 					if (waiting && !simulate) {
 						setPending(waiting);

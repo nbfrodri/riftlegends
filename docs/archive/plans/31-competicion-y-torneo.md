@@ -26,6 +26,7 @@ La app muestra una **temporada competitiva completa** (seis ligas, First Stand, 
 | Q1 | `season.overview` lista cada competición con sus fases y su estado (`pending`, `live`, `finished`), el día actual, el líder y, al terminar, el campeón | Antes del día 0: todo `pending`, sin líder |
 | Q2 | `competition.standings` da la clasificación **en curso** de una fase, no solo la final | Sin series jugadas: todos a 0 y en orden de sembrado, explicación `none` |
 | Q3 | `competition.bracket` da cada serie del cuadro con sus equipos, su origen («Ganador de SF1») y su resultado | Byes; huecos aún pendientes; final con `reset` |
+| Q3b | El cuadro conserva el puesto de entrada en cada ronda (#2235) | Desempates, play-in, plaza extra, los tres internacionales y equipos sin dato |
 | Q4 | `competition.schedule` filtra por competición, equipo y días; cada serie lleva su id para abrirla | Equipos pendientes como referencia, no como id; un día sin series no aparece |
 | Q5 | `team.profile` da plantilla, últimas 5 series, racha, series de la temporada y estadísticas (series y games, duración media, K/D/A por jugador y campeones más jugados) | Equipo sin series: estadísticas vacías, sin error |
 | Q6 | `series.summary` y `match.view` aceptan el id de una serie de la temporada y devuelven lo mismo que en el draft rápido | Una serie aún no jugada: error `unknown-series` traducido |
@@ -60,6 +61,12 @@ La app muestra una **temporada competitiva completa** (seis ligas, First Stand, 
 | E4 | Textos en ES y EN; guardas existentes en verde (sin subrayado, sin flechas, sin `title` nativo, cursor de mano) |
 
 ## 3. Diseño
+
+### Cómo se le explica al jugador
+
+En el cuadro puedes comparar los puestos de entrada de los dos equipos. La cifra se mantiene aunque cambien de ronda. Enfoca la serie o pasa el ratón para consultar el origen de la plaza. Ver [guía de competición](../../guia/competicion.md#clasificación-y-desempates).
+
+`competition.bracket` calcula `entrySeeds` al leer los resultados de las fases de origen. En modo Torneo recupera las plazas del formato elegido.
 
 ### Navegación
 

@@ -107,6 +107,12 @@ export const competitionQueries = defineQueries({
 		competition: id,
 		stage: stageId,
 	}),
+	/** Whether a team is in the places that go on in its split (#2232). */
+	"competition.race": z.strictObject({
+		competition: id,
+		stage: stageId,
+		team: teamId,
+	}),
 	"competition.bracket": z.strictObject({ competition: id, stage: stageId }),
 	/** The draw of a stage as a ceremony, step by step (plan 33). */
 	"competition.draw": z.strictObject({ competition: id, stage: stageId }),

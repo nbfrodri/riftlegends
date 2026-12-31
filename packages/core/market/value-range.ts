@@ -6,6 +6,7 @@ import { SCOPES } from "../rng/scopes";
 import { deriveSeed, idWords } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { bestAnalyst } from "../staff/analyst";
+import { positionLevel } from "../staff/level";
 import { type MarketValue, times } from "./factors";
 
 const VACANT_QUALITY = 30;
@@ -14,9 +15,18 @@ const VACANT_QUALITY = 30;
 export const appraiserIn = (
 	positions: StaffPositions,
 	members: readonly StaffMember[],
-) => bestAnalyst(positions, members, "talentSpotting");
+) => {
+	const analyst = bestAnalyst(positions, members, "talentSpotting");
+	const person = positions.sportingDirector;
+	const director = person && members.find(({ id }) => id === person);
+	if (!director) return analyst;
+	const rating = positionLevel(director.attributes, "sportingDirector");
+	return analyst && analyst.rating >= rating
+		? analyst
+		: { person: director.id, rating };
+};
 
-/** Resolve once per team. The sporting director joins the comparison in #1621. */
+/** Resolve once per team. The analyst keeps a tie. */
 export function appraiserQuality(
 	positions: StaffPositions,
 	members: readonly StaffMember[],

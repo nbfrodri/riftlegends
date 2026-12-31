@@ -648,7 +648,7 @@ it("U1-U4: filters staff, opens a card and compares two profiles", async () => {
 		.map((item) => item.textContent);
 	expect(posts[0]).toContain(`Head coachRating ${ryu?.levels.headCoach}`);
 	expect(posts.at(-1)).toContain(
-		`PsychologistRating ${ryu?.levels.psychologist}`,
+		`Sporting directorRating ${ryu?.levels.sportingDirector}`,
 	);
 	expect(card.getByText("Current post").nextElementSibling?.textContent).toBe(
 		"Head coach",
@@ -794,6 +794,13 @@ it("U3-U4: mixed estimates and post weights are accessible in Spanish", async ()
 			.closest("li")
 			?.getAttribute("aria-description"),
 	).toContain("Peso 2");
+	// Three attributes that count the same: nothing with the other weight.
+	expect(
+		screen
+			.getByText("Director deportivo")
+			.closest("li")
+			?.getAttribute("aria-description"),
+	).toBe("Peso 1: Claridad, Análisis y Reputación");
 	const user = userEvent.setup();
 	await user.click(screen.getByRole("radio", { name: "Atributos" }));
 	expect(screen.getByText("* Estimado, salvo Análisis")).toBeTruthy();
@@ -984,9 +991,7 @@ describe("pro stats outside a career (plan 42, E7 and E9)", () => {
 			within(screen.getByRole("region", { name: "Leaders" })).getByRole(
 				"status",
 			).textContent,
-		).toBe(
-			`${lck.lines.length} of ${lck.lines.length} players with 8 games or more`,
-		);
+		).toBe(`${lck.lines.length} players, 8 games or more`);
 		const row = within(table)
 			.getAllByText("Faker", { selector: "td, td *" })[0]
 			?.closest("tr") as HTMLElement;

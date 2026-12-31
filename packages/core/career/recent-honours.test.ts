@@ -90,6 +90,36 @@ const NOTHING = {
 };
 
 describe("what a player won lately", () => {
+	it("asks only for recent seasons with the same result for every player", () => {
+		const game = starCareer();
+		const league = leagueIn(game);
+		const old = wonBy("forge-mid", league, YEAR);
+		const recent = wonBy(STAR, league, YEAR + 1);
+		const full = {
+			honours: [...old.honours, ...recent.honours],
+			placings: [...old.placings, ...recent.placings],
+			rosters: [...old.rosters, ...recent.rosters],
+			players: [...old.players, ...recent.players],
+			teams: [...old.teams, ...recent.teams],
+		};
+		const read = () => {
+			const state = inYear(game, YEAR + 3);
+			return state.career.content.content.players.map(({ id }) =>
+				recentHonours(state, id),
+			);
+		};
+		change(game, { recordRows: () => full });
+		const expected = read();
+		expect(expected.some((won) => won.titles.league > 0)).toBe(true);
+		change(game, {
+			recordRows: (fromYear) => {
+				expect(fromYear).toBe(YEAR + 1);
+				return recent;
+			},
+		});
+		expect(read()).toEqual(expected);
+	});
+
 	it("counts the two seasons before the one in play, real ones before the career", () => {
 		expect(recentHonours(marketOf(starCareer()), STAR)).toEqual({
 			titles: { league: 1, international: 1 },
