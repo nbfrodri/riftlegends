@@ -86,7 +86,7 @@ function reunionsIn(
 				},
 				importance: 1,
 				link: toPlayer(player),
-				figure: () => ({ kind: "move", from: rival, to: club, until: null }),
+				figure: () => ({ kind: "move", from: rival, to: club }),
 			},
 		];
 	});

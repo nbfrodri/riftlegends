@@ -161,8 +161,6 @@ const figure = z.discriminatedUnion("kind", [
 		kind: z.literal("move"),
 		from: teamId.nullable(),
 		to: teamId.nullable(),
-		/** The last season of the contract, if its fact says it. */
-		until: z.int().nullable(),
 	}),
 	/**
 	 * The team of the season or the week, in lineup order, with the club each

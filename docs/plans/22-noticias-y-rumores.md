@@ -104,7 +104,7 @@ Una noticia lleva: id fijo (`clase:posición del hecho`, y el sujeto si el hecho
 | `figure` | Qué trae | Clases |
 | --- | --- | --- |
 | `series` | Los dos clubes, el mejor jugador de cada uno, los games y lo que el ranking daba al ganador | Título, sorpresa |
-| `move` | Club de origen y de destino, y hasta qué temporada | Fichajes, reencuentros |
+| `move` | Club de origen y de destino | Fichajes, reencuentros |
 | `lineup` | Los cinco jugadores, cada uno con su posición y el club en el que jugó; en el de la semana, con su nota | Premios, equipo de la semana |
 | `table` | Unas filas con club, puesto y cifra, con la tuya marcada | Afición, ranking, balance del mercado, fin de una fase |
 | `trust` | La confianza de la directiva, la misma que enseña la ficha del club | Peligro |
@@ -142,8 +142,8 @@ Diseño «Primera plana» con la portada del «Cartel», elegido por el usuario 
 - **Una cifra por noticia,** con dos palabras como mucho: «3–1», «10 % de ganar», «3 siguen», «7,1 de nota».
 - **El hueco depende de cuántas hay,** de 1 a 8 (`mosaic.ts`), y llenan siempre la página. Al elegir una, cambia su sitio con la portada y el foco se queda donde estaba. La portada entera abre su ficha.
 - **Portadas:** los cinco de un club; un duelo, con el que gana en color y el otro en gris; dos clubes en color si aún no han jugado; quien cambia de club, entre los dos escudos; los mejores, cada uno sobre el color de su club; y solo escudos si no hay gente.
-- **Color de los clubes:** una tabla propia y revisada, `assets/club-colours.ts`, con el fondo y el lado oscuro donde va el escudo. Un test exige una entrada por club del contenido real y contraste. Quien no está en ella (modo ficticio, segundas divisiones) va en gris. No cuenta en `content_version`.
-- **Datos que se añaden a la noticia,** leídos de la carrera: las series de la racha (`run`, hasta ocho) y los cinco que jugaron de un club (`fives`).
+- **Color de los clubes:** una tabla propia y revisada, `assets/club-colours.ts`, con el fondo y el lado oscuro donde va el escudo. Un test exige una entrada por club del contenido real y que su logo se vea sobre cada fondo en el que va; el que no se ve en lo oscuro lleva una placa clara. Quien no está en ella (modo ficticio, segundas divisiones) va en gris. No cuenta en `content_version`.
+- **Datos que se añaden a la noticia,** leídos de la carrera: las series de la racha (`run`, hasta ocho) y los cinco que jugaron de un club (`fives`). Si la carrera no sabe quién jugó, va solo el escudo, nunca los cinco de hoy.
 - **Quien no tiene foto** sale dibujado a la altura de los demás.
 - **La línea de la temporada** sustituye a «Anterior» y «Siguiente»: un botón de radio por semana cerrada (flechas, Inicio y Fin), y con el ratón pulsado se recorre. Semana, filtro y noticia van en la ruta, así que volver de una ficha deja todo igual.
 - **Sin noticias:** los cinco titulares de tu club y una frase: cuándo vuelve el juego si no hubo partidos (`resumes` en la vista) y otra distinta en la primera semana de la carrera.

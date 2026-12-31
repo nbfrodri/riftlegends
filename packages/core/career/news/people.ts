@@ -10,10 +10,9 @@ import {
 
 // The news of who comes and goes: players, head coaches and managers.
 
-/** Where someone goes from and to, until the last season of the contract. */
-const moveFigure =
-	(from: string | null, to: string | null, until: number | undefined) => () =>
-		({ kind: "move", from, to, until: until ?? null }) as const;
+/** Where someone goes from and to. */
+const moveFigure = (from: string | null, to: string | null) => () =>
+	({ kind: "move", from, to }) as const;
 
 /** Someone who changes club, always drawn with where from and to. */
 interface Move extends Story {
@@ -22,7 +21,7 @@ interface Move extends Story {
 
 const signings = (week: NewsWeek) =>
 	week.facts("market.transferred").flatMap((fact): Move[] => {
-		const { position, day, player, from, to, fee, untilSeason } = fact;
+		const { position, day, player, from, to, fee } = fact;
 		// The end of a contract has its own fact.
 		if (to === null) return [];
 		const template =
@@ -42,7 +41,7 @@ const signings = (week: NewsWeek) =>
 				},
 				importance: fee > 0 ? 2 : 1,
 				link: toPlayer(player),
-				figure: moveFigure(from, to, untilSeason),
+				figure: moveFigure(from, to),
 			},
 		];
 	});
@@ -64,7 +63,7 @@ const departures = (week: NewsWeek) =>
 					values: { player, club },
 					importance: 1,
 					link: toPlayer(player),
-					figure: moveFigure(club, null, undefined),
+					figure: moveFigure(club, null),
 				},
 			];
 		});
@@ -72,7 +71,6 @@ const departures = (week: NewsWeek) =>
 const coaches = (week: NewsWeek) =>
 	week.facts("staff.signed").flatMap((fact): Move[] => {
 		const { position, day, person: staff, from, to: club, post } = fact;
-		const { untilSeason } = fact.contract;
 		if (post.role !== "headCoach") return [];
 		return [
 			{
@@ -84,7 +82,7 @@ const coaches = (week: NewsWeek) =>
 				values: { staff, club, ...(from !== null && { rival: from }) },
 				importance: 1,
 				link: { to: "staff", staff },
-				figure: moveFigure(from, club, untilSeason),
+				figure: moveFigure(from, club),
 			},
 		];
 	});
