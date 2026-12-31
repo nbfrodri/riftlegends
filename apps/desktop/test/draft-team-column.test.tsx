@@ -341,6 +341,20 @@ describe("#435: the pick preview pulses until it is locked in", () => {
 
 	afterEach(() => vi.restoreAllMocks());
 
+	test("the current pick remains available to screen readers", async () => {
+		await renderInLocale(
+			<TeamColumn
+				side="blue"
+				first
+				team={team([])}
+				options={options}
+				current={0}
+				onPlayer={() => {}}
+			/>,
+		);
+		expect(screen.getByText("Your pick").className).toContain("sr-only");
+	});
+
 	test("the unconfirmed preview is pending and pulses", async () => {
 		await renderInLocale(
 			<TeamColumn

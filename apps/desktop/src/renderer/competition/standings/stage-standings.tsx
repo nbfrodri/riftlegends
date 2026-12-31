@@ -42,15 +42,12 @@ export function StageStandings({
 	if (standings.data === undefined) return null;
 	if (standings.data === null)
 		return (
-			<>
-				<p className="text-muted">{t("competition.standings.notStarted")}</p>
-				<EventPlaces
-					sessionId={sessionId}
-					competition={competition}
-					stage={stage}
-					label={stageOf(competition, stage)}
-				/>
-			</>
+			<EventPlaces
+				sessionId={sessionId}
+				competition={competition}
+				stage={stage}
+				label={stageOf(competition, stage)}
+			/>
 		);
 	return (
 		<StandingsTables
@@ -90,8 +87,12 @@ function EventPlaces({
 	);
 	if (destinations.error)
 		return <CoreErrorMessage error={destinations.error} />;
-	const events = destinations.data?.filter((leads) => !leads.stage) ?? [];
-	if (!events.length) return null;
+	if (!destinations.data) return null;
+	const events = destinations.data.filter((leads) => !leads.stage);
+	if (!events.length)
+		return (
+			<p className="text-muted">{t("competition.standings.notStarted")}</p>
+		);
 	return (
 		<PlacesTable
 			label={t("competition.standings.label", { stage: label })}
