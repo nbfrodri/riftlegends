@@ -35,7 +35,7 @@ Las torres exteriores aguantan hasta el minuto 15, como en el parche 26.01: ante
 | Resistencias | 60 de armadura y 60 de resistencia mágica |
 | Decadencia de la exterior | Del 11:00 al 15:00 pierde 10 de armadura y 15 de resistencia mágica por minuto (quedan 20 y 0) |
 | Bulwark (torres de calle) | Una pila al bajar al 90, 75, 55 y 30 % de vida, 20 s; cada pila da 30–50 de armadura y de resistencia mágica según los rivales cerca (hasta 200) |
-| Placas | 5 placas de 120 de oro local en las torres de calle (exterior, interior y de inhibidor); desde V26.01 ya no se quitan en el 14:00 |
+| Placas | 5 placas de 120 de oro local en las torres de calle (exterior, interior y de inhibidor). Las de la exterior bajan a 80 del 11:00 al 15:00 (#2270); desde V26.01 ya no se quitan en el 14:00 |
 | Recompensa global | 50 de oro por jugador (exterior y del nexo), 25 (interior y de inhibidor) |
 | Torres del nexo | Vuelven a los 3 min con el 40 % de vida (ya en el sim: #883, #904) |
 
@@ -259,7 +259,7 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 | Baja | 100 | 300 hasta el nivel 6 de la víctima y 10 más por nivel, hasta 420 en el 18 | [Wiki «Champion gold bounties»](https://wiki.leagueoflegends.com/en-us/Champion_gold_bounties), cambio de V25.09 (mirada otra vez el 29-12) |
 | Asistencias, a repartir a partes iguales | 50 | La mitad de la baja: de 150 a 210 | La misma |
 | Primera sangre | 100 más, y 50 a repartir entre quienes asisten | Igual | La misma, V26.01: 100 más a quien mata. Los 50 de las asistencias ya estaban y no constan en la wiki |
-| Torre exterior | 850 | 850 | [Wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret): 50 a cada uno y 5 placas de 120, que en el juego valen menos desde el 11:00 ([#2270](https://github.com/nbfrodri/riftlegends/issues/2270)) |
+| Torre exterior | 850 | 850 | [Wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret): 50 a cada uno y 5 placas de 120, que valen menos desde el 11:00 ([#2270](#las-placas-exteriores-pierden-valor-2270)) |
 | Torre interior | 850 | 125 (725 desde [#2186](#placas-interiores-y-lo-que-vale-una-baja-2186)) | La misma: 25 a cada uno y 5 placas de 120 |
 | Torre de inhibidor | 850 | 125 (725 desde #2186) | La misma |
 | Torre del nexo | 850 (250 reconstruida) | 250 | La misma: 50 a cada uno, cada vez que cae |
@@ -292,7 +292,6 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 
 - **Con racha no baja.** Quien lleva tres bajas seguidas paga su base y la recompensa, y al morir vuelve a la base.
 - **Lo que no se copia:**
-  - Las placas de la torre exterior valen 10 de oro menos por minuto desde el 11:00, hasta 40 menos ([notas de 26.1](https://www.leagueoflegends.com/en-us/news/game-updates/patch-26-1-notes/)). Aquí pagan siempre 120, así que una torre exterior que cae tarde da de más. Es el siguiente paso de oro, [#2270](https://github.com/nbfrodri/riftlegends/issues/2270).
   - El oro de las disputas de línea no devuelve precio, solo el farmeo de cada minuto. Medido: no cambia ninguna cifra de abajo.
 - **Las notas se contradicen en la bajada.** Dicen 0,4 por cada oro que paga la muerte, y su ejemplo resta 75 por una de 300, que serían 120. Se sigue el 0,4.
 - **26.3 suavizó la bajada** (3,5 y 7 en lugar de 2,5 y 5). Se queda la de 26.1, el parche del resto del oro. Con la de 26.3, la mediana de K16 sería 10.891.
@@ -330,6 +329,21 @@ El precio que baja explica 87 de los 463 que sobraban en la mediana al 15:00 y 1
 **Carreras guardadas.** La migración v31 pone siempre las torres y `blueSide`, con constantes congeladas.
 
 **Dónde lo ve el jugador.** En el oro de cada suceso del registro, en las ventajas del resultado y en la [guía](../guia/partida.md#oro-objetivos-y-estructuras).
+
+## Las placas exteriores pierden valor (#2270)
+
+31-12-2026, `SIM_VERSION` 92, justo después de [#2186](#placas-interiores-y-lo-que-vale-una-baja-2186).
+
+| Minuto | Hasta el 11:59 | 12:00 | 13:00 | 14:00 | Desde el 15:00 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Una placa exterior | 120 | 110 | 100 | 90 | 80 |
+| Torre exterior que cae con las cinco | 850 | 800 | 750 | 700 | 650 |
+
+- **Fuente.** [Notas de 26.1](https://www.leagueoflegends.com/en-us/news/game-updates/patch-26-1-notes/), apartado de las torres exteriores: 10 de oro menos por minuto desde el minuto 11, hasta 40 menos. No dicen si la primera bajada es en el 11:00 o en el 12:00. La [wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret) sí da el final: baja del 11:00 al 15:00. Con cuatro bajadas de 10, la primera es en el 12:00.
+- **Regla.** Cuenta el segundo en que se quita la placa, también las que caen con la torre. Los 250 propios de la torre no bajan. Las placas interiores y de inhibidor valen siempre 120.
+- **Sin sorteos nuevos.** Solo cambia el oro del suceso.
+- **Carreras guardadas.** Sin migración: las reglas guardadas no cambian. Las partidas ya jugadas conservan su oro, y lo que cobró cada jugador sale del propio suceso.
+- **Dónde lo ve el jugador.** En el oro de cada suceso del registro, en el oro de cada jugador y en la [guía](../guia/partida.md#oro-objetivos-y-estructuras).
 
 ## Ampliación: torres interiores al ritmo pro (#1478)
 
