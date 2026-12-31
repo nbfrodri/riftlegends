@@ -784,7 +784,9 @@ test("warns before signing a replacement and explains recovery on focus", async 
 		name: /^Pierdes la química con Kelpo \(Jungla\)\./,
 	});
 	// The role is an icon; its name is only for the screen reader.
-	expect(plain(warning.textContent)).toBe("Pierdes la química con Kelpo");
+	expect(plain(warning.textContent)).toMatch(
+		/^Pierdes la química con\s+Kelpo$/,
+	);
 	expect(warning.querySelectorAll("svg, img")).toHaveLength(1);
 	expect(warning.tabIndex).toBe(0);
 	act(() => warning.focus());

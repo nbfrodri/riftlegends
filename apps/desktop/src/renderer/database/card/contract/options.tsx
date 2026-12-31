@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMoney } from "../../../money";
 import { type ActionState, actionStates } from "./action-state";
 import { Act, Acts } from "./acts";
+import { ChemistryWarning } from "./chemistry-warning";
 import { releaseCommand, wordsFor } from "./commands";
 import type { Club, ContractFile } from "./contract-data";
 import { postName } from "./posts";
@@ -110,37 +111,40 @@ function Release({
 	const who = wordsFor(person);
 	const post = person.kind === "staff" ? person.held : undefined;
 	return (
-		<Acts>
-			<Act focused off={off} onClick={onBack}>
-				{t("contract.answer.back")}
-			</Act>
-			{person.kind === "staff" && post && (
-				<Act off={off} onClick={person.toPosts}>
-					{t("contract.act.replace")}
+		<>
+			<ChemistryWarning file={file} />
+			<Acts>
+				<Act focused off={off} onClick={onBack}>
+					{t("contract.answer.back")}
 				</Act>
-			)}
-			<Act
-				main
-				off={off}
-				warn={!!post}
-				note={[
-					t("contract.act.releaseNote", {
+				{person.kind === "staff" && post && (
+					<Act off={off} onClick={person.toPosts}>
+						{t("contract.act.replace")}
+					</Act>
+				)}
+				<Act
+					main
+					off={off}
+					warn={!!post}
+					note={[
+						t("contract.act.releaseNote", {
+							...who,
+							amount: short(person.market.contract?.salary ?? 0),
+						}),
+						...(post ? [t("staff.vacated", { post: postName(post, t) })] : []),
+					].join(" ")}
+					onClick={() =>
+						answer(releaseCommand(person), () =>
+							t("contract.told.released", { handle }),
+						)
+					}
+				>
+					{t("contract.act.releaseFor", {
 						...who,
-						amount: short(person.market.contract?.salary ?? 0),
-					}),
-					...(post ? [t("staff.vacated", { post: postName(post, t) })] : []),
-				].join(" ")}
-				onClick={() =>
-					answer(releaseCommand(person), () =>
-						t("contract.told.released", { handle }),
-					)
-				}
-			>
-				{t("contract.act.releaseFor", {
-					...who,
-					amount: short(club.outlook.actions.release?.cost ?? 0),
-				})}
-			</Act>
-		</Acts>
+						amount: short(club.outlook.actions.release?.cost ?? 0),
+					})}
+				</Act>
+			</Acts>
+		</>
 	);
 }
