@@ -12,9 +12,10 @@ import { useModalDialog } from "../modal-dialog";
 
 // The place the user's league wins at Worlds once the MSI ends (plan 12, D1):
 // a stop of «Continuar». Like the board meeting, the session keeps in the
-// query cache what it has told; a reopened career has told what it knew.
+// query cache what it has told; a reopened career has told what it knew, but
+// for what the user's series on screen decided (`series-mark`, #2239).
 
-const toldKey = (session: number) => ["careerPlaces", session];
+export const toldPlacesKey = (session: number) => ["careerPlaces", session];
 
 export function useWonPlace(
 	session: number,
@@ -22,8 +23,8 @@ export function useWonPlace(
 ) {
 	const client = useQueryClient();
 	// Observed so the cache keeps it while the career's session lives.
-	const { data: told } = useQuery<ReadonlySet<string>>({
-		queryKey: toldKey(session),
+	const { data: told } = useQuery<readonly string[]>({
+		queryKey: toldPlacesKey(session),
 		queryFn: skipToken,
 		gcTime: Number.POSITIVE_INFINITY,
 	});
@@ -31,14 +32,14 @@ export function useWonPlace(
 	const key = places && `${season.year}/${places.event}`;
 	const tell = useCallback(
 		(keys: readonly string[]) =>
-			client.setQueryData<ReadonlySet<string>>(
-				toldKey(session),
-				(known) => new Set([...(known ?? []), ...keys]),
+			client.setQueryData<readonly string[]>(
+				toldPlacesKey(session),
+				(known) => [...(known ?? []), ...keys],
 			),
 		[client, session],
 	);
 	const ready = season !== undefined;
-	const isNews = !!key && !!told && !told.has(key);
+	const isNews = !!key && !!told && !told.includes(key);
 	const mine = places?.mine ?? false;
 	useEffect(() => {
 		if (!ready) return;
