@@ -21,6 +21,7 @@ import { PlayerPortrait } from "../../draft/board/player-card";
 import { TeamCrest } from "../../draft/team-crest";
 import { capitalize } from "../objective-text";
 import { startersOf } from "../starters";
+import type { Comeback } from "./home-event";
 import { type HomeTable, type TableRead, tableOf } from "./home-standings";
 import { PlayedSeries } from "./played-series";
 import { body, figure, opens } from "./section";
@@ -64,6 +65,8 @@ interface HeroProps {
 	mine: ProfileRead;
 	rival: ProfileRead;
 	size: HeroSize;
+	/** When the team plays again, also while others decide its series. */
+	back: Comeback | undefined;
 	teamName: (id: string) => string;
 	onOpen: (team: string) => void;
 }
@@ -132,7 +135,13 @@ export function NextSeries(props: HeroProps) {
 					)}
 				</>
 			) : (
-				<p className={body}>{t("career.home.noNext")}</p>
+				<p className={body}>
+					{t(
+						props.back && props.back.kind !== "never"
+							? "career.home.event.open"
+							: "career.home.noNext",
+					)}
+				</p>
 			)}
 		</section>
 	);

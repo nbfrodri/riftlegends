@@ -222,6 +222,7 @@ function ClubHome({
 					places={data.places}
 					mine={mine}
 					rival={rival}
+					back={data.event.back}
 					size={size}
 					teamName={teamName}
 					onOpen={openTeam}

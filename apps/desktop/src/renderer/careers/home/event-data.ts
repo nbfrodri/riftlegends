@@ -117,6 +117,7 @@ export function useHomeEvent(
 	const read = club && season && followed.data ? followed.data : undefined;
 	const at = read && club && season && { ...read, season };
 	const shown = at && homeEvent({ ...at, home: club });
+	const back = at && comeback({ ...at, team: club.team, next: club.next });
 	const row =
 		shown &&
 		season?.competitions
@@ -131,7 +132,7 @@ export function useHomeEvent(
 	const reads = [followed, table, ...sides];
 	return {
 		data:
-			shown && row
+			shown && row && back
 				? {
 						...shown,
 						row,
@@ -146,9 +147,10 @@ export function useHomeEvent(
 							shown.competition !== at.league &&
 							team !== null &&
 							at.leagueOf(team) === at.league,
-						back: comeback({ ...at, team: club.team, next: club.next }),
+						back,
 					}
 				: undefined,
+		back,
 		error: followed.error,
 		isPending: reads.some(({ isPending }) => isPending),
 	};
