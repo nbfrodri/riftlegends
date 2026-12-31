@@ -6,6 +6,7 @@ import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { objectiveBonuses } from "./contests/objectives";
 import { POKE_CONTEST, SIDE_PRESSURE_CONTEST } from "./contests/siege";
+import { plateWorth } from "./fixtures/plate-gold";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
@@ -41,7 +42,7 @@ const laneOf = (zone: string) => zone.slice("lane-".length) as Lane;
 
 describe("V13 · sieges", () => {
 	it.each(PARTS)(
-		"take one to four plates of a lane tower, paid 120 each, with a cause; before 15:00, of an outer one (#2028) (part %i)",
+		"take one to four plates of a lane tower, paid at their worth then (#2270), with a cause; before 15:00, of an outer one (#2028) (part %i)",
 		(part) => {
 			let sieges = 0;
 			for (const { events } of gamesOf(part)) {
@@ -55,7 +56,9 @@ describe("V13 · sieges", () => {
 					expect(taken).toBeGreaterThanOrEqual(1);
 					expect(taken).toBeLessThanOrEqual(4);
 					expect(e.plates?.[other(e.side)]).toBe(0);
-					expect(e.gold[e.side]).toBe(taken * 120);
+					expect(e.gold[e.side]).toBe(
+						taken * plateWorth(e.tier ?? 0, gameSecond(e.minute, e.second)),
+					);
 					expect(e.kills).toHaveLength(0);
 					expect(e.causes.some((c) => c.points !== 0)).toBe(true);
 				}

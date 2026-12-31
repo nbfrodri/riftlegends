@@ -14,6 +14,7 @@ import {
 } from "./contests/early-plates";
 import { edge, outcome } from "./contests/edge";
 import { SIEGE_CONTESTS, siegeCauses } from "./contests/siege";
+import { plateWorth } from "./fixtures/plate-gold";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
 import { gameSecond } from "./player-state";
@@ -31,7 +32,6 @@ import {
 // one that takes the last plate fells the tower.
 
 const LATE = 15 * 60;
-const PLATE = 120;
 const secondOf = (e: MatchEvent) => gameSecond(e.minute, e.second);
 const laneOf = (zone: string) => zone.slice("lane-".length) as Lane;
 
@@ -194,7 +194,9 @@ describe("who takes the plates (#2028)", () => {
 
 describe("the plate that fells the tower (#2028)", () => {
 	it("is its fifth, from 0 to 4 off: the tower falls with what it had left and pays the rest", () => {
-		const [tower] = stateAt(15).context.rules.economy.tower;
+		// 14:30: 90 a plate (#2270).
+		const worth = plateWorth(1, gameSecond(15, 30));
+		expect(worth).toBe(90);
 		for (const off of [0, 1, 2, 3, 4]) {
 			const events = resolveMany(stateAt(15, off), "bot", 2000);
 			const falls = events.filter((e) => e.kind === "tower");
@@ -202,7 +204,7 @@ describe("the plate that fells the tower (#2028)", () => {
 			for (const e of falls) {
 				expect(e.tier).toBe(1);
 				expect(e.plates?.[e.side]).toBe(5 - off);
-				expect(e.gold[e.side]).toBe(tower - off * PLATE);
+				expect(e.gold[e.side]).toBe(250 + (5 - off) * worth);
 			}
 			for (const e of events) {
 				if (e.kind === "tower") continue;
@@ -210,24 +212,29 @@ describe("the plate that fells the tower (#2028)", () => {
 				const taken = e.plates?.[e.side] ?? 0;
 				expect(taken).toBeGreaterThan(0);
 				expect(off + taken).toBeLessThan(5);
-				expect(e.gold[e.side]).toBe(taken * PLATE);
+				expect(e.gold[e.side]).toBe(taken * worth);
 			}
 		}
 	});
 
 	it.each(PARTS)(
-		"over whole games, an outer tower lost before 15:00 paid its 850 between its plates and its fall (part %i)",
+		"over whole games, an outer tower lost before 15:00 paid its 250 and each plate at its worth between its plates and its fall (part %i)",
 		(part) => {
 			for (const { events } of gamesOf(part)) {
 				const paid = new Map<string, number>();
+				const plates = new Map<string, number>();
 				for (const e of early(events)) {
 					const key = `${e.side}-${e.zone}`;
+					const worth = plateWorth(1, secondOf(e));
+					const taken = (e.plates?.[e.side] ?? 0) * worth;
+					plates.set(key, (plates.get(key) ?? 0) + taken);
 					const gold = e.gold[e.side] - (e.firstTower ?? 0);
 					const total = (paid.get(key) ?? 0) + gold;
 					paid.set(key, total);
 					if (e.kind === "tower" && e.tier === 1) {
-						expect(total).toBe(850);
+						expect(total).toBe(250 + (plates.get(key) ?? 0));
 						paid.set(key, 0);
+						plates.set(key, 0);
 					}
 				}
 			}

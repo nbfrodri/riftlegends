@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { lazy } from "../test/lazy";
 import { fictionalMatchContent } from "./fixtures/content";
+import { plateWorth } from "./fixtures/plate-gold";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
-import { PLATE_GOLD, PLATES } from "./map-state";
 
 const SEEDS = 120;
 const games = lazy(() =>
@@ -214,10 +214,14 @@ describe("M3 · map rules", () => {
 				const amount = pay[e.kind];
 				if (amount === undefined) continue;
 				if (e.kind === "tower" && e.tier !== 4) {
-					// A lane tower pays what its plates did not (plan 45, E3; #2186).
-					const taken = PLATES - (e.plates?.[e.side] ?? 0);
+					// A lane tower pays its own and the plates it has left, at what
+					// they are worth then (plan 45, E3; #2186, #2270).
+					const left = e.plates?.[e.side] ?? 0;
 					expect(e.gold[e.side]).toBe(
-						amount - taken * PLATE_GOLD + (e.firstTower ?? 0),
+						amount -
+							600 +
+							left * plateWorth(e.tier ?? 0, secondOf(e)) +
+							(e.firstTower ?? 0),
 					);
 				} else expect(e.gold[e.side]).toBe(amount);
 				expect(e.gold[other(e.side)]).toBe(0);
