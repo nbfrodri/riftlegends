@@ -237,7 +237,8 @@ Las cuatro recomendaciones, aprobadas por el usuario.
 | D2 | ¿Qué cuesta? | **Mientras busca, esa persona no hace su trabajo.** El dinero, solo para enviarla a otra región |
 | D3 | ¿Los ojeadores por región son lo mismo? | **Sí, el mismo encargo,** eligiendo dónde busca; lo hace una persona tuya. Cambia P2 del plan 19 |
 | D4 | ¿Cuándo? | **Entre los conocidos, en la Fase 6;** las regiones, en la 7 |
-| D5 | ¿Y si su club no puede vender el día que vuelve? (31-12) | **Primero los fichables.** Los demás solo completan la lista, con su aviso |
+| D5 | ¿Y si su club no puede vender el día que vuelve? (31-12) | **Primero los fichables.** Los demás solo completan la lista, con su aviso. Confirmado tras ver la medida del §4 |
+| D6 | ¿Cómo se ve si querría venir? (31-12) | **Un círculo de línea** con visto, interrogación o aspa, igual en Negociaciones. Pantallas de Búsquedas centradas, aprobadas |
 
 ## 9. Qué cambia en otros planes
 
