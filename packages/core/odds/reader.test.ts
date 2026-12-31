@@ -216,8 +216,9 @@ describe("what the draft gave, by the exact chances (#2258)", () => {
 				} as const;
 		})();
 	const compare = (before: number, after: number, members = match.staff) => {
-		vi.spyOn(estimates, "gameOdds").mockImplementation((_state, _id, moment: string) =>
-			winning(moment === "beforeDraft" ? before : after),
+		vi.spyOn(estimates, "gameOdds").mockImplementation(
+			(_state, _id, moment: string) =>
+				winning(moment === "beforeDraft" ? before : after),
 		);
 		const read = reader();
 		const game = { ...played, match: { ...match, staff: members } };
