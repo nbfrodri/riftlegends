@@ -179,7 +179,7 @@ describe("the first preseason (E11)", () => {
 it("has nobody older in the season a career starts with (E13)", () => {
 	const career = careerOf(firstYear());
 	expect(career.development.size).toBe(0);
-	expect(runningOf(career).content).toBe(career.content);
+	expect(runningOf(career).content.content).toBe(career.content.content);
 });
 
 it("never changes the career's own copy of the content", () => {

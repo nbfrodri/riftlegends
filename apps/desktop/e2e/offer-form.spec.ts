@@ -42,7 +42,12 @@ function marketOf(page: Page, text: Pick<Words, "contract">) {
 		dialog.getByRole("button", { name, exact: true });
 	const open = async (handle: string) => {
 		await page.getByRole("searchbox").fill(handle);
-		await page.locator("tr[data-row-id]", { hasText: handle }).first().click();
+		// On the name: a long club's button takes up the middle of the row.
+		await page
+			.locator("tr[data-row-id]", { hasText: handle })
+			.first()
+			.getByText(handle, { exact: true })
+			.click();
 		await dialog.getByText(text.contract, { exact: true }).click();
 		await expect(dialog.getByRole("region").first()).toBeVisible();
 	};

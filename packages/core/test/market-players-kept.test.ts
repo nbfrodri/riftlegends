@@ -32,7 +32,11 @@ function said(game: MarketGame) {
 			game.query("market.quote", { player, fee, salary: 90_000, years: 2 }),
 		),
 	]);
-	return createHash("sha256").update(JSON.stringify(answers)).digest("hex");
+	// What a signing does to the user's pairs came later (#2259).
+	const text = JSON.stringify(answers, (key, value) =>
+		key === "chemistry" ? undefined : value,
+	);
+	return createHash("sha256").update(text).digest("hex");
 }
 
 const talking = () => {
