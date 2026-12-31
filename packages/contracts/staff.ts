@@ -47,6 +47,17 @@ export const STAFF_ATTRIBUTES = Object.values(STAFF_AREAS).flat();
 
 export type StaffAttribute = (typeof STAFF_ATTRIBUTES)[number];
 
+/** The only ratings a season can change (plan 29, §5). */
+export const STAFF_YEAR_ATTRIBUTES = [
+	"experience",
+	"analysis",
+	"macro",
+	"reputation",
+	"talentSpotting",
+	"creativity",
+	"openMindedness",
+] as const satisfies readonly StaffAttribute[];
+
 /** The roles a member can bring from the content. */
 export const KNOWN_STAFF_ROLES = [
 	"headCoach",
@@ -93,7 +104,7 @@ export const staffPost = z.discriminatedUnion("role", [
 ]);
 export type StaffPost = z.output<typeof staffPost>;
 
-const rating = z.int().min(0).max(100);
+export const rating = z.int().min(0).max(100);
 
 /** One member of the staff, as the content will carry it (#1437). */
 export const staffMember = z.strictObject({
