@@ -46,6 +46,7 @@ Si no hay nadie, dice qué lo impide: «Con 0,5 M$, nadie mejora a tu Mid. Con 0
 | L7 | **Mejor ojo, mejor lista:** con más Detectar talento nunca tarda más ni trae menos nombres (fast-check); en 200 búsquedas, el valor real de lo recomendado por lo que cuesta no es peor con 90 que con 30 | Atributo 0 y 100 |
 | L8 | Mira a cada candidato una vez (se cuenta el trabajo, no el tiempo) | Carrera con segundas divisiones y agentes libres: unos 1.800 |
 | L9 | Staff: lo mismo con nivel en el puesto y cláusula fija; el que ya tienes no sale | Libre fuera de ventana: se puede fichar |
+| L10 | **Primero los fichables:** con tu mercado abierto, nadie que no se pueda fichar ese día quita el sitio a uno que sí y que cumple lo pedido (fast-check); los fichables salen delante | Tu mercado cerrado: el orden de siempre. Ningún fichable: la lista entera con el aviso |
 
 ### El encargo (`packages/core/career`)
 
@@ -107,6 +108,8 @@ Solo cuenta **Detectar talento**, el atributo que ya valora a jugadores y staff 
 | Más de 75 | De 5 a 8 días | 5 nombres |
 
 - **Orden:** estima el coste a partir del centro del rango público. Cuanto mejor ojo tiene, menos se aparta de ese centro. Solo cambia el orden. Para filtrar y mostrar se usa el precio del Mercado, limitado por la cláusula. Con mal ojo pone primero a quien cree una ganga. En la Fase 7, también con el nivel como él lo ve.
+- **Primero los fichables (D5):** si vuelve con tu mercado abierto, van delante, en ese mismo orden, los agentes libres y aquellos cuyo club puede vender ese día. Los demás solo completan la lista, con «Su club no puede vender ahora». Nadie entra sin cumplir lo pedido. Los difíciles siguen solo hasta completar tres (L4), sean fichables o no. Con tu mercado cerrado no cambia nada.
+- **Medida de D5:** 4.680 listas de seis clubes reales (G2, Fnatic, T1, Gen.G, Cloud9 y Bilibili), semillas 7 y 11, cada seis días de sus ventanas, al empezar la carrera y sin nivel mínimo. Cambia el 22 %. Los nombres fichables pasan del 90 % al 99,5 %. El nivel medio baja 0,5 puntos en total y 2,3 en las listas que cambian (de 76,9 a 74,5). Con un nivel mínimo en el encargo, nadie baja de él.
 - **Cuánto se fía:** la lista dice «Lo tiene claro», «Bastante seguro» o «Con dudas», según ese mismo atributo.
 - **Comprobación de L7:** en 200 búsquedas de un Top barato (semillas 0 a 199 de la liga de prueba), el valor real del primer recomendado dividido por el traspaso más un año de sueldo fue de media 2,80 con Detectar talento 90 y 2,48 con 30.
 
@@ -234,6 +237,7 @@ Las cuatro recomendaciones, aprobadas por el usuario.
 | D2 | ¿Qué cuesta? | **Mientras busca, esa persona no hace su trabajo.** El dinero, solo para enviarla a otra región |
 | D3 | ¿Los ojeadores por región son lo mismo? | **Sí, el mismo encargo,** eligiendo dónde busca; lo hace una persona tuya. Cambia P2 del plan 19 |
 | D4 | ¿Cuándo? | **Entre los conocidos, en la Fase 6;** las regiones, en la 7 |
+| D5 | ¿Y si su club no puede vender el día que vuelve? (31-12) | **Primero los fichables.** Los demás solo completan la lista, con su aviso |
 
 ## 9. Qué cambia en otros planes
 

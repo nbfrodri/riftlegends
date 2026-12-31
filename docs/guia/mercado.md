@@ -196,7 +196,7 @@ En **Mercado > Negociaciones** están todas tus ofertas y las que te hacen, una 
 
 ## Encargar una búsqueda
 
-Te falta un Mid y no quieres mirar cien fichas. Pulsa **Encargar búsqueda** y manda a un analista o a tu assistant coach. En **Plantilla**, una posición sin nadie tiene el mismo botón.
+Te falta un Mid y no quieres mirar cien fichas. Pulsa **Encargar búsqueda** y manda a un analista, a tu assistant coach o a tu director deportivo. En **Plantilla**, una posición sin nadie tiene el mismo botón.
 
 | Eliges | Qué es |
 | --- | --- |
@@ -206,12 +206,12 @@ Te falta un Mid y no quieres mirar cien fichas. Pulsa **Encargar búsqueda** y m
 | **Edad y nivel** | Si te importan |
 | **Quién busca** | Cuánto tarda y si suele acertar. Con mejor ojo para el talento, vuelve antes y trae más nombres: de tres a cinco |
 
-- **Mientras busca no hace su trabajo**, y antes de enviarlo ves qué pierdes. Sin analista, los valores son menos precisos; sin assistant, no hay «Pedir ayuda» en el draft de las series que empiecen.
+- **Mientras busca no hace su trabajo**, y antes de enviarlo ves qué pierdes. Sin analista, los valores son menos precisos; sin assistant, no hay «Pedir ayuda» en el draft de las series que empiecen; sin director, negocias tú.
 - **Quien no volvería antes de que acabe la temporada** sale apagado, con la fecha.
 - **Si vuelve con el mercado cerrado**, te avisa: verás la lista, pero no podrás fichar hasta que abra.
 - **Si se va del club o cambia de puesto**, te quedas sin lista. También puedes cancelar.
 
-En **Mercado > Búsquedas** están quien busca, con los días que faltan, y las cinco últimas listas. De cada nombre ves por qué lo trae, el traspaso, el sueldo estimado y si querría venir. «Contrato» abre su ficha para ofrecerle. Quien ya fichó por otro club sigue en la lista, apagado. «Su club no puede vender ahora» avisa de que el mercado de su liga ya cerró, aunque el tuyo siga abierto.
+En **Mercado > Búsquedas** están quien busca, con los días que faltan, y las cinco últimas listas. De cada nombre ves por qué lo trae, el traspaso, el sueldo estimado y si querría venir. «Contrato» abre su ficha para ofrecerle. Quien ya fichó por otro club sigue en la lista, apagado. Si tu mercado está abierto ese día, van primero los que puedes fichar ya. Los demás solo completan la lista, con «Su club no puede vender ahora»: el mercado de su liga ya cerró.
 
 Si nadie cumple lo que pediste, dice qué cambio lo arreglaría. «Encargar otra» ya lo trae puesto.
 
