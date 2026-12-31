@@ -259,7 +259,7 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 | Baja | 100 | 300 hasta el nivel 6 de la víctima y 10 más por nivel, hasta 420 en el 18 | [Wiki «Champion gold bounties»](https://wiki.leagueoflegends.com/en-us/Champion_gold_bounties), cambio de V25.09 (mirada otra vez el 29-12) |
 | Asistencias, a repartir a partes iguales | 50 | La mitad de la baja: de 150 a 210 | La misma |
 | Primera sangre | 100 más, y 50 a repartir entre quienes asisten | Igual | La misma, V26.01: 100 más a quien mata. Los 50 de las asistencias ya estaban y no constan en la wiki |
-| Torre exterior | 850 | 850 | [Wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret): 50 a cada uno y 5 placas de 120 |
+| Torre exterior | 850 | 850 | [Wiki «Turret»](https://wiki.leagueoflegends.com/en-us/Turret): 50 a cada uno y 5 placas de 120, que en el juego valen menos desde el 11:00 ([#2270](https://github.com/nbfrodri/riftlegends/issues/2270)) |
 | Torre interior | 850 | 125 (725 desde [#2186](#placas-interiores-y-lo-que-vale-una-baja-2186)) | La misma: 25 a cada uno y 5 placas de 120 |
 | Torre de inhibidor | 850 | 125 (725 desde #2186) | La misma |
 | Torre del nexo | 850 (250 reconstruida) | 250 | La misma: 50 a cada uno, cada vez que cae |
@@ -291,7 +291,10 @@ Decisión del usuario. Con las bajas a 100 y las asistencias a 50, las ventajas 
 | Baja en solitario en top o mid | 50 de oro de más, solo de la simulación | Nada de más. Conserva sus 60 de experiencia | El juego no lo paga |
 
 - **Con racha no baja.** Quien lleva tres bajas seguidas paga su base y la recompensa, y al morir vuelve a la base.
-- **Lo que no se copia.** El oro de las disputas de línea no devuelve precio, solo el farmeo de cada minuto. Medido: no cambia ninguna cifra de abajo.
+- **Lo que no se copia:**
+  - Las placas de la torre exterior valen 10 de oro menos por minuto desde el 11:00, hasta 40 menos ([notas de 26.1](https://www.leagueoflegends.com/en-us/news/game-updates/patch-26-1-notes/)). Aquí pagan siempre 120, así que una torre exterior que cae tarde da de más. Es el siguiente paso de oro, [#2270](https://github.com/nbfrodri/riftlegends/issues/2270).
+  - El oro de las disputas de línea no devuelve precio, solo el farmeo de cada minuto. Medido: no cambia ninguna cifra de abajo.
+- **Las notas se contradicen en la bajada.** Dicen 0,4 por cada oro que paga la muerte, y su ejemplo resta 75 por una de 300, que serían 120. Se sigue el 0,4.
 - **26.3 suavizó la bajada** (3,5 y 7 en lugar de 2,5 y 5). Se queda la de 26.1, el parche del resto del oro. Con la de 26.3, la mediana de K16 sería 10.891.
 
 **El oro de ambiente, medido antes de decidir.** 1.721 timelines de 2026, del 14:00 al 15:00, jugadores sin baja ni asistencia en ese minuto. Nadie gana menos de 122. De 717 muertos al menos 20 s, 83 ganan de 120 a 129 y ninguno menos. Si el oro de ambiente parase al morir, habría cifras de 60 a 70.
