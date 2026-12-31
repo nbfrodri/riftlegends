@@ -70,7 +70,7 @@ export const hasFinal = ({ play }: Pick<CreatedStage, "play">) =>
 	(play?.type === "doubleElim" && play.grandFinal !== null);
 
 /** The splits of a competition; its last stage always gives a title. */
-const splits = (stages: readonly CreatedStage[]): Split[] =>
+export const titleSplits = (stages: readonly CreatedStage[]): Split[] =>
 	splitsOf({ stages }).map(([split = "", own]) => {
 		const last = own.at(-1);
 		const final = last !== undefined && hasFinal(last);
@@ -97,7 +97,7 @@ export function startSeason(
 		day: 0,
 		finals,
 		splits: Object.fromEntries(
-			competitions.map(({ id, stages }) => [id, splits(stages)]),
+			competitions.map(({ id, stages }) => [id, titleSplits(stages)]),
 		),
 		candidates: {},
 	};

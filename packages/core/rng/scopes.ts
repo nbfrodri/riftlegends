@@ -63,6 +63,8 @@ export const SCOPES = {
 	regen: 29,
 	/** The secondary position of a regen, by season, number and region (plan 50). */
 	regenRoles: 30,
+	/** A staff member's lifelong rate of decline, by person (plan 29). */
+	staffAging: 31,
 } as const;
 
 /**
