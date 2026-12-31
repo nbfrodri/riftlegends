@@ -388,24 +388,27 @@ Petición del usuario (17-12): «¿Perkz se podría reasignar de mid con estadí
 - **Draft rápido y Torneo** no los cargan y conservan su `content_version`. Solo sube el de las carreras nuevas; de los goldens cambia una cabecera, la de `player-years` (#656), y ningún hecho.
 - **Aún sin envejecer ni contrato:** hacerlo cambiaría hechos, y eso toca desde #1801.
 - **Carreras guardadas:** la migración v31 les da la sección con sus listas vacías (C11). Siguen igual, sin estas personas.
-- **Tamaño (B1):** el contenido nuevo ocupa 2,1 MB, por debajo de los 3,5 MB.
+- **Tamaño (B1):** el contenido nuevo ocupa 2,0 MB, por debajo de los 3,5 MB.
 
 ### 4.11 Tamaño y coste
 
-Medido en #1800 con 1.932 jugadores (385 de hoy, 745 de segunda, 24 leyendas y 778 agentes libres), jugando un año entero de T1 en un portátil cargado:
+Medido en #1800 con 1.932 jugadores (385 de hoy, 745 de segunda, 24 leyendas y 778 agentes libres), jugando un año entero de T1 en un portátil cargado. MB de 1.048.576 bytes, como en `season-size.bench`:
 
 | Medida | Antes | Con #1800 | Límite |
 | --- | --- | --- | --- |
-| Copia del contenido (una vez por carrera) | 4,3 MB | 6,4 MB | — |
-| Fichero al crear la carrera | 10,5 MB | 14,7 MB | — |
-| Fichero tras el año | 53,0 MB | 55,4 MB | 64 MB (B2) |
-| Estado al final | 2,4 MB | 2,4 MB | — |
+| Copia del contenido (una vez por carrera) | 4,1 MB | 6,1 MB | — |
+| Fichero al crear la carrera | 5,0 MB | 7,0 MB | — |
+| Crear la primera carrera tras abrir la app (medido en la revisión) | 0,14 s | 0,48 s | — |
+| Fichero tras el año | 50,5 MB | 52,8 MB | 64 MB (B2) |
+| Estado al final | 2,3 MB | 2,3 MB | — |
 | Guardar un día, p95 | 28,4 ms | 27,1 ms | 50 ms (B2) |
 | Abrir la carrera, mediana | 400 ms | 360 ms (ruido) | — |
 | CPU del año | 98,5 s | 96,2 s (ruido) | — |
 | Evolución anual, si todos envejecen | 20 ms | 119 ms | Una pasada (B4) |
 
-La CPU es la de una carrera con series del usuario, no la del año IA de B3, que no se ha vuelto a medir. Al evolucionar y firmar contratos, el estado crecerá: con una carga simulada llega a 3,1 MB y el fichero, a 65,4 MB, en un año con más series del usuario. Hay que medir B2 otra vez en #1801 y #1803.
+La CPU es la de una carrera con series del usuario, no la del año IA de B3, que no se ha vuelto a medir. Lo que tarda de más en crearse es leer y validar a estas personas (unos 0,3 s de CPU), una vez por sesión de la app.
+
+**Aviso para #1801 y #1803 (B2).** Al evolucionar y firmar contratos, el estado crecerá. Con una carga simulada (todos envejecen y hay 912 contratos más) llega a 2,9 MB y el fichero, a **62,3 MB de los 64** en un año con más series del usuario: cabe, casi sin margen. Cada uno repite `season-size.bench`; si se pasa, se resuelve allí guardando menos, sin subir el límite.
 
 Estimación inicial del plan:
 
@@ -428,9 +431,9 @@ Estimación inicial del plan:
 | 3 | [#1798](https://github.com/nbfrodri/riftlegends/issues/1798) `data`: leyendas y su prime | L1–L7 | — |
 | 3b | [#1799](https://github.com/nbfrodri/riftlegends/issues/1799) `data`: agentes libres reales | R1–R3, R8 | 1 |
 | 4 | [#1800](https://github.com/nbfrodri/riftlegends/issues/1800) `core`: contenido de la carrera con segundas, leyendas y agentes libres reales, y migración | C1, C10, C11 | 2, 3, 3b |
-| 5 | [#1801](https://github.com/nbfrodri/riftlegends/issues/1801) `core`: versión actual de las leyendas y de los agentes libres reales | C2–C4, R4–R7 | 4, curvas del plan 16 (#1431) |
+| 5 | [#1801](https://github.com/nbfrodri/riftlegends/issues/1801) `core`: versión actual de las leyendas y de los agentes libres reales | C2–C4, R4–R7, B2 | 4, curvas del plan 16 (#1431) |
 | 6 | [#1802](https://github.com/nbfrodri/riftlegends/issues/1802) `core`: academias y su IA | C5, C5b, C6 y C7 | 4, ventanas del plan 17 |
-| 7 | [#1803](https://github.com/nbfrodri/riftlegends/issues/1803) `core`: clubes de segunda y leyendas en el mercado de la IA | C8, C9 | 4, plan 52 |
+| 7 | [#1803](https://github.com/nbfrodri/riftlegends/issues/1803) `core`: clubes de segunda y leyendas en el mercado de la IA | C8, C9, B2 | 4, plan 52 |
 | 7b | [#1804](https://github.com/nbfrodri/riftlegends/issues/1804) `core`: staff que vuelve a jugar | S1–S6 | 5, plan 29 |
 | 8 | [#1805](https://github.com/nbfrodri/riftlegends/issues/1805) `ui`: Base de datos, Mercado, fichas, Plantilla e Inicio | U1–U7 | 4–7b |
 | 9 | [#1806](https://github.com/nbfrodri/riftlegends/issues/1806) `bench`: tamaño y CPU, guía del jugador | B2–B4 | 5–7 |

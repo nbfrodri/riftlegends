@@ -405,7 +405,7 @@ Mismo año (semilla 9: 163 días, 990 series y 2.704 games), 28-12, `SIM_VERSION
 
 #### Segundas divisiones, leyendas y agentes libres (#1800)
 
-Van en la copia del contenido, que se escribe una vez: suma 2,1 MB por carrera, y el estado que guarda cada comando no cambia. Una carrera anterior recibe las listas vacías (v31). Cifras en el [plan 53](53-segundas-divisiones-y-leyendas.md#411-tamaño-y-coste).
+Van en la copia del contenido, que se escribe una vez: suma 2,0 MB por carrera, y el estado que guarda cada comando no cambia. Una carrera anterior recibe las listas vacías (v31). Cifras en el [plan 53](53-segundas-divisiones-y-leyendas.md#411-tamaño-y-coste).
 
 #### Cómo se juzga el p95 de guardar (#1416)
 
