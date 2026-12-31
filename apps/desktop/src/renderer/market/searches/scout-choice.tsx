@@ -42,7 +42,10 @@ export function ScoutChoice({
 	const chosen = scouts.find(({ person }) => person === value);
 	return (
 		<div className="flex flex-1 flex-col gap-2.5">
-			<span id={id} className="-mb-1 text-center text-[14px] text-muted leading-none">
+			<span
+				id={id}
+				className="-mb-1 text-center text-[14px] text-muted leading-none"
+			>
 				{t("market.search.who")}
 			</span>
 			<div role="radiogroup" aria-labelledby={id} className="grid gap-1.5">
