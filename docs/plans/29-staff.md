@@ -1,6 +1,6 @@
 # Plan 29: staff
 
-- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)); paso 2 hecho ([#1437](https://github.com/nbfrodri/riftlegends/issues/1437), ver [§6](#6-staff-real-y-ficticio)); paso 3 hecho ([#1438](https://github.com/nbfrodri/riftlegends/issues/1438), ver [§6](#6-staff-real-y-ficticio)); paso 4 hecho: la lógica pura ([#1439](https://github.com/nbfrodri/riftlegends/issues/1439)) y el comando ([#1600](https://github.com/nbfrodri/riftlegends/issues/1600)), ver [§3](#nivel-en-el-puesto); hechas también las pantallas (#1440 y #1441). Siguen #1442–#1444. Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan. La de [contratación](29-staff-contratacion.md) tiene su propio estado.
+- **Estado:** aprobado por el usuario (11-12-2026): el plan y sus decisiones ([§7](#7-decisiones-del-usuario-11-12-2026)); troceado en [§8](#8-troceado). Paso 1 hecho ([#1436](https://github.com/nbfrodri/riftlegends/issues/1436), ver [§3](#nivel-en-el-puesto)); paso 2 hecho ([#1437](https://github.com/nbfrodri/riftlegends/issues/1437), ver [§6](#6-staff-real-y-ficticio)); paso 3 hecho ([#1438](https://github.com/nbfrodri/riftlegends/issues/1438), ver [§6](#6-staff-real-y-ficticio)); paso 4 hecho: la lógica pura ([#1439](https://github.com/nbfrodri/riftlegends/issues/1439)) y el comando ([#1600](https://github.com/nbfrodri/riftlegends/issues/1600)), ver [§3](#nivel-en-el-puesto); hechas también las pantallas (#1440 y #1441). Paso 9 hecho (#1444, [edad y rol conocido](#5-edad)). Siguen #1442 y #1443. Esta primera parte es la **ficha del staff y sus puestos** ([#1060](https://github.com/nbfrodri/riftlegends/issues/1060)). Contratación, mercado y contratos del staff, el director deportivo ([#1061](https://github.com/nbfrodri/riftlegends/issues/1061)) y las recomendaciones en el draft ([#1089](https://github.com/nbfrodri/riftlegends/issues/1089)) llegan como ampliaciones de este plan. La de [contratación](29-staff-contratacion.md) tiene su propio estado.
 - **Fase:** 6.
 - **Depende de:** datos reales ([plan 11](11-datos-reales.md)), persistencia ([plan 13](13-persistencia.md)), carrera ([plan 14](14-carrera.md)), meta ([plan 18](18-meta-y-parches.md), entrada `analysis`), IA de draft ([plan 07](../archive/plans/07-ia-de-draft.md)) y la ficha de jugador con radar ([#858](https://github.com/nbfrodri/riftlegends/issues/858)).
 - **Ya decidido y no se reabre:** los cinco roles del staff y que cada uno mejora un sistema visible en su desglose (22-11; el head coach es la excepción desde el 11-12); el manager no tiene atributos (05-12); nacionalidad e idioma también para el staff (22-11); la IA de cada equipo sale de su coach y su staff (21-11); lo no medido se estima y se marca (22-11); la propuesta de 25 atributos de #1060 (aprobada en líneas generales el 04-12).
@@ -91,7 +91,7 @@ Tu staff tiene fichas como las de tus jugadores: 25 atributos en cinco áreas (D
 | E2 | Experiencia, Análisis, Macro, Reputación y Detectar talento nunca bajan con la edad; suben menos cuanto más altos están | Atributo a 100 |
 | E3 | Creatividad y Mente abierta bajan como mucho lo que dice §5, solo desde la edad de §5 y a la mitad en las personalidades creativas | `pocket`, `flex` y `architect` |
 | E4 | Experiencia y Reputación suben además por lo vivido en la temporada (playoffs, finales, internacionales, títulos), con tope anual | Temporada sin playoffs |
-| E5 | Determinista: misma semilla y mismos hechos, mismos cambios; un hecho `staff.developed` por persona con el desglose por atributo | Reabrir la carrera antes y después del cierre |
+| E5 | Determinista: misma semilla y mismos hechos, mismos cambios; un solo `staff.developed` con el desglose por atributo de cada persona que cambia | Reabrir la carrera antes y después del cierre |
 | E6 | Sin fecha de nacimiento, la edad se estima desde su primer año en Leaguepedia y se marca | Año de nacimiento sin día |
 
 ### Datos reales (`tools/data-pipeline`)
@@ -263,7 +263,9 @@ Un sistema lee una **calidad** 0–100: la media entera de sus atributos en quie
 
 ## 5. Edad
 
-Al cerrar cada temporada, un hecho `staff.developed` por persona con su desglose. Enteros, sin azar salvo el ritmo propio por semilla.
+**Hecho en #1444.** Al abrir la pretemporada, `staff.developed` reúne a quienes cambian de atributos o de rol conocido. Cada atributo lleva el nuevo valor, los puntos por edad y los puntos por lo vivido. El estado guarda los cambios acumulados en `staffDevelopment`, opcional en carreras anteriores. El puesto al cierre confirma el rol, incluida la posición. Sin puesto se conserva el anterior.
+
+Cuenta la edad del 15 de enero de la temporada que empieza. Al crear la carrera real, si falta el nacimiento, se estiman 25 años en la primera incorporación al staff de Leaguepedia y se marca `birthDate`. Sin ambos datos solo cuentan los resultados y el puesto. Solo se sortea el ritmo propio, con la semilla de la carrera y el identificador de la persona.
 
 | Grupo | Atributos | Con la edad |
 | --- | --- | --- |
@@ -271,7 +273,8 @@ Al cerrar cada temporada, un hecho `staff.developed` por persona con su desglose
 | Pueden bajar | Creatividad, Mente abierta | Desde los 40, de 0 a −2 por año según el ritmo propio de cada persona, fijado por semilla (como el pico de los jugadores, #1057); a la mitad en las personalidades creativas (`pocket`, `flex`, `architect`) |
 | Resto | Las otras 18 | No cambian con la edad; las cambian la experiencia vivida y, en su plan, el entrenamiento del staff |
 
-- **Lo vivido:** Experiencia y Reputación suben además por playoffs, finales, internacionales y títulos, con tope anual (E4).
+- **Lo vivido:** Experiencia y Reputación suben por los resultados del club al cierre (E4). A calibrar, +1 por playoffs de liga, final, participación internacional y título, hasta +4 al año por atributo. El campeón suma también la final si la hubo.
+- **Dónde se ve:** el nivel y los atributos nuevos, en la ficha y la Base de datos; las causas de cada cambio, en [#2207](https://github.com/nbfrodri/riftlegends/issues/2207).
 - **Sin declive físico** (E1) y sin retirada forzada por edad: la retirada del staff llega con la contratación.
 
 ## 6. Staff real y ficticio
@@ -328,6 +331,6 @@ Al cerrar cada temporada, un hecho `staff.developed` por persona con su desglose
 | 6 | [#1441](https://github.com/nbfrodri/riftlegends/issues/1441) `feat(desktop)`: career Staff screen to assign positions (hecho, [cómo se ve](#pantalla-staff-de-la-carrera)) | `area:ui` | U6, U7, U8 (pantalla y E2E) |
 | 7 | [#1442](https://github.com/nbfrodri/riftlegends/issues/1442) `sim`: head coach draft quality and creativity drive the AI | `area:draft` | C5, S1–S3, S6–S7 |
 | 8 | [#1443](https://github.com/nbfrodri/riftlegends/issues/1443) `sim`: head coach adaptation between games | `area:match` | S1, S3–S6 (adaptación). La lectura del meta de los analistas sale a [#1455](https://github.com/nbfrodri/riftlegends/issues/1455), en la Fase 7 |
-| 9 | [#1444](https://github.com/nbfrodri/riftlegends/issues/1444) `feat(core)`: staff age curves and known role update at season close | `area:core` | E1–E6, P9 |
+| 9 | [#1444](https://github.com/nbfrodri/riftlegends/issues/1444) `feat(core)`: staff age curves and known role update at season close (hecho, [§5](#5-edad)) | `area:core` | E1–E6, P9, M2 |
 
 Dependencias: 1 antes de todo; 2, 3 y 4 tras 1; 4b tras 2, 3 y 4; 5 tras 2; 6 tras 4b y 5; 7 y 8 tras 4 y van a la cadena `sim:` cuando la Fase 6 se abra; 9 tras 4.

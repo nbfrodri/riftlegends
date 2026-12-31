@@ -182,13 +182,14 @@ Revisado el 29-12-2026, sin lo ya hecho. Cada oleada empieza cuando se libera lo
 | Oleada | Partida (`sim:`, en serie) | Carrera y datos | Pantallas |
 | --- | --- | --- | --- |
 | **1, terminándose** | #1301 | #1230; #1763 y #2180; #1621; #1625; #2089; #1689 y, detrás, #1691 | #1626, #2081, #2090, #1434 |
-| **2, ya se puede empezar** | #2186, #2148, #2155, #1289, #1704, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1692; #1911 y #1800; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2158 | #1712, #1782, #2118, #2119 |
+| **2, ya se puede empezar** | #2247, #2186, #2256, #2257, #2148, #2155, #1289, #1704, #1442 y #998, #1443 y, al final, #1235–#1240 | #1444 y #1710; #1692; #1911 y #1800; #1801, #1803, #1804; #2091–#2093 en serie, #2095; #2158 | #1712, #1782, #2118, #2119; #1650 con #2259; #1784 con #2258; #2260; #2261 |
 | **3** | — | #1693 y #1694, y después #1942; #1705; #1233; #1765 y #1945; #1802, #1806; #2094; #2133 | #1706, #1234, #1805, #1695 |
 | **4, cierre** | — | Calibraciones de diez temporadas: #1623, #1624, #1678, #1696, #1766, #2021, #2048 y #2096; #1382 | #2124 (correo); instalador (#2198) |
 
 - **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1444, #1710 y #1693, de uno en uno.
 - **Migraciones,** una cada vez: #1301, #1800, #1694, #1705 y #1233.
 - **Por decidir:** #1452 (compactar las temporadas cerradas). Con #1750, un año real ocupa [30,9 MB](13-persistencia.md#lo-que-nadie-lee-1332-1750).
+- **Peso de las decisiones** ([estudio](../audits/2026-12-30-peso-de-las-decisiones.md), aprobado el 30-12): #2256 va antes de #1442.
 - **Van juntos en un PR:** #1693 + #1694, #1625 + #1626, #2089 + #2090, #1763 + #2180 y #1623 + #1624 + #1678. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
 
 ### Fase 7 — Profundidad de gestión
@@ -275,7 +276,7 @@ Cada plan se crea al empezar su fase con `to-spec` o `dev-workflow`, y se trocea
 | 26 | i18n ES/EN y accesibilidad (transversal) | 0–11 |
 | 27 | [Historial, premios y perfiles de carrera](27-historial.md) (aprobado; hecha la parte de la Fase 6, siguen #1725–#1728): historial por temporada, premios y carrera del jugador en la Fase 6; Hall of Fame, récords y partidos en la 8 | 6 y 8 |
 | 28 | [Gestor de carreras: múltiples partidas, autoguardado, ironman, backups y export/import](28-gestor-de-carreras.md) (hecho) | 5 |
-| 29 | [Menos puestos y un segundo puesto](29-staff-puestos.md) (aprobado, #2223, #2224 y #2225); [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; hechos #1436–#1441 y #1600, siguen #1442–#1444); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; hechos #1625 y #1626); [contratar, despedir y pagar al staff](29-staff-contratacion.md) (aprobado, #1936; hechos #1938–#1941, siguen #1942–#1945); roles y draft delegado, en ampliaciones | 6 |
+| 29 | [Menos puestos y un segundo puesto](29-staff-puestos.md) (aprobado, #2223, #2224 y #2225); [Staff](29-staff.md): ficha, puestos y edad (aprobado, #1060; hechos #1436–#1441, #1444 y #1600, siguen #1442 y #1443); [sugerencias en el draft](29-staff-sugerencias-en-el-draft.md) (aprobado, #1089; hechos #1625 y #1626); [contratar, despedir y pagar al staff](29-staff-contratacion.md) (aprobado, #1936; hechos #1938–#1941, siguen #1942–#1945); roles y draft delegado, en ampliaciones | 6 |
 | 30 | [Finanzas](30-finanzas.md): presupuesto de la directiva, contratos y director deportivo (aprobado, #1061; hechos #1608–#1613, #1621 y #1622, sigue #1623); [afición, prestigio y popularidad](30-aficion-y-prestigio.md) (aprobado, #2008; hechos #2013–#2020, sigue #2021) | 6 |
 | 31 | [Sección «Competición» y modo Torneo](../archive/plans/31-competicion-y-torneo.md) (hecho) | 4 |
 | 32 | [Ajustes con pestañas](32-ajustes.md) (hecho salvo las actualizaciones, #703) | 4 y 11 |

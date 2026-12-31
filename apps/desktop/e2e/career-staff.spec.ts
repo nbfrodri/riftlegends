@@ -77,11 +77,12 @@ test("the assistant promoted to head coach stays there in every view, the next d
 			// The date moves before the press is over, and the series opens with it.
 			await expect(day).toHaveAttribute("aria-disabled", "false");
 		}
-		await answer(/^Your series against /, "Let the coach play it");
-		await expect(
-			page.getByRole("button", { name: "Back", exact: true }),
-		).toBeVisible({ timeout: 60_000 });
 		const before = await date.getAttribute("datetime");
+		await answer(/^Your series against /, "Let the coach play it");
+		// The series on screen folds the sidebar, and its date with it (#2239).
+		await page
+			.getByRole("button", { name: "Back", exact: true })
+			.click({ timeout: 60_000 });
 		await day.click();
 		await expect(date).not.toHaveAttribute("datetime", before ?? "", {
 			timeout: 60_000,
