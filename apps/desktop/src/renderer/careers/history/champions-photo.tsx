@@ -1,13 +1,14 @@
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { Award } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamPhoto } from "../../assets/team-photo";
 import { usePersonPhotos } from "../../database/card/person-photo";
+import { BestLine, type Period } from "./best-line";
 import { CardLink, type Cards, useCards } from "./card-link";
 import { ClubCrest } from "./club-crest";
 import { DrawnPlayer } from "./drawn-player";
 import {
+	bestChampion,
 	type ChampionTeam,
 	championsPhoto,
 	type PastClub,
@@ -28,13 +29,12 @@ export function ChampionsPhoto({
 	club: PastClub;
 	champions: ChampionTeam;
 	/** What they were the best of. */
-	period: "tournament" | "split";
+	period: Period;
 	/** The slot: its size and its place. */
 	className?: string;
 }) {
 	const { t } = useTranslation();
 	const photoOf = usePersonPhotos();
-	const { mvp, finalMvp } = champions;
 	const cards = useCards();
 	const names = useId();
 	const nameOf = (player: PastPlayer) => names + player.id;
@@ -48,7 +48,8 @@ export function ChampionsPhoto({
 			<Caption
 				id={nameOf(player)}
 				player={player}
-				award={awardOf(player.id, { mvp, finalMvp }, period)}
+				champions={champions}
+				period={period}
 			/>
 		),
 	}));
@@ -64,7 +65,7 @@ export function ChampionsPhoto({
 				<TeamPhoto
 					people={people}
 					label={t("history.champions")}
-					strip={mvp || finalMvp ? STRIP.best : STRIP.names}
+					strip={bestChampion(champions) ? STRIP.best : STRIP.names}
 					className="size-full"
 				/>
 			)}
@@ -93,26 +94,16 @@ export function ChampionsPhoto({
 const opening = (open: ReturnType<Cards>, name: string) =>
 	open && (() => open(document.getElementById(name)));
 
-function awardOf(
-	player: string,
-	{ mvp, finalMvp }: Pick<ChampionTeam, "mvp" | "finalMvp">,
-	period: "tournament" | "split",
-) {
-	if (player === mvp)
-		return player === finalMvp ? (`${period}Final` as const) : period;
-	return player === finalMvp ? "final" : null;
-}
-
 function Caption({
 	id,
 	player,
-	award,
+	...best
 }: {
 	id: string;
 	player: PastPlayer;
-	award: ReturnType<typeof awardOf>;
+	champions: ChampionTeam;
+	period: Period;
 }) {
-	const { t } = useTranslation();
 	return (
 		<CardLink
 			kind="player"
@@ -131,17 +122,7 @@ function Caption({
 					{player.name}
 				</b>
 			</span>
-			{award && (
-				<span className="flex items-center gap-1 text-[13px] text-muted leading-tight">
-					<Award
-						aria-hidden="true"
-						size={15}
-						strokeWidth={2.3}
-						className="shrink-0 text-warn"
-					/>
-					{t(`history.mvp.${award}`)}
-				</span>
-			)}
+			<BestLine player={player.id} {...best} />
 		</CardLink>
 	);
 }
