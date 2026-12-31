@@ -4,6 +4,8 @@ import { buildStageGraph } from "../competition/stage-graph";
 import { stageKey } from "../competition/stage-model";
 import { loadRealContent } from "../content";
 import { type BoardClubs, reviewAiBoards } from "./ai-boards";
+import { aiBoardView, userBoardView } from "./board-view";
+import type { Career } from "./career";
 import {
 	type BoardSeason,
 	type BoardStage,
@@ -69,6 +71,14 @@ const pendingOf = (season: BoardSeason, team: string) =>
 		[],
 	).map(({ id }) => id);
 
+const clubsOf = {
+	...{ team: "", sacked: null, sacking: true, finances: null },
+	objectiveChanges: [],
+	managers: [{ team: out, since: 2020 }],
+} as unknown as BoardClubs;
+const boards = (season: BoardSeason, last = new Map()) =>
+	reviewAiBoards(season, clubsOf, last);
+
 describe("the objectives a club can still meet (#2236)", () => {
 	it("are all of them until a split leaves it out of the next", () => {
 		const every = ["LPL/winter", "LPL/spring", "LPL/summer"];
@@ -84,21 +94,61 @@ describe("the objectives a club can still meet (#2236)", () => {
 		expect(pendingOf(season, top[0] ?? "")).toContain("LPL/summer");
 	});
 
+	it("leave out the next split once no stage of this one leads there", () => {
+		const { "split-2-low": lower } = SPRING;
+		const season = after({ ...WINTER, "split-2-low": lower });
+		// Fifth and sixth play no more series of the split, whatever the upper
+		// group and the playoffs still have to say.
+		for (const team of lower.slice(4))
+			expect(pendingOf(season, team)).toEqual(["LPL/winter", "LPL/spring"]);
+		for (const team of [...lower.slice(0, 4), ...top])
+			expect(pendingOf(season, team)).toContain("LPL/summer");
+	});
+
 	it("decide its manager with its last split, not in the next season", () => {
-		const boards = (season: BoardSeason, last = new Map()) =>
-			reviewAiBoards(
-				season,
-				{
-					...{ team: "", sacked: null, sacking: true, finances: null },
-					objectiveChanges: [],
-					managers: [{ team: out, since: 2020 }],
-				} as unknown as BoardClubs,
-				last,
-			);
 		const winter = boards(after(WINTER));
 		expect(winter.get(out)?.reason).toBeNull();
 		expect(winter.get(out)?.trust).toBeGreaterThan(TRUST_MAX * 0.9);
 		const spring = boards(after({ ...WINTER, ...SPRING }), winter);
 		expect(spring.get(out)).toMatchObject({ trust: 0, reason: "grave" });
+	});
+
+	it("warn before the sacking, while the playoffs are played (M2)", () => {
+		const GROUPS = {
+			"split-2-high": SPRING["split-2-high"],
+			"split-2-low": SPRING["split-2-low"],
+		};
+		const winter = after(WINTER);
+		const groups = after({ ...WINTER, ...GROUPS });
+		const spring = after({ ...WINTER, ...SPRING });
+		const first = boards(winter);
+		const second = boards(groups, first);
+		const third = boards(spring, second);
+		const ai = (season: BoardSeason, aiBoards: Career["aiBoards"]) =>
+			aiBoardView({ ...clubsOf, aiBoards } as Career, season, out);
+		const { objectives } = boardObjectives(real, out);
+		const user = (season: BoardSeason, ...verdicts: string[]) =>
+			userBoardView({
+				...{ sacking: true, team: out, objectives, season: { season } },
+				history: [{ season: 2025, objectives: [] }],
+				verdicts: verdicts.map((objective) => ({
+					...{ objective, met: false, placement: 14 },
+				})),
+			} as unknown as Career);
+		for (const [before, warned, sacked] of [
+			[ai(winter, first), ai(groups, second), ai(spring, third)],
+			[
+				user(winter, "LPL/winter"),
+				user(groups, "LPL/winter"),
+				user(spring, "LPL/winter", "LPL/spring"),
+			],
+		]) {
+			expect(before).toMatchObject({ inDanger: false, nextMissSacks: false });
+			expect(warned).toMatchObject({ inDanger: true, nextMissSacks: true });
+			expect(sacked?.trust).toBe(0);
+			// The meeting tells the same fall as the gauge.
+			const moved = sacked?.steps.at(-1)?.objectives.at(-1)?.moved;
+			expect(moved).toBe(-(warned?.trust ?? 0));
+		}
 	});
 });
