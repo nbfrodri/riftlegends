@@ -403,3 +403,9 @@ it("R5: a career saved before has it too, and what its players won stays the sam
 		),
 	).toEqual([]);
 });
+
+it("R1: what was won for real in the career's first year is for the career to play", () => {
+	const real = careerTitles(career, []);
+	expect(real?.titles.at(-1)?.year).toBe(2025);
+	expect(real?.firstSeason).toBe(2026);
+});
