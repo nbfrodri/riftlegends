@@ -11,7 +11,7 @@ import {
 } from "./result-data";
 import { GapsTable } from "./result-gaps";
 import { Stats } from "./result-stats";
-import { ResultWhy } from "./result-why";
+import { useWhyVariant, VariantA, VariantB, VariantC } from "./result-variants";
 import { playerProfile, teamName, useSeriesOptions } from "./session";
 
 /** Winner banner shared by map and series results. */
@@ -88,12 +88,42 @@ function StealLine({ event, game }: { event: Event; game: GameResult }) {
 	);
 }
 
+/** The objectives stolen from the pit (#1015, #1065), when there are any. */
+function Steals({ game }: { game: GameResult }) {
+	const { t } = useTranslation();
+	const steals = game.steals ?? [];
+	if (steals.length === 0) return null;
+	return (
+		<ol
+			aria-label={t("draft.result.steals.name")}
+			className="divide-y divide-line border-line border-t px-4"
+		>
+			{steals.map((event, i) => (
+				<li
+					// biome-ignore lint/suspicious/noArrayIndexKey: the events keep the core's order
+					key={i}
+					className="flex gap-3 py-[clamp(6px,1.2vh,16px)] leading-[1.4] short:py-1"
+				>
+					<time className="w-15 shrink-0 font-bold font-display text-action tabular-nums">
+						{eventClock(event)}
+					</time>
+					<div className="flex items-center gap-1.5 font-semibold">
+						{isObjectiveKind(event.kind) && (
+							<MapIcon kind={event.kind} drake={event.drake} />
+						)}
+						<StealLine event={event} game={game} />
+					</div>
+				</li>
+			))}
+		</ol>
+	);
+}
+
 /**
  * The gold lead of the map over time (#1082), then the objectives stolen from
  * the pit (#1015, #1065) when there are any; those scroll here, not the page.
  */
-function GoldPanel({ game }: { game: GameResult }) {
-	const { t } = useTranslation();
+function GoldPanel({ game, low }: { game: GameResult; low?: boolean }) {
 	const options = useSeriesOptions();
 	const steals = game.steals ?? [];
 	const snapshots = game.snapshots ?? [];
@@ -111,33 +141,14 @@ function GoldPanel({ game }: { game: GameResult }) {
 					duration={game.duration}
 					teamLabels
 					// The lowest windows give the reasons of the game their height (#1784).
-					className="h-[clamp(138px,62vh-308px,min(24vh,280px))]"
+					className={
+						low
+							? "h-[clamp(111px,30vh-105px,min(24vh,280px))]"
+							: "h-[clamp(138px,62vh-308px,min(24vh,280px))]"
+					}
 				/>
 			)}
-			{steals.length > 0 && (
-				<ol
-					aria-label={t("draft.result.steals.name")}
-					className="divide-y divide-line border-line border-t px-4"
-				>
-					{steals.map((event, i) => (
-						<li
-							// biome-ignore lint/suspicious/noArrayIndexKey: the events keep the core's order
-							key={i}
-							className="flex gap-3 py-[clamp(6px,1.2vh,16px)] leading-[1.4] short:py-1"
-						>
-							<time className="w-15 shrink-0 font-bold font-display text-action tabular-nums">
-								{eventClock(event)}
-							</time>
-							<div className="flex items-center gap-1.5 font-semibold">
-								{isObjectiveKind(event.kind) && (
-									<MapIcon kind={event.kind} drake={event.drake} />
-								)}
-								<StealLine event={event} game={game} />
-							</div>
-						</li>
-					))}
-				</ol>
-			)}
+			<Steals game={game} />
 		</section>
 	);
 }
@@ -167,6 +178,14 @@ export function GameReport(props: {
 				}
 			: gap,
 	);
+	const chosen = useWhyVariant();
+	const variant = game.disputes.length > 0 ? chosen : undefined;
+	const why = {
+		game,
+		mine: props.mine,
+		sessionId: props.sessionId,
+		children: <Steals game={game} />,
+	};
 	return (
 		// #876: the report fills the rest of the window; the stats rows share its height.
 		<div className="grid min-h-0 min-w-0 flex-[1_0_auto] grid-cols-[minmax(0,1.17fr)_minmax(0,1fr)] items-stretch gap-3">
@@ -178,11 +197,7 @@ export function GameReport(props: {
 			    a box of its own, so its panels know the height they share. */}
 			<div className="relative min-h-0">
 				<div className="absolute inset-0 flex flex-col gap-3">
-					<ResultWhy
-						game={game}
-						mine={props.mine}
-						sessionId={props.sessionId}
-					/>
+					{variant === "B" && <VariantB {...why} />}
 					<GapsTable
 						gaps={gaps}
 						options={options}
@@ -191,7 +206,11 @@ export function GameReport(props: {
 						name={t("draft.result.gaps.name")}
 						className="min-h-[200px] flex-1"
 					/>
-					<GoldPanel game={game} />
+					{variant === "A" && <VariantA {...why} />}
+					{(!variant || variant === "B") && (
+						<GoldPanel game={game} low={variant === "B"} />
+					)}
+					{variant === "C" && <VariantC {...why} />}
 				</div>
 			</div>
 		</div>

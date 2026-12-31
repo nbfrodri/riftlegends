@@ -1,6 +1,7 @@
 import type { MapSnapshot } from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
-import { useId, useMemo } from "react";
+import { cn } from "@rift-legends/ui-kit/lib/utils";
+import { type ReactNode, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StatIcon } from "../assets/stat-icon";
 import { clockTime } from "./playback";
@@ -20,12 +21,63 @@ export function goldRange(leads: readonly number[]) {
 const WIDTH = 600;
 const ZERO = 50;
 
+/** Moments of the game to mark on the curve (#1784). */
+export interface ChartMarks {
+	seconds: readonly number[];
+	/** Where each line starts over the plot, in % of its width. */
+	anchors: (at: readonly number[]) => readonly number[];
+	/** What names them right over the plot; without it, it is outside. */
+	lane?: (at: readonly number[]) => ReactNode;
+}
+
+/** A line from what names each moment down to its point of the curve. */
+function Marks(props: {
+	points: readonly { x: number; y: number }[];
+	part: "links" | "dots";
+	anchors: readonly number[];
+}) {
+	if (props.part === "links")
+		return (
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 100 10"
+				preserveAspectRatio="none"
+				className="col-start-1 h-3 w-full overflow-visible"
+			>
+				{props.points.map(({ x }, i) => (
+					<path
+						key={x}
+						d={`M${props.anchors[i]} 0L${x} 10`}
+						stroke="var(--color-muted)"
+						vectorEffect="non-scaling-stroke"
+						fill="none"
+					/>
+				))}
+			</svg>
+		);
+	return props.points.map(({ x, y }) => (
+		<span key={x} aria-hidden="true">
+			<span
+				className="absolute top-0 w-px -translate-x-1/2 bg-muted"
+				style={{ left: `${x}%`, height: `${y}%` }}
+			/>
+			<span
+				data-mark=""
+				className="absolute size-2.5 -translate-1/2 rounded-full bg-text ring-2 ring-panel"
+				style={{ left: `${x}%`, top: `${y}%` }}
+			/>
+		</span>
+	));
+}
+
 export function GoldChart({
 	snapshots,
 	index,
 	names,
 	duration,
 	teamLabels = false,
+	marks,
+	captionLast = false,
 	className = "h-full",
 }: {
 	snapshots: readonly MapSnapshot[];
@@ -34,6 +86,9 @@ export function GoldChart({
 	duration: number;
 	/** Name each team on its half of the plot, in its side's colour (#1082). */
 	teamLabels?: boolean;
+	marks?: ChartMarks | undefined;
+	/** The caption under the plot, when something names it from above. */
+	captionLast?: boolean;
 	className?: string;
 }) {
 	const { t } = useTranslation();
@@ -57,6 +112,16 @@ export function GoldChart({
 			range,
 			lastSecond,
 			lead: leads.at(-1) ?? 0,
+			at: (second: number) => {
+				const i = Math.floor(second / 60);
+				const from = leads[i] ?? leads.at(-1) ?? 0;
+				const to = leads[i + 1] ?? from;
+				const lead = from + (to - from) * (second / 60 - i);
+				return {
+					x: (100 * Math.min(second, lastSecond)) / Math.max(lastSecond, 1),
+					y: ZERO - (ZERO * lead) / range,
+				};
+			},
 		};
 	}, [snapshots, index, duration]);
 	const leader = chart.lead === 0 ? undefined : chart.lead < 0 ? "red" : "blue";
@@ -69,11 +134,19 @@ export function GoldChart({
 		{ side: "blue", y: 0 },
 		{ side: "red", y: ZERO },
 	] as const;
+	const points = marks?.seconds.map(chart.at) ?? [];
+	const at = points.map(({ x }) => x);
+	const anchors = marks?.anchors(at) ?? [];
 	return (
 		<figure
-			className={`flex min-w-0 flex-col bg-panel px-3.5 py-[9px] [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)] ${className}`}
+			className={cn(
+				"flex min-w-0 flex-col bg-panel px-3.5 py-[9px] [&_[data-side=blue]]:[--side:var(--color-side-blue)] [&_[data-side=red]]:[--side:var(--color-side-red)]",
+				className,
+			)}
 		>
-			<figcaption className="flex items-center justify-between gap-2 font-bold text-[13px]">
+			<figcaption
+				className={`flex items-center justify-between gap-2 font-bold text-[13px] ${captionLast ? "order-1" : ""}`}
+			>
 				<Tooltip content={title}>
 					<span className="flex min-w-0 items-center gap-1.5">
 						<StatIcon stat="gold" size={16} />
@@ -87,8 +160,20 @@ export function GoldChart({
 					{amount}
 				</strong>
 			</figcaption>
-			<div className="mt-1 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)_auto] gap-x-2 gap-y-1">
-				<div className="relative min-h-0">
+			<div
+				className={
+					marks
+						? "grid min-h-0 flex-1 grid-cols-[92%_8%] grid-rows-[auto_auto_minmax(0,1fr)_auto]"
+						: "mt-1 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)_auto] gap-x-2 gap-y-1"
+				}
+			>
+				{marks && (
+					<>
+						<div className="relative col-start-1">{marks.lane?.(at)}</div>
+						<Marks points={points} part="links" anchors={anchors} />
+					</>
+				)}
+				<div className="relative col-start-1 min-h-0">
 					<svg
 						viewBox={`0 0 ${WIDTH} 100`}
 						preserveAspectRatio="none"
@@ -151,6 +236,7 @@ export function GoldChart({
 								</span>
 							</Tooltip>
 						))}
+					<Marks points={points} part="dots" anchors={anchors} />
 				</div>
 				<div
 					aria-hidden="true"
