@@ -18,7 +18,7 @@ describe("what the draft is worth (#2256)", () => {
 	}, 600_000);
 
 	it("the first advice of a good assistant helps an average coach", () => {
-		const advised: Drafter = { ...average, advisor: 45 };
+		const advised: Drafter = { ...average, advisor: strong.coach };
 		expect(gamesWon(advised, average, SAMPLE)).toBeGreaterThanOrEqual(5_200);
 	}, 600_000);
 });

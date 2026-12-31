@@ -22,6 +22,8 @@ export interface AiContext {
 	readonly wins: readonly [number, number];
 	readonly winsNeeded: number;
 	readonly knowsRivalPools: boolean;
+	/** Whether it values a pick by how well it is played, not by its place in the pool. */
+	readonly readsMastery?: boolean | undefined;
 }
 
 export interface Component {

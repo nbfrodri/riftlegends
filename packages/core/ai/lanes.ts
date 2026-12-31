@@ -22,16 +22,17 @@ interface Entry {
 }
 const cache = new WeakMap<Index, Map<string, Map<string, Entry>>>();
 
-function entriesOf(index: Index, team: string) {
+function entriesOf(index: Index, team: string, readsMastery: boolean) {
+	const reader = readsMastery ? `${team}:mastery` : team;
 	let byTeam = cache.get(index);
 	if (!byTeam) {
 		byTeam = new Map();
 		cache.set(index, byTeam);
 	}
-	let byChampion = byTeam.get(team);
+	let byChampion = byTeam.get(reader);
 	if (!byChampion) {
 		byChampion = new Map();
-		byTeam.set(team, byChampion);
+		byTeam.set(reader, byChampion);
 	}
 	return byChampion;
 }
@@ -42,6 +43,7 @@ function entryOf(
 	index: Index,
 	team: string,
 	champion: string,
+	readsMastery: boolean,
 ): Entry {
 	let entry = entries.get(champion);
 	if (!entry) {
@@ -50,7 +52,7 @@ function entryOf(
 			index.champions.get(champion)?.positions.map(({ role, tier }) => ({
 				role,
 				meta: meta(tier),
-				comfort: comfort(roster?.get(role), champion),
+				comfort: comfort(roster?.get(role), champion, readsMastery),
 				row: index.matchups.get(champion)?.get(role),
 			})) ?? [];
 		entry = { lanes, open: [] };
@@ -126,10 +128,15 @@ function openLanes(lanes: readonly Lane[], mask: number): OpenLanes {
  * The lanes of each champion for `team` restricted to the roles in `mask`
  * (see `roleMask`); each champion and mask is read once per content.
  */
-export function openLanesFor(index: Index, team: string, mask: number) {
-	const entries = entriesOf(index, team);
+export function openLanesFor(
+	index: Index,
+	team: string,
+	mask: number,
+	readsMastery = false,
+) {
+	const entries = entriesOf(index, team, readsMastery);
 	return (champion: string): OpenLanes => {
-		const entry = entryOf(entries, index, team, champion);
+		const entry = entryOf(entries, index, team, champion, readsMastery);
 		let open = entry.open[mask];
 		if (!open) {
 			open = openLanes(entry.lanes, mask);

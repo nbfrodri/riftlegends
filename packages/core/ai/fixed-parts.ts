@@ -71,6 +71,7 @@ export function fixedParts(ctx: AiContext): (champion: string) => FixedPart {
 		plan,
 		ctx.side,
 		ctx.plan ?? null,
+		ctx.readsMastery ?? false,
 		own,
 		liveOwn,
 		ctx.fearless,
@@ -97,6 +98,7 @@ export function fixedParts(ctx: AiContext): (champion: string) => FixedPart {
 			index,
 			ctx.team,
 			roleMask((role) => canAssign(allies, role)),
+			ctx.readsMastery,
 		);
 		return (champion: string): FixedPart => {
 			const candidate = index.champions.get(champion);

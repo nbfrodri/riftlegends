@@ -10,7 +10,6 @@ import {
 	seriesCommands,
 } from "../draft/series";
 import { idiv } from "../math/int";
-import { metaTiers, patchZero } from "../meta/power";
 import { int } from "../rng/helpers";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
@@ -25,9 +24,7 @@ const PAIRS = 0xd0e1;
 const GAMES = 0xd0e2;
 
 const real = loadRealContent();
-const { champions } = real.draft;
-const TIERS = metaTiers(patchZero(champions), champions);
-const POOL = champions.map((c) => c.id);
+const POOL = real.draft.champions.map((c) => c.id);
 
 /** The real pools and mastery, with every other difference between teams out. */
 const even: MatchContent = {
@@ -50,8 +47,8 @@ const even: MatchContent = {
 /** Who drafts for a team: a coach, or a coach who takes an assistant's first option. */
 export interface Drafter {
 	readonly coach: AiSettings;
-	/** Rating of the assistant whose first advice the coach always follows. */
-	readonly advisor?: number;
+	/** Whose first advice the coach takes in every ban and pick. */
+	readonly advisor?: AiSettings;
 }
 
 function accepted<T>(outcome: Outcome<T>): T {
@@ -59,30 +56,53 @@ function accepted<T>(outcome: Outcome<T>): T {
 	return outcome.state;
 }
 
-/** The ban or pick of `team` that the first advice says. */
-function followAdvice(state: SeriesState, rating: number): SeriesState {
-	const advice = viewAdvice(state, {
-		assistant: { name: "assistant", level: 2 * rating },
-		rating,
-		tiers: TIERS,
-	});
+/** The same content with another coach for `team`. */
+const coachedBy = (
+	match: MatchContent,
+	team: string,
+	{ personality, coachRating = 25 }: AiSettings,
+): MatchContent => ({
+	...match,
+	teams: match.teams.map((t) =>
+		t.id === team
+			? { ...t, coach: { name: "c", personality, rating: coachRating } }
+			: t,
+	),
+});
+
+/** The ban or pick that a coach with `settings` advises first. */
+function followAdvice(
+	state: SeriesState,
+	team: string,
+	settings: AiSettings,
+): SeriesState {
+	const match = coachedBy(state.match as MatchContent, team, settings);
+	const advice = viewAdvice({ ...state, match });
 	if (!("options" in advice)) throw new Error("no advice");
-	const { team, action, options } = advice;
-	const champion = options[0]?.champion as string;
-	return accepted(seriesCommands[`draft.${action}`](state, { team, champion }));
+	const champion = advice.options[0]?.champion as string;
+	return accepted(
+		seriesCommands[`draft.${advice.action}`](state, { team, champion }),
+	);
 }
 
 type Duel = readonly [Drafter, Drafter];
 
 /** One draft between `teams`, each with its own drafter. */
 function draft(teams: readonly [string, string], duel: Duel, seed: number) {
+	const [one, rival] = duel;
+	const match = coachedBy(
+		coachedBy(even, teams[0], one.coach),
+		teams[1],
+		rival.coach,
+	);
 	const advised = duel.findIndex((drafter) => drafter.advisor !== undefined);
+	const advisor = duel[advised]?.advisor;
 	let state = accepted(
 		seriesCommands["series.start"](
 			{
 				...initialSeries,
 				content: real.draft,
-				match: withCoaches(teams, duel),
+				match,
 			},
 			{
 				teams: [...teams],
@@ -101,24 +121,11 @@ function draft(teams: readonly [string, string], duel: Duel, seed: number) {
 		const mine = advised >= 0 && team === teams[advised];
 		const asks = mine && (next?.action === "ban" || next?.action === "pick");
 		state = asks
-			? followAdvice(state, duel[advised]?.advisor as number)
+			? followAdvice(state, team as string, advisor as AiSettings)
 			: accepted(aiTurn(state, mine ? { coach: true } : {}));
 	}
 	return state;
 }
-
-const withCoaches = (
-	teams: readonly [string, string],
-	duel: Duel,
-): MatchContent => ({
-	...even,
-	teams: even.teams.map((team) => {
-		const drafter = duel[teams.indexOf(team.id)];
-		if (!drafter) return team;
-		const { personality, coachRating = 25 } = drafter.coach;
-		return { ...team, coach: { name: "c", personality, rating: coachRating } };
-	}),
-});
 
 /** Games `teams[0]` wins of `count` played from the same draft. */
 function winsOf(state: SeriesState, count: number, seed: number) {

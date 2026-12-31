@@ -1,6 +1,7 @@
 import type { Personality } from "@rift-legends/contracts";
+import type { DraftAction } from "../draft-rules/order";
 import { type Fixed, SCALE } from "../math";
-import type { Weights } from "./choose";
+import { DIFFICULTY, type Difficulty, type Weights } from "./choose";
 
 export interface Profile {
 	readonly weights: Weights;
@@ -37,6 +38,18 @@ export const BASE_WEIGHTS: Weights = {
 	lastPick: 3_000 as Fixed,
 	flex: 4_875 as Fixed,
 	sideObjectives: 2_750 as Fixed,
+};
+
+/**
+ * What a strong coach weighs differently in its picks (#2256): the base says
+ * what the pros pick, these follow what wins the game that is played after.
+ * From 9,600 simulated drafts (plan 07): matchups and synergy win more games
+ * than the base gives them. Bans keep the base.
+ */
+export const WINNING_PICKS: Weights = {
+	synergy: 4_200 as Fixed,
+	matchup: 7_000 as Fixed,
+	comfort: 14_000 as Fixed,
 };
 
 /** What each personality weighs differently from `BASE_WEIGHTS`. */
@@ -139,3 +152,16 @@ export const PROFILES = Object.fromEntries(
 		{ ...profile, weights: composeWeights(BASE_WEIGHTS, profile.weights) },
 	]),
 ) as Record<Personality, Profile>;
+
+/** The weights of a coach in a ban or pick; what its personality names always counts. */
+export const weightsFor = (
+	personality: Personality,
+	difficulty: Difficulty,
+	action: DraftAction,
+): Weights =>
+	action === "pick" && DIFFICULTY[difficulty].readsWins
+		? composeWeights(
+				composeWeights(BASE_WEIGHTS, WINNING_PICKS),
+				PROFILE_DEFINITIONS[personality].weights,
+			)
+		: PROFILES[personality].weights;

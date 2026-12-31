@@ -18,7 +18,7 @@ import { pickScorer } from "../ai/components/pick";
 import { type AiContext, nonzeroComponents } from "../ai/context";
 import { withCrossings } from "../ai/crossings";
 import { lookahead, type Reply } from "../ai/lookahead";
-import { PROFILES } from "../ai/profiles";
+import { PROFILES, weightsFor } from "../ai/profiles";
 import type { DraftAction, Order } from "../draft-rules/order";
 import { type Fixed, mul, SCALE } from "../math/fixed";
 import type { ByRole } from "../meta/power";
@@ -118,6 +118,7 @@ function contextOf(
 	const content = state.content as AiContent;
 	const mine = config.teams.indexOf(next.team);
 	const { picks, bans } = availabilityInput(config, state);
+	const { readsRival, readsWins } = DIFFICULTY[difficultyOf(settings)];
 	return {
 		content: tiers ? asRead(content, tiers) : content,
 		team: next.team,
@@ -132,7 +133,8 @@ function contextOf(
 		game: state.game,
 		wins: [state.wins[mine] as number, state.wins[1 - mine] as number],
 		winsNeeded: WINS_NEEDED[config.format],
-		knowsRivalPools: DIFFICULTY[difficultyOf(settings)].readsRival,
+		knowsRivalPools: readsRival,
+		readsMastery: readsWins && next.action === "pick",
 	};
 }
 
@@ -206,7 +208,7 @@ export function decideTurn(
 	const difficulty = difficultyOf(settings);
 	const rules = DIFFICULTY[difficulty];
 	const profile = PROFILES[settings.personality];
-	const { weights } = profile;
+	const weights = weightsFor(settings.personality, difficulty, next.action);
 	const score: Score = next.action === "ban" ? banScores(ctx) : pickScorer(ctx);
 	// Every free champion is scored once for its totals; only the few that are
 	// read later get their breakdown.

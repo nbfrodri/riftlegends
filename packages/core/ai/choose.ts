@@ -36,6 +36,7 @@ export const DIFFICULTY = {
 		lookahead: 0,
 		readsRival: false,
 		readsCrossings: false,
+		readsWins: false,
 	},
 	normal: {
 		pool: 3,
@@ -44,6 +45,7 @@ export const DIFFICULTY = {
 		lookahead: 1,
 		readsRival: true,
 		readsCrossings: true,
+		readsWins: false,
 	},
 	hard: {
 		pool: 2,
@@ -52,6 +54,8 @@ export const DIFFICULTY = {
 		lookahead: 2,
 		readsRival: true,
 		readsCrossings: true,
+		// Weighs its picks by what wins the game and reads mastery (#2256).
+		readsWins: true,
 	},
 } as const satisfies Record<Difficulty, unknown>;
 
