@@ -386,3 +386,19 @@ test.each<[string, readonly Sent[], string]>([
 	const due = await screen.findByRole("region", { name: "Te toca responder" });
 	expect(plain(due.textContent)).toContain(told);
 });
+
+test("sent on a search they go by their own post, and the user negotiates", async () => {
+	const { user, goTo, press } = await openGame([appoint]);
+	await goTo("Mercado");
+	await press("Encargar búsqueda");
+	const dialog = await screen.findByRole("alertdialog");
+	const said = () => plain(dialog.textContent);
+	// With the only analyst away, the values are the director's.
+	expect(said()).toContain("Bo estima los valores del Mercado");
+	const bo = within(dialog).getByRole("radio", { name: /^bo/i });
+	expect(plain(bo.closest("label")?.textContent)).toContain(
+		"Director deportivo",
+	);
+	await user.click(bo);
+	expect(said()).toContain("negocias tú");
+});

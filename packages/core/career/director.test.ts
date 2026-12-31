@@ -107,6 +107,19 @@ describe("D3 who negotiates", () => {
 		expect(directorIn(game)?.director).toMatchObject({ person: "bo" });
 	});
 
+	it("leaves on a search without touching what they already agreed", () => {
+		const game = directorGame();
+		const thinking = { staff: "kit", post: { role: "analyst", slot: 1 } };
+		expect(delegate(game, thinking).ok).toBe(true);
+		const before = careerOf(game).market.negotiations;
+		game.send("search.start", { person: "bo", need });
+		expect(careerOf(game).market.negotiations).toEqual(before);
+		playMarketDay(game);
+		expect(careerOf(game).market.negotiations).toMatchObject([
+			{ signed: true, director: { person: "bo" } },
+		]);
+	});
+
 	it("is still the user in the talks they started before hiring one", () => {
 		const game = staffMarket();
 		const terms = { player, salary: 20_000, years: 2, fee: 0 };

@@ -18,7 +18,9 @@ import type { Scout } from "./search-text";
 
 /** The post they leave for some days. */
 const postOf = (person: string, positions: StaffPositions | undefined) =>
-	positions?.assistantCoach === person ? "assistantCoach" : "analyst";
+	(["assistantCoach", "sportingDirector"] as const).find(
+		(post) => positions?.[post] === person,
+	) ?? "analyst";
 
 export function ScoutChoice({
 	scouts,
@@ -144,18 +146,23 @@ function Meanwhile({
 	positions: StaffPositions | undefined;
 }) {
 	const { t } = useTranslation();
-	if (postOf(person, positions) === "assistantCoach")
-		return <p>{t("market.search.without.assistantCoach")}</p>;
+	const post = postOf(person, positions);
+	if (post !== "analyst") return <p>{t(`market.search.without.${post}`)}</p>;
 	// Those already away are not among the scouts.
-	const other = positions?.analysts.find(
-		(id) => id !== person && scouts.some((scout) => scout.person === id),
-	);
-	const name = members.find(({ id }) => id === other)?.name;
+	const stays = (id: string | null | undefined) =>
+		id !== person && scouts.some((scout) => scout.person === id);
+	const nameOf = (id: string | null | undefined) =>
+		members.find((member) => member.id === id)?.name;
+	const analyst = nameOf(positions?.analysts.find(stays));
+	if (analyst !== undefined)
+		return <p>{t("market.search.without.oneAnalyst", { name: analyst })}</p>;
+	const director = positions?.sportingDirector;
+	const name = stays(director) ? nameOf(director) : undefined;
 	return (
 		<p>
 			{name === undefined
 				? t("market.search.without.analyst")
-				: t("market.search.without.oneAnalyst", { name })}
+				: t("market.search.without.onlyDirector", { name })}
 		</p>
 	);
 }

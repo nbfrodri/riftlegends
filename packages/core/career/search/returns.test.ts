@@ -8,6 +8,7 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { Fact } from "../career.fixtures";
 import { pressContinue } from "../continue.fixtures";
+import { appoint, delegate } from "../director.fixtures";
 import {
 	careerOf,
 	change,
@@ -165,6 +166,21 @@ it.each(["between rounds", "last day"])(
 		expect(finish(facts)).toMatchObject({ person: "cy" });
 	},
 );
+
+it("E3: whom the director is in talks with comes in the list, once signed no more", () => {
+	const listed = (signs: boolean) => {
+		const game = dueOn(-10);
+		levels(game, 100);
+		appoint(game);
+		const instructions = signs ? {} : { maxFee: 0 };
+		expect(delegate(game, { player: target, instructions }).ok).toBe(true);
+		expect(target in careerOf(game).market.joined).toBe(signs);
+		const found = finish(game.send("season.playDay", { day: -10 }));
+		return JSON.stringify(found).includes(target);
+	};
+	expect(listed(false)).toBe(true);
+	expect(listed(true)).toBe(false);
+});
 
 it("E5: a closed window brings the list without stopping", () => {
 	const game = dueOn(5);
