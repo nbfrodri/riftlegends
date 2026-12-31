@@ -503,6 +503,42 @@ describe("a week of news", () => {
 		expect(titles.map(({ values }) => values.club)).toEqual(["shoal"]);
 	});
 
+	it("tells a split won with its name, and the year's title without it (#2234)", () => {
+		const { length } = opening;
+		const final = series(["shoal", "breakwater"], [3, 1]);
+		const told = (split?: string) =>
+			week([final, ended], {
+				file: withTitles([[length + 1, "shoal", split]]),
+			}).items.filter((item) => item.class === "title");
+		const values = {
+			...{ club: "shoal", rival: "breakwater", player: "shoal-mid" },
+			...{ competition: LEAGUE, score: [3, 1] },
+		};
+		const drawn = {
+			...{ importance: 2, closeness: "league" },
+			figure: { kind: "series", sides: [{ club: "shoal" }, {}] },
+		};
+		expect(told("winter")).toMatchObject([
+			{ ...drawn, template: "titleSplitMvp" },
+		]);
+		expect(told("winter")[0]?.values).toEqual({ ...values, split: "winter" });
+		expect(told()).toMatchObject([{ ...drawn, template: "titleMvp" }]);
+		expect(told()[0]?.values).toEqual(values);
+	});
+
+	it("gives no awards for a split that is not the last one (#2234)", () => {
+		const file = withTitles([[opening.length + 1, "shoal", "winter"]]);
+		const awardRows = () => {
+			throw new Error("the year has not ended");
+		};
+		const { items } = week([moved("shoal-top", {}), ended], {
+			file: (rows) => ({ ...file(rows), awardRows }),
+		});
+		expect(items.map(({ template }) => template)).toEqual([
+			...["titleSplit", "transferFree"],
+		]);
+	});
+
 	it("skips facts that this version does not understand", () => {
 		expect(
 			itemsOf([

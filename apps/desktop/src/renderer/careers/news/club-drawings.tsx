@@ -102,9 +102,49 @@ function Fans({ figure: { rows }, item, isLarge }: Table) {
 	);
 }
 
-/** The event with one more place, and the club that won it for each league. */
+/** The most clubs drawn in two columns, and in three. */
+const ROWS_OF = { few: 4, most: 9 };
+const columnsOf = (count: number) =>
+	count <= ROWS_OF.few ? 2 : count <= ROWS_OF.most ? 3 : 4;
+
+/** The clubs of a competition, dim those that are out. */
+export function Clubs({ figure: { clubs }, item }: Drawn<"clubs">) {
+	const { competition } = item.values;
+	const columns = columnsOf(clubs.length);
+	const rows = Math.ceil(clubs.length / columns);
+	return (
+		<span className="absolute inset-0 flex items-center justify-center gap-[6cqw]">
+			{competition !== undefined && (
+				<CompetitionLogo id={competition} className="size-[min(24cqw,52cqh)]" />
+			)}
+			<span
+				className="grid place-items-center gap-x-[3cqw] gap-y-[4cqh]"
+				style={{ gridTemplateColumns: `repeat(${columns}, auto)` }}
+			>
+				{clubs.map(({ club, isOut }) => (
+					<span
+						key={club}
+						className={cn(
+							"flex",
+							isOut && "opacity-50 brightness-200 grayscale",
+						)}
+						style={{ height: `min(${Math.min(30, 76 / rows)}cqh, 14cqw)` }}
+					>
+						<Crest
+							club={club}
+							className={cn("h-full", columns > 3 ? "w-[11cqw]" : "w-[14cqw]")}
+						/>
+					</span>
+				))}
+			</span>
+		</span>
+	);
+}
+
+/** An event, and each league with a place in it with the club that has it. */
 export function Places({ figure: { leagues }, item }: Drawn<"places">) {
 	const { competition } = item.values;
+	const height = `min(${Math.min(34, 82 / leagues.length)}cqh, 17cqw)`;
 	return (
 		<span className="absolute inset-0 flex items-center justify-center gap-[7cqw]">
 			{competition !== undefined && (
@@ -113,12 +153,16 @@ export function Places({ figure: { leagues }, item }: Drawn<"places">) {
 			<span className="grid gap-[3cqh]">
 				{leagues.map(({ league, club }) => (
 					<span
-						key={league}
-						className="flex h-[min(34cqh,17cqw)] items-center gap-[4cqw] bg-canvas px-[4cqw]"
+						key={`${league} ${club}`}
+						className="flex items-center gap-[4cqw] bg-canvas px-[4cqw] py-[min(3cqh,2cqw)]"
+						style={{ height }}
 					>
-						<CompetitionLogo id={league} className="size-[min(24cqh,12cqw)]" />
+						<CompetitionLogo
+							id={league}
+							className="h-full w-[min(24cqh,12cqw)]"
+						/>
 						{club !== null && (
-							<Crest club={club} className="h-[min(24cqh,12cqw)] w-[14cqw]" />
+							<Crest club={club} className="h-full w-[14cqw]" />
 						)}
 					</span>
 				))}

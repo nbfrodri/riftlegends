@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { RunningSeason } from "../competition/handlers";
-import { quickDay } from "../competition/quick-season.fixtures";
+import { playOut } from "../competition/quick-season.fixtures";
 import { stageKey } from "../competition/stage-model";
 import { leagueFinances } from "../content/league-finances";
 import { max } from "../math/int";
-import type { Emitted } from "../server/dispatcher";
 import { lazy } from "../test/lazy";
 import { careerCore } from "./career.fixtures";
 import { movedFans } from "./club-fans";
@@ -14,16 +12,6 @@ import { careerOf, change, turned } from "./prestige.fixtures";
 // Plan 30, P4 (#2015): prestige never moves the seeds of the competition. The
 // second year of a real career, whose series get a made-up result, is played
 // twice: as its boards see the clubs and with every place turned around.
-
-function playOut(from: RunningSeason) {
-	let season = from;
-	const facts: Emitted[] = [];
-	for (let next = quickDay(season); next; next = quickDay(season)) {
-		season = next.season;
-		facts.push(...next.facts);
-	}
-	return { season, facts };
-}
 
 /** A real career at its first final stop. */
 const finished = lazy(() => {

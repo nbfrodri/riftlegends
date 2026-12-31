@@ -67,6 +67,15 @@ describe("the earlier facts the news read", () => {
 		expect(store.newsTransfers(YEAR, 0, facts.length)).toHaveLength(4);
 	});
 
+	it("are every series of a season, its winner first (#2234)", () => {
+		const read = store.newsSeries(YEAR);
+		expect(read).toHaveLength(4);
+		expect(folded.newsSeries(YEAR)).toEqual(
+			read.map((row) => expect.objectContaining(row)),
+		);
+		expect(store.newsSeries(YEAR + 1)).toEqual([]);
+	});
+
 	it("are the last series of a club, or of it against another", async () => {
 		await fc.assert(
 			fc.property(

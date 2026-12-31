@@ -1,9 +1,12 @@
-import type { NewsItem } from "@rift-legends/contracts";
+import type { CareerNews, NewsItem } from "@rift-legends/contracts";
+import { returnText, stillInText } from "@rift-legends/i18n";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { Newspaper } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { competitionName } from "../../competition/names";
+import { dayText } from "../../market/window-text";
 import { Drawing } from "./drawing";
 import { display } from "./drawing-parts";
 import { type NewsText, useCast } from "./news-data";
@@ -29,16 +32,33 @@ const Picture = ({
 	</span>
 );
 
+/** Who is still in, which the drawing only tells by its light. */
+function StillIn({ figure }: { figure: NewsItem["figure"] }) {
+	const { t, i18n } = useTranslation();
+	const { teamName } = useCast();
+	if (figure?.kind !== "clubs") return null;
+	const isOut = figure.clubs.filter((club) => club.isOut).length;
+	if (!isOut || isOut === figure.clubs.length) return null;
+	const names = { team: teamName };
+	return (
+		<span className="sr-only">
+			{stillInText(t, figure.clubs, names, i18n.language)}
+		</span>
+	);
+}
+
 /** A drawing over its headline. */
 function Front({
 	picture,
 	title,
 	detail,
+	figure = null,
 	children,
 }: {
 	picture: ReactNode;
 	title: string;
 	detail: string | null;
+	figure?: NewsItem["figure"];
 	children?: ReactNode;
 }) {
 	return (
@@ -62,6 +82,7 @@ function Front({
 							{detail}
 						</p>
 					)}
+					<StillIn figure={figure} />
 				</div>
 				{children}
 			</div>
@@ -81,7 +102,11 @@ export function Lead({
 }) {
 	const { t } = useTranslation();
 	return (
-		<Front {...text(item)} picture={<Drawing item={item} isLarge />}>
+		<Front
+			{...text(item)}
+			figure={item.figure}
+			picture={<Drawing item={item} isLarge />}
+		>
 			{onOpen && (
 				<Button
 					variant="secondary"
@@ -98,21 +123,40 @@ export function Lead({
 /** Why there is nothing to tell. */
 export type Nothing = "first" | "week" | "mine" | "league";
 
+/** What to say then: a week without matches tells when they return. */
+function useNothing(why: Nothing, news: CareerNews | null) {
+	const { t, i18n } = useTranslation();
+	if (why !== "week" || !news?.resumes)
+		return {
+			title: t(`career.news.none.${why}`),
+			detail: t(`career.news.none.${why}.detail`),
+		};
+	const { competition, day } = news.resumes;
+	const date = dayText(news.year, day, i18n.language);
+	return {
+		title: t("career.news.none.rest"),
+		detail: returnText(t, competition, date, {
+			competition: (id) => competitionName(t, id),
+		}),
+	};
+}
+
 /** A week without news still has the user's five. */
 export function NoNews({
 	why,
+	news,
 	team,
 }: {
 	why: Nothing;
+	news: CareerNews | null;
 	team: string | undefined;
 }) {
-	const { t } = useTranslation();
+	const text = useNothing(why, news);
 	const cast = useCast();
 	const players = team === undefined ? [] : cast.lineupOf(team);
 	return (
 		<Front
-			title={t(`career.news.none.${why}`)}
-			detail={t(`career.news.none.${why}.detail`)}
+			{...text}
 			picture={
 				players.length > 0 ? (
 					<Five players={players} />
@@ -242,6 +286,7 @@ export function Others({
 									</Picture>
 								}
 							/>
+							<StillIn figure={item.figure} />
 						</button>
 					</li>
 				);

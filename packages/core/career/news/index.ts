@@ -13,11 +13,22 @@ import { everyWeek, mondayOf, type WeekSpan, weekOf } from "../weeks";
 import { balance } from "./balance";
 import { awards, titles, upsets } from "./competitions";
 import { decisions } from "./decisions";
+import { events, qualified } from "./events";
+import { playoffs, regular } from "./leagues";
 import { acclaimed, inDanger, managers, transfers } from "./people";
-import { reunion, teamOfTheWeek, youngster } from "./players";
-import { type NewsFile, type NewsWeek, readWeek } from "./read";
+import { reunion, youngster } from "./players";
+import {
+	type NewsFile,
+	type NewsWeek,
+	readWeek,
+	type SharedRows,
+	sharedRows,
+} from "./read";
+import { resumesAfter } from "./resumes";
 import { extraPlaces, fans, numberOne } from "./standings";
 import { itemOf, type NewsSource } from "./story";
+import { streaks } from "./streaks";
+import { teamOfTheWeek } from "./team-of-week";
 
 // The news of a week (plan 22; #2043): each class has a source that tells
 // stories of the week's facts, and the best ones are chosen here. Nothing is
@@ -26,6 +37,11 @@ import { itemOf, type NewsSource } from "./story";
 const SOURCES: Readonly<Record<NewsClass, NewsSource>> = {
 	title: titles,
 	awards,
+	event: events,
+	qualified,
+	regular,
+	playoffs,
+	streak: streaks,
 	weekly: teamOfTheWeek,
 	balance,
 	reunion,
@@ -41,7 +57,7 @@ const SOURCES: Readonly<Record<NewsClass, NewsSource>> = {
 	decision: decisions,
 };
 
-/** The most of a class in a week, but for the user's own (N2). */
+/** The most of a class in a week, but for titles and the user's own (N2). */
 const MAX_OF_CLASS = 3;
 const CLOSENESS = ["own", "league", "world"];
 
@@ -54,13 +70,17 @@ const FACTS = [
 	]),
 ];
 
-/** Any week with games has one: it leaves its place to whatever else happened. */
-const isFiller = (item: NewsItem) => Number(item.class === "weekly");
+/**
+ * What leaves its place to whatever else happened: a streak, and before it the
+ * team of the week, which any week with games has.
+ */
+const FILLERS: readonly NewsClass[] = ["streak", "weekly"];
+const fillerRank = (item: NewsItem) => FILLERS.indexOf(item.class);
 
 /** The most important first, then the closest and the latest. */
 const inOrder = (a: NewsItem, b: NewsItem) =>
 	b.importance - a.importance ||
-	isFiller(a) - isFiller(b) ||
+	fillerRank(a) - fillerRank(b) ||
 	CLOSENESS.indexOf(a.closeness) - CLOSENESS.indexOf(b.closeness) ||
 	b.day - a.day ||
 	byId(a.id, b.id);
@@ -89,9 +109,14 @@ function storiesOf(week: NewsWeek) {
 	};
 }
 
+/** Of two as important, the user's league goes before the rest of the world. */
+const leagueFirst = (a: NewsItem, b: NewsItem) =>
+	b.importance - a.importance ||
+	Number(a.closeness === "world") - Number(b.closeness === "world");
+
 /**
  * The user's own, the best new star, whose place no legend takes, and the best
- * of the rest while there is room (N2).
+ * of the rest while there is room, first of the user's league (N2).
  */
 export function chosenOf(items: readonly NewsItem[]) {
 	const chosen = items
@@ -101,11 +126,12 @@ export function chosenOf(items: readonly NewsItem[]) {
 	const star = items.find(
 		({ template, closeness }) => template === "star" && closeness !== "own",
 	);
-	for (const item of star ? [star, ...items] : items) {
+	const rest = [...items].sort(leagueFirst);
+	for (const item of star ? [star, ...rest] : rest) {
 		if (chosen.length === NEWS_MAX) break;
 		const count = told.get(item.class) ?? 0;
 		if (chosen.includes(item) || item.closeness === "own") continue;
-		if (count === MAX_OF_CLASS) continue;
+		if (count === MAX_OF_CLASS && item.class !== "title") continue;
 		told.set(item.class, count + 1);
 		chosen.push(item);
 	}
@@ -160,11 +186,11 @@ function toldIn(
 	career: Career,
 	file: NewsFile,
 	row: WeekSpan,
-	record?: ReturnType<NewsFile["trajectoryRows"]>,
+	shared?: SharedRows,
 ) {
-	const week = readWeek(career, file, row, FACTS, record);
+	const week = readWeek(career, file, row, FACTS, shared);
 	const { items, figures } = storiesOf(week);
-	return { items: chosenOf(items), figures };
+	return { items: chosenOf(items), figures, week };
 }
 
 /** The news of the week `at`, or of the last one; `null` if it is not over. */
@@ -189,6 +215,7 @@ export function careerNews(
 		week,
 		monday: mondayOf(year, week),
 		items,
+		resumes: resumesAfter(told.week, file),
 		notice: row === closed.at(-1) ? noticeOf(career, items) : null,
 		weeks: closed.map((past) => ({ year: past.year, week: past.week })),
 	};
@@ -205,14 +232,14 @@ function weightOf(
 	career: Career,
 	file: NewsFile,
 	row: WeekSpan,
-	record: NewsFile["trajectoryRows"],
+	shared: SharedRows,
 ) {
 	if (row.end === row.position) return 0;
 	const known = weights.get(file) ?? new Map<number, number>();
 	weights.set(file, known);
 	const weight =
 		known.get(row.position) ??
-		toldIn(career, file, row, record()).items.reduce(
+		toldIn(career, file, row, shared).items.reduce(
 			(sum, { importance }) => sum + importance,
 			0,
 		);
@@ -227,8 +254,7 @@ export function careerNewsSeason(
 	year = career.season.season?.year,
 ): CareerNewsSeason | null {
 	if (!file.newsWeeks().some((row) => row.year === year)) return null;
-	let past: ReturnType<NewsFile["trajectoryRows"]> | undefined;
-	const record = () => (past ??= file.trajectoryRows());
+	const shared = sharedRows(file);
 	return {
 		year: year as number,
 		weeks: closedWeeks(career, file)
@@ -236,7 +262,7 @@ export function careerNewsSeason(
 			.map((row) => ({
 				week: row.week,
 				monday: mondayOf(row.year, row.week),
-				weight: weightOf(career, file, row, record),
+				weight: weightOf(career, file, row, shared),
 			})),
 	};
 }

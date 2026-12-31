@@ -10,7 +10,7 @@ import type { Fact } from "../../server/dispatcher";
 import type { AwardRows } from "../awards";
 import type { Career } from "../career";
 import type { Projections } from "../projections";
-import { type CareerWeek, mondayOf } from "../weeks";
+import { type CareerWeek, mondayOf, type WeekSpan } from "../weeks";
 
 // What the news of a week are told from (plan 22, N1): the facts from its first
 // one to the next week's, and what the projections keep of them. The career is
@@ -39,6 +39,12 @@ export interface PastSeries {
 	readonly fact: Fact;
 }
 
+/** A series of a season, its winner first. */
+export type YearSeries = Pick<
+	Projections["rankingSeries"][number],
+	"position" | "team" | "opponent" | "competition" | "stage" | "score"
+>;
+
 /** The career's file, as the news read it. */
 export interface NewsFile {
 	/** Every week with facts, the oldest first. */
@@ -59,8 +65,12 @@ export interface NewsFile {
 		position: number,
 		rival?: string,
 	): PastSeries | undefined;
+	/** Every series of the season `year`, the oldest first. */
+	newsSeries(year: number): readonly YearSeries[];
 	/** The user's clubs and every title. */
 	trajectoryRows(): Pick<Projections, "trajectory" | "honours">;
+	/** Every split won, the last of each year too. */
+	titles(): Projections["titles"];
 	/** What the awards of the season `year` are worked out of. */
 	awardRows(year: number): AwardRows;
 }
@@ -69,7 +79,7 @@ type Dated<T> = T & { readonly day: number };
 
 export interface NewsWeek
 	extends Pick<NewsRows, "series" | "ranking" | "leaderBefore">,
-		CareerWeek {
+		WeekSpan {
 	readonly career: Career;
 	/** The formats and teams, the same all the career. */
 	readonly graph: NonNullable<Career["season"]["season"]>["graph"];
@@ -79,7 +89,11 @@ export interface NewsWeek
 	): Dated<Extract<NewsFact, { type: T }>>[];
 	/** Every title of the career, each at the fact that gave it. */
 	readonly honours: Projections["honours"];
+	/** Every split won, read only the weeks that end a stage. */
+	readonly titles: () => Projections["titles"];
 	readonly awardRows: () => AwardRows;
+	/** Every series of its season, those after the week too. */
+	readonly yearSeries: () => readonly YearSeries[];
 	readonly gamesBefore: NewsFile["newsGames"];
 	readonly transfersBefore: NewsFile["newsTransfers"];
 	readonly lastSeries: NewsFile["newsLastSeries"];
@@ -115,20 +129,42 @@ function dated(facts: readonly Fact[], first: number) {
 	});
 }
 
+/** What the weeks of one answer read of the whole career, each only once. */
+export interface SharedRows {
+	readonly record: () => ReturnType<NewsFile["trajectoryRows"]>;
+	readonly titles: () => Projections["titles"];
+	readonly series: (year: number) => readonly YearSeries[];
+}
+
+export function sharedRows(file: NewsFile): SharedRows {
+	let record: ReturnType<NewsFile["trajectoryRows"]> | undefined;
+	let titles: Projections["titles"] | undefined;
+	const series = new Map<number, readonly YearSeries[]>();
+	return {
+		record: () => (record ??= file.trajectoryRows()),
+		titles: () => (titles ??= file.titles()),
+		series: (year) => {
+			const read = series.get(year) ?? file.newsSeries(year);
+			series.set(year, read);
+			return read;
+		},
+	};
+}
+
 export function readWeek(
 	career: Career,
 	file: NewsFile,
-	{ end, ...week }: CareerWeek & { readonly end: number | undefined },
+	{ end, ...week }: WeekSpan,
 	types: readonly string[],
-	record = file.trajectoryRows(),
+	shared: SharedRows = sharedRows(file),
 ): NewsWeek {
 	const { season } = career.season;
 	if (!season) throw new RangeError("No season has no news");
 	const { facts, ...rows } = file.newsRows(week, end, types);
-	const { trajectory, honours } = record;
+	const { trajectory, honours } = shared.record();
 	const all = dated(facts, firstDay(week, facts));
 	return {
-		...week,
+		...{ ...week, end },
 		career,
 		graph: season.graph,
 		...rows,
@@ -137,7 +173,9 @@ export function readWeek(
 				wanted.some((type) => type === fact.type),
 			) as unknown as Dated<Extract<NewsFact, { type: T }>>[],
 		honours,
+		titles: shared.titles,
 		awardRows: () => file.awardRows(week.year),
+		yearSeries: () => shared.series(week.year),
 		gamesBefore: file.newsGames,
 		transfersBefore: file.newsTransfers,
 		lastSeries: file.newsLastSeries,

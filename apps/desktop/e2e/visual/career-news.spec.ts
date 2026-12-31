@@ -3,7 +3,7 @@ import { expect, test } from "../fixtures";
 import { captureScreen } from "./capture";
 
 // Plan 22, U2 (#2044): the notice of Inicio, the last week with each of its
-// stories in the lead, a quiet week and the first one of the career.
+// stories in the lead, a week without matches and the first one of the career.
 
 test.skip(
 	process.platform !== "linux",
@@ -48,7 +48,7 @@ test("the news of a career", async ({ playwright }, testInfo) => {
 			.getByRole("radio");
 		await weeks.last().focus();
 		await page.keyboard.press("ArrowLeft");
-		await expect(lead).toHaveText("Una semana tranquila");
+		await expect(lead).toHaveText("Semana sin partidos");
 		await captureScreen(page, "career-news-quiet.png");
 		await page.keyboard.press("Home");
 		await expect(lead).toHaveText("Tu carrera empieza aquí");

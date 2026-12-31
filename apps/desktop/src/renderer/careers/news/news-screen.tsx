@@ -152,7 +152,11 @@ function News({ session, search, onSearch }: Place & { session: number }) {
 					promises={(isLatest && promises.data) || []}
 					team={mine}
 				>
-					<NoNews why={whyNothing(news.data, about)} team={mine} />
+					<NoNews
+						why={whyNothing(news.data, about)}
+						news={news.data}
+						team={mine}
+					/>
 				</Stories>
 			)}
 			{links.card}
