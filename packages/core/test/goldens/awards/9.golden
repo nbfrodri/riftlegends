@@ -1,4 +1,4 @@
-# sim_version=91 content_version=2196959784
+# sim_version=92 content_version=2196959784
 {"competition":"CBLOL","finalMvp":{"assists":74,"champions":["Lulu","Karma","Rakan","Milio","Seraphine"],"deaths":7,"games":5,"kills":6,"participation":8155,"player":"JoJo~c2e9e54ba41f45f2","rating":736,"team":"FURIA"},"mvp":{"assists":737,"best":20,"deaths":207,"games":95,"kills":376,"place":{"from":1,"to":1},"player":"Tatu~cf824cd3d62af990","rating":678,"team":"FURIA","wins":67}}
 {"competition":"LCK","finalMvp":{"assists":22,"champions":["Zyra","Vi","Sejuani"],"deaths":5,"games":3,"kills":9,"participation":7104,"player":"Canyon","rating":803,"team":"Gen.G"},"mvp":{"assists":936,"best":26,"deaths":231,"games":109,"kills":441,"place":{"from":1,"to":1},"player":"Canyon","rating":726,"team":"Gen.G","wins":84}}
 {"competition":"LCP","finalMvp":{"assists":23,"champions":["Ahri","Yone","Karma","Lucian"],"deaths":10,"games":4,"kills":15,"participation":7108,"player":"Dire","rating":677,"team":"Team Secret Whales"},"mvp":{"assists":995,"best":20,"deaths":175,"games":84,"kills":53,"place":{"from":1,"to":1},"player":"Bie","rating":702,"team":"Team Secret Whales","wins":64}}
