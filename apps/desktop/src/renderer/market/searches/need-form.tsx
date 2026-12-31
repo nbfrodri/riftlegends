@@ -100,6 +100,12 @@ function MoneyLane({
 
 const WIDE = "flex text-[14px] [&>label]:flex-1 [&>label>span]:px-1.5";
 
+const Label = ({ children }: { children: string }) => (
+	<span className="text-center text-[14px] text-muted leading-none">
+		{children}
+	</span>
+);
+
 /** Who plays there today, to know what would be better. */
 function Now({ player }: { player: DatabasePlayer | undefined }) {
 	const { t } = useTranslation();
@@ -108,7 +114,7 @@ function Now({ player }: { player: DatabasePlayer | undefined }) {
 			{player ? (
 				<>
 					<PersonCut person={player} className="h-full w-10" />
-					<span className="min-w-0 flex-1 truncate leading-tight">
+					<span className="min-w-0 flex-1 truncate text-center leading-tight">
 						{t("market.search.now", { player: player.handle })}
 					</span>
 					<Level
@@ -117,7 +123,9 @@ function Now({ player }: { player: DatabasePlayer | undefined }) {
 					/>
 				</>
 			) : (
-				<span className="ps-3 text-warn">{t("market.search.nowNobody")}</span>
+				<span className="flex-1 ps-3 text-center text-warn">
+					{t("market.search.nowNobody")}
+				</span>
 			)}
 		</p>
 	);
@@ -141,6 +149,7 @@ export function NeedForm({
 	return (
 		<div className="grid content-start gap-[clamp(12px,2.2vh,20px)]">
 			<div className="grid gap-1.5">
+				<Label>{t("market.search.role")}</Label>
 				<SegmentedControl
 					label={t("market.search.role")}
 					value={role}
@@ -155,9 +164,7 @@ export function NeedForm({
 				<Now player={starterOf(role)} />
 			</div>
 			<div className="grid gap-1.5">
-				<span className="text-[14px] text-muted leading-none">
-					{t("market.search.for")}
-				</span>
+				<Label>{t("market.search.for")}</Label>
 				<SegmentedControl
 					label={t("market.search.for")}
 					value={profile}

@@ -1,7 +1,6 @@
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
-import { Check, CircleHelp, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useGameDate } from "../../careers/career-session";
@@ -9,6 +8,7 @@ import { Level } from "../../database/staff-person";
 import { TeamCrest } from "../../draft/team-crest";
 import type { MarketRow } from "../../market-rows";
 import { playerAge } from "../../player-age";
+import { Mark } from "../mark";
 import { PersonCut } from "../person-cut";
 import { ValueText } from "../value-text";
 import { type Candidate, useSearchText } from "./search-text";
@@ -20,26 +20,17 @@ import { type Candidate, useSearchText } from "./search-text";
 export const CANDIDATE =
 	"grid grid-cols-[minmax(176px,1fr)_minmax(148px,1.25fr)_98px_98px_minmax(108px,0.6fr)_86px] items-center gap-x-3";
 
-const INTEREST = {
-	willing: { Icon: Check, tone: "bg-good" },
-	persuadable: { Icon: CircleHelp, tone: "bg-warn" },
-	difficult: { Icon: X, tone: "bg-bad" },
-};
+const ANSWER = {
+	willing: "yes",
+	persuadable: "maybe",
+	difficult: "no",
+} as const;
 
 function Interest({ interest }: Pick<Candidate, "interest">) {
 	const { t } = useTranslation();
-	const { Icon, tone } = INTEREST[interest];
 	return (
-		<span className="flex items-center gap-2 text-[14px] leading-tight">
-			<span
-				aria-hidden="true"
-				className={cn(
-					"grid size-5 shrink-0 place-items-center rounded-full text-on-action",
-					tone,
-				)}
-			>
-				<Icon size={13} strokeWidth={3} />
-			</span>
+		<span className="flex items-center justify-center gap-2 text-[14px] leading-tight">
+			<Mark state={ANSWER[interest]} size={22} />
 			{t(`market.search.interest.${interest}`)}
 		</span>
 	);
@@ -47,7 +38,7 @@ function Interest({ interest }: Pick<Candidate, "interest">) {
 
 /** An amount, or in words why there is none. */
 const Amount = ({ children }: { children: ReactNode }) => (
-	<span className="whitespace-nowrap text-right font-semibold text-[15px] tabular-nums leading-tight">
+	<span className="whitespace-nowrap text-center font-semibold text-[15px] tabular-nums leading-tight">
 		{children}
 	</span>
 );
@@ -76,7 +67,7 @@ export function CandidateRow({
 		<li
 			className={cn(
 				CANDIDATE,
-				"h-[clamp(62px,10.4vh,92px)] bg-panel pe-3",
+				"max-h-[132px] min-h-[62px] flex-1 bg-panel pe-3",
 				signed && "bg-transparent outline outline-line -outline-offset-1",
 			)}
 		>
@@ -141,7 +132,7 @@ export function CandidateRow({
 						</Amount>
 						<Amount>{salary && <ValueText range={salary} />}</Amount>
 						{clubClosed && (
-							<span className="col-span-2 text-right text-[13px] text-warn leading-tight">
+							<span className="col-span-2 text-center text-[13px] text-warn leading-tight">
 								{t("contract.state.theirClub")}
 							</span>
 						)}
@@ -153,7 +144,7 @@ export function CandidateRow({
 							player: player.handle,
 						})}
 						onClick={({ currentTarget }) => onContract(currentTarget)}
-						className="px-2.5 py-1.5 text-[14px]"
+						className="justify-self-center px-2.5 py-1.5 text-[14px]"
 					>
 						{t("card.contract")}
 					</Button>

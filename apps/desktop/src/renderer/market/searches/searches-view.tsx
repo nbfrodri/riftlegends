@@ -116,44 +116,42 @@ function Running({
 	// While the career plays, the core only takes the days it plays.
 	const locked = useOpenOffers() === null;
 	return (
-		<li className="grid gap-2 bg-panel p-2">
-			<div className="flex items-center gap-3">
-				<Photo person={{ id: person, name }} size="h-14 w-11" />
-				<div className="grid min-w-0 flex-1 gap-1 leading-tight">
-					<b className="truncate font-semibold text-[15px]">{name}</b>
-					<span className="flex items-center gap-1.5 text-[14px]">
-						<GameRoleIcon role={need.role} size={16} />
-						{t("market.search.wants", {
-							role: t(`market.role.${need.role}`),
-						})}
-					</span>
-				</div>
-			</div>
-			<div className="flex items-center justify-between gap-2">
-				<span className="grid gap-0.5 text-[13px] leading-tight">
-					<b className="font-semibold text-[15px] tabular-nums">
-						{left > 0
-							? t("market.search.left", { count: left })
-							: t("market.search.leftNext")}
-					</b>
-					<span className="text-muted">
-						{t("market.search.back", {
-							date: dayDate(year, until, i18n.language),
-						})}
-					</span>
+		<li className="grid justify-items-center gap-3 bg-panel p-3 text-center">
+			<div className="grid min-w-0 max-w-full justify-items-center gap-1 leading-tight">
+				<Photo person={{ id: person, name }} size="h-16 w-[52px]" />
+				<b className="mt-1 max-w-full truncate font-semibold text-[15px]">
+					{name}
+				</b>
+				<span className="flex items-center gap-1.5 text-[14px]">
+					<GameRoleIcon role={need.role} size={16} />
+					{t("market.search.wants", {
+						role: t(`market.role.${need.role}`),
+					})}
 				</span>
-				<Button
-					variant="secondary"
-					disabled={locked || sending}
-					aria-label={t("market.search.cancelOf", { name })}
-					onClick={() =>
-						void send({ kind: "search.cancel", payload: { person } })
-					}
-					className="px-2.5 py-1 text-[14px]"
-				>
-					{t("market.search.cancel")}
-				</Button>
 			</div>
+			<span className="grid gap-0.5 text-[13px] leading-tight">
+				<b className="font-semibold text-[15px] tabular-nums">
+					{left > 0
+						? t("market.search.left", { count: left })
+						: t("market.search.leftNext")}
+				</b>
+				<span className="text-muted">
+					{t("market.search.back", {
+						date: dayDate(year, until, i18n.language),
+					})}
+				</span>
+			</span>
+			<Button
+				variant="secondary"
+				disabled={locked || sending}
+				aria-label={t("market.search.cancelOf", { name })}
+				onClick={() =>
+					void send({ kind: "search.cancel", payload: { person } })
+				}
+				className="px-2.5 py-1 text-[14px]"
+			>
+				{t("market.search.cancel")}
+			</Button>
 			{error && <CoreErrorMessage error={error} />}
 		</li>
 	);
@@ -188,14 +186,14 @@ function ListChoice({
 			aria-current={isOpen}
 			onClick={onOpen}
 			className={cn(
-				"press flex w-full cursor-pointer items-center gap-3 border p-1.5 pe-3 text-left",
+				"press flex w-full cursor-pointer items-center gap-2 border p-1.5 pe-3 text-center",
 				isOpen
 					? "border-action bg-canvas"
 					: "border-transparent bg-panel hover:bg-surface",
 			)}
 		>
 			<Photo person={{ id: person, name }} size="h-11 w-9" />
-			<span className="grid min-w-0 flex-1 gap-1 leading-tight">
+			<span className="grid min-w-0 flex-1 justify-items-center gap-1 leading-tight">
 				<span className="flex items-center gap-1.5 font-semibold text-[15px]">
 					<GameRoleIcon role={need.role} size={16} />
 					<span className={cn("truncate", isOpen && "text-action")}>

@@ -47,7 +47,7 @@ export function OpenList({
 			})}
 			className="scroll-edge flex min-h-0 flex-col gap-3"
 		>
-			<header className="flex shrink-0 items-end justify-between gap-6">
+			<header className="flex shrink-0 items-center justify-between gap-6">
 				<div className="grid min-w-0 gap-2 leading-none">
 					<h2 className="flex items-center gap-2.5 font-bold font-display text-[24px] tracking-[-0.03em]">
 						<GameRoleIcon role={need.role} size={24} />
@@ -67,7 +67,7 @@ export function OpenList({
 						))}
 					</ul>
 				</div>
-				<p className="grid shrink-0 justify-items-end gap-1.5 text-[14px] leading-none">
+				<p className="grid shrink-0 justify-items-center gap-1.5 text-[14px] leading-none">
 					<span>
 						{t("market.search.by", {
 							name,
@@ -91,12 +91,14 @@ export function OpenList({
 							"shrink-0 pe-3 text-[13px] text-muted leading-none",
 						)}
 					>
-						<span className="col-start-3 text-right">
+						<span className="col-start-3 text-center">
 							{t("market.search.head.price")}
 						</span>
-						<span className="text-right">{t("market.search.head.salary")}</span>
+						<span className="text-center">
+							{t("market.search.head.salary")}
+						</span>
 					</div>
-					<ol className="grid shrink-0 gap-1.5">
+					<ol className="flex flex-1 flex-col gap-1.5">
 						{found.candidates.map((candidate) => {
 							const player = rows.find(({ id }) => id === candidate.player);
 							return (

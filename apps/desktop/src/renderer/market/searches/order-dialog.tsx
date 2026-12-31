@@ -92,7 +92,7 @@ export function OrderDialog({
 							starterOf={starterOf}
 							onChange={setNeed}
 						/>
-						<div className="grid content-start gap-2.5">
+						<div className="flex flex-col gap-2.5">
 							<ScoutChoice
 								scouts={scouts}
 								members={members}

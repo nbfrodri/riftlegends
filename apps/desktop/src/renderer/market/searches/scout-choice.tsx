@@ -39,8 +39,8 @@ export function ScoutChoice({
 	const market = useMarketOverview().data;
 	const chosen = scouts.find(({ person }) => person === value);
 	return (
-		<div className="grid content-start gap-2.5">
-			<span id={id} className="text-[14px] text-muted leading-none">
+		<div className="flex flex-1 flex-col gap-2.5">
+			<span id={id} className="text-center text-[14px] text-muted leading-none">
 				{t("market.search.who")}
 			</span>
 			<div role="radiogroup" aria-labelledby={id} className="grid gap-1.5">
@@ -82,7 +82,7 @@ export function ScoutChoice({
 									</span>
 								</span>
 								{inTime ? (
-									<span className="grid justify-items-end gap-1 leading-tight">
+									<span className="grid w-[116px] shrink-0 justify-items-center gap-1 leading-tight">
 										<b className="font-semibold text-[15px] tabular-nums">
 											{t("market.search.days", { count: days })}{" "}
 										</b>
@@ -91,7 +91,7 @@ export function ScoutChoice({
 										</span>
 									</span>
 								) : (
-									<span className="max-w-[150px] text-right text-[13px] text-warn leading-tight">
+									<span className="max-w-[150px] text-center text-[13px] text-warn leading-tight">
 										{t("market.search.late", { date })}
 									</span>
 								)}
@@ -103,7 +103,7 @@ export function ScoutChoice({
 			{chosen && (
 				<div
 					aria-live="polite"
-					className="grid gap-1.5 bg-surface p-3 text-[14px] leading-snug"
+					className="grid flex-1 content-center gap-1.5 bg-surface p-3 text-center text-[14px] leading-snug"
 				>
 					<b className="font-semibold text-[16px]">
 						{t("market.search.back", {
