@@ -38,7 +38,7 @@ export function HomeSection({
 			<div className="flex h-7 items-center gap-2">
 				<h2
 					id={id}
-					className="shrink-0 font-semibold text-[clamp(15px,1.15vw,20px)] leading-none"
+					className="min-w-0 truncate font-semibold text-[clamp(15px,1.15vw,20px)] leading-none"
 				>
 					{title}
 				</h2>
