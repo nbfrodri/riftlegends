@@ -60,10 +60,10 @@ describe("a window that opens between two days with series", () => {
 		expect(dayIn(game)).toBe(OPENS);
 		const slot = nextSlot(careerOf(game).season.season as RunningSeason);
 		expect(slot?.day).toBe(RESUMES);
-		expect(slot?.teams).toContain("G2 Esports");
+		expect(slot?.teams).toContain("Ninjas in Pyjamas.CN");
 	});
 
-	it.each(["Shopify Rebellion", "Bilibili Gaming", "G2 Esports"])(
+	it.each(["Shopify Rebellion", "Bilibili Gaming", "Ninjas in Pyjamas.CN"])(
 		"has %s's players ask, however many series a command plays",
 		(team) => {
 			const whole = askedBy(team, 100);

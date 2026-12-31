@@ -294,7 +294,10 @@ describe("the negotiations that are over (G1)", () => {
 		if (!season.season) throw new Error("no season");
 		const { formats } = sackable(season.season.formats);
 		change(game, {
-			season: { ...season, season: { ...season.season, formats } },
+			season: {
+				...season,
+				season: { ...season.season, formats, calendar: [] },
+			},
 		});
 		onDay(game, 36);
 		expect(closed(game)).toEqual([]);
