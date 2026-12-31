@@ -70,9 +70,9 @@ const alone = (figure: string): StoryKey => ({ figure, label: null });
 const scoreOf = ({ values: { score } }: NewsItem) => score?.join("–");
 
 /** «1,46» of «M$»; a figure with its currency before it is not split. */
-function moneyKey(dollars: number, { money }: Words, sign = ""): StoryKey {
+function feeKey(dollars: number, { money }: Words): StoryKey {
 	const [figure = "", label = null] = money(dollars).split(/\s(?=M)/);
-	return { figure: `${sign}${figure}`, label };
+	return { figure, label };
 }
 
 const finish = (place: number, t: Translate) =>
@@ -123,15 +123,19 @@ function moveKey(item: NewsItem, words: Words): StoryKey {
 			figure: t("career.news.key.new"),
 			label: t("career.news.key.headCoach"),
 		};
-	return fee ? moneyKey(fee, words) : alone(t("career.news.key.free"));
+	return fee ? feeKey(fee, words) : alone(t("career.news.key.free"));
 }
 
 function decisionKey({ figure }: NewsItem, words: Words): StoryKey {
 	const end = figure?.kind === "outcome" ? figure : undefined;
-	const amount = end?.amounts[0]?.amount;
-	return amount
-		? moneyKey(Math.abs(amount), words, amount < 0 ? "−" : "+")
-		: alone(words.t(`career.news.key.${end?.outcome ?? "void"}`));
+	const [first] = end?.amounts ?? [];
+	if (!first?.amount)
+		return alone(words.t(`career.news.key.${end?.outcome ?? "void"}`));
+	const { amount, kind } = first;
+	return {
+		figure: `${amount < 0 ? "−" : "+"}${words.money(Math.abs(amount))}`,
+		label: words.t(`career.decision.pending.${kind}`),
+	};
 }
 
 /** «2 plazas», with a sign those that are won. */
@@ -156,8 +160,7 @@ const KEY_OF: Readonly<
 	places: ({ values }, { t }) => placesKey(values.leagues?.length ?? 1, t, "+"),
 	regular: ({ values }, { t }) => ({
 		figure: finish(values.place ?? 1, t),
-		// Another table than that of the league, which its headline names.
-		label: values.stage ? null : t("career.news.key.ofLeague"),
+		label: t(`career.news.key.${values.stage ? "ofStage" : "ofLeague"}`),
 	}),
 	ranking: (_, { t }) => ({
 		figure: finish(1, t),
@@ -177,7 +180,11 @@ const KEY_OF: Readonly<
 		figure: ratingText(values.rating ?? 0, language),
 		label: t("career.news.key.rating"),
 	}),
-	balance: ({ values }, words) => moneyKey(values.spent ?? 0, words),
+	// Of the club that spent the most, not of the whole league.
+	balance: ({ values }, { t, money }) => ({
+		figure: money(values.spent ?? 0),
+		label: t("career.news.key.topSpend"),
+	}),
 	reunion: (item, { t }) => alone(scoreOf(item) ?? t("career.news.key.new")),
 	youngster: ({ values: { age } }, { t }) =>
 		age === undefined
