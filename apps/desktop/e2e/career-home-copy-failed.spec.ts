@@ -88,7 +88,9 @@ test("Home fits with the warning of a failed monthly copy, in Spanish", async ({
 			await dialog.getByRole("button", { name: "Cerrar" }).click();
 		await expect(warning).toBeVisible();
 		await expect(
-			home.getByRole("region", { name: /^Clasificación/ }).getByRole("row"),
+			home
+				.getByRole("region", { name: /^(Clasificación|Playoffs)$/ })
+				.getByRole("button"),
 		).not.toHaveCount(0);
 
 		await expectToFit(
