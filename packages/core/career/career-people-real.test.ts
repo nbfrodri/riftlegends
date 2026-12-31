@@ -1,4 +1,8 @@
-import { careerPeople } from "@rift-legends/contracts";
+import {
+	type CareerPeople,
+	careerPeople,
+	outsideTopLeagues,
+} from "@rift-legends/contracts";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
 	loadRealCareerContent,
@@ -178,4 +182,51 @@ describe("the people of a career are not valid", () => {
 			expect(careerPeople.safeParse(lost).success).toBe(false);
 		},
 	);
+
+	it.each(["teams", "staff"] as const)("with %s that repeat an id", (list) => {
+		const twice = people();
+		const rows: { id: string }[] = twice.secondDivisions[list];
+		rows.push(...structuredClone(rows.slice(0, 1)));
+		expect(careerPeople.safeParse(twice).success).toBe(false);
+	});
+
+	it("with an academy that is not in a second division", () => {
+		const lost = people();
+		const links: { academy: string }[] = lost.secondDivisions.academies;
+		const [link] = links;
+		if (!link) throw new Error("no academy");
+		link.academy = "nobody";
+		expect(careerPeople.safeParse(lost).success).toBe(false);
+	});
+});
+
+describe("the people outside the top leagues", () => {
+	const top = loadRealCareerContent;
+	const people = () => structuredClone(peopleOf());
+
+	it("are apart from the clubs, players and staff of the top leagues", () => {
+		expect(outsideTopLeagues(people(), top())).toBe(true);
+	});
+
+	const cases: readonly (readonly [
+		string,
+		(people: CareerPeople) => { id: string }[],
+		"teams" | "players" | "staff",
+	])[] = [
+		["club", ({ secondDivisions }) => secondDivisions.teams, "teams"],
+		["player", ({ secondDivisions }) => secondDivisions.players, "players"],
+		["staff member", ({ secondDivisions }) => secondDivisions.staff, "staff"],
+		["legend", ({ legends }) => legends, "players"],
+		["free agent", ({ freeAgents }) => freeAgents, "players"],
+	];
+	it.each(cases)("are not if a %s is in them too", (_, listOf, topList) => {
+		const both = people();
+		const [person] = listOf(both);
+		const { content, match } = top();
+		const [known] =
+			topList === "players" ? content.players : (match[topList] ?? []);
+		if (!person || !known) throw new Error("nobody");
+		person.id = known.id;
+		expect(outsideTopLeagues(both, top())).toBe(false);
+	});
 });
