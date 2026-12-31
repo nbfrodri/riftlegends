@@ -4,6 +4,7 @@ import { rankOptions } from "../../club-ai/decide";
 import { max, min } from "../../math/int";
 import { marketCareer, marketOf, sign } from "../market.fixtures";
 import { clubAppraiser } from "../market-appraisal";
+import * as calendar from "../market-calendar";
 import { leagueValuing } from "../market-people";
 import { setLevels } from "../market-players.fixtures";
 import { purseFor, pursuerFor } from "../market-pursuit";
@@ -239,4 +240,77 @@ it("L8: one valuation per eligible player in a pool of 1,800", () => {
 	expect(ids).toHaveLength(360);
 	expect(new Set(ids).size).toBe(360);
 	expect(visits).toBe(players.length);
+});
+
+/** The list with the market of `closed` shut, and the user's if `open`. */
+function listedWith(
+	game: ReturnType<typeof league>,
+	closed: readonly string[],
+	{
+		eye = 100,
+		open = true,
+		only,
+	}: { eye?: number; open?: boolean; only?: string } = {},
+) {
+	const shut = open ? closed : [...closed, "forge"];
+	vi.spyOn(calendar, "tradersOn").mockReturnValue(
+		(team) => !shut.includes(team),
+	);
+	return searchPlayers(
+		marketOf(game),
+		{ ...need, minLevel: 71 },
+		eye,
+		(id) => only === undefined || id === only,
+	).candidates;
+}
+const ids = (found: ReturnType<typeof listedWith>) =>
+	found.map(({ player }): string => player);
+
+it("L10: whoever can be signed that day goes first, and the rest fill up", () => {
+	const game = league(80);
+	setLevels(game, { "sunspoke-top": 78, "breakwater-top": 76 });
+	const all = [target, "sunspoke-top", "breakwater-top"];
+	expect(ids(listedWith(game, []))).toEqual(all);
+	expect(ids(listedWith(game, ["shoal"]))).toEqual([
+		"sunspoke-top",
+		"breakwater-top",
+		target,
+	]);
+	// With the user's market closed nobody can be signed: the order stays.
+	expect(ids(listedWith(game, ["shoal"], { open: false }))).toEqual(all);
+});
+
+it("L10: nobody who cannot be signed takes the place of who can, and fits", async () => {
+	const game = league();
+	const level = fc.integer({ min: 66, max: 84 });
+	const pool = [target, ...others];
+	await fc.assert(
+		fc.property(
+			fc.tuple(level, level, level, level, level, level),
+			fc.subarray(["shoal", "sunspoke", "breakwater"]),
+			fc.constantFrom(30, 60, 100),
+			(levels, clubs, eye) => {
+				setLevels(
+					game,
+					Object.fromEntries(pool.map((id, i) => [id, levels[i] ?? 70])),
+				);
+				const listed = listedWith(game, clubs, { eye });
+				const canSign = (id: string) =>
+					!clubs.some((club) => id.startsWith(club));
+				// Alone in the market, he is in his list only if he fits.
+				const alone = (id: string) =>
+					listedWith(game, clubs, { eye, only: id })[0];
+				for (const id of ids(listed)) expect(alone(id)).toBeDefined();
+				const order = ids(listed).map(canSign);
+				expect(order).toEqual([...order].sort((a, b) => +b - +a));
+				if (order.every(Boolean)) return;
+				// Difícil only fills up to three names, as before (L4).
+				const left = pool.filter((id) => {
+					const own = alone(id);
+					return own && own.interest !== "difficult" && canSign(id);
+				});
+				expect(ids(listed)).toEqual(expect.arrayContaining(left));
+			},
+		),
+	);
 });
