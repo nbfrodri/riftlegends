@@ -2,7 +2,6 @@ import type { MatchContent, MatchEvent, Side } from "@rift-legends/contracts";
 import { ROLES } from "@rift-legends/contracts";
 import { SCALE } from "../math";
 import { clamp, idiv } from "../math/int";
-import { creepScore } from "./creep-score";
 import { damageTaken } from "./damage-taken";
 import { per30, rate, share } from "./rating";
 import { minuteOf } from "./state";
@@ -83,7 +82,7 @@ export function playerStats(
 	const featsOf = feats(events);
 	return stats.at(
 		minutes,
-		({ side, role, player }, line, gold, damage, farmGold) => {
+		({ side, role, player }, line, gold, damage, cs) => {
 			const { kills, deaths, assists } = line;
 			const index = ROLES.indexOf(role);
 			const teamKills = stats.teamKills[side];
@@ -128,7 +127,7 @@ export function playerStats(
 					),
 					vision: duration <= 0 ? null : idiv(vision * 1800, duration),
 				}).rating,
-				cs: creepScore(role, farmGold, stats.farmPerMinute[index] ?? 0),
+				cs,
 				damageTaken: takenBy[side][index] as number,
 				...featsOf(player),
 				...wardsOf(role, vision),

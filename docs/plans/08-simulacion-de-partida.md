@@ -1950,7 +1950,7 @@ El CS cuenta los súbditos y monstruos que remató cada jugador. La simulación 
 | --- | --- | --- |
 | C1 | CS = oro de farmeo × CS pro por minuto vivo del rol / farmeo del rol en un minuto, redondeado a par. | Cero sin farmeo o con un rol que no farmea; medio exacto (0,5 y 1,5). |
 | C2 | Propiedad: más oro de farmeo nunca da menos CS. | Cualquier rol y farmeo por minuto. |
-| C3 | Vivo y sin disputas de línea, cada minuto jugado es un minuto del CS pro de cada rol mientras está vivo, sea cual sea el atributo de farmeo; si el nexo cae a mitad de minuto, solo cuentan los segundos jugados (9:30 son 9,5 minutos). Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner, y la baja que la acompañe no suma CS. | Muerte que llega al final de la partida; baja en solitario en top y en bot sin asistente. |
+| C3 | Vivo y sin disputas de línea, cada minuto jugado es un minuto del CS pro de cada rol mientras está vivo, sea cual sea el atributo de farmeo (el del jungla sí cuenta desde [#2247](42-estadisticas-pro.md#el-farmeo-de-la-jungla-2247)); si el nexo cae a mitad de minuto, solo cuentan los segundos jugados (9:30 son 9,5 minutos). Una muerte quita CS a la víctima y solo a ella; una disputa de línea ganada suma CS solo a su laner, y la baja que la acompañe no suma CS. | Muerte que llega al final de la partida; baja en solitario en top y en bot sin asistente. |
 | C4 | El resultado lee el CS de cada jugador del último snapshot (el segundo del nexo) y la tabla muestra CS y CS/min con una cifra decimal, en ES y EN. Sin CS, una raya. Cabe en 1280×720. | Partida de 26 min; jugador sin snapshot. |
 | C5 | Una serie guardada muestra el CS que cuentan sus hechos, no el que guardó; contar otra vez una partida recién jugada da sus mismos snapshots. Desde #1869 solo se recuentan las series anteriores a `SIM_VERSION` 39; las demás muestran el CS guardado, que es con el que se jugaron. | Serie guardada antes de #1174 con otro CS; partida sin snapshots. |
 | K42 | CS por minuto de cada rol. La media está anclada a la pro por construcción (≤ 5 %: solo vigila que muertes y líneas no la desplacen). Lo que de verdad mide: P10–P90 dentro del rango pro; quien gana más disputas de su línea farmea más por minuto que su rival (top, mid, ADC y support), y quien muere menos que la mediana de su rol farmea más que quien muere más. | Cuatro pools, 1.000 partidas; más de 100 pares o jugadores por grupo. |
@@ -2793,6 +2793,8 @@ Paso E29 de la cadena, `SIM_VERSION` 77, sin migración. Seis arreglos, cada uno
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Muerto, % de la partida (pro) | 5,89 | 5,69 | 5,31 | 4,57 | 4,18 |
 | CS por minuto vivo | 9,06 | 7,46 | 9,50 | 10,43 | 1,14 |
+
+**Desde #2247** (`SIM_VERSION` 90), los 7,46 de la jungla son 7,16 de sus campos; los dragones, larvas y demás se cuentan aparte, y dos junglas ya no farmean igual ([plan 42](42-estadisticas-pro.md#el-farmeo-de-la-jungla-2247)).
 
 Una serie guardada conserva el CS con el que se jugó, también si la actualización llega entre dos mapas: desde `SIM_VERSION` 39 el CS guardado ya es el bueno y se muestra tal cual. Solo se recuentan las series anteriores, con los valores de antes de este paso (#1174 entró sin subir la versión, así que las hay de la 38 con el CS inventado). Sin migración.
 

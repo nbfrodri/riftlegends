@@ -79,8 +79,9 @@ test("first blood pays the killer and a single shared extra assist bag", () => {
 		0,
 		(rules.assist + 50) / 2,
 	]);
+	const passive = state.context.farm.blue.reduce((sum, gold) => sum + gold, 0);
 	expect(state.blue.gold).toBe(
-		rules.passive + (first.gold.blue + (second?.gold.blue ?? 0)),
+		passive + (first.gold.blue + (second?.gold.blue ?? 0)),
 	);
 });
 
