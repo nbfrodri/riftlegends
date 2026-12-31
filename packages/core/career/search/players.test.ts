@@ -1,10 +1,10 @@
 import * as fc from "fast-check";
 import { afterEach, expect, it, vi } from "vitest";
 import { rankOptions } from "../../club-ai/decide";
+import * as windows from "../../market/windows";
 import { max, min } from "../../math/int";
 import { marketCareer, marketOf, sign } from "../market.fixtures";
 import { clubAppraiser } from "../market-appraisal";
-import * as calendar from "../market-calendar";
 import { leagueValuing } from "../market-people";
 import { setLevels } from "../market-players.fixtures";
 import { purseFor, pursuerFor } from "../market-pursuit";
@@ -253,8 +253,8 @@ function listedWith(
 	}: { eye?: number; open?: boolean; only?: string } = {},
 ) {
 	const shut = open ? closed : [...closed, "forge"];
-	vi.spyOn(calendar, "tradersOn").mockReturnValue(
-		(team) => !shut.includes(team),
+	vi.spyOn(windows, "marketPermission").mockImplementation((_, { team }) =>
+		shut.includes(team) ? { ok: false, code: "window-closed" } : { ok: true },
 	);
 	return searchPlayers(
 		marketOf(game),

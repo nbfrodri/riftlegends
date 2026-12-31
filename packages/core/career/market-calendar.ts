@@ -147,6 +147,13 @@ export function tradersOn(
 	};
 }
 
+/** Whether a club cannot sell to `team` on `day` while `team` can buy. */
+export function closedTo(season: Season, team: string, day: number) {
+	const trades = tradersOn(season, "transfer", day);
+	const canBuy = trades(team);
+	return (club: string | null) => canBuy && club !== null && !trades(club);
+}
+
 /** Whether every club of `teams` can take part in `action` on `day`. */
 export const canTrade = (
 	season: Season,

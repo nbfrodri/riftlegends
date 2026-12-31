@@ -7,7 +7,7 @@ import type {
 import { reject } from "../../server/reject";
 import type { CareerState } from "../career";
 import { clubMarket } from "../market-appraisal";
-import { canTrade } from "../market-calendar";
+import { closedTo } from "../market-calendar";
 import { marketNow } from "../market-commands";
 import { type MarketState, playerIn, playsIn } from "../market-people";
 import { usualSalary } from "../market-seen";
@@ -46,8 +46,7 @@ function readList(
 	const list = { ...order, confidence };
 	if (!("candidates" in found)) return { ...list, found };
 	const { career, season, day } = state;
-	const trades = (club: string) => canTrade(season, "transfer", [club], day);
-	const canBuy = trades(career.team);
+	const isClosed = closedTo(season, career.team, day);
 	const candidates = found.candidates.map((own) => {
 		const player = playerIn(state, own.player);
 		const club = player?.team ?? null;
@@ -58,7 +57,7 @@ function readList(
 			salary: usual && { min: usual.min, max: usual.max },
 			signed:
 				(state.career.market.joined[own.player] ?? list.year - 1) >= list.year,
-			clubClosed: canBuy && club !== null && !trades(club),
+			clubClosed: isClosed(club),
 		};
 	});
 	return { ...list, found: { candidates } };

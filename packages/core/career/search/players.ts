@@ -1,5 +1,6 @@
 import type { PlayerNeed } from "@rift-legends/contracts";
 import { max, min } from "../../math/int";
+import { closedTo } from "../market-calendar";
 import { type MarketState, playsIn } from "../market-people";
 import { purseFor, pursuerFor } from "../market-pursuit";
 import { rankPursuits } from "../market-ranking";
@@ -15,6 +16,9 @@ type Limits = Omit<PlayerNeed, "role" | "profile">;
 type Candidate = Assessed["report"] & {
 	reasons: ReturnType<ReturnType<typeof reasonsIn>>;
 };
+
+type Club = Assessed["player"]["team"];
+type Listed = { club: Club; candidate: Candidate };
 
 /** A single player's shortfall. Never combine the fee of one with the
  * salary of another: the suggested change must actually find someone. */
@@ -63,11 +67,19 @@ function select(
 		transfers: min(need.transfers, purse.transfers),
 		wages: min(need.wages, purse.wages),
 	};
-	const candidates: Candidate[] = [];
-	const difficult: Candidate[] = [];
+	const candidates: Listed[] = [];
+	const difficult: Listed[] = [];
 	const out: Assessed[] = [];
 	const reasonsFor = reasonsIn(state, wanted);
-	const ranked = rankPursuits(wanted, purse, need.profile, "player");
+	const isClosed = closedTo(state.season, state.career.team, state.day);
+	const signableFirst = <T>(all: readonly T[], clubOf: (one: T) => Club) => [
+		...all.filter((one) => !isClosed(clubOf(one))),
+		...all.filter((one) => isClosed(clubOf(one))),
+	];
+	const ranked = signableFirst(
+		rankPursuits(wanted, purse, need.profile, "player"),
+		({ own }) => own.player.team,
+	);
 	for (const { own, score } of ranked) {
 		const reasons = reasonsFor(own, score.lines);
 		if (!reasons.length) continue;
@@ -76,15 +88,20 @@ function select(
 			continue;
 		}
 		const list = own.report.interest === "difficult" ? difficult : candidates;
-		list.push({ ...own.report, reasons });
+		list.push({ club: own.player.team, candidate: { ...own.report, reasons } });
 		if (candidates.length === count) break;
 	}
 	candidates.push(...difficult.slice(0, max(0, 3 - candidates.length)));
 	const limit = candidates.length ? null : limitOf(out, limits);
-	return { candidates, limit };
+	return {
+		candidates: signableFirst(candidates, ({ club }) => club).map(
+			({ candidate }) => candidate,
+		),
+		limit,
+	};
 }
 
-/** Plan 58, L1–L8. A delivered report also excludes new signings (E3). */
+/** Plan 58, L1–L8 and L10. A delivered report also excludes new signings (E3). */
 export function searchPlayers(
 	state: MarketState,
 	need: PlayerNeed,
