@@ -273,11 +273,11 @@ function Chip({
 		>
 			<span
 				aria-hidden="true"
-				className="block size-[46px] overflow-hidden bg-surface"
+				className="block min-h-[46px] w-[46px] self-stretch overflow-hidden bg-surface"
 			>
 				<Face person={person} club={club} kind={kind} className="size-full" />
 			</span>
-			<span className="grid">
+			<span className="grid py-1">
 				<b className="text-[14px] leading-tight">{person.name}</b>
 				<span className="text-[13px] text-muted leading-tight">{note}</span>
 				{children}

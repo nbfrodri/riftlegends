@@ -79,7 +79,7 @@ const photoCredit = z.strictObject({
  * A photo of Wikimedia Commons (#2220), with its background: the box is the
  * portrait to show, chosen by eye, and not the bare head.
  */
-export const commonsPhotoSchema = realPhotoSchema.extend({
+const commonsPhotoSchema = realPhotoSchema.extend({
 	/** As they are called in the credits. */
 	name: z.string().min(1),
 	url: urlOf(parseCommonsPhotoUrl),
