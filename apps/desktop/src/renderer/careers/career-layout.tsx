@@ -41,10 +41,15 @@ import { draftTimer } from "../settings/draft-timer";
 import { mySeries } from "../settings/my-series";
 import { BoardMeeting, useBoardMeeting } from "./board-meeting";
 import { useCareerEntered } from "./career-entry";
-import { CareerSeries, usePlayingSeries } from "./career-series";
+import {
+	CareerSeries,
+	type SeriesStep,
+	usePlayingSeries,
+} from "./career-series";
 import { CareerSessionProvider } from "./career-session";
 import { CareerSidebar } from "./career-sidebar";
 import { useCareerSeason, useLeaveCareer } from "./careers";
+import { LeaveSeries } from "./leave-series";
 import { MarketStop } from "./market-stop/market-stop";
 import { useShortSquad } from "./market-stop/short-squad";
 import { OpenMeetingProvider } from "./meeting-button";
@@ -124,7 +129,19 @@ function Career({
 	const client = useQueryClient();
 	const pendingStore = usePendingStore(session);
 	const advance = useSeasonAdvance(season, pendingStore);
-	const playing = usePlayingSeries(session);
+	const playing = usePlayingSeries(season);
+	const { set: setPlaying, show: showSeries } = playing;
+	const [step, setStep] = useState<SeriesStep>();
+	const [leaving, setLeaving] = useState(false);
+	const clock = useRef(playing.data?.second);
+	const onStep = useCallback(
+		(next: SeriesStep) => {
+			if (next.stage !== "match") clock.current = undefined;
+			setStep(next);
+			showSeries(next.presentation);
+		},
+		[showSeries],
+	);
 	// The pre-series of the pending series, and the command it sent (S1).
 	const [preSeries, setPreSeries] = useState(false);
 	const [sending, setSending] = useState(false);
@@ -163,9 +180,20 @@ function Career({
 	// on Inicio, a verdict it gave opens its meeting at once (O6, user's
 	// decision of 02-12).
 	const [owed, setOwed] = useState(false);
-	const home =
-		useRouterState({ select: (state) => state.location.pathname }) ===
-		"/carrera";
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	});
+	// The section the user left the decided series for (#2239): what waits for
+	// Inicio opens there too.
+	const [landing, setLanding] = useState<string | null>(null);
+	const section = useRef(pathname);
+	useEffect(() => {
+		if (section.current === pathname) return;
+		section.current = pathname;
+		if (pathname !== landing) setLanding(null);
+	}, [pathname, landing]);
+	const home = pathname === "/carrera" || pathname === landing;
+	const meetingDue = owed && home;
 	// From the click of «Continuar» until all it opens is known: nothing else
 	// starts or opens meanwhile. The ref also stops a click before the render.
 	const going = useRef(false);
@@ -174,12 +202,24 @@ function Career({
 	const { open: openMeeting } = board;
 	useEffect(() => {
 		// Owed until it is known: nothing opens before it (`placeShown`).
-		if (owed && home) void openMeeting().finally(() => setOwed(false));
-	}, [owed, home, openMeeting]);
+		if (meetingDue) void openMeeting().finally(() => setOwed(false));
+	}, [meetingDue, openMeeting]);
 	const leave = useLeaveCareer(session);
-	const date = overview.data && careerDate(overview.data);
+	const inPlay = playing.data ?? null;
+	const undecided = inPlay !== null && !step?.over;
+	const today = overview.data && careerDate(overview.data);
+	const waitingMail = mail.data?.length;
+	const { keepBefore } = playing;
+	// Its last map changes the career before the user has watched it.
+	const before = undecided ? inPlay.before : undefined;
+	const captures = undecided && !before && !!career.data;
+	useEffect(() => {
+		if (captures && today && waitingMail !== undefined)
+			keepBefore({ date: today, mail: waitingMail });
+	}, [captures, today, waitingMail, keepBefore]);
+	const date = before?.date ?? today;
 	const teamId = career.data?.team;
-	const sacked = career.data?.sacked !== undefined;
+	const sacked = !undecided && career.data?.sacked !== undefined;
 	const mine = sacked ? undefined : teamId;
 	const scope = useMemo(
 		() => ({ season, routes: careerRoutes, mine }),
@@ -203,18 +243,18 @@ function Career({
 	const rival = simulate
 		? undefined
 		: advance.pending?.teams.find((id) => id !== teamId);
-	const inPlay = playing.data ?? null;
 	// Inicio takes the loading screen away; an error or a series in play
 	// shows instead of it (#1490).
 	useCareerEntered(
 		!!error || (!!date && !!career.data && !playing.isPending && !!inPlay),
 	);
 	const short = useShortSquad(overview.data);
-	const blocked = inPlay
-		? t("career.continue.playing")
-		: career.data?.ended
-			? t("career.continue.ended")
-			: short;
+	const seriesPage = pathname.startsWith("/carrera/serie/") ? pathname : null;
+	const onScreen = inPlay?.series ?? seriesPage;
+	const watching = onScreen ? `${season.career}/${onScreen}` : null;
+	const locked = undecided ? t("career.continue.playing") : null;
+	const blocked =
+		locked ?? (career.data?.ended ? t("career.continue.ended") : short);
 	// A sacked user answers every offer before the wait goes on (W2).
 	const mustAnswer = sacked && !!offers.data?.length;
 	const waiting = rival
@@ -223,6 +263,7 @@ function Career({
 			? t("career.offers.mustAnswer")
 			: null;
 	const busy =
+		meetingDue ||
 		continuing ||
 		advance.busy ||
 		nextSeason.sending ||
@@ -308,10 +349,14 @@ function Career({
 		if (going.current) return;
 		going.current = true;
 		setContinuing(true);
+		setLanding(null);
 		try {
+			if (inPlay) closeSeries();
 			// Won in the user's own series, whose result is still on screen.
-			if (place.won) await navigate({ to: "/carrera" });
-			else await onContinue(mode);
+			if (place.won) {
+				if (inPlay) setOwed(true);
+				await navigate({ to: "/carrera" });
+			} else await onContinue(mode);
 		} finally {
 			going.current = false;
 			setContinuing(false);
@@ -377,27 +422,35 @@ function Career({
 		}
 	}
 
-	const { set: setPlaying } = playing;
-	const onSeriesFacts = useCallback(
-		(facts: readonly CoreFact[]) =>
-			setPlaying(
-				(current) =>
-					current && { ...current, facts: [...current.facts, ...facts] },
-			),
-		[setPlaying],
-	);
-	const onSeriesExit = useCallback(() => {
+	const closeSeries = useCallback(() => {
+		showSeries(null);
 		setPlaying(() => null);
+		setStep(undefined);
+	}, [showSeries, setPlaying]);
+	const onSeriesExit = useCallback(() => {
+		closeSeries();
 		setOwed(true);
 		void navigate({ to: "/carrera" });
-	}, [setPlaying, navigate]);
+	}, [closeSeries, navigate]);
+	/** A section, free once the series is decided, leaves it like its button. */
+	function onSection(path: string) {
+		setLanding(inPlay ? path : null);
+		if (!inPlay) return;
+		closeSeries();
+		setOwed(true);
+	}
+	function onMainMenu() {
+		// Without a step, as when its draft cannot be read, there is no question.
+		if (locked && step) setLeaving(true);
+		else void leave();
+	}
 
 	return (
 		<div className="flex h-full min-h-0">
 			<CareerSidebar
 				team={team === "" ? undefined : team}
 				date={date}
-				mail={mail.data?.length ?? 0}
+				mail={before?.mail ?? waitingMail ?? 0}
 				advance={
 					overview.data && {
 						running: advance.run !== null,
@@ -410,9 +463,19 @@ function Career({
 						onStop: advance.stop,
 					}
 				}
-				locked={inPlay ? t("career.continue.playing") : null}
-				onMainMenu={() => void leave()}
+				locked={locked}
+				watching={watching}
+				onSection={onSection}
+				onSettings={() => playing.pause(clock.current)}
+				onMainMenu={onMainMenu}
 			/>
+			{leaving && step && (
+				<LeaveSeries
+					step={step}
+					onClose={() => setLeaving(false)}
+					onLeave={() => void leave()}
+				/>
+			)}
 			<div className="min-h-0 min-w-0 flex-1 overflow-auto">
 				{error && (
 					<div className="p-[clamp(14px,1.35vw,28px)]">
@@ -510,7 +573,9 @@ function Career({
 									season={season}
 									team={teamId}
 									playing={inPlay}
-									onFacts={onSeriesFacts}
+									clock={clock}
+									onStep={onStep}
+									onFacts={playing.addFacts}
 									onExit={onSeriesExit}
 									onLost={() => void leave()}
 								/>

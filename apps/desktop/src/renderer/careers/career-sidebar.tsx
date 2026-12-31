@@ -27,16 +27,10 @@ import {
 	Users,
 	Wallet,
 } from "lucide-react";
-import {
-	type ReactNode,
-	type RefObject,
-	useEffect,
-	useId,
-	useSyncExternalStore,
-} from "react";
+import { type ReactNode, type RefObject, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { TeamCrest } from "../draft/team-crest";
-import { storedSetting } from "../settings/stored-setting";
+import { useSidebarExpanded } from "./sidebar-expanded";
 
 // The career's sidebar (plan 14, M3 and M4): its team and date on top, with
 // «Continuar» below them (P2), the career's sections, and Ajustes and «Menú
@@ -108,37 +102,6 @@ const sections: readonly Section[] = [
 	{ label: "shell.nav.news", icon: Newspaper, to: "/carrera/noticias" },
 	{ label: "shell.nav.history", icon: History, to: "/carrera/historial" },
 ];
-
-/** Kept across careers and app runs; Ajustes > Datos resets it. */
-const expandedSetting = storedSetting(
-	"riftlegends.sidebar.expanded",
-	(value) => (typeof value === "boolean" ? value : null),
-	true,
-);
-
-const isSidebarShortcut = (event: KeyboardEvent) =>
-	event.altKey &&
-	!event.ctrlKey &&
-	!event.metaKey &&
-	!event.shiftKey &&
-	event.key.toLowerCase() === "b";
-
-/** Whether the sidebar is expanded, and Alt+B to toggle it. */
-function useExpanded() {
-	const expanded = useSyncExternalStore(expandedSetting.subscribe, () =>
-		expandedSetting.get(),
-	);
-	useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (!isSidebarShortcut(event)) return;
-			event.preventDefault();
-			if (!event.repeat) expandedSetting.set(!expandedSetting.get());
-		};
-		window.addEventListener("keydown", onKeyDown);
-		return () => window.removeEventListener("keydown", onKeyDown);
-	}, []);
-	return expanded;
-}
 
 const icon = { "aria-hidden": true, size: 20, strokeWidth: 1.65 } as const;
 
@@ -266,6 +229,9 @@ export function CareerSidebar({
 	advance,
 	mail,
 	locked = null,
+	watching = null,
+	onSection,
+	onSettings,
 	onMainMenu,
 }: ClubProps & {
 	/** How many messages wait for the user's answer. */
@@ -274,6 +240,12 @@ export function CareerSidebar({
 	advance?: CareerContinue | undefined;
 	/** Why the sections are off: the user's series is being played (#816). */
 	locked?: string | null;
+	/** The series on screen, which collapses the sidebar (#2239). */
+	watching?: string | null;
+	/** Before going to the section at `path`. */
+	onSection?: (path: string) => void;
+	/** Before going to Ajustes. */
+	onSettings?: () => void;
 	onMainMenu: () => void;
 }) {
 	const { t } = useTranslation();
@@ -281,7 +253,7 @@ export function CareerSidebar({
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
 	});
-	const expanded = useExpanded();
+	const [expanded, toggle] = useSidebarExpanded(watching);
 	const navId = useId();
 	const comingSoonId = useId();
 	const blockedId = useId();
@@ -355,13 +327,16 @@ export function CareerSidebar({
 		);
 	};
 
+	const clubPath = team && `/carrera/equipo/${encodeURIComponent(team.id)}`;
 	const openClub =
-		team && !locked
-			? () =>
+		team && clubPath && !locked
+			? () => {
+					onSection?.(clubPath);
 					void navigate({
 						to: "/carrera/equipo/$team",
 						params: { team: team.id },
-					})
+					});
+				}
 			: undefined;
 	const section = ({ label, icon: Icon, to }: Section) => {
 		if (label === "shell.nav.club") {
@@ -371,12 +346,18 @@ export function CareerSidebar({
 			);
 			return item(label, t(label), crest, {
 				onClick: openClub,
-				current: pathname === `/carrera/equipo/${encodeURIComponent(team.id)}`,
+				current: pathname === clubPath,
 				...(locked && { note: { id: lockedId, text: locked } }),
 			});
 		}
 		return item(label, t(label), Icon && <Icon {...icon} />, {
-			onClick: to && !locked ? () => void navigate({ to }) : undefined,
+			onClick:
+				to && !locked
+					? () => {
+							onSection?.(to);
+							void navigate({ to });
+						}
+					: undefined,
 			...(label === "shell.nav.mail" &&
 				mail > 0 && {
 					count: mail,
@@ -391,7 +372,10 @@ export function CareerSidebar({
 		<aside
 			aria-label={t("shell.sidebar.label")}
 			className={cn(
-				"flex h-full shrink-0 flex-col overflow-hidden border-line border-r bg-panel motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-lock",
+				"flex h-full shrink-0 flex-col overflow-hidden border-line border-r bg-panel",
+				// At once with a series: its board and its map are laid out only once.
+				!watching &&
+					"motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-lock",
 				expanded ? "w-[208px]" : "w-[58px]",
 			)}
 		>
@@ -422,7 +406,7 @@ export function CareerSidebar({
 							aria-controls={navId}
 							aria-expanded={expanded}
 							aria-keyshortcuts="Alt+B"
-							onClick={() => expandedSetting.set(!expanded)}
+							onClick={toggle}
 							className="press grid size-8 shrink-0 cursor-pointer place-items-center rounded-control text-muted hover:bg-surface hover:text-text"
 						>
 							<ToggleIcon aria-hidden="true" size={18} strokeWidth={1.65} />
@@ -461,7 +445,10 @@ export function CareerSidebar({
 						t("shell.nav.settings"),
 						<SlidersHorizontal {...icon} />,
 						{
-							onClick: () => void navigate({ to: "/ajustes" }),
+							onClick: () => {
+								onSettings?.();
+								void navigate({ to: "/ajustes" });
+							},
 						},
 					)}
 					{item("menu", t("menu.title"), <PanelsTopLeft {...icon} />, {
