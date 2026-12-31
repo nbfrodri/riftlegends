@@ -781,12 +781,29 @@ test("warns before signing a replacement and explains recovery on focus", async 
 	await press("Ofrecer");
 	await view.findByRole("group", { name: /Años/ });
 	const warning = view.getByRole("note", {
-		name: /Pierdes la química con Kelpo/,
+		name: /^Pierdes la química con Kelpo \(Jungla\)\./,
 	});
+	// The role is an icon; its name is only for the screen reader.
+	expect(plain(warning.textContent)).toBe("Pierdes la química con Kelpo");
+	expect(warning.querySelectorAll("svg, img")).toHaveLength(1);
 	expect(warning.tabIndex).toBe(0);
 	act(() => warning.focus());
 	await user.tab();
 	await user.tab({ shift: true });
 	expect(document.activeElement).toBe(warning);
 	expect((await screen.findByRole("tooltip")).textContent).toMatch(/6 series/);
+});
+
+test.each([
+	["a starter", "Emberjaw", 1],
+	["a substitute", OWN, 0],
+])("releasing %s warns of the pairs it breaks", async (_, handle, count) => {
+	const { view, press } = await openCard(handle);
+	const warnings = () =>
+		view.queryAllByRole("note", { name: /^Pierdes la química con/ });
+	expect(warnings()).toHaveLength(0);
+	await press("Rescindir");
+	expect(warnings()).toHaveLength(count);
+	await press("Volver");
+	expect(warnings()).toHaveLength(0);
 });
