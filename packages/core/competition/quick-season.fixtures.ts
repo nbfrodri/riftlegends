@@ -32,9 +32,6 @@ function quickSeason(body: object): RunningSeason {
 
 type Source = ReturnType<typeof sourcesOf>[number];
 
-const nextDay = (season: RunningSeason) =>
-	projectSchedule(season).find(({ status }) => status !== "played")?.day;
-
 function quickSeries(season: RunningSeason, slot: Slot, results: number) {
 	const series = slotSeries(season, slot);
 	if (!series) throw new Error(`No series for ${slot.id}`);
@@ -69,10 +66,11 @@ export function quickDay(
 	season: RunningSeason,
 	results = 0,
 ): { season: RunningSeason; facts: readonly Emitted[] } | undefined {
-	const day = nextDay(season);
+	const schedule = projectSchedule(season);
+	const day = schedule.find(({ status }) => status !== "played")?.day;
 	if (day === undefined) return undefined;
 	const log = openDayLog(season);
-	for (const slot of projectSchedule(season)) {
+	for (const slot of schedule) {
 		if (slot.day !== day || slot.status === "played") continue;
 		const { series, played } = quickSeries(season, slot, results);
 		recordSeries(season.content, log, slot, series, played);
