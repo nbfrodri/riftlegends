@@ -393,6 +393,16 @@ test("without an event, or with the team still in it, all stays as it was", asyn
 	expect(region("Próxima serie").getByText("Flintwake")).toBeTruthy();
 });
 
+test("a team still in, waiting for its rival, has a series to come", async () => {
+	await open({
+		slots: [semi, other],
+		ahead: [{ competition: LEAGUE, stage: "playoffs" }],
+	});
+	const card = region("Próxima serie");
+	expect(card.getByText("Tu próxima serie está por decidir")).toBeTruthy();
+	expect(card.queryByText("No te quedan series esta temporada.")).toBeNull();
+});
+
 test("the way back says what is known of it", async () => {
 	const slots = [semi, other];
 	for (const [more, text] of [
