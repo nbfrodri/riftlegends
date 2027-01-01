@@ -1,4 +1,6 @@
+import { careerFacts } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { quickDay } from "../competition/quick-season.fixtures";
 import { loadRealContent } from "../content";
 import playerHonours from "../content/real/player-honours.json";
 import playerStats from "../content/real/player-stats.json";
@@ -12,6 +14,7 @@ import { popularity, todayPopularity } from "../players/popularity";
 import { lazy } from "../test/lazy";
 import { careerCore, reread } from "./career.fixtures";
 import { careerRecord } from "./player-record";
+import { developStaff } from "./staff-years";
 
 // What a real career keeps of the packaged content, in the order it happens:
 // loaded, created and read back. Each step is done once for the file, by the
@@ -24,6 +27,28 @@ const created = lazy(() => {
 	return game.session().state;
 });
 const readBack = lazy(() => reread(created()).career);
+
+it("E6: a missing birth year comes from the first coaching year and is marked", () => {
+	const members = readBack()?.content.match.staff;
+	const estimated = members?.find(({ id }) => id === "Despa1r");
+	expect(estimated?.birthDate).toBe("1996");
+	expect(estimated?.estimated).toContain("birthDate");
+});
+
+it("E5: the first real preseason has one row per changed person", () => {
+	const career = readBack();
+	if (!career?.season.season) throw new Error("no season");
+	let closed = career.season.season;
+	for (let next = quickDay(closed); next; next = quickDay(closed))
+		closed = next.season;
+	const { facts } = developStaff(career, closed);
+	expect(facts).toHaveLength(1);
+	const fact = careerFacts.schema.parse({ ...facts[0], position: 1 });
+	if (fact.type !== "staff.developed") throw new Error("no development");
+	const ids = fact.staff.map(({ person }) => person);
+	expect(new Set(ids).size).toBe(ids.length);
+	expect(fact.staff.some(({ estimated }) => estimated)).toBe(true);
+});
 
 /** Plan 42, C3 and H3. */
 const previousSeason = {

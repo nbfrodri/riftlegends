@@ -31,7 +31,8 @@ import { useSeasonCommand } from "./season-command";
 // starts, with the objectives, and after the board resolves any, with one
 // sentence per verdict. Verdicts of the same day share one meeting. No fact
 // records that it was seen: the session keeps it in the query cache, and a
-// reopened career counts as seen what it had resolved or started before.
+// reopened career counts as seen what it had resolved or started before, but
+// for what the user's series on screen decided (`series-mark`, #2239).
 
 type Objective = CareerOverview["objectives"][number];
 
@@ -55,14 +56,14 @@ export interface Meeting {
 }
 
 /** What this session has already shown of the season of `year`. */
-interface Seen {
+export interface Seen {
 	readonly year: number;
 	readonly team: string;
 	readonly start: boolean;
-	readonly verdicts: ReadonlySet<string>;
+	readonly verdicts: readonly string[];
 }
 
-const seenKey = (session: number) => ["careerBoard", session];
+export const heldMeetingsKey = (session: number) => ["careerBoard", session];
 
 const started = (season: SeasonOverview) =>
 	season.competitions.some(({ status }) => status !== "pending");
@@ -75,7 +76,7 @@ const seenAtOpen = (career: CareerOverview, season: SeasonOverview): Seen => ({
 	year: career.year,
 	team: career.team,
 	start: started(season),
-	verdicts: new Set(resolved(career).map(({ id }) => id)),
+	verdicts: resolved(career).map(({ id }) => id),
 });
 
 /**
@@ -89,7 +90,7 @@ const seenOf = (seen: Seen, career: CareerOverview): Seen =>
 				year: career.year,
 				team: career.team,
 				start: false,
-				verdicts: new Set<string>(),
+				verdicts: [],
 			};
 
 const fateOf = ({ board, sacked }: CareerOverview): Meeting["fate"] =>
@@ -110,13 +111,15 @@ function dueMeeting(
 		// A user without a club has no board to hear.
 		!career.sacked &&
 		(arrived || (!started(season) && career.objectives.length > 0));
-	const verdicts = resolved(career).filter(({ id }) => !seen.verdicts.has(id));
+	const verdicts = resolved(career).filter(
+		({ id }) => !seen.verdicts.includes(id),
+	);
 	return {
 		seen: {
 			year,
 			team,
 			start: true,
-			verdicts: new Set([...seen.verdicts, ...verdicts.map(({ id }) => id)]),
+			verdicts: [...seen.verdicts, ...verdicts.map(({ id }) => id)],
 		},
 		meeting:
 			start || verdicts.length
@@ -137,7 +140,7 @@ export function useBoardMeeting(
 ) {
 	const core = useCore();
 	const client = useQueryClient();
-	const key = seenKey(session);
+	const key = heldMeetingsKey(session);
 	// Observed so the cache keeps it while the career's session lives.
 	useQuery<Seen>({
 		queryKey: key,
@@ -148,8 +151,8 @@ export function useBoardMeeting(
 	const [error, setError] = useState<CoreRequestError | null>(null);
 
 	useEffect(() => {
-		if (career && season && !client.getQueryData(seenKey(session)))
-			client.setQueryData(seenKey(session), seenAtOpen(career, season));
+		if (career && season && !client.getQueryData(heldMeetingsKey(session)))
+			client.setQueryData(heldMeetingsKey(session), seenAtOpen(career, season));
 	}, [client, session, career, season]);
 
 	const ask = useCallback(
@@ -178,7 +181,7 @@ export function useBoardMeeting(
 			]);
 			if (!now) return false;
 			const due = dueMeeting(
-				client.getQueryData<Seen>(seenKey(session)),
+				client.getQueryData<Seen>(heldMeetingsKey(session)),
 				now,
 				overview,
 			);
@@ -188,7 +191,7 @@ export function useBoardMeeting(
 					queryKeyOf(financesQuery(session)),
 					await ask<CareerFinances | null>("career.finances"),
 				);
-			client.setQueryData<Seen>(seenKey(session), due.seen);
+			client.setQueryData<Seen>(heldMeetingsKey(session), due.seen);
 			if (!due.meeting) return false;
 			setMeeting(due.meeting);
 			return true;

@@ -18,6 +18,7 @@ import { staffMarketValue } from "../market/staff-value";
 import { withSigningBuyout } from "../market/transfer";
 import { max } from "../math/int";
 import { postOf, postToTake } from "../staff/positions";
+import { ageDate } from "./aging";
 import type { Career } from "./career";
 import type { StaffNegotiation } from "./market-deals";
 import {
@@ -41,7 +42,7 @@ export type StaffPerson = Omit<StaffMember, "team"> & {
 
 export const everyStaff = ({
 	season: { content },
-}: MarketState): readonly StaffPerson[] =>
+}: Pick<MarketState, "season">): readonly StaffPerson[] =>
 	content.roster?.staff ?? content.match.staff ?? [];
 
 export const staffIn = (state: MarketState, id: StaffId) =>
@@ -118,7 +119,7 @@ export function staffSituation(
 		member,
 		league: leagueOf(state, team ?? from),
 		titles: NO_TITLES,
-		age: (birthDate && ageOn(birthDate, `${season.year}-01-15`)) || UNKNOWN_AGE,
+		age: ageOn(birthDate, ageDate(season.year)) ?? UNKNOWN_AGE,
 		baseThreshold: 0,
 		current:
 			team === null || !contract

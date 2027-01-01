@@ -33,6 +33,7 @@ import {
 	useCoreQuery,
 	useOpenSession,
 } from "../core";
+import type { PlaybackClock } from "../match/playback";
 import type { MatchSpeed } from "../settings/match-speed";
 import { localizeChampions } from "./real-content";
 import {
@@ -77,12 +78,22 @@ export interface AiDecided {
 	reveal(): void;
 }
 
+/** What a career keeps of its series while its screen is away (#2239). */
+interface SeriesProgress {
+	/** The presentation stage it was left at, read when the screen opens. */
+	readonly presentation: Presentation | null;
+	readonly clock: PlaybackClock;
+	/** The replay of `game` reached its end. */
+	onEnded(game: number): void;
+}
+
 /** The user's series of a season (plan 31, U10): where it lives and how it is left. */
 interface InSeason {
 	/** The schedule id of the series, for its competition's records (#763). */
 	readonly series: string;
 	/** True in a career, whose files keep the records of each player (#764). */
 	readonly career?: true;
+	readonly progress?: SeriesProgress;
 	/** The breadcrumb root, in place of «Draft rápido». */
 	readonly crumb: string;
 	/** The result screen's way out, in place of a new series. */
@@ -145,6 +156,8 @@ interface DraftSession {
 	planDraft: PlanDraft | null;
 	setPlanDraft(draft: PlanDraft | null): void;
 	presentation: Presentation | null;
+	/** The stage to go on with, also while its map waits for the answer. */
+	kept: Presentation | null;
 	/** Shows a presentation stage over the core's phase; `null` goes back to it. */
 	present(stage: Presentation | null): void;
 	/** Throws the series away and starts over at the setup, with a fresh session. */
@@ -311,7 +324,15 @@ function LoadedSession(props: {
 	const onFacts = season?.onFacts;
 	const inSeason = season?.inSeason ?? null;
 	const [coached, setCoached] = useState(false);
-	const [presentation, present] = useState<Presentation | null>(null);
+	const [chosen, setChosen] = useState(
+		inSeason?.progress?.presentation ?? null,
+	);
+	// Left while the core played the map: its replay waits for the answer.
+	const [awaitsMatch, setAwaitsMatch] = useState(chosen === "match");
+	const present = useCallback((stage: Presentation | null) => {
+		setAwaitsMatch(false);
+		setChosen(stage);
+	}, []);
 	const [strategy, setStrategy] = useState<TeamStrategy | null>(null);
 	const [planDraft, setPlanDraft] = useState<PlanDraft | null>(null);
 	const [held, setHeld] = useState<{
@@ -324,6 +345,8 @@ function LoadedSession(props: {
 		{ affectedBy: everyFact, enabled: !browse },
 	);
 	const view = browse ? { data: null, error: null } : draft;
+	const presentation =
+		awaitsMatch && view.data?.phase === "result" ? null : chosen;
 	const { options, shown } = useShownOptions(sessionId, content);
 
 	// With `hold`, the facts are applied later by the caller.
@@ -441,6 +464,7 @@ function LoadedSession(props: {
 						setPlanDraft,
 						send,
 						presentation,
+						kept: chosen,
 						present,
 						restart: onLost,
 						inSeason,
@@ -466,6 +490,8 @@ function LoadedSession(props: {
 			planDraft,
 			send,
 			presentation,
+			chosen,
+			present,
 			onLost,
 			timer,
 			rules,

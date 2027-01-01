@@ -25,7 +25,12 @@ import { playerId } from "./ids";
 import { realHonours } from "./player-honours";
 import { DEFAULT_PLAYER_PERSONALITY } from "./player-personalities";
 import { previousSeason } from "./previous-season";
-import { staffPositions } from "./staff";
+import {
+	STAFF_YEAR_ATTRIBUTES,
+	staffId,
+	staffPositions,
+	staffRole,
+} from "./staff";
 
 // What a career's file must hold before the core reads it (#966): its state as
 // `saveCareer` writes it and the series records of its own rows. A file is the
@@ -126,6 +131,16 @@ const savedCareerState = z.strictObject({
 	seed: uint32,
 	/** What its years made of the players; empty until its second season. */
 	development: z.array(savedPlayerYears),
+	/** Absent before the first change in the staff (plan 29, §5). */
+	staffDevelopment: z
+		.array(
+			z.strictObject({
+				person: staffId,
+				knownRole: staffRole.exactOptional(),
+				attributes: z.partialRecord(z.enum(STAFF_YEAR_ATTRIBUTES), rating),
+			}),
+		)
+		.exactOptional(),
 	/** Whether the board can sack the user (plan 14 §6, D1). */
 	sacking: z.boolean(),
 	/** False in a career saved before the option, which can turn it on once. */
@@ -223,6 +238,7 @@ const savedCareerState = z.strictObject({
 });
 type SavedCareerState = z.infer<typeof savedCareerState>;
 export type SavedPlayerYears = SavedCareerState["development"];
+export type SavedStaffYears = NonNullable<SavedCareerState["staffDevelopment"]>;
 
 /** A career's state and series records once read from their JSON. */
 export interface ParsedCareer {
@@ -316,7 +332,12 @@ function closedSeasons(
  * from, and the saved contracts, if any, and years are of people of the copy.
  */
 function agreeOnPeople(
-	{ season: { season }, contracts, development }: SavedCareerState,
+	{
+		season: { season },
+		contracts,
+		development,
+		staffDevelopment,
+	}: SavedCareerState,
 	{ content, match }: ContentCopy,
 ): boolean {
 	const attributes = new Set(match.players.map(({ id }) => id));
@@ -325,9 +346,10 @@ function agreeOnPeople(
 		({ id, team }) => !clubs?.has(team) || attributes.has(id),
 	);
 	if (!valued || !development.every(([id]) => attributes.has(id))) return false;
+	const staff = new Set(match.staff?.map(({ id }) => id));
+	if (staffDevelopment?.some(({ person }) => !staff.has(person))) return false;
 	if (!contracts) return true;
 	const players = new Set(content.players.map(({ id }) => id));
-	const staff = new Set(match.staff?.map(({ id }) => id));
 	return (
 		(contracts.length > 0 || !season) &&
 		contracts.every((contract) =>

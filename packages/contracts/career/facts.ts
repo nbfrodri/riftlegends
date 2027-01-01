@@ -5,7 +5,14 @@ import { defineFacts } from "../facts";
 import { money, signedContract } from "../finance";
 import { playerId } from "../ids";
 import { metaPatchedFact } from "../meta/patch";
-import { staffId, staffPositions, staffPost } from "../staff";
+import {
+	rating,
+	STAFF_YEAR_ATTRIBUTES,
+	staffId,
+	staffPositions,
+	staffPost,
+	staffRole,
+} from "../staff";
 import { dilemmaFacts } from "./dilemmas";
 import { aiManager } from "./managers";
 import {
@@ -74,6 +81,24 @@ const factCatalog = defineFacts({
 	 * only whoever has an attribute that changed.
 	 */
 	"players.developed": { players: developedPlayers },
+	/** One row per person whose ratings or known role changed (plan 29, §5). */
+	"staff.developed": {
+		staff: z
+			.array(
+				z.strictObject({
+					person: staffId,
+					age: z.int().min(0).optional(),
+					estimated: z.literal(true).optional(),
+					knownRole: staffRole.optional(),
+					/** New value, change from age, change from the club's season. */
+					attributes: z.partialRecord(
+						z.enum(STAFF_YEAR_ATTRIBUTES),
+						z.tuple([rating, z.int().min(-2).max(3), rating]),
+					),
+				}),
+			)
+			.min(1),
+	},
 	/** The user had no club when the season started (plan 14 §6, W3). */
 	"career.ended": { reason: careerEnd },
 	/**

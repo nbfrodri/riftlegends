@@ -23,6 +23,7 @@ import type { SeasonResult } from "./sacking";
 import { currentSeason } from "./sacking-state";
 import { openOffseason } from "./season-days";
 import { squadPopularity } from "./squad-popularity";
+import { developStaff, withStaffYears } from "./staff-years";
 import { handOver, retireIdle } from "./succession";
 import { dayOf } from "./waiting";
 
@@ -76,7 +77,7 @@ const toldInNews = (
  * answers every offer first (W2); without a club, the new season has no user
  * and no objectives, only the preseason's offers (W4).
  * Its facts are the new season's, the day it opens on, what the year makes
- * of the players (plan 16), every club's budget (plan 30), then
+ * of players and staff (plans 16 and 29), every club's budget (plan 30), then
  * `career.objectivesSet`, then the closed season's offers that lapse and the
  * preseason's (plan 14 §6, O7), then the market's and the players' requests
  * that nobody answered, the contracts that end (plan 17, R5), the managers
@@ -114,10 +115,13 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 	// It opens with its first window, in November of the closed year (W7).
 	const offseason = openOffseason(created.state.season);
 	const aged = developSquads(career, offseason.season);
-	const opened = { ...offseason.season, content: aged.content };
+	const staff = developStaff(career, closed);
+	const { staffDevelopment } = staff;
+	const content = withStaffYears(aged.content, staffDevelopment);
+	const opened = { ...offseason.season, content };
 	const session = {
 		...created.state,
-		...seasonOf(career.set, aged.content),
+		...seasonOf(career.set, content),
 		season: opened,
 	};
 	const result = closedResult(career, closed.year);
@@ -146,6 +150,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 		objectiveChanges,
 		askedByPlaceSince,
 		development,
+		staffDevelopment,
 	};
 	const board = career.sacked
 		? null
@@ -190,6 +195,7 @@ export function nextSeason(state: CareerState): Outcome<CareerState> {
 			...created.facts,
 			...offseason.facts,
 			...aged.facts,
+			...staff.facts,
 			...money.facts,
 			...(board ? [{ type: "career.objectivesSet", ...board }] : []),
 			...career.offers.map(({ offerId }) => ({

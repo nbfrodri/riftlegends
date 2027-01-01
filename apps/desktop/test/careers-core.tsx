@@ -3,19 +3,24 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type {
 	CoreError,
+	DraftView,
 	SavedMarket,
 	StaffMember,
 } from "@rift-legends/contracts";
 import { SIM_VERSION } from "@rift-legends/core";
 import { SCHEMA_VERSION } from "@rift-legends/persistence";
 import { vi } from "vitest";
-import { forgeAt } from "../../../packages/core/career/career.fixtures";
+import {
+	draftTurn,
+	forgeAt,
+} from "../../../packages/core/career/career.fixtures";
 import { marketContent } from "../../../packages/core/career/market.fixtures";
 import {
 	type Client,
 	careerFolder,
 	careerId,
 	client,
+	drafting,
 	forge,
 	player,
 } from "../src/core-host/career.fixtures";
@@ -148,6 +153,39 @@ export function careersCore() {
 					.send("season.playDay", { day })
 					.some(({ type }) => type === "competition.seriesPending");
 			}
+			core.close();
+		},
+		/**
+		 * Plays the closed career to the user's first series of at least `bestOf`
+		 * maps, and that one until `stop` says so of its draft.
+		 */
+		playSeriesTo(
+			id: string,
+			bestOf: number,
+			stop: (view: DraftView) => boolean,
+		) {
+			const core = host();
+			const game = client(core);
+			game.send("career.load", { id });
+			for (let playing = false; !playing; ) {
+				const { day } = game.query("season.overview", {}) as { day: number };
+				const pending = game
+					.send("season.playDay", { day })
+					.find(({ type }) => type === "competition.seriesPending");
+				if (!pending) continue;
+				const { next } = game.query("career.overview", {}) as {
+					next: { bestOf: number };
+				};
+				playing = next.bestOf >= bestOf;
+				game.send(playing ? "season.playSeries" : "season.simulateSeries", {
+					series: pending.series,
+				});
+			}
+			while (
+				drafting(game) &&
+				!stop(game.query("draft.view", {}) as unknown as DraftView)
+			)
+				draftTurn(game, forge.team);
 			core.close();
 		},
 		/** Changes what the closed career's file says of its state. */

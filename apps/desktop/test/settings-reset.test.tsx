@@ -17,6 +17,18 @@ beforeEach(() => {
 	localStorage.setItem("riftlegends.draft.aiPanel.open", "false");
 	localStorage.setItem("someone.else", "kept");
 });
+
+test("the step of a series left halfway is not a setting: it stays", async () => {
+	localStorage.setItem("riftlegends.series.mark", "{}");
+	const { keysWhenMainResets, section, user } = await renderReset();
+	await user.click(
+		within(section).getByRole("button", { name: "Reset settings" }),
+	);
+	await user.click(await screen.findByRole("button", { name: "Reset" }));
+	await waitFor(() =>
+		expect(keysWhenMainResets()).toEqual(["riftlegends.series.mark"]),
+	);
+});
 afterEach(() => {
 	cleanup();
 	disconnect();
