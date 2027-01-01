@@ -146,7 +146,7 @@ it("uses only the lineup's chemistry and restores the original pairs on a return
 	const initial = pairs();
 	game.move(...swap);
 	expect(pairs()).toEqual([
-		{ a: "shoal-top", b: "forge-jungle", value: 0 },
+		{ a: "shoal-top", b: "forge-jungle", value: 40 },
 		...(initial?.slice(1) ?? []),
 	]);
 	while (!game.season()?.season?.pending)
@@ -162,9 +162,7 @@ it("uses only the lineup's chemistry and restores the original pairs on a return
 	game.move(...swap.map((move) => ({ ...move, from: move.to, to: move.from })));
 	expect(pairs()).toEqual(
 		initial?.map((pair) =>
-			pair.a === "forge-bot"
-				? { ...pair, value: pair.value + 3 * played.length }
-				: pair,
+			pair.a === "forge-bot" ? { ...pair, value: 61 } : pair,
 		),
 	);
 	expect(replay()).toEqual(original);

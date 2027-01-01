@@ -20,3 +20,29 @@ describe("the check of a closed season's rows (#1966)", () => {
 		expect(SHAPES).toHaveLength(CLOSED_SEASON_CHECK);
 	});
 });
+
+it("takes only chemistry a pair can have from a saved series (#1650)", () => {
+	const record = {
+		id: "s",
+		competition: "LCK",
+		stage: "groups",
+		day: 1,
+		teams: ["T1", "Gen.G"],
+		score: [1, 0],
+		winner: "T1",
+		seed: 1,
+	};
+	const read = (pairValues?: unknown) =>
+		savedSeriesRecord.safeParse({
+			...record,
+			...(pairValues !== undefined && { pairValues }),
+		}).success;
+	expect([undefined, [], [40, 75, 100, 40, 0, 71]].map(read)).toEqual([
+		true,
+		true,
+		true,
+	]);
+	expect(
+		[[101], [-1], [40.5], ["40"], {}, [1, 1, 1, 1, 1, 1, 1]].map(read),
+	).toEqual(Array(6).fill(false));
+});

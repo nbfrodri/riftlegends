@@ -1,10 +1,16 @@
 import { checkSavedCareer, marketOutlook } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
-import { afterGames, pairKey, seriesToRecover } from "../competition/chemistry";
+import {
+	afterMaps,
+	NEW_PAIR,
+	pairKey,
+	seriesToReach,
+} from "../competition/chemistry";
 import { closedSeriesMatch } from "../competition/season-records";
-import { min } from "../math/int";
-import { careerCore, reread } from "./career.fixtures";
+import { loadRealContent } from "../content";
+import { idiv } from "../math/int";
+import { careerCore, playToTheEnd, reread } from "./career.fixtures";
 import { marketCareer, marketContent, marketOf } from "./market.fixtures";
 import { starterChange } from "./market-chemistry";
 import { squadsOf } from "./market-squads";
@@ -42,6 +48,16 @@ function chemistry(game: Game, team = "forge") {
 	}[];
 }
 
+const COMPATRIOTS = [{ nationality: "KR" }, { nationality: "KR" }] as const;
+const FOREIGNERS = [{ nationality: "KR" }, { nationality: "ES" }] as const;
+
+/** What the user sees of a pair at `value` after some maps together. */
+const grown = (
+	[a, b]: typeof COMPATRIOTS | typeof FOREIGNERS,
+	value: number,
+	maps: number,
+) => idiv(afterMaps(a, b, value * 100, maps), 100);
+
 it("grows only the official starters of both clubs and replays the second series after reopening", () => {
 	const game = start();
 	const initial = game.season()?.season?.content.pairs;
@@ -50,17 +66,17 @@ it("grows only the official starters of both clubs and replays the second series
 	expect(chemistry(game)).toContainEqual({
 		a: "forge-bot",
 		b: "forge-support",
-		value: 60 + 3 * count,
+		value: grown(FOREIGNERS, 60, count),
 	});
 	expect(chemistry(game)).toContainEqual({
 		a: "forge-top",
 		b: "forge-jungle",
-		value: min(75, 70 + 4 * count),
+		value: grown(COMPATRIOTS, 70, count),
 	});
 	const other = record.teams.find((team) => team !== "forge") ?? "";
 	expect(
 		chemistry(game, other).some(
-			({ a, b, value }) => value > (initial?.get(pairKey(a, b)) ?? 0),
+			({ a, b, value }) => value * 100 > (initial?.get(pairKey(a, b)) ?? 0),
 		),
 	).toBe(true);
 	const second = simulate(game);
@@ -79,7 +95,7 @@ it("grows only the official starters of both clubs and replays the second series
 	expect(chemistry(game)).toContainEqual({
 		a: "forge-bot",
 		b: "forge-support",
-		value: min(75, 60 + 3 * (count + replay.games.length)),
+		value: grown(FOREIGNERS, 60, count + replay.games.length),
 	});
 });
 
@@ -138,15 +154,29 @@ it("previews only a real change of starter including both jungle partners and a 
 	});
 });
 
-it("starts at zero, counts the second passport and keeps the pair after a separation", () => {
-	const { content, match, version } = marketContent()();
-	const players = content.players.map((p) =>
-		p.id === "shoal-top" ? { ...p, secondNationality: "GB" } : p,
+it("counts the maps the user drafts as those it does not", () => {
+	const drafted = start();
+	const value = () =>
+		chemistry(drafted).find(({ a }) => a === "forge-bot")?.value;
+	const own = () =>
+		[...(drafted.season()?.season?.records.values() ?? [])].filter(
+			({ teams }) => teams.includes("forge"),
+		);
+	playToTheEnd(
+		drafted,
+		"forge",
+		() => 50,
+		() => own().length > 0,
 	);
-	const game = careerCore({
-		fictional: () => ({ content: { ...content, players }, match, version }),
-	});
-	game.send("career.create", { team: "forge", content: "fictional", seed: 7 });
+	const [record, ...others] = own();
+	expect(others).toHaveLength(0);
+	// It has its timeline: nothing to play again.
+	expect(record).toMatchObject({ pairValues: [], timeline: {} });
+	expect(value()).toBe(grown(FOREIGNERS, 60, record?.games.length ?? 0));
+});
+
+it("starts a new pair at 40 and keeps what it earned after a separation", () => {
+	const game = start();
 	const swap = [
 		{
 			type: "market.transferred",
@@ -164,37 +194,58 @@ it("starts at zero, counts the second passport and keeps the pair after a separa
 	game.move(...swap);
 	const pair = () =>
 		chemistry(game).find((p) => p.a === "shoal-top" && p.b === "forge-jungle");
-	expect(pair()?.value).toBe(0);
+	expect(pair()?.value).toBe(NEW_PAIR);
 	const { record } = simulate(game);
-	expect(pair()?.value).toBe(4 * record.games.length);
+	const earned = grown(FOREIGNERS, NEW_PAIR, record.games.length);
+	expect(earned).toBeGreaterThan(NEW_PAIR);
+	expect(pair()?.value).toBe(earned);
 	game.move(...swap.map((move) => ({ ...move, from: move.to, to: move.from })));
 	expect(pair()).toBeUndefined();
 	game.move(...swap);
-	expect(pair()?.value).toBe(4 * record.games.length);
+	expect(pair()?.value).toBe(earned);
 });
 
-it("never falls or passes the cap, regardless of pair order", async () => {
+it("starts at the lowest of the real data", () => {
+	const values = loadRealContent().match.teams.flatMap(({ chemistry }) =>
+		chemistry.map(({ value }) => value),
+	);
+	expect(NEW_PAIR).toBe(40);
+	expect(values.toSorted((a, b) => a - b)[0]).toBe(NEW_PAIR);
+});
+
+it("grows fast at first and takes years to reach the cap", () => {
+	const after = (pair: typeof COMPATRIOTS | typeof FOREIGNERS) =>
+		[1, 12, 24, 60, 92, 184, 276].map((maps) => grown(pair, NEW_PAIR, maps));
+	expect(after(FOREIGNERS)).toEqual([41, 53, 59, 66, 69, 71, 73]);
+	expect(after(COMPATRIOTS)).toEqual([42, 56, 61, 68, 70, 72, 73]);
+});
+
+it("never falls, passes the cap or speeds up, whatever the order", async () => {
 	await fc.assert(
 		fc.property(
-			fc.integer({ min: 0, max: 75 }),
-			fc.integer({ min: 1, max: 1000 }),
+			fc.integer({ min: 0, max: 10_000 }),
+			fc.integer({ min: 0, max: 400 }),
+			fc.integer({ min: 0, max: 400 }),
 			fc.boolean(),
-			(value, games, shared) => {
-				const a = { id: "a", nationality: "ES", secondNationality: "FR" };
-				const b = {
-					id: "b",
-					nationality: "KR",
-					secondNationality: shared ? "FR" : "JP",
-				};
-				const next = afterGames(a, b, value, games);
-				expect(next).toBeGreaterThanOrEqual(value);
-				expect(next).toBeLessThanOrEqual(75);
-				expect(next).toBe(afterGames(b, a, value, games));
-				expect(next).toBe(min(75, value + games * (shared ? 4 : 3)));
-				expect(pairKey(a.id, b.id)).toBe(pairKey(b.id, a.id));
+			(value, first, second, shared) => {
+				const [a, b] = shared ? COMPATRIOTS : FOREIGNERS;
+				const next = afterMaps(a, b, value, first);
+				expect(next).toBe(afterMaps(b, a, value, first));
+				// A series or another cut of the same maps gives the same.
+				const last = afterMaps(a, b, next, second);
+				expect(last).toBe(afterMaps(a, b, value, first + second));
+				if (value >= 7_500) return expect(last).toBe(value);
+				expect(last).toBeLessThanOrEqual(7_500);
+				expect(next).toBeGreaterThanOrEqual(
+					afterMaps(...FOREIGNERS, value, first),
+				);
+				const map = (from: number) => afterMaps(a, b, from, 1) - from;
+				expect(map(value)).toBeGreaterThan(0);
+				expect(map(next)).toBeLessThanOrEqual(map(value));
 			},
 		),
 	);
+	expect(pairKey("a", "b")).toBe(pairKey("b", "a"));
 });
 
 it("previews promoting a substitute without selling the starter", () => {
@@ -203,74 +254,68 @@ it("previews promoting a substitute without selling the starter", () => {
 	expect(starterChange(state, "top", sub)).toMatchObject({
 		outgoing: "forge-top",
 		incoming: "forge-sub",
-		lost: [{ partner: "forge-jungle", value: 70, series: 7 }],
+		lost: [{ partner: "forge-jungle", value: 70, target: 70, series: 46 }],
 		recovered: [],
 	});
 });
 
-it("opens a legacy save with missing data without inventing a zero", () => {
+it("counts a pair without data as a new one, also in an older save", () => {
 	const original = marketContent()();
 	const teams = original.match.teams.map((team) =>
 		team.id === "forge" ? { ...team, chemistry: [] } : team,
 	);
 	const game = careerCore({
-		fictional: () => ({
-			...original,
-			match: { ...original.match, teams },
-		}),
+		fictional: () => ({ ...original, match: { ...original.match, teams } }),
 	});
 	game.send("career.create", { team: "forge", content: "fictional", seed: 7 });
 	const session = game.session();
 	game.restore({ ...session, state: reread(session.state) });
-	expect(chemistry(game)).toEqual([]);
+	const values = () => chemistry(game).map(({ value }) => value);
+	expect(values()).toEqual([NEW_PAIR, NEW_PAIR, NEW_PAIR]);
 	const { record } = simulate(game);
-	expect(chemistry(game)).toContainEqual({
-		a: "forge-bot",
-		b: "forge-support",
-		value: 3 * record.games.length,
-	});
+	expect(values().every((value) => value > NEW_PAIR)).toBe(true);
 	expect(
 		game.query("season.matchView", { series: record.id, game: 1 }),
 	).toMatchObject({ game: 1 });
 });
 
-it("distinguishes a new pair from a missing pair after transfers in an old save", () => {
-	const game = marketCareer({ team: "shoal" });
-	const moves = game.move({
-		type: "market.transferred",
-		player: "forge-top",
-		from: "forge",
-		to: "shoal",
-	});
-	const session = game.session();
-	const { state, series } = saveCareer(session.state);
-	const reopen = (json: string) => {
-		const checked = checkSavedCareer(
-			parseCareer({
-				content: careerContent(session.state),
-				state: json,
-				series,
-			}),
-		);
-		if (!checked) throw new Error("invalid save");
-		game.restore({
-			...session,
-			state: readCareer(session.state.setup, checked, [], moves),
-		});
-		return chemistry(game, "shoal");
+it("warns only of what the new pair does not have yet", () => {
+	const state = marketOf(marketCareer());
+	const { starters } = squadsOf(state).clubs.get("forge") ?? {};
+	const [top, jungle] = [starters?.get("top"), starters?.get("jungle")];
+	const [sub] = squadsOf(state).sparesOf("forge");
+	if (!top || !jungle || !sub) throw new Error("no lineup");
+	const change = (before: number, after: number) => {
+		const pairs = new Map([
+			[pairKey(top.id, jungle.id), before * 100],
+			[pairKey(sub.id, jungle.id), after * 100],
+		]);
+		const content = { ...state.season.content, pairs };
+		const season = { ...state.season, content };
+		return {
+			lost: (incoming?: typeof sub) =>
+				starterChange({ ...state, season }, "top", incoming)?.lost,
+		};
 	};
-	const current = chemistry(game, "shoal");
-	expect(reopen(state)).toEqual(current);
-	const legacy = JSON.parse(state);
-	delete legacy.season.season.newPairs;
-	expect(reopen(JSON.stringify(legacy))).toEqual(
-		current.filter(({ value }) => value > 0),
-	);
+	// They never played together: there is nothing to lose.
+	expect(change(NEW_PAIR, NEW_PAIR).lost(sub)).toEqual([]);
+	expect(change(NEW_PAIR, NEW_PAIR).lost()).toEqual([]);
+	expect(change(60, 65).lost(sub)).toEqual([]);
+	// Nobody gets above the cap by playing.
+	expect(change(85, 75).lost(sub)).toEqual([]);
+	expect(change(85, 74).lost(sub)).toMatchObject([
+		{ value: 85, target: 75, series: seriesToReach(sub, jungle, 74, 75) },
+	]);
+	expect(change(60, NEW_PAIR).lost()).toMatchObject([
+		{ value: 60, target: 60, series: null },
+	]);
 });
 
-it("estimates only the gap the new pair can actually close", () => {
-	const a = { nationality: "KR" };
-	const b = { nationality: "ES" };
-	expect(seriesToRecover(a, b, 85, 70)).toBe(1);
-	expect(seriesToRecover(a, b, 70, 72)).toBe(0);
+it("estimates the best of three that reach a level", () => {
+	const [a, b] = FOREIGNERS;
+	expect(seriesToReach(a, b, 70, 70)).toBe(0);
+	const series = seriesToReach(a, b, NEW_PAIR, 60);
+	const maps = idiv(series * 5, 2);
+	expect(grown(FOREIGNERS, NEW_PAIR, maps)).toBeGreaterThanOrEqual(60);
+	expect(grown(FOREIGNERS, NEW_PAIR, maps - 3)).toBeLessThan(60);
 });
