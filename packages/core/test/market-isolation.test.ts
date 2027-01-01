@@ -51,6 +51,7 @@ const SIGNERS = [
 	"career/request-personality.test.ts",
 	"career/request-wishes.ts",
 	"career/saved-career-real.test.ts",
+	"career/search/players.test.ts",
 	"career/search/report.ts",
 	"career/staff-market.ts",
 	"career/staff-outlook.test.ts",
