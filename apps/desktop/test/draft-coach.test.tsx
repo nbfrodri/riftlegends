@@ -724,6 +724,7 @@ describe("asking for help (#2140)", () => {
 		const user = userEvent.setup();
 		await renderInLocale(
 			<Factors
+				action="ban"
 				limit={3}
 				components={[
 					{ key: "synergy", points: 10 },
@@ -757,6 +758,40 @@ describe("asking for help (#2140)", () => {
 		await user.tab();
 		expect(document.activeElement).toBe(more);
 		expect((await screen.findByRole("tooltip")).textContent).toContain(rest);
+	});
+
+	test("a pick without points for its player says they do not play it, in Spanish and English (#2256)", async () => {
+		const meta = { key: "meta", points: 90 };
+		const against = (name: string) =>
+			within(screen.getByRole("list", { name }))
+				.getAllByRole("listitem")
+				.map((item) => item.textContent);
+		const pick = (components: { key: string; points: number }[]) => (
+			<Factors action="pick" components={components} />
+		);
+
+		await renderInLocale(
+			pick([meta, { key: "matchup", points: -15 }]),
+			"es-ES",
+		);
+		expect(against("En contra")).toEqual([
+			"No lo juega",
+			"Enfrentamiento en líneaPeso bajo",
+		]);
+		cleanup();
+		await renderInLocale(pick([]), "en-US");
+		expect(against("Against it")).toEqual(["Doesn’t play it"]);
+		cleanup();
+
+		// A main, a champion they play badly, and a ban, which has no player.
+		await renderInLocale(pick([meta, { key: "comfort", points: 1 }]), "en-US");
+		expect(screen.queryByText("Doesn’t play it")).toBeNull();
+		cleanup();
+		await renderInLocale(pick([meta, { key: "comfort", points: -9 }]), "en-US");
+		expect(against("Against it")).toEqual(["Player familiarityLow weight"]);
+		cleanup();
+		await renderInLocale(<Factors action="ban" components={[meta]} />, "en-US");
+		expect(screen.queryByText("Doesn’t play it")).toBeNull();
 	});
 
 	test("U6: the panel closes with the turn, and the next answer is of the next turn", async () => {
