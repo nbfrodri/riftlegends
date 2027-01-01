@@ -345,6 +345,7 @@ export function PlanScreen() {
 	);
 	if (view?.phase !== "result" || !mine) return null;
 	if (query.error) return <CoreErrorMessage error={query.error} />;
-	if (!query.data) return null;
+	// Until the new answer comes, the cache holds the plan of the map before.
+	if (!query.data || query.isStale) return null;
 	return <PlanEditor key={`${query.data.game}`} plan={query.data} />;
 }
