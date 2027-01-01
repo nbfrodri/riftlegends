@@ -95,10 +95,10 @@ export function useChanceText() {
 			: t(`odds.${chance.word}`);
 }
 
-const WORDS = {
-	favorite: { rank: 2, tone: "text-good" },
-	even: { rank: 1, tone: "text-text" },
-	underdog: { rank: 0, tone: "text-bad" },
+const WORD_TONES = {
+	favorite: "text-good",
+	even: "text-text",
+	underdog: "text-bad",
 } as const;
 
 /** By the centre of the range on screen, never by the estimate behind it. */
@@ -113,7 +113,7 @@ function toneOf(chance: WinChance | null | undefined) {
 	if (!chance || chance.provisional) return "text-text";
 	return chance.kind === "range"
 		? rangeTone((chance.low + chance.high) / 2)
-		: WORDS[chance.word].tone;
+		: WORD_TONES[chance.word];
 }
 
 /** The colour of what the draft gave, which the core decides. */

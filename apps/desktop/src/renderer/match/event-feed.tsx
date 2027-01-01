@@ -9,6 +9,7 @@ import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { TeamCrest } from "../draft/team-crest";
 import { BaronWhy } from "./baron-why";
 import { CauseTags } from "./cause-tags";
+import { byWeight } from "./causes";
 import { eventLines, panelTitle } from "./classes";
 import { DeathMarks } from "./death-marks";
 import { type DrakesTaken, drakesBefore, NO_DRAKES } from "./drake-causes";
@@ -82,9 +83,7 @@ const EventRow = memo(function EventRow({
 	}, [animate]);
 	const variant = wording(when(event));
 	const play = namedKind(event);
-	const causes = event.causes
-		.filter(({ points }) => points !== 0)
-		.sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
+	const causes = byWeight(event.causes);
 	return (
 		<li
 			ref={row}

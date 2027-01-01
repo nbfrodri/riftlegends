@@ -2,16 +2,12 @@ import type { MatchEvent } from "@rift-legends/contracts";
 import type { Translate } from "@rift-legends/i18n";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { Swords } from "lucide-react";
-import {
-	type ReactNode,
-	useId,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { type ReactNode, useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isObjectiveKind, MapIcon } from "../assets/map-icon";
 import { capitalize } from "../capitalize";
+import { byWeight } from "../match/causes";
+import { eventSecond } from "../match/fight-phases";
 import { PlayIcon } from "../match/play-icon";
 import { isPlayName } from "../match/play-marks";
 import { PlayerPortrait } from "./board/player-card";
@@ -27,31 +23,31 @@ type CauseKey = MatchEvent["causes"][number]["key"];
 /** A dispute can have over ten causes; past the first few they barely weighed. */
 const ALSO_SHOWN = 3;
 
-/** The second of the game it happened at: its minute is the one being played. */
-const secondOf = (event: Dispute) => (event.minute - 1) * 60 + event.second;
-
 /**
  * What to say of each dispute, in the order they were played: the cause that
  * weighed most for its winner, unless a more decisive one said it already and
- * there is another.
+ * there is another. One nobody contested has none. One won with everything
+ * against it, which is not why the game was won, is left out.
  */
 function reasonsOf(disputes: readonly Dispute[]) {
 	const told = new Set<CauseKey>();
 	return disputes
-		.map((event) => {
-			const helped = event.causes
+		.flatMap((event) => {
+			const causes = byWeight(event.causes);
+			const helped = causes
 				.filter(({ points }) => points > 0)
 				.map(({ key }) => key);
+			if (causes.length > 0 && helped.length === 0) return [];
 			const main = helped.find((key) => !told.has(key)) ?? helped[0];
 			if (main) told.add(main);
 			const rest = helped.filter((key) => key !== main).slice(0, ALSO_SHOWN);
-			return { event, main, rest };
+			return [{ event, main, rest }];
 		})
-		.sort((a, b) => secondOf(a.event) - secondOf(b.event));
+		.sort((a, b) => eventSecond(a.event) - eventSecond(b.event));
 }
 type Reason = ReturnType<typeof reasonsOf>[number];
 
-const keyOf = ({ event }: Reason) => `${secondOf(event)}-${event.kind}`;
+const keyOf = ({ event }: Reason) => `${eventSecond(event)}-${event.kind}`;
 
 const causeText = (key: CauseKey, t: Translate) =>
 	t(`draft.result.cause.${key}`, { defaultValue: key });
@@ -87,12 +83,17 @@ function useReasonText(game: GameResult, { event, main, rest }: Reason) {
 	const [a, b] = pair ?? [];
 	const names = a && b && { a: a.handle, b: b.handle };
 	const good = chemistry?.side === event.side;
+	const uncontested = t("draft.match.numbers.noContest");
 	const whole = names
 		? t(`draft.result.why.${good ? "goodPair" : "badPair"}`, names)
-		: main && causeText(main, t);
+		: main
+			? causeText(main, t)
+			: uncontested;
 	const short = names
 		? t(`draft.result.why.${good ? "shortGoodPair" : "shortBadPair"}`, names)
-		: main && t(`draft.result.why.short.${main}`, { defaultValue: main });
+		: main
+			? t(`draft.result.why.short.${main}`, { defaultValue: main })
+			: uncontested;
 	const also =
 		rest.length > 0 &&
 		t("draft.result.why.also", {
@@ -105,8 +106,8 @@ function useReasonText(game: GameResult, { event, main, rest }: Reason) {
 		pair,
 		play: shortTitle(event, t),
 		heading: eventText(event, teamName(options, game[event.side]), t),
-		reason: short && start(short),
-		detail: [whole && `${start(whole)}.`, also].filter(Boolean).join(" "),
+		reason: start(short),
+		detail: [`${start(whole)}.`, also].filter(Boolean).join(" "),
 	};
 }
 
@@ -154,13 +155,12 @@ function Moment({ game, reason }: { game: GameResult; reason: Reason }) {
 /**
  * The middle of what each item of a list starts with, in % of the list's
  * width. The items take the room their words need, so it has to be measured.
+ * It follows the items the list mounts with: other items need another list.
  */
 function useLeads() {
-	const list = useRef<HTMLUListElement>(null);
 	const [leads, setLeads] = useState<readonly number[]>([]);
-	useLayoutEffect(() => {
-		const element = list.current;
-		if (!element || typeof ResizeObserver === "undefined") return;
+	const list = useCallback((element: HTMLUListElement) => {
+		if (typeof ResizeObserver === "undefined") return;
 		const measure = () => {
 			const box = element.getBoundingClientRect();
 			const next = [...element.querySelectorAll("[data-lead]")].map((lead) => {
@@ -192,8 +192,8 @@ export function ResultWhy(props: {
 	const { t } = useTranslation();
 	const options = useSeriesOptions();
 	const id = useId();
-	const { list, leads } = useLeads();
 	const { game, mine, sessionId } = props;
+	const { list, leads } = useLeads();
 	const reasons = reasonsOf(game.disputes);
 	const played = mine === game.blue || mine === game.red;
 	return (
@@ -218,6 +218,7 @@ export function ResultWhy(props: {
 					)}
 				</div>
 				<ul
+					key={game.game}
 					ref={list}
 					aria-labelledby={id}
 					className="mt-2 mb-1 grid grid-flow-col justify-between gap-x-3"
@@ -230,7 +231,7 @@ export function ResultWhy(props: {
 					game={game}
 					marks={reasons.map((reason, i) => ({
 						id: keyOf(reason),
-						second: secondOf(reason.event),
+						second: eventSecond(reason.event),
 						from: leads[i],
 					}))}
 					className="min-h-0 flex-1 p-0"
