@@ -1,4 +1,8 @@
-import { checkSavedCareer, marketOutlook } from "@rift-legends/contracts";
+import {
+	checkSavedCareer,
+	marketOutlook,
+	playerId,
+} from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
@@ -13,6 +17,7 @@ import { idiv } from "../math/int";
 import { careerCore, playToTheEnd, reread } from "./career.fixtures";
 import { marketCareer, marketContent, marketOf } from "./market.fixtures";
 import { starterChange } from "./market-chemistry";
+import { playerIn } from "./market-people";
 import { squadsOf } from "./market-squads";
 import {
 	careerContent,
@@ -311,6 +316,26 @@ it("warns only of what the new pair does not have yet", () => {
 	expect(change(60, NEW_PAIR).lost()).toMatchObject([
 		{ value: 60, target: 60, series: null },
 	]);
+});
+
+it("loses nothing by filling an empty slot", () => {
+	const game = marketCareer();
+	const leaving = ["forge-top", "forge-sub"].map((player) => ({
+		type: "market.transferred",
+		player,
+		from: "forge",
+		to: "shoal",
+	}));
+	game.move(...leaving);
+	const state = marketOf(game);
+	const incoming = playerIn(state, playerId.parse("forge-top"));
+	const pairs = new Map([[pairKey("forge-top", "forge-jungle"), 3_000]]);
+	const content = { ...state.season.content, pairs };
+	const season = { ...state.season, content };
+	expect(starterChange({ ...state, season }, "top", incoming)).toMatchObject({
+		outgoing: null,
+		lost: [],
+	});
 });
 
 it("estimates the best of three that reach a level", () => {
