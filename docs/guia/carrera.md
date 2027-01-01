@@ -97,6 +97,8 @@ En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defect
 - **Al acabar la serie,** la barra lateral queda libre: ve a cualquier sección o pulsa «Continuar», sin pasar por «Volver a Inicio». Si la directiva tiene algo que decirte, la reunión sale igual.
 - **Más sitio para la serie:** la barra lateral se contrae sola mientras la juegas o la ves, y al salir vuelve a como la tenías. Si la abres a mano (el botón o Alt+B), se queda abierta hasta que acabe esa serie.
 
+En **Torneo** puedes salir igual a mitad de tu serie: «Ajustes» está arriba a la derecha y «Menú principal», a la izquierda. La diferencia es que el torneo no se guarda: si cierras la app, se pierde.
+
 ## Qué ves en pantalla
 
 | Dónde | Qué |

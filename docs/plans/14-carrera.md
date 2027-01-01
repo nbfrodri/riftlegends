@@ -41,7 +41,7 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | ID | Comportamiento | Caso límite |
 | --- | --- | --- |
 | M1 | La app arranca en el menú principal: Carrera («Continuar», «Nueva carrera», «Cargar»), Draft rápido, Torneo y Sandbox, más Campeones, Base de datos, Ajustes y Salir (#862) | Sin carreras guardadas, «Continuar» y «Cargar» no aparecen |
-| M2 | Fuera de la carrera no hay barra lateral; cada modo lleva un botón «Menú principal» que vuelve al menú ([P1](#5-decisiones-del-usuario-01-12-2026)). Va en una barra de la página bajo la barra de la ventana, con las secciones del modo como pestañas a la derecha (#833) | Un torneo en curso se conserva al volver al menú mientras la app está abierta, como hoy |
+| M2 | Fuera de la carrera no hay barra lateral; cada modo lleva un botón «Menú principal» que vuelve al menú ([P1](#5-decisiones-del-usuario-01-12-2026)). Va en una barra de la página bajo la barra de la ventana, con las secciones del modo como pestañas a la derecha (#833) | Un torneo en curso se conserva al volver al menú mientras la app está abierta, también a mitad de tu serie ([#2254](#hecho-en-2254-salir-de-una-serie-del-torneo)) |
 | M3 | «Mi club», debajo de Correo, abre la ficha del equipo actual y queda marcado. «Volver» recupera la pantalla anterior | Tras cambiar de club abre el nuevo. Sin club desaparece. La barra cabe plegada y desplegada a 1280×720 |
 | M4 | La cabecera muestra la fecha. El escudo y el nombre abren la misma ficha que «Mi club» | Barra plegada: solo el escudo y el nombre en el tooltip |
 | M5 | «Menú principal» desde la carrera cierra su sesión (ya guardada) y vuelve al menú; «Continuar» la reabre en el mismo punto | Con la serie del usuario a medias, confirma antes y dice por dónde seguirá; vuelve al mismo paso (plan 13, D2 y #2239) |
@@ -218,10 +218,21 @@ Diálogo nativo (`<dialog>` modal, como la ceremonia del sorteo). Datos: `career
 | Qué | Cómo |
 | --- | --- |
 | Serie decidida | Al caer el último nexo en pantalla, la barra lateral queda libre. Ir a una sección o «Continuar» cierra la serie como «Volver a Inicio»; la reunión, la plaza en Worlds o el aviso del mercado salen una vez, sobre la sección elegida. Antes de ese momento sigue bloqueada, y su club, fecha y número de Correo son los de antes de la serie, para no desvelar el resultado |
-| «Menú principal» a mitad | `careers/leave-series.tsx`: el diálogo de confirmar de la app. «Tu serie está guardada. Seguirás en el draft del mapa 2.», con «Seguir jugando» (foco inicial, también con Escape) y «Salir al menú». Con la serie decidida no pregunta, y al volver sigue en su resultado. Si el draft no se puede leer, sale sin preguntar |
+| «Menú principal» a mitad | `draft/leave-series.tsx`: el diálogo de confirmar de la app. «Tu serie está guardada. Seguirás en el draft del mapa 2.», con «Seguir jugando» (foco inicial, también con Escape) y «Salir al menú». Con la serie decidida no pregunta, y al volver sigue en su resultado. Si el draft no se puede leer, sale sin preguntar |
 | Reanudar | El núcleo ya ha jugado el mapa cuando ves su partida. `careers/series-mark.ts` guarda en los ajustes de la app, por carrera, si mirabas la partida o su resultado, y qué reuniones y plazas se habían contado ya: las que trae el último mapa salen una vez, después de verlo. Tras cerrar la carrera o la app, el mapa empieza de nuevo con el mismo resultado. La marca se descarta si no es de la última serie o si el guardado es anterior (copia restaurada), y se borra con la carrera; «Restablecer ajustes» la conserva. Sin ella, sigue en el paso siguiente |
 | Ajustes | Sin preguntar. La partida sigue en el mismo segundo y en pausa; el segundo solo vive en memoria |
 | Barra lateral en la serie | `careers/sidebar-expanded.ts`: se contrae sola al jugar o ver una serie (también en `/carrera/serie/$series`, entera, sin moverse al cambiar de pestaña) y al salir vuelve a como estaba. Lo que se cambie a mano (botón o Alt+B) vale para esa serie y no toca la preferencia guardada. Entra ya contraída, sin animación, para no recolocar el tablero ni el mapa a mitad |
+
+#### Hecho en #2254 (salir de una serie del torneo)
+
+Torneo hace lo mismo que la carrera, con el mismo diálogo y el mismo flujo (`draft/season-series.tsx`).
+
+| Qué | Cómo |
+| --- | --- |
+| «Menú principal» a mitad | Pregunta y dice por dónde seguirás. En vez de «Tu serie está guardada», avisa: «Si cierras la app, el torneo se pierde». Con la serie decidida no pregunta |
+| Ajustes | Botón nuevo a la derecha de la barra del modo, solo en Torneo: antes había que pasar por el menú. No pregunta; «Volver» deja en el mismo segundo y en pausa |
+| Reanudar | El paso y el segundo van con el torneo, en memoria (`tournament/my-series.tsx`), sin marca en los ajustes. Desde el menú, el mapa empieza de nuevo con el mismo resultado |
+| Sin desvelar | Hasta que cierras la serie, Torneo solo muestra la serie: ni cuadro, ni tabla, ni campeón |
 
 ### Directiva
 

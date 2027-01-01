@@ -3,7 +3,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
-import type { SeriesStep } from "../src/renderer/careers/career-series";
+import type { SeriesStep } from "../src/renderer/draft/season-series";
 import { createAppRouter } from "../src/renderer/router";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore } from "./careers-core";

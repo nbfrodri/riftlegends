@@ -1,27 +1,12 @@
 import { CONTRACT_VERSION, type ScheduleView } from "@rift-legends/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { type ComponentProps, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CoreFact } from "../../shared/bridge";
-import { useOptionalAssets } from "../assets";
 import type { SeasonHandle } from "../competition/season";
 import { CoreRequestError, useCore } from "../core";
-import { DraftFlow } from "../draft/draft-screen";
-import {
-	type Presentation,
-	SeasonSeriesProvider,
-	useDraftSession,
-} from "../draft/session";
-import { type DraftStage, stageOf } from "../draft/stages";
-import type { PlaybackClock } from "../match/playback";
-import { preloadSounds } from "../sound";
+import { SeasonSeries, type SeriesOnScreen } from "../draft/season-series";
+import type { Presentation } from "../draft/session";
 import { heldMeetingsKey, type Seen } from "./board-meeting";
 import {
 	type BeforeSeries,
@@ -38,27 +23,10 @@ import { toldPlacesKey } from "./won-place";
 // so the draft goes on at the same step, and `series-mark` keeps what it does
 // not know: the replay or the result on screen (#2239).
 
-/** The user's series on screen: its id and the facts it has returned so far. */
-export interface SeriesInPlay {
-	readonly series: string;
-	readonly facts: readonly CoreFact[];
-	/** What it was showing when the user left it. */
-	readonly presentation?: Presentation | null;
-	/** Back from Ajustes, the second its replay was at. */
-	readonly second?: number | undefined;
+/** The career's series on screen, and the career as it was before it. */
+export interface SeriesInPlay extends SeriesOnScreen {
 	/** What the career shows and has told until the user sees it decided. */
 	readonly before?: BeforeSeries | undefined;
-}
-
-/** Where the user is in the series, for the sidebar and to go on there. */
-export interface SeriesStep {
-	readonly stage: Exclude<DraftStage, "setup">;
-	/** The map it is about: watching one, the core already waits for the next. */
-	readonly game: number;
-	/** Decided, and the user has seen it: the career goes on. */
-	readonly over: boolean;
-	/** What to go on with if the user leaves now. */
-	readonly presentation: Presentation | null;
 }
 
 const playingKey = (sessionId: number) => ["careerPlaying", sessionId];
@@ -208,84 +176,16 @@ export function usePlayingSeries({
 }
 
 /** The draft flow on the career's series; its result goes back to Inicio. */
-export function CareerSeries({
-	season,
-	team,
-	playing,
-	clock,
-	onStep,
-	onFacts,
-	onExit,
-	onLost,
-}: {
-	season: SeasonHandle;
-	team: string;
-	playing: SeriesInPlay;
-	clock: PlaybackClock;
-	onStep: (step: SeriesStep) => void;
-	onFacts: (facts: readonly CoreFact[]) => void;
-	onExit: () => void;
-	onLost: () => void;
-}) {
+export function CareerSeries(
+	props: Omit<ComponentProps<typeof SeasonSeries>, "career" | "crumb" | "exit">,
+) {
 	const { t } = useTranslation();
-	const sounds = useOptionalAssets()?.sounds;
-	useEffect(() => preloadSounds(sounds), [sounds]);
-	const [endedGame, setEndedGame] = useState<number>();
-	const inSeason = useMemo(
-		() => ({
-			series: playing.series,
-			career: true as const,
-			progress: {
-				presentation: playing.presentation ?? null,
-				clock,
-				onEnded: setEndedGame,
-			},
-			crumb: t("menu.career"),
-			exit: t("career.preSeries.backHome"),
-			onExit,
-		}),
-		[playing.series, playing.presentation, clock, t, onExit],
-	);
 	return (
-		<SeasonSeriesProvider
-			sessionId={season.sessionId}
-			position={season.position}
-			facts={playing.facts}
-			mine={team}
-			inSeason={inSeason}
-			onFacts={onFacts}
-			onLost={onLost}
-		>
-			<StepReport endedGame={endedGame} onStep={onStep} />
-			<DraftFlow />
-		</SeasonSeriesProvider>
+		<SeasonSeries
+			{...props}
+			career
+			crumb={t("menu.career")}
+			exit={t("career.preSeries.backHome")}
+		/>
 	);
-}
-
-/** Tells the career's layout each step of the series on screen. */
-function StepReport({
-	endedGame,
-	onStep,
-}: {
-	/** The last map whose replay reached its end. */
-	endedGame: number | undefined;
-	onStep: (step: SeriesStep) => void;
-}) {
-	const { view, presentation, kept } = useDraftSession();
-	const stage = stageOf(view, presentation);
-	const phase = view?.phase;
-	const next = view?.game;
-	useLayoutEffect(() => {
-		if (!next || stage === "setup") return;
-		const watched = stage === "match" || stage === "result";
-		onStep({
-			stage,
-			game: watched && phase === "side" ? next - 1 : next,
-			over:
-				phase === "over" &&
-				(stage === "result" || (stage === "match" && endedGame === next)),
-			presentation: kept,
-		});
-	}, [stage, phase, next, kept, endedGame, onStep]);
-	return null;
 }

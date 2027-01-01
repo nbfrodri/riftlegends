@@ -6,7 +6,7 @@ import {
 	useRouter,
 	useRouterState,
 } from "@tanstack/react-router";
-import { PanelsTopLeft } from "lucide-react";
+import { PanelsTopLeft, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 // Each mode's page bar, under the window title bar (#833): the first row of
@@ -40,6 +40,12 @@ const pageX = (pathname: string) =>
 const item =
 	"press -mb-px whitespace-nowrap rounded-t-control border px-[clamp(10px,1vw,16px)] py-[5px] text-[14px] leading-5 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-action";
 
+/** A closed box, unlike the tabs: it leaves the mode. */
+const leaves = cn(
+	item,
+	"flex items-center gap-2 border-line font-medium text-text hover:bg-surface",
+);
+
 export function Shell() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -69,11 +75,7 @@ export function Shell() {
 					<div className="flex h-10 items-end gap-1 border-line border-b short:h-9">
 						<button
 							type="button"
-							className={cn(
-								"cursor-pointer",
-								item,
-								"flex items-center gap-2 border-line font-medium text-text hover:bg-surface",
-							)}
+							className={cn("cursor-pointer", leaves)}
 							onClick={() =>
 								settings && canGoBack
 									? router.history.back()
@@ -83,6 +85,17 @@ export function Shell() {
 							{!settings && <PanelsTopLeft aria-hidden="true" size={15} />}
 							{t(settings ? "menu.back" : "menu.title")}
 						</button>
+						{/* A series of the user waits behind them, as the career's (#2254). */}
+						{pathname.startsWith("/torneo") && (
+							<button
+								type="button"
+								className={cn("cursor-pointer", leaves, "ml-auto")}
+								onClick={() => void navigate({ to: "/ajustes" })}
+							>
+								<SlidersHorizontal aria-hidden="true" size={15} />
+								{t("shell.nav.settings")}
+							</button>
+						)}
 						{active && (
 							<div className="ml-auto flex gap-1">
 								{sandboxSections.map(({ to, label }) => (

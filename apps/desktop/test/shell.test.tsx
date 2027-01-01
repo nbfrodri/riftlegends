@@ -192,3 +192,20 @@ test("M6: Volver returns to the menu and reopening Settings restores its tab", a
 	).toBe("true");
 	expect(router.history.length).toBe(entries);
 });
+
+test("#2254: only Torneo opens Settings from its bar, and Volver goes back to it", async () => {
+	const user = await openMenu();
+	await user.click(await screen.findByRole("button", { name: "Draft rápido" }));
+	const bar = await modeBar();
+	expect(within(bar).queryByRole("button", { name: "Ajustes" })).toBeNull();
+	await user.click(within(bar).getByRole("button", { name: "Menú principal" }));
+	await user.click(await screen.findByRole("button", { name: "Torneo" }));
+	await user.click(
+		within(await modeBar()).getByRole("button", { name: "Ajustes" }),
+	);
+	await screen.findByRole("heading", { name: "Ajustes", level: 1 });
+	await user.click(
+		within(await modeBar()).getByRole("button", { name: "Volver" }),
+	);
+	await screen.findByRole("heading", { name: "Torneo", level: 1 });
+});
