@@ -17,6 +17,7 @@ import {
 } from "../core";
 import { teamGroups } from "../draft/setup-screen";
 import { TeamCrest } from "../draft/team-crest";
+import { gameDate } from "../game-date";
 import {
 	FEARLESS_MODES,
 	type FearlessMode,
@@ -168,7 +169,7 @@ export function TournamentSetup(props: {
 	}
 	const teams = selectedTeams();
 	const humanTeam = teams.includes(human) ? human : "";
-	const year = options.data?.season ?? new Date().getFullYear();
+	const year = options.data?.season ?? Number(gameDate.slice(0, 4));
 	// Two teams at least before the core is asked; until then nothing is checked.
 	const ready = teams.length >= 2;
 	const payload = {

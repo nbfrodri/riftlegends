@@ -191,6 +191,34 @@ describe("back to roles (#1283)", () => {
 		expect(await own().findByText(/Split 1-3-1/)).toBeTruthy();
 	});
 
+	test("waits for the new suggestion instead of showing the one before it", async () => {
+		const user = userEvent.setup();
+		const core = await render();
+		await screen.findByRole("button", { name: "Play" });
+		const query = core.api.query.getMockImplementation();
+		let answer = () => {};
+		const held = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+		core.api.query.mockImplementation(async (request) => {
+			const result = await query?.(request);
+			if (request.kind === "match.plan") await held;
+			return result as never;
+		});
+		await user.click(screen.getByRole("button", { name: "Back to roles" }));
+		const lineup = within(screen.getByRole("region", { name: "Forge lineup" }));
+		const [swap] = lineup.getAllByRole("button", { name: /^Swap / });
+		await user.click(swap as HTMLElement);
+		await user.click(lineup.getAllByRole("article")[1] as HTMLElement);
+		await user.click(screen.getByRole("button", { name: "Confirm lineup" }));
+		await waitFor(() =>
+			expect(screen.getByTestId("stage").dataset.stage).toBe("plan"),
+		);
+		expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
+		answer();
+		await screen.findByRole("button", { name: "Play" });
+	});
+
 	test("confirming the roles unchanged goes back to the plan", async () => {
 		const user = userEvent.setup();
 		await render();
