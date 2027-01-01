@@ -2,11 +2,13 @@ import {
 	type DraftView,
 	draftFacts,
 	type MatchContent,
+	PERSONALITIES,
 	ROLES,
 } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
+import { canAssign } from "../ai/positions";
 import { fictionalMatchContent } from "../match/fixtures/content";
 import type { Fact } from "../server/dispatcher";
 import { sideChoices } from "../test/take-sides";
@@ -56,6 +58,11 @@ const played = (facts: readonly Fact[]) => {
 			.sort(),
 	};
 };
+
+const championOf = (id: string) =>
+	fictionalContent.champions.find(
+		(champion) => champion.id === id,
+	) as (typeof fictionalContent.champions)[number];
 
 const points = (
 	components: readonly { readonly key: string; readonly points: number }[],
@@ -135,6 +142,43 @@ describe("draft.ai with the user's coach (plan 59)", () => {
 		// 3 × 1.4 and 4 × 1.2: the weight of a hard coach and of the base.
 		expect(new Set(mains(45))).toEqual(new Set([42_000]));
 		expect(new Set(mains(30))).toEqual(new Set([48_000]));
+	});
+
+	// The screen says «No lo juega» of a pick without a comfort component.
+	it("a pick has a comfort component exactly when its player knows the champion (#2256)", () => {
+		const roster = new Map(
+			fictionalContent.players
+				.filter(({ team }) => team === USER)
+				.map((player) => [player.role, player]),
+		);
+		const seen = new Set<boolean>();
+		for (const personality of PERSONALITIES)
+			for (const rating of [5, 30, 45]) {
+				const coach = { name: "A", personality, rating };
+				const series = userSeries({ match: withCoach(coach) });
+				draftGame(series, (_, { turn, blue, red }) => {
+					const { picks } = blue.team === USER ? blue : red;
+					const own = picks.map(championOf);
+					const { options } =
+						turn?.action === "pick" ? series.advice() : { options: [] };
+					for (const { champion, components } of options) {
+						const [position, flex] = championOf(champion).positions;
+						// With more than one position, the lane is the coach's reading;
+						// with its only one taken, it has none.
+						if (!position || flex || !canAssign(own, position.role)) continue;
+						const player = roster.get(position.role);
+						const known = [
+							...(player?.mains ?? []),
+							...(player?.secondary ?? []),
+							...(player?.weak ?? []),
+						].includes(champion);
+						expect(points(components, "comfort") !== undefined).toBe(known);
+						seen.add(known);
+					}
+					coachActs(series);
+				});
+			}
+		expect(seen).toEqual(new Set([true, false]));
 	});
 
 	it("N2: without the coach, the user's turn stays the user's", () => {
