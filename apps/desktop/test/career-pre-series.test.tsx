@@ -319,6 +319,9 @@ describe("S2: «Jugar el draft»", { timeout: 60_000 }, () => {
 			opened.sidebar.getByRole("button", { name: "Menú principal" }),
 		);
 		await opened.user.click(
+			await screen.findByRole("button", { name: "Salir al menú" }),
+		);
+		await opened.user.click(
 			await within(
 				await screen.findByRole("region", { name: "Carrera" }),
 			).findByRole("button", { name: "Continuar" }),

@@ -17,8 +17,13 @@ import type { MatchState } from "./state";
 export interface PlayerState {
 	/** Second of the game the player comes back; alive when it is not ahead. */
 	readonly respawnAt: number;
-	/** Second of the game of the last death; it prices the passive gold lost. */
+	/** Second of the game of the last death. */
 	readonly diedAt: number;
+	/**
+	 * When he farms nothing, for the passive gold he loses: his last death, and
+	 * the ones before it whose end is still to pay (#2247).
+	 */
+	readonly idle: readonly Idle[];
 	/**
 	 * Second of the game of the last kill the player took part in. Another
 	 * contest of the minute that starts earlier leaves him out: he is still in
@@ -31,6 +36,12 @@ export interface PlayerState {
 	readonly ultHaste: number;
 	/** The two summoner spells, in the order of the assignment, and when each is back (#374). */
 	readonly spells: readonly [SpellState, SpellState];
+}
+
+/** Seconds of the game `[from, to)` a player farms nothing in. */
+interface Idle {
+	readonly from: number;
+	readonly to: number;
 }
 
 interface SpellState {
@@ -50,6 +61,7 @@ export const startPlayers = (
 			{
 				respawnAt: 0,
 				diedAt: 0,
+				idle: [],
 				busyUntil: 0,
 				ultReadyAt: 0,
 				ultHaste: 0,
@@ -91,6 +103,17 @@ export const isStanding = (player: PlayerState, second: number) =>
 export const aliveRoles = (state: MatchState, side: Side, second: number) =>
 	ROLES.filter((role) => isAlive(state, side, role, second));
 
+/**
+ * Seconds of camps a death costs a jungler besides the time down: walking back
+ * to them (plan 42 §10, #2247). A pro loses 3.6 CS with each; the time down
+ * alone takes 2.7.
+ */
+const WALK_BACK = 7;
+
+/** Second from which the player of `index`, by role, farms again after a death. */
+export const farmsAt = (index: number, respawnAt: number) =>
+	ROLES[index] === "jungle" ? respawnAt + WALK_BACK : respawnAt;
+
 /** Second of the game a kill happens: its event plus its place in the fight. */
 export const killSecond = (
 	event: MatchEvent,
@@ -117,6 +140,26 @@ export function timeDeaths(state: MatchState, event: MatchEvent): MatchEvent {
 	};
 }
 
+/**
+ * `idle` with a death at `died` more, told in `minute`. Before he was back at
+ * his farm, the same stretch goes on. After it another one starts, and the
+ * earlier ones stay only if they go past `minute`: until then they are paid.
+ */
+const idleAfter = (
+	idle: readonly Idle[],
+	died: number,
+	to: number,
+	minute: number,
+): readonly Idle[] => {
+	const last = idle.at(-1);
+	return last && died < last.to
+		? [...idle.slice(0, -1), { from: last.from, to }]
+		: [
+				...idle.filter((stretch) => stretch.to > gameSecond(minute + 1, 0)),
+				{ from: died, to },
+			];
+};
+
 /** Marks the victims of an event as down, and everyone in it as busy until then. */
 export function markDeaths(
 	state: MatchState,
@@ -131,13 +174,13 @@ export function markDeaths(
 	};
 	const take = (
 		id: string,
-		change: (own: PlayerState) => Partial<PlayerState>,
+		change: (own: PlayerState, index: number) => Partial<PlayerState>,
 	) => {
 		const slot: Slot | undefined = state.context.slots.get(id);
 		if (!slot) return;
 		const role = ROLES[slot.index] as Role;
 		const own = players[slot.side][role];
-		players[slot.side][role] = { ...own, ...change(own) };
+		players[slot.side][role] = { ...own, ...change(own, slot.index) };
 	};
 	for (const kill of event.kills) {
 		const second = killSecond(event, kill);
@@ -146,11 +189,20 @@ export function markDeaths(
 		});
 		take(kill.killer, busy);
 		for (const id of kill.assists) take(id, busy);
-		take(kill.victim, (own) => ({
+		take(kill.victim, (own, index) => ({
 			...busy(own),
 			...(kill.respawnAt === undefined
 				? {}
-				: { respawnAt: kill.respawnAt, diedAt: second }),
+				: {
+						respawnAt: kill.respawnAt,
+						diedAt: second,
+						idle: idleAfter(
+							own.idle,
+							second,
+							farmsAt(index, kill.respawnAt),
+							event.minute,
+						),
+					}),
 		}));
 	}
 	return players;

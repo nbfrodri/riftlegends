@@ -7,7 +7,8 @@ import { type StoredSetting, storedSetting } from "../settings/stored-setting";
 type Marks<T> = Readonly<Record<string, T>>;
 export type SeenMarks<T> = StoredSetting<Marks<T>>;
 
-const seenMarks = <T>(
+/** One mark per career, by its id, under `key` in the app's settings. */
+export const seenMarks = <T>(
 	key: string,
 	isMark: (value: unknown) => value is T,
 ): SeenMarks<T> => {

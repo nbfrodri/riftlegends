@@ -20,9 +20,10 @@ import type { ConversionWindow } from "./conversion-window";
 import { fightEnd, openWindow } from "./conversion-window";
 import { type DrakeOrder, drakeOrder, hastened } from "./drakes";
 import { type EarlyConversion, NOT_CONVERTED } from "./early-fade";
-import { farmed, markEconomy, type SideEconomy, type Slot } from "./economy";
+import { markEconomy, type SideEconomy, type Slot } from "./economy";
 import { type MatchPlays, startPlays } from "./events";
 import { farmExperience, markExperience } from "./experience";
+import { jungleFarm } from "./jungle-farm";
 import {
 	type LanePriority,
 	type LaneSeen,
@@ -85,8 +86,8 @@ interface MatchContext {
 	readonly red: SideContext;
 	/** Side and role of each player, to pay the gold of an event. */
 	readonly slots: ReadonlyMap<string, Slot>;
-	/** Passive income each role farms in a minute. */
-	readonly farm: readonly number[];
+	/** Passive income each side farms in a minute, by role. */
+	readonly farm: Readonly<Record<Side, readonly number[]>>;
 	/** Experience each role farms in a minute alive (#338). */
 	readonly farmXp: readonly number[];
 	readonly composition: CompositionTable;
@@ -195,7 +196,10 @@ export function createMatch(setup: MatchSetup): MatchState {
 			blue,
 			red,
 			slots,
-			farm: farmed(setup.match.rules.economy.passive),
+			farm: jungleFarm(setup.match.rules.economy.passive, {
+				blue: blue.farming,
+				red: red.farming,
+			}).gold,
 			farmXp: farmExperience(setup.match.rules.experience),
 			composition: compositionTable(setup),
 			plans: gamePlans(setup),

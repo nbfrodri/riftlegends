@@ -7,7 +7,7 @@ import { expect, test } from "./fixtures";
 
 declare const riftCore: CoreBridge;
 
-// The career's sidebar leaves the draft its narrowest footer: the title shares
+// The career's sidebar, opened by hand, leaves the draft its narrowest footer: the title shares
 // the row with Confirm and must read whole beside it (#1626).
 
 const team = "forge";
@@ -15,12 +15,14 @@ const texts = {
 	"es-ES": {
 		career: "Carrera",
 		resume: "Continuar",
+		expand: "Expandir",
 		pool: "Campeones",
 		choose: "Elige un campeón",
 	},
 	"en-US": {
 		career: "Career",
 		resume: "Continue",
+		expand: "Expand",
 		pool: "Champions",
 		choose: "Choose a champion",
 	},
@@ -86,6 +88,7 @@ for (const locale of ["es-ES", "en-US"] as const)
 				await page.reload();
 				await enterCareer(electronApp, () => resume.click());
 
+				await page.getByRole("button", { name: text.expand }).click();
 				const title = page.locator("[data-turn-bar] h2");
 				await expect(title).toHaveText(text.choose);
 				const boards = new Map<number, Awaited<ReturnType<typeof layout>>>();
