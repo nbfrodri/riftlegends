@@ -5,7 +5,8 @@ import type {
 } from "@rift-legends/contracts";
 import { realResults } from "./history-club";
 import { clubOf } from "./history-titles";
-import { realPast, tournamentOf } from "./player-record";
+import { realPast } from "./player-record";
+import { tournamentOf } from "./tournament";
 
 // The years of a player before the career (plan 27, H2; #1722).
 

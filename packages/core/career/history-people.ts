@@ -1,10 +1,10 @@
 import {
 	type HistoryPerson,
 	type HistoryPlayer,
-	type RealHonours,
 	ROLES,
 	type Role,
 } from "@rift-legends/contracts";
+import type { PastTitle } from "@rift-legends/contracts/real-past-titles";
 import type { SeasonContent } from "../competition/handlers";
 import { aiPositions } from "../staff/positions";
 import { byId, groupBy } from "./awards";
@@ -20,18 +20,14 @@ const handleIn = (id: string) => id.replace(/~.*$/, "");
 /** Names whoever is, or was, in one of `contents`; the first one counts. */
 export function namesOf(...contents: readonly SeasonContent[]) {
 	const names = new Map<string, string>();
-	const roles = new Map<string, Role>();
 	for (const { content, match } of contents) {
-		for (const { id, handle, role } of content.players) {
+		for (const { id, handle } of content.players)
 			if (!names.has(id)) names.set(id, handle);
-			if (!roles.has(id)) roles.set(id, role);
-		}
 		for (const { id, name } of match.staff ?? [])
 			if (!names.has(id)) names.set(id, name);
 	}
 	return {
 		person: (id: string) => ({ id, handle: names.get(id) ?? handleIn(id) }),
-		roleOf: (id: string) => roles.get(id) ?? null,
 	};
 }
 export type Names = ReturnType<typeof namesOf>;
@@ -115,36 +111,25 @@ export function squadOf(
 export const fiveOf = (squad: readonly HistoryPlayer[]) =>
 	ROLES.flatMap((role) => squad.find((player) => player.role === role) ?? []);
 
-/**
- * Those of the real honours that `was` picks, whose games are not kept: in
- * each role, the starters of `year` go first.
- */
-export function realSquad(
-	players: RealHonours["players"],
-	{ person, roleOf }: Names,
-	year: number,
-	was: (player: RealHonours["players"][number]) => boolean,
-): HistoryPlayer[] {
-	const starters = new Set(
-		players
-			.filter(({ starterYears }) => starterYears.includes(year))
-			.map(({ player }) => player),
+type RealSquad = PastTitle["champion"]["squad"];
+
+/** Whoever played a real title, by the name and with the role of then (R5). */
+export const realSquad = (squad: RealSquad) =>
+	squad.map(
+		([id, handle, role, games]): HistoryPlayer => ({
+			...{ id, handle, role, games },
+			best: null,
+		}),
 	);
-	const isStarter = ({ id }: HistoryPlayer) => Number(starters.has(id));
-	return players
-		.filter(was)
-		.map(
-			({ player }): HistoryPlayer => ({
-				...person(player),
-				role: roleOf(player),
-				games: null,
-				best: null,
-			}),
-		)
-		.sort(
-			(a, b) =>
-				placeOf(a.role) - placeOf(b.role) ||
-				isStarter(b) - isStarter(a) ||
-				byRole(a, b),
-		);
+
+/** Who played most in each role in all of `squads`. */
+export function realFive(squads: readonly RealSquad[]): HistoryPlayer[] {
+	const players = [
+		...groupBy(squads.flatMap(realSquad), ({ id }) => id).values(),
+	].flatMap((own) => {
+		const [main] = [...own].sort((a, b) => (b.games ?? 0) - (a.games ?? 0));
+		const games = own.reduce((sum, { games }) => sum + (games ?? 0), 0);
+		return main ? [{ ...main, games }] : [];
+	});
+	return fiveOf(players.sort(byRole));
 }

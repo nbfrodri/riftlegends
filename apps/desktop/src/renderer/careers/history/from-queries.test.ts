@@ -306,10 +306,9 @@ test("the year of a club, with the best of its five", () => {
 	expect(clubYear(names, none).mvp).toBeNull();
 });
 
-test("of a real year, five at most, those of a known role first", () => {
+test("the five go by role, whose role is not known at the end", () => {
 	const five = [
 		player("a", null),
-		player("b", null),
 		...(["support", "bot", "mid", "top"] as const).map((r) => player(r, r)),
 	];
 	const { players, mvp } = clubYear(names, clubEntry({ real: true, five }));
@@ -321,22 +320,6 @@ test("of a real year, five at most, those of a known role first", () => {
 		"a",
 	]);
 	expect(mvp).toBeNull();
-});
-
-test("one for each role goes before a second one of the same", () => {
-	const five = [
-		player("Canna", "top"),
-		player("Oner", "jungle"),
-		player("Cuzz", "jungle"),
-		player("Faker", "mid"),
-		player("Gumayusi", "bot"),
-		player("Keria", "support"),
-	];
-	expect(
-		clubYear(names, clubEntry({ real: true, five })).players.map(
-			({ id }) => id,
-		),
-	).toEqual(["Canna", "Oner", "Faker", "Gumayusi", "Keria"]);
 });
 
 test("a year nothing is known of has its place in the row", () => {

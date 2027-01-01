@@ -324,15 +324,16 @@ it("H3: tells a club's place over the year and each coach it finished with", () 
 	});
 	expect(year?.titles.map(({ split }) => split)).toEqual(["winter"]);
 	expect(year?.lostFinals.map(({ split }) => split)).toEqual(["summer"]);
-	// Of a real year, who won or lost a final with it and is still known.
+	// Of a real year, who played most in each role for a finalist.
 	const before = club?.years.find((row) => row.year === 2025);
 	expect(before?.real).toBe(true);
-	expect(before?.five.map(({ id, role }) => [id, role])).toEqual(
-		expect.arrayContaining([
-			["Faker", "mid"],
-			["Keria", "support"],
-		]),
-	);
+	expect(before?.five.map(({ id, role }) => [id, role])).toEqual([
+		["Doran~73b6bb25f732b978", "top"],
+		["Oner", "jungle"],
+		["Faker", "mid"],
+		["Gumayusi", "bot"],
+		["Keria", "support"],
+	]);
 	expect(before?.five.find(({ id }) => id === "Chovy")).toBeUndefined();
 	// Worlds weighs most, so a year that won it leads.
 	const [best] = club?.best ?? [];
@@ -344,16 +345,67 @@ it("H3: tells a club's place over the year and each coach it finished with", () 
 	expect(careerTeamHistory(career, "Nobody", rows)?.years).toEqual([]);
 });
 
-it("puts the starters of a real year first in their role", () => {
-	const five = careerTeamHistory(career, "T1", rows)?.years.find(
-		({ year }) => year === 2024,
-	)?.five;
-	const junglers = (players: typeof five) =>
-		players?.filter(({ role }) => role === "jungle").map(({ id }) => id);
-	expect(junglers(five)).toEqual(["Oner", "Guwon"]);
-	const worlds = careerHistory(career, 2024, {
-		rows,
-		finalOf: () => undefined,
-	})?.splits.find(({ event }) => event === "worlds");
-	expect(junglers(worlds?.lineup.slice())?.[0]).toBe("Oner");
+const realYear = (year: number, of = career) =>
+	careerHistory(of, year, { rows, finalOf: () => undefined })?.splits;
+const inRoles = (players: readonly { handle: string; role: unknown }[] = []) =>
+	players.map(({ handle, role }) => `${role} ${handle}`);
+
+it("R5: names the five of a real title and who else played it, with their role of then", () => {
+	const worlds = realYear(2012)?.find(({ event }) => event === "worlds");
+	expect(worlds).toMatchObject({
+		champion: { team: "Taipei Assassins" },
+		runnerUp: { team: "Azubu Frost" },
+	});
+	expect(inRoles(worlds?.lineup)).toEqual([
+		"top Stanley",
+		"jungle Lilballz",
+		"mid Toyz",
+		"bot bebe",
+		"support MiSTakE",
+	]);
+	const lpl = realYear(2018)?.find(
+		({ competition }) => competition === "LPL 2018 Spring",
+	);
+	expect(inRoles(lpl?.lineup)).toEqual([
+		"top Letme",
+		"jungle Mlxg",
+		"mid Xiaohu",
+		"bot Uzi",
+		"support Ming",
+	]);
+	expect(lpl?.others).toContainEqual(
+		expect.objectContaining({ handle: "Karsa", role: "jungle", games: 29 }),
+	);
+	const known = realYear(2024)?.find(({ event }) => event === "worlds");
+	expect(known?.finalMvp).toEqual({ id: "Faker", handle: "Faker", line: null });
+});
+
+it("R5: who is on the staff today won with the role he played in", () => {
+	const staff = new Set(career.content.match.staff?.map(({ id }) => id));
+	const mata = realYear(2014)
+		?.find(({ event }) => event === "worlds")
+		?.lineup.find(({ handle }) => handle === "Mata");
+	expect(staff).toContain(mata?.id);
+	expect(mata?.role).toBe("support");
+});
+
+it("R5: a career saved before has it too, and what its players won stays the same", () => {
+	const { honours, ...content } = career.content;
+	expect(honours).toBeDefined();
+	const saved = { ...career, content };
+	expect(realYear(2012, saved)).toEqual(realYear(2012));
+	expect(careerTitles(saved, rows.titles)).toEqual(
+		careerTitles(career, rows.titles),
+	);
+	expect(
+		careerPlayerCareer(saved, "Faker", rows)?.years.flatMap(({ titles }) =>
+			titles.filter(({ year }) => year < 2026),
+		),
+	).toEqual([]);
+});
+
+it("R1: what was won for real in the career's first year is for the career to play", () => {
+	const real = careerTitles(career, []);
+	expect(real?.titles.at(-1)?.year).toBe(2025);
+	expect(real?.firstSeason).toBe(2026);
 });

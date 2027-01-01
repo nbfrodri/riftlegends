@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-	parseRiotPhotoUrl,
 	type RealPhotos,
 	realPhotoSchema,
 	realPhotosSchema,
 } from "@rift-legends/contracts/real-photos";
+import { championPhotos, photoUrl } from "./champion-photos.ts";
 import {
 	Client,
 	type ClientOptions,
@@ -16,7 +16,6 @@ import {
 import { Permanent } from "./client-image.ts";
 import {
 	type ApiTeam,
-	httpsOf,
 	matchTeam,
 	parseApiTeams,
 	type SnapshotTeam,
@@ -34,15 +33,6 @@ interface SnapshotPlayer {
 	placeholder?: boolean;
 }
 
-const placeholder =
-	/^(?:\d+_)?(?:default-headshot|download|silhouette(?:_transparent)?|placeholder_?|eSports_male_NoPlayer)\./i;
-
-function photoUrl(image: string | null) {
-	const url = image && parseRiotPhotoUrl(httpsOf(image));
-	if (url && !placeholder.test(url.pathname.split("/").at(-1) ?? ""))
-		return url;
-}
-
 /** `photos.json`, one photo in each line. */
 function photosText({ provenance, photos }: RealPhotos): string {
 	const rows = photos.map((photo) => `\t\t${JSON.stringify(photo)}`);
@@ -56,6 +46,13 @@ async function lastPhotos(file: string) {
 	const photos = realPhotosSchema.safeParse(JSON.parse(text)).data?.photos;
 	return new Map(photos?.map((photo) => [photo.player, photo]));
 }
+
+/** The same bytes for two people are a drawing in place of their photos. */
+const isShared = (photos: RealPhotos["photos"], sha256: string) =>
+	photos.filter((photo) => photo.sha256 === sha256).length > 1;
+
+const withoutPhoto = (candidate: unknown) =>
+	candidate ? "no usable photo URL" : "no handle in the team";
 
 function ambiguous(
 	candidates: readonly unknown[],
@@ -105,14 +102,19 @@ export async function writePhotos(
 		});
 		return found.length === 1 && mine.length === 1 ? found[0] : undefined;
 	};
+	/** What fails says nothing of the photo, if there was one: it stays. */
+	function keepLast(player: string, reason: string) {
+		const before = last.get(player);
+		if (before) photos.push(before);
+		(before ? kept : unmatched).push({ player, reason });
+	}
+
 	function recordFailure(id: string, error: unknown) {
 		if (error instanceof OfflineCacheMiss || error instanceof StaleCache)
 			throw error;
 		const reason = error instanceof Error ? error.message : String(error);
-		// A download that fails says nothing of the photo: the last one stays.
-		const before = error instanceof Permanent ? undefined : last.get(id);
-		if (before) photos.push(before);
-		(before ? kept : unmatched).push({ player: id, reason });
+		if (error instanceof Permanent) unmatched.push({ player: id, reason });
+		else keepLast(id, reason);
 	}
 
 	async function downloadPhoto(id: string, url: URL) {
@@ -135,7 +137,7 @@ export async function writePhotos(
 		const { id, team } = player;
 		const match = matches.get(team);
 		if (!match || typeof match === "string") {
-			unmatched.push({ player: id, reason: match ?? "no snapshot team" });
+			keepLast(id, match ?? "no snapshot team");
 			continue;
 		}
 		const handle = handleKey(player);
@@ -156,12 +158,24 @@ export async function writePhotos(
 		if (!url) {
 			unmatched.push({
 				player: id,
-				reason: candidate ? "no usable photo URL" : "no handle in the team",
+				reason: withoutPhoto(candidate),
 			});
 			continue;
 		}
 		await downloadPhoto(id, url);
 	}
+	const { titles } = await read("past-titles.json");
+	const ofPlayers = new Set(photos.map(({ player }) => player));
+	const ofFinals = championPhotos(titles, apiTeams).filter(
+		({ player }) => !ofPlayers.has(player),
+	);
+	for (const { player, url } of ofFinals) await downloadPhoto(player, url);
+	const rows = photos
+		.filter(
+			({ player, sha256 }) =>
+				ofPlayers.has(player) || !isShared(photos, sha256),
+		)
+		.sort((a, b) => compare(a.player, b.player));
 	const file = realPhotosSchema.parse({
 		provenance: {
 			source: "lolesports.com",
@@ -169,8 +183,9 @@ export async function writePhotos(
 			retrievedAt,
 			note: "Player photo URLs from the public lolesports.com web API (getTeams). The app downloads official images at runtime. Image bytes are never committed.",
 		},
-		photos,
+		photos: rows,
 	});
+	const has = (id: string) => rows.some(({ player }) => player === id);
 	const body = photosText(file);
 	const temp = `${target}.${randomUUID()}.tmp`;
 	try {
@@ -180,12 +195,14 @@ export async function writePhotos(
 		await rm(temp, { force: true });
 	}
 	return {
-		photos: photos.length,
-		unmatched,
-		/** Their download failed: they keep the row they had. */
+		photos: rows.length,
+		/** Of them, those who only come from a past final. */
+		past: rows.length - ofPlayers.size,
+		unmatched: unmatched.filter(({ player }) => !has(player)),
+		/** Their club or their download failed: they keep the row they had. */
 		kept,
 		/** The app shows these whole and small until someone corrects them. */
-		unmeasured: photos.filter(({ head }) => !head).map(({ player }) => player),
+		unmeasured: rows.filter(({ head }) => !head).map(({ player }) => player),
 		players: players.length,
 	};
 }

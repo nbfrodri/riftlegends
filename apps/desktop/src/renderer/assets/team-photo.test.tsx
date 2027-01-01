@@ -66,3 +66,18 @@ test("who is nearer is in front, and a photo that fails says so", () => {
 	expect(front.onError).toHaveBeenCalledTimes(1);
 	expect(behind.onError).not.toHaveBeenCalled();
 });
+
+test("a photo with a background is a portrait of its own, not a silhouette", () => {
+	const src = withHead("rift-asset://photos/players/c.jpg", head, true);
+	const { container } = render(
+		<TeamPhoto
+			people={[mate("a", photo("a")), mate("c", src)]}
+			label="Team"
+			strip={36}
+		/>,
+	);
+	const [cut, portrait] = [...container.querySelectorAll("img")];
+	expect(cut?.style.clipPath).toMatch(/^polygon/);
+	expect(portrait?.style.clipPath).toMatch(/^inset/);
+	expect(portrait?.style.maskImage).toBe("");
+});

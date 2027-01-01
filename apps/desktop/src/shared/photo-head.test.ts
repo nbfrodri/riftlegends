@@ -1,7 +1,7 @@
 import type { PhotoHead } from "@rift-legends/contracts/real-photos";
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { headIn, withHead } from "./photo-head";
+import { hasBackground, headIn, withHead } from "./photo-head";
 
 const url = "rift-asset://photos/players/faker.png";
 const head: PhotoHead = {
@@ -45,4 +45,12 @@ test("a photo nobody measured keeps its plain address", () => {
 	expect(withHead(url, head)).toBe(
 		`${url}#xywh=200,20,380,440&size=784,621&end=610`,
 	);
+});
+
+test("a photo with a background says so, and its head stays the same", () => {
+	const portrait = withHead(url, head, true);
+	expect(hasBackground(portrait)).toBe(true);
+	expect(headIn(portrait)).toEqual(head);
+	expect(hasBackground(withHead(url, head))).toBe(false);
+	expect(hasBackground(url)).toBe(false);
 });

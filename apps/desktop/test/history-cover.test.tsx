@@ -96,6 +96,16 @@ test("the five, their substitute, their coach and the best one", async () => {
 	);
 });
 
+test("every champion has the icon of their role, the best one too", async () => {
+	await showHistory(cover());
+	const icons = within(screen.getByRole("list", { name: "Campeones" }))
+		.getAllByRole("listitem")
+		.map((item) => item.querySelectorAll("b")[0]?.parentElement)
+		.map((name) => name?.querySelector("svg, img")?.outerHTML);
+	expect(new Set(icons).size).toBe(5);
+	expect(icons.join()).not.toContain("award");
+});
+
 test("two different best ones have a line each", async () => {
 	await showHistory(
 		cover({
@@ -107,6 +117,27 @@ test("two different best ones have a line each", async () => {
 	);
 	expect(screen.getByText("MVP del torneo")).toBeTruthy();
 	expect(screen.getByText("MVP de la final")).toBeTruthy();
+});
+
+test("the best of the final has the medal also out of the photo", async () => {
+	const { substitutes } = champions;
+	await showHistory(
+		cover({
+			champions: {
+				...{ ...champions, substitutes, mvp: null, finalMvp: "Easyhoon" },
+				others: [
+					{ id: "Easyhoon", name: "Easyhoon", games: 16 },
+					{ id: "T0M", name: "T0M", games: 11 },
+				],
+			},
+		}),
+	);
+	const chip = (name: string) =>
+		screen.getByText(name).parentElement?.textContent;
+	expect(chip("Easyhoon")).toBe("Easyhoon16 partidasMVP de la final");
+	expect(chip("T0M")).toBe("T0M11 partidas");
+	expect(chip("Jun")).toBe("JunSuplente");
+	expect(screen.getAllByText("MVP de la final")).toHaveLength(1);
 });
 
 test("the final standings end in the final of the year", async () => {

@@ -2,8 +2,8 @@ import type {
 	CareerTeamHistory,
 	HistoryResult,
 	HonourCompetition,
-	RealHonours,
 } from "@rift-legends/contracts";
+import type { PastTitle } from "@rift-legends/contracts/real-past-titles";
 import type { RunningSeason } from "../competition/handlers";
 import { honourPoints } from "../players/popularity";
 import type { Career } from "./career";
@@ -12,11 +12,15 @@ import {
 	careerNames,
 	coachesOf,
 	fiveOf,
-	type Names,
-	realSquad,
+	realFive,
 	squadOf,
 } from "./history-people";
-import { type HistoryRows, realTitle, toldTitle } from "./history-titles";
+import {
+	type HistoryRows,
+	realTitle,
+	titlesBefore,
+	toldTitle,
+} from "./history-titles";
 import { finalPlacings } from "./placings";
 import { firstSeasonOf } from "./player-record";
 
@@ -117,26 +121,15 @@ const inYear = <T extends { readonly year: number }>(
 	year: number,
 ) => rows.filter((row) => row.year === year);
 
-/** Who won or lost a final with `team` in a real year and is still known. */
-function realFive(
-	honours: RealHonours | undefined,
-	names: Names,
-	year: number,
-	team: string,
-) {
-	if (!honours) return [];
-	const { competitions, players } = honours;
-	const isOwn = (at: number, side: "champion" | "runnerUp") =>
-		competitions[at]?.year === year && competitions[at]?.[side]?.id === team;
-	return realSquad(
-		players,
-		names,
-		year,
-		({ titles, lostFinals }) =>
-			titles.some((at) => isOwn(at, "champion")) ||
-			lostFinals.some((at) => isOwn(at, "runnerUp")),
+/** The five of `team` in the finals of `titles`, those won and those lost. */
+const fiveInFinals = (titles: readonly PastTitle[], team: string) =>
+	realFive(
+		titles.flatMap(({ champion, runnerUp }) =>
+			[champion, runnerUp].flatMap((finalist) =>
+				finalist?.id === team ? [finalist.squad] : [],
+			),
+		),
 	);
-}
 
 /** `career.teamHistory` of `team`; `null` before the first season. */
 export function careerTeamHistory(
@@ -148,9 +141,7 @@ export function careerTeamHistory(
 	if (!season) return null;
 	const first = firstSeasonOf(career);
 	const names = careerNames(career);
-	const before = (career.content.honours?.competitions ?? []).filter(
-		({ year }) => year < first,
-	);
+	const before = titlesBefore(career);
 	const won = [
 		...realResults(before, "champion"),
 		...careerResults(season, rows.titles, "champion"),
@@ -175,7 +166,7 @@ export function careerTeamHistory(
 				lostFinals: inYear(lost, year),
 				coach: real ? null : coachAt(lastPosition(own, year, team)),
 				five: real
-					? realFive(career.content.honours, names, year, team)
+					? fiveInFinals(inYear(before, year), team)
 					: fiveOf(squadOf(inYear(rows.rosters, year), names)),
 			};
 		});

@@ -19,6 +19,7 @@ import {
 	SOURCES,
 	type Source,
 } from "./credits-data";
+import { COMMONS_PHOTOS } from "./photo-credits";
 
 const ICONS: Record<Source["id"], LucideIcon> = {
 	leaguepedia: BookOpenText,
@@ -167,32 +168,50 @@ function LibraryGroups() {
 	);
 }
 
-/** The bundled background music (#835): title, author, licence and page. */
-function MusicCredits() {
+interface Work {
+	id: string;
+	title: string;
+	author: string;
+	url: string;
+	licence: string;
+	licenceUrl: string;
+}
+
+const PHOTOS = COMMONS_PHOTOS.map(
+	({ player, name, credit: { page, ...credit } }): Work => ({
+		id: player,
+		title: name,
+		url: page,
+		...credit,
+	}),
+);
+
+/** Works of others: title, author, licence and page. */
+function WorkCredits({ works }: { works: readonly Work[] }) {
 	const { t } = useTranslation();
 	return (
 		<ul className="mt-3 grid grid-cols-2 gap-x-[clamp(16px,2vw,32px)] gap-y-1.5">
-			{MUSIC_TRACKS.map((track) => (
-				<li key={track.id} className="flex items-center gap-1.5">
+			{works.map((work) => (
+				<li key={work.id} className="flex items-center gap-1.5">
 					<Outbound
-						href={track.url}
-						label={t("credits.music.track", {
-							title: track.title,
-							author: track.author,
+						href={work.url}
+						label={t("credits.work", {
+							title: work.title,
+							author: work.author,
 						})}
 						className={cn(
 							"inline-flex min-w-0 items-center gap-1.5 rounded-control border border-line bg-panel px-2 py-[5px] text-[13px] text-text leading-none",
 							hoverable,
 						)}
 					>
-						<span className="truncate">{track.title}</span>
-						<span className="truncate text-muted">{track.author}</span>
+						<span className="truncate">{work.title}</span>
+						<span className="truncate text-muted">{work.author}</span>
 					</Outbound>
 					<Outbound
-						href={track.licenceUrl}
+						href={work.licenceUrl}
 						className={cn(badge, "shrink-0 text-action", hoverable)}
 					>
-						{track.licence}
+						{work.licence}
 					</Outbound>
 				</li>
 			))}
@@ -213,7 +232,10 @@ export function CreditsPanel() {
 				</div>
 			</Section>
 			<Section title={t("credits.music.title")}>
-				<MusicCredits />
+				<WorkCredits works={MUSIC_TRACKS} />
+			</Section>
+			<Section title={t("credits.photos.title")}>
+				<WorkCredits works={PHOTOS} />
 			</Section>
 			<Section title={t("credits.libraries.title")}>
 				<LibraryGroups />

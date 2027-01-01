@@ -1,5 +1,3 @@
-import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import {
 	AWARD_KINDS,
 	type AwardKind,
@@ -7,16 +5,12 @@ import {
 	type RealPlayerHonours,
 	realPlayerHonours,
 } from "@rift-legends/contracts/real-player-honours";
-import type { CargoRow, Client } from "./client.ts";
+import type { CargoRow } from "./client.ts";
 import { type Competition, competitionsOf } from "./competitions.ts";
-import {
-	acquireHonours,
-	type HonourYear,
-	tournamentMvpNames,
-} from "./honour-queries.ts";
+import { type HonourYear, tournamentMvpNames } from "./honour-queries.ts";
 import { awardKind, seasonAwardPages } from "./honours.ts";
-import { honourPlayers, packHonours, starterYears } from "./packed-honours.ts";
-import { compare, provenanceOf, serializeRows, teamKey } from "./queries.ts";
+import { honourPlayers } from "./packed-honours.ts";
+import { compare, teamKey } from "./queries.ts";
 
 interface InCompetition extends Pick<HonourCompetition, "year" | "event"> {
 	competition: string;
@@ -44,7 +38,7 @@ const honourOf = ({ year, event, name }: Competition) => ({
 });
 
 /** Who played a game of the competition for the team. */
-function playersOf(
+export function playersOf(
 	{ phases }: Competition,
 	team: string | undefined,
 	played: readonly CargoRow[],
@@ -58,7 +52,7 @@ function playersOf(
 }
 
 /** The awards of a competition; one filed under two of its phases counts once. */
-function awardsOf(
+export function awardsOf(
 	competition: Competition,
 	awards: readonly CargoRow[],
 	playerOf: PlayerOf,
@@ -172,34 +166,3 @@ export function honoursReport({
 /** Reads player-honours.json; throws on a malformed file or an unknown field. */
 export const parsePlayerHonours = (body: string): RealPlayerHonours =>
 	realPlayerHonours.parse(JSON.parse(body));
-
-/** Whoever is or can be in a career: the players, the staff and the legends. */
-async function peopleOf(dir: string) {
-	const read = async (file: string) =>
-		JSON.parse(await readFile(join(dir, `${file}.json`), "utf8"));
-	const people: { id: string }[] = [
-		...(await read("players")),
-		...(await read("staff")),
-		...(await read("legends")).players,
-	];
-	return [...new Set(people.map(({ id }) => id))];
-}
-
-/** Writes player-honours.json for the people of `outputDir`. */
-export async function writePlayerHonours(
-	client: Client,
-	outputDir: string,
-	season: number,
-) {
-	const ids = await peopleOf(outputDir);
-	const years = await acquireHonours(client, season);
-	const honours = buildPlayerHonours(years, ids);
-	const body = serializeRows({
-		provenance: provenanceOf(client.queries),
-		season,
-		...packHonours(honours, starterYears(years, ids)),
-	});
-	parsePlayerHonours(body);
-	await writeFile(join(outputDir, "player-honours.json"), body);
-	return honours;
-}

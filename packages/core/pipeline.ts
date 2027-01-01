@@ -2,6 +2,7 @@
 // Node cannot load the extensionless `index.ts` or the modules that import
 // through it, so this entry lists only modules that load as they are. A guard
 // keeps the pipeline from importing anything else (see `pipeline-checks.ts`).
+export { tournamentOf } from "./career/tournament.ts";
 export {
 	buildDoubleElim,
 	buildSingleElim,

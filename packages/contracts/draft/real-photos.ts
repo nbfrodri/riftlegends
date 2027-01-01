@@ -22,6 +22,15 @@ export function parseRiotPhotoUrl(value: string): URL | undefined {
 	return new URL(value);
 }
 
+const commonsPhotoUrl =
+	/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\/[0-9a-f]\/[0-9a-f]{2}\/([A-Za-z0-9_.,%()'!-]{1,240}\.jpe?g)\/\d{3,4}px-\1$/i;
+
+/** A reduced photo of Wikimedia Commons; the percent-encoding is its own. */
+export const parseCommonsPhotoUrl = (value: string): URL | undefined =>
+	commonsPhotoUrl.test(value) && !/%2e|%2f|%5c/i.test(value)
+		? new URL(value)
+		: undefined;
+
 const pixels = z.number().int().nonnegative();
 
 /**
@@ -42,22 +51,55 @@ export const photoHeadSchema = z
 	);
 export type PhotoHead = z.infer<typeof photoHeadSchema>;
 
+const urlOf = (parse: (value: string) => URL | undefined) =>
+	z.string().refine((value) => parse(value) !== undefined);
+
+/** `photos.json` is written in this order. */
 export const realPhotoSchema = z.strictObject({
 	player: z.string().min(1),
-	url: z.string().refine((value) => parseRiotPhotoUrl(value) !== undefined),
+	url: urlOf(parseRiotPhotoUrl),
 	...riotImageMetadata(maxPlayerPhotoBytes),
 	/** Missing when the photo could not be measured: the app shows it whole. */
 	head: photoHeadSchema.optional(),
 });
 
+/** Who took a photo and under which licence: it is shown in the credits. */
+const photoCredit = z.strictObject({
+	author: z.string().min(1).max(200),
+	licence: z.string().regex(/^CC BY(?:-SA)? \d\.\d$/),
+	licenceUrl: z
+		.string()
+		.regex(/^https:\/\/creativecommons\.org\/licenses\/by(?:-sa)?\/\d\.\d\/$/),
+	page: z
+		.string()
+		.regex(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s?#]+$/),
+});
+
+/**
+ * A photo of Wikimedia Commons (#2220), with its background: the box is the
+ * portrait to show, chosen by eye, and not the bare head.
+ */
+const commonsPhotoSchema = realPhotoSchema.extend({
+	/** As they are called in the credits. */
+	name: z.string().min(1),
+	url: urlOf(parseCommonsPhotoUrl),
+	head: photoHeadSchema,
+	credit: photoCredit,
+});
+/** Any photo of a person the app downloads. */
+export const anyPhotoSchema = z.union([realPhotoSchema, commonsPhotoSchema]);
+export type CommonsPhoto = z.infer<typeof commonsPhotoSchema>;
+
+const onePerPlayer = (photos: readonly { player: string }[]) =>
+	new Set(photos.map(({ player }) => player)).size === photos.length;
+
+export const commonsPhotosSchema = z.strictObject({
+	photos: z.array(commonsPhotoSchema).refine(onePerPlayer),
+});
+
 export const realPhotosSchema = z.strictObject({
 	provenance: lolesportsProvenance,
-	photos: z
-		.array(realPhotoSchema)
-		.refine(
-			(photos) =>
-				new Set(photos.map(({ player }) => player)).size === photos.length,
-		),
+	photos: z.array(realPhotoSchema).refine(onePerPlayer),
 });
 
 export type RealPhotos = z.infer<typeof realPhotosSchema>;

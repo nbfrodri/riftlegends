@@ -14,7 +14,10 @@ export interface Competition {
 	year: number;
 	event: Event;
 	ends: string;
-	/** Pages of its phases: who played in any of them played the competition. */
+	/**
+	 * Pages of its phases, first the one that gives the title and then from the
+	 * last to the first: who played in any of them played the competition.
+	 */
 	phases: readonly string[];
 	/** Undefined without a final won by a single team on record. */
 	champion?: string | undefined;
@@ -94,10 +97,12 @@ function decidingPhase(phases: readonly CargoRow[]) {
 		({ Phase }) => !/Play-In$|Road to/.test(Phase ?? ""),
 	);
 	const playoffs = deciding.filter(({ Playoffs }) => Playoffs === "1");
+	return latestFirst(playoffs.length ? playoffs : deciding)[0];
+}
+
+function latestFirst(phases: readonly CargoRow[]) {
 	const date = (row: CargoRow) => `${row.Ends ?? ""} ${row.Phase}`;
-	return (playoffs.length ? playoffs : deciding)
-		.sort((a, b) => compare(date(a), date(b)))
-		.at(-1);
+	return [...phases].sort((a, b) => compare(date(b), date(a)));
 }
 
 /**
@@ -131,7 +136,11 @@ export function competitionsOf(
 			year: Number(deciding.Year),
 			event: eventOf(deciding),
 			ends: deciding.Ends ?? "",
-			phases: rows.flatMap(({ Phase }) => Phase ?? []),
+			phases: [
+				...new Set(
+					[deciding, ...latestFirst(rows)].flatMap(({ Phase }) => Phase ?? []),
+				),
+			],
 			...finalists(placesOf.get(deciding.Phase ?? "") ?? []),
 		};
 	});

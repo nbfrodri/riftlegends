@@ -51,6 +51,15 @@ describe("matchTeam", () => {
 	it("uses the explicit alias", () => {
 		expect(slugOf(team("Team Liquid", "TL", "LCS"))).toBe("team-liquid");
 	});
+	it("knows Keyd Stars by the name they have today", () => {
+		const [any] = apiTeams;
+		const keyd = { ...any, slug: "vivo-keyd", name: "Vivo Keyd Stars" };
+		expect(
+			matchTeam(team("Keyd Stars", "KEYD", "CBLOL"), [
+				{ ...keyd, code: "VKS" } as (typeof apiTeams)[0],
+			]),
+		).toMatchObject({ slug: "vivo-keyd" });
+	});
 	it("never matches a team of another league or an ambiguous one", () => {
 		expect(slugOf(team("T1", "T1", "LEC"))).toBe("no team in the league");
 		const t1 = apiTeams.find(

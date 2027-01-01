@@ -296,8 +296,12 @@ test("the queries name no player and the cache keeps no disambiguator", async ()
 			fetch: async (input) => {
 				const query = new URL(String(input)).searchParams;
 				asked.push(query.toString().replaceAll("+", " "));
-				const player = { Link: "Test (Private)", Page: "Other (Private)" };
-				return answer(query.get("fields")?.includes("=Link") ? [player] : []);
+				const fields = query.get("fields") ?? "";
+				const player = {
+					...{ Link: "Test (Private)", Page: "Other (Private)" },
+					...(fields.includes("=Name") && { Name: "Nick (Private)" }),
+				};
+				return answer(fields.includes("=Link") ? [player] : []);
 			},
 		});
 		const [year] = await acquireHonours(client, 2011);

@@ -136,42 +136,43 @@ describe("career.history and career.titles", () => {
 		});
 	});
 
-	it("give the real years only their champions, and reject the others", () => {
-		const { game } = finished();
-		const wall = titles(game);
+	it("R5: a saved career has the real years of the app, and rejects the others", () => {
+		const core = host({ real: true });
+		const game = client(core);
+		const id = careerId(
+			game.send("career.create", { ...forge, team: "T1", content: "real" }),
+		);
+		core.close();
+		const again = client(host({ packaged: false }));
+		again.send("career.load", { id });
+		const wall = titles(again);
 		expect(wall).toMatchObject({ firstSeason: 2026, season: 2026 });
-		expect(wall.titles.slice(0, 2)).toEqual([
-			{
-				year: 2024,
-				event: "league",
-				tournament: "LCK",
-				competition: "LCK 2024 Spring",
-				split: null,
-				champion: { team: "Old Forge", club: "forge" },
-				runnerUp: null,
-				score: null,
-			},
-			expect.objectContaining({
-				competition: "Worlds 2025",
-				runnerUp: { team: "Old Forge", club: "forge" },
-			}),
-		]);
-		const handle = careerOf(game, "forge-mid").player.handle;
-		expect(history(game, 2024)).toMatchObject({
-			real: true,
-			splits: [
-				{
-					competition: "LCK 2024 Spring",
-					lineup: [{ id: "forge-mid", handle, role: "mid", games: null }],
-					finalMvp: { id: "forge-mid", line: null },
-					coach: null,
-					final: null,
-					places: [],
-				},
-			],
+		expect(wall.titles.every(({ year }) => year < 2026)).toBe(true);
+		expect(wall.titles).toContainEqual({
+			year: 2012,
+			event: "worlds",
+			tournament: "worlds",
+			competition: "Worlds 2012",
+			split: null,
+			champion: { team: "Taipei Assassins", club: "Taipei Assassins" },
+			runnerUp: { team: "Azubu Frost", club: "Azubu Frost" },
+			score: null,
+		});
+		const { real, splits } = history(again, 2012);
+		expect(real).toBe(true);
+		expect(splits.at(-1)).toMatchObject({
+			competition: "Worlds 2012",
+			lineup: ["top", "jungle", "mid", "bot", "support"].map((role) => ({
+				role,
+				games: 9,
+			})),
+			others: [],
+			coach: null,
+			final: null,
+			places: [],
 		});
 		for (const year of [2010, 2027])
-			expect(game.ask("career.history", { year })).toMatchObject({
+			expect(again.ask("career.history", { year })).toMatchObject({
 				ok: false,
 				error: { code: "unknown-year" },
 			});
@@ -312,14 +313,7 @@ describe("career.teamHistory", () => {
 		expect(won.best).toContain(2026);
 
 		const own = teamOf(game, "forge");
-		expect(own.years.map(({ year }) => year)).toEqual([2024, 2025, 2026]);
-		expect(own.years[0]).toMatchObject({
-			real: true,
-			place: null,
-			coach: null,
-			five: [{ id: "forge-mid", role: "mid", games: null }],
-			titles: [{ team: "Old Forge" }],
-		});
+		expect(own.years.map(({ year }) => year)).toEqual([2026]);
 		expect(teamOf(game, "nobody")).toMatchObject({
 			years: [],
 			best: [],

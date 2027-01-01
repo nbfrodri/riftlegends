@@ -12,6 +12,7 @@ import {
 	riotNotice,
 	SOURCES,
 } from "../src/renderer/credits/credits-data";
+import { COMMONS_PHOTOS } from "../src/renderer/credits/photo-credits";
 import { createAppRouter } from "../src/renderer/router";
 import { MUSIC_TRACKS } from "../src/renderer/sound/music-tracks";
 import { CREDIT_LINK_HOSTS } from "../src/shared/external-links";
@@ -289,5 +290,33 @@ describe("music credits (#835)", () => {
 				expect(text).toContain(track.url);
 			}
 		}
+	});
+});
+
+describe("photo credits (#2220)", () => {
+	test("credits every photo of Wikimedia Commons with its author, licence and page", async () => {
+		await renderAt("/ajustes?tab=credits");
+		const region = screen.getByRole("region", { name: "Player photos" });
+		const items = within(region).getAllByRole("listitem");
+		expect(items).toHaveLength(COMMONS_PHOTOS.length);
+		COMMONS_PHOTOS.forEach(({ name, credit }, index) => {
+			const item = items[index] as HTMLElement;
+			expect(
+				within(item)
+					.getByRole("link", { name: `${name}, by ${credit.author}` })
+					.getAttribute("href"),
+			).toBe(credit.page);
+			expect(
+				within(item)
+					.getByRole("link", { name: credit.licence })
+					.getAttribute("href"),
+			).toBe(credit.licenceUrl);
+		});
+	});
+
+	test("their links are on a host the main process opens", () => {
+		for (const { credit } of COMMONS_PHOTOS)
+			for (const url of [credit.page, credit.licenceUrl])
+				expect(CREDIT_LINK_HOSTS).toContain(new URL(url).host);
 	});
 });

@@ -8,6 +8,7 @@ import { Client } from "./client.ts";
 import { writeContractEnds } from "./contract-ends.ts";
 import { writeFreeAgents } from "./ex-pro-content.ts";
 import { history } from "./history.ts";
+import { writeHonours } from "./honour-files.ts";
 import { internationals } from "./internationals.ts";
 import { writeItemBuilds } from "./item-builds.ts";
 import { writeLeagueFormats } from "./league-formats.ts";
@@ -18,7 +19,7 @@ import { nationalities } from "./nationality.ts";
 import { writePastLogos } from "./past-logos.ts";
 import { writePhotos } from "./photos.ts";
 import { writePlayerCareers } from "./player-careers.ts";
-import { honoursReport, writePlayerHonours } from "./player-honours.ts";
+import { honoursReport } from "./player-honours.ts";
 import { writeRegionStyles } from "./region-styles.ts";
 import { seasonOf } from "./season.ts";
 import { secondDivisionSnapshot, snapshot } from "./snapshot.ts";
@@ -143,7 +144,7 @@ try {
 			);
 			console.log(`${players.length} free agents`);
 		} else if (positionals[0] === "honours") {
-			const result = await writePlayerHonours(
+			const result = await writeHonours(
 				new Client({ ...imageOptions, cacheDir: join(historyDir, "honours") }),
 				outputDir,
 				await snapshotSeason(outputDir),
@@ -151,7 +152,9 @@ try {
 			for (const line of honoursReport(result)) console.log(line);
 		} else if (positionals[0] === "photos") {
 			const result = await writePhotos(imageOptions);
-			console.log(`${result.photos} of ${result.players} player photos`);
+			console.log(
+				`${result.photos} photos: ${result.photos - result.past} of ${result.players} players and ${result.past} more of past finals`,
+			);
 			for (const miss of result.unmatched)
 				console.log(`unmatched ${miss.player}: ${miss.reason}`);
 			for (const { player, reason } of result.kept)

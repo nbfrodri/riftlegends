@@ -14,6 +14,7 @@ import { type AwardRows, groupBy, yearAwards } from "./awards";
 import type { Career } from "./career";
 import { careerFinals, honourEvent } from "./finals";
 import { pastLevels } from "./player-years";
+import { tournamentOf } from "./tournament";
 
 export { honourEvent };
 
@@ -22,25 +23,6 @@ export { honourEvent };
 
 /** Games in main leagues that make a year one as a starter (plan 16, §5). */
 const STARTER_GAMES = 20;
-
-/** Leagues that go on today under another name. */
-const RENAMED: Readonly<Record<string, string>> = {
-	Champions: "LCK",
-	"EU LCS": "LEC",
-	"NA LCS": "LCS",
-	"LTA North": "LCS",
-	"LTA South": "CBLOL",
-};
-/** «LCK», of «LCK 2015 Spring» or of the «Champions 2014 Winter» it was. */
-export function tournamentOf({
-	event,
-	name,
-}: Pick<HonourCompetition, "event" | "name">): string {
-	if (event === "firstStand") return "first-stand";
-	if (event !== "league") return event;
-	const league = name.replace(/ \d{4}\b.*$/, "");
-	return RENAMED[league] ?? league;
-}
 
 /** The year the career started in: it is played, so nothing real of it counts. */
 export const firstSeasonOf = ({ content }: Pick<Career, "content">) =>

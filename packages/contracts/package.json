@@ -34,6 +34,7 @@
 		"./real-free-agents": "./draft/real-free-agents.ts",
 		"./real-club-years": "./draft/real-club-years.ts",
 		"./real-player-careers": "./draft/real-player-careers.ts",
+		"./real-past-titles": "./draft/real-past-titles.ts",
 		"./real-player-honours": "./draft/real-player-honours.ts",
 		"./player-personalities": "./player-personalities.ts",
 		"./region-styles": "./meta/region-styles.ts",

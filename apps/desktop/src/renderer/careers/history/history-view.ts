@@ -16,7 +16,6 @@ export interface PastPerson {
 	readonly name: string;
 }
 export interface PastPlayer extends PastPerson {
-	/** `null` for one of the real years whose role is not on record. */
 	readonly role: Role | null;
 }
 
@@ -41,7 +40,7 @@ export interface Edition {
 
 /** Who won an edition. */
 export interface ChampionTeam {
-	/** By role; of the real years, only who is still in the game. */
+	/** By role. */
 	readonly players: readonly PastPlayer[];
 	/** They played some games, though not the final: they won it too. */
 	readonly others: readonly (PastPerson & { readonly games: number })[];

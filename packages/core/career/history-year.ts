@@ -2,9 +2,9 @@ import {
 	type CareerHistory,
 	type HistoryPlayer,
 	type HistorySplit,
-	type RealHonours,
 	ROLES,
 } from "@rift-legends/contracts";
+import type { PastTitle } from "@rift-legends/contracts/real-past-titles";
 import type { RunningSeason } from "../competition/handlers";
 import { type splitMvp, yearAwards } from "./awards";
 import type { Career } from "./career";
@@ -26,6 +26,7 @@ import {
 	type HistoryRows,
 	inPlay,
 	realTitle,
+	titlesBefore,
 	toldTitle,
 } from "./history-titles";
 import { firstSeasonOf } from "./player-record";
@@ -147,31 +148,20 @@ function toldSplits(source: YearSource, year: number): HistorySplit[] {
 		.map(({ told }) => told);
 }
 
-/** The real splits of `year`: who won them of the people the career knows. */
-function realSplits(
-	{ competitions, players }: RealHonours,
-	names: Names,
-	year: number,
-): HistorySplit[] {
-	return competitions.flatMap((competition, index) => {
-		if (competition.year !== year || !competition.champion) return [];
-		const lineup = realSquad(players, names, year, ({ titles }) =>
-			titles.includes(index),
-		);
-		const mvp = players.find(({ awards }) =>
-			awards.some(([at, award]) => at === index && award === "finalsMvp"),
-		);
-		return [
-			{
-				...realTitle(competition),
-				...NOBODY,
-				lineup,
-				mvp: null,
-				finalMvp: mvp ? { ...names.person(mvp.player), line: null } : null,
-				places: [],
-			},
-		];
-	});
+/** A real split: the five who won it by role, and who else played it (R5). */
+function realSplit(title: PastTitle): HistorySplit {
+	const squad = realSquad(title.champion.squad);
+	const lineup = fiveOf(squad);
+	const best = squad.find(({ id }) => id === title.mvp);
+	return {
+		...realTitle(title),
+		...NOBODY,
+		lineup,
+		others: squad.filter((player) => !lineup.includes(player)),
+		mvp: null,
+		finalMvp: best ? { id: best.id, handle: best.handle, line: null } : null,
+		places: [],
+	};
 }
 
 /** `career.history` of `year`; `null` for a year nothing is known of. */
@@ -182,17 +172,15 @@ export function careerHistory(
 ): CareerHistory | null {
 	const { season } = career.season;
 	if (!season || year > season.year) return null;
-	const names = careerNames(career);
 	if (year < firstSeasonOf(career)) {
-		const splits = realSplits(
-			career.content.honours ?? { competitions: [], players: [] },
-			names,
-			year,
-		);
+		const splits = titlesBefore(career)
+			.filter((title) => title.year === year)
+			.map(realSplit);
 		return splits.length
 			? { year, real: true, splits, allPro: [], inPlay: [] }
 			: null;
 	}
+	const names = careerNames(career);
 	const source = { career, season, names, ...read };
 	const { leagues } = yearAwards(season.graph, awardRows(read.rows), year);
 	return {

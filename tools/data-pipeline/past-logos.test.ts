@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { teamsUrl } from "./logos.ts";
 import { clubsWithoutLogo, laterBrands } from "./past-clubs.ts";
 import { writePastLogos } from "./past-logos.ts";
-import { parsePlayerHonours } from "./player-honours.ts";
+import { parsePastTitles } from "./past-titles.ts";
 
 const realDir = fileURLToPath(
 	new URL("../../packages/core/content/real/", import.meta.url),
@@ -19,11 +19,11 @@ const logosOf = async (dir: string, file: string) =>
 	realLogosSchema.parse(await json(dir, file)).logos;
 
 /** Every champion and finalist since 2011, by its name of that time. */
-const { competitions } = parsePlayerHonours(
-	await readFile(join(realDir, "player-honours.json"), "utf8"),
+const { titles } = parsePastTitles(
+	await readFile(join(realDir, "past-titles.json"), "utf8"),
 );
 const finalists = new Set(
-	competitions.flatMap(({ champion, runnerUp }) =>
+	titles.flatMap(({ champion, runnerUp }) =>
 		[champion, runnerUp].flatMap((club) => (club ? [club.name] : [])),
 	),
 );

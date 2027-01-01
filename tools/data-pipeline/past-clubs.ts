@@ -82,6 +82,7 @@ export const pastImages: Readonly<Record<string, string>> = {
 	Newbee: "1670441750179_Newbeelogo_square.png",
 	"OpTic Gaming":
 		"1797406998677_b5bc59cf0df6ab5056cf807f8a5b5c5f9b5d7592b161cbc3563db3049bd79310.png",
+	"Ozone Rampage": "rampage-4caqgbq7.png",
 	Origen: "1668783110728_Origenlogo_squarew.png",
 	PENTAGRAM: "pentagram-5udx4g7f.png",
 	"PSG Talon": "1752559016251_PSG_TALON_COLOR.png",
@@ -111,6 +112,7 @@ export const pastImages: Readonly<Record<string, string>> = {
 	Suning: "1670442612419_Suninglogo_square.png",
 	"TALON (Hong Kong Team)": "1752559016251_PSG_TALON_COLOR.png",
 	TSM: "1672824696002_White-Logo-Mark.png",
+	"Taipei Assassins": "1634754762339_Taipei_Assassinslogo_square.png",
 	"Team Flash.Vietnam": "1737109056884_logoteamflash.png",
 	"Team Impulse": "1632274641864_tip.jpg",
 	"Team Secret (Vietnamese Team)": "1656693717651_TS.png",
@@ -164,5 +166,7 @@ export const laterBrands: Readonly<Record<string, string>> = {
 /** Champions and finalists that keep our own crest: the source has none. */
 export const clubsWithoutLogo: readonly string[] = [
 	"Cube Adonis",
+	"Hong Kong Esports",
+	"Positive Energy",
 	"Qiao Gu Reapers",
 ];

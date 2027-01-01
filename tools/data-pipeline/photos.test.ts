@@ -30,6 +30,10 @@ beforeEach(async () => {
 		JSON.stringify({ retrievedAt, body: fixture }),
 	);
 	await writeFile(
+		join(root, "past-titles.json"),
+		JSON.stringify({ titles: [] }),
+	);
+	await writeFile(
 		join(root, "teams.json"),
 		JSON.stringify([{ id: "Team Liquid", name: "Team Liquid", league: "LCS" }]),
 	);
@@ -134,7 +138,7 @@ const apiTeam = (
 async function run(
 	api: unknown[],
 	roster: [team: string, handle: string][],
-	download: () => Response = () => new Response(png),
+	download: (url: string) => Response = () => new Response(png),
 ) {
 	await writeFile(
 		cacheFile(root, teamsUrl),
@@ -161,7 +165,7 @@ async function run(
 	return writePhotos({
 		cacheDir: root,
 		outputDir: root,
-		fetch: vi.fn<typeof fetch>(async () => download()),
+		fetch: vi.fn<typeof fetch>(async (url) => download(String(url))),
 		sleep: async () => {},
 		maxAttempts: 1,
 	});
@@ -229,6 +233,51 @@ function portrait() {
 	fill(10, 55, 90, 80);
 	return new Uint8Array(encodePng({ width, height, data }));
 }
+test("a photo that two of past finals share is of nobody", async () => {
+	const squad = ["Old", "Older"].map((id) => [id, id, "mid", 5]);
+	await writeFile(
+		join(root, "past-titles.json"),
+		JSON.stringify({
+			titles: [
+				{
+					...{ year: 2013, event: "league", name: "NA LCS 2013 Spring" },
+					champion: { name: "Gone", id: "Gone", squad },
+					places: [["Gone", "Gone", 1]],
+				},
+			],
+		}),
+	);
+	const gone = apiTeam("gone", "Gone", "GON", ["Old", "Older"]);
+	expect(await run([one, gone], [["One", "Ace"]])).toMatchObject({
+		photos: 1,
+		past: 0,
+	});
+});
+
+test("adds who played a final, and only once who is also a player (#2220)", async () => {
+	const squad = ["One-Ace", "Old"].map((id) => [id, id, "mid", 5]);
+	await writeFile(
+		join(root, "past-titles.json"),
+		JSON.stringify({
+			titles: [
+				{
+					...{ year: 2013, event: "league", name: "NA LCS 2013 Spring" },
+					champion: { name: "Gone", id: "Gone", squad },
+					places: [["Gone", "Gone", 1]],
+				},
+			],
+		}),
+	);
+	const gone = { ...apiTeam("gone", "Gone", "GON", ["Old", "One-Ace"]) };
+	const result = await run([one, gone], [["One", "Ace"]], (url) =>
+		url.includes("Old") ? new Response(portrait()) : new Response(png),
+	);
+	expect(result).toMatchObject({ photos: 2, players: 1, past: 1 });
+	expect(
+		(await readPhotos()).map(({ player }: { player: string }) => player),
+	).toEqual(["Old", "One-Ace"]);
+});
+
 const one = apiTeam("one", "One", "ONE", ["Ace"]);
 const readPhotos = async () =>
 	JSON.parse(await readFile(join(root, "photos.json"), "utf8")).photos;
@@ -281,6 +330,23 @@ test("a failed download keeps the photo there was (#2066)", async () => {
 	// What does come, and is not a photo, takes its place away.
 	const page = await run([one], [["One", "Ace"]], () => new Response("<html>"));
 	expect(page).toMatchObject({ photos: 0, kept: [] });
+});
+
+test("a club without a match keeps the photos of its players (#2220)", async () => {
+	await run([one], [["One", "Ace"]], () => new Response(portrait()));
+	const before = await readPhotos();
+	const roster: [string, string][] = [
+		["One", "Ace"],
+		["One", "New"],
+	];
+	const gone = await run([], roster);
+	expect(await readPhotos()).toEqual(before);
+	expect(gone.kept).toEqual([
+		{ player: "One-Ace", reason: "no team in the league" },
+	]);
+	expect(gone.unmatched).toEqual([
+		{ player: "One-New", reason: "no team in the league" },
+	]);
 });
 
 test.each([

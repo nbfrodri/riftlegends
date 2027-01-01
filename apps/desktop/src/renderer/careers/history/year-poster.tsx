@@ -39,7 +39,7 @@ export function YearPoster({
 	place: number | null;
 	league: string;
 	coach: PastPerson | null;
-	/** By role; of the real years, only who is still in the game. */
+	/** By role. */
 	players: readonly PastPlayer[];
 	/** The id of the best one, if any. */
 	mvp: string | null;

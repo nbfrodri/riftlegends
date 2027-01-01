@@ -16,10 +16,14 @@ export type AssetTransport = (
 ) => Promise<AssetResponse | undefined>;
 
 const timeoutMs = 15_000;
+export const wikimedia = "https://upload.wikimedia.org";
+/** Wikimedia refuses who does not say what they are. */
+const userAgent = "RiftLegends/1.0";
 const hosts = new Set([
 	dataDragon,
 	communityDragon,
 	...riotLogoHosts.map((host) => `https://${host}`),
+	wikimedia,
 ]);
 const offlineCodes = new Set([
 	"EACCES",
@@ -37,7 +41,11 @@ const offlineCodes = new Set([
 export class NetworkUnavailable extends Error {}
 
 export class AssetHttpError extends Error {
-	constructor(readonly status: number) {
+	constructor(
+		readonly status: number,
+		/** Seconds to wait before another request, as the server says it. */
+		readonly retryAfter?: string,
+	) {
 		super(`Asset request failed (HTTP ${status})`);
 	}
 }
@@ -109,7 +117,11 @@ export async function withResponse<T>(
 	try {
 		const response = await transport(
 			url,
-			{ "Accept-Encoding": "identity", ...headers },
+			{
+				"Accept-Encoding": "identity",
+				...(url.origin === wikimedia && { "User-Agent": userAgent }),
+				...headers,
+			},
 			signal,
 		).catch((error) => networkFailure(error, signal));
 		if (!response) throw new Error("Missing asset response");

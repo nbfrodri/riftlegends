@@ -10,6 +10,7 @@ import {
 	writeJson,
 } from "./disk";
 import { downloadFile } from "./download";
+import { downloadPaced, isPaced, type Pace, paceOf } from "./paced-downloads";
 import { type AssetTransport, NetworkUnavailable } from "./transport";
 
 /** Metadata from an untrusted snapshot. Riot images are downloaded at runtime. */
@@ -71,6 +72,10 @@ export function imageSlugs(
 	if (new Set(slugs.values()).size !== slugs.size)
 		throw new Error("Riot image slugs collide");
 	return slugs;
+}
+
+interface Landed {
+	landed?: () => void;
 }
 
 interface Entry extends Digest {
@@ -174,11 +179,16 @@ export function createRiotImageCache(
 		);
 	}
 
+	/**
+	 * Those of a paced host are the last ones: `landed` is called before them,
+	 * once the others can be read.
+	 */
 	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 	async function sync(
 		root: string,
 		sources: readonly RiotImageSource[],
 		transport: AssetTransport,
+		{ wait = paceOf().wait, landed }: Partial<Pace> & Landed = {},
 	): Promise<{ failed: string[] }> {
 		const slugs = imageSlugs(
 			sources.map(({ id }) => id),
@@ -186,6 +196,15 @@ export function createRiotImageCache(
 		);
 		const entries = await readManifest(root);
 		const failed: string[] = [];
+		const paced: { id: string; asset: AssetFile }[] = [];
+		const save = async () =>
+			writeJson(await cachePath(root, "manifest.json", true), {
+				[folder]: Object.fromEntries(entries),
+			});
+		const download = async (id: string, asset: AssetFile) => {
+			const digest = await downloadFile(root, asset, transport);
+			entries.set(id, { ...digest, path: asset.path });
+		};
 		if (folder === "players") {
 			// An offline sync must not expose photos dropped or changed by the snapshot.
 			const byId = new Map(sources.map((source) => [source.id, source]));
@@ -220,18 +239,36 @@ export function createRiotImageCache(
 					continue;
 				}
 				entries.delete(source.id);
+				if (isPaced(asset.url)) {
+					paced.push({ id: source.id, asset });
+					continue;
+				}
 				try {
-					const digest = await downloadFile(root, asset, transport);
-					entries.set(source.id, { ...digest, path: asset.path });
+					await download(source.id, asset);
 				} catch (error) {
-					if (error instanceof NetworkUnavailable) break;
+					if (error instanceof NetworkUnavailable) return { failed };
 					failed.push(source.id);
 				}
 			}
 		} finally {
-			await writeJson(await cachePath(root, "manifest.json", true), {
-				[folder]: Object.fromEntries(entries),
-			});
+			await save();
+		}
+		if (!paced.length) return { failed };
+		landed?.();
+		try {
+			await downloadPaced(
+				paced,
+				({ id, asset }) => download(id, asset),
+				({ id }, error) => {
+					if (error instanceof NetworkUnavailable) throw error;
+					failed.push(id);
+				},
+				{ wait },
+			);
+		} catch {
+			// Without network, or nobody wants them now: the next start goes on.
+		} finally {
+			await save();
 		}
 		return { failed };
 	}

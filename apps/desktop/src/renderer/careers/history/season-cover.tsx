@@ -1,9 +1,11 @@
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { competitionName, isInternational } from "../../competition/names";
 import { Face } from "../club/club-people";
+import { BestLine } from "./best-line";
 import { CardLink, ClubLink } from "./card-link";
 import { ChampionsPhoto } from "./champions-photo";
 import { ClubCrest } from "./club-crest";
@@ -51,14 +53,15 @@ export function SeasonCover({
 	const { t } = useTranslation();
 	const edition = editions[open];
 	if (!edition) return null;
-	const { champion } = edition;
+	const { champion, split } = edition;
+	const period = split ? "split" : "tournament";
 	return (
 		<article className="flex min-h-0 flex-col bg-panel">
 			<div className="relative min-h-0 flex-1">
 				<ChampionsPhoto
 					club={champion}
 					champions={champions ?? NOBODY}
-					period={edition.split ? "split" : "tournament"}
+					period={period}
 					className="size-full"
 				/>
 				{champions?.coach && (
@@ -79,7 +82,13 @@ export function SeasonCover({
 							kind="player"
 							note={t("history.games", { count: person.games })}
 							className="static"
-						/>
+						>
+							<BestLine
+								player={person.id}
+								champions={champions}
+								period={period}
+							/>
+						</Chip>
 					))}
 					{champions?.substitutes.map((person) => (
 						<Chip
@@ -243,6 +252,7 @@ function Chip({
 	kind,
 	note,
 	className,
+	children,
 }: {
 	person: PastPerson;
 	club: PastClub;
@@ -250,6 +260,7 @@ function Chip({
 	note: string;
 	/** Its corner of the photo. */
 	className: string;
+	children?: ReactNode;
 }) {
 	return (
 		<CardLink
@@ -262,13 +273,14 @@ function Chip({
 		>
 			<span
 				aria-hidden="true"
-				className="block size-[46px] overflow-hidden bg-surface"
+				className="block min-h-[46px] w-[46px] self-stretch overflow-hidden bg-surface"
 			>
 				<Face person={person} club={club} kind={kind} className="size-full" />
 			</span>
-			<span className="grid">
+			<span className="grid py-1">
 				<b className="text-[14px] leading-tight">{person.name}</b>
 				<span className="text-[13px] text-muted leading-tight">{note}</span>
+				{children}
 			</span>
 		</CardLink>
 	);

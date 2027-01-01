@@ -17,23 +17,23 @@ export const AWARD_KINDS = [
 ] as const;
 export type AwardKind = (typeof AWARD_KINDS)[number];
 
-const finalist = z.strictObject({
+export const honourFinalist = z.strictObject({
 	/** Its name of that time. */
 	name: text,
 	/** The present club: the id of its team while it plays in a top league. */
 	id: text,
 });
 
-const competition = z.strictObject({
+export const honourCompetition = z.strictObject({
 	year: z.int().positive(),
 	event: z.enum(HONOUR_EVENTS),
 	/** Its name of that time, one for each split: `EU LCS 2018 Spring`. */
 	name: text,
 	/** Absent without a final on record; its awards still count. */
-	champion: finalist.exactOptional(),
-	runnerUp: finalist.exactOptional(),
+	champion: honourFinalist.exactOptional(),
+	runnerUp: honourFinalist.exactOptional(),
 });
-export type HonourCompetition = z.output<typeof competition>;
+export type HonourCompetition = z.output<typeof honourCompetition>;
 
 const index = z.int().min(0);
 const playerHonours = z
@@ -61,7 +61,7 @@ const playerHonours = z
 /** Who won nothing and was never a starter is left out. */
 export const realHonours = z
 	.strictObject({
-		competitions: z.array(competition),
+		competitions: z.array(honourCompetition),
 		players: z.array(playerHonours),
 	})
 	.refine(

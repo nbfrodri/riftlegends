@@ -1,5 +1,5 @@
 import { dirname } from "node:path";
-import { realPhotoSchema } from "@rift-legends/contracts/real-photos";
+import { anyPhotoSchema } from "@rift-legends/contracts/real-photos";
 import { withHead } from "../../shared/photo-head";
 import { cachePath } from "./disk";
 import {
@@ -9,6 +9,7 @@ import {
 	syncTeamLogos,
 	type TeamLogoSource,
 } from "./logos";
+import { paceOf } from "./paced-downloads";
 import { readPlayerPhotos, syncPlayerPhotos } from "./photos";
 import { readSounds, type SoundSource, syncSounds } from "./sounds";
 import { acquireSyncLock } from "./sync-lock";
@@ -66,29 +67,40 @@ export function createOptionalAssets(
 
 	/** Untrusted snapshot rows; the ones that are not a photo are skipped. */
 	const photoRows = photos.flatMap((photo) => {
-		const parsed = realPhotoSchema.safeParse(photo);
+		const parsed = anyPhotoSchema.safeParse(photo);
 		return parsed.success ? [parsed.data] : [];
 	});
 	/** Where the head is, by the bytes it was measured on (#2066). */
-	const heads = new Map(photoRows.map(({ sha256, head }) => [sha256, head]));
+	const measured = new Map(photoRows.map((photo) => [photo.sha256, photo]));
 
 	/** An id listed twice is skipped altogether, even before the first sync. */
-	const sources = photoRows.map(({ player, head: _, ...source }) => ({
+	const sources = photoRows.map(({ player, url, sha256, size, mime }) => ({
 		id: player,
-		...source,
+		...{ url, sha256, size, mime },
 	}));
 	const counts = new Map<string, number>();
 	for (const { id } of sources) counts.set(id, (counts.get(id) ?? 0) + 1);
 	const uniquePhotos = sources.filter(({ id }) => counts.get(id) === 1);
 
+	/** Ends the wait of the photos that are downloaded one by one (#2220). */
+	let waiting = new AbortController();
+	const tellPhotos = () => {
+		for (const listener of photoListeners) listener();
+	};
+
 	async function syncPhotos(): Promise<void> {
+		waiting = new AbortController();
+		const { signal } = waiting;
 		const root = await photoRoot();
 		const release = await acquireSyncLock(root);
 		try {
-			await syncPlayerPhotos(root, uniquePhotos, transport);
+			await syncPlayerPhotos(root, uniquePhotos, transport, {
+				...paceOf(signal),
+				landed: tellPhotos,
+			});
 		} finally {
 			await release();
-			for (const listener of photoListeners) listener();
+			tellPhotos();
 		}
 	}
 
@@ -148,7 +160,8 @@ export function createOptionalAssets(
 					id,
 					withHead(
 						`rift-asset://photos/${path}?v=${sha256}`,
-						heads.get(sha256),
+						measured.get(sha256)?.head,
+						"credit" in (measured.get(sha256) ?? {}),
 					),
 				]),
 			);
@@ -184,8 +197,12 @@ export function createOptionalAssets(
 			await syncingSounds;
 			return readSounds(await soundRoot(), sounds);
 		},
-		/** Settles once no logo, photo or sound download of this cache runs. */
+		/**
+		 * Settles once no logo, photo or sound download of this cache runs; the
+		 * photos that wait their turn are left for the next sync.
+		 */
 		async idle(): Promise<void> {
+			waiting.abort();
 			await Promise.all([
 				syncingLogos,
 				syncingLeagueLogos,
