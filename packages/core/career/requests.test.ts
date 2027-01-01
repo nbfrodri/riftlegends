@@ -694,20 +694,31 @@ describe("personality at the November opening", () => {
 		const asks = (personality: PlayerPersonality) => {
 			const game = atTheEnd(personality);
 			const { career, season } = marketOf(game);
-			let count = 0;
-			const records = new Map(season.records);
-			for (const [key, record] of records) {
-				if (!record.teams.includes("forge")) continue;
-				if (++count > 3) continue;
-				const games = record.games.map((game) => ({
-					...game,
-					lines: game.lines.map((line) =>
-						line.player === TOP ? { ...line, player: SUB } : line,
-					),
-				}));
-				records.set(key, { ...record, games });
-			}
-			expect(count).toBe(5);
+			// Five series of his club, however far it got in its playoffs.
+			const all = [...season.records];
+			const own = all.find(([, { teams }]) => teams.includes("forge"))?.[1];
+			if (!own) throw new Error("Missing a series of forge");
+			const withSub = own.games.map((game) => ({
+				...game,
+				lines: game.lines.map((line) =>
+					line.player === TOP ? { ...line, player: SUB } : line,
+				),
+			}));
+			expect(withSub).not.toEqual(own.games);
+			const records = new Map([
+				...all.filter(([, { teams }]) => !teams.includes("forge")),
+				...[0, 1, 2, 3, 4].map(
+					(i) =>
+						[
+							`forge-${i}`,
+							{
+								...own,
+								stage: i < 3 ? "regular" : "playoffs",
+								games: i < 3 ? withSub : own.games,
+							},
+						] as const,
+				),
+			]);
 			change(game, {
 				season: { ...career.season, season: { ...season, records } },
 			});

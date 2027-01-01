@@ -10,6 +10,7 @@ import {
 	withMarks,
 } from "../attribution/champion-weights";
 import { gankVictim, laneVictim } from "../attribution/victim";
+import { killGold } from "../bounty";
 import { killFactor } from "../champion-kind";
 import { planCauses } from "../initiative";
 import { laneGold } from "../lane-pressure";
@@ -58,21 +59,15 @@ export function kill(
 }
 
 /**
- * Kills pay one assist bag when the exchange has a second player (the support
- * or the jungler), however many of them help: the number of assists never
- * moves the gold, so it never moves the game (plan 08, R4).
+ * What a won lane or gank pays: its kills, each with one assist bag when anyone
+ * helped, however many (plan 08, R4, and #2186), and `extra`.
  */
-function gold(
+const gold = (
 	state: MatchState,
 	winner: Side,
 	kills: ContestEvent["kills"],
-	bagged: boolean,
 	extra = 0,
-) {
-	const { economy } = state.context.rules;
-	const earned = kills.length * (economy.kill + (bagged ? economy.assist : 0));
-	return paid(winner, earned + extra);
-}
+) => paid(winner, killGold(kills, state.context.rules.economy) + extra);
 
 /** The two laners of `lane` trade for farm, pressure and sometimes a kill. */
 const laneContest = (lane: Lane, id: number, calendar: Calendar): Contest => ({
@@ -126,7 +121,7 @@ const laneContest = (lane: Lane, id: number, calendar: Calendar): Contest => ({
 				zone: `lane-${lane}`,
 				second,
 				kills,
-				gold: gold(state, winner, kills, duo, pressure),
+				gold: gold(state, winner, kills, pressure),
 				...outcome(result, winner),
 			},
 		];
@@ -184,7 +179,7 @@ const gank = (calendar: Calendar): Contest => ({
 				zone: `lane-${lane}`,
 				second,
 				kills,
-				gold: gold(state, winner, kills, true),
+				gold: gold(state, winner, kills),
 				...withMarks(
 					outcome(result, winner),
 					lowMobility(state, loser, victim),

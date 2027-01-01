@@ -5,6 +5,7 @@ import { CONTEST_IDS, SCOPES } from "../../rng/scopes";
 import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { attribute } from "../attribution/attribute";
+import { killGold } from "../bounty";
 import { withKills } from "../events";
 import { aliveRoles, gameSecond, timeDeaths } from "../player-state";
 import { applyEvents, type MatchState, other } from "../state";
@@ -201,8 +202,12 @@ function fightOf(
 	const answered = group.length - ganked;
 	// The side that took more of the fight's kills wins it; the gankers, if even.
 	const side = ganked >= answered ? winner : other(winner);
-	const { kill: killGold, assist } = state.context.rules.economy;
-	const bag = killGold + assist;
+	const { economy } = state.context.rules;
+	const goldOf = (own: Side) =>
+		killGold(
+			group.filter((k) => k.side !== own).map(({ kill: k }) => k),
+			economy,
+		);
 	return {
 		kind: "fight",
 		side,
@@ -212,10 +217,7 @@ function fightOf(
 			...k,
 			fightSecond: (k.fightSecond ?? 0) - start,
 		})),
-		gold: {
-			blue: (winner === "blue" ? ganked : answered) * bag,
-			red: (winner === "red" ? ganked : answered) * bag,
-		},
+		gold: { blue: goldOf("blue"), red: goldOf("red") },
 		...outcome(
 			edge(
 				state,

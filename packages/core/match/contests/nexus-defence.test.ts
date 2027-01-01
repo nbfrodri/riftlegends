@@ -4,6 +4,7 @@ import pros from "../../content/real/pro-leads.json";
 import { CONTEST_IDS } from "../../rng/scopes";
 import { createRng } from "../../rng/streams";
 import { lazy } from "../../test/lazy";
+import { killGold } from "../bounty";
 import { gap } from "../calibration/band-math";
 import { CONVERSION_TIME, type ConversionWindow } from "../conversion-window";
 import { leveled } from "../fixtures/progress";
@@ -104,7 +105,7 @@ describe("the defenders killed by the winner who ends the game (#2073)", () => {
 	});
 
 	it("is one play of the winner at the base, paid and told as any other, before its tower", () => {
-		const { kill, assist } = created().context.rules.economy;
+		const { economy } = created().context.rules;
 		const blue = Object.values(created().context.blue.players);
 		for (const seed of seeds.slice(0, 200)) {
 			const state = atNexus(3, { seed });
@@ -117,7 +118,7 @@ describe("the defenders killed by the winner who ends the game (#2073)", () => {
 				side: "blue",
 				zone: "base-red",
 				second: TOWER - gameSecond(31, 0),
-				gold: { blue: event.kills.length * (kill + assist), red: 0 },
+				gold: { blue: killGold(event.kills, economy), red: 0 },
 			});
 			expect(event.causes).toContainEqual({ key: "nexusDefence", points: 0 });
 			const { players } = state.context.red;

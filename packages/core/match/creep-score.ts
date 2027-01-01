@@ -2,6 +2,13 @@ import type { Role } from "@rift-legends/contracts";
 import { SCALE } from "../math";
 import { roundHalfEven } from "../math/int";
 
+/**
+ * The first simulation whose every saved snapshot has the CS of the game.
+ * #1174 came without a new version, so some games of 38 still have the
+ * cosmetic one; counting again those that do not gives the same CS.
+ */
+export const CS_SAVED_SINCE = 39;
+
 /** The first simulation whose junglers farm apart (#2247). */
 export const JUNGLE_SINCE = 90;
 

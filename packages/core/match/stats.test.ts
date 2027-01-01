@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { lazy } from "../test/lazy";
 import { teamDamage } from "./damage";
-import { deadThrough } from "./dead-passive";
+import { activeFarm, deadThrough } from "./dead-passive";
 import { farmed } from "./economy";
 import { decisive } from "./explain";
 import { fictionalMatchContent } from "./fixtures/content";
@@ -252,12 +252,12 @@ describe("M4 · gold and kills add up", () => {
 					),
 				),
 			);
-			// A victim does not farm while he is down (plan 08, #528).
+			// A victim farms nothing while he is down but the ambient gold (#2186).
 			const { gold: farm } = jungleFarm(rules.economy.passive, {
 				blue: game.teams.blue.farming,
 				red: game.teams.red.farming,
 			});
-			const down = deadThrough(game.events, slots, farm, 20);
+			const down = deadThrough(game.events, slots, activeFarm(farm), 20);
 			// What a jungler farms over the role, at his rival's cost (#2247).
 			const extra = (side: Side) =>
 				20 * (sum([...farm[side]]) - rules.economy.passive);

@@ -8,6 +8,7 @@ import { deriveSeed } from "../../rng/seeds";
 import { createRng, type Rng } from "../../rng/streams";
 import { attribute } from "../attribution/attribute";
 import { roamVictim } from "../attribution/victim";
+import { killGold } from "../bounty";
 import type { MatchCause } from "../cause-keys";
 import { CHAMPION_KINDS, type ChampionKind } from "../champion-kind";
 import { ROAM_AWAY } from "../dead-passive";
@@ -229,14 +230,15 @@ function roamAfter(
 		slot,
 		aliveRoles(after, side, at),
 	);
-	const { kill: killGold, assist } = state.context.rules.economy;
+	const { economy } = state.context.rules;
+	const kills = [kill(state, side, killer, victim, assists)];
 	return {
 		kind: "roam",
 		side,
 		zone: event.zone,
 		second,
-		kills: [kill(state, side, killer, victim, assists)],
-		gold: { blue: 0, red: 0, [side]: killGold + assist },
+		kills,
+		gold: { blue: 0, red: 0, [side]: killGold(kills, economy) },
 		roamer,
 		...outcome(result, side),
 	};

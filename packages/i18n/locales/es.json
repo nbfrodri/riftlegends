@@ -1623,6 +1623,7 @@
 	"draft.match.play.spree.8": "Legendario",
 	"draft.match.play.shutdown.0": "Corta la racha y gana {{gold}} de oro",
 	"draft.match.play.shutdown.1": "Cobra una recompensa de {{gold}} de oro",
+	"draft.match.play.discount": "Vale menos: murió hace poco (−{{gold}} de oro)",
 	"draft.match.play.ace": "Exterminio",
 	"draft.match.play.steal.0": "{{player}} ganó el duelo de Aplastar.",
 	"draft.match.play.steal.1": "{{player}} arrebató el objetivo en el foso.",

@@ -1,7 +1,8 @@
-import { ROLES, type Role } from "@rift-legends/contracts";
+import { type MatchEvent, ROLES, type Role } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { FARM_SHARE, farmed, restOfEvent, split } from "./economy";
+import { idiv } from "../math/int";
+import { FARM_SHARE, farmed, paidByRole, restOfEvent, split } from "./economy";
 import { nexusAt } from "./fixtures/nexus";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch } from "./loop";
@@ -209,5 +210,68 @@ describe("G1 · in real games", () => {
 		const b = playGame(matchSetup({ seed: 5 }));
 		expect(a.facts).toEqual(b.facts);
 		expect(a.snapshots).toEqual(b.snapshots);
+	});
+});
+
+/** Plays that pay for their kills and nothing else. */
+const ONLY_KILLS: readonly string[] = [
+	"dive",
+	"fight",
+	"gank",
+	"invade",
+	"kill",
+	"roam",
+];
+
+/** The kind of a play, with the fight that follows a gank and a denied dive apart. */
+const playOf = (
+	{ kind, minute, side, initiator }: MatchEvent,
+	ganked: number,
+) => {
+	if (kind === "fight" && minute === ganked) return "gank trade";
+	return kind === "dive" && side !== initiator ? "denied dive" : kind;
+};
+
+describe("a kill nobody assists pays no assists (#2186)", () => {
+	it("nothing of what a play pays for its kills is left without an owner", () => {
+		// Between them, these games have a kill nobody assists in every play. If
+		// one goes missing, take other seeds.
+		const alone = new Set<string>();
+		for (const seed of [35, 113, 130]) {
+			const setup = matchSetup({ seed });
+			const { state, events } = playMatch(setup, MATCH_CONTESTS);
+			const { slots, rules } = state.context;
+			const { kill, assist } = rules.economy;
+			let ganked = 0;
+			for (const event of events) {
+				const { kills } = event;
+				if (event.kind === "gank") ganked = event.minute;
+				if (!ONLY_KILLS.includes(event.kind) || event.plates) continue;
+				if (kills.some(({ assists }) => assists.length === 0))
+					alone.add(playOf(event, ganked));
+				const spent = kills.reduce((sum, each) => {
+					const { levelGold = 0, discount = 0, assists } = each;
+					const price = kill + levelGold - discount;
+					const bag =
+						assists.length > 0
+							? assist + idiv(levelGold, 2) - idiv(discount, 2)
+							: 0;
+					const first = each.firstBlood;
+					return (
+						sum +
+						price +
+						bag +
+						(first ? first.killerGold + first.assistGold : 0) +
+						(each.shutdown ?? 0)
+					);
+				}, 0);
+				expect(event.gold.blue + event.gold.red, event.kind).toBe(spent);
+				const paid = paidByRole(event, slots, rules.economy);
+				expect(sum([...paid.blue, ...paid.red])).toBe(spent);
+			}
+		}
+		expect([...alone].sort()).toEqual(
+			[...ONLY_KILLS, "denied dive", "gank trade"].sort(),
+		);
 	});
 });

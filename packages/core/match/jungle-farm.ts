@@ -7,6 +7,7 @@ import {
 } from "@rift-legends/contracts";
 import { SCALE } from "../math";
 import { max, roundHalfEven } from "../math/int";
+import { AMBIENT_GOLD } from "./dead-passive";
 import { farmed } from "./economy";
 
 // Why a jungler farms more than his rival (plan 42 §10, #2247), each cause with
@@ -14,12 +15,6 @@ import { farmed } from "./economy";
 // the epic monsters he finishes, and his deaths (`farmsAt`).
 
 const JUNGLE = ROLES.indexOf("jungle");
-
-/**
- * Ambient gold of a minute, 20.4 every ten seconds (wiki «Gold»): everybody is
- * paid it, so farming better does not move it.
- */
-const AMBIENT_GOLD = 122;
 
 /**
  * How much of a minute of camps, per 10,000, a point of Farming over the
@@ -43,7 +38,10 @@ const EPICS: ReadonlySet<MatchEvent["kind"]> = new Set([
 
 type BySide<T> = Readonly<Record<Side, T>>;
 
-/** The gold of a jungler's camps in a minute, of the `farm` of a side by role. */
+/**
+ * The gold of a jungler's camps in a minute, of the `farm` of a side by role:
+ * all but the ambient gold, which farming better does not move.
+ */
 const campGold = (farm: readonly number[]): number =>
 	max(0, (farm[JUNGLE] as number) - AMBIENT_GOLD);
 

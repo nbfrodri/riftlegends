@@ -2,9 +2,11 @@ import { ROLES, type Role, type Side } from "@rift-legends/contracts";
 import { expect, it } from "vitest";
 import { proFights } from "../content/pro-fights";
 import towers from "../content/real/pro-towers.json";
+import { idiv } from "../math/int";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
+import { killGold } from "./bounty";
 import { edge } from "./contests/edge";
 import { LATE_GOT } from "./contests/fight-rate";
 import { FIGHT_CONTEST, fightChance } from "./contests/fights";
@@ -46,6 +48,7 @@ it("starts fights from 2:00 and credits and pays both teams' kills (#1465)", () 
 					firstBlood,
 					shutdown,
 					levelGold = 0,
+					discount = 0,
 				} of event.kills) {
 					const side: Side = players.blue.includes(killer) ? "blue" : "red";
 					expect(players[side]).toContain(killer);
@@ -54,10 +57,10 @@ it("starts fights from 2:00 and credits and pays both teams' kills (#1465)", () 
 					kills[side]++;
 					credited[side]++;
 					earned[side] +=
-						economy.kill +
-						economy.assist +
-						levelGold +
-						(assists.length > 0 ? levelGold / 2 : 0) +
+						killGold([{ assists }], economy) +
+						levelGold -
+						discount +
+						(assists.length > 0 ? idiv(levelGold, 2) - idiv(discount, 2) : 0) +
 						(firstBlood?.killerGold ?? 0) +
 						(firstBlood?.assistGold ?? 0) +
 						(shutdown ?? 0);

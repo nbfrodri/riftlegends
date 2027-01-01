@@ -213,8 +213,8 @@ describe("M3 · map rules", () => {
 				};
 				const amount = pay[e.kind];
 				if (amount === undefined) continue;
-				if (e.kind === "tower" && e.tier === 1) {
-					// An outer tower pays what its plates did not (plan 45, E3).
+				if (e.kind === "tower" && e.tier !== 4) {
+					// A lane tower pays what its plates did not (plan 45, E3; #2186).
 					const taken = PLATES - (e.plates?.[e.side] ?? 0);
 					expect(e.gold[e.side]).toBe(
 						amount - taken * PLATE_GOLD + (e.firstTower ?? 0),

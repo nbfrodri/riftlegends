@@ -108,12 +108,11 @@ export function structureEvent(
 	}
 	if (next.tier < 4) {
 		// A lane tower falls with the plates it has left; each plate pays once,
-		// so the outer tower pays the rest of its gold (plan 45, E3). The deeper
-		// ones pay no plate they fall with yet (#2186).
+		// so the tower pays the rest of its gold (plan 45, E3, and #2186).
 		const taken = loss.plates[lane];
 		const left = PLATES - taken;
 		const full = economy.tower[next.tier - 1] ?? 0;
-		const owed = next.tier === 1 ? full - taken * PLATE_GOLD : full;
+		const owed = full - taken * PLATE_GOLD;
 		return {
 			event: {
 				...base,

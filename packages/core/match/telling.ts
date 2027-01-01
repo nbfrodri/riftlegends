@@ -1,5 +1,8 @@
 import type { MatchEvent, Side } from "@rift-legends/contracts";
+import { max } from "../math";
 import { markAces } from "./aces";
+import { afterFarm, killGold } from "./bounty";
+import { AMBIENT_GOLD } from "./dead-passive";
 import { stampDrake } from "./drakes";
 import { markConversion } from "./early-fade";
 import { recordPlays } from "./events";
@@ -31,7 +34,15 @@ const withPassive = (state: MatchState, minute: number) => ({
 /** The state the next minute of `state` starts from, with its passive income. */
 export function openMinute(state: MatchState): MatchState {
 	const minute = state.minute + 1;
-	return { ...state, minute, ...withPassive(state, minute) };
+	const income = withPassive(state, minute);
+	const { slots } = state.context;
+	const farm = [...slots].map(([player, { side, index }]) => {
+		const earned =
+			(income[side].paid[index] ?? 0) - (state[side].paid[index] ?? 0);
+		return [player, max(0, earned - AMBIENT_GOLD)] as const;
+	});
+	const discounts = afterFarm(state.plays.discounts, farm);
+	return { ...state, minute, ...income, plays: { ...state.plays, discounts } };
 }
 
 /** Tells what one step of the minute resolved: its marks and what it leaves. */
@@ -130,12 +141,11 @@ function marksUntil(
 function until(state: MatchState, event: MatchEvent, end: number): MatchEvent {
 	if (!isLate(event, end)) return event;
 	const { slots, rules } = state.context;
-	const { kill: killGold, assist } = rules.economy;
 	const gold = { ...event.gold };
 	const kills = event.kills.filter((kill) => {
 		if (killSecond(event, kill) <= end) return true;
-		// Every kill of a play with several pays its side the same (`fightAt`).
-		gold[slots.get(kill.killer)?.side ?? event.side] -= killGold + assist;
+		const side = slots.get(kill.killer)?.side ?? event.side;
+		gold[side] -= killGold([kill], rules.economy);
 		return false;
 	});
 	return { ...event, kills, gold, causes: marksUntil(state, event, kills) };

@@ -27,17 +27,7 @@ describe("bandRows", () => {
 	it("measures the bands of plan 38 §4, each with a finite value", () => {
 		const rows = bandRows(small());
 		const bands = new Set(rows.map((row) => row.band.split(" ")[0]));
-		for (const band of [
-			"K2",
-			"K4",
-			"K6",
-			"K11",
-			"K16",
-			"K19",
-			"K20",
-			"K21",
-			"K35",
-		])
+		for (const band of ["K2", "K6", "K11", "K16", "K19", "K20", "K21", "K35"])
 			expect(bands, band).toContain(band);
 		for (const row of rows) {
 			expect(row.measured, row.band).not.toMatch(/NaN|undefined|Infinity/);
@@ -174,7 +164,7 @@ describe("formatPaceReport", () => {
 		const text = formatPaceReport("control", small());
 		for (const part of [
 			"control",
-			"K4",
+			"K4 comebacks",
 			"K20",
 			"Towers per 5 min",
 			"Inhibitors per 5 min",
@@ -203,6 +193,19 @@ describe("formatPaceReport", () => {
 		expect(text).toContain(
 			"### K18 pentakills by role (counts)\n\n| Pentakills | By the ADC | By the support |\n| --- | --- | --- |\n| 7 | 3 | 3 |",
 		);
+	});
+
+	it("counts the comebacks for K4 across blocks, with no verdict of its own", () => {
+		const games = small().map((g, i) => ({
+			...g,
+			goldAt20: { blue: 10_000, red: i < 5 ? 13_000 : 12_999 },
+			winner: i < 2 ? ("blue" as const) : ("red" as const),
+		}));
+		const text = formatPaceReport("control", games);
+		expect(text).toContain(
+			"### K4 comebacks from 3,000 down at 20 min (counts)\n\n| Games | Comebacks |\n| --- | --- |\n| 5 | 2 |",
+		);
+		expect(verdicts(text).some((l) => l.startsWith("| K4 "))).toBe(false);
 	});
 
 	it("is the same text for the same seeds", () => {

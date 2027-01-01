@@ -266,10 +266,10 @@ describe("G1 · each structure pays the gold of patch 26.01 (plan 38, #1301)", (
 		).event.gold.blue;
 	};
 
-	it("850 the outer tower with its plates, 125 the inner and the inhibitor's, 250 the nexus' and 50 the inhibitor", () => {
+	it("850 the outer tower with its plates, 725 the inner and the inhibitor's with theirs, 250 the nexus' and 50 the inhibitor", () => {
 		expect(
 			([1, 2, 3, 4] as const).map((tier) => fell({ kind: "tower", tier })),
-		).toEqual([850, 125, 125, 250]);
+		).toEqual([850, 725, 725, 250]);
 		expect(fell({ kind: "inhibitor" })).toBe(50);
 	});
 

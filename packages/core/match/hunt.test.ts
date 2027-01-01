@@ -5,6 +5,7 @@ import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
 import { lazy } from "../test/lazy";
 import { attribute } from "./attribution/attribute";
+import { killGold } from "./bounty";
 import { chaseOf } from "./contests/chase";
 import { roll } from "./contests/contest";
 import { HUNT_CONTEST, huntChance } from "./contests/hunt";
@@ -295,9 +296,9 @@ describe("the chase of the players left (#1926)", () => {
 		});
 
 		it("pays each kill", () => {
-			const { kill, assist } = late().context.rules.economy;
+			const { economy } = late().context.rules;
 			for (const e of huntsOf(defended(late(), 3, LONG)))
-				expect(e.gold[e.side]).toBe(e.kills.length * (kill + assist));
+				expect(e.gold[e.side]).toBe(killGold(e.kills, economy));
 		});
 
 		/** The chases blue wins over the first three of red, each with its game's state. */

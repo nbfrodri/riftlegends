@@ -44,6 +44,20 @@ function Assister({
 	);
 }
 
+/** Why the kill pays less: its victim died a short time ago (#2186). */
+function Discount({ gold }: { gold: number }) {
+	const { t } = useTranslation();
+	const text = t("draft.match.play.discount", { gold });
+	return (
+		<Tooltip content={text}>
+			<span data-discount className="inline-flex">
+				<FeedIcon kind="gold" />
+				<span className="sr-only">{text}</span>
+			</span>
+		</Tooltip>
+	);
+}
+
 function PlayLabels({ kill, variant }: { kill: Kill; variant: 0 | 1 }) {
 	const { t } = useTranslation();
 	return (
@@ -105,6 +119,8 @@ export function KillLine({
 						victim
 					/>
 				</span>
+				{/* By its victim: after the labels it could wrap alone. */}
+				{kill.discount && <Discount gold={kill.discount} />}
 				{multikill && (
 					<strong
 						data-multikill

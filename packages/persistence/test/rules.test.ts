@@ -11,6 +11,7 @@ import {
 	withElderAfterSoul,
 	withGoldWeights,
 	withInhibitorGold,
+	withInnerPlates,
 	withLaneKills,
 	withLevelsAndItems,
 	withObjectiveRules,
@@ -634,7 +635,7 @@ describe("the rules of schema v27, with the new blue side and without the baron 
 });
 
 describe("the rules of schema v30, with the gold of patch 26.01 (plan 38, #1301)", () => {
-	it("pays the kills, assists, towers by level and inhibitors of this build, and keeps the rest", () => {
+	it("pays the kills, assists, towers by level and inhibitors of its build, and keeps the rest", () => {
 		const economy = {
 			passive: 7,
 			kill: 100,
@@ -644,7 +645,7 @@ describe("the rules of schema v30, with the gold of patch 26.01 (plan 38, #1301)
 			inhibitor: 1400,
 			firstTower: 9,
 		};
-		const { kill, assist, killLevel, tower, inhibitor } =
+		const { kill, assist, killLevel, inhibitor } =
 			packagedMatchContent.rules.economy;
 		expect(rulesOf(withPatchGold(copy({ ...V4_RULES, economy })))).toEqual({
 			...V4_RULES,
@@ -654,7 +655,8 @@ describe("the rules of schema v30, with the gold of patch 26.01 (plan 38, #1301)
 				kill,
 				assist,
 				killLevel,
-				tower,
+				// Frozen: a later build pays the plates of the deeper ones (v31).
+				tower: [850, 125, 125, 250],
 				inhibitor,
 			},
 		});
@@ -671,7 +673,32 @@ describe("the rules of schema v30, with the gold of patch 26.01 (plan 38, #1301)
 	});
 });
 
-describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29])(
+describe("the rules of schema v31, with the plates of the deeper towers (plan 38, #2186)", () => {
+	const { economy, blueSide } = packagedMatchContent.rules;
+
+	it("pays each tower what this build does, with its blue side, and keeps the rest", () => {
+		const old = { ...economy, tower: [850, 125, 125, 250], passive: 7 };
+		expect(
+			rulesOf(withInnerPlates(copy({ ...V4_RULES, economy: old }))),
+		).toEqual({
+			...V4_RULES,
+			blueSide,
+			economy: { ...old, tower: economy.tower },
+		});
+	});
+
+	it("does the same twice (P2)", () => {
+		const once = withInnerPlates(copy(V4_RULES));
+		expect(withInnerPlates(once)).toBe(once);
+	});
+
+	it("leaves a copy without rules as it is", () => {
+		const json = JSON.stringify({ content: { players: [] } });
+		expect(withInnerPlates(json)).toBe(json);
+	});
+});
+
+describe.each([17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30])(
 	"a saved career of schema v%i",
 	(version) => {
 		it("opens with the rules of this build in a copy the match accepts", () => {
@@ -707,6 +734,7 @@ describe.each([
 	["schema-v27.sql", "v27"],
 	["schema-v28.sql", "v28"],
 	["schema-v29.sql", "v29"],
+	["schema-v30.sql", "v30"],
 ])("a saved career of %s", (file, name) => {
 	const open = () => {
 		const path = join(dir(), `${name}.sqlite`);

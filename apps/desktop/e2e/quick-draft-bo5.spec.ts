@@ -71,13 +71,18 @@ async function expectKillsOnOneLine(page: Page) {
 		await expect(lines.first()).toBeVisible();
 		const found = await lines.evaluateAll((items) =>
 			items.map((line) => {
+				// Who killed whom; the notes of the kill may wrap below it.
 				const parts = [
-					...line.querySelectorAll(":scope > :not(strong):not(.sr-only)"),
+					...line.querySelectorAll("[data-kill-core] > :not(.sr-only)"),
 				].map((child) => child.getBoundingClientRect());
 				const top = Math.min(...parts.map((part) => part.top));
 				const bottom = Math.max(...parts.map((part) => part.bottom));
 				const tallest = Math.max(...parts.map((part) => part.height));
-				const right = Math.max(...parts.map((part) => part.right));
+				const right = Math.max(
+					...[...line.children].map(
+						(part) => part.getBoundingClientRect().right,
+					),
+				);
 				const row = line.closest("li")?.getBoundingClientRect();
 				const cut = [...line.querySelectorAll("b[data-side]")]
 					.filter(

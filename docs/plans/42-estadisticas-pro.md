@@ -477,6 +477,8 @@ Antes de #1301, en 600 partidas del pool real.
 
 En 16.000 partidas nuevas (1.030.000 a 1.045.999), los roles dan del 86 al 115 %.
 
+**Desde #2186**, con el [resto del oro de 26.1](38-estructuras-economia-y-cierre.md#placas-interiores-y-lo-que-vale-una-baja-2186), la del equipo queda en 1.806 y 4.134 (112 y 102 % de los pros). La jungla salía de K61 (757, el 79 %); lo arregla [#2247](#el-farmeo-de-la-jungla-2247). Las tres cifras son anteriores a él.
+
 **La ventaja del equipo baja, pero aún se pasa.** Con el oro real llegó a 2.302 y 5.367, porque los cinco roles iban por delante a la vez demasiado a menudo. El usuario pidió el 29-12 corregirla en este paso, y ahora [el oro pesa menos antes del 20:00](08-simulacion-de-partida.md#el-oro-pesa-menos-antes-del-2000-1301), como en los pros. Entre equipos de la misma liga, en las 16.000 nuevas, el P90 queda en el 119 % de los pros y la mediana en el 130 %. No tiene banda.
 
 - **G1:** un mapa que acaba antes de las 15:00 no cuenta.

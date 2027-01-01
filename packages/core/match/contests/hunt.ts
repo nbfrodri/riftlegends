@@ -5,6 +5,7 @@ import { CONTEST_IDS } from "../../rng/scopes";
 import { attribute } from "../attribution/attribute";
 import { withMarks } from "../attribution/champion-weights";
 import { huntVictim } from "../attribution/victim";
+import { killGold } from "../bounty";
 import type { MatchCause } from "../cause-keys";
 import { plannedChance } from "../initiative";
 import { pitTimers } from "../pits";
@@ -139,8 +140,7 @@ export const huntContest = ({
 			first: victim,
 			kills: [kill(state, winner, killer, victim, assists)],
 		});
-		const { kill: killGold, assist } = state.context.rules.economy;
-		const earned = kills.length * (killGold + assist);
+		const { economy } = state.context.rules;
 		return [
 			{
 				kind: "kill",
@@ -148,7 +148,7 @@ export const huntContest = ({
 				zone: zoneOf(state, first, loser),
 				second,
 				kills,
-				gold: { blue: 0, red: 0, [winner]: earned },
+				gold: { blue: 0, red: 0, [winner]: killGold(kills, economy) },
 				...withMarks(outcome(result, winner), marks),
 			},
 		];

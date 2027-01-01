@@ -16,6 +16,21 @@ import {
 const MINUTE = 60;
 
 /**
+ * Ambient gold of a minute, 20.4 every ten seconds (wiki «Gold»): a dead
+ * player keeps it, as the pros' timelines show (plan 38, #2186).
+ */
+export const AMBIENT_GOLD = 122;
+
+type FarmBySide = Readonly<Record<Side, readonly number[]>>;
+
+/** The part of each player's `farm` of a minute that stops while he is down. */
+export const activeFarm = ({ blue, red }: FarmBySide): FarmBySide => {
+	const active = (farm: readonly number[]) =>
+		farm.map((gold) => max(0, gold - AMBIENT_GOLD));
+	return { blue: active(blue), red: active(red) };
+};
+
+/**
  * Passive income a player loses in `minute` (counted from 1) for the seconds
  * he is down in it: the share of his minute of farm that matches, rounded
  * down (plan 08, #528).

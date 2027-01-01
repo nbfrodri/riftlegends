@@ -7,7 +7,7 @@ import {
 } from "@rift-legends/contracts";
 import type { ChampionKind } from "./champion-kind";
 import { damageWeights, performance, playerDamage, teamDamage } from "./damage";
-import { trackDown } from "./dead-passive";
+import { activeFarm, trackDown } from "./dead-passive";
 import { paidByRole, type Slot } from "./economy";
 import type { Form } from "./form";
 import { jungleFarm } from "./jungle-farm";
@@ -84,7 +84,8 @@ export function trackPlayerStats(
 	// The same passive income every minute, as the loop pays it.
 	const farming = { blue: teams.blue.farming, red: teams.red.farming };
 	const { gold: farm } = jungleFarm(rules.economy.passive, farming);
-	const down = trackDown(slotOf, farm);
+	// Dead, he keeps the ambient part of it (#2186).
+	const down = trackDown(slotOf, activeFarm(farm));
 	const creeps = trackCs(farming, rules, slotOf, sim);
 	const teamKills = { blue: 0, red: 0 };
 	// What each side won of the objectives, top-lane and jungle contests (R3).

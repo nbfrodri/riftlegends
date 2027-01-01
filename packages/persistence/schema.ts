@@ -7,6 +7,7 @@ import {
 	withElderAfterSoul,
 	withGoldWeights,
 	withInhibitorGold,
+	withInnerPlates,
 	withLaneKills,
 	withLevelsAndItems,
 	withObjectiveRules,
@@ -206,6 +207,9 @@ WHERE json_valid(state);
 	// the towers by level and the inhibitors in the rules of the content copy,
 	// always.
 	{ content: withPatchGold },
+	// v31 (plan 38, #2186): the plates of the inner and the inhibitor's towers
+	// and the blue side in the rules of the content copy, always.
+	{ content: withInnerPlates },
 ];
 
 /** The schema a list of migrations leads to: v1 plus one per migration. */
