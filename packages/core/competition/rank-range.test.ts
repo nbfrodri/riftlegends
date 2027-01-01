@@ -1,8 +1,9 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { leagueRange, settledCriteria, swissRange } from "./rank-range";
+import { leagueRange, settledCriteria } from "./rank-range";
 import { computeStandings } from "./standings";
 import { pairSwissRound, type SwissResult, swissStandings } from "./swiss";
+import { swissRange } from "./swiss-range";
 import type { Criterion, SeriesResult } from "./tiebreak";
 
 // The places a team can still end at (#2232), against every way the rest of a

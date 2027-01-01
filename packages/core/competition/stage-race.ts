@@ -1,12 +1,7 @@
 import type { StageRaceView } from "@rift-legends/contracts";
 import { max, min } from "../math/int";
 import type { RunningSeason, SeasonSession } from "./handlers";
-import {
-	leagueRange,
-	type RankRange,
-	settledCriteria,
-	swissRange,
-} from "./rank-range";
+import { leagueRange, type RankRange, settledCriteria } from "./rank-range";
 import type { StageProgress } from "./season-stages";
 import {
 	type StageGraph,
@@ -18,6 +13,7 @@ import {
 } from "./stage-model";
 import { computeStageStandings } from "./standings";
 import { swissStandings } from "./swiss";
+import { swissRange } from "./swiss-range";
 
 // Whether a team is in the places of its table that go on to the stage that
 // closes the split, and whether that can still change (#2232).
