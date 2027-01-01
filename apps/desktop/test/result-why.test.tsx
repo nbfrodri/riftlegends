@@ -156,6 +156,15 @@ describe("the decisive disputes", () => {
 		);
 	});
 
+	test("the tooltip names the reason that weighed most, though another play said it first", async () => {
+		await show();
+		const fight = reasons()[2] as HTMLElement;
+		expect(fight.textContent).toContain("Mejor química");
+		expect(
+			within(fight).getByRole("group").getAttribute("aria-description"),
+		).toContain(`ayudó: ${es["draft.result.cause.gold"]}`);
+	});
+
 	test("the tooltip stops at the next three reasons", async () => {
 		const causes = { tempo: 20, macro: 30, form: 40, vision: 50, gold: 90 };
 		await show({ result: game({ disputes: [dispute("baron", 28, causes)] }) });
