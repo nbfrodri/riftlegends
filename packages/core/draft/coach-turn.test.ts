@@ -6,6 +6,7 @@ import {
 } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { fictionalContent } from "../ai/fixtures/content";
 import { fictionalMatchContent } from "../match/fixtures/content";
 import type { Fact } from "../server/dispatcher";
 import { sideChoices } from "../test/take-sides";
@@ -55,6 +56,11 @@ const played = (facts: readonly Fact[]) => {
 			.sort(),
 	};
 };
+
+const points = (
+	components: readonly { readonly key: string; readonly points: number }[],
+	key: string,
+) => components.find((component) => component.key === key)?.points;
 
 describe("draft.ai with the user's coach (plan 59)", () => {
 	it("N1: resolves every kind of turn of the user, with its breakdown", () => {
@@ -110,6 +116,25 @@ describe("draft.ai with the user's coach (plan 59)", () => {
 		expect(none).toEqual(
 			advice(withCoach({ name: "A", personality: "balanced", rating: 30 })),
 		);
+	});
+
+	it("a hard coach counts a main as 3 points in a pick, a normal one as 4 (#2256)", () => {
+		/** What the mains among the options of the first pick get for it. */
+		const mains = (rating: number) => {
+			const coach = { name: "A", personality: "balanced", rating } as const;
+			const series = userSeries({ match: withCoach(coach) });
+			draftUntil(series, (t) => t.team === USER && t.action === "pick");
+			const own = fictionalContent.players.filter((p) => p.team === USER);
+			return series
+				.advice()
+				.options.filter(({ champion }) =>
+					own.some((player) => player.mains.includes(champion)),
+				)
+				.map(({ components }) => points(components, "comfort"));
+		};
+		// 3 × 1.4 and 4 × 1.2: the weight of a hard coach and of the base.
+		expect(new Set(mains(45))).toEqual(new Set([42_000]));
+		expect(new Set(mains(30))).toEqual(new Set([48_000]));
 	});
 
 	it("N2: without the coach, the user's turn stays the user's", () => {
