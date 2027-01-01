@@ -7,9 +7,9 @@ export const ROWS = 6;
 /**
  * How a tile is laid out: its picture beside its text, over it, or over the
  * headline alone, and tall if it has the whole column; or, where many share a
- * column, without a picture.
+ * column, without a picture and, if they are more still, only its headline.
  */
-export type TileShape = "side" | "low" | "tall" | "slim" | "line";
+export type TileShape = "side" | "low" | "tall" | "slim" | "line" | "brief";
 
 interface Place {
 	readonly column: { readonly from: number; readonly span: number };

@@ -58,6 +58,8 @@ export interface StoryKey {
 	readonly figure: string;
 	/** What the figure counts, unless it says it itself. */
 	readonly label: string | null;
+	/** How it is told where the detail that explains it is not seen. */
+	readonly unexplained?: StoryKey;
 }
 interface Words {
 	readonly t: Translate;
@@ -70,9 +72,11 @@ const alone = (figure: string): StoryKey => ({ figure, label: null });
 const scoreOf = ({ values: { score } }: NewsItem) => score?.join("–");
 
 /** «1,46» of «M$»; a figure with its currency before it is not split. */
-function feeKey(dollars: number, { money }: Words): StoryKey {
-	const [figure = "", label = null] = money(dollars).split(/\s(?=M)/);
-	return { figure, label };
+function feeKey(dollars: number, { t, money }: Words): StoryKey {
+	const whole = money(dollars);
+	const [figure = "", label = null] = whole.split(/\s(?=M)/);
+	const unexplained = { figure: whole, label: t("career.news.key.fee") };
+	return { figure, label, unexplained };
 }
 
 const finish = (place: number, t: Translate) =>

@@ -179,6 +179,13 @@ export function FrontPage({
 	);
 }
 
+/** With more than these, next to a decision there is only room for headlines. */
+const LINES = { alone: 6, overPromises: 2 };
+function besideDecision(count: number, hasPromises: boolean): TileShape {
+	if (count > (hasPromises ? LINES.overPromises : LINES.alone)) return "brief";
+	return count > 2 || hasPromises ? "line" : "low";
+}
+
 /** The decision, which needs more room than a story, and the news next to it. */
 const Asked = ({
 	card,
@@ -192,7 +199,7 @@ const Asked = ({
 				<>
 					<Aside
 						{...tiles}
-						shape={tiles.items.length > 2 || pending ? "line" : "low"}
+						shape={besideDecision(tiles.items.length, Boolean(pending))}
 					/>
 					{pending}
 				</>
@@ -229,20 +236,18 @@ const Columns = ({
 	</div>
 );
 
-/**
- * One over the other: with more than a few, without their picture. Each has
- * room for three lines, and what does not fit is scrolled to.
- */
+/** What the rows of a column have at least; past that, they are scrolled. */
+const ROWS: Partial<Record<TileShape, string>> = {
+	line: "scroll-edge-[16px] auto-rows-[minmax(calc(62*var(--u)),1fr)]",
+	brief: "scroll-edge-[16px] auto-rows-[minmax(min-content,1fr)]",
+};
+
+/** One over the other: with more than a few, without their picture. */
 const Aside = ({ shape, ...tiles }: Tiles & { shape: TileShape }) =>
 	tiles.items.length > 0 && (
 		<Others
 			{...tiles}
-			className={cn(
-				"grid min-h-0 flex-1 gap-2",
-				shape === "line"
-					? "scroll-edge-[16px] auto-rows-[minmax(calc(62*var(--u)),1fr)]"
-					: "auto-rows-fr",
-			)}
+			className={cn("grid min-h-0 flex-1 gap-2", ROWS[shape] ?? "auto-rows-fr")}
 			placeOf={() => ({ shape })}
 		/>
 	);

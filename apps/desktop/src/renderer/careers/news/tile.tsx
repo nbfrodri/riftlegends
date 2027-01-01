@@ -26,6 +26,8 @@ interface Look {
 	readonly detail: string;
 }
 
+/** Where only the headline fits; a reader still has the detail. */
+const HIDDEN = "sr-only";
 const SMALL = "[font-size:max(13px,calc(13.5*var(--u)))]";
 const FIGURE = {
 	short: "[font-size:calc(25*var(--u))]",
@@ -40,6 +42,16 @@ const BEFORE = "flex-wrap content-center items-center gap-y-[calc(3*var(--u))]";
 const BESIDE = "mx-[calc(13*var(--u))] justify-center";
 const UNDER = "mx-[calc(14*var(--u))] mt-[calc(11*var(--u))]";
 const TITLE = "[font-size:calc(16*var(--u))]";
+
+const LINE: Look = {
+	tile: "flex-row",
+	foot: "min-w-0 flex-1",
+	mark: cn("min-w-[calc(86*var(--u))]", BLOCK),
+	figure: FIGURE,
+	text: BESIDE,
+	title: TITLE,
+	detail: SMALL,
+};
 
 const LOOKS: Readonly<Record<TileShape, Look>> = {
 	side: {
@@ -87,16 +99,14 @@ const LOOKS: Readonly<Record<TileShape, Look>> = {
 		figure: FIGURE,
 		text: "mx-[calc(10*var(--u))] justify-center py-1",
 		title: "[font-size:calc(15*var(--u))]",
-		detail: "sr-only",
+		detail: HIDDEN,
 	},
-	line: {
-		tile: "flex-row",
-		foot: "min-w-0 flex-1",
-		mark: cn("min-w-[calc(86*var(--u))]", BLOCK),
-		figure: FIGURE,
-		text: BESIDE,
-		title: TITLE,
-		detail: SMALL,
+	line: LINE,
+	// As tall as its headline, which is all it says.
+	brief: {
+		...LINE,
+		text: cn(BESIDE, "py-[calc(4*var(--u))]"),
+		detail: HIDDEN,
 	},
 };
 
@@ -112,8 +122,10 @@ export function Tile({
 	onPick: (item: NewsItem) => void;
 }) {
 	const { title, detail } = text(item);
-	const { figure, label } = useStoryKey()(item);
 	const look = LOOKS[shape];
+	const key = useStoryKey()(item);
+	const { figure, label } =
+		look.detail === HIDDEN ? (key.unexplained ?? key) : key;
 	return (
 		<button
 			type="button"

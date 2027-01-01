@@ -148,7 +148,7 @@ Diseño «Primera plana» con la portada del «Cartel», elegido por el usuario 
 - **La línea de la temporada** sustituye a «Anterior» y «Siguiente»: un botón de radio por semana cerrada (flechas, Inicio y Fin), y con el ratón pulsado se recorre. Semana, filtro y noticia van en la ruta, así que volver de una ficha deja todo igual.
 - **Sin noticias:** los cinco titulares de tu club y una frase: cuándo vuelve el juego si no hubo partidos (`resumes` en la vista) y otra distinta en la primera semana de la carrera.
 - **Aviso de Inicio:** la última semana abierta se recuerda por carrera (`riftlegends.news.seen`), también al reabrirla. Abre Noticias en lo que cuenta. La afición, los cambios de manager y las plazas de Worlds no lo usan, porque ya tienen su propio aviso.
-- **Decisiones del plan 55 (#2090):** la de prensa o afición ocupa la columna de la destacada; «Tus promesas» va bajo ella o, si hay una decisión, en la derecha. Con cualquiera de las dos, las demás noticias van en una columna.
+- **Decisiones del plan 55 (#2090):** la de prensa o afición ocupa la columna de la destacada; «Tus promesas» va bajo ella o, si hay una decisión, en la derecha. Con cualquiera de las dos, las demás noticias van en una columna; si junto a una decisión hay muchas, solo con su cifra y su titular, y la lista se desplaza.
 
 ### Guardado y coste
 
