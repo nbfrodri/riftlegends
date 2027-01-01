@@ -301,7 +301,7 @@ describe("U9: tournament setup", () => {
 			await waitFor(() =>
 				expect(sent).toContainEqual(
 					expect.objectContaining({
-						kind: "tournament.start",
+						kind: "tournament.create",
 						payload: expect.objectContaining({
 							year: Number(gameDate.slice(0, 4)),
 						}),
