@@ -9,6 +9,7 @@ import { sample } from "../match/calibration/scenarios";
 // shows it (#1373). A band without a row needs its reason here.
 const NOT_REPORTED: Readonly<Record<number, string>> = {
 	1: "its own sample of boosted games: a row a pool with the K9 pairs",
+	4: "judged on the blocks together, from the counts of each (user, 01-01-2027)",
 	12: "a probe of fights on its own fixed sample",
 	13: "a probe of fights on its own fixed sample",
 	28: "a probe of ganks on its own fixed sample",
@@ -30,7 +31,6 @@ function poolBandIds() {
 const common = {
 	K2: 3,
 	K3: 1,
-	K4: 1,
 	K5: 1,
 	K6: 17,
 	K7: 18,

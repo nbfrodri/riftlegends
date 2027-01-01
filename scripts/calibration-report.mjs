@@ -28,16 +28,74 @@ function parseBlocks(input) {
 	return blocks;
 }
 
-const PENTAKILLS = "### K18 pentakills by role (counts)";
+// Bands judged on the blocks together: each block prints its counts under
+// `### <title> (counts)`, one column per field, and the sum has the verdict.
+const JOINT = [
+	// K18 (plan 08): who scores the pentakills. About 70 pentakills per pool in
+	// 4,000 games leave the ADC's share ±6 pp (#1378).
+	{
+		key: "pentakills",
+		title: "K18 pentakills by role",
+		fields: ["total", "bot", "support"],
+		rows: [
+			{
+				band: "K18 share of the pentakills by the ADC",
+				part: "bot",
+				of: "total",
+				show: (share) => share.toFixed(3),
+				holds: (share) => share >= 0.5 && share <= 0.9,
+				limit: "0.5 to 0.9",
+			},
+			{
+				band: "K18 share of the pentakills by the support",
+				part: "support",
+				of: "total",
+				show: (share) => share.toFixed(3),
+				holds: (share) => share <= 0.05,
+				limit: "at most 0.05",
+			},
+		],
+	},
+	// K4 (plan 08): some 1,750 games per pool in 4,000 leave the rate ±0.85 pp
+	// (user, 01-01-2027). Same limits as `COMEBACKS` in the core.
+	{
+		key: "comebacks",
+		title: "K4 comebacks from 3,000 down at 20 min",
+		fields: ["games", "comebacks"],
+		rows: [
+			{
+				band: "K4 comebacks, %",
+				part: "comebacks",
+				of: "games",
+				show: (share) => (share * 100).toFixed(2),
+				holds: (share) => share >= 0.07 && share <= 0.15,
+				limit: "7 to 15",
+			},
+		],
+	},
+];
+
+/** The counts of a table row, by field, or null if the row is not theirs. */
+function countsOf(line, fields) {
+	const cells = line
+		.slice(1, -1)
+		.split("|")
+		.map((cell) => cell.trim());
+	if (cells.length !== fields.length || !cells.every((c) => /^\d+$/.test(c)))
+		return null;
+	return Object.fromEntries(
+		fields.map((field, i) => [field, Number(cells[i])]),
+	);
+}
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function parseReport(report, sha, block) {
 	const bands = Object.fromEntries(pools.map((pool) => [pool, []]));
 	const crossings = [];
-	const pentakills = {};
+	const joint = Object.fromEntries(JOINT.map(({ key }) => [key, {}]));
 	let rows;
 	let current;
-	let counting = false;
+	let counting;
 	for (const line of report.split(/\r?\n/)) {
 		if (line.startsWith("#")) {
 			const pool = /^## Pool (\S+) \(4000 games\)$/.exec(line)?.[1];
@@ -47,13 +105,13 @@ function parseReport(report, sha, block) {
 				rows = crossings;
 				current = undefined;
 			}
-			counting = line === PENTAKILLS && current !== undefined;
+			counting =
+				current && JOINT.find((j) => line === `### ${j.title} (counts)`);
 		}
-		const counts = /^\| (\d+) \| (\d+) \| (\d+) \|$/.exec(line);
-		if (counting && counts) {
-			const [total, bot, support] = counts.slice(1).map(Number);
-			pentakills[current] = { total, bot, support };
-			counting = false;
+		const counts = counting && countsOf(line, counting.fields);
+		if (counts) {
+			joint[counting.key][current] = counts;
+			counting = undefined;
 		}
 		if (!rows || !line.startsWith("| ")) continue;
 		const [band, measured, limit, verdict] = line
@@ -76,7 +134,9 @@ function parseReport(report, sha, block) {
 		block,
 		pools: bands,
 		...(crossings.length ? { crossings } : {}),
-		...(Object.keys(pentakills).length ? { pentakills } : {}),
+		...Object.fromEntries(
+			Object.entries(joint).filter(([, counts]) => Object.keys(counts).length),
+		),
 	};
 }
 
@@ -105,38 +165,31 @@ function render(block) {
 	return `## Block ${block.block}\n\n${table(["Pool", "Band", "Measured", "Limit", "Holds"], rows)}`;
 }
 
-// K18 (plan 08): who scores the pentakills, on the blocks together. About 70
-// pentakills per pool in 4,000 games leave the ADC's share ±6 pp, so the
-// limits are judged on the sum of the three blocks, 12,000 games (#1378).
-const K18 = [
-	["ADC", "bot", (share) => share >= 0.5 && share <= 0.9, "0.5 to 0.9"],
-	["support", "support", (share) => share <= 0.05, "at most 0.05"],
-];
-
-/** The K18 rows of a pool, or null if a block has no counts. */
-function k18(blocks, pool) {
-	const counts = blocks.map((block) => block.pentakills?.[pool]);
+/** The joint rows of a count in a pool, or null if a block has no counts. */
+function jointRows({ key, rows }, blocks, pool) {
+	const counts = blocks.map((block) => block[key]?.[pool]);
 	if (counts.some((count) => count === undefined)) return null;
-	const sum = (key) => counts.reduce((total, count) => total + count[key], 0);
-	const total = sum("total");
-	return K18.map(([name, key, holds, limit]) => {
-		const share = total === 0 ? 0 : sum(key) / total;
+	const sum = (field) =>
+		counts.reduce((total, count) => total + count[field], 0);
+	return rows.map(({ band, part, of, show, holds, limit }) => {
+		const total = sum(of);
+		const share = total === 0 ? 0 : sum(part) / total;
 		return {
-			band: `K18 share of the pentakills by the ${name}`,
-			measured: `${share.toFixed(3)} of ${total}`,
+			band,
+			measured: `${show(share)} of ${total}`,
 			limit,
 			holds: total > 0 && holds(share),
 		};
 	});
 }
 
-const k18Title = (blocks) =>
-	`## K18 pentakills by role, blocks ${blocks.map((block) => block.block).join(", ")}`;
+const jointTitle = ({ title }, blocks) =>
+	`## ${title}, blocks ${blocks.map((block) => block.block).join(", ")}`;
 
-function renderK18(blocks) {
+function renderJoint(joint, blocks) {
 	checkRanges(blocks.map((b) => b.block));
 	const rows = pools.flatMap((pool) =>
-		(k18(blocks, pool) ?? []).map((row) => [
+		(jointRows(joint, blocks, pool) ?? []).map((row) => [
 			pool,
 			row.band,
 			row.measured,
@@ -146,23 +199,25 @@ function renderK18(blocks) {
 	);
 	if (!rows.length) return [];
 	return [
-		`${k18Title(blocks)}\n\n${table(["Pool", "Band", "Measured", "Limit", "Holds"], rows)}`,
+		`${jointTitle(joint, blocks)}\n\n${table(["Pool", "Band", "Measured", "Limit", "Holds"], rows)}`,
 	];
 }
 
-function compareK18(base, head) {
+function compareJoint(joint, base, head) {
 	for (const blocks of [base, head]) checkRanges(blocks.map((b) => b.block));
 	const value = (row) => (row ? `${row.measured} (${verdict(row)})` : "—");
 	const rows = pools.flatMap((pool) => {
-		const [previous, next] = [k18(base, pool), k18(head, pool)];
-		return K18.map(([name], i) => [
+		const [previous, next] = [base, head].map((blocks) =>
+			jointRows(joint, blocks, pool),
+		);
+		return joint.rows.map(({ band }, i) => [
 			pool,
-			`K18 share of the pentakills by the ${name}`,
+			band,
 			value(previous?.[i]),
 			value(next?.[i]),
 		]);
 	});
-	return `${k18Title(head)}\n\n${table(["Pool", "Band", "Base", "Branch"], rows)}`;
+	return `${jointTitle(joint, head)}\n\n${table(["Pool", "Band", "Base", "Branch"], rows)}`;
 }
 
 function compare(base, head) {
@@ -213,21 +268,25 @@ switch (command) {
 		break;
 	case "render": {
 		const blocks = process.argv.slice(3).map(data);
-		output = [...blocks.map(render), ...renderK18(blocks)].join("\n\n");
+		output = [
+			...blocks.map(render),
+			...JOINT.flatMap((joint) => renderJoint(joint, blocks)),
+		].join("\n\n");
 		break;
 	}
-	case "pentakills":
-		output = compareK18(
-			first.split(",").map(data),
-			second.split(",").map(data),
+	case "together": {
+		const [base, head] = [first, second].map((files) =>
+			files.split(",").map(data),
 		);
+		output = JOINT.map((joint) => compareJoint(joint, base, head)).join("\n\n");
 		break;
+	}
 	case "diff":
 		output = compare(data(first), data(second));
 		break;
 	default:
 		throw new Error(
-			"Expected blocks, artifact, parse, render, diff or pentakills",
+			"Expected blocks, artifact, parse, render, diff or together",
 		);
 }
 writeFileSync(1, `${output}\n`);

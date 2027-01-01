@@ -63,7 +63,7 @@ Guía: [cómo se decide una partida](../guia/partida.md) y [composiciones](../gu
 | K1 | Con una ventaja clara pero no aplastante, el favorito gana entre el 60 y el 75 % (hasta el 78 % en los tres pools de jugadores iguales, [desde #2028](#k1-el-favorito-sin-el-freno-de-las-placas-2028)) |
 | K2 | Duración: mediana de 28 a 34 min, con el 90 % entre 22 y 45 |
 | K3 | Kills por partida: mediana entre 15 y 30 |
-| K4 | Remontadas: con 3.000 de oro total en contra en el minuto 20, se gana entre el 7 y el 15 % (pro 10,1 %; antes de E25, entre el 15 y el 30 % con el oro de los eventos) |
+| K4 | Remontadas: con 3.000 de oro total en contra en el minuto 20, se gana entre el 7 y el 15 % (pro 10,1 %; antes de E25, entre el 15 y el 30 % con el oro de los eventos). [Cómo se mide](#k4-con-más-partidas-2186) |
 | K5 | Lado azul con equipos iguales: entre el 50 y el 54 % |
 | K43 | Objetivos por lado ([#363](#ampliación-09-12-el-lado-del-mapa-favorece-sus-objetivos-363)): la ventaja del azul en larvas, dragón, heraldo y barón, a 4 pp o menos de la del pro |
 
@@ -3497,6 +3497,24 @@ El oro que cambia está en el [plan 38](38-estructuras-economia-y-cierre.md#plac
 - **Confirmación** (0, 4.000, 8.000, 2.120.000 y 2.124.000): de 50,1 a 53,4, dentro de 50 a 54 en los 20 casos.
 - **Repetida con el código final**, tras #2247 y sin los 50 de la baja en solitario: de 50,0 a 53,5, también los 20 dentro. La elección no se repite.
 - **El pool real del bloque 0 queda en el mínimo exacto:** 2.000 de 4.000. Es ese bloque: los otros cuatro dan de 50,5 a 52,3, y los cinco juntos, 51,1. Con esa media, un bloque nuevo saldría por debajo de 50 unas 8 veces de cada 100, así que otro cambio de la simulación puede sacarlo.
+
+### K4 con más partidas (#2186)
+
+**Decisión del usuario (01-01-2027).** El límite no cambia, del 7 al 15 %. Cambia con cuántas partidas se juzga:
+
+- **Tests:** los cuatro pools leen K4 en las 4.000 partidas que ya juegan. Antes, solo el real (#2022); los otros tres usaban 1.000. No se juega ninguna de más.
+- **Informe de calibración:** los bloques se juzgan juntos, como K18. Cada uno imprime cuántas partidas tuvieron 3.000 de oro de diferencia en el minuto 20 y cuántas remontadas hubo; el veredicto sale de la suma.
+
+**Por qué.** De 1.000 partidas, unas 420 llegan a esa diferencia: el error típico es de 1,7 puntos. El CI de #2186 falló con un 15,13 % en campeones reales, que con 4.000 da 14,7. Las cifras de #2186, en %:
+
+| Pool | Bloque 0 | Bloque 4.000 | Bloque 8.000 | Los tres juntos |
+| --- | ---: | ---: | ---: | ---: |
+| Control | 14,5 | 14,6 | 12,9 | 14,00 |
+| Empaquetado | 14,0 | 14,3 | 14,6 | 14,28 |
+| Campeones reales | 14,7 | 14,7 | 13,3 | 14,25 |
+| Real | 12,5 | 10,0 | 11,9 | 11,45 |
+
+**Queda pendiente** por qué los tres pools de equipos iguales remontan más que los pros (unos 14 frente a 10,1). Va en un issue aparte.
 
 ### Víctimas de la línea inferior por rol (#410, 09-12-2026)
 
