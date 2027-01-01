@@ -4,7 +4,11 @@ import type {
 	ElectronApplication,
 	PlaywrightWorkerArgs,
 } from "@playwright/test";
-import type { OpenDilemma } from "@rift-legends/contracts";
+import type {
+	NewsItem,
+	OpenDilemma,
+	OpenPromise,
+} from "@rift-legends/contracts";
 import type { CoreBridge } from "../src/main/core-bridge";
 import { careerSession } from "./career-session";
 import { launchApp } from "./fixtures";
@@ -137,6 +141,29 @@ export const askedInstead = (app: ElectronApplication, change: Asked) =>
 			return answer as never;
 		};
 	}, change);
+
+/**
+ * The news with `items` and the user's `promises`, as no career has so many at
+ * once so early. To call once.
+ */
+export const withNewsOf = (
+	app: ElectronApplication,
+	views: {
+		readonly items: readonly NewsItem[];
+		readonly promises: readonly OpenPromise[];
+	},
+) =>
+	app.evaluate((_, { items, promises }) => {
+		const query = riftCore.query.bind(riftCore);
+		riftCore.query = async (body) => {
+			const answer = (await query(body)) as { ok: boolean; view: object };
+			const { kind } = JSON.parse(body);
+			if (kind === "career.promises")
+				return { ...answer, view: promises } as never;
+			if (kind !== "career.news" || !answer.view) return answer as never;
+			return { ...answer, view: { ...answer.view, items } } as never;
+		};
+	}, views);
 
 const money = (
 	kind: "transfers" | "wageCap",

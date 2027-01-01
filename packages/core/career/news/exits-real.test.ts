@@ -131,15 +131,21 @@ describe("a season of the real calendar", { timeout: 240_000 }, () => {
 	});
 
 	it("draws nobody as still in once an event is over (#2255)", () => {
-		const { splits, splitOf, factAt } = year();
-		const teams = ["T1", "Gen.G", "G2 Esports", "Team WE", "Team Vitality"];
-		const last = teams.flatMap((club) =>
-			itemsOf(club).filter((item) => {
-				if (item.template !== "eventOut") return false;
-				const all = splits.get(splitOf(factAt(item))) ?? [];
-				return all.at(-1)?.position === factAt(item).position;
-			}),
-		);
+		const { graph, splits, factAt } = year();
+		// Who falls in the last series before a final, maybe in its same week.
+		const last = [...splits.values()]
+			.filter(([one]) => one && !graph.leagues.has(one.competition))
+			.flatMap((all) =>
+				all
+					.slice(-3, -1)
+					.map(({ teams, winner }) => teams.find((id) => id !== winner) ?? "")
+					.flatMap(itemsOf)
+					.filter(
+						(item) =>
+							item.template === "eventOut" &&
+							factAt(item).position === all.at(-1)?.position,
+					),
+			);
 		expect(last.length).toBeGreaterThan(0);
 		for (const { figure, values } of last)
 			expect(figure).toEqual({

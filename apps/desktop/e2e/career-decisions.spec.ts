@@ -1,9 +1,11 @@
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
+import type { NewsItem, OpenPromise } from "@rift-legends/contracts";
 import {
 	askedCareer,
 	askedInstead,
 	LAST_CHANCE,
 	WAGES_OVER_CAP,
+	withNewsOf,
 } from "./career-decision-flow";
 import { enterCareer } from "./career-entry-flow";
 import { expectToFit } from "./fit";
@@ -149,6 +151,85 @@ test("a decision of the press is answered in the news", async ({
 		await app.close();
 	}
 });
+
+/** As many stories as a week may have, with the longest names there are. */
+function fullWeek(): NewsItem[] {
+	const clubs = ["Fukuoka SoftBank HAWKS gaming", "LYON (2024 American Team)"];
+	const [club = "", rival = ""] = clubs;
+	const competition = "LCP";
+	const stories = [
+		["regular", "regular", { club, rival, competition, place: 1 }],
+		["qualified", "qualified", { competition: "worlds", clubs }],
+		["playoffs", "playoffsOut", { competition, clubs, count: 4 }],
+		["balance", "balance", { club, competition, spent: 19_380_000 }],
+		["danger", "dangerNextUnnamed", { club }],
+		["ranking", "ranking", { club, rival }],
+		["streak", "streakWins", { club, rival, count: 7, score: [2, 1] }],
+		["event", "eventOut", { competition: "msi", clubs, count: 3 }],
+	] as const;
+	return stories.map(([kind, template, values], at) => ({
+		...{ id: `${kind}:${at}`, class: kind, template, variant: 0 },
+		values: { leagues: [competition], ...values } as never,
+		...{ figure: null, fives: [], people: [], clubs: clubs as never },
+		...{ importance: 1, closeness: "world", day: 8, link: { to: "ranking" } },
+	}));
+}
+const promise = (dilemma: string): OpenPromise => ({
+	...{ dilemma, situation: "wages-over-cap", on: { kind: "wagesUnderCap" } },
+	kept: [{ kind: "transfers", season: "next", amount: 260_000, share: 0 }],
+	broken: [{ kind: "transfers", season: "next", amount: -156_000, share: 0 }],
+	...{ day: 160, progress: { value: 8_900_000, goal: 8_500_000 } },
+});
+
+/** What of the text and the figure of a story is not seen in its tile. */
+const cutIn = (tile: Locator) =>
+	tile.evaluate((button) => {
+		const text = button.querySelector("b");
+		const mark = text?.parentElement?.previousElementSibling;
+		const parts = [...(text ? [text] : []), ...(mark?.children ?? [])];
+		return parts.flatMap((part) => {
+			const own = part.getBoundingClientRect();
+			const box = (part.parentElement ?? button).getBoundingClientRect();
+			const isSeen =
+				own.top >= box.top - 1 &&
+				own.bottom <= box.bottom + 1 &&
+				own.right <= box.right + 1;
+			return isSeen ? [] : [part.textContent];
+		});
+	});
+
+for (const systemLocale of ["es-ES", "en-US"] as const)
+	test(`every story next to a decision can be read in ${systemLocale}`, async ({
+		playwright,
+	}, info) => {
+		test.slow();
+		const { app, page } = await askedCareer(playwright, {
+			profileDir: info.outputPath("profile"),
+			systemLocale,
+		});
+		try {
+			await askedInstead(app, { asker: "press" });
+			await withNewsOf(app, {
+				items: fullWeek(),
+				promises: [promise("first"), promise("second")],
+			});
+			await page.setViewportSize({ width: 1280, height: 720 });
+			await enterAgain(app, page);
+			await section(page, /^(Noticias|News)/).click();
+			const stories = page
+				.getByRole("list", { name: /^(Más noticias|More news)$/ })
+				.getByRole("button");
+			await expect(stories).toHaveCount(8);
+			for (const story of await stories.all()) {
+				await story.scrollIntoViewIfNeeded();
+				await expect(story).toBeInViewport({ ratio: 1 });
+				expect(await cutIn(story)).toEqual([]);
+			}
+			await expectWhole(page, card(page));
+		} finally {
+			await app.close();
+		}
+	});
 
 for (const [systemLocale, last, cap, word] of [
 	[
