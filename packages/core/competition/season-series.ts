@@ -19,14 +19,13 @@ export function lineupContent(
 	original: LoadedContent,
 	players: AiContent["players"],
 	pairs?: PairValues,
-	newPairs = true,
 ) {
 	const content = { ...original.content, players };
 	const { rosters } = indexContent(content);
 	const teams = original.match.teams.map((team) => ({
 		...team,
 		chemistry: pairs
-			? lineupPairs(rosters.get(team.id), pairs, newPairs)
+			? lineupPairs(rosters.get(team.id), pairs)
 			: playedPairs(team.chemistry, rosters.get(team.id)?.values() ?? []),
 	}));
 	return { content, match: { ...original.match, teams } };

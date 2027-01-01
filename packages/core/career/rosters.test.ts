@@ -5,6 +5,7 @@ import {
 } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
+import { pairKey } from "../competition/chemistry";
 import { packagedDraftContent, packagedMatchContent } from "../content";
 import { CONTENT_VERSION } from "../version";
 import { careerCore, draftTurn } from "./career.fixtures";
@@ -160,11 +161,13 @@ it("uses only the lineup's chemistry and restores the original pairs on a return
 	const replay = () => game.query("season.matchView", { series, game: 1 });
 	const original = replay();
 	game.move(...swap.map((move) => ({ ...move, from: move.to, to: move.from })));
-	expect(pairs()).toEqual(
-		initial?.map((pair) =>
-			pair.a === "forge-bot" ? { ...pair, value: 61 } : pair,
-		),
-	);
+	expect(pairs()).toEqual(initial);
+	// The pair that stayed kept what it earned, in hundredths.
+	expect(
+		game
+			.season()
+			?.season?.content.pairs?.get(pairKey("forge-bot", "forge-support")),
+	).toBeGreaterThan(6_000);
 	expect(replay()).toEqual(original);
 	for (const [index, ended] of played.entries()) {
 		const view = game.query("season.matchView", { series, game: index + 1 });

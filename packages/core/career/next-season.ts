@@ -106,7 +106,6 @@ function openYear(career: Career, closed: RunningSeason) {
 	const opened = {
 		...offseason.season,
 		...(pairs && { previousPairs: pairs }),
-		...(closed.newPairs && { newPairs: true }),
 		content,
 	};
 	const session = {

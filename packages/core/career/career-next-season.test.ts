@@ -4,6 +4,7 @@ import {
 	checkSavedCareer,
 } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
+import { pairKey } from "../competition/chemistry";
 import { SCOPES } from "../rng/scopes";
 import { deriveSeed } from "../rng/seeds";
 import { type AiBoard, reviewAiBoards } from "./ai-boards";
@@ -775,16 +776,25 @@ describe("saving the career that opens the next season", () => {
 
 it("keeps the chemistry earned in a closed season when the next one reopens", () => {
 	const { game } = finishedCareer();
-	const pairs = () => game.query("team.profile", { team: "forge" }).chemistry;
+	const pairs = () => game.season()?.season?.content.pairs;
+	const key = pairKey("forge-top", "forge-jungle");
 	const earned = pairs();
-	expect(earned).toContainEqual({
-		a: "forge-top",
-		b: "forge-jungle",
-		value: 75,
-	});
+	expect(earned?.get(key)).toBeGreaterThan(7_000);
 	game.send("career.nextSeason", {});
 	expect(pairs()).toEqual(earned);
 	const session = game.session();
 	game.restore({ ...session, state: reread(session.state) });
 	expect(pairs()).toEqual(earned);
+	// A file with chemistry no pair can have is damaged (#966).
+	const readable = (value: number) => {
+		const { state, series } = saveCareer(session.state);
+		const edited = state.replace(
+			`[${JSON.stringify(key)},${earned?.get(key)}]`,
+			`[${JSON.stringify(key)},${value}]`,
+		);
+		expect(edited).not.toBe(state);
+		const content = careerContent(session.state);
+		return !!checkSavedCareer(parseCareer({ content, state: edited, series }));
+	};
+	expect([10_000, 10_001, -1].map(readable)).toEqual([true, false, false]);
 });

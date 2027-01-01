@@ -793,7 +793,9 @@ test("warns before signing a replacement and explains recovery on focus", async 
 	await user.tab();
 	await user.tab({ shift: true });
 	expect(document.activeElement).toBe(warning);
-	expect((await screen.findByRole("tooltip")).textContent).toMatch(/6 series/);
+	expect((await screen.findByRole("tooltip")).textContent).toMatch(
+		/pueden alcanzar 45 de química/,
+	);
 });
 
 test.each([

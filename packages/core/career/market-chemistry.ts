@@ -1,9 +1,10 @@
 import type { MarketOutlook, Role } from "@rift-legends/contracts";
 import {
 	KEY_PAIRS,
-	pairKey,
+	NEW_PAIR,
+	pairValue,
 	recoveryTarget,
-	seriesToRecover,
+	seriesToReach,
 } from "../competition/chemistry";
 import type { MarketPlayer, MarketState } from "./market-people";
 import { squadsOf } from "./market-squads";
@@ -23,25 +24,26 @@ export function starterChange(
 	const starters = squadsOf(state).clubs.get(state.career.team)?.starters;
 	const outgoing = starters?.get(role);
 	if (outgoing?.id === incoming?.id) return;
-	const pairs = state.season.content.pairs;
+	const pairs = state.season.content.pairs ?? new Map();
 	const lost: Change["lost"] = [];
 	const recovered: Change["recovered"] = [];
 	for (const other of partnersOf(role)) {
 		const partner = starters?.get(other);
 		if (!partner) continue;
 		const value = (player: MarketPlayer | undefined) =>
-			(player && pairs?.get(pairKey(player.id, partner.id))) ?? 0;
+			player ? pairValue(pairs, player.id, partner.id) : NEW_PAIR;
 		const before = value(outgoing);
 		const after = value(incoming);
 		const mate = { partner: partner.id, role: partner.role };
-		if (after) recovered.push({ ...mate, value: after });
-		if (before)
+		const target = recoveryTarget(before);
+		if (after > NEW_PAIR) recovered.push({ ...mate, value: after });
+		if (target > after)
 			lost.push({
 				...mate,
 				value: before,
-				target: recoveryTarget(before),
+				target,
 				series: incoming
-					? seriesToRecover(incoming, partner, before, after)
+					? seriesToReach(incoming, partner, after, target)
 					: null,
 			});
 	}

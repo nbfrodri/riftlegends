@@ -7,6 +7,7 @@ describe("the check of a closed season's rows (#1966)", () => {
 	/** The shape of the record in each version of the check, from the first. */
 	const SHAPES = [
 		"9778ec9643f672d21e391f65021c172c2010d70e49f4211952ad811c597a6d57",
+		"f1293f9031bc7436f5538b2425c81daf525890af2ecbff505c8cd27d82c51ee7",
 	];
 
 	// A career remembers the closed seasons it checked and by which version. If

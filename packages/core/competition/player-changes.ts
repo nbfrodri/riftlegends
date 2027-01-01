@@ -84,8 +84,7 @@ export function withChanges(
  * The inputs to replay. Before growth, filtering the original pairs sufficed.
  */
 export function chemistryCut(set: SeasonContent, teams: readonly string[]) {
-	if (set.pairs)
-		return { pairValues: teams.flatMap((id) => readings(set, id)) };
+	if (set.pairs) return { pairValues: readings(set, teams) };
 	const pairs = (match: SeasonContent["match"]) =>
 		match.teams
 			.filter(({ id }) => teams.includes(id))

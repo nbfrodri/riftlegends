@@ -58,25 +58,25 @@ const grown = (
 	maps: number,
 ) => idiv(afterMaps(a, b, value * 100, maps), 100);
 
+/** What the career keeps of a pair, in hundredths. */
+const stored = (game: ReturnType<typeof start>, a: string, b: string) =>
+	game.season()?.season?.content.pairs?.get(pairKey(a, b));
+
 it("grows only the official starters of both clubs and replays the second series after reopening", () => {
 	const game = start();
 	const initial = game.season()?.season?.content.pairs;
 	const { record } = simulate(game);
 	const count = record.games.length;
-	expect(chemistry(game)).toContainEqual({
-		a: "forge-bot",
-		b: "forge-support",
-		value: grown(FOREIGNERS, 60, count),
-	});
-	expect(chemistry(game)).toContainEqual({
-		a: "forge-top",
-		b: "forge-jungle",
-		value: grown(COMPATRIOTS, 70, count),
-	});
+	const bot = afterMaps(...FOREIGNERS, 6_000, count);
+	expect(stored(game, "forge-bot", "forge-support")).toBe(bot);
+	expect(stored(game, "forge-top", "forge-jungle")).toBe(
+		afterMaps(...COMPATRIOTS, 7_000, count),
+	);
 	const other = record.teams.find((team) => team !== "forge") ?? "";
 	expect(
 		chemistry(game, other).some(
-			({ a, b, value }) => value * 100 > (initial?.get(pairKey(a, b)) ?? 0),
+			({ a, b }) =>
+				(stored(game, a, b) ?? 0) > (initial?.get(pairKey(a, b)) ?? 0),
 		),
 	).toBe(true);
 	const second = simulate(game);
@@ -92,16 +92,14 @@ it("grows only the official starters of both clubs and replays the second series
 	if (!ended) throw new Error("no game played");
 	const { position: _, ...result } = ended;
 	expect(view.facts).toContainEqual(result);
-	expect(chemistry(game)).toContainEqual({
-		a: "forge-bot",
-		b: "forge-support",
-		value: grown(FOREIGNERS, 60, count + replay.games.length),
-	});
+	expect(stored(game, "forge-bot", "forge-support")).toBe(
+		afterMaps(...FOREIGNERS, bot, replay.games.length),
+	);
 });
 
 it("does not award maps retrospectively when a pre-growth career reopens", () => {
 	const game = start();
-	const before = chemistry(game);
+	const bot = () => stored(game, "forge-bot", "forge-support");
 	simulate(game);
 	const session = game.session();
 	const { state, series } = saveCareer(session.state);
@@ -117,9 +115,9 @@ it("does not award maps retrospectively when a pre-growth career reopens", () =>
 	);
 	if (!saved) throw new Error("unreadable career");
 	game.restore({ ...session, state: readCareer(session.state.setup, saved) });
-	expect(chemistry(game)).toEqual(before);
+	expect(bot()).toBe(6_000);
 	simulate(game);
-	expect(chemistry(game)).not.toEqual(before);
+	expect(bot()).toBeGreaterThan(6_000);
 });
 
 it("previews only a real change of starter including both jungle partners and a returning pair", () => {
@@ -156,8 +154,6 @@ it("previews only a real change of starter including both jungle partners and a 
 
 it("counts the maps the user drafts as those it does not", () => {
 	const drafted = start();
-	const value = () =>
-		chemistry(drafted).find(({ a }) => a === "forge-bot")?.value;
 	const own = () =>
 		[...(drafted.season()?.season?.records.values() ?? [])].filter(
 			({ teams }) => teams.includes("forge"),
@@ -172,7 +168,9 @@ it("counts the maps the user drafts as those it does not", () => {
 	expect(others).toHaveLength(0);
 	// It has its timeline: nothing to play again.
 	expect(record).toMatchObject({ pairValues: [], timeline: {} });
-	expect(value()).toBe(grown(FOREIGNERS, 60, record?.games.length ?? 0));
+	expect(stored(drafted, "forge-bot", "forge-support")).toBe(
+		afterMaps(...FOREIGNERS, 6_000, record?.games.length ?? 0),
+	);
 });
 
 it("starts a new pair at 40 and keeps what it earned after a separation", () => {
@@ -210,7 +208,7 @@ it("starts at the lowest of the real data", () => {
 		chemistry.map(({ value }) => value),
 	);
 	expect(NEW_PAIR).toBe(40);
-	expect(values.toSorted((a, b) => a - b)[0]).toBe(NEW_PAIR);
+	expect(values.sort((a, b) => a - b)[0]).toBe(NEW_PAIR);
 });
 
 it("grows fast at first and takes years to reach the cap", () => {
@@ -234,7 +232,11 @@ it("never falls, passes the cap or speeds up, whatever the order", async () => {
 				// A series or another cut of the same maps gives the same.
 				const last = afterMaps(a, b, next, second);
 				expect(last).toBe(afterMaps(a, b, value, first + second));
-				if (value >= 7_500) return expect(last).toBe(value);
+				expect(last).toBeGreaterThanOrEqual(value);
+				if (value >= 7_500) {
+					expect(last).toBe(value);
+					return;
+				}
 				expect(last).toBeLessThanOrEqual(7_500);
 				expect(next).toBeGreaterThanOrEqual(
 					afterMaps(...FOREIGNERS, value, first),
@@ -254,7 +256,7 @@ it("previews promoting a substitute without selling the starter", () => {
 	expect(starterChange(state, "top", sub)).toMatchObject({
 		outgoing: "forge-top",
 		incoming: "forge-sub",
-		lost: [{ partner: "forge-jungle", value: 70, target: 70, series: 46 }],
+		lost: [{ partner: "forge-jungle", value: 70, target: 70, series: 34 }],
 		recovered: [],
 	});
 });

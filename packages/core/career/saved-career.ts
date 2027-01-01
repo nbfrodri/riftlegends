@@ -245,7 +245,6 @@ export function readCareer(
 			recordRows: setup.recordRows,
 		},
 		moves,
-		true,
 	);
 	const running = read.season.season;
 	// Saved before the contracts: everyone signs in the club they are in now.

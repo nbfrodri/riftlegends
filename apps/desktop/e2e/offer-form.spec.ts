@@ -265,7 +265,7 @@ test("the offer names the broken pair and explains recovery by keyboard", async 
 		await open("Bin");
 		await button("Ofrecer").press("Enter");
 		const warning = dialog.getByRole("note", {
-			name: /Pierdes la química con Oner/,
+			name: /^Pierdes la química con Oner \(Jungla\)/,
 		});
 		await expect(warning).toBeVisible();
 		await expect.poll(() => misfits(dialog, 6)).toEqual([]);

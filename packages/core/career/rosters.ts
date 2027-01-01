@@ -39,16 +39,14 @@ const inClubs = <P extends Person>(people: readonly P[], clubs: Clubs) =>
 export function withRosterMoves(
 	career: Career,
 	moves: readonly Move[],
-	restoring = false,
 ): Career {
 	const { season, human } = career.season;
 	if (!season) return career;
 	const players = lastClubs(moves, "player");
 	const staff = lastClubs(moves, "staff");
 	if (!players.size && !staff.size) return career;
-	const newPairs = season.newPairs || (players.size > 0 && !restoring);
 	const squads = players.size
-		? withPlayers(career, season.content, players, newPairs)
+		? withPlayers(career, season.content, players)
 		: season.content;
 	const current = staff.size
 		? withStaff(career.content, squads, staff)
@@ -63,7 +61,7 @@ export function withRosterMoves(
 		season: {
 			...career.season,
 			...session,
-			season: { ...season, content: current, ...(newPairs && { newPairs }) },
+			season: { ...season, content: current },
 			...(human && {
 				human: {
 					...human,
@@ -89,7 +87,6 @@ function withPlayers(
 	{ content: original, development }: Career,
 	copy: SeasonContent,
 	moved: Clubs,
-	newPairs: boolean,
 ): SeasonContent {
 	const earlier = copy.roster?.players ?? [];
 	const clubs = new Map([
@@ -104,7 +101,6 @@ function withPlayers(
 		aged,
 		assigned.filter((p): p is AiContent["players"][number] => p.team !== null),
 		copy.pairs,
-		newPairs,
 	);
 	const { rosters } = indexContent(lineup.content);
 	const players = assigned.map((player) => ({

@@ -79,8 +79,6 @@ export interface SeasonContent extends LoadedContent {
 export interface RunningSeason {
 	/** Only closed years need a checkpoint. Their series are no longer in memory. */
 	readonly previousPairs?: PairValues;
-	/** After the first transfer with growth, new pairs start at zero. */
-	readonly newPairs?: boolean;
 	readonly year: number;
 	readonly seed: number;
 	readonly graph: StageGraph;

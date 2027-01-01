@@ -85,7 +85,7 @@ describe("the season inside the career (C3)", () => {
 			);
 		expect(career.query("market.outlook", { player: bin?.id })).toMatchObject({
 			actions: { offer: { refusal: null } },
-			chemistry: { lost: [{ partner: "Oner", series: 10 }] },
+			chemistry: { lost: [{ partner: "Oner", target: 74, series: 148 }] },
 		});
 	}, 60_000);
 });

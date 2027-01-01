@@ -45,6 +45,8 @@ export const savedSeriesRecord = z.looseObject({
 	score: z.tuple([count, count]),
 	winner: teamId,
 	seed: z.int(),
+	/** The chemistry of both lineups before it; absent before #1650. */
+	pairValues: z.array(z.int().min(0).max(100)).max(6).exactOptional(),
 });
 type SavedSeriesRecord = z.infer<typeof savedSeriesRecord>;
 
@@ -86,6 +88,8 @@ const runningSeason = z.looseObject({
 	records: z.array(seriesId),
 	humanTeam: teamId.optional(),
 	pending: seriesId.optional(),
+	/** In hundredths, as it opened; absent in the first season. */
+	previousPairs: z.map(z.string(), z.int().min(0).max(10_000)).exactOptional(),
 });
 
 const verdict = z.union([
@@ -288,7 +292,7 @@ export const closedSeasonOf = (row: string) => {
  * `SIM_VERSION` already does: do it whenever
  * `savedSeriesRecord` or the reading of these rows changes (#1966).
  */
-export const CLOSED_SEASON_CHECK = 1;
+export const CLOSED_SEASON_CHECK = 2;
 
 /**
  * Whether the years of the archived rows are the seasons a career closed:

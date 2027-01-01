@@ -16,7 +16,7 @@ export const chemistryChange = z.strictObject({
 	lost: z.array(
 		pair.extend({
 			target: z.int().positive().max(100),
-			series: z.int().nonnegative().nullable(),
+			series: z.int().positive().nullable(),
 		}),
 	),
 	recovered: z.array(pair),
