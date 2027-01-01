@@ -193,13 +193,26 @@ describe("the next series", () => {
 
 	test("with none left it says so and keeps the latest series", async () => {
 		careers.create({ name: "Forge" });
-		await open(
+		await open((apis) => {
 			overview(() => ({
 				day: 300,
 				next: null,
 				recent: [9, 8, 7, 2, 1].map((day) => played("shoal", day)),
-			})),
-		);
+			}))(apis);
+			// Its league is over too, or its next series would be to be decided.
+			withView(apis, "competition.ahead", () => []);
+			withView(apis, "competition.schedule", () => []);
+			withView(apis, "season.overview", (season) => ({
+				...season,
+				competitions: season.competitions.map((competition) => ({
+					...competition,
+					stages: competition.stages.map((stage) => ({
+						...stage,
+						status: "finished" as const,
+					})),
+				})),
+			}));
+		});
 		const series = within(await region("Próxima serie"));
 		expect(
 			series.getByText("No te quedan series esta temporada."),
