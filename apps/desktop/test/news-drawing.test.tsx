@@ -148,9 +148,12 @@ describe("the drawing of", () => {
 		expect(hasPlate(lost, "Keyd Stars")).toBe(true);
 		expect(hasPlate(lost, "Forge")).toBe(false);
 		cleanup();
-		const isLit = hasPlate(await upset("Keyd Stars", "forge"), "Keyd Stars");
-		// Who wins has its own side, which is light already.
-		expect(isLit).toBe(false);
+		// Who wins has its own side, which is light already: only its letter, if
+		// it has no logo, has to be dark.
+		const won = await upset("Keyd Stars", "forge");
+		expect(hasPlate(won, "Keyd Stars")).toBe(false);
+		const crest = won.getByRole("img", { name: "Keyd Stars" });
+		expect(crest.querySelector(".text-canvas")).not.toBeNull();
 	});
 
 	test("each crest of a final is on the dark side of its own club", async () => {

@@ -45,23 +45,23 @@ export function EvenCover({ sides: [one, other] }: { sides: [Side, Side] }) {
 	return (
 		<>
 			<Zone colour={darkZone(one.club)} />
-			<Slab colour={clubColours(one.club).field} left={15} width={34} />
+			<Slab colour={clubColours(one.club).field} left={13} width={34} />
 			<Slab
 				colour={areAlike(one.club, other.club) ? inTheDark(field, 42) : field}
-				left={51}
-				width={35}
+				left={49}
+				width={34}
 			/>
-			<Slab colour={darkZone(other.club)} left={87.2} />
+			<Slab colour={darkZone(other.club)} left={84.4} />
 			<Emblem club={one.club} on={darkZone(one.club)} />
 			<Portrait
 				id={one.player}
 				club={one.club}
-				className="absolute bottom-0 left-[14%] h-[92%] w-[36%]"
+				className="absolute bottom-0 left-[12%] h-[92%] w-[36%]"
 			/>
 			<Portrait
 				id={other.player}
 				club={other.club}
-				className="absolute bottom-0 left-[50%] h-[92%] w-[36%]"
+				className="absolute bottom-0 left-[48%] h-[92%] w-[36%]"
 			/>
 			<Emblem club={other.club} side="right" on={darkZone(other.club)} />
 		</>

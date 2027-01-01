@@ -13,7 +13,7 @@ import {
 	Slab,
 	Zone,
 } from "./cover-parts";
-import { Crest, display } from "./drawing-parts";
+import { display } from "./drawing-parts";
 import { useCast } from "./news-data";
 import { LEVELS } from "./news-people";
 
@@ -39,8 +39,9 @@ export function FiveCover({
 				<Zone colour={zone} />
 				<Slab colour={field} left={17} width={13} />
 				<Slab colour={field} left={70} width={13} />
-				<Crest
+				<CellCrest
 					club={club}
+					on={zone}
 					className="absolute inset-0 m-auto h-[58cqh] w-[34cqw]"
 				/>
 			</>

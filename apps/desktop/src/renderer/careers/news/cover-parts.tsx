@@ -2,7 +2,12 @@ import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { clubColours, crestGround, NIGHT } from "../../assets/club-colours";
+import {
+	clubColours,
+	crestGround,
+	LIGHT,
+	NIGHT,
+} from "../../assets/club-colours";
 import { TeamPhoto } from "../../assets/team-photo";
 import {
 	type CardKind,
@@ -63,8 +68,9 @@ export const CellCrest = ({
 		club={club}
 		className={cn(
 			className,
-			crestGround(club, on) !== on &&
-				"bg-[#e9edf8] p-[calc(5*var(--u))] text-canvas",
+			// Of a club without a logo, whose letter has no colour.
+			crestGround(club, on) === LIGHT && "text-canvas",
+			crestGround(club, on) !== on && "bg-[#e9edf8] p-[calc(5*var(--u))]",
 		)}
 	/>
 );

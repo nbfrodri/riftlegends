@@ -35,6 +35,8 @@ const same = (size: string) => ({ short: size, long: size });
 /** The figure in a block at the left of the text. */
 const BLOCK =
 	"flex-col items-center justify-center gap-[calc(3*var(--u))] px-[calc(10*var(--u))]";
+/** The figure before what it counts, or over it if both do not fit. */
+const BEFORE = "flex-wrap content-center items-center gap-y-[calc(3*var(--u))]";
 const BESIDE = "mx-[calc(13*var(--u))] justify-center";
 const UNDER = "mx-[calc(14*var(--u))] mt-[calc(11*var(--u))]";
 const TITLE = "[font-size:calc(16*var(--u))]";
@@ -44,7 +46,10 @@ const LOOKS: Readonly<Record<TileShape, Look>> = {
 		tile: "flex-row-reverse",
 		picture: "h-full w-[52%] shrink-0",
 		foot: "min-w-0 flex-1 flex-col",
-		mark: "h-[37%] max-h-[calc(74*var(--u))] items-center gap-[calc(8*var(--u))] px-[calc(14*var(--u))]",
+		mark: cn(
+			"h-[37%] max-h-[calc(74*var(--u))] gap-x-[calc(8*var(--u))] px-[calc(14*var(--u))]",
+			BEFORE,
+		),
 		figure: same("[font-size:calc(32*var(--u))]"),
 		text: UNDER,
 		title: TITLE,
@@ -54,7 +59,10 @@ const LOOKS: Readonly<Record<TileShape, Look>> = {
 		tile: "flex-col",
 		picture: "w-full flex-1",
 		foot: "h-[42%] shrink-0 flex-col",
-		mark: "h-[calc(82*var(--u))] items-center gap-[calc(9*var(--u))] px-[calc(16*var(--u))]",
+		mark: cn(
+			"h-[calc(82*var(--u))] gap-x-[calc(9*var(--u))] px-[calc(16*var(--u))]",
+			BEFORE,
+		),
 		figure: same("[font-size:calc(42*var(--u))]"),
 		text: UNDER,
 		title: "[font-size:calc(21*var(--u))]",

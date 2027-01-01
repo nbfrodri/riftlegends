@@ -229,12 +229,20 @@ const Columns = ({
 	</div>
 );
 
-/** One over the other: with more than a few, without their picture. */
+/**
+ * One over the other: with more than a few, without their picture. Each has
+ * room for three lines, and what does not fit is scrolled to.
+ */
 const Aside = ({ shape, ...tiles }: Tiles & { shape: TileShape }) =>
 	tiles.items.length > 0 && (
 		<Others
 			{...tiles}
-			className="grid min-h-0 flex-1 auto-rows-fr gap-2"
+			className={cn(
+				"grid min-h-0 flex-1 gap-2",
+				shape === "line"
+					? "scroll-edge-[16px] auto-rows-[minmax(calc(62*var(--u)),1fr)]"
+					: "auto-rows-fr",
+			)}
 			placeOf={() => ({ shape })}
 		/>
 	);

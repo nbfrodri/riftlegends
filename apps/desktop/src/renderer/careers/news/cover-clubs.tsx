@@ -8,7 +8,7 @@ import { competitionName } from "../../competition/names";
 import { Stand, StandCrests } from "../../fans/stand";
 import { useMoney } from "../../money";
 import { CellCrest, Night, Slab, Zone } from "./cover-parts";
-import { Crest, DIM } from "./drawing-parts";
+import { DIM } from "./drawing-parts";
 import { useCast } from "./news-data";
 import type { FigureOf } from "./news-people";
 
@@ -125,10 +125,18 @@ export function VersusCover({
 			<Slab colour={clubColours(other).field} left={50} width={6} />
 			<Slab colour={clubColours(other).zone} left={57.4} />
 			<span className={cn(place, "left-[11%]")}>
-				<Crest club={one} className="h-[54cqh] w-[24cqw]" />
+				<CellCrest
+					club={one}
+					on={clubColours(one).zone}
+					className="h-[54cqh] w-[24cqw]"
+				/>
 			</span>
 			<span className={cn(place, "right-[9%]")}>
-				<Crest club={other} className="h-[54cqh] w-[24cqw]" />
+				<CellCrest
+					club={other}
+					on={clubColours(other).zone}
+					className="h-[54cqh] w-[24cqw]"
+				/>
 			</span>
 		</>
 	);
