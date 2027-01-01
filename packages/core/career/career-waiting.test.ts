@@ -2,6 +2,7 @@ import { careerFacts, careerViews } from "@rift-legends/contracts";
 import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { stageKey } from "../competition/stage-model";
+import { lazy } from "../test/lazy";
 import type { Career } from "./career";
 import {
 	careerCore,
@@ -82,15 +83,8 @@ const withLastSplit = (formats: SeasonFormats): SeasonFormats => {
 	}));
 };
 
-/**
- * Forge, at 0, misses every objective by far. Its board already had a bad
- * season, so the second miss of three sacks the user in 2027 as a repeated
- * failure, with a whole split of Forge still to play.
- */
-function sackedMidSeason(
-	content = forgeAt(0),
-	before: (game: Game) => Fact[] = () => [],
-) {
+/** The year before: Forge, at 0, misses its only objective by far. */
+function badYear(content = forgeAt(0)) {
 	const game = careerCore({ fictional: content });
 	const facts = game.send("career.create", {
 		team: "forge",
@@ -98,6 +92,21 @@ function sackedMidSeason(
 		seed: 7,
 	});
 	facts.push(...playToTheEnd(game, "forge"));
+	return { session: game.session(), facts };
+}
+
+/**
+ * Forge misses every objective of the next year too. The second miss of three
+ * sacks the user in 2027 as a repeated failure, with a whole split of Forge
+ * still to play.
+ */
+function sackedMidSeason(
+	year: ReturnType<typeof badYear>,
+	before: (game: Game) => Fact[] = () => [],
+) {
+	const game = careerCore();
+	game.restore(year.session);
+	const facts = [...year.facts];
 	const { season } = careerOf(game);
 	if (!season.season) throw new Error("no season");
 	const { history, formats } = sackable(season.season.formats);
@@ -128,9 +137,10 @@ function sackedMidSeason(
 }
 
 /** Played once: a session is a value, and every test goes on from its own. */
+const firstYear = lazy(() => badYear());
 let played: ReturnType<typeof sackedMidSeason> | undefined;
 function sacked() {
-	played ??= sackedMidSeason();
+	played ??= sackedMidSeason(firstYear());
 	const game = careerCore();
 	game.restore(played.session);
 	return { game, facts: [...played.facts], block: played.block };
@@ -159,7 +169,10 @@ function atTheEnd() {
 	return { game, facts: [...rest.facts] };
 }
 
-// Two seasons are too much for the first test that needs them.
+// Two seasons are too much for the first test that needs them: a hook a part.
+beforeAll(() => {
+	firstYear();
+});
 beforeAll(() => {
 	sacked();
 });
@@ -427,12 +440,11 @@ describe("W3 the career ends with no club when the season starts", () => {
 			);
 	});
 
-	it("ends or goes on by the user's answers, with any seed", async () => {
-		await fc.assert(
-			fc.property(
-				fc.integer({ min: 0, max: 2 ** 32 - 1 }),
-				fc.nat(3),
-				(seed, accepted) => {
+	it.each([0, 1, 2, 3])(
+		"ends or goes on by the user's answers, with any seed (offer %i)",
+		async (accepted) => {
+			await fc.assert(
+				fc.property(fc.integer({ min: 0, max: 2 ** 32 - 1 }), (seed) => {
 					const { game } = preseason(seed);
 					const { offers } = careerOf(game);
 					const taken = offers[accepted];
@@ -445,11 +457,11 @@ describe("W3 the career ends with no club when the season starts", () => {
 						!taken,
 					);
 					expect(careerOf(game).ended).toBe(taken ? null : "unemployed");
-				},
-			),
-			{ numRuns: 25 },
-		);
-	});
+				}),
+				{ numRuns: 7 },
+			);
+		},
+	);
 });
 
 describe("the open offers (#1104)", () => {
@@ -594,7 +606,10 @@ describe("W5 a career read back is where it was (#1105)", () => {
 it("a sacked user leaves the staff's posts to the club's AI (#1941)", () => {
 	const content = forgeAt(0)();
 	const { session, facts, block } = sackedMidSeason(
-		() => ({ ...content, match: { ...content.match, staff: [...STAFF] } }),
+		badYear(() => ({
+			...content,
+			match: { ...content.match, staff: [...STAFF] },
+		})),
 		(game) => {
 			// Room for the new wage: those of the players extended a year went up
 			// (#1618).
