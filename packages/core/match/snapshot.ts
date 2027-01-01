@@ -1,10 +1,4 @@
-import {
-	type MapSnapshot,
-	type MatchEvent,
-	ROLES,
-	type Side,
-} from "@rift-legends/contracts";
-import { creepScore } from "./creep-score";
+import type { MapSnapshot, MatchEvent, Side } from "@rift-legends/contracts";
 import { levelIn } from "./experience";
 import { itemsIn } from "./items";
 import { pitTimers } from "./pits";
@@ -81,10 +75,8 @@ export function trackSnapshots(initial: MatchState) {
 					{ kills, deaths, assists },
 					gold,
 					_damage,
-					farmGold,
+					cs,
 				) => {
-					const perMinute = stats.farmPerMinute[ROLES.indexOf(role)] ?? 0;
-					const cs = creepScore(role, farmGold, perMinute);
 					const { respawnAt, ultReadyAt, spells } = state[side].players[role];
 					return {
 						player,

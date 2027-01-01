@@ -17,6 +17,7 @@ import { farmed } from "./economy";
 import { decisive } from "./explain";
 import { fictionalMatchContent } from "./fixtures/content";
 import { PLAYER_FORM } from "./form";
+import { jungleFarm } from "./jungle-farm";
 import { type Contest, LANE_CONTESTS, playMatch } from "./loop";
 import { playerStats } from "./player-stats";
 import type { EventFact, Teams } from "./stats";
@@ -43,6 +44,7 @@ const teams: Teams = {
 		champions: ids("bc"),
 		kinds: noKinds,
 		vision: visionOf(60),
+		farming: 50,
 		form: averageDay,
 	},
 	red: {
@@ -51,6 +53,7 @@ const teams: Teams = {
 		champions: ids("rc"),
 		kinds: noKinds,
 		vision: visionOf(60),
+		farming: 50,
 		form: averageDay,
 	},
 };
@@ -192,6 +195,7 @@ function playGame(seed: number) {
 			champions: champions(blue.players),
 			kinds: blue.kinds,
 			vision: blue.vision,
+			farming: blue.farming,
 			form: blue.form,
 		},
 		red: {
@@ -200,6 +204,7 @@ function playGame(seed: number) {
 			champions: champions(red.players),
 			kinds: red.kinds,
 			vision: red.vision,
+			farming: red.farming,
 			form: red.form,
 		},
 	};
@@ -248,15 +253,17 @@ describe("M4 · gold and kills add up", () => {
 				),
 			);
 			// A victim does not farm while he is down (plan 08, #528).
-			const down = deadThrough(
-				game.events,
-				slots,
-				farmed(rules.economy.passive),
-				20,
-			);
+			const { gold: farm } = jungleFarm(rules.economy.passive, {
+				blue: game.teams.blue.farming,
+				red: game.teams.red.farming,
+			});
+			const down = deadThrough(game.events, slots, farm, 20);
+			// What a jungler farms over the role, at his rival's cost (#2247).
+			const extra = (side: Side) =>
+				20 * (sum([...farm[side]]) - rules.economy.passive);
 			const gold = (team: string, side: Side) =>
 				sum(stats.filter((p) => p.team === team).map((p) => p.gold)) -
-				(total(game.events, side, 20) - sum(down[side]));
+				(total(game.events, side, 20) + extra(side) - sum(down[side]));
 			expect(gold("forge", "blue")).toBe(0);
 			expect(gold("shoal", "red")).toBe(0);
 		}

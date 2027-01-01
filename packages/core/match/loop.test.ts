@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { fictionalContent } from "../ai/fixtures/content";
 import { lazy } from "../test/lazy";
 import { deadThrough } from "./dead-passive";
-import { farmed } from "./economy";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { type Contest, LANE_CONTESTS, playMatch, playMinute } from "./loop";
@@ -144,7 +143,7 @@ describe("lanes and jungle", () => {
 	});
 
 	it("keeps gold and kills equal to passive income plus the events", () => {
-		const { passive } = fictionalMatchContent.rules.economy;
+		const { farm, slots } = played().state.context;
 		for (const side of ["blue", "red"] as const) {
 			const fromEvents = played().events.reduce(
 				(sum, e) => sum + e.gold[side],
@@ -153,10 +152,11 @@ describe("lanes and jungle", () => {
 			// A player down loses the passive income of those seconds (#528).
 			const down = deadThrough(
 				played().events,
-				played().state.context.slots,
-				farmed(passive),
+				slots,
+				farm,
 				played().state.minute,
 			)[side].reduce((sum, gold) => sum + gold, 0);
+			const passive = farm[side].reduce((sum, gold) => sum + gold, 0);
 			expect(played().state[side].gold).toBe(
 				passive * played().state.minute + fromEvents - down,
 			);

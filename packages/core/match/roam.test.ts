@@ -141,8 +141,11 @@ describe("V16 · roams", () => {
 			causes: [{ key: "roaming", points: 1 }],
 			roamer: "mid",
 		};
-		const lost = deadNow(roam, slots, farm);
-		expect(lost.blue[mid]).toBe(idiv((farm[mid] ?? 0) * 30, 60));
+		const lost = deadNow(roam, slots, farm, {
+			blue: state.blue.players,
+			red: state.red.players,
+		});
+		expect(lost.blue[mid]).toBe(idiv((farm.blue[mid] ?? 0) * 30, 60));
 		expect(lost.blue.filter((_, i) => i !== mid).every((n) => n === 0)).toBe(
 			true,
 		);

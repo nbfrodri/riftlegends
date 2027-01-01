@@ -74,6 +74,7 @@ const real = {
 	K72: 1,
 	K73: 5,
 	K74: 2,
+	K75: 1,
 };
 const expected = {
 	control: common,

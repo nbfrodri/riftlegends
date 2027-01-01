@@ -44,8 +44,8 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | M2 | Fuera de la carrera no hay barra lateral; cada modo lleva un botón «Menú principal» que vuelve al menú ([P1](#5-decisiones-del-usuario-01-12-2026)). Va en una barra de la página bajo la barra de la ventana, con las secciones del modo como pestañas a la derecha (#833) | Un torneo en curso se conserva al volver al menú mientras la app está abierta, como hoy |
 | M3 | «Mi club», debajo de Correo, abre la ficha del equipo actual y queda marcado. «Volver» recupera la pantalla anterior | Tras cambiar de club abre el nuevo. Sin club desaparece. La barra cabe plegada y desplegada a 1280×720 |
 | M4 | La cabecera muestra la fecha. El escudo y el nombre abren la misma ficha que «Mi club» | Barra plegada: solo el escudo y el nombre en el tooltip |
-| M5 | «Menú principal» desde la carrera cierra su sesión (ya guardada) y vuelve al menú; «Continuar» la reabre en el mismo punto | Con la serie del usuario a medias, vuelve al mismo paso del draft (plan 13, D2) |
-| M6 | Ajustes abierto desde la carrera vuelve a la carrera con «Volver»; abierto desde el menú, al menú | La pestaña se conserva (plan 32, P2) |
+| M5 | «Menú principal» desde la carrera cierra su sesión (ya guardada) y vuelve al menú; «Continuar» la reabre en el mismo punto | Con la serie del usuario a medias, confirma antes y dice por dónde seguirá; vuelve al mismo paso (plan 13, D2 y #2239) |
+| M6 | Ajustes abierto desde la carrera vuelve a la carrera con «Volver»; abierto desde el menú, al menú | La pestaña se conserva (plan 32, P2). A mitad de una serie no pregunta y «Volver» deja en el mismo paso (#2239) |
 
 ### Elegir equipo (`packages/core/career`, pantalla)
 
@@ -211,9 +211,19 @@ Diálogo nativo (`<dialog>` modal, como la ceremonia del sorteo). Datos: `career
 | Previa (S1) | `careers/pre-series.tsx`: se abre al parar en tu serie. Rival, competición y fase, Bo y fearless (`career.overview.next.fearless`, el del formato de su competición), forma de los dos (`team.profile`, «Sin series» si no hay) y el head-to-head de la temporada o «Primer enfrentamiento de la temporada.». «Cerrar» o Esc la cierran: «Continuar» la vuelve a abrir sin jugar nada y dice en su descripción que tu serie espera |
 | Head-to-head | `career.headToHead { opponent }` lo responde el host (no el núcleo) desde `projections_head_to_head` del año de la temporada, con tu equipo primero; antes de la carrera, `null`. Catálogo `careerSessionQueries` |
 | Balance en Roles (#764) | `career.playerRecords { players }` lo responde el host desde `projections_players`: victorias y derrotas de cada jugador con cada campeón sumadas en todas las temporadas; antes de la carrera, `null`. Roles lo pide por quinteto y lo muestra como «Carrera» |
-| «Jugar el draft» (S2) | `season.playSeries` con el temporizador de Ajustes. El draft se juega dentro del layout de la carrera; mientras dura, «Continuar» y las secciones quedan desactivadas («Tu serie está en juego.»), y Ajustes y «Menú principal» siguen. El resultado sale con «Volver a Inicio» |
+| «Jugar el draft» (S2) | `season.playSeries` con el temporizador de Ajustes. El draft se juega dentro del layout de la carrera; mientras dura, «Continuar» y las secciones quedan desactivadas («Tu serie está en juego.»), y Ajustes y «Menú principal» siguen. El resultado sale con «Volver a Inicio» o por la barra lateral (#2239) |
 | Reabrir a mitad | `season.seriesInPlay` (núcleo) da la serie en juego y sus hechos desde `series.started`, o `null`. El layout lo pide al abrir la sesión, así que la carrera vuelve al mismo paso del draft |
 | «Que lo juegue el coach» (S3) | `season.simulateSeries`, una sola vez aunque se pulse dos (los botones esperan la respuesta; un reintento con la misma `expectedPosition` responde lo mismo, también tras reabrir). Abre `/carrera/serie/$series` y «Volver» lleva a Inicio |
+
+**Hecho en #2239 (salir de una serie):**
+
+| Qué | Cómo |
+| --- | --- |
+| Serie decidida | Al caer el último nexo en pantalla, la barra lateral queda libre. Ir a una sección o «Continuar» cierra la serie como «Volver a Inicio»; la reunión, la plaza en Worlds o el aviso del mercado salen una vez, sobre la sección elegida. Antes de ese momento sigue bloqueada, y su club, fecha y número de Correo son los de antes de la serie, para no desvelar el resultado |
+| «Menú principal» a mitad | `careers/leave-series.tsx`: el diálogo de confirmar de la app. «Tu serie está guardada. Seguirás en el draft del mapa 2.», con «Seguir jugando» (foco inicial, también con Escape) y «Salir al menú». Con la serie decidida no pregunta, y al volver sigue en su resultado. Si el draft no se puede leer, sale sin preguntar |
+| Reanudar | El núcleo ya ha jugado el mapa cuando ves su partida. `careers/series-mark.ts` guarda en los ajustes de la app, por carrera, si mirabas la partida o su resultado, y qué reuniones y plazas se habían contado ya: las que trae el último mapa salen una vez, después de verlo. Tras cerrar la carrera o la app, el mapa empieza de nuevo con el mismo resultado. La marca se descarta si no es de la última serie o si el guardado es anterior (copia restaurada), y se borra con la carrera; «Restablecer ajustes» la conserva. Sin ella, sigue en el paso siguiente |
+| Ajustes | Sin preguntar. La partida sigue en el mismo segundo y en pausa; el segundo solo vive en memoria |
+| Barra lateral en la serie | `careers/sidebar-expanded.ts`: se contrae sola al jugar o ver una serie (también en `/carrera/serie/$series`, entera, sin moverse al cambiar de pestaña) y al salir vuelve a como estaba. Lo que se cambie a mano (botón o Alt+B) vale para esa serie y no toca la preferencia guardada. Entra ya contraída, sin animación, para no recolocar el tablero ni el mapa a mitad |
 
 ### Directiva
 
