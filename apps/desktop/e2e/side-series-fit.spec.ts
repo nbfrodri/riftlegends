@@ -82,7 +82,10 @@ async function reachMapFive(
 		await page
 			.getByRole("heading", { level: 2, name: /^Victoria de / })
 			.waitFor();
-		if (await page.getByText("Ganador de la serie", { exact: true }).count()) {
+		// It names the banner of a decided series; no text says it.
+		if (
+			await page.getByRole("region", { name: "Ganador de la serie" }).count()
+		) {
 			await button("Menú principal").click();
 			return false;
 		}
