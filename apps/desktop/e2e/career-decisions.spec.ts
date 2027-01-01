@@ -198,8 +198,13 @@ const cutIn = (tile: Locator) =>
 		});
 	});
 
-for (const systemLocale of ["es-ES", "en-US"] as const)
-	test(`every story next to a decision can be read in ${systemLocale}`, async ({
+// Six are the most that keep their detail, and eight, the most there are.
+for (const [systemLocale, count, promises] of [
+	["es-ES", 8, [promise("first"), promise("second")]],
+	["en-US", 8, [promise("first"), promise("second")]],
+	["es-ES", 6, []],
+] as const)
+	test(`the ${count} stories next to a decision can be read in ${systemLocale}`, async ({
 		playwright,
 	}, info) => {
 		test.slow();
@@ -210,8 +215,8 @@ for (const systemLocale of ["es-ES", "en-US"] as const)
 		try {
 			await askedInstead(app, { asker: "press" });
 			await withNewsOf(app, {
-				items: fullWeek(),
-				promises: [promise("first"), promise("second")],
+				items: fullWeek().slice(-count),
+				promises,
 			});
 			await page.setViewportSize({ width: 1280, height: 720 });
 			await enterAgain(app, page);
@@ -219,7 +224,7 @@ for (const systemLocale of ["es-ES", "en-US"] as const)
 			const stories = page
 				.getByRole("list", { name: /^(Más noticias|More news)$/ })
 				.getByRole("button");
-			await expect(stories).toHaveCount(8);
+			await expect(stories).toHaveCount(count);
 			for (const story of await stories.all()) {
 				await story.scrollIntoViewIfNeeded();
 				await expect(story).toBeInViewport({ ratio: 1 });

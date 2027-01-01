@@ -1,6 +1,7 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { careersCore } from "./careers-core";
+import { challenge, withDecisions } from "./decision-kit";
 import { isInSuit, newsItem, withNews } from "./news-kit";
 import { openCareer } from "./open-career";
 
@@ -82,5 +83,45 @@ describe("a tile", () => {
 	test("has the crest of a club when nobody knows who played", async () => {
 		const { drawn } = await tileOf({ clubs: ["forge"] });
 		expect(drawn).toEqual(["Forge"]);
+	});
+});
+
+describe("next to a decision, what a transfer cost", () => {
+	const signing = {
+		...{ class: "transfer", template: "transfer" },
+		values: { club: "forge", rival: "shoal", fee: 340_000 },
+		figure: { kind: "move", from: "shoal", to: "forge" },
+	};
+	async function besideDecision(count: number) {
+		careers.create({ name: "Forge" });
+		const apis = careers.apis();
+		const items = Array.from({ length: count }, () => newsItem(signing));
+		withNews(apis, [{ year: 2026, monday: -3, weeks: [items] }]);
+		withDecisions(apis, challenge({ asker: "press" }));
+		const { user, sidebar } = await openCareer({
+			...careers,
+			apis: () => apis,
+		});
+		await user.click(sidebar.getByRole("button", { name: /^Noticias/ }));
+		await screen.findByRole("button", { name: "Responder" });
+		const list = screen.getByRole("list", { name: "Más noticias" });
+		const [tile] = within(list).getAllByRole("button");
+		if (!tile) throw new Error("There is no story next to the decision");
+		return within(tile);
+	}
+
+	test("is explained by its detail while there is room for it", async () => {
+		const tile = await besideDecision(6);
+		const detail = tile.getByText(/^Llega de Shoal por 0,34/);
+		expect(detail.className).not.toContain("sr-only");
+		expect(tile.queryByText("traspaso")).toBeNull();
+	});
+
+	test("says what it is when only the headline fits", async () => {
+		const tile = await besideDecision(8);
+		const detail = tile.getByText(/^Llega de Shoal por 0,34/);
+		expect(detail.className).toContain("sr-only");
+		expect(tile.getByText(/^0,34\sM\$$/)).toBeTruthy();
+		expect(tile.getByText("traspaso")).toBeTruthy();
 	});
 });
