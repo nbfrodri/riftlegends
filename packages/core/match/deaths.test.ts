@@ -9,7 +9,6 @@ import type { Contest, ContestEvent } from "./contests/contest";
 import { ASSIST_WINDOW } from "./contests/fights";
 import { kill } from "./contests/lane";
 import { respawnTime } from "./death-timer";
-import { farmed } from "./economy";
 import { fictionalMatchContent } from "./fixtures/content";
 import { matchSetup } from "./fixtures/setup";
 import { MATCH_CONTESTS, playMatch, playMinute } from "./loop";
@@ -240,14 +239,15 @@ describe("a dead player loses the passive gold of the time he is down (#528)", (
 		const respawn = events[0]?.kills[0]?.respawnAt as number;
 		// Minute 1, second 0, level 1: 10 s down.
 		expect(respawn).toBe(10);
-		const income = rules.economy.passive;
-		const farm = farmed(income);
-		const top = farm[ROLES.indexOf("top")] as number;
+		const { farm } = state.context;
+		const income = (side: "blue" | "red") =>
+			farm[side].reduce((sum, gold) => sum + gold, 0);
+		const top = farm.red[ROLES.indexOf("top")] as number;
 		const lost = (top * 10 - ((top * 10) % 60)) / 60;
 		expect(lost).toBeGreaterThan(0);
 		expect(state.red.paid[ROLES.indexOf("top")]).toBe(top - lost);
-		expect(state.red.gold).toBe(income - lost);
-		expect(state.blue.gold).toBe(income + (events[0]?.gold.blue ?? 0));
+		expect(state.red.gold).toBe(income("red") - lost);
+		expect(state.blue.gold).toBe(income("blue") + (events[0]?.gold.blue ?? 0));
 	});
 
 	it("the stats rebuilt from the facts agree with the state", () => {

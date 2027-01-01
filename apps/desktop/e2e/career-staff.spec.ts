@@ -70,11 +70,12 @@ test("the assistant promoted to head coach stays there in every view, the next d
 		// The market's days come first, one press each (plan 17, W6).
 		const series = page.getByRole("dialog", { name: /^Your series against / });
 		await advanceToSeries(page, day, series);
-		await answer(/^Your series against /, "Let the coach play it");
-		await expect(
-			page.getByRole("button", { name: "Back", exact: true }),
-		).toBeVisible({ timeout: 60_000 });
 		const before = await date.getAttribute("datetime");
+		await answer(/^Your series against /, "Let the coach play it");
+		// The series on screen folds the sidebar, and its date with it (#2239).
+		await page
+			.getByRole("button", { name: "Back", exact: true })
+			.click({ timeout: 60_000 });
 		await day.click();
 		await expect(date).not.toHaveAttribute("datetime", before ?? "", {
 			timeout: 60_000,

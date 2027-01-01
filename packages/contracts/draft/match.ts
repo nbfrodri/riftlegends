@@ -176,6 +176,13 @@ export const matchStartedFact = {
 	blue: id,
 	red: id,
 	profiles: perSide(teamProfile),
+	/**
+	 * The Farming of both junglers and how much faster blue's clears for it, per
+	 * 10,000; red's, as much slower (#2247). Games before version 90 lack it.
+	 */
+	jungle: z
+		.strictObject({ farming: perSide(z.int()), edge: z.int() })
+		.optional(),
 };
 
 /** The elements of the dragons (plan 35, #910). */

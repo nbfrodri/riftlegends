@@ -90,14 +90,21 @@ En la previa ves la personalidad y el nivel del coach rival. En playoffs, finale
 
 La previa dice también tu [probabilidad de ganar la serie](draft.md#probabilidad-de-victoria), según tu analista. No hace falta esperar a que termine de calcularse.
 
-En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defecto) o «Simular» (siempre delega). Una serie empezada no se abandona.
+En **Ajustes > Partida**, «Al llegar tu serie» puede ser «Parar» (por defecto) o «Simular» (siempre delega). Una serie empezada no se abandona, pero puedes dejarla a medias:
+
+- **Ajustes:** «Volver» te deja en el mismo paso. Si estabas viendo la partida, sigue en el mismo segundo y en pausa.
+- **Menú principal:** te pregunta antes y dice por dónde seguirás, por ejemplo «Seguirás en el draft del mapa 2». La serie ya está guardada. Si estabas viendo la partida, ese mapa empieza de nuevo con el mismo resultado.
+- **Al acabar la serie,** la barra lateral queda libre: ve a cualquier sección o pulsa «Continuar», sin pasar por «Volver a Inicio». Si la directiva tiene algo que decirte, la reunión sale igual.
+- **Más sitio para la serie:** la barra lateral se contrae sola mientras la juegas o la ves, y al salir vuelve a como la tenías. Si la abres a mano (el botón o Alt+B), se queda abierta hasta que acabe esa serie.
 
 ## Qué ves en pantalla
 
 | Dónde | Qué |
 | --- | --- |
 | Barra lateral | Escudo, nombre del equipo, fecha del juego, «Continuar» y «Un día». Inicio, [Correo](correo.md) con el número de lo que espera tu respuesta, Calendario, [Plantilla](plantilla.md), [Staff](staff.md#quién-ocupa-cada-puesto), [Mercado](mercado.md), [Finanzas](finanzas.md), [Competición](competicion.md), [Ranking](ranking.md), Campeones, Base de datos, Tu trayectoria, [Noticias](noticias.md) e [Historial](historial.md). Entrenamiento, «Próximamente» |
-| Inicio | Arriba, tu próxima serie: los dos equipos, sus titulares, su puesto en la liga y en el mundo y sus últimas 5 series, con la más reciente primero (clic en el rival para verlo, o en una serie para ver su resultado). Debajo, los avisos: fallos, lo que espera tu respuesta (ofertas y peticiones, primero lo que caduca antes), plazas de Worlds que ganan otras ligas y cambios de manager. Salen los cuatro primeros; un aviso de algo que espera tu respuesta abre su mensaje en [Correo](correo.md), que guarda el resto. Abajo, la directiva (confianza, dinero y objetivos), tu clasificación y el ranking mundial |
+| Inicio | Arriba, tu próxima serie: los dos equipos, sus titulares, su puesto en la liga y en el mundo y sus últimas 5 series, con la más reciente primero (clic en el rival para verlo, o en una serie para ver su resultado). Debajo, los avisos: fallos, lo que espera tu respuesta (ofertas y peticiones, primero lo que caduca antes), plazas de Worlds que ganan otras ligas y cambios de manager. Salen los cuatro primeros; un aviso de algo que espera tu respuesta abre su mensaje en [Correo](correo.md), que guarda el resto. Abajo, la directiva (confianza, dinero y objetivos), tu tabla o cuadro y el ranking mundial |
+| Inicio, tu tabla | Sobre las filas, si tu equipo está «Dentro por ahora», «Fuera por ahora» o en play-in, y cuántas plazas hay. «Clasificado» y «Eliminado» solo salen cuando ningún resultado puede cambiarlo; si depende de un empate sin resolver, sigue «por ahora». Una línea más clara marca en la tabla dónde acaban las plazas |
+| Inicio, tu cuadro | En una eliminatoria, tus cruces con su marcador, el siguiente rival (o «Por decidir») y adónde vas si ganas y si pierdes. Al acabar, hasta dónde llegaste, hasta tu siguiente serie de liga. Pulsa un resultado para abrir la serie, o «Ver cuadro» |
 | Inicio, sin equipo | Quién te despidió y por qué, qué falta para seguir, tu reputación y tus clubes |
 | Tu trayectoria | Cada temporada con su club, fechas, puestos, objetivos y trofeos; al lado, tu reputación y los totales |
 | Fin de temporada | El resumen de objetivos; «Continuar» abre la pretemporada del año siguiente |

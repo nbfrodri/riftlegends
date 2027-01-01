@@ -3,7 +3,11 @@ import { useTranslation } from "react-i18next";
 import { panel, panelTable, panelTitle } from "./classes";
 import { MIN_LEAD_SCALE } from "./face-to-face-gold-lead";
 import { FaceToFaceHeaders } from "./face-to-face-headers";
-import { FaceToFaceRow, type LanePlayer } from "./face-to-face-row";
+import {
+	FaceToFaceRow,
+	type JungleFarm,
+	type LanePlayer,
+} from "./face-to-face-row";
 import { type TeamNames, useGoldFormat } from "./scoreboard";
 import type { SpellTimer, UltTimer } from "./spell-timers";
 
@@ -31,6 +35,7 @@ export function FaceToFace({
 	downFraction,
 	spells,
 	ults,
+	jungle,
 }: {
 	snapshot: MapSnapshot;
 	lineup: ReadonlyMap<string, LanePlayer>;
@@ -45,6 +50,8 @@ export function FaceToFace({
 	spells?: ReadonlyMap<string, readonly SpellTimer[]> | undefined;
 	/** Each player's ultimate and its cooldown (#1183). */
 	ults?: ReadonlyMap<string, UltTimer> | undefined;
+	/** The junglers' Farming; unknown in older logs (#2247). */
+	jungle?: JungleFarm | undefined;
 }) {
 	const { t } = useTranslation();
 	const format = useGoldFormat();
@@ -101,6 +108,7 @@ export function FaceToFace({
 							downFraction={downFraction}
 							spells={spells}
 							ults={ults}
+							jungle={jungle}
 							names={names}
 							scale={scale}
 							format={format}

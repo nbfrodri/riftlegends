@@ -1,7 +1,17 @@
-import { type MatchEvent, ROLES, type Side } from "@rift-legends/contracts";
+import {
+	type MatchEvent,
+	ROLES,
+	type Role,
+	type Side,
+} from "@rift-legends/contracts";
 import { max, min } from "../math";
 import type { Slot } from "./economy";
-import { killSecond, minuteOfSecond } from "./player-state";
+import {
+	farmsAt,
+	killSecond,
+	minuteOfSecond,
+	type SidePlayers,
+} from "./player-state";
 
 const MINUTE = 60;
 
@@ -49,18 +59,20 @@ export function awayOf(event: MatchEvent) {
  * What the kills of an event take at once: the seconds each victim is down in
  * the minute he dies in, and a roamer's seconds away from his lane (E6). A kill that spills into the next minute leaves all of
  * it to that minute (see `earnPassive`). Older kills, without `respawnAt`,
- * take nothing.
+ * take nothing. `players`, as they come to the event: who was not back at his
+ * farm yet only loses what he had not lost (#2247).
  */
 export function deadNow(
 	event: MatchEvent,
 	slots: ReadonlyMap<string, Slot>,
-	farm: readonly number[],
+	farm: Readonly<Record<Side, readonly number[]>>,
+	players: Readonly<Record<Side, SidePlayers>>,
 ): Record<Side, number[]> {
 	const lost = emptyLoss();
 	const away = awayOf(event);
 	if (away)
 		lost[away.side][away.index] = lostInMinute(
-			farm[away.index] as number,
+			farm[away.side][away.index] as number,
 			away.from,
 			away.to,
 			event.minute,
@@ -71,9 +83,16 @@ export function deadNow(
 		const died = killSecond(event, kill);
 		const minute = minuteOfSecond(died);
 		if (minute !== event.minute) continue;
-		lost[slot.side][slot.index] =
-			(lost[slot.side][slot.index] as number) +
-			lostInMinute(farm[slot.index] as number, died, kill.respawnAt, minute);
+		const { side, index } = slot;
+		const last = players[side][ROLES[index] as Role].idle.at(-1);
+		const idle = (from: number, to: number) =>
+			lostInMinute(farm[side][index] as number, from, to, minute);
+		const back = farmsAt(index, kill.respawnAt);
+		lost[side][index] =
+			(lost[side][index] as number) +
+			(last && died < last.to
+				? idle(last.from, back) - idle(last.from, last.to)
+				: idle(died, back));
 	}
 	return lost;
 }
@@ -82,7 +101,7 @@ interface Down {
 	readonly side: Side;
 	readonly index: number;
 	readonly died: number;
-	readonly back: number;
+	back: number;
 	/** The next minute whose slice has not been added yet. */
 	next: number;
 }
@@ -90,15 +109,35 @@ interface Down {
 /**
  * Adds up what the kills take, minute by minute, as the state pays it. Asking
  * for later minutes only adds the new slices; asking for an earlier one starts
- * over.
+ * over. `today`: whether a jungler walks back to his camps, from version 90
+ * (#2247).
  */
 export function trackDown(
 	slots: ReadonlyMap<string, Slot>,
-	farm: readonly number[],
+	farm: Readonly<Record<Side, readonly number[]>>,
+	today = true,
 ) {
 	const downs: Down[] = [];
 	let through = 0;
 	let total = emptyLoss();
+	const startOver = () => {
+		total = emptyLoss();
+		for (const down of downs) down.next = minuteOfSecond(down.died);
+	};
+	const latest = new Map<string, Down>();
+	const fall = ({ side, index }: Slot, died: number, respawnAt: number) => {
+		const back = today ? farmsAt(index, respawnAt) : respawnAt;
+		const last = latest.get(`${side}${index}`);
+		if (last && died < last.back) {
+			// Not back at his farm yet: the same time down goes on.
+			last.back = back;
+			startOver();
+			return;
+		}
+		const down = { side, index, died, back, next: minuteOfSecond(died) };
+		downs.push(down);
+		latest.set(`${side}${index}`, down);
+	};
 	return {
 		add(event: MatchEvent) {
 			const away = awayOf(event);
@@ -113,29 +152,19 @@ export function trackDown(
 			for (const kill of event.kills) {
 				const slot = slots.get(kill.victim);
 				if (!slot || kill.respawnAt === undefined) continue;
-				const died = killSecond(event, kill);
-				downs.push({
-					side: slot.side,
-					index: slot.index,
-					died,
-					back: kill.respawnAt,
-					next: minuteOfSecond(died),
-				});
+				fall(slot, killSecond(event, kill), kill.respawnAt);
 			}
 		},
 		/** Everything taken through `minutes`. */
 		through(minutes: number): Record<Side, number[]> {
-			if (minutes < through) {
-				total = emptyLoss();
-				for (const down of downs) down.next = minuteOfSecond(down.died);
-			}
+			if (minutes < through) startOver();
 			through = minutes;
 			for (const down of downs) {
 				for (; down.next <= minutes; down.next++) {
 					total[down.side][down.index] =
 						(total[down.side][down.index] as number) +
 						lostInMinute(
-							farm[down.index] as number,
+							farm[down.side][down.index] as number,
 							down.died,
 							down.back,
 							down.next,
@@ -152,11 +181,11 @@ export function trackDown(
 			const up = emptyLoss();
 			if (to <= from) return up;
 			for (const side of ["blue", "red"] as const)
-				up[side] = farm.map((gold) => gold * (to - from));
+				up[side] = farm[side].map((gold) => gold * (to - from));
 			for (const down of downs) {
 				const seconds = min(down.back, to) - max(down.died, from);
 				if (seconds <= 0) continue;
-				const gold = farm[down.index] as number;
+				const gold = farm[down.side][down.index] as number;
 				up[down.side][down.index] =
 					(up[down.side][down.index] as number) - gold * seconds;
 			}
@@ -171,7 +200,7 @@ export function trackDown(
 export function deadThrough(
 	events: readonly MatchEvent[],
 	slots: ReadonlyMap<string, Slot>,
-	farm: readonly number[],
+	farm: Readonly<Record<Side, readonly number[]>>,
 	minutes: number,
 ): Record<Side, number[]> {
 	const down = trackDown(slots, farm);
