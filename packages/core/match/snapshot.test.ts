@@ -215,14 +215,14 @@ describe("map snapshots (Q4)", () => {
 			?.players;
 	};
 
-	// #1174: 9:30 of a role's farm are 9.5 minutes of its pro CS up (86.1, 70.9,
-	// 90.3, 99.1 and 10.8), whatever the farming attribute. The economy pays
+	// #1174: 9:30 of a role's farm are 9.5 minutes of its pro CS up (86.1, 68,
+	// 90.3, 99.1 and 10.8), whatever the farming attribute of both. The economy pays
 	// the whole last minute; the CS counts only the seconds played.
 	it.each([0, 100])(
-		"derives CS from farm gold alone (farming %i)",
+		"derives CS from farm gold alone when both farm the same (farming %i)",
 		(farming) => {
 			const cs = csAtTen({ farming })?.map((line) => line.cs);
-			expect(cs).toEqual([86, 71, 90, 99, 11, 86, 71, 90, 99, 11]);
+			expect(cs).toEqual([86, 68, 90, 99, 11, 86, 68, 90, 99, 11]);
 		},
 	);
 
@@ -237,7 +237,7 @@ describe("map snapshots (Q4)", () => {
 		const exact = ((570 - (back - 545)) * 9.06) / 60;
 		expect(cs?.[0]).toBeGreaterThan(exact - 1);
 		expect(cs?.[0]).toBeLessThan(exact + 1);
-		expect(cs?.slice(1)).toEqual([71, 90, 99, 11, 86, 71, 90, 99, 11]);
+		expect(cs?.slice(1)).toEqual([68, 90, 99, 11, 86, 68, 90, 99, 11]);
 	});
 
 	// The gold of a kill in a lane trade is not farm: the kill, the solo

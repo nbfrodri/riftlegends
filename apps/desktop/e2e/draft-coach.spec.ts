@@ -159,6 +159,7 @@ test("U8, U5: the career, handed over from «Lado y orden», reopened mid-draft 
 	// Left while the coach drafts: the same draft, and the user's again.
 	await core.served(start, viewAt(["ban", "pick"], undefined, 2));
 	await button(page, "Menú principal").click();
+	await button(page, "Salir al menú").click();
 	await enterCareer(electronApp, () =>
 		menu.getByRole("button", { name: "Continuar" }).click(),
 	);

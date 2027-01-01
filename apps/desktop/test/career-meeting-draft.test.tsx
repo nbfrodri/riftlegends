@@ -3,6 +3,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AssetsProvider } from "../src/renderer/assets";
+import type { SeriesStep } from "../src/renderer/careers/career-series";
 import { createAppRouter } from "../src/renderer/router";
 import { mySeries } from "../src/renderer/settings/my-series";
 import { careersCore } from "./careers-core";
@@ -16,10 +17,31 @@ import { renderWithCore } from "./season-core";
 
 vi.mock("../src/renderer/careers/career-series", async (actual) => ({
 	...(await actual<object>()),
-	CareerSeries: ({ onExit }: { onExit: () => void }) => (
-		<button type="button" onClick={onExit}>
-			Volver a Inicio
-		</button>
+	CareerSeries: ({
+		onExit,
+		onStep,
+	}: {
+		onExit: () => void;
+		onStep?: (step: SeriesStep) => void;
+	}) => (
+		<>
+			<button
+				type="button"
+				onClick={() =>
+					onStep?.({
+						stage: "result",
+						game: 1,
+						over: true,
+						presentation: null,
+					})
+				}
+			>
+				Ver resultado
+			</button>
+			<button type="button" onClick={onExit}>
+				Volver a Inicio
+			</button>
+		</>
 	),
 }));
 
@@ -137,3 +159,34 @@ test("O6: so does a verdict of the series handed to the coach, once its result g
 	expect(router.state.location.pathname).toBe("/carrera");
 	expect(sent(apis, "season.playDay")).toBe(days);
 }, 60_000);
+
+test.each([
+	["Calendario", "/carrera/calendario"],
+	["Mi club", "/carrera/equipo/forge"],
+	["Inicio", "/carrera"],
+	["Continuar", "/carrera"],
+])(
+	"#2239: %s closes the decided series and shows the verdict once",
+	async (action, path) => {
+		const { user, dialog, apis, router } =
+			await toPreSeries("season.playSeries");
+		await user.click(dialog.getByRole("button", { name: "Jugar el draft" }));
+		const days = sent(apis, "season.playDay");
+		await user.click(
+			await screen.findByRole("button", { name: "Ver resultado" }),
+		);
+		const sidebar = within(screen.getByRole("complementary"));
+		await user.click(sidebar.getByRole("button", { name: action }));
+		const meeting = await screen.findByRole("dialog", verdict);
+		expect(router.state.location.pathname).toBe(path);
+		expect(
+			screen.queryByRole("button", { name: "Volver a Inicio" }),
+		).toBeNull();
+		await user.click(within(meeting).getByRole("button", { name: "Cerrar" }));
+		await user.click(sidebar.getByRole("button", { name: "Inicio" }));
+		await screen.findByRole("heading", { level: 1, name: "Inicio" });
+		expect(screen.queryByRole("dialog", verdict)).toBeNull();
+		expect(sent(apis, "season.playDay")).toBe(days);
+	},
+	60_000,
+);
