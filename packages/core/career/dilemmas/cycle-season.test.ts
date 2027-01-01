@@ -95,6 +95,12 @@ const pledges = [
 	askedBy("preseason", { family: "manager", options: wordsFor("place") }),
 ].map((row) => ({ ...row, neverRests: true as const }));
 
+/** What a career that always answers the same ends up settling. */
+const SETTLED = [
+	["word", ["kept"]],
+	["bet", ["won", "lost"]],
+] as const;
+
 describe("a season of «Continuar»", () => {
 	it("S7: nothing lapses before the user has seen it", async () => {
 		const lapsed = new Set<string>();
@@ -145,55 +151,58 @@ describe("a season of «Continuar»", () => {
 		);
 	}, 120_000);
 
-	it("P1, P4: settles each promise once, two at most, in any batches", async () => {
-		const outcomes = new Set<unknown>();
-		await fc.assert(
-			fc.property(
-				calendars,
-				fc.array(fc.integer({ min: 1, max: 9 }), { minLength: 1 }),
-				fc.constantFrom("word", "bet"),
-				(calendar, sizes, wanted) => {
-					const play = (maxSeries?: () => number) => {
-						const game = askedCareer({
-							...{ rows: pledges, sacking: false },
-							...calendar,
-						});
-						const given: string[] = [];
-						const stops = playOn(game, maxSeries, () => {
-							const { id, options } = openOf(game);
-							const [first] = options;
-							answer(
-								game,
-								options.some((option) => option.id === wanted)
-									? wanted
-									: (first?.id ?? null),
-							);
-							const open = game.query("career.promises", {});
-							expect(open.length).toBeLessThanOrEqual(2);
-							given.push(id);
-						});
-						return { game, given, stops };
-					};
-					const whole = play();
-					let turn = 0;
-					const batches = play(() => sizes[turn++ % sizes.length] ?? 1);
-					expect(batches.stops).toEqual(whole.stops);
-					const { game, given } = whole;
-					const settled = settledIn(game.told);
-					const ids = settled.map(({ id }) => id);
-					expect(new Set(ids).size).toBe(ids.length);
-					const open = game.query("career.promises", {}) as unknown as {
-						dilemma: string;
-					}[];
-					const pending = open.map(({ dilemma }) => dilemma);
-					expect(
-						[...ids, ...pending].every((id) => given.includes(`${id}`)),
-					).toBe(true);
-					for (const { outcome } of settled) outcomes.add(outcome);
-				},
-			),
-			{ numRuns: 6 },
-		);
-		expect(outcomes).toContain("kept");
-	}, 120_000);
+	it.each(SETTLED)(
+		"P1, P4: settles each %s once, two at most, in any batches",
+		async (wanted, expected) => {
+			const outcomes = new Set<unknown>();
+			await fc.assert(
+				fc.property(
+					calendars,
+					fc.array(fc.integer({ min: 1, max: 9 }), { minLength: 1 }),
+					(calendar, sizes) => {
+						const play = (maxSeries?: () => number) => {
+							const game = askedCareer({
+								...{ rows: pledges, sacking: false },
+								...calendar,
+							});
+							const given: string[] = [];
+							const stops = playOn(game, maxSeries, () => {
+								const { id, options } = openOf(game);
+								const [first] = options;
+								answer(
+									game,
+									options.some((option) => option.id === wanted)
+										? wanted
+										: (first?.id ?? null),
+								);
+								const open = game.query("career.promises", {});
+								expect(open.length).toBeLessThanOrEqual(2);
+								given.push(id);
+							});
+							return { game, given, stops };
+						};
+						const whole = play();
+						let turn = 0;
+						const batches = play(() => sizes[turn++ % sizes.length] ?? 1);
+						expect(batches.stops).toEqual(whole.stops);
+						const { game, given } = whole;
+						const settled = settledIn(game.told);
+						const ids = settled.map(({ id }) => id);
+						expect(new Set(ids).size).toBe(ids.length);
+						const open = game.query("career.promises", {}) as unknown as {
+							dilemma: string;
+						}[];
+						const pending = open.map(({ dilemma }) => dilemma);
+						expect(
+							[...ids, ...pending].every((id) => given.includes(`${id}`)),
+						).toBe(true);
+						for (const { outcome } of settled) outcomes.add(outcome);
+					},
+				),
+				{ numRuns: 3 },
+			);
+			expect(expected.some((outcome) => outcomes.has(outcome))).toBe(true);
+		},
+		120_000,
+	);
 });
