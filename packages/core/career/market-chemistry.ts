@@ -37,7 +37,7 @@ export function starterChange(
 		const mate = { partner: partner.id, role: partner.role };
 		const target = recoveryTarget(before);
 		if (after > NEW_PAIR) recovered.push({ ...mate, value: after });
-		if (target > after)
+		if (outgoing && target > after)
 			lost.push({
 				...mate,
 				value: before,

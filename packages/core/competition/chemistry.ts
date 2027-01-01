@@ -38,8 +38,8 @@ export const pairValue = (pairs: PairValues, a: string, b: string) =>
 	idiv(pairs.get(pairKey(a, b)) ?? NEW_PAIR * UNIT, UNIT);
 
 /**
- * `value`, in hundredths, after `maps` together. Each map gives less the less
- * is missing to the cap: half of the way, half of the pace of what is left.
+ * `value`, in hundredths, after `maps` together. What a map gives goes with the
+ * square of what is missing to the cap, so each one gives less than the last.
  */
 export function afterMaps(a: Mate, b: Mate, value: number, maps: number) {
 	const shared = a.nationality && a.nationality === b.nationality;
