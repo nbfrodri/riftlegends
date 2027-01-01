@@ -8,6 +8,7 @@ import {
 } from "@rift-legends/contracts";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import es from "../../../packages/i18n/locales/es.json" with { type: "json" };
 import type { GameResult } from "../src/renderer/draft/result-data";
@@ -35,7 +36,11 @@ vi.mock("../src/renderer/draft/session", async (original) => ({
 	useSeriesOptions: () => options,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+});
 
 const dispute = (
 	kind: MatchEvent["kind"],
@@ -66,8 +71,9 @@ const game = (more: Partial<GameResult> = {}) =>
 		lines: [],
 		kills: { blue: 10, red: 5 },
 		disputes: [
-			dispute("baron", 28, { gold: 90, objectiveControl: 40, vision: -10 }),
-			dispute("fight", 31, { gold: 80, chemistry: 50, teamfight: 20 }),
+			// The core does not sort the causes.
+			dispute("baron", 28, { vision: -10, objectiveControl: 40, gold: 90 }),
+			dispute("fight", 31, { teamfight: 20, chemistry: 50, gold: 80 }),
 			dispute("tower", 20, { gold: 70 }),
 		],
 		...more,
@@ -151,14 +157,37 @@ describe("the decisive disputes", () => {
 	});
 
 	test("the tooltip stops at the next three reasons", async () => {
-		const causes = { gold: 90, vision: 50, form: 40, macro: 30, tempo: 20 };
+		const causes = { tempo: 20, macro: 30, form: 40, vision: 50, gold: 90 };
 		await show({ result: game({ disputes: [dispute("baron", 28, causes)] }) });
 		const text = within(reasons()[0] as HTMLElement)
 			.getByRole("group")
 			.getAttribute("aria-description");
-		for (const told of ["vision", "form", "macro"] as const)
-			expect(text).toContain(es[`draft.result.cause.${told}`]);
+		const told = (["vision", "form", "macro"] as const).map(
+			(key) => es[`draft.result.cause.${key}`],
+		);
+		expect(text).toContain(`${told[0]}, ${told[1]} y ${told[2]}`);
 		expect(text).not.toContain(es["draft.result.cause.tempo"]);
+	});
+
+	test("an objective nobody disputed says so", async () => {
+		const disputes = [dispute("baron", 28, {})];
+		await show({ result: game({ disputes }) });
+		const [item] = reasons();
+		expect(item?.textContent).toMatch(/27:05.*Barón.*Sin disputa/);
+		const tile = within(item as HTMLElement).getByRole("group");
+		expect(tile.getAttribute("aria-description")).toBe(
+			"Barón para Forge. Sin disputa.",
+		);
+	});
+
+	test("a play won with everything against it gives no reason, so it is left out", async () => {
+		const disputes = [
+			dispute("baron", 28, { gold: 90 }),
+			dispute("fight", 31, { gold: -80, vision: 0 }),
+		];
+		await show({ result: game({ disputes }) });
+		expect(reasons()).toHaveLength(1);
+		expect(document.querySelectorAll("[data-lead]")).toHaveLength(1);
 	});
 
 	test("a game with none shows no reasons", async () => {
@@ -196,6 +225,56 @@ test("each dispute is marked at its second, on the curve of the gold", async () 
 		["50%", "25%"],
 		["75%", "12.5%"],
 	]);
+});
+
+/** The report of two maps, as its tabs show them. */
+function Maps() {
+	const [map, setMap] = useState(1);
+	const snapshots = Array.from({ length: 30 }, () => ({
+		blue: { gold: 200 },
+		red: { gold: 0 },
+	})) as unknown as NonNullable<GameResult["snapshots"]>;
+	const disputes = [dispute("baron", 20 + map, { gold: 9 })];
+	return (
+		<>
+			<button type="button" onClick={() => setMap(2)}>
+				Mapa 2
+			</button>
+			<ResultWhy game={game({ game: map, snapshots, disputes })} />
+		</>
+	);
+}
+
+test("the lines start at the plays of the map on screen", async () => {
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			disconnect() {}
+		},
+	);
+	/** The middle of each play's icon, in a list 100 px wide. */
+	let middles: number[] = [];
+	vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+		function (this: Element) {
+			const leads = [...document.querySelectorAll("[data-lead]")];
+			const middle = middles[leads.indexOf(this)];
+			return middle === undefined
+				? new DOMRect(0, 0, 100, 10)
+				: new DOMRect(middle - 2, 0, 4, 4);
+		},
+	);
+	const starts = () =>
+		[...document.querySelectorAll('svg[viewBox="0 0 100 10"] path')].map(
+			(line) => Number(/^M([\d.]+)/.exec(line.getAttribute("d") ?? "")?.[1]),
+		);
+	const core = { query: vi.fn(), subscribe: () => () => {} };
+	middles = [10];
+	await renderWithCore(<Maps />, core as unknown as CoreApi, "es-ES");
+	expect(starts()).toEqual([10]);
+	middles = [40];
+	await userEvent.click(screen.getByRole("button", { name: "Mapa 2" }));
+	expect(starts()).toEqual([40]);
 });
 
 describe("the chemistry names its pair", () => {

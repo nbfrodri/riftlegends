@@ -293,6 +293,40 @@ describe("after the game (#2258)", () => {
 		expect(games.mock.calls.at(-1)?.slice(2)).toEqual(["afterDraft", strategy]);
 	});
 
+	test("the plan it was played with is the last one asked", () => {
+		const other = { ...strategy, tempo: "slow" } as const;
+		vi.spyOn(estimates, "gameOdds").mockImplementation(
+			function* (_state, _series, _when, asked) {
+				for (const odds of samplesFrom())
+					yield asked === other ? { ...odds, game: [odds.games, 0] } : odds;
+			},
+		);
+		const read = reader();
+		const views = [other, strategy].map((asked) =>
+			[...(read(played, { ...plan, strategy: asked }).steps ?? [])].at(-1),
+		);
+		expect(views[0]).not.toEqual(views[1]);
+		expect(read(after("forge"), result)).toEqual({ view: views[1] });
+	});
+
+	test("nothing to read of a game whose series came to it another way", () => {
+		vi.spyOn(estimates, "gameOdds").mockImplementation(() => samplesFrom());
+		const { draft: made } = played;
+		if (!made) throw new Error("no draft");
+		const second = { ...after("forge"), phase: played.phase, draft: made };
+		const read = core.createOddsReader();
+		expect(read(second, plan)).toBeDefined();
+		/** The series once its second game, with the same picks, is over too. */
+		const over = (first: string) => ({
+			...after(first),
+			game: 3,
+			outcomes: [first, "forge"].map((winner) => ({ winner, edge: null })),
+			previous: [...second.previous, ...second.previous],
+		});
+		expect(read(over("forge"), { ...result, game: 2 })).toBeDefined();
+		expect(read(over("shoal"), { ...result, game: 2 })).toBeUndefined();
+	});
+
 	test("nothing to read of a game without a plan, or of another draft", () => {
 		const games = vi.spyOn(estimates, "gameOdds");
 		games.mockImplementation(() => samplesFrom());

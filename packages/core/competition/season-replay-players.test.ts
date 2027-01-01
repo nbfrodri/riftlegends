@@ -111,6 +111,24 @@ test("a series is played again with its players as they were that day", () => {
 	expect(closedSeriesMatch(copy, without, params)).toMatchObject(unavailable);
 });
 
+test("the pair its chemistry names is the one of the day it was played", () => {
+	const copy = opened().season.content;
+	const { state, season, record } = played();
+	const params = { series: record.id, game: 1 };
+	const first = seriesMatch(state, params);
+	expect(first).toHaveProperty("chemistry");
+	const apart = {
+		...copy,
+		match: {
+			...copy.match,
+			teams: copy.match.teams.map((team) => ({ ...team, chemistry: [] })),
+		},
+		roster: { players: copy.content.players, original: copy },
+	};
+	const later = { ...state, season: { ...season, content: apart } };
+	expect(seriesMatch(later, params)).toEqual(first);
+});
+
 test("a replay that is not the series played is never shown", () => {
 	const { season, record } = played();
 	const [game] = record.games;

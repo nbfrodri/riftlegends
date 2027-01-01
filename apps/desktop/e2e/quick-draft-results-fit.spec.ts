@@ -199,6 +199,31 @@ async function expectReasonsWhole(page: Page) {
 	expect(problems, `reasons at ${page.viewportSize()?.width}px`).toEqual([]);
 }
 
+/** Each line to the chart starts under its own play, also in the next map. */
+async function expectLinesFromPlays(page: Page) {
+	const why = page.getByRole("region", { name: /^Por qué / });
+	await expect
+		.poll(() =>
+			why.evaluate((section) => {
+				const svg = section.querySelector('svg[viewBox="0 0 100 10"]');
+				const box = svg?.getBoundingClientRect();
+				const leads = [...section.querySelectorAll("[data-lead]")];
+				const lines = [...(svg?.querySelectorAll("path") ?? [])];
+				if (!box || !lines.length || lines.length !== leads.length)
+					return ["no lines"];
+				return lines.flatMap((line, i) => {
+					const from = /^M([\d.]+)/.exec(line.getAttribute("d") ?? "")?.[1];
+					const lead = leads[i]?.getBoundingClientRect();
+					if (!lead) return ["no play"];
+					const start = box.left + (Number(from) * box.width) / 100;
+					const gap = Math.round(start - lead.left - lead.width / 2);
+					return Math.abs(gap) > 1 ? [`${gap}px`] : [];
+				});
+			}),
+		)
+		.toEqual([]);
+}
+
 /** The names of the six souls, in Spanish and in English. */
 const soulNames = [es, en].flatMap((catalog) =>
 	DRAKES.map((drake) => catalog[`draft.match.drake.soulTitle.${drake}`]),
@@ -723,6 +748,7 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 					await expectToFit(appWindow);
 					await expectGapsToFit(appWindow, seen);
 					await expectReasonsWhole(appWindow);
+					await expectLinesFromPlays(appWindow);
 					await expectNoTruncation(appWindow);
 					await expectSummaryFacing(appWindow);
 					await expectSummaryHeadersCentred(appWindow);
@@ -770,11 +796,14 @@ test("#259 #310 #524: the setup, match and results fit the supported test sizes"
 			for (const map of await maps.all()) {
 				await map.click();
 				await expect(map).toHaveAttribute("aria-selected", "true");
+				// Before any change of size, which measures the plays again.
+				await expectLinesFromPlays(appWindow);
 				for (const size of sizes) {
 					await appWindow.setViewportSize(size);
 					await expectToFit(appWindow);
 					await expectGapsToFit(appWindow, seen);
 					await expectReasonsWhole(appWindow);
+					await expectLinesFromPlays(appWindow);
 					await expectNoTruncation(appWindow);
 					await expectSummaryFacing(appWindow);
 					await expectSummaryHeadersCentred(appWindow);
