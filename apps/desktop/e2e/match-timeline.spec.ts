@@ -457,9 +457,8 @@ async function expectColumnsAligned(page: Page) {
 	const { width, edges } = await page.evaluate(() => {
 		const table = document.querySelector("table[aria-label='Cara a cara']");
 		if (!table) throw new Error("Missing face to face");
-		/** Painted extent of an element's text and icons, clipped to its box. */
-		const extent = (el: Element, icons = true) => {
-			const clip = el.getBoundingClientRect();
+		/** Boxes of an element's painted text; what only a screen reader gets has none. */
+		const textBoxes = (el: Element) => {
 			const rects: DOMRect[] = [];
 			const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
 			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -472,6 +471,12 @@ async function expectColumnsAligned(page: Page) {
 				range.selectNodeContents(node);
 				rects.push(range.getBoundingClientRect());
 			}
+			return rects;
+		};
+		/** Painted extent of an element's text and icons, clipped to its box. */
+		const extent = (el: Element, icons = true) => {
+			const clip = el.getBoundingClientRect();
+			const rects = textBoxes(el);
 			if (icons)
 				for (const svg of el.querySelectorAll("svg"))
 					rects.push(svg.getBoundingClientRect());
@@ -518,13 +523,12 @@ async function expectColumnsAligned(page: Page) {
 									: "28.914";
 					const nodes = [...figure.childNodes];
 					if (rowIndex === 0) figure.textContent = sample;
-					const range = document.createRange();
-					range.selectNodeContents(figure);
-					const text = range.getBoundingClientRect();
 					const content = figure.getBoundingClientRect();
 					overflow = Math.max(
-						content.left - text.left,
-						text.right - content.right,
+						...textBoxes(figure).flatMap(({ left, right }) => [
+							content.left - left,
+							right - content.right,
+						]),
 					);
 					if (rowIndex === 0) figure.replaceChildren(...nodes);
 				}

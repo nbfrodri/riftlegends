@@ -1,5 +1,4 @@
 import { type CareerOverview, CONTRACT_VERSION } from "@rift-legends/contracts";
-import type { CoreFact } from "../../../shared/bridge";
 import {
 	useContentDatabase,
 	useSeasonOverview,
@@ -11,13 +10,11 @@ import { useFinances } from "../finances";
 import { useNews } from "../news/news-data";
 import { useOffers, useWaitingMail } from "../offers";
 import { useTrajectory } from "../trajectory";
-import { useHomeStandings } from "./home-standings";
+import { isBracket, type Phase, seriesPhases, shownPhases } from "./home-phase";
+import { careerFact, useHomeStandings, useHomeTable } from "./home-standings";
 import { TOP } from "./ranking-card";
 
 // What the career's home reads of the core (plan 14, I1).
-
-const careerFact = (fact: CoreFact) =>
-	fact.type.startsWith("career.") || fact.type.startsWith("competition.");
 
 const useCareerOverview = (session: number) =>
 	useCoreQuery(
@@ -56,6 +53,29 @@ const useTeamProfile = (sessionId: number, team: string | null | undefined) => {
 
 export type ProfileRead = ReturnType<typeof useTeamProfile>;
 
+/** The bracket of the phase shown, if it is one. */
+function useHomeBracket(session: number, shown: Phase | undefined) {
+	const phase = shown && isBracket(shown.row) ? shown : undefined;
+	const bracket = useCoreQuery(
+		{
+			v: CONTRACT_VERSION,
+			kind: "competition.bracket",
+			sessionId: session,
+			params: {
+				competition: phase?.competition ?? "",
+				stage: phase?.stage ?? "",
+			},
+		},
+		{ enabled: phase !== undefined, affectedBy: careerFact },
+	);
+	return {
+		phase,
+		data: bracket.data,
+		error: bracket.error,
+		isPending: phase !== undefined && bracket.isPending,
+	};
+}
+
 export function useHomeData(session: number) {
 	const teamName = useTeamNames(session);
 	const names = useContentDatabase(session);
@@ -65,7 +85,10 @@ export function useHomeData(session: number) {
 	const home: CareerOverview | undefined = career.data ?? undefined;
 	const sacked = home?.sacked;
 	const club = sacked ? undefined : home;
+	const series = club && season ? seriesPhases(club, season) : [];
+	const phases = club ? shownPhases(club, series) : [];
 	const reads = {
+		bracket: useHomeBracket(session, phases[0]),
 		ranking: useCoreQuery(
 			{
 				v: CONTRACT_VERSION,
@@ -85,7 +108,9 @@ export function useHomeData(session: number) {
 		mail: useWaitingMail(session),
 		decision: useOpenDecision(session),
 		finances: useFinances(session),
-		standings: useHomeStandings(session, club, season),
+		standings: useHomeStandings(session, club?.team, phases),
+		/** The table the next series is in, or the one that led to its bracket. */
+		table: useHomeTable(session, series),
 		mine: useTeamProfile(session, club?.team),
 		rival: useTeamProfile(session, club?.next?.opponent),
 	};

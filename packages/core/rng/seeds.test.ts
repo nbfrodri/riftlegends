@@ -107,6 +107,7 @@ describe("SCOPES", () => {
 			assist: 28,
 			regen: 29,
 			regenRoles: 30,
+			staffAging: 31,
 		});
 	});
 });
