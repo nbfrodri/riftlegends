@@ -105,7 +105,18 @@ jobs:
               -e 's/let seed = 0; seed < pairs/let seed = from; seed < from + pairs/' "$crossings"
             grep -Fq 'seed < from + pairs' "$crossings"
           fi
+          # The coach duels (#2256) play beside it, on another core. Older refs
+          # do not have them.
+          duel=
+          if [ -f packages/core/test/calibrate-duel.script.ts ]; then
+            pnpm calibrate:duel --silent=false > "$RUNNER_TEMP/duel.log" 2>&1 &
+            duel=$!
+          fi
           pnpm calibrate:match --silent=false | tee "$RUNNER_TEMP/calibration.log"
+          if [ -n "$duel" ]; then
+            wait "$duel" || { cat "$RUNNER_TEMP/duel.log"; exit 1; }
+            tee -a "$RUNNER_TEMP/calibration.log" < "$RUNNER_TEMP/duel.log"
+          fi
           node ../scripts/calibration-report.mjs parse "$TARGET_SHA" "$CALIBRATION_FROM" \
             "$RUNNER_TEMP/calibration.log" > "../block-$CALIBRATION_FROM.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

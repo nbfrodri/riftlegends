@@ -53,7 +53,8 @@
 			"entry": [
 				"test/update-goldens.script.ts",
 				"test/calibrate.script.ts",
-				"test/calibrate-match.script.ts"
+				"test/calibrate-match.script.ts",
+				"test/calibrate-duel.script.ts"
 			],
 			"ignoreIssues": {
 				"test/fixtures/forbidden.ts": ["unlisted"]

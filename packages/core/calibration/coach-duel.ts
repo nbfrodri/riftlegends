@@ -50,6 +50,13 @@ export interface Drafter {
 	readonly advisor?: AiSettings;
 }
 
+const balanced = (coachRating: number): Drafter => ({
+	coach: { personality: "balanced", coachRating },
+});
+/** A coach who drafts at the normal level, and one at the hard one. */
+export const average = balanced(30);
+export const strong = balanced(45);
+
 function accepted<T>(outcome: Outcome<T>): T {
 	if (!outcome.ok) throw new Error(JSON.stringify(outcome.error));
 	return outcome.state;
