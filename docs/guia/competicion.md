@@ -19,8 +19,6 @@ El calendario empieza el 1 de enero y acaba el 31 de diciembre. Cada liga se jue
 
 **Las fechas de una fase** son las de su primera y su última serie: «Del 26 mar al 6 abr». Antes de jugarla son las previstas en el calendario, y pueden moverse unos días si hay series de desempate o si sobra alguna.
 
-**Las fechas de una fase** son las de su primera y su última serie: «Del 26 mar al 6 abr». Antes de jugarla son las previstas en el calendario, y pueden moverse unos días si hay series de desempate o si sobra alguna.
-
 ## Formatos
 
 | Formato | Cómo funciona |
