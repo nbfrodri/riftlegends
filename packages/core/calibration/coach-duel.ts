@@ -9,7 +9,6 @@ import {
 	type SeriesState,
 	seriesCommands,
 } from "../draft/series";
-import { idiv } from "../math/int";
 import { int } from "../rng/helpers";
 import { deriveSeed } from "../rng/seeds";
 import { createRng } from "../rng/streams";
@@ -143,18 +142,27 @@ function winsOf(state: SeriesState, count: number, seed: number) {
 	return wins;
 }
 
+interface Sample {
+	/** First pair of the block, so a long sample can be played in several. */
+	readonly from: number;
+	readonly pairs: number;
+	/** Games from each draft; a pair drafts twice. */
+	readonly games: number;
+}
+
 /**
- * Games of 10,000 that `one` wins against `rival`. Each pair of teams is
- * drafted twice, with the drafters swapped, so the pools cancel out.
+ * Games that `one` wins against `rival`, of the 2 × `pairs` × `games` played.
+ * Each pair of teams is drafted twice, with the drafters swapped, so the pools
+ * cancel out.
  */
 export function gamesWon(
 	one: Drafter,
 	rival: Drafter,
-	{ pairs, games }: { readonly pairs: number; readonly games: number },
+	{ from, pairs, games }: Sample,
 ): number {
 	const ids = even.teams.map((team) => team.id);
 	let wins = 0;
-	for (let seed = 0; seed < pairs; seed++) {
+	for (let seed = from; seed < from + pairs; seed++) {
 		const rng = createRng(deriveSeed(seed, PAIRS));
 		const a = int(rng, 0, ids.length - 1);
 		const b = (a + int(rng, 1, ids.length - 1)) % ids.length;
@@ -162,5 +170,5 @@ export function gamesWon(
 		wins += winsOf(draft(teams, [one, rival], seed), games, seed);
 		wins += games - winsOf(draft(teams, [rival, one], seed), games, seed);
 	}
-	return idiv(wins * 10_000, 2 * pairs * games);
+	return wins;
 }
