@@ -1,7 +1,7 @@
 import type { CoreError } from "@rift-legends/contracts";
 import { Button } from "@rift-legends/ui-kit/components/button";
 import { SegmentedControl } from "@rift-legends/ui-kit/components/segmented-control";
-import { Scale } from "lucide-react";
+import { Dices, Scale } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeagueLogo } from "../../assets/league-logo";
@@ -10,6 +10,7 @@ import type { Club, League } from "./club-asks";
 import { ClubLadder } from "./club-ladder";
 import { ClubPoster } from "./club-poster";
 import { ClubVersus } from "./club-versus";
+import { randomClub } from "./random-club";
 
 /** A club with its league. */
 interface Place {
@@ -44,6 +45,7 @@ export function ClubStep({
 	onNext,
 	error,
 	title,
+	random = Math.random,
 }: {
 	leagues: readonly League[];
 	/** The id of the chosen club. */
@@ -53,9 +55,12 @@ export function ClubStep({
 	/** What `career.create` answered: a club it does not know shows here. */
 	error: CoreError | undefined;
 	title: ReactNode;
+	/** From 0 to 1, without 1. */
+	random?: () => number;
 }) {
 	const { t } = useTranslation();
 	const [against, setAgainst] = useState<string>();
+	const [drawn, setDrawn] = useState<string>();
 	const own = find(leagues, value);
 	if (!own) return null;
 	const rival = against === undefined ? undefined : find(leagues, against);
@@ -67,10 +72,41 @@ export function ClubStep({
 		const first = clubs.find((club) => !rival || club !== own.club);
 		if (first) (rival ? setAgainst : onPick)(first.id);
 	};
+	const draw = () => {
+		const club = randomClub(leagues, value, random);
+		if (club === undefined) return;
+		setAgainst(undefined);
+		setDrawn(club);
+		onPick(club);
+	};
+	/** What a screen reader hears of the club that came up or the comparison. */
+	const news = rival
+		? t("newCareer.comparing", {
+				team: own.club.name,
+				rival: rival.club.name,
+			})
+		: drawn === value &&
+			`${own.club.name}, ${competitionName(t, own.league.id)}`;
+	const hasOthers = leagues.some(({ teams }) =>
+		teams.some(({ id }) => id !== value),
+	);
 	return (
 		<>
 			<div className="flex items-center gap-3">
 				<div className="mr-auto">{title}</div>
+				<p role="status" className="sr-only">
+					{news}
+				</p>
+				{hasOthers && (
+					<Button
+						variant="secondary"
+						className="h-[33px] px-3 text-[14px]"
+						onClick={draw}
+					>
+						<Dices size={16} aria-hidden="true" />
+						{t("newCareer.random")}
+					</Button>
+				)}
 				{other && (
 					<Button
 						variant="secondary"

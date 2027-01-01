@@ -37,9 +37,6 @@ export function ClubVersus({
 			aria-label={t("draft.match.faceToFace")}
 			className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-[2px]"
 		>
-			<p role="status" className="sr-only">
-				{t("newCareer.comparing", { team: club.name, rival: rival.name })}
-			</p>
 			<ul
 				aria-label={t("newCareer.starters")}
 				className="grid min-h-0 grid-cols-5 gap-2"

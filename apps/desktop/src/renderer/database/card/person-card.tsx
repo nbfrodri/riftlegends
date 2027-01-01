@@ -12,7 +12,7 @@ import { levelColor, levelOf } from "../../level-scale";
 import { PostIcon } from "../staff-person";
 import { CardFrame } from "./card-frame";
 import type { Chart } from "./chart";
-import { PersonCrest } from "./person-photo";
+import { PersonCrest, PersonPhoto } from "./person-photo";
 import { Portrait, type Subject } from "./portrait";
 import { middleSetting, Versus } from "./versus";
 import { ProfileView, WheelView } from "./views";
@@ -71,20 +71,29 @@ export const compareItem = (other: Subject["person"]): SearchSelectItem => ({
 	value: other.id,
 	label: other.handle,
 	icon: other.team && <PersonCrest person={other} className="size-4" />,
-	detail: (
-		<>
-			{other.teamName}{" "}
-			<span
-				className={cn(
-					"font-semibold tabular-nums",
-					levelColor[levelOf(other.level)],
-				)}
-			>
-				{other.level}
-			</span>
-		</>
-	),
+	detail: <PlaceAndLevel place={other.teamName} level={other.level} />,
 });
+
+/** One of the user's club (#2252): with their photo and what they do there. */
+export const ownItem = (
+	{ kind, person }: Subject,
+	place: string,
+): SearchSelectItem => ({
+	...compareItem(person),
+	photo: <PersonPhoto person={person} kind={kind} className="h-9 w-8" />,
+	detail: <PlaceAndLevel place={place} level={person.level} />,
+});
+
+const PlaceAndLevel = ({ place, level }: { place: string; level: number }) => (
+	<>
+		{place}{" "}
+		<span
+			className={cn("font-semibold tabular-nums", levelColor[levelOf(level)])}
+		>
+			{level}
+		</span>
+	</>
+);
 
 export function PersonCard(props: PersonCardProps) {
 	const { subject, compared, label, closeLabel, trigger, fallback, onClose } =

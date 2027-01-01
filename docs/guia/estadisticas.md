@@ -66,9 +66,11 @@ Está en la ficha de cada jugador y de cada miembro del staff: una cuña por atr
 
 **Comparar con** pone los dos retratos en grande. En medio eliges **Barras** (área por área, y cada atributo al pasar el ratón) o **Rueda** (los dos perfiles superpuestos); el juego recuerda tu elección. En «Estadísticas» solo se compara con jugadores, porque las medias de una posición no tienen cifras.
 
+En tu carrera, la lista empieza por **Tu club**: tu titular de esa posición, aunque la suya sea otra, y tus suplentes. Debajo siguen las medias, los de nivel parecido, sus rivales y los mejores. En la ficha de alguien de tu club salen sus compañeros de posición. En el staff, quien ocupa ese puesto en tu club, y todos si son varios. Sin nadie ahí o sin club, el grupo no sale.
+
 ## Comparar
 
-En **Base de datos**, elige de dos a cuatro jugadores. También puedes empezar desde «Estadísticas» en la ficha. La temporada es común. Se usa el rol y la liga con más partidas, salvo que hayas elegido otros en la ficha.
+En **Base de datos**, elige de dos a cuatro jugadores. También puedes empezar desde «Estadísticas» en la ficha. En tu carrera, después del primero la lista te ofrece antes los de tu club en su posición. La temporada es común. Se usa el rol y la liga con más partidas, salvo que hayas elegido otros en la ficha.
 
 - La tabla resalta la mejor cifra visible, incluidos los empates. En DTH% gana la menor. Para destacar una cifra hacen falta al menos 8 partidas con ese dato. SOLO es un total y no se destaca.
 - La barra bajo cada cifra muestra el percentil o el atributo en el color del jugador.

@@ -22,7 +22,7 @@ import {
 	PlayerHead,
 } from "./comparison-players";
 import type { DatabasePlayer } from "./database-filters";
-import { compareOptions } from "./player-dialog";
+import { compareOptions, useOwnPlayers } from "./player-dialog";
 import { StatSeasonSelect } from "./stat-season-select";
 import { useStatText } from "./stat-text";
 import { StatsError } from "./stats-error";
@@ -53,19 +53,23 @@ export function DatabaseCompare({
 	}, [ids]);
 	const selected = ids.flatMap((id) => players.filter((p) => p.id === id));
 	const first = selected[0];
+	const others = useMemo(
+		() => players.filter((p) => !ids.includes(p.id)),
+		[players, ids],
+	);
+	const own = useOwnPlayers(first, others);
 	const choices = useMemo(() => {
-		const others = players.filter((p) => !ids.includes(p.id));
 		if (!first)
 			return {
 				groups: [{ items: others.map(compareItem) }],
 				suggestions: undefined,
 			};
-		const options = compareOptions(first, others, [], t);
+		const options = compareOptions(first, others, [], own, t);
 		return {
 			groups: options.groups,
 			suggestions: options.suggestions.slice(1),
 		};
-	}, [first, players, ids, t]);
+	}, [first, others, own, t]);
 	const add = ids.length < 4 && (
 		<div ref={picker} className="flex items-center gap-2 text-[14px]">
 			{ids.length === 1 && <span>{t("compare.more")}</span>}

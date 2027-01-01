@@ -352,6 +352,45 @@ describe("J3: Empezar", () => {
 	});
 });
 
+test("«Al azar» creates the same career as choosing that club by hand (#2240)", async () => {
+	const createdWith = async (
+		choose: (user: ReturnType<typeof userEvent.setup>) => Promise<void>,
+	) => {
+		const { user, core } = await openScreen();
+		await chosenTeam();
+		await choose(user);
+		const team = await chosenTeam();
+		await toSettings(user);
+		await user.click(start());
+		await vi.waitFor(() => expect(core.send).toHaveBeenCalled());
+		const [command] = core.send.mock.calls[0] ?? [];
+		cleanup();
+		// The seed is each career's own.
+		return {
+			team,
+			command: {
+				...command,
+				payload: { ...(command?.payload as object), seed: 0 },
+			},
+		};
+	};
+	const drawn = await createdWith((user) =>
+		user.click(screen.getByRole("button", { name: "Al azar" })),
+	);
+	expect(drawn.team).not.toBe("forge");
+	const byHand = await createdWith(async (user) => {
+		const option = (await teamRadios()).find(
+			({ value }) => value === drawn.team,
+		);
+		await user.click(option as Element);
+	});
+	expect(byHand).toEqual(drawn);
+	expect(byHand.command).toMatchObject({
+		kind: "career.create",
+		payload: { team: drawn.team },
+	});
+});
+
 describe("J4: Volver", () => {
 	test("keeps the team, and the name and settings when going on again", async () => {
 		const { user } = await openScreen();

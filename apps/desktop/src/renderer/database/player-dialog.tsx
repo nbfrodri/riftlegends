@@ -21,18 +21,26 @@ import { LeagueLogo } from "../assets/league-logo";
 import { useCareerSession } from "../careers/career-session";
 import { PlayerHistory } from "../careers/history/player-history";
 import type { CardPerson } from "../careers/history/use-content-cards";
+import { useCareerClub } from "../competition/active-season";
+import { useLineup } from "../draft/session";
 import { PlayerValue } from "../market/value-in-card";
 import { type Cohort, playerGroups } from "./card/card-groups";
 import { Champions } from "./card/champions";
 import { ATTRIBUTE_FLOOR, type Chart, StatsChart } from "./card/chart";
 import { PlayerContract } from "./card/contract/contract-view";
 import { Honours } from "./card/honours";
-import { compareItem, PersonCard, type PersonView } from "./card/person-card";
+import {
+	compareItem,
+	ownItem,
+	PersonCard,
+	type PersonView,
+} from "./card/person-card";
 import { Popularity, PopularityAndHonours } from "./card/popularity";
 import type { StatChoice } from "./card/use-card-stats";
 import { VersusRow } from "./card/versus";
 import { compareSuggestions, roleReferences } from "./compare-suggestions";
 import type { DatabasePlayer } from "./database-filters";
+import { type OwnPlayer, ownPlayers } from "./own-club";
 import { StaffDialog } from "./staff-dialog";
 import type { StatSeason } from "./stat-text";
 import type { StatsSource } from "./stats-queries";
@@ -85,18 +93,39 @@ const averageItem = (average: RoleAverage, t: Translate): SearchSelectItem => ({
 	detail: t(`roleAverage.who.${average.reference}`),
 });
 
+/** The user's players in the position of `player`; none outside a career. */
+export function useOwnPlayers(
+	player: DatabasePlayer | undefined,
+	players: readonly DatabasePlayer[],
+): readonly OwnPlayer[] {
+	const club = useCareerClub();
+	const lineup = useLineup(club);
+	return useMemo(
+		() =>
+			player && club !== undefined && lineup
+				? ownPlayers(player, players, { id: club, lineup })
+				: [],
+		[player, players, club, lineup],
+	);
+}
+
 /**
  * Who the card can compare the player with (#858). Before typing, "no one",
- * the averages of their role (#865) and the suggested players; typing
- * searches everyone, own role first.
+ * the user's `own` in the position (#2252), the averages of their role (#865)
+ * and the suggested players; typing searches everyone, own role first.
  */
 export function compareOptions(
 	player: DatabasePlayer,
 	players: readonly DatabasePlayer[],
 	averages: readonly RoleAverage[],
+	own: readonly OwnPlayer[],
 	t: Translate,
 ): { suggestions: SearchSelectGroup[]; groups: SearchSelectGroup[] } {
-	const { similar, rivals, best } = compareSuggestions(player, players);
+	const shown = new Set(own.map((mine) => mine.player.id));
+	const { similar, rivals, best } = compareSuggestions(
+		player,
+		players.filter(({ id }) => !shown.has(id)),
+	);
 	const roles = [player.role, ...ROLES.filter((role) => role !== player.role)];
 	const others = players
 		.filter((other) => other.id !== player.id)
@@ -106,6 +135,15 @@ export function compareOptions(
 	return {
 		suggestions: filled([
 			{ items: [{ value: "", label: t("playerRadar.none") }] },
+			{
+				label: t("playerRadar.own"),
+				items: own.map(({ player: person, starts }) =>
+					ownItem(
+						{ kind: "player", person },
+						t(`database.status.${starts ? "starter" : "sub"}`),
+					),
+				),
+			},
 			{
 				label: t("roleAverage.group"),
 				items: averages.map((average) => averageItem(average, t)),
@@ -220,10 +258,17 @@ function PlayerCard({
 		[player, averages, players],
 	);
 	// Role averages have no stats: the stats view compares with players only.
+	const own = useOwnPlayers(player, players);
 	const options = useMemo(
 		() =>
-			compareOptions(player, players, view === "stats" ? [] : references, t),
-		[player, players, references, view, t],
+			compareOptions(
+				player,
+				players,
+				view === "stats" ? [] : references,
+				own,
+				t,
+			),
+		[player, players, references, own, view, t],
 	);
 	const average = references.find(
 		({ reference }) => averageValue(reference) === compareId,
