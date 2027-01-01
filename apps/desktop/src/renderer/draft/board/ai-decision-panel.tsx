@@ -121,7 +121,7 @@ function DecisionEntry({
 				/>
 			</summary>
 			<div className="pb-3 pl-[76px]">
-				<Factors components={decision.components} />
+				<Factors action={decision.action} components={decision.components} />
 				{reply && (
 					<>
 						<h4 className={`mt-3 mb-1 ${FACTOR_LABEL}`}>

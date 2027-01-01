@@ -2340,6 +2340,7 @@
 	"draft.aiPanel.skippedBan": "Skipped ban",
 	"draft.aiPanel.reasons": "Reasons",
 	"draft.aiPanel.against": "Against it",
+	"draft.aiPanel.notPlayed": "Doesn’t play it",
 	"draft.aiPanel.weight.high": "High weight",
 	"draft.aiPanel.weight.medium": "Medium weight",
 	"draft.aiPanel.weight.low": "Low weight",

@@ -2340,6 +2340,7 @@
 	"draft.aiPanel.skippedBan": "Pasó sin vetar",
 	"draft.aiPanel.reasons": "Motivos",
 	"draft.aiPanel.against": "En contra",
+	"draft.aiPanel.notPlayed": "No lo juega",
 	"draft.aiPanel.weight.high": "Peso alto",
 	"draft.aiPanel.weight.medium": "Peso medio",
 	"draft.aiPanel.weight.low": "Peso bajo",

@@ -45,6 +45,7 @@ function MoreFactors(props: { title: string; factors: readonly Component[] }) {
 function FactorList({
 	id,
 	title,
+	note,
 	factors,
 	limit = factors.length,
 	strongest,
@@ -52,6 +53,8 @@ function FactorList({
 }: {
 	id: string;
 	title: string;
+	/** A line of its own, without a weight, before the factors. */
+	note?: string | undefined;
 	factors: readonly Component[];
 	limit?: number | undefined;
 	strongest: number;
@@ -59,7 +62,7 @@ function FactorList({
 }) {
 	const { t } = useTranslation();
 	const nameOf = useFactorName();
-	if (factors.length === 0) return null;
+	if (factors.length === 0 && !note) return null;
 	return (
 		<>
 			<div className="mt-2 mb-1 flex items-center justify-between gap-2">
@@ -69,6 +72,7 @@ function FactorList({
 				<MoreFactors title={title} factors={factors.slice(limit)} />
 			</div>
 			<ul aria-labelledby={id} className="grid gap-1">
+				{note && <li className="leading-tight">{note}</li>}
 				{factors.slice(0, limit).map((factor) => (
 					<li
 						key={factor.key}
@@ -100,12 +104,18 @@ function FactorList({
 export const strongestOf = (components: readonly Component[]) =>
 	Math.max(1, ...components.map(({ points }) => Math.abs(points)));
 
-/** Why a champion, by weight: what speaks for it and what against it. */
+/**
+ * Why a champion, by weight: what speaks for it and what against it. A pick
+ * without points for its player is outside their pool (#2256): that weighs
+ * nothing, so it is said without a bar.
+ */
 export function Factors({
+	action,
 	components,
 	limit,
 	strongest = strongestOf(components),
 }: {
+	action: "ban" | "pick";
 	components: readonly Component[];
 	/** Reasons shown; the rest go in a tooltip. What is against it always shows. */
 	limit?: number;
@@ -116,7 +126,9 @@ export function Factors({
 	const factors = [...components].sort(
 		(a, b) => Math.abs(b.points) - Math.abs(a.points),
 	);
-	if (factors.length === 0)
+	const unplayed =
+		action === "pick" && !factors.some(({ key }) => key === "comfort");
+	if (factors.length === 0 && !unplayed)
 		return <p className="mt-1 text-muted">{t("draft.aiPanel.noFactors")}</p>;
 	return (
 		<>
@@ -131,6 +143,7 @@ export function Factors({
 			<FactorList
 				id={`${id}-against`}
 				title={t("draft.aiPanel.against")}
+				note={unplayed ? t("draft.aiPanel.notPlayed") : undefined}
 				factors={factors.filter((f) => f.points < 0)}
 				strongest={strongest}
 				tone="bg-bad"

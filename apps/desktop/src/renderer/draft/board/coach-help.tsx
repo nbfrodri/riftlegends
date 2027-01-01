@@ -22,6 +22,7 @@ const everyFact = () => true;
 
 function Option(props: {
 	rank: number;
+	action: DraftAdvice["action"];
 	option: DraftAdvice["options"][number];
 	strongest: number;
 	selected: boolean;
@@ -55,6 +56,7 @@ function Option(props: {
 				</strong>
 			</button>
 			<Factors
+				action={props.action}
 				components={components}
 				limit={REASONS}
 				strongest={props.strongest}
@@ -143,6 +145,7 @@ export function CoachHelp(props: {
 						<Option
 							key={option.champion}
 							rank={index + 1}
+							action={current.action}
 							option={option}
 							strongest={strongest}
 							selected={option.champion === props.selected}
