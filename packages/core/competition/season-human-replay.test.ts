@@ -225,8 +225,25 @@ test("#1869: a series that goes on after an update keeps the CS of the maps play
 	const { record, timeline, countedIn } = timelineOf(client.state(), id);
 	expect(record.versions.sim).toBe(SIM_VERSION);
 	expect(timeline.maps[0]).toEqual(before);
-	// The maps after it, with the CS of this version.
+	// The maps after it, with the CS of this version. The facts do not have the
+	// Farming that moves a jungler's (#2247): his is the one the game ended with.
 	expect(timeline.maps.length).toBeGreaterThan(1);
-	expect(timeline.maps.slice(1)).toEqual(countedIn(SIM_VERSION).maps.slice(1));
+	const laners = (maps: SeriesTimeline["maps"]) =>
+		maps.slice(1).map((snapshots) =>
+			snapshots.map((snapshot) => ({
+				...snapshot,
+				players: snapshot.players.filter(
+					(_, i) => ROLES[i % ROLES.length] !== "jungle",
+				),
+			})),
+		);
+	expect(laners(timeline.maps)).toEqual(laners(countedIn(SIM_VERSION).maps));
+	for (const [game, facts] of timeline.matches.entries()) {
+		if (game === 0) continue;
+		const ended = facts.find(({ type }) => type === "match.ended");
+		expect(timeline.maps[game]?.at(-1)?.players.map((p) => p.cs)).toEqual(
+			((ended?.players ?? []) as { cs: number }[]).map((line) => line.cs),
+		);
+	}
 	showsAs(client.state(), id, timeline);
 });

@@ -28,6 +28,8 @@ export interface SideContext {
 	readonly players: Readonly<Record<Role, string>>;
 	/** The `vision` attribute of each role's player (issue #499). */
 	readonly vision: Readonly<Record<Role, number>>;
+	/** The `farming` attribute of the jungler (#2247). */
+	readonly farming: number;
 	/** The `lanePressure` attribute of each role's player (#907). */
 	readonly lanePressure: Readonly<Record<Role, number>>;
 	/** The `skirmishing` attribute of each role's player (plan 45, #1395). */
@@ -112,6 +114,7 @@ export function sideContext(
 		players: ids,
 		smite: jungler.mechanics + jungler.objectiveControl,
 		vision: byRole("vision"),
+		farming: jungler.farming,
 		lanePressure: byRole("lanePressure"),
 		skirmishing: byRole("skirmishing"),
 		anticipation: byRole("anticipation"),
