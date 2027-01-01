@@ -112,7 +112,8 @@ test("chains seasons in one file: it grows, every fact is kept and tables add up
 	expect(second.tables.facts).toBeGreaterThan(first.tables.facts ?? 0);
 	expect(second.tables.series).toBeGreaterThan(first.tables.series ?? 0);
 	expect(second.tables.state).toBeGreaterThan(0);
-	expect(second.copy).toBe(second.file);
+	expect(second.copy).toBeGreaterThan(first.copy);
+	expect(second.copy).toBeLessThan(second.file);
 	expect(second.openMs).toBeGreaterThan(0);
 	expect(second.saveP95).toBeGreaterThan(0);
 });
@@ -272,9 +273,9 @@ test.skipIf(!process.env.RIFT_BENCH)(
 	3_600_000,
 );
 
-// #982: how a career file grows over several seasons, to decide later whether
-// closed seasons get compacted. Plan 13 sets no budget for it, so the bench
-// reports the table and only checks that the file keeps growing. Seasons are
+// #982: how a career file grows over several seasons. Closed seasons stay whole
+// (#1452), so each one adds at most what a year may take: the same seeds give
+// the same file, whatever the runner. Seasons are
 // real years with seeds 9 to 13, chained in one file (the core cannot chain
 // them before Phase 6). Backups hold up to 5 copies: 3 monthly, the one before
 // restoring and the one before migrating.
@@ -306,8 +307,11 @@ test.skipIf(!process.env.RIFT_BENCH)(
 			].join("\n"),
 		);
 		expect(seasons).toHaveLength(GROWTH_SEASONS);
-		for (const [i, point] of seasons.entries())
-			if (i > 0) expect(point.file).toBeGreaterThan(seasons[i - 1]?.file ?? 0);
+		for (const [i, point] of seasons.entries()) {
+			const added = point.file - (seasons[i - 1]?.file ?? 0);
+			expect(added).toBeGreaterThan(0);
+			expect(added).toBeLessThan(COMPACT_YEAR_BUDGET);
+		}
 	},
 	3_600_000,
 );

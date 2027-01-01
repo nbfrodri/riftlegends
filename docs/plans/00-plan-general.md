@@ -188,7 +188,6 @@ Revisado el 29-12-2026, sin lo ya hecho. Cada oleada empieza cuando se libera lo
 
 - **Lo que marca el ritmo:** la cadena `sim:` y `packages/core/career/next-season.ts`, que tocan #1444, #1710 y #1693, de uno en uno.
 - **Migraciones,** una cada vez: #1301, #1800, #1694, #1705 y #1233.
-- **Por decidir:** #1452 (compactar las temporadas cerradas). Con #1750, un año real ocupa [30,9 MB](13-persistencia.md#lo-que-nadie-lee-1332-1750).
 - **Peso de las decisiones** ([estudio](../audits/2026-12-30-peso-de-las-decisiones.md), aprobado el 30-12): #2256 va antes de #1442.
 - **Van juntos en un PR:** #1693 + #1694, #1625 + #1626, #2089 + #2090, #1763 + #2180 y #1623 + #1624 + #1678. **#1765 + #1945, obligatorio:** si los contratos del staff acaban antes de que la IA contrate, sus clubes se quedan sin nadie.
 

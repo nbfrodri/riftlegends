@@ -12,14 +12,14 @@ import {
 import { writeFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { pipeline, Readable } from "node:stream";
 import { pipeline as pipelineAsync } from "node:stream/promises";
-import { createGunzip, createGzip } from "node:zlib";
+import { createGzip } from "node:zlib";
 import { careerName, contentSet } from "@rift-legends/contracts";
 import { z } from "zod";
 import { writeAtomic } from "./atomic";
 import { passes } from "./backups";
 import { rethrowReadFailure, saveFailure } from "./failure";
+import { CHUNK, isBadGzip, isGzip, unpacked } from "./gzip";
 import { exportScratch } from "./leftovers";
 import { inspect, isNewer } from "./meta";
 import { dropProjections, isProjection } from "./projections";
@@ -36,13 +36,7 @@ import { LOCK_TIMEOUT, SnapshotTooLarge, snapshot } from "./snapshot";
 /** Larger files are not careers: a year of real content takes about 64 MB. */
 export const MAX_IMPORT_BYTES = 1024 ** 3;
 
-/** What an import reads, and unpacks, at a time. */
-export const IMPORT_CHUNK = 256 * 1024;
-
 const HEADER = "SQLite format 3\0";
-
-/** The two bytes a gzip file starts with: the export since #981. */
-const GZIP_MAGIC = [0x1f, 0x8b];
 
 /**
  * Writes a consistent copy of the career at `path` to `to`, which main's save
@@ -65,10 +59,13 @@ export async function exportCareer(
 		const plain = exportScratch(scratch);
 		try {
 			try {
-				await writeFile(
-					plain,
-					await snapshot(path, lockTimeout, undefined, maxBytes),
+				const { bytes } = await snapshot(
+					path,
+					lockTimeout,
+					undefined,
+					maxBytes,
 				);
+				await writeFile(plain, bytes);
 			} finally {
 				// The worker's read-only connection cannot remove the career's
 				// `-wal` and `-shm`; one that reads it and closes last does.
@@ -100,7 +97,7 @@ export async function exportCareer(
 	});
 }
 
-function writeChunk(fd: number, chunk: Buffer) {
+function writeChunk(fd: number, chunk: Uint8Array) {
 	for (let offset = 0; offset < chunk.length; ) {
 		const written = writeSync(fd, chunk, offset, chunk.length - offset);
 		if (written === 0)
@@ -113,12 +110,6 @@ function writeChunk(fd: number, chunk: Buffer) {
 
 /** A file that is not one to import: not regular, unreadable or too large. */
 class NotImportable extends Error {}
-
-/** What a bad gzip file makes `node:zlib` throw. */
-const isBadGzip = (error: unknown) =>
-	error instanceof Error &&
-	"code" in error &&
-	String(error.code).startsWith("Z_");
 
 /** Runs `read` on the user's file: only an error of the disk is thrown as it is. */
 const reading = <T>(read: () => T): T => {
@@ -145,17 +136,18 @@ const openImport = (from: string, max: number) => {
 	throw new NotImportable();
 };
 
-const isGzip = (source: number) => {
-	const magic = Buffer.alloc(GZIP_MAGIC.length);
-	reading(() => readSync(source, magic, 0, magic.length, 0));
-	return GZIP_MAGIC.every((byte, i) => magic[i] === byte);
+/** Whether the user's file is the export since #981. */
+const isPackedExport = (source: number) => {
+	const start = Buffer.alloc(2);
+	reading(() => readSync(source, start, 0, start.length, 0));
+	return isGzip(start);
 };
 
 /** The bytes of `source`, a chunk at a time, up to `max`. */
 function* chunksOf(source: number, max: number) {
 	for (let total = 0; ; ) {
 		// A new one each time: the last may still be waiting to be unpacked.
-		const chunk = Buffer.allocUnsafe(IMPORT_CHUNK);
+		const chunk = Buffer.allocUnsafe(CHUNK);
 		const read = reading(() => readSync(source, chunk, 0, chunk.length, null));
 		if (read === 0) return;
 		total += read;
@@ -164,14 +156,6 @@ function* chunksOf(source: number, max: number) {
 		yield chunk.subarray(0, read);
 	}
 }
-
-/** `chunks` unpacked as they are read; whoever reads it gets their errors. */
-const unpacked = (chunks: Iterable<Buffer>): AsyncIterable<Buffer> =>
-	pipeline(
-		Readable.from(chunks),
-		createGunzip({ chunkSize: IMPORT_CHUNK }),
-		() => {},
-	);
 
 /**
  * Writes the user's file `from` to `to`, a new file of the careers folder,
@@ -196,7 +180,9 @@ export async function stageImport(
 		chunks = chunksOf(source, max);
 		let total = 0;
 		// Every write is in this loop, so none is left once a file is closed.
-		for await (const chunk of isGzip(source) ? unpacked(chunks) : chunks) {
+		for await (const chunk of isPackedExport(source)
+			? unpacked(chunks)
+			: chunks) {
 			total += chunk.length;
 			if (total > max) return false;
 			writeChunk(target, chunk);

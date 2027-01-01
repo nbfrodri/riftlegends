@@ -25,12 +25,15 @@ const failure = (code: CoreError["code"]): HostResult => ({
 });
 
 /**
- * Whether a request's text asks the core to read a whole career file (#1948).
+ * Whether a request's text asks the core to read a whole career file (#1948),
+ * or to wait for a copy of one, as a delete does (#1452).
  * A value of the text cannot match: JSON escapes its quotes. It only sets how
  * long main waits.
  */
 const readsCareer = (body: string) =>
-	/"kind":"career\.load"|"action":"(?:backups|check|restore)"/.test(body);
+	/"kind":"career\.load"|"action":"(?:backups|check|remove|restore)"/.test(
+		body,
+	);
 
 /**
  * Main's side of the core: starts the process, pairs each request with its

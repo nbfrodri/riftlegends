@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { CoreError } from "@rift-legends/contracts";
 import { isLocked, readFailure, rethrowReadFailure } from "./failure";
 import { readCareer, readMeta } from "./meta";
+import { isSameFile } from "./packed";
 import { CareerUnreadable } from "./store";
 
 type CareerFileCode =
@@ -68,22 +69,16 @@ export const isDamage = (error: unknown) =>
  * is the same one; it never authorizes a recovery.
  */
 export const damageMarks = () => {
-	const marks = new Map<string, Pick<Stats, "size" | "mtimeMs" | "ino">>();
+	const marks = new Map<string, Stats>();
 	return {
 		mark: (id: string, path: string) => {
-			const { size, mtimeMs, ino } = statSync(path);
-			marks.set(id, { size, mtimeMs, ino });
+			marks.set(id, statSync(path));
 		},
 		clear: (id: string) => marks.delete(id),
 		/** Whether `id` is marked and `file` is still the file it was found in. */
 		holds: (id: string, file: Stats) => {
 			const mark = marks.get(id);
-			return (
-				mark !== undefined &&
-				mark.size === file.size &&
-				mark.mtimeMs === file.mtimeMs &&
-				mark.ino === file.ino
-			);
+			return mark !== undefined && isSameFile(mark, file);
 		},
 	};
 };
@@ -99,20 +94,23 @@ export const unlessLocked = <T>(id: string, run: () => T) => {
 };
 
 /**
- * Reads the career at `path`, or nothing if what it holds is damaged. Disk
- * errors and locks throw: they say nothing about it.
+ * Runs `read`, or gives nothing if what it reads is damaged. Disk errors and
+ * locks throw: they say nothing about it.
  */
-export const inspectContents = <T>(
-	path: string,
-	read: (db: DatabaseSync) => T,
-) => {
+export const unlessDamaged = <T>(read: () => T) => {
 	try {
-		return readCareer(path, read);
+		return read();
 	} catch (error) {
 		rethrowReadFailure(error);
 		return undefined;
 	}
 };
+
+/** Reads the career at `path`, or nothing if what it holds is damaged. */
+export const inspectContents = <T>(
+	path: string,
+	read: (db: DatabaseSync) => T,
+) => unlessDamaged(() => readCareer(path, read));
 
 /** As `inspectContents`, with a lock as `career-busy`. */
 export const inspectOrBusy = <T>(

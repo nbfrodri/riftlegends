@@ -9,15 +9,15 @@ import type {
 import { claimTemporary, finish, writeAtomic } from "./atomic";
 import { saveFailure } from "./failure";
 import { JOURNALS, parkSafety, removeFiles } from "./leftovers";
-import { inspect, readMeta } from "./meta";
-import { copyAhead } from "./read-ahead";
-import { type pinCopy, writePaced } from "./snapshot";
+import { metaOf, readCareer, readMeta } from "./meta";
+import { bytesSource, isPacked, pack, readLabel } from "./packed";
+import type { CareerSnapshot, pinCopy } from "./snapshot";
 
 // The copies of a career (plan 28, #808), in `backups/<id>/`: one when the
 // game reaches a new month, the last 3 kept, and a safety copy before a build
 // replaces the career's file. A copy is written atomically (#973), so a
-// failed copy never takes a copy's name. A copy can take the career's place
-// again (#809).
+// failed copy never takes a copy's name, and compressed (#1452). A copy can
+// take the career's place again (#809).
 
 /** Monthly copies kept: the next one deletes the oldest (P1). */
 const MONTHS_KEPT = 3;
@@ -70,10 +70,12 @@ export function monthlyCopies(
 	let failed: SaveFailure | null = null;
 	let closed = false;
 
-	const copy = async (to: string, bytes: Uint8Array) => {
+	const copy = async (to: string, { bytes, meta = {} }: CareerSnapshot) => {
 		mkdirSync(dir, { recursive: true });
 		const current = `month-${to}.sqlite`;
-		await writeAtomic(join(dir, current), (path) => writePaced(path, bytes));
+		await writeAtomic(join(dir, current), (path) =>
+			pack(path, bytesSource(bytes), meta),
+		);
 		// A restore can rewind the calendar. Keep this write even on a clock
 		// tie, and the most recently written of the other months (#1829).
 		const previous = readdirSync(dir, { withFileTypes: true })
@@ -109,7 +111,7 @@ export function monthlyCopies(
 		if (!snapshot) return;
 		if ("error" in snapshot) throw snapshot.error;
 		if (!open) return;
-		await copy(reached, snapshot.bytes);
+		await copy(reached, snapshot);
 		if (!closed) failed = null;
 	};
 
@@ -182,6 +184,8 @@ export function monthlyCopies(
 // The safety copies: `safety` before a restore, which restoring it undoes
 // (#809), and `safety-migrate` before a build migrates or upgrades the career
 // (B2). Each keeps only its last copy, so a migration never replaces the undo.
+// They are written plain, before the file is replaced, and `packCopy`
+// compresses them once it has been (#1452): nobody waits for that.
 
 /** Writes a copy of the closed career at `path` to `to`, an empty file. */
 const copyCareer = (path: string, to: string) => {
@@ -243,12 +247,29 @@ export const passes = (db: DatabaseSync) => {
 	return check.length === 1 && check[0]?.quick_check === "ok";
 };
 
+/** A compressed copy whose label is damaged: only unpacking it tells more. */
+export type Unlabelled = Pick<Copy, "copy" | "savedAt"> & {
+	readonly gameDate?: undefined;
+};
+
+type CopyMeta = ReturnType<typeof readMeta> | "unlabelled";
+
+/** The meta of the career a copy holds: a compressed one is not unpacked. */
+const copyMeta = (path: string): CopyMeta =>
+	isPacked(path)
+		? (metaOf(readLabel(path)?.meta) ?? "unlabelled")
+		: readCareer(path, readMeta);
+
 /**
- * The copies in `dir` whose meta reads as a career's, the last written first.
- * Half-written copies, links and other files are not copies. `read` decides
- * whether a copy the disk cannot read is left out or throws.
+ * The copies in `dir` whose meta reads as a career's, or may once unpacked,
+ * the last written first. Half-written copies, links and other files are not
+ * copies. `attempt` decides whether a copy the disk cannot read is left out
+ * or throws.
  */
-export function copiesIn(dir: string, read: typeof inspect = inspect): Copy[] {
+export function copiesIn(
+	dir: string,
+	attempt: (read: () => CopyMeta) => CopyMeta,
+): (Copy | Unlabelled)[] {
 	if (!existsSync(dir)) return [];
 	return readdirSync(dir, { withFileTypes: true })
 		.filter((entry) => entry.isFile() && entry.name.endsWith(".sqlite"))
@@ -256,9 +277,10 @@ export function copiesIn(dir: string, read: typeof inspect = inspect): Copy[] {
 		.filter((copy) => COPY.test(copy))
 		.flatMap((copy) => {
 			const path = join(dir, `${copy}.sqlite`);
-			const meta = read(path, readMeta);
+			const meta = attempt(() => copyMeta(path));
 			if (!meta) return [];
 			const savedAt = statSync(path).mtime.toISOString();
+			if (meta === "unlabelled") return [{ copy, savedAt }];
 			return [
 				{ copy, gameDate: meta.gameDate, savedAt, ironman: meta.ironman },
 			];
@@ -270,32 +292,33 @@ export function copiesIn(dir: string, read: typeof inspect = inspect): Copy[] {
 		);
 }
 
+/** The file of the copy `copy` in `dir`; a name that is no copy's has none. */
+export const copyPath = (dir: string, copy: string) =>
+	COPY.test(copy) ? join(dir, `${copy}.sqlite`) : undefined;
+
 /**
- * Puts the copy `copy` of `dir` in the place of the closed career at `path`
- * (B4). The career first becomes the safety copy, unless it is damaged
- * (`keep` false). A copy that fails its check replaces nothing.
+ * Puts `staged`, the career a copy of `dir` holds, in the place of the closed
+ * career at `path` (B4). The career first becomes the safety copy, unless it
+ * is damaged (`keep` false). A copy that fails its check replaces nothing.
  */
 export function restoreCopy({
 	path,
 	dir,
-	copy,
+	staged,
 	keep,
-	refuse,
 	validate,
 }: {
 	path: string;
 	dir: string;
-	copy: string;
+	staged: string;
 	keep: boolean;
-	refuse: () => Error;
 	validate: (part: string) => void;
 }) {
-	if (!COPY.test(copy)) throw refuse();
 	let previous: ReturnType<typeof parkSafety>;
 	writeAtomic(
 		path,
 		(part) => {
-			copyAhead(join(dir, `${copy}.sqlite`), part);
+			finish(staged, part);
 			validate(part);
 			if (keep) {
 				safetyCopy(path, dir, () => {

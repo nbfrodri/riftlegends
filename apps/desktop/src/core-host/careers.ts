@@ -59,7 +59,7 @@ export const careersOperation =
 				case "backups":
 					return {
 						ok: true,
-						backups: library.backups(request.id, (store) =>
+						backups: await library.backups(request.id, (store) =>
 							readable(request.id, store),
 						),
 					};

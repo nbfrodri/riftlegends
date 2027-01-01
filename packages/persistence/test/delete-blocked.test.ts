@@ -140,7 +140,7 @@ describe("a delete whose career file stays (#1835)", () => {
 		expect(storedFacts(file("c1"))).toEqual(played);
 	});
 
-	it("never deletes what was played while no start could read the mark", () => {
+	it("never deletes what was played while no start could read the mark", async () => {
 		const { session } = killed("c1");
 		copyIn(mark(), "safety");
 		refused.readdir = backups();
@@ -152,7 +152,7 @@ describe("a delete whose career file stays (#1835)", () => {
 
 		expect(listed()).toEqual(["c1"]);
 		expect(storedFacts(file("c1"))).toEqual(played);
-		expect(careerLibrary(folder()).backups("c1")).toHaveLength(1);
+		expect(await careerLibrary(folder()).backups("c1")).toHaveLength(1);
 	});
 
 	it("keeps the career when the delete fails and so does its rollback", async () => {
@@ -170,7 +170,7 @@ describe("a delete whose career file stays (#1835)", () => {
 
 		expect(listed()).toEqual(["c1"]);
 		expect(storedFacts(file("c1"))).toEqual(facts);
-		expect(careerLibrary(folder()).backups("c1")).toHaveLength(1);
+		expect(await careerLibrary(folder()).backups("c1")).toHaveLength(1);
 	});
 
 	it("gives back the copies a career has not made again since", () => {
@@ -278,14 +278,11 @@ describe("a delete whose career file stays (#1835)", () => {
 		expect(readdirSync(join(backups(), "c1"))).toEqual(["safety.sqlite"]);
 	});
 
-	it("gives a career its copies back when the player asks for them", () => {
+	it("gives a career its copies back when the player asks for them", async () => {
 		killed("c1");
 		pendingRestore(mark());
-		expect(
-			careerLibrary(folder())
-				.backups("c1")
-				.map(({ copy }) => copy),
-		).toEqual(["safety"]);
+		const copies = await careerLibrary(folder()).backups("c1");
+		expect(copies.map(({ copy }) => copy)).toEqual(["safety"]);
 	});
 
 	it("lists the rest when the copies of a damaged career cannot be read", () => {

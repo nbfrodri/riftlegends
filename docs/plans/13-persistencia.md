@@ -449,8 +449,25 @@ Medida anterior a #1750, que deja cada temporada en la mitad ([medida](#lo-que-n
 
 - **Crece en línea recta: unos 52 MB por temporada.** Los hechos son el 88 % del fichero; las series, el 11 %; el estado no crece. Extrapolando, 10 temporadas son unos 520 MB y, con las 5 copias (3 mensuales, la de antes de restaurar y la de antes de migrar), unos 2,6 GB en disco.
 - **Guardar no depende del tamaño** (p95 de 21 a 24 ms, dentro del límite de 50 ms): cada comando escribe solo sus hechos y el estado. **Abrir crece con las filas**, de 16 a 68 ms en 5 temporadas, porque la medida lee las series y cuenta los hechos.
-- **Sin presupuesto en el bench:** el plan no fija un límite para el crecimiento, así que el bench solo comprueba que el fichero crece. Pendiente del usuario: decidir si se compactan las temporadas cerradas en resúmenes (con las proyecciones de #855) y si se comprimen las copias. Una opción para decidir: límite de unos 64 MB por temporada cerrada que queda en el fichero (hoy 52 MB).
+- **Presupuesto (#1452, decisión del usuario del 30-12):** las temporadas cerradas se quedan enteras y cada una añade menos de 64 MB al fichero. Lo comprueba este bench: con las mismas semillas el fichero mide siempre lo mismo. Las copias van [comprimidas](#copias-comprimidas-1452).
 - **Memoria de la copia mensual (#1417, medido el 16-12 con el pico del kernel):** unas 1,05 veces el fichero, no 2: 73 MB con 65 MB y 268 MB con 262 MB (5 temporadas). Los 142 MB de #1470 incluían la basura de los comandos durante la copia. Exportar suma hasta unos 64 MB más por el gzip. Con 10 temporadas serían unos 550 MB; se acepta y lo vigila `backups.bench` (V3 del plan 28).
+
+### Copias comprimidas (#1452)
+
+Medido el 30-12 con una copia de una carrera real de dos temporadas (`SIM_VERSION` 88), en el portátil y con otras tareas en marcha (carga de 13 a 22). Mediana de tres pasadas; la memoria es el pico del kernel, de la menor a la mayor.
+
+| | Antes | Ahora |
+| --- | --- | --- |
+| Tamaño de una copia | 73,8 MB | 16,5 MB |
+| Las cinco copias | 369 MB | 83 MB |
+| Copia mensual, de la lectura al disco | 0,9 s | 2,8 s, con la comprobación |
+| Memoria extra de la copia mensual | 74 a 82 MB | 33 a 114 MB |
+| Comprimir una copia de seguridad ya escrita | no se hacía | 3,0 s y 13 a 31 MB |
+| Descomprimir al restaurar | no se hacía | 1,0 s |
+
+Con los benches, el mismo día: cinco temporadas suman 142,7 MB, unos 28 MB cada una, y sus cinco copias, 159 MB en vez de 713. `backups.bench` da +110 MB de memoria con una carrera de 74 MB y +306 MB con una de 270 MB, dentro de sus límites (124 y 370 MB). Frente a las 1,05 veces de #1417 son unos 35 MB más, que no crecen con la carrera.
+
+El tiempo de más no lo espera nadie: ningún comando se detiene por la copia, y al restaurar solo cuenta la última fila. `backups.bench` anota el tamaño, el tiempo y la memoria, y exige que la copia ocupe menos de la mitad que la carrera, además de V2 y V3.
 
 ### Abrir una carrera larga (#1966)
 

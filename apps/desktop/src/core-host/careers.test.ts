@@ -1045,6 +1045,7 @@ describe("the copies of a career through the host (B4)", () => {
 		reopened.send("career.load", { id: first.id });
 		expect(reopened.position()).toBeLessThan(played);
 		// The career it replaced is the safety copy, so the restore can be undone.
+		await core.settled();
 		expect(readdirSync(backupsOf(first.id)).sort()).toEqual([
 			"month-2026-01.sqlite",
 			"safety.sqlite",

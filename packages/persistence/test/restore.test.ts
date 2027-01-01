@@ -33,6 +33,7 @@ import {
 	type Toy,
 	tempDir,
 	toy,
+	unpackInPlace,
 } from "./toy";
 
 // Plan 28, B4 and B5 (#809): the copies of a career, restoring one in the
@@ -193,7 +194,7 @@ describe("the copies of a career (B4)", () => {
 		writeFileSync(copyFile("c1", "safety"), readFileSync(file("c1")));
 		written("c1", "safety", "2026-11-22T08:30:00.000Z");
 
-		expect(careers.backups("c1")).toEqual([
+		expect(await careers.backups("c1")).toEqual([
 			{
 				copy: "safety",
 				gameDate: "2026-03-10",
@@ -217,16 +218,16 @@ describe("the copies of a career (B4)", () => {
 		writeFileSync(join(backups("c1"), "month-2026-04.sqlite.part"), "x");
 		writeFileSync(join(backups("c1"), "notes.txt"), "x");
 		writeFileSync(copyFile("c1", "month-2026-01"), "not a copy");
-		expect(careers.backups("c1").map(({ copy }) => copy)).toEqual([
+		expect((await careers.backups("c1")).map(({ copy }) => copy)).toEqual([
 			"month-2026-03",
 			"month-2026-02",
 		]);
 	});
 
-	it("lists no copies of a career that has none", () => {
+	it("lists no copies of a career that has none", async () => {
 		const { careers, store } = created();
 		store.close();
-		expect(careers.backups("c1")).toEqual([]);
+		expect(await careers.backups("c1")).toEqual([]);
 	});
 
 	it.each(["missing", "../c1", "c1/../c1", ""])(
@@ -267,7 +268,7 @@ describe("restoring a copy (B4)", () => {
 		expect(storedFacts(copyFile("c1", "safety"))).toEqual(before);
 		expect(gameDateOf(copyFile("c1", "safety"))).toBe("2026-03-10");
 		// The copy stays, and the restored career opens and plays on.
-		expect(careers.backups("c1").map(({ copy }) => copy)).toContain(
+		expect((await careers.backups("c1")).map(({ copy }) => copy)).toContain(
 			"month-2026-02",
 		);
 		const reopened = careers.open("c1");
@@ -293,6 +294,7 @@ describe("restoring a copy (B4)", () => {
 		async (copy, persistent) => {
 			const { careers, id } = await withCopies();
 			await careers.restore(id, "month-2026-02");
+			await careers.settled();
 			const before = bytes();
 			const fs = await vi.importActual<typeof import("node:fs")>("node:fs");
 			const failure = Object.assign(new Error("rename failed"), {
@@ -321,6 +323,7 @@ describe("restoring a copy (B4)", () => {
 	const strandedRestore = async () => {
 		const { careers, id } = await withCopies();
 		await careers.restore(id, "month-2026-02");
+		await careers.settled();
 		const fs = await vi.importActual<typeof import("node:fs")>("node:fs");
 		let failed = false;
 		await vi.mocked(renameSync).withImplementation(
@@ -365,7 +368,9 @@ describe("restoring a copy (B4)", () => {
 
 	it("lists the copies once the failed rollback is recovered", async () => {
 		const { careers, id } = await strandedRestore();
-		const safety = careers.backups(id).find(({ copy }) => copy === "safety");
+		const safety = (await careers.backups(id)).find(
+			({ copy }) => copy === "safety",
+		);
 		expect(safety?.gameDate).toBe("2026-03-10");
 		await careers.restore(id, "safety");
 		expect(gameDateOf(file(id))).toBe("2026-03-10");
@@ -486,7 +491,7 @@ describe("restoring a copy (B4)", () => {
 				db.prepare("SELECT schema_version FROM meta").get(),
 			),
 		).toEqual({ schema_version: 1 });
-		expect(careers.backups("c1").map(({ copy }) => copy)).toEqual(
+		expect((await careers.backups("c1")).map(({ copy }) => copy)).toEqual(
 			expect.arrayContaining(["safety", "safety-migrate"]),
 		);
 		await careers.restore("c1", "safety");
@@ -499,6 +504,7 @@ describe("restoring a copy (B4)", () => {
 		await started();
 		store.close();
 		await careers.restore("c1", "month-2026-02");
+		await careers.settled();
 		expect(gameDateOf(file("c1"))).toBe("2026-02-01");
 		expect(readdirSync(backups("c1")).sort()).toEqual([
 			"month-2026-02.sqlite",
@@ -587,6 +593,7 @@ describe("restoring a copy (B4)", () => {
 
 	it("refuses a copy of newer rules, which could not be opened (#1835)", async () => {
 		const { careers } = await withCopies();
+		unpackInPlace(copyFile("c1", "month-2026-03"));
 		const copy = new DatabaseSync(copyFile("c1", "month-2026-03"));
 		copy.prepare("UPDATE meta SET sim_version = ?").run(SIM_VERSION + 1);
 		copy.close();
@@ -599,6 +606,7 @@ describe("restoring a copy (B4)", () => {
 
 	it("refuses a copy that fails its check and keeps the career", async () => {
 		const { careers } = await withCopies();
+		unpackInPlace(copyFile("c1", "month-2026-02"));
 		truncateSync(copyFile("c1", "month-2026-02"), 8192);
 		const before = storedFacts(file("c1"));
 		expect(await codeOf(() => careers.restore("c1", "month-2026-02"))).toBe(
@@ -856,7 +864,7 @@ describe("ironman (B5)", () => {
 	it("detects a fact gap before any attempt to open the career", async () => {
 		const { careers, id } = await withCopies({ ironman: true });
 		withGap(file(id));
-		expect(careers.backups(id).map(({ copy }) => copy)).toEqual([
+		expect((await careers.backups(id)).map(({ copy }) => copy)).toEqual([
 			"month-2026-03",
 		]);
 		expect(careers.list()[0]?.status).toBe("damaged");
@@ -877,7 +885,7 @@ describe("ironman (B5)", () => {
 	it("restores only the last copy of a damaged ironman career", async () => {
 		const { careers } = await withCopies({ ironman: true });
 		writeFileSync(file("c1"), "not a career any more");
-		expect(careers.backups("c1")).toEqual([
+		expect(await careers.backups("c1")).toEqual([
 			{
 				copy: "month-2026-03",
 				gameDate: "2026-03-01",
@@ -911,6 +919,7 @@ describe("ironman (B5)", () => {
 		await playMonths(store, session, "02", "03", "04");
 		store.close();
 		withGap(file("c1"));
+		unpackInPlace(copyFile("c1", "month-2026-04"));
 		withGap(copyFile("c1", "month-2026-04"));
 		const before = bytes();
 		expect(await codeOf(() => careers.restore("c1", "month-2026-02"))).toBe(
@@ -927,6 +936,7 @@ describe("ironman (B5)", () => {
 	it("never offers an older copy when the disk fails to read the last one", async () => {
 		const { careers, id } = await withCopies({ ironman: true });
 		writeFileSync(file(id), "not a career any more");
+		unpackInPlace(copyFile(id, "month-2026-03"));
 		const before = bytes();
 		const failure = Object.assign(new Error("disk I/O error"), {
 			code: "ERR_SQLITE_ERROR",
@@ -940,7 +950,7 @@ describe("ironman (B5)", () => {
 				return prepare.call(this, sql);
 			});
 		try {
-			expect(() => careers.backups(id)).toThrow(failure);
+			await expect(careers.backups(id)).rejects.toThrow(failure);
 			await expect(careers.restore(id, "month-2026-02")).rejects.toBe(failure);
 		} finally {
 			spy.mockRestore();
@@ -952,16 +962,16 @@ describe("ironman (B5)", () => {
 		const { careers } = await withCopies({ ironman: true });
 		// The meta page survives; the rest of the file does not.
 		truncateSync(file("c1"), 8192);
-		expect(careers.backups("c1").map(({ copy }) => copy)).toEqual([
+		expect((await careers.backups("c1")).map(({ copy }) => copy)).toEqual([
 			"month-2026-03",
 		]);
 	});
 
-	it("offers nothing for a damaged ironman career with no copies", () => {
+	it("offers nothing for a damaged ironman career with no copies", async () => {
 		const { careers, store } = created(library(), { ironman: true });
 		store.close();
 		writeFileSync(file("c1"), "not a career any more");
-		expect(careers.backups("c1")).toEqual([]);
+		expect(await careers.backups("c1")).toEqual([]);
 	});
 });
 
@@ -1036,6 +1046,7 @@ describe("a career another program holds is busy, not damaged (#1549)", () => {
 	it("refuses as busy a career locked while it becomes the safety copy", async () => {
 		const { careers, id } = await withCopies();
 		await careers.restore(id, "month-2026-02");
+		await careers.settled();
 		const before = bytes();
 		const prepare = DatabaseSync.prototype.prepare;
 		const spy = vi
@@ -1076,7 +1087,7 @@ describe("only damage lets an ironman career restore (#1549)", () => {
 
 	it("passes on a failure of the reader, which is not damage", async () => {
 		const { careers, id } = await withCopies({ ironman: true });
-		expect(() => careers.backups(id, broken)).toThrow(bug);
+		await expect(careers.backups(id, broken)).rejects.toThrow(bug);
 		await expect(careers.restore(id, "month-2026-03", broken)).rejects.toBe(
 			bug,
 		);
@@ -1088,17 +1099,16 @@ describe("only damage lets an ironman career restore (#1549)", () => {
 		const { careers, id } = await withCopies({ ironman: true });
 		asFrozen(file(id), { ironman: true });
 		expect(await codeOf(() => careers.backups(id))).toBe("ironman");
-		expect(() => careers.backups(id, broken)).toThrow(bug);
+		await expect(careers.backups(id, broken)).rejects.toThrow(bug);
 		expect(careers.list()[0]?.status).toBe("upgrade");
 	});
 
 	it("lists the copies of a career that is not ironman without reading it", async () => {
 		const { careers, id } = await withCopies();
 		const accept = vi.fn();
-		expect(careers.backups(id, accept).map(({ copy }) => copy)).toEqual([
-			"month-2026-03",
-			"month-2026-02",
-		]);
+		expect((await careers.backups(id, accept)).map(({ copy }) => copy)).toEqual(
+			["month-2026-03", "month-2026-02"],
+		);
 		expect(accept).not.toHaveBeenCalled();
 	});
 });

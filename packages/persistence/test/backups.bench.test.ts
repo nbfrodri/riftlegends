@@ -17,7 +17,7 @@ import { add, emit, firstCareer, label, type Toy, tempDir, toy } from "./toy";
 
 // Plan 28, V2 (#808): the monthly copy of a career does not hold the next
 // command back more than 100 ms: a worker takes the snapshot and it is
-// written 1 MB at a time, each part synced (#1200). V3 (#1417): the copy and
+// written compressed, each part synced (#1200, #1452). V3 (#1417): the copy and
 // the export hold the whole snapshot in memory, about 1x the file; the user
 // accepted that on 16-12 and this bench watches it, for a year and for 5
 // seasons (52 MB each, #982). It writes about 1 GB, so it is skipped by
@@ -70,9 +70,25 @@ const timed = (
 const median = (values: readonly number[]) =>
 	[...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 
-const fact = { type: "toy.x", text: "x".repeat(10_000) };
+/** Text that gzip folds about as much as a career's: names and figures. */
+const figures = (() => {
+	let seed = 1;
+	const next = (below: number) => {
+		seed = (seed * 48_271) % 2_147_483_647;
+		return seed % below;
+	};
+	return () => {
+		let text = "";
+		while (text.length < 10_000)
+			text += `{"player":"p${next(400)}","gold":${next(20_000)},"kills":${next(12)},"minute":${next(45)}},`;
+		return text;
+	};
+})();
 const facts = (bytes: number) =>
-	Array.from({ length: Math.ceil(bytes / 10_000) }, () => fact);
+	Array.from({ length: Math.ceil(bytes / 10_000) }, () => ({
+		type: "toy.x",
+		text: figures(),
+	}));
 
 /** The process's peak memory so far: Linux keeps it in `VmHWM`. */
 const highWaterMark = () => {
@@ -188,10 +204,13 @@ test.skipIf(!process.env.RIFT_BENCH).for([
 		});
 		store.close();
 
+		const copy = join(folder, "backups", "c1", "month-2026-02.sqlite");
+		const copyBytes = statSync(copy).size;
 		const base = median(alone);
 		const worst = Math.max(...during);
 		console.log(
-			`${mb(fileBytes)} career: copy ${copyMs.toFixed(0)} ms; ` +
+			`${mb(fileBytes)} career: compressed copy ${mb(copyBytes)}, ` +
+				`written and checked in ${copyMs.toFixed(0)} ms; ` +
 				`command alone ${base.toFixed(1)} ms, ` +
 				`first save after crossing ${firstSaveMs.toFixed(1)} ms ` +
 				`(pin wait ${pinWait.toFixed(1)} ms), ` +
@@ -204,6 +223,7 @@ test.skipIf(!process.env.RIFT_BENCH).for([
 			"month-2026-02.sqlite",
 		]);
 		expect(during.length).toBeGreaterThan(1);
+		expect(copyBytes).toBeLessThan(fileBytes / 2);
 		expect(copyMemory).toBeLessThan(copyBudget(fileBytes));
 		expect(exportMemory).toBeLessThan(exportBudget(fileBytes));
 		const delay = worst - base;

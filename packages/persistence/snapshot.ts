@@ -1,10 +1,13 @@
-import { open } from "node:fs/promises";
 import { Worker } from "node:worker_threads";
+import type { MetaRow } from "./meta";
 
-// #1200: serialize off the core's thread, then write 1 MB at a time,
-// syncing each part before the next so saves do not wait behind the
-// whole copy's writes.
-const PART = 1024 * 1024;
+// #1200: a career is serialized off the core's thread.
+
+/** The bytes of a career and, if its read was pinned, its meta row. */
+export interface CareerSnapshot {
+	readonly bytes: Uint8Array;
+	readonly meta?: MetaRow | undefined;
+}
 
 /** How long an export waits for a lock on the career (ms, #1406). */
 export const LOCK_TIMEOUT = 5_000;
@@ -28,6 +31,7 @@ const { path, timeout, flag: pin, Pin, Reader } = workerData;
 function read() {
 	if (pin && Atomics.load(pin, 0) === Pin.abandoned) return;
 	let db;
+	let meta;
 	let bytes;
 	try {
 		db = new DatabaseSync(path, { readOnly: true, timeout });
@@ -40,7 +44,7 @@ function read() {
 		}
 		if (pin) {
 			// BEGIN is deferred: the first read fixes the WAL view.
-			db.prepare("SELECT id FROM meta").get();
+			meta = db.prepare("SELECT * FROM meta WHERE id = 1").get();
 			// The next month's save or the close may already have abandoned this
 			// copy. Pending can turn late meanwhile, so it is tried first.
 			const take = (from) => Atomics.compareExchange(pin, 0, from, Pin.pinned) === from;
@@ -57,7 +61,7 @@ function read() {
 	} finally {
 		db?.close();
 	}
-	return bytes;
+	return { bytes, meta };
 }
 // Slot 0 tracks the pin, slot 1 owns the connection.
 // Claim it before opening SQLite, even if the next save gave up on the pin.
@@ -72,9 +76,9 @@ function snapshot() {
 		}
 	}
 }
-const bytes = snapshot();
-if (bytes === null) parentPort.postMessage(null);
-if (bytes) parentPort.postMessage(bytes, [bytes.buffer]);
+const taken = snapshot();
+if (taken === null) parentPort.postMessage(null);
+if (taken) parentPort.postMessage(taken, [taken.bytes.buffer]);
 `;
 
 /** How many workers may have each career's file open. */
@@ -103,38 +107,21 @@ export const snapshot = (
 	flag?: Int32Array,
 	maxBytes?: number,
 ) =>
-	new Promise<Uint8Array>((resolve, reject) => {
+	new Promise<CareerSnapshot>((resolve, reject) => {
 		const worker = new Worker(WORKER, {
 			eval: true,
 			workerData: { path, timeout, flag, Pin, Reader, maxBytes },
 		});
 		countReader(path, worker);
-		worker.once("message", (bytes: Uint8Array | null) => {
-			if (bytes === null) reject(new SnapshotTooLarge());
-			else resolve(bytes);
+		worker.once("message", (taken: CareerSnapshot | null) => {
+			if (taken === null) reject(new SnapshotTooLarge());
+			else resolve(taken);
 		});
 		worker.once("error", reject);
 		worker.once("exit", (code) =>
 			reject(new Error(`The snapshot worker exited with code ${code}`)),
 		);
 	});
-
-/** Writes the copy a part at a time, syncing each part before the next. */
-export async function writePaced(path: string, bytes: Uint8Array) {
-	const file = await open(path, "w");
-	try {
-		for (let at = 0; at < bytes.byteLength; at += PART) {
-			const part = bytes.subarray(at, at + PART);
-			for (let done = 0; done < part.byteLength; ) {
-				const { bytesWritten } = await file.write(part, done);
-				done += bytesWritten;
-			}
-			await file.datasync();
-		}
-	} finally {
-		await file.close();
-	}
-}
 
 /**
  * Start reading immediately, even while an earlier copy writes. The next
@@ -152,16 +139,15 @@ export function pinCopy(career: string) {
 		});
 	// A cancelled worker may never start, so settle without waiting for exit.
 	let cancel: (publish: boolean) => void;
-	const result = new Promise<
-		{ bytes: Uint8Array } | { error: unknown } | undefined
-	>((resolve) => {
-		cancel = (publish) =>
-			resolve(publish || abandoned ? { error: busy() } : undefined);
-		void snapshot(career, PIN_TIMEOUT, flag).then(
-			(bytes) => resolve({ bytes }),
-			(error: unknown) => resolve({ error: abandoned ? busy() : error }),
-		);
-	});
+	const result = new Promise<CareerSnapshot | { error: unknown } | undefined>(
+		(resolve) => {
+			cancel = (publish) =>
+				resolve(publish || abandoned ? { error: busy() } : undefined);
+			void snapshot(career, PIN_TIMEOUT, flag).then(resolve, (error: unknown) =>
+				resolve({ error: abandoned ? busy() : error }),
+			);
+		},
+	);
 	/** Leaves the pin as `to` unless the worker has it or it is abandoned. */
 	const giveUp = (to: typeof Pin.late | typeof Pin.abandoned) => {
 		for (const from of [Pin.pending, Pin.late])

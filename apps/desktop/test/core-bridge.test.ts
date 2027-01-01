@@ -136,6 +136,8 @@ describe("requests that read or write a whole career (#1948)", () => {
 			(bridge) =>
 				bridge.library('{"action":"restore","id":"c1","copy":"safety"}'),
 		],
+		// It waits for a copy of the career still being packed (#1452).
+		["remove", (bridge) => bridge.library('{"action":"remove","id":"c1"}')],
 		["career.load", (bridge) => bridge.send(send("career.load", { id: "c1" }))],
 	])("a slow %s does not restart the core", async (_kind, ask) => {
 		const { bridge, cores, current } = setup(1000);
@@ -160,7 +162,6 @@ describe("requests that read or write a whole career (#1948)", () => {
 
 	it.each<[string, (bridge: Bridge) => Promise<unknown>]>([
 		["the list", (bridge) => bridge.library('{"action":"list"}')],
-		["a delete", (bridge) => bridge.library('{"action":"remove","id":"c1"}')],
 		[
 			"a command that only names one",
 			(bridge) =>
