@@ -1,7 +1,12 @@
 import type { BoardObjective, Competition } from "@rift-legends/contracts";
 import type { RunningSeason } from "../competition/handlers";
 import { eventPlaces } from "../competition/region-seats";
-import { sourcesOf, splitsOf, stageKey } from "../competition/stage-model";
+import {
+	type StageRef,
+	sourcesOf,
+	splitsOf,
+	stageKey,
+} from "../competition/stage-model";
 import type { Standings } from "../competition/standings";
 import { BY_PLACE, type ObjectiveRule, objectivesOf } from "./objective-rules";
 
@@ -124,29 +129,43 @@ function splitPlacement(
 	};
 }
 
-/** Whether the seats of a split are given and none is for `team`. */
-function leftOut(season: PlayedSplits, objective: Placement, team: string) {
-	const stages = splitStages(season, objective);
-	const own = new Set(stages.map(({ id }) => id));
-	const closedTo = (source: ReturnType<typeof sourcesOf>[number]) => {
-		if (source.kind === "fixed") return !source.teams.includes(team);
-		if (source.kind !== "standing" && source.kind !== "bracket") return false;
-		const { competition = objective.competition, stage } = source;
-		// A seat from within the split is only for who already plays it.
-		if (competition === objective.competition && own.has(stage)) return true;
-		const origin = season.stages.get(stageKey({ competition, stage }));
-		return (
-			!!origin?.done &&
-			!origin.standings.rows.some(
-				(row) =>
-					row.team === team &&
-					(source.kind === "bracket" ||
-						(row.rank >= source.from && row.rank <= source.to)),
-			)
-		);
+/**
+ * Whether `team` plays, or can still play, a stage. Its seats are read back
+ * through the stages they come from, so it is known as soon as the last one
+ * that could lead there ends, not when every one has (#2236).
+ */
+function canPlay(season: PlayedSplits, ref: StageRef, team: string): boolean {
+	const rows = (at: StageRef) => {
+		const progress = season.stages.get(stageKey(at));
+		return progress?.done ? progress.standings.rows : undefined;
 	};
-	return stages.flatMap(sourcesOf).every(closedTo);
+	const played = rows(ref);
+	if (played) return played.some((row) => row.team === team);
+	const stage = season.formats
+		.find(({ id }) => id === ref.competition)
+		?.stages.find(({ id }) => id === ref.stage);
+	return (
+		!!stage &&
+		sourcesOf(stage).some((source) => {
+			if (source.kind === "fixed") return source.teams.includes(team);
+			if (source.kind !== "standing" && source.kind !== "bracket") return true;
+			const { competition = ref.competition, stage: from } = source;
+			const origin = { competition, stage: from };
+			const row = rows(origin)?.find((entrant) => entrant.team === team);
+			if (!row) return !rows(origin) && canPlay(season, origin, team);
+			return (
+				source.kind === "bracket" ||
+				(row.rank >= source.from && row.rank <= source.to)
+			);
+		})
+	);
 }
+
+/** Whether `team` plays, or can still play, the split of `objective`. */
+const canReach = (season: PlayedSplits, objective: Placement, team: string) =>
+	splitStages(season, objective).some(({ id: stage }) =>
+		canPlay(season, { competition: objective.competition, stage }, team),
+	);
 
 /**
  * The `objectives` of `team` without a verdict, whose ids are `given`, that it
@@ -162,7 +181,7 @@ export const pendingObjectives = (
 	objectives.filter(
 		(objective) =>
 			!given.includes(objective.id) &&
-			(objective.kind === "qualify" || !leftOut(season, objective, team)),
+			(objective.kind === "qualify" || canReach(season, objective, team)),
 	);
 
 /** Whether `stages` of `competition` have played a series, or finished. */
