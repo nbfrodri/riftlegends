@@ -235,12 +235,10 @@ Los pesos de #468 dicen qué elegirían los pros, no qué gana en la simulación
 | Medida | Partidas | Antes | Ahora |
 | --- | ---: | ---: | ---: |
 | Difícil contra normal, muestra del test | 10.000 | +1,0 | **+3,6** |
-| Difícil contra normal, otras semillas | 10.000 | — | +3,5 |
-| Lo mismo, con la personalidad de cada equipo | 10.000 | — | +3,7 |
+| Difícil contra normal, semillas nuevas (500000 en adelante) | 30.000 | — | **+4,0 ± 0,3** |
 | Primer consejo de un buen assistant, muestra del test | 10.000 | +0,5 | **+2,9** |
-| Primer consejo, otras semillas | 20.000 | — | +3,5 |
 
-El error típico es de unos 0,5 puntos con 10.000 partidas.
+El error típico es de unos 0,5 puntos con 10.000 partidas. Las semillas nuevas las jugó la revisión independiente y no se usaron para elegir los pesos.
 
 **Coste en variedad**, con todos los coaches del mismo nivel (300 series, 908 partidas por nivel; 2.298 de los pros):
 
@@ -252,9 +250,17 @@ El error típico es de unos 0,5 puntos con 10.000 partidas.
 
 Ningún campeón con más del 20 % de presencia en los pros baja del 3 %. Hoy todos los coaches del contenido real tienen nivel 25 (normal), así que las partidas entre clubes de la IA no cambian hasta #1442, que usa la nota de Draft del head coach.
 
-Se probaron cinco variantes. La que más gana (`synergy` 0,5, `matchup` 0,8, `comfort` 1,2) saca 0,6 ± 0,4 puntos más, pero baja la correlación de presencia a 0,78. Se eligió la que menos mueve los picks.
+**Cómo se eligieron los valores.** Un modelo ajustado a los 9.600 drafts filtró unos 40 ajustes sin jugarlos. Los seis mejores, contando el elegido, se jugaron: 20.000 partidas cada uno y una muestra de presencia.
 
-`calibration/coach-duel.test.ts` vigila las dos ganancias con 10.000 partidas por caso. **La calibración de la partida no ve nada de esto:** sortea los campeones por posición y ningún coach elige en ella. Con los campeones que eligen dos coaches difíciles, sus 105 filas del pool real cumplen en dos bloques de 4.000 partidas: gana el azul el 51,0 y el 50,1 %, y la mediana es de 32 minutos y 27 bajas, como en normal. La presencia, la variedad y los pools de un coach difícil no tienen banda.
+- El que más gana (`synergy` 0,5, `matchup` 0,8, `comfort` 1,2) saca unos 0,46 puntos más, dentro del error, y baja la correlación de presencia a 0,78.
+- El que menos mueve los picks (`composition` 0 y un main a 2,5) deja la correlación en 0,81 y un 45 % fuera del pool, casi como el elegido, y gana unos 0,3 puntos menos, también dentro del error.
+- El elegido queda entre los dos y no toca `composition`.
+
+**La réplica del rival se lee con los ojos del coach**, también en los mains: no sabe cómo valora el otro sus picks. Leerla como un coach normal cambia 59 de 9.497 réplicas previstas (500 drafts).
+
+**Fuera del pool.** La primera opción de un coach difícil equilibrado es un campeón que el jugador no juega el 29 % de las veces (antes, el 12 %). El usuario lo aceptó (01-01-2027) con un aviso: «No lo juega», en «En contra». No es un componente: sale cuando un pick no trae `comfort`, así que no cambia elecciones, totales ni hechos.
+
+Las dos ganancias se vigilan en el [informe de calibración](../../../scripts/README.md#calibración-de-la-simulación) con 40.020 partidas cada una (error de 0,25 puntos), no en cada PR: con 10.000, el límite de 3 puntos fallaba a veces por azar. **La calibración de la partida no ve nada de esto:** sortea los campeones por posición y ningún coach elige en ella. Con los campeones que eligen dos coaches difíciles, sus 105 filas del pool real cumplen en dos bloques de 4.000 partidas: gana el azul el 51,0 y el 50,1 %, y la mediana es de 32 minutos y 27 bajas, como en normal. La presencia, la variedad y los pools de un coach difícil no tienen banda.
 
 ## Detalle movido del registro de decisiones
 

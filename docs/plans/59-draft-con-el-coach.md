@@ -15,7 +15,7 @@ En tu turno puedes pedir ayuda: salen tres campeones con sus motivos y tú decid
 | --- | --- |
 | Tablero, tu turno | «Pedir ayuda» y «Que draftee el coach», junto a confirmar |
 | «Lado y orden» | «Que draftee el coach», para ceder el draft antes de empezar |
-| Panel de la ayuda | Tres campeones ordenados, con «Motivos» y «En contra» en palabras y barras |
+| Panel de la ayuda | Tres campeones ordenados, con «Motivos» y «En contra» en palabras y barras; «No lo juega» si el campeón no es de las listas del jugador (#2256) |
 | Tablero con el coach al mando | «Draftea *nombre*» y «Recuperar el control», siempre a la vista |
 | Lectura de la IA | Las decisiones de los dos equipos, cada una con el logo del suyo |
 | Guía | `docs/guia/draft.md` y `docs/guia/carrera.md` |

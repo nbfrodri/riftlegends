@@ -123,7 +123,7 @@ En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas
 
 ### Cómo leerla
 
-- **Lectura de la IA:** una entrada por decisión, la última arriba, con el logo del equipo que la tomó. Salen las del rival y, si draftea por ti, las de tu coach. «Motivos» y «En contra» con una barra de peso (alto, medio o bajo), sin cifras.
+- **Lectura de la IA:** una entrada por decisión, la última arriba, con el logo del equipo que la tomó. Salen las del rival y, si draftea por ti, las de tu coach. «Motivos» y «En contra» con una barra de peso (alto, medio o bajo), sin cifras. «No lo juega», en un pick, avisa de que el campeón no está en las listas de ese jugador. No lleva barra porque ni suma ni resta.
 - **Otras opciones:** «Igual de buena», «Casi igual», «Algo peor» o «Descartado». En «Igual de buena», pasa el ratón o usa Tab para ver por qué la IA eligió otra opción.
 - **Respuesta que espera de ti:** el pick tuyo que intenta evitar o castigar. Si no lo haces, su cálculo falla.
 - Antes del draft, «Lado y orden» muestra el motivo de su elección («Motivo del coach: …»). Un coach con plan de objetivos prefiere el lado que lo favorece: el de su estrategia o, si no tiene, el de su personalidad (Inicio fuerte, dragones y lado rojo; Escalado y Líneas laterales, barón y lado azul).
@@ -141,7 +141,7 @@ Con el coach al mando ves «Draftea *nombre*» y no corre el tiempo. **«Recuper
 
 Tu coach acierta y falla como el de cualquier equipo. La partida se juega igual, drafteara quien drafteara.
 
-Un buen consejero acierta más: con uno de nivel difícil, seguir siempre su primera opción gana unas 3 partidas más de cada 100 que dejar el draft a un coach normal. Sus picks dan más peso a los combos y al enfrentamiento en línea, y lo ves en los motivos.
+Un buen consejero acierta más: con uno de nivel difícil, seguir siempre su primera opción gana unas 3 partidas más de cada 100 que dejar el draft a un coach normal. Sus picks dan más peso a los combos y al enfrentamiento en línea, y lo ves en los motivos. A veces propone primero un campeón que tu jugador no juega, porque compensa: lo verás en «En contra», como «No lo juega».
 
 En carrera te aconseja tu [assistant coach](staff.md#quién-ocupa-cada-puesto). Verás su nombre, su nivel en el puesto y que usa la lectura del meta de tu staff. Si el puesto está vacío, o tu assistant estaba buscando candidatos al empezar la serie, «Pedir ayuda» se desactiva y te dice por qué. La serie entera sigue así, aunque vuelva a mitad. En draft rápido y Torneo te aconseja el coach del equipo.
 
