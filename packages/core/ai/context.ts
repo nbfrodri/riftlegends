@@ -22,7 +22,7 @@ export interface AiContext {
 	readonly wins: readonly [number, number];
 	readonly winsNeeded: number;
 	readonly knowsRivalPools: boolean;
-	/** Whether it values a pick by how well it is played, not by its place in the pool. */
+	/** Whether a pick of a main counts 3 points instead of 4: mains are barely played better than the rest of the pool (#2256). */
 	readonly readsMastery?: boolean | undefined;
 }
 

@@ -104,6 +104,8 @@ export function lookahead(
 	if (replyStep < 0) return { candidates: [...candidates], replies };
 	const answerStep = depth === 2 ? nextPick(replyStep, ctx.order) : -1;
 
+	// Read with our own eyes, `readsMastery` too: the coach does not know how
+	// the rival's rates a pick.
 	const rivalBase: AiContext = {
 		...ctx,
 		order: rivalOrder,
