@@ -53,12 +53,12 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 | # | Comportamiento | Caso límite |
 | --- | --- | --- |
 | Q1 | Las tres parejas clave del plan 08 suben con cada partida oficial juntos y menos con cada game de scrim; con tope | Pareja que ya está en 80 |
-| Q2 | Misma nacionalidad: subida más rápida | Doble nacionalidad: cuenta cualquiera |
+| Q2 | Misma nacionalidad: subida más rápida | Sin dato de nacionalidad: subida normal |
 | Q3 | Si uno de los dos no habla el idioma de trabajo y no comparten idioma, la química de la pareja tiene un tope más bajo hasta que lo aprende | Comparten un idioma que no es el de trabajo: sin tope |
-| Q4 | Una pareja nueva empieza con la química de lo que jugaron juntos antes (dato real o carrera); si nunca, el mínimo | Vuelve un excompañero |
+| Q4 | Una pareja nueva empieza con la química de lo que jugaron juntos antes (dato real o carrera); si nunca, 40, el mínimo de los datos reales | Vuelve un excompañero |
 | Q5 | **A igual resto, más química nunca baja la probabilidad** (fast-check), como hoy | Química media exacta en 50 |
 | Q6 | Moral muy baja de los dos: la química de la pareja deja de subir | Uno muy bajo y otro alto |
-| Q7 | Al fichar, vender o cambiar un titular se comparan las parejas que salen y vuelven | Un suplente no rompe parejas. Cambiar al jungla puede romper dos |
+| Q7 | Al fichar, vender, rescindir o cambiar un titular se comparan las parejas que salen y vuelven | Un suplente no rompe parejas. Cambiar al jungla puede romper dos |
 | Q8 | Reabrir y repetir una serie de IA da las mismas partidas, incluso tras un cambio de club o temporada | Las series antiguas no suman mapas al abrir |
 
 ### Idioma (`packages/core/morale`)
@@ -99,12 +99,19 @@ Cada jugador tiene una **moral**, de «Muy baja» a «Excelente». Sube con vict
 
 ### Química
 
-Aprobado el 30-12 para [#1650](https://github.com/nbfrodri/riftlegends/issues/1650) y [#2259](https://github.com/nbfrodri/riftlegends/issues/2259).
+Aprobado el 30-12, con el ritmo y el valor inicial decididos el 31-12, para [#1650](https://github.com/nbfrodri/riftlegends/issues/1650) y [#2259](https://github.com/nbfrodri/riftlegends/issues/2259).
 
-- Top y jungla, mid y jungla, ADC y support conservan su química aunque cambien de club. Parten del contenido o de cero. Cada mapa oficial juntos suma 3, o 4 si comparten algún pasaporte. El tope de 75 respeta valores anteriores mayores. La misma regla vale para la IA.
-- Ritmo provisional en [chemistry.ts](../../packages/core/competition/chemistry.ts). Las 174 parejas reales tienen mediana 70,5 y máximo 75. Desde cero llegan a 72 en 24 o 18 mapas. La primavera de la LEC tiene 9 series al mejor de tres, de 18 a 27 mapas. El aviso estima 2,5 mapas por serie.
+- Top y jungla, mid y jungla, ADC y support conservan su química aunque cambien de club. Parten del contenido; una pareja nueva, de 40. Cada mapa oficial juntos suma menos cuanto menos falta para el tope de 75, y un tercio más si comparten nacionalidad. Un valor mayor que 75 no baja. La misma regla vale para la IA.
+- **Ritmo** en [chemistry.ts](../../packages/core/competition/chemistry.ts): lo que suma un mapa va con el cuadrado de lo que falta, y el valor se guarda en centésimas. Un club juega unos 92 mapas al año (mediana). El aviso estima 2,5 mapas por serie.
+
+| Mapas juntos, desde 40 | 12 | 24 | 60 | 92 | 184 | 276 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sin nacionalidad común | 53 | 59 | 66 | 69 | 71 | 73 |
+| Con ella | 56 | 61 | 68 | 70 | 72 | 73 |
+
+- **Clubes con las tres parejas en 75**, de 58, en una carrera real de cuatro temporadas: 1 al empezar y 4, 4, 3 y 3 al acabar cada una. Con la regla anterior (3 puntos por mapa) eran 26 tras dos.
 - La mejora cuenta desde la siguiente serie. Se reconstruye de las series de este año y del valor por pareja al cerrar el anterior. Cada serie de IA guarda los seis valores de salida para repetirla. Las series anteriores al cambio se respetan sin sumar mapas.
-- En Plantilla se ve el nivel por pareja. En la partida sigue en «la química del equipo». Quedan para después los scrims, el idioma y la moral.
+- En Plantilla se ve el nivel por pareja. En la partida sigue en «la química del equipo». En Contrato, el aviso sale al fichar, vender o rescindir; al cambiar la alineación llegará con su pantalla ([#1705](https://github.com/nbfrodri/riftlegends/issues/1705)), que ya tiene el cálculo hecho. Quedan para después los scrims, el idioma y la moral.
 
 ### Idioma
 
@@ -129,7 +136,7 @@ Issues del milestone de la Fase 7, en el tablero. **Espera** = espera al cierre 
 | --- | --- | --- | --- |
 | 1 | [#1649](https://github.com/nbfrodri/riftlegends/issues/1649) `morale`: facts, reasons and the weekly pull back to the base | O1–O4, O6, O7 | No |
 | 2 | [#1650](https://github.com/nbfrodri/riftlegends/issues/1650) `morale`: career chemistry for the three key pairs | Q1 oficial, Q2, Q4, Q8 | Aprobado el 30-12. Q6 espera a la moral |
-| 2b | [#2259](https://github.com/nbfrodri/riftlegends/issues/2259) Aviso de química en Contrato | Q7 | Con #1650 |
+| 2b | [#2259](https://github.com/nbfrodri/riftlegends/issues/2259) Aviso de química en Contrato | Q7 | Con #1650. En la alineación, con #1705 |
 | 3 | [#1651](https://github.com/nbfrodri/riftlegends/issues/1651) `morale`: working language and learning it | L1, L3, L4 | No |
 | 4 | [#1652](https://github.com/nbfrodri/riftlegends/issues/1652) `sim`: morale, chemistry and language in the match | O5, Q3, Q5, L2 | `sim:` |
 | 5 | [#1653](https://github.com/nbfrodri/riftlegends/issues/1653) `morale`: squad conflicts and the team talk | K1–K3 | No |

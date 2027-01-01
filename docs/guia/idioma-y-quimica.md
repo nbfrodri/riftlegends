@@ -10,12 +10,14 @@ En la ficha del equipo, abre **Plantilla**. En **Química** verás una palabra y
 
 | Qué | Cómo |
 | --- | --- |
-| Punto de partida | En carrera se conserva lo que ya jugaron juntos, incluso en otro club. Si es la primera vez, parten de cero |
-| Efecto | Una media superior a 50 ayuda en todas las disputas. Por debajo de 50, perjudica. Las parejas sin datos quedan fuera de la media |
+| Punto de partida | En carrera se conserva lo que ya jugaron juntos, incluso en otro club. Si es la primera vez, empiezan en 40 |
+| Efecto | Una media superior a 50 ayuda en todas las disputas. Por debajo de 50, perjudica. |
 | Dónde pesa más | Peleas y objetivos; menos en líneas y asedios |
 | En pantalla | La causa «la química del equipo» en el registro de eventos |
 
-Cada mapa oficial juntos suma 3 puntos, o 4 si comparten alguna nacionalidad, hasta 75. La mejora se aplica en la siguiente serie. Por ejemplo, una pareja nueva llega a 72 en 24 mapas, o en 18 si comparte nacionalidad.
+Cada mapa oficial juntos sube la química, hasta 75. Al principio sube deprisa y después cada vez más despacio, así que mantener una pareja varios años tiene premio. Si comparten nacionalidad, sube antes. La mejora cuenta desde la siguiente serie.
+
+**Ejemplo:** una pareja nueva pasa de 40 a 59 en 24 mapas y a 69 en una temporada (unos 92 mapas). Para llegar a 73 necesita tres.
 
 ## Comunicación (hoy)
 

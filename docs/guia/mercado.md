@@ -60,7 +60,7 @@ En **Mercado > Staff** buscas a quien te falta. Arriba eliges el **puesto**: cad
 
 En la ficha de cualquier jugador, la vista **Contrato** dice qué le importa de tu club, qué contrato tiene y qué costaría. Si hay una oferta o una petición suya pendiente, la vista es de eso ([abajo](#ofertas-y-peticiones)).
 
-Si el fichaje o la venta cambia un titular y pierdes [química](idioma-y-quimica.md), la oferta indica con quién. Pasa el ratón por el aviso o llévale el foco con Tab para ver cuántas series necesitaría la nueva pareja. Un cambio de jungla puede afectar tanto al top como al mid.
+Si fichar, vender o rescindir cambia un titular y pierdes [química](idioma-y-quimica.md), un aviso dice con quién, con el icono de su posición. Pasa el ratón por el aviso o llévale el foco con Tab para ver cuántas series necesitaría la nueva pareja. Un cambio de jungla puede afectar tanto al top como al mid.
 
 **La rueda** tiene seis cosas:
 
