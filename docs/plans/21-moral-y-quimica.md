@@ -109,7 +109,14 @@ Aprobado el 30-12, con el ritmo y el valor inicial decididos el 31-12, para [#16
 | Sin nacionalidad común | 53 | 59 | 66 | 69 | 71 | 73 |
 | Con ella | 56 | 61 | 68 | 70 | 72 | 73 |
 
-- **Clubes con las tres parejas en 75**, de 58, en una carrera real de cuatro temporadas: 1 al empezar y 4, 4, 3 y 3 al acabar cada una. Con la regla anterior (3 puntos por mapa) eran 26 tras dos.
+- **Clubes con las tres parejas en 75**, de 58, en una carrera real jugada con esta regla: 1 al empezar y 4, 8 y 3 al acabar las tres primeras temporadas. Con 3 puntos por mapa eran 26 tras dos.
+- **Lo que cuesta un titular nuevo**, frente a tener las tres parejas en 70 (1.600 mapas por caso, mismas semillas, error de ±0,2 a ±0,5):
+
+| Victorias de menos por cada 100 mapas | Recién llegado | 12 mapas | 24 mapas | 60 mapas |
+| --- | --- | --- | --- | --- |
+| Jungla nuevo (dos parejas) | 3,8 | 2,1 | 1,5 | 0,9 |
+| Top o mid nuevo (una pareja) | 2,1 | 1,5 | 1,1 | 0,5 |
+
 - La mejora cuenta desde la siguiente serie. Se reconstruye de las series de este año y del valor por pareja al cerrar el anterior. Cada serie de IA guarda los seis valores de salida para repetirla. Las series anteriores al cambio se respetan sin sumar mapas.
 - En Plantilla se ve el nivel por pareja. En la partida sigue en «la química del equipo». En Contrato, el aviso sale al fichar, vender o rescindir; al cambiar la alineación llegará con su pantalla ([#1705](https://github.com/nbfrodri/riftlegends/issues/1705)), que ya tiene el cálculo hecho. Quedan para después los scrims, el idioma y la moral.
 
