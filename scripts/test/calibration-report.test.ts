@@ -162,7 +162,7 @@ test("judges the K18 shares on the pentakills of every block together (#1378)", 
 		const overlap = [...blocks, write("1.json", 1, [72, 35, 1])];
 		expect(run(["render", ...overlap]).stderr).toContain("overlap");
 		expect(
-			run(["pentakills", blocks.join(","), overlap.join(",")]).stderr,
+			run(["together", blocks.join(","), overlap.join(",")]).stderr,
 		).toContain("overlap");
 		const rendered = run(["render", ...blocks]);
 		expect(rendered.status, rendered.stderr).toBe(0);
@@ -180,7 +180,7 @@ test("judges the K18 shares on the pentakills of every block together (#1378)", 
 			write("h4000.json", 4000, [80, 38, 4]),
 			write("h8000.json", 8000, [70, 35, 3]),
 		];
-		const diff = run(["pentakills", blocks.join(","), head.join(",")]);
+		const diff = run(["together", blocks.join(","), head.join(",")]);
 		expect(diff.status, diff.stderr).toBe(0);
 		expect(diff.stdout).toContain(
 			"| control | K18 share of the pentakills by the ADC | 0.504 of 226 (yes) | 0.468 of 220 (NO) |",
@@ -199,11 +199,59 @@ test("shows no K18 verdict for a report from before #1378", () => {
 	try {
 		const old = join(dir, "old.json");
 		writeFileSync(old, result.stdout);
-		const diff = run(["pentakills", old, old]);
+		const diff = run(["together", old, old]);
 		expect(diff.status, diff.stderr).toBe(0);
 		expect(diff.stdout).toContain(
 			"| control | K18 share of the pentakills by the ADC | — | — |",
 		);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("judges the coach duels on the games of every block together (#2256)", () => {
+	const dir = mkdtempSync(join(tmpdir(), "rift-calibration-"));
+	try {
+		const write = (name: string, block: number, strong: number) => {
+			const path = join(dir, name);
+			const duels = `
+## Coach duels (games won)
+
+| Duel | Won | Games |
+| --- | --- | --- |
+| strong | ${strong} | 13340 |
+| advised | 7000 | 13340 |
+`;
+			const parsed = run(["parse", sha, String(block)], report + duels);
+			expect(parsed.status, parsed.stderr).toBe(0);
+			writeFileSync(path, parsed.stdout);
+			return path;
+		};
+		// 7,000 of 13,340 alone misses 53 %; the three blocks together hold.
+		const base = [
+			write("0.json", 0, 7000),
+			write("4000.json", 4000, 7200),
+			write("8000.json", 8000, 7300),
+		];
+		const rendered = run(["render", ...base]);
+		expect(rendered.status, rendered.stderr).toBe(0);
+		expect(rendered.stdout).toContain("## Coach duels, blocks 0, 4000, 8000");
+		const strong =
+			"| real | Strong coach against an average one, % of games won";
+		const advised =
+			"| real | Good first advice against an average coach, % of games won";
+		expect(rendered.stdout).toContain(
+			`${strong} | 53.72 of 40020 | 53 to 55 | yes |`,
+		);
+		expect(rendered.stdout).toContain(
+			`${advised} | 52.47 of 40020 | at least 52 | yes |`,
+		);
+
+		const old = join(dir, "old.json");
+		writeFileSync(old, run(["parse", sha, "0"], report).stdout);
+		const diff = run(["together", old, write("h.json", 0, 7400)]);
+		expect(diff.status, diff.stderr).toBe(0);
+		expect(diff.stdout).toContain(`${strong} | — | 55.47 of 13340 (NO) |`);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
