@@ -1,96 +1,24 @@
 import type {
-	OddsRequest,
 	OddsView,
 	TeamStrategy,
 	WinChance,
 } from "@rift-legends/contracts";
-import type { Career, CareerState } from "../career/career";
+import type { Career } from "../career/career";
 import { advisingPositions } from "../career/staff";
-import type { SeasonSession } from "../competition/handlers";
-import { playSeries } from "../competition/season-human";
-import { humanTeam } from "../draft/outcome";
-import { type SeriesState, seriesCommands } from "../draft/series";
+import type { SeriesState } from "../draft/series";
 import { bestAnalyst } from "../staff/analyst";
 import { aiPositions } from "../staff/positions";
 import { gameOdds, type Odds, resumeGameOdds, seriesOdds } from "./estimate";
 import { ODDS_SAMPLES } from "./seeds";
+import { type OddsParams, type OddsState, subject } from "./subject";
 import { draftEffect, winChance } from "./win-chance";
 
 /** Showing every sample would give the exact estimate away (plan 37, P4). */
 const DISCLOSED_EVERY = 30;
 
-type State = SeriesState | SeasonSession | CareerState;
-type Request = Exclude<OddsRequest, { screen: "cancel" }>;
 interface Reading {
 	view: OddsView | null;
 	steps?: Generator<OddsView | null, void>;
-}
-
-function quickPreview(
-	state: SeriesState,
-	params: Extract<Request, { screen: "quick" }>,
-) {
-	if (state.config) return;
-	const { content, teams, format, fearless } = params;
-	const set = state.library[content]?.();
-	if (
-		!set ||
-		!teams.every((id) => set.match.teams.some((team) => team.id === id))
-	)
-		return;
-	const start = seriesCommands["series.start"](
-		{ ...state, ...set },
-		{
-			teams,
-			format,
-			fearless,
-			timer: false,
-			seed: 0,
-			ai: [null, "coach"],
-			pool: set.content.champions.map((champion) => champion.id),
-		},
-	);
-	return start.ok ? start.state : undefined;
-}
-
-function quickSource(state: SeriesState, params: Request) {
-	const draft =
-		params.screen === "quick"
-			? quickPreview(state, params)
-			: params.screen === "preview"
-				? undefined
-				: state;
-	const config = draft?.config;
-	if (!draft || !config) return;
-	const content =
-		params.screen === "quick"
-			? params.content
-			: (config.content ?? "fictional");
-	return {
-		draft,
-		id: JSON.stringify([content, config.teams, config.format, config.fearless]),
-		career: undefined,
-	};
-}
-
-function source(state: State, params: Request) {
-	if ("phase" in state) return quickSource(state, params);
-	if (params.screen === "quick") return;
-	const career = "setup" in state ? state.career : undefined;
-	const session = "setup" in state ? career?.season : state;
-	if (!session?.season) return;
-	let human = session.human;
-	if (params.screen === "preview") {
-		const start = playSeries(session, { series: params.series, timer: false });
-		if (!start.ok) return;
-		human = start.state.human;
-	}
-	if (!human) return;
-	return {
-		draft: human.state,
-		id: JSON.stringify([session.season.year, human.slot.id]),
-		career,
-	};
 }
 
 function reporter(draft: SeriesState, team: string, career?: Career) {
@@ -264,16 +192,6 @@ function resultReading(
 	if (f && plan && playedFrom(plan, series)) return planReading(f, plan);
 }
 
-/** The user's side of the source; nothing when it has no chance to give. */
-function subject(state: State, params: Request) {
-	const input = source(state, params);
-	const config = input?.draft.config;
-	const mine = config && humanTeam(config);
-	if (!input || !config || !mine) return;
-	if (params.screen === "plan" && input.draft.phase !== "result") return;
-	return { ...input, mine, slot: config.teams[0] === mine ? 0 : 1 } as const;
-}
-
 /**
  * Reads the user's chances of the series a session previews or plays. Who
  * gives them (or that nobody does) is fixed on first sight, even if the screen
@@ -283,7 +201,7 @@ function subject(state: State, params: Request) {
  */
 export function createOddsReader() {
 	let current: Forecast | undefined;
-	return (state: State, params: Request): Reading | undefined => {
+	return (state: OddsState, params: OddsParams): Reading | undefined => {
 		const input = subject(state, params);
 		if (!input) return;
 		const { draft, id, career, mine, slot } = input;
