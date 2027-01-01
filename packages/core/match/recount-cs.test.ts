@@ -4,11 +4,26 @@ import { matchSetup } from "./fixtures/setup";
 import { playGame } from "./play";
 import { recountCs } from "./recount-cs";
 
+/** A game with junglers who farm the same: the facts do not have it (#2247). */
+const evenFarm = (seed: number) => {
+	const setup = matchSetup({ seed });
+	return {
+		...setup,
+		match: {
+			...setup.match,
+			players: setup.match.players.map((player) => ({
+				...player,
+				attributes: { ...player.attributes, farming: 60 },
+			})),
+		},
+	};
+};
+
 describe("recountCs (#1174)", () => {
 	it.each([1, 2, 3, 7, 11, 42, 99, 123])(
 		"counts from the facts the CS every snapshot of the game has, seed %i",
 		(seed) => {
-			const setup = matchSetup({ seed });
+			const setup = evenFarm(seed);
 			const { facts, snapshots } = playGame(setup);
 			const legacy = snapshots.map((snapshot) => ({
 				...snapshot,

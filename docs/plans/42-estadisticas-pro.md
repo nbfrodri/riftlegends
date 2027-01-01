@@ -482,9 +482,55 @@ En 16.000 partidas nuevas (1.030.000 a 1.045.999), los roles dan del 86 al 115 %
 - **G1:** un mapa que acaba antes de las 15:00 no cuenta.
 - **G3:** el MVP y la nota no leen estas dos cifras; lo vigila un test.
 
+### El farmeo de la jungla (#2247)
+
+**Por qué.** Al 15:00, los dos junglas de una partida simulada llevan casi los mismos CS: la diferencia tiene una desviación típica de 2,7. En los pros es de 15,4. Con el oro real de #2186, el P90 de GD@15 de la jungla se queda por eso debajo de K61.
+
+**Qué lo causa en los pros.** 1.703 partidas de 2026 con timeline; diferencia de CS entre los dos junglas a las 15:00. El efecto de cada causa descuenta las demás. Lo explicado se mide en partidas que no se usaron para ajustar.
+
+| Causa | Efecto en la diferencia de CS | Explicado, con las anteriores |
+| --- | --- | --- |
+| Farmeo (atributo) | 0,28 ± 0,03 por punto de más que el rival | 8 % |
+| Muertes del jungla | −3,6 ± 0,3 por muerte | 21 % |
+| Dragones y heraldo, larvas | 2,8 ± 0,2 y 1,2 ± 0,1 por cada uno que toma su equipo | 29 % |
+| Bajas y asistencias, oro de las líneas | Nada medible | 29 % |
+| Tipo de campeón y enfrentamiento | Nada medible | — |
+
+El campeón concreto explica un 4 % más (Skarner o Pantheon farmean menos; Jayce o Qiyana, más). Se queda fuera: pide un dato nuevo por campeón. El 67 % restante no sale de nada que guarden las timelines: rutas, campos robados o ganks que no acaban en baja. **No se rellena con azar.** Lo que las causas explican son 8,35 CS de desviación típica.
+
+**Regla, escrita antes de medir la simulación:**
+
+- Cada causa pesa lo que en los pros. No se ajusta ninguna para llegar a la banda.
+- Lo que un jungla farmea de más por su atributo, su rival lo farmea de menos: la media no cambia.
+- Un jungla muerto pierde hoy 2,7 CS por muerte, lo que dura abajo. Hasta los 3,6 de los pros faltan 7 segundos de farmeo: volver a sus campos.
+- Un dragón, heraldo, barón o anciano suma 3 CS a quien lo remata, y cada larva, 1. Es lo que se mide arriba: el objetivo menos los campos que se dejan por él. Su oro no cambia.
+- El CS por minuto de los campos baja a 7,16 para que, con objetivos y vueltas, la media siga en los 7,04 de los pros: (7,04 − 3 × 0,107 − 0,045) / (0,943 − 7/60 × 0,0935), con los objetivos, las larvas y las muertes por minuto de las mismas partidas.
+
+| # | Comportamiento | Caso límite |
+| --- | --- | --- |
+| K75 | La desviación típica de la diferencia de CS de los junglas a las 15:00, en el pool real y 4.000 partidas, va de 6,7 (lo que explican las causas, menos un 20 % como en K61) a 15,4 (la de los pros) | Un mapa que acaba antes de las 15:00 no cuenta |
+| FJ1 | El jungla con más Farmeo que su rival gana más CS y más oro; la suma de los dos no cambia | Iguales: como hoy |
+| FJ2 | El oro de un jugador es el mismo contado por el estado y desde los hechos | Muerto; partida que acaba a mitad de minuto o justo al empezar uno |
+| FJ3 | Dragón, heraldo, barón y anciano dan 3 CS a quien los remata, y cada larva, 1 | Nadie los remata; larvas repartidas |
+| FJ4 | Una partida de una simulación anterior conserva su CS | — |
+| FJ5 | Una muerte del jungla le quita 7 segundos más de farmeo que lo que pasa abajo, en oro y en CS, en el minuto en que caen | Otro rol: como hoy. Vuelve a morir antes de llegar a sus campos: los segundos no se cuentan dos veces, y nunca pierde más de lo que farmea. La baja se cuenta en un minuto y cae en el siguiente: el final de la vuelta anterior también se descuenta |
+| FJ6 | Los CS del jungla que farmea más rápido por su Farming dicen la causa, con el Farming de los dos y el porcentaje | Mismo Farming, otro rol o partida anterior: nada. En rojo, primero el suyo |
+
+**Resultado.** Mismas partidas, pool real, dos bloques de 4.000 (0 y 4.000). Ninguna banda queda fuera.
+
+| Medida | Antes | Con #2247 | Pros |
+| --- | --- | --- | --- |
+| K75, desviación de la diferencia de CS a las 15:00 | 2,7 | 8,1 y 8,1 | 15,4 |
+| K61 de la jungla, P90 (771 a 1.157) | 850 y 865 | 905 y 925 | 964 |
+| K61 de la jungla, con #2186 encima | 758 y 763 | 812 y 819 | 964 |
+| CS por minuto del jungla | 7,08 y 7,08 | 7,11 y 7,10 | 7,04 |
+| Ventaja final del ganador, mediana (K16) | 11.022 y 11.168 | 11.257 y 11.281 | 10.490 |
+
+Cada causa pesa en la simulación lo que en los pros: 0,26 CS por punto de Farming, −3,3 por muerte, 3,0 por dragón o heraldo. Las larvas, 2,4 por cada vez que se toman, que suelen ser dos o tres (1,2 por larva en los pros). Con #2186 encima, en 12.000 partidas K61 da 808 ± 11: una serie de 4.000 caería fuera 1 vez de cada 1.000.
+
 ### Dónde lo ve el jugador
 
-Nada nuevo: GD@15 y Solo ya salen por mapa en el resultado (#1300) y por temporada en la ficha y en Líderes (E7 y E9), que dejan de estar vacíos en lo simulado con E4. Al no cambiar el rendimiento, no llevan línea en ningún desglose. La guía dirá que son información y no cuentan para el MVP.
+Del farmeo (#2247), los CS y el oro del cara a cara y del resultado, y la causa sobre los CS del jungla que limpia más rápido: «Farmea más rápido: Farming 80 contra 60 (+2,5 %)», texto aprobado por el usuario (30-12). `match.started` guarda para eso el Farming de los dos; en una partida anterior no sale. La guía dice las tres causas. De #1301, nada nuevo: GD@15 y Solo ya salen por mapa en el resultado (#1300) y por temporada en la ficha y en Líderes (E7 y E9), que dejan de estar vacíos en lo simulado con E4. Al no cambiar el rendimiento, no llevan línea en ningún desglose. La guía dirá que son información y no cuentan para el MVP.
 
 ### Qué puede leer #1301 desde E4
 

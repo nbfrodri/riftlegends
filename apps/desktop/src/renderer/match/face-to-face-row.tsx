@@ -1,4 +1,9 @@
-import type { MapSnapshot, Role, Side } from "@rift-legends/contracts";
+import type {
+	MapSnapshot,
+	MatchView,
+	Role,
+	Side,
+} from "@rift-legends/contracts";
 import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -410,6 +415,44 @@ function Kda({ line }: { line: Line }) {
 	);
 }
 
+/** The Farming of both junglers and what it is worth to blue's pace, per 10,000. */
+export type JungleFarm = NonNullable<
+	Extract<MatchView["facts"][number], { type: "match.started" }>["jungle"]
+>;
+
+/** CS; a jungler's, with why he farms faster when his Farming is higher (#2247). */
+function Cs({
+	line,
+	side,
+	jungle,
+}: {
+	line: Line;
+	side: Side;
+	/** Only in the jungle's row, and unknown in older logs. */
+	jungle: JungleFarm | undefined;
+}) {
+	const { t, i18n } = useTranslation();
+	const edge = (jungle?.edge ?? 0) * (side === "blue" ? 1 : -1);
+	if (!jungle || edge <= 0) return <Figure>{line.cs}</Figure>;
+	const cause = t("draft.match.faceToFace.farmsFaster", {
+		own: jungle.farming[side],
+		rival: jungle.farming[side === "blue" ? "red" : "blue"],
+		percent: new Intl.NumberFormat(i18n.language, {
+			maximumFractionDigits: 1,
+		}).format(edge / 100),
+	});
+	return (
+		<Figure>
+			<Tooltip content={cause}>
+				<span>
+					<span>{line.cs}</span>
+					<span className="sr-only">{cause}</span>
+				</span>
+			</Tooltip>
+		</Figure>
+	);
+}
+
 export function FaceToFaceRow({
 	role,
 	blue,
@@ -420,6 +463,7 @@ export function FaceToFaceRow({
 	downFraction,
 	spells,
 	ults,
+	jungle,
 	names,
 	scale,
 	format,
@@ -438,6 +482,8 @@ export function FaceToFaceRow({
 	spells: ReadonlyMap<string, readonly SpellTimer[]> | undefined;
 	/** Each player's ultimate (#1183). */
 	ults: ReadonlyMap<string, UltTimer> | undefined;
+	/** Why one jungler farms faster (#2247). */
+	jungle: JungleFarm | undefined;
 	names: TeamNames;
 	scale: number;
 	format: Intl.NumberFormat;
@@ -445,6 +491,7 @@ export function FaceToFaceRow({
 	showLevel: boolean;
 }) {
 	const { t } = useTranslation();
+	const farm = role === "jungle" ? jungle : undefined;
 	return (
 		// Rows share the table's height, which fills the panel (#502, #876).
 		<tr className="[&>*]:py-0.5!">
@@ -462,7 +509,7 @@ export function FaceToFaceRow({
 			/>
 			{showLevel && <Level line={blue} />}
 			<Kda line={blue} />
-			<Figure>{blue.cs}</Figure>
+			<Cs line={blue} side="blue" jungle={farm} />
 			<Figure>{format.format(blue.gold)}</Figure>
 			<th scope="row">
 				<span className="flex flex-col items-center gap-1.5">
@@ -475,7 +522,7 @@ export function FaceToFaceRow({
 				</span>
 			</th>
 			<Figure>{format.format(red.gold)}</Figure>
-			<Figure>{red.cs}</Figure>
+			<Cs line={red} side="red" jungle={farm} />
 			<Kda line={red} />
 			{showLevel && <Level line={red} />}
 			<Player

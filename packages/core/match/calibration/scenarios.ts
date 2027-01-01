@@ -19,7 +19,7 @@ import { mentalEdge } from "../mental";
 import { playerStats } from "../player-stats";
 import type { MatchSetup } from "../state";
 import { championDeathsOf, picksOf } from "./champion-deaths";
-import { goldAhead } from "./gold-at-15";
+import { aheadAt15 } from "./gold-at-15";
 import { takersOf } from "./killer-fit";
 import { levelsAt } from "./levels";
 import { paceOf } from "./pace";
@@ -285,7 +285,7 @@ export function sample(games: number, edge: number, pool: Pool, from = 0) {
 			variety: varietyOf(events, roleOfPlayer, sideOfPlayer),
 			championDeaths: championDeathsOf(events, picksOf(state)),
 			teams,
-			goldAhead: goldAhead(earlyMarks(events, marked, state.context.rules)),
+			...aheadAt15(earlyMarks(events, marked, state.context.rules)),
 			soul: soulResult(state),
 			winner: state.winner as Side,
 			minutes: state.minute,
