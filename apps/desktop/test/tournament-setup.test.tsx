@@ -21,6 +21,7 @@ import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createCoreHost } from "../src/core-host/host";
 import { CoreProvider } from "../src/renderer/core";
+import { gameDate } from "../src/renderer/game-date";
 import {
 	defaultFearless,
 	fearlessDefault,
@@ -286,6 +287,30 @@ describe("U9: tournament setup", () => {
 		expect(
 			(create?.payload as { teams: string[] } | undefined)?.teams,
 		).toHaveLength(8);
+	});
+
+	test("its dates count from the game date, whatever the system clock says", async () => {
+		vi.useFakeTimers({ toFake: ["Date"], now: new Date("2031-01-01") });
+		try {
+			const { sent, user } = await renderSetup("en-US", "fictional");
+			await screen.findByRole("textbox", { name: "Seed" });
+			await waitFor(() =>
+				expect((start() as HTMLButtonElement).disabled).toBe(false),
+			);
+			await user.click(start());
+			await waitFor(() =>
+				expect(sent).toContainEqual(
+					expect.objectContaining({
+						kind: "tournament.start",
+						payload: expect.objectContaining({
+							year: Number(gameDate.slice(0, 4)),
+						}),
+					}),
+				),
+			);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	test("without real leagues only the custom editor is offered", async () => {
