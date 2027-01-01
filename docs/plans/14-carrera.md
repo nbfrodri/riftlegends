@@ -452,6 +452,7 @@ Guía: [carrera y directiva](../guia/carrera.md#despido-y-ofertas).
 
 - **Ejemplo con tres objetivos fallados de lejos:** la confianza baja al 94 %, al 37 % y a 0.
 - **Garantías (propiedades en `sacking.test.ts`):** cumplir nunca baja la confianza y fallar nunca la sube; ningún veredicto resta 80 puntos o más sin despedir, salvo si es el único objetivo de la temporada; no se despide por algo que lo pendiente aún puede evitar.
+- **Un split al que ya no se llega no está pendiente.** Se sabe en cuanto acaba la última fase que podía llevar a él. En la LPL, el 5.º y el 6.º del grupo bajo de primavera ya no juegan el verano: si fallaron el invierno de lejos, el aviso de que otro fallo despide sale durante los playoffs de primavera, para ti y para los clubes de la IA.
 - **Un split que el club ya no puede jugar no queda pendiente** (`pendingObjectives`): los dos últimos de la LPL se quedan fuera del verano al acabar la primavera, y su directiva decide entonces.
 - **La temporada en juego es una de las dos que cuentan desde que empieza**, no desde su primer veredicto, como ya pasaba en la IA. También en «Pedir más».
 
