@@ -12,7 +12,7 @@ const OUT = process.env.CALIBRATION_OUT ?? "calibration-report.md";
 const log = (line: string) =>
 	appendFileSync(`${OUT}.log`, `${new Date().toISOString()} ${line}\n`);
 
-// Run only by `pnpm calibrate` (vitest.calibration.config.ts); the name does
+// Run only by `pnpm calibrate` (config/vitest.calibration.config.ts); the name does
 // not match `*.test.ts`. Prints the before/after report and the best weights.
 test("calibrate the draft AI against pro drafts", {
 	timeout: 3_600_000,
