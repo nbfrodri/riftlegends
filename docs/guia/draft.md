@@ -102,6 +102,8 @@ El nivel se ve en «Cuerpo técnico rival» como «N / 5».
 
 En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas sin romper la lógica.
 
+**Un coach de 4 o más también valora mejor sus picks.** Da más peso a los combos y al enfrentamiento en línea, que es lo que más partidas gana, y no se empeña tanto en los mains, que un jugador domina poco más que sus secundarios. Entre dos equipos iguales eso vale de 3 a 4 partidas más de cada 100 frente a un coach normal. Ves su nivel en «Cuerpo técnico rival» y, en los motivos de cada pick, cuánto pesó cada cosa. Veta como los demás.
+
 ### Personalidades
 
 | Personalidad | Qué busca |
@@ -138,6 +140,8 @@ En fácil y normal, a veces amplía la lista a 7 (un «comodín»): da sorpresas
 Con el coach al mando ves «Draftea *nombre*» y no corre el tiempo. **«Recuperar el control»** te devuelve el turno siguiente: si ya estaba decidiendo, esa elección se queda. Si no lo recuperas, sigue también en los mapas siguientes. Si cierras el draft a medias, al volver el mando es tuyo.
 
 Tu coach acierta y falla como el de cualquier equipo. La partida se juega igual, drafteara quien drafteara.
+
+Un buen consejero acierta más: con uno de nivel difícil, seguir siempre su primera opción gana unas 3 partidas más de cada 100 que dejar el draft a un coach normal. Sus picks dan más peso a los combos y al enfrentamiento en línea, y lo ves en los motivos.
 
 En carrera te aconseja tu [assistant coach](staff.md#quién-ocupa-cada-puesto). Verás su nombre, su nivel en el puesto y que usa la lectura del meta de tu staff. Si el puesto está vacío, o tu assistant estaba buscando candidatos al empezar la serie, «Pedir ayuda» se desactiva y te dice por qué. La serie entera sigue así, aunque vuelva a mitad. En draft rápido y Torneo te aconseja el coach del equipo.
 

@@ -75,11 +75,11 @@
 
 ### Dificultad
 
-| Dificultad | N picks / bans | Temperatura | Mira adelante | Lee pools rivales | Lee cruces | Comodín |
-| --- | --- | --- | --- | --- | --- | --- |
-| Fácil | 5 / 5 | alta | no | no | no | sí |
-| Normal | 3 / 3 | media | 1 réplica | sí | sí | sí |
-| Difícil | 2 / 2 | baja | 1 réplica y la respuesta propia | sí | sí | no |
+| Dificultad | N picks / bans | Temperatura | Mira adelante | Lee pools rivales | Lee cruces | Comodín | [Pesa lo que gana](#lo-que-gana-la-partida-2256) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Fácil | 5 / 5 | alta | no | no | no | sí | no |
+| Normal | 3 / 3 | media | 1 réplica | sí | sí | sí | no |
+| Difícil | 2 / 2 | baja | 1 réplica y la respuesta propia | sí | sí | no | sí, en los picks |
 
 El **comodín** amplía el grupo a 7 con poca probabilidad: da sorpresas sin romper la lógica.
 
@@ -209,6 +209,52 @@ Revalidado el 10-12 sobre #363 (`SIM_VERSION` 47): los pesos dan lo mismo en val
 | `identity` | 2.500 | 2.632 |
 | `sideObjectives` (nuevo) | — | 2.750 |
 | `meta` de la personalidad comfort | 7.500 | 6.750 |
+
+## Lo que gana la partida (#2256)
+
+Los pesos de #468 dicen qué elegirían los pros, no qué gana en la simulación. Por eso un coach fuerte ganaba lo mismo que uno medio, y el primer consejo de «Pedir ayuda» no aportaba nada ([estudio](../../audits/2026-12-30-peso-de-las-decisiones.md)).
+
+**Diagnóstico.** 9.600 drafts entre equipos iguales, a 4 partidas cada uno. El ajuste usa dos tercios y se comprueba en el resto (pendiente 1,00). Cuánto vale cada componente frente al meta:
+
+| Componente | Lo que gana | Peso de base | Peso de un coach difícil en sus picks |
+| --- | ---: | ---: | ---: |
+| `meta` | 1 | 1 | 1 |
+| `matchup` | 0,63 | 0,29 | 0,70 |
+| `synergy` | 0,36 | 0,25 | 0,42 |
+| `comfort` | 0,37 | 1,20 | 1,40, con un main a 3 puntos en vez de 4 |
+
+- **Los tres niveles pesaban lo mismo.** Difícil y normal solo se distinguían por el azar al elegir, por entre cuántos eligen y por cuánto miran adelante.
+- **La maestría real separa poco los pools:** la mediana de un main es 71 y la de un secundario, 65. Por eso un main cuenta 3 y no 4.
+- **`comfort` se queda por encima de lo que gana.** Con menos peso, los coaches sacan aún más campeones de fuera del pool.
+- **Sin efecto medible:** daño, coherencia, primera línea, control y protección. La identidad tampoco se distingue de cero.
+
+**Qué cambia.** Solo los picks de un coach difícil (`readsWins`, `WINNING_PICKS`). Los vetos, los niveles fácil y normal y lo que nombra cada personalidad siguen igual. El desglose usa los mismos pesos con los que se elige.
+
+**Resultado**, en puntos de victoria sobre 50 entre equipos iguales. Antes se midió con `SIM_VERSION` 91 y ahora con la 92:
+
+| Medida | Partidas | Antes | Ahora |
+| --- | ---: | ---: | ---: |
+| Difícil contra normal, muestra del test | 10.000 | +1,0 | **+3,6** |
+| Difícil contra normal, otras semillas | 10.000 | — | +3,5 |
+| Lo mismo, con la personalidad de cada equipo | 10.000 | — | +3,7 |
+| Primer consejo de un buen assistant, muestra del test | 10.000 | +0,5 | **+2,9** |
+| Primer consejo, otras semillas | 20.000 | — | +3,5 |
+
+El error típico es de unos 0,5 puntos con 10.000 partidas.
+
+**Coste en variedad**, con todos los coaches del mismo nivel (300 series, 908 partidas por nivel; 2.298 de los pros):
+
+| Medida | Pros | Normal | Difícil, antes | Difícil, ahora |
+| --- | ---: | ---: | ---: | ---: |
+| Campeones elegidos | 155 | 138 | 130 | 131 |
+| Correlación de presencia con los pros | — | 0,84 | 0,84 | 0,80 |
+| Picks de main / secundario / fuera del pool (%) | 15 / 45 / 39 | 13 / 52 / 35 | 11 / 54 / 35 | 8 / 46 / 46 |
+
+Ningún campeón con más del 20 % de presencia en los pros baja del 3 %. Hoy todos los coaches del contenido real tienen nivel 25 (normal), así que las partidas entre clubes de la IA no cambian hasta #1442, que usa la nota de Draft del head coach.
+
+Se probaron cinco variantes. La que más gana (`synergy` 0,5, `matchup` 0,8, `comfort` 1,2) saca 0,6 ± 0,4 puntos más, pero baja la correlación de presencia a 0,78. Se eligió la que menos mueve los picks.
+
+`calibration/coach-duel.test.ts` vigila las dos ganancias con 10.000 partidas por caso. **La calibración de la partida no ve nada de esto:** sortea los campeones por posición y ningún coach elige en ella. Con los campeones que eligen dos coaches difíciles, sus 105 filas del pool real cumplen en dos bloques de 4.000 partidas: gana el azul el 51,0 y el 50,1 %, y la mediana es de 32 minutos y 27 bajas, como en normal. La presencia, la variedad y los pools de un coach difícil no tienen banda.
 
 ## Detalle movido del registro de decisiones
 
