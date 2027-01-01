@@ -236,9 +236,11 @@ Los pesos de #468 dicen qué elegirían los pros, no qué gana en la simulación
 | --- | ---: | ---: | ---: |
 | Difícil contra normal, muestra del test | 10.000 | +1,0 | **+3,6** |
 | Difícil contra normal, semillas nuevas (500000 en adelante) | 30.000 | — | **+4,0 ± 0,3** |
+| Difícil contra normal, semillas del informe (600000 en adelante) | 40.020 | — | **+3,2 ± 0,25** |
+| Primer consejo, semillas del informe | 40.020 | — | **+3,1 ± 0,25** |
 | Primer consejo de un buen assistant, muestra del test | 10.000 | +0,5 | **+2,9** |
 
-El error típico es de unos 0,5 puntos con 10.000 partidas. Las semillas nuevas las jugó la revisión independiente y no se usaron para elegir los pesos.
+El error típico es de unos 0,5 puntos con 10.000 partidas. Las semillas desde 500000 las jugó la revisión independiente. Ninguna de las nuevas se usó para elegir los pesos. Juntando las dos muestras nuevas, un coach difícil gana unos 3,5 puntos.
 
 **Coste en variedad**, con todos los coaches del mismo nivel (300 series, 908 partidas por nivel; 2.298 de los pros):
 
@@ -260,7 +262,7 @@ Ningún campeón con más del 20 % de presencia en los pros baja del 3 %. Hoy to
 
 **Fuera del pool.** La primera opción de un coach difícil equilibrado es un campeón que el jugador no juega el 29 % de las veces (antes, el 12 %). El usuario lo aceptó (01-01-2027) con un aviso: «No lo juega», en «En contra». No es un componente: sale cuando un pick no trae `comfort`, así que no cambia elecciones, totales ni hechos.
 
-Las dos ganancias se vigilan en el [informe de calibración](../../../scripts/README.md#calibración-de-la-simulación) con 40.020 partidas cada una (error de 0,25 puntos), no en cada PR: con 10.000, el límite de 3 puntos fallaba a veces por azar. **La calibración de la partida no ve nada de esto:** sortea los campeones por posición y ningún coach elige en ella. Con los campeones que eligen dos coaches difíciles, sus 105 filas del pool real cumplen en dos bloques de 4.000 partidas: gana el azul el 51,0 y el 50,1 %, y la mediana es de 32 minutos y 27 bajas, como en normal. La presencia, la variedad y los pools de un coach difícil no tienen banda.
+Las dos ganancias se vigilan en el [informe de calibración](../../../scripts/README.md#calibración-de-la-simulación) con 40.020 partidas cada una (error de 0,25 puntos), no en cada PR: con 10.000, el límite de 3 puntos podía fallar por azar. Con sus semillas queda a 0,2 puntos de ese límite, menos de un error típico. **La calibración de la partida no ve nada de esto:** sortea los campeones por posición y ningún coach elige en ella. Con los campeones que eligen dos coaches difíciles, sus 105 filas del pool real cumplen en dos bloques de 4.000 partidas: gana el azul el 51,0 y el 50,1 %, y la mediana es de 32 minutos y 27 bajas, como en normal. La presencia, la variedad y los pools de un coach difícil no tienen banda.
 
 ## Detalle movido del registro de decisiones
 
