@@ -2,6 +2,7 @@ import towers from "../../content/real/pro-towers.json";
 import timelines from "../../content/real/timelines.json";
 import { idiv } from "../../math/int";
 import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
+import { comebackCounts } from "./comebacks";
 import { gameBandRows } from "./game-bands";
 import { goldAt15Rows } from "./gold-at-15";
 import { killerFit } from "./killer-fit";
@@ -66,6 +67,7 @@ export function reportBandRows(pool: string, games: readonly Game[]) {
 export function formatPaceReport(pool: string, games: readonly Game[]) {
 	const pace = paceAggregate(games.map((g) => g.pace));
 	const killers = killerFit(games);
+	const { trailed, won } = comebackCounts(games);
 	const proSpan = (from: number) => pro.spans.find((s) => s.from === from);
 	const proGold = new Map(pro.gold.minutes.map((m) => [m.minute, m]));
 	const out = [
@@ -163,6 +165,9 @@ export function formatPaceReport(pool: string, games: readonly Game[]) {
 			["Pentakills", "By the ADC", "By the support"],
 			[pentakills(games).map(String)],
 		),
+		// K4 is judged on the three blocks together too (user, 01-01-2027).
+		"### K4 comebacks from 3,000 down at 20 min (counts)",
+		table(["Games", "Comebacks"], [[String(trailed), String(won)]]),
 		"### Who takes the next kill (sim / pro, and the weights of the fit)",
 		table(
 			["Measure", "Sim", "Pro", "Weight", "Next weight"],

@@ -30,7 +30,7 @@ Eres el manager de un equipo real y juegas su temporada. Al elegir equipo ves lo
 | --- | --- |
 | Nueva carrera | Ligas, clubes y lo que pide cada directiva, con plantilla, staff y dinero ([plan 28 §6](28-gestor-de-carreras.md#66-paso-1-el-club-2007)) |
 | Barra lateral | Escudo, fecha del juego y «Continuar» (o el motivo por el que no se puede) |
-| Inicio | Próxima serie con los dos equipos y sus últimas 5 series, avisos, objetivos con su estado y puesto, y la clasificación alrededor de tu puesto |
+| Inicio | Próxima serie con los dos equipos y sus últimas 5 series, avisos, objetivos con su estado y puesto, y la tabla o el cuadro de tu fase |
 
 Guía: [carrera y directiva](../guia/carrera.md).
 
@@ -44,8 +44,8 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | M2 | Fuera de la carrera no hay barra lateral; cada modo lleva un botón «Menú principal» que vuelve al menú ([P1](#5-decisiones-del-usuario-01-12-2026)). Va en una barra de la página bajo la barra de la ventana, con las secciones del modo como pestañas a la derecha (#833) | Un torneo en curso se conserva al volver al menú mientras la app está abierta, como hoy |
 | M3 | «Mi club», debajo de Correo, abre la ficha del equipo actual y queda marcado. «Volver» recupera la pantalla anterior | Tras cambiar de club abre el nuevo. Sin club desaparece. La barra cabe plegada y desplegada a 1280×720 |
 | M4 | La cabecera muestra la fecha. El escudo y el nombre abren la misma ficha que «Mi club» | Barra plegada: solo el escudo y el nombre en el tooltip |
-| M5 | «Menú principal» desde la carrera cierra su sesión (ya guardada) y vuelve al menú; «Continuar» la reabre en el mismo punto | Con la serie del usuario a medias, vuelve al mismo paso del draft (plan 13, D2) |
-| M6 | Ajustes abierto desde la carrera vuelve a la carrera con «Volver»; abierto desde el menú, al menú | La pestaña se conserva (plan 32, P2) |
+| M5 | «Menú principal» desde la carrera cierra su sesión (ya guardada) y vuelve al menú; «Continuar» la reabre en el mismo punto | Con la serie del usuario a medias, confirma antes y dice por dónde seguirá; vuelve al mismo paso (plan 13, D2 y #2239) |
+| M6 | Ajustes abierto desde la carrera vuelve a la carrera con «Volver»; abierto desde el menú, al menú | La pestaña se conserva (plan 32, P2). A mitad de una serie no pregunta y «Volver» deja en el mismo paso (#2239) |
 
 ### Elegir equipo (`packages/core/career`, pantalla)
 
@@ -73,6 +73,8 @@ Guía: [carrera y directiva](../guia/carrera.md).
 | I1 | `career.overview` da fecha, próxima serie del equipo (rival, competición, fase, Bo y día), objetivos con su estado y las 5 últimas series | Sin próxima serie (eliminado o fin de temporada): `next: null` |
 | I2 | Inicio lo muestra con el partido primero; un clic en el rival abre su página y uno en una serie jugada (tuya o del rival), su resultado. Todos los avisos van en una lista: primero lo que falló, luego lo que espera respuesta ([plan 56](56-correo-del-manager.md#hecho-en-2121)) y luego las novedades | Sin próxima serie o rival por decidir: lo dice en texto. Más de cuatro avisos: los cuatro primeros; lo que espera respuesta está entero en Correo (#2123) |
 | I3 | Inicio cabe en 1280×720 y 1366×768 sin scroll de página | En inglés |
+| I2b | En una eliminatoria, Inicio muestra tus cruces, el siguiente rival y adónde vas si ganas o pierdes. Cada resultado abre su serie y «Ver cuadro», la fase (#2232) | Rival por decidir, caída al cuadro inferior, perdedor que sigue en otra fase, eliminado, subcampeón y campeón de un split. Ganar una serie que solo ordena a los que ya están fuera sigue siendo «Eliminado» (LCP). La última fase jugada se queda hasta tu siguiente serie de liga |
+| I2c | Con tabla, dice si estás en las plazas que siguen en el split, y si ya es definitivo, y marca el corte (#2232) | Antes de la primera serie, solo las plazas. Si todos los puestos dan lo mismo, nada. Corte fuera de las cinco filas: lo dice el número de plazas |
 
 ### Previa de la serie
 
@@ -182,7 +184,7 @@ El partido manda (elegido por el usuario el 24-12, [#1996](https://github.com/nb
 └────────────────────────┴─────────────────┴───────────────────┘
 ```
 
-Todo sale de `career.overview` (I1) más las consultas de temporada que ya existen. Forma (#801): `{ team, year, day, next, objectives, recent }`; `year` y `day` son los de `season.overview` (la fecha se pinta con `dayDate`), `next` es `{ series, competition, stage, day, bestOf?, round?, opponent }` o `null`, cada objetivo lleva `status` (`pending`, `met` o `missed`) y su `placement` o `qualified`, y `recent` son las 5 series de `team.profile`. Antes de `career.create` responde `null`. La clasificación es un recorte de la de tu fase alrededor de tu puesto.
+Todo sale de `career.overview` (I1) más las consultas de temporada que ya existen. Forma (#801): `{ team, year, day, next, objectives, recent }`; `year` y `day` son los de `season.overview` (la fecha se pinta con `dayDate`), `next` es `{ series, competition, stage, day, bestOf?, round?, opponent }` o `null`, cada objetivo lleva `status` (`pending`, `met` o `missed`) y su `placement` o `qualified`, y `recent` son las 5 series de `team.profile`. Antes de `career.create` responde `null`.
 
 **Hecho en #815:**
 
@@ -192,7 +194,8 @@ Todo sale de `career.overview` (I1) más las consultas de temporada que ya exist
 | Sorteo en la carrera | Es una parada: la ceremonia acaba en «Cerrar» y al cerrarla el avance no sigue (en Sandbox y Torneo sí sigue, plan 33) |
 | Tu serie (A1, A3) | Con «Parar», «Continuar» para en la previa (#816) y, cerrada esta, la reabre y dice por qué espera («Tu serie contra T1 está pendiente.»). Con «Simular», también la que ya esperaba: la juega el coach y el avance sigue. Si la carrera se reabre en el día de tu serie, `season.playDay` responde `wrong-action` y la serie se toma del calendario de ese día |
 | Fin (A4) | Con la temporada acabada, Inicio muestra el resumen («Temporada 2026 terminada» y los objetivos cumplidos) y «Continuar» abre la pretemporada del año siguiente ([§7](#7-segunda-temporada-1429)). Despedido, «Continuar» queda desactivado con el motivo en su tooltip y en su descripción. Las paradas que no son un sorteo llevan a Inicio |
-| Inicio (I2, I3), rehecho en #1996 | `careers/home/`. **Partido** (`next-series.tsx`): los dos equipos con sus titulares, su puesto en la tabla y en el mundo y sus últimas 5 series; en el centro, «Hoy», «Mañana» o la fecha. Acabada la temporada, el resumen con el puesto en cada objetivo. **Avisos** (`alerts.tsx`): una lista con una sola forma; cada origen (`alert-sources.tsx`) solo añade los suyos. **Directiva** (`board.tsx`): confianza, lo que queda para fichar y para sueldos, y objetivos. La clasificación es la de la fase de tabla más reciente, 5 filas alrededor de tu puesto. Cabe en 1280×720 y 1366×768 (E2E) |
+| Inicio (I2, I3), rehecho en #1996 | `careers/home/`. **Partido** (`next-series.tsx`): los dos equipos con sus titulares, su puesto en la tabla y en el mundo y sus últimas 5 series; en el centro, «Hoy», «Mañana» o la fecha. Acabada la temporada, el resumen con el puesto en cada objetivo. **Avisos** (`alerts.tsx`): una lista con una sola forma; cada origen (`alert-sources.tsx`) solo añade los suyos. **Directiva** (`board.tsx`): confianza, lo que queda para fichar y para sueldos, y objetivos. La fase la elige `home-phase.ts`: la de la próxima serie, salvo que sea una tabla en la que aún no has jugado, o la última jugada. Una eliminatoria sale de `competition.bracket` (I2b); una tabla, con cinco filas alrededor de tu puesto y el estado de `competition.race` (I2c). Cabe en 1280×720 y 1366×768 (E2E) |
+| Clasificado o eliminado (I2c) | `stage-race.ts` lee de los formatos qué da cada puesto dentro de su split: la fase que lo cierra, un play-in o nada. `rank-range.ts` calcula los puestos aún posibles. Con pocas series por jugar prueba todos los resultados con los criterios de la liga; antes, cuenta solo victorias y da el empate por no resuelto. En Swiss sigue los emparejamientos por balance. Es una consulta: sin hechos ni estado |
 | Sorteos ya vistos | En una sesión nueva, los sorteos de fases ya empezadas cuentan como vistos: reabrir la carrera no repite sus ceremonias |
 
 ### Previa
@@ -206,9 +209,19 @@ Diálogo nativo (`<dialog>` modal, como la ceremonia del sorteo). Datos: `career
 | Previa (S1) | `careers/pre-series.tsx`: se abre al parar en tu serie. Rival, competición y fase, Bo y fearless (`career.overview.next.fearless`, el del formato de su competición), forma de los dos (`team.profile`, «Sin series» si no hay) y el head-to-head de la temporada o «Primer enfrentamiento de la temporada.». «Cerrar» o Esc la cierran: «Continuar» la vuelve a abrir sin jugar nada y dice en su descripción que tu serie espera |
 | Head-to-head | `career.headToHead { opponent }` lo responde el host (no el núcleo) desde `projections_head_to_head` del año de la temporada, con tu equipo primero; antes de la carrera, `null`. Catálogo `careerSessionQueries` |
 | Balance en Roles (#764) | `career.playerRecords { players }` lo responde el host desde `projections_players`: victorias y derrotas de cada jugador con cada campeón sumadas en todas las temporadas; antes de la carrera, `null`. Roles lo pide por quinteto y lo muestra como «Carrera» |
-| «Jugar el draft» (S2) | `season.playSeries` con el temporizador de Ajustes. El draft se juega dentro del layout de la carrera; mientras dura, «Continuar» y las secciones quedan desactivadas («Tu serie está en juego.»), y Ajustes y «Menú principal» siguen. El resultado sale con «Volver a Inicio» |
+| «Jugar el draft» (S2) | `season.playSeries` con el temporizador de Ajustes. El draft se juega dentro del layout de la carrera; mientras dura, «Continuar» y las secciones quedan desactivadas («Tu serie está en juego.»), y Ajustes y «Menú principal» siguen. El resultado sale con «Volver a Inicio» o por la barra lateral (#2239) |
 | Reabrir a mitad | `season.seriesInPlay` (núcleo) da la serie en juego y sus hechos desde `series.started`, o `null`. El layout lo pide al abrir la sesión, así que la carrera vuelve al mismo paso del draft |
 | «Que lo juegue el coach» (S3) | `season.simulateSeries`, una sola vez aunque se pulse dos (los botones esperan la respuesta; un reintento con la misma `expectedPosition` responde lo mismo, también tras reabrir). Abre `/carrera/serie/$series` y «Volver» lleva a Inicio |
+
+**Hecho en #2239 (salir de una serie):**
+
+| Qué | Cómo |
+| --- | --- |
+| Serie decidida | Al caer el último nexo en pantalla, la barra lateral queda libre. Ir a una sección o «Continuar» cierra la serie como «Volver a Inicio»; la reunión, la plaza en Worlds o el aviso del mercado salen una vez, sobre la sección elegida. Antes de ese momento sigue bloqueada, y su club, fecha y número de Correo son los de antes de la serie, para no desvelar el resultado |
+| «Menú principal» a mitad | `careers/leave-series.tsx`: el diálogo de confirmar de la app. «Tu serie está guardada. Seguirás en el draft del mapa 2.», con «Seguir jugando» (foco inicial, también con Escape) y «Salir al menú». Con la serie decidida no pregunta, y al volver sigue en su resultado. Si el draft no se puede leer, sale sin preguntar |
+| Reanudar | El núcleo ya ha jugado el mapa cuando ves su partida. `careers/series-mark.ts` guarda en los ajustes de la app, por carrera, si mirabas la partida o su resultado, y qué reuniones y plazas se habían contado ya: las que trae el último mapa salen una vez, después de verlo. Tras cerrar la carrera o la app, el mapa empieza de nuevo con el mismo resultado. La marca se descarta si no es de la última serie o si el guardado es anterior (copia restaurada), y se borra con la carrera; «Restablecer ajustes» la conserva. Sin ella, sigue en el paso siguiente |
+| Ajustes | Sin preguntar. La partida sigue en el mismo segundo y en pausa; el segundo solo vive en memoria |
+| Barra lateral en la serie | `careers/sidebar-expanded.ts`: se contrae sola al jugar o ver una serie (también en `/carrera/serie/$series`, entera, sin moverse al cambiar de pestaña) y al salir vuelve a como estaba. Lo que se cambie a mano (botón o Alt+B) vale para esa serie y no toca la preferencia guardada. Entra ya contraída, sin animación, para no recolocar el tablero ni el mapa a mitad |
 
 ### Directiva
 

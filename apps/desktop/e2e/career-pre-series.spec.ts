@@ -58,6 +58,7 @@ test("S1 to S3: the pre-series plays the draft or hands the series to the coach"
 	await button(page, "Ir al draft").click();
 	await expect(heading(page, "Draft")).toBeVisible();
 	await button(page, "Menú principal").click();
+	await button(page, "Salir al menú").click();
 	await enterCareer(electronApp, () =>
 		page
 			.getByRole("navigation", { name: "Menú principal" })

@@ -11,9 +11,10 @@ const GAMES = 5;
 // Away from the seeds the values of the rating were chosen with.
 const FROM = 600_000 + Number(process.env.CALIBRATION_FROM ?? 0);
 
-const DUELS: readonly (readonly [string, Drafter])[] = [
-	["strong", strong],
-	["advised", { ...average, advisor: strong.coach }],
+// In the order of the fields of «Coach duels» in `calibration-report.mjs`.
+const DUELS: readonly Drafter[] = [
+	strong,
+	{ ...average, advisor: strong.coach },
 ];
 
 // Run only by `pnpm calibrate:duel`. Plays what drafting well is worth (#2256)
@@ -22,20 +23,15 @@ const DUELS: readonly (readonly [string, Drafter])[] = [
 test("count the games a strong coach and a good first advice win", {
 	timeout: 3_600_000,
 }, () => {
-	const rows = DUELS.map(([name, one]) => {
-		const won = gamesWon(one, average, {
-			from: FROM,
-			pairs: PAIRS,
-			games: GAMES,
-		});
-		return `| ${name} | ${won} | ${2 * PAIRS * GAMES} |`;
-	});
+	const won = DUELS.map((one) =>
+		gamesWon(one, average, { from: FROM, pairs: PAIRS, games: GAMES }),
+	);
 	process.stdout.write(
 		[
-			"\n## Coach duels (games won)\n",
-			"| Duel | Won | Games |",
+			"\n### Coach duels (counts)\n",
+			"| Games | Won by the strong coach | Won with the advice |",
 			"| --- | --- | --- |",
-			...rows,
+			`| ${[2 * PAIRS * GAMES, ...won].join(" | ")} |`,
 			"",
 		].join("\n"),
 	);

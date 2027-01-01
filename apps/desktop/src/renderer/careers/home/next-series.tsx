@@ -1,4 +1,5 @@
-import type { CareerOverview } from "@rift-legends/contracts";
+import type { CareerOverview, Role } from "@rift-legends/contracts";
+import { Tooltip } from "@rift-legends/ui-kit/components/tooltip";
 import { cn } from "@rift-legends/ui-kit/lib/utils";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,7 +21,7 @@ import { TeamCrest } from "../../draft/team-crest";
 import { capitalize } from "../objective-text";
 import { startersOf } from "../starters";
 import type { ProfileRead } from "./home-data";
-import { type HomeStandings, tableOf } from "./home-standings";
+import { type HomeTable, tableOf } from "./home-standings";
 import { PlayedSeries } from "./played-series";
 import { body, figure, opens } from "./section";
 
@@ -33,11 +34,13 @@ type Next = NonNullable<CareerOverview["next"]>;
 const SIZES = {
 	roomy: {
 		crest: "h-[clamp(84px,16vh,190px)] w-[clamp(100px,10vw,200px)]",
-		face: "h-[clamp(84px,16vh,180px)] w-[clamp(66px,6vw,116px)]",
+		face: "h-[clamp(84px,16vh,180px)]",
+		column: "basis-[clamp(66px,6vw,116px)]",
 	},
 	tight: {
 		crest: "h-[clamp(68px,12vh,140px)] w-[clamp(84px,8.4vw,170px)]",
-		face: "h-[clamp(50px,8.4vh,98px)] w-[clamp(66px,6vw,112px)]",
+		face: "h-[clamp(50px,8.4vh,98px)]",
+		column: "basis-[clamp(66px,6vw,112px)]",
 	},
 } as const;
 export type HeroSize = keyof typeof SIZES;
@@ -47,7 +50,7 @@ export const heroPanel = "bg-panel p-[clamp(12px,2.1vh,28px)]";
 interface HeroProps {
 	home: CareerOverview;
 	season: SeasonOverview;
-	standings: HomeStandings;
+	table: HomeTable;
 	/** Where each side stands in the world. */
 	places: { mine: number | undefined; rival: number | undefined };
 	mine: ProfileRead;
@@ -175,7 +178,7 @@ function When({
 function Side({
 	home,
 	season,
-	standings,
+	table,
 	places,
 	size,
 	teamName,
@@ -246,7 +249,7 @@ function Side({
 					)}
 					<Places
 						id={id}
-						standings={standings}
+						table={table}
 						world={away ? places.rival : places.mine}
 						away={away}
 					/>
@@ -258,24 +261,25 @@ function Side({
 				<ul
 					aria-label={t("career.home.lineup", { team: name })}
 					className={cn(
-						"flex min-h-[46px] gap-[clamp(4px,0.5vw,10px)]",
+						"flex min-h-[46px] w-full gap-[clamp(4px,0.5vw,10px)]",
 						away && "flex-row-reverse",
 					)}
 				>
 					{startersOf(profile.data?.players).map((player) => (
 						<li
 							key={player.id}
-							className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-1"
+							className={cn(
+								// Five even columns that shrink together, whatever the names.
+								"grid min-h-0 min-w-0 shrink grow-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-1",
+								SIZES[size].column,
+							)}
 						>
 							<PlayerPortrait
 								id={player.id}
 								handle={player.handle}
-								size={`${SIZES[size].face} max-h-full`}
+								size={`${SIZES[size].face} max-h-full w-full`}
 							/>
-							<span className="flex max-w-full items-center gap-1 text-[clamp(12px,0.85vw,16px)] leading-none">
-								<GameRoleIcon role={player.role} size={16} />
-								<span className="truncate leading-tight">{player.handle}</span>
-							</span>
+							<Handle player={player} />
 						</li>
 					))}
 				</ul>
@@ -285,29 +289,51 @@ function Side({
 	);
 }
 
+/** A starter's role and name; a long name is smaller and, if cut, in the tooltip. */
+function Handle({
+	player: { handle, role },
+}: {
+	player: { handle: string; role: Role };
+}) {
+	const long = handle.length > 7;
+	const name = (
+		<span
+			className={cn(
+				"flex max-w-full items-center gap-0.5",
+				long
+					? "text-[clamp(11px,0.8vw,15px)]"
+					: "text-[clamp(12px,0.85vw,16px)]",
+				"leading-none",
+			)}
+		>
+			<GameRoleIcon role={role} size={16} />
+			<span className="truncate leading-tight">{handle}</span>
+		</span>
+	);
+	return long ? <Tooltip content={handle}>{name}</Tooltip> : name;
+}
+
 /** Where a team stands in its table, once it has played, and in the world. */
 function Places({
 	id,
-	standings,
+	table,
 	world,
 	away,
 }: {
 	id: string;
-	standings: HomeStandings;
+	table: HomeTable;
 	world: number | undefined;
 	away: boolean;
 }) {
 	const { t } = useTranslation();
-	const row = tableOf(standings.data, id).find(({ team }) => team === id);
-	const table = () => {
-		if (standings.data?.groups) return "group";
-		return isInternational(standings.stage?.competition ?? "")
-			? "event"
-			: "league";
+	const row = tableOf(table.data, id).find(({ team }) => team === id);
+	const scope = () => {
+		if (table.data?.groups) return "group";
+		return isInternational(table.stage?.competition ?? "") ? "event" : "league";
 	};
 	const stands = [
 		...(row && row.seriesWins + row.seriesLosses > 0
-			? [{ n: row.rank, of: table() } as const]
+			? [{ n: row.rank, of: scope() } as const]
 			: []),
 		...(world ? [{ n: world, of: "world" } as const] : []),
 	];

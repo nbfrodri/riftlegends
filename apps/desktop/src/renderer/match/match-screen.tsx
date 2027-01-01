@@ -37,7 +37,9 @@ import { TeamPanel } from "./team-panel";
 const eventRoles = ["top", "jungle", "mid", "bot", "support"] as const;
 
 function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
-	const { options, present, rules, speed, setSpeed } = useDraftSession();
+	const { options, present, rules, speed, setSpeed, inSeason } =
+		useDraftSession();
+	const progress = inSeason?.progress;
 	const { t, i18n } = useTranslation();
 	const start = match.facts[0];
 	const last = match.facts.at(-1);
@@ -78,7 +80,16 @@ function Replay({ match, entry }: { match: MatchView; entry: DraftView }) {
 			),
 		[lineup, match.snapshots],
 	);
-	const player = usePlayback(end?.duration ?? 0, speed, setSpeed);
+	const player = usePlayback(
+		end?.duration ?? 0,
+		speed,
+		setSpeed,
+		progress?.clock,
+	);
+	const onEnded = progress?.onEnded;
+	useEffect(() => {
+		if (player.ended) onEnded?.(match.game);
+	}, [player.ended, onEnded, match.game]);
 	const [panel, setPanel] = useState<"map" | "faceToFace">("map");
 	const index = player.ended
 		? match.snapshots.length - 1

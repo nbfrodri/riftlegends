@@ -76,7 +76,6 @@ function PlayLabels({ kill, variant }: { kill: Kill; variant: 0 | 1 }) {
 				</strong>
 			)}
 			{kill.ace && <strong>{t("draft.match.play.ace")}</strong>}
-			{kill.discount && <Discount gold={kill.discount} />}
 		</>
 	);
 }
@@ -120,6 +119,8 @@ export function KillLine({
 						victim
 					/>
 				</span>
+				{/* By its victim: after the labels it could wrap alone. */}
+				{kill.discount && <Discount gold={kill.discount} />}
 				{multikill && (
 					<strong
 						data-multikill

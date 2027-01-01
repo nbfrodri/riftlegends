@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
+import { COMEBACKS } from "../../packages/core/match/calibration/pro-bands";
 
 const script = join(import.meta.dirname, "../calibration-report.mjs");
 const sha = "a".repeat(40);
@@ -193,7 +194,80 @@ test("judges the K18 shares on the pentakills of every block together (#1378)", 
 	}
 });
 
-test("shows no K18 verdict for a report from before #1378", () => {
+const withComebacks = (counts: Record<string, [number, number]>) =>
+	pools
+		.map(
+			(pool) => `## Pool ${pool} (4000 games)
+
+| Band | Measured | Limit | Holds |
+| --- | --- | --- | --- |
+| K21 close, % of 1002 fights (pro 61.8) | 72.8 | within 12 pp | yes |
+
+### K4 comebacks from 3,000 down at 20 min (counts)
+
+| Games | Comebacks |
+| --- | --- |
+| ${(counts[pool] ?? [100, 10]).join(" | ")} |
+
+### Towers per 5 min (per game, sim / pro)
+
+| From minute | Towers |
+| --- | --- |
+| 5 | 2 |
+`,
+		)
+		.join("\n");
+
+test("judges the K4 comebacks on the games of every block together", () => {
+	const dir = mkdtempSync(join(tmpdir(), "rift-calibration-"));
+	try {
+		const write = (name: string, block: number, own: [number, number]) => {
+			const parsed = run(
+				["parse", sha, String(block)],
+				withComebacks({ "real-champions": own }),
+			);
+			expect(parsed.status, parsed.stderr).toBe(0);
+			expect(JSON.parse(parsed.stdout).comebacks).toMatchObject({
+				control: { games: 100, comebacks: 10 },
+				"real-champions": { games: own[0], comebacks: own[1] },
+			});
+			const path = join(dir, name);
+			writeFileSync(path, parsed.stdout);
+			return path;
+		};
+		// The middle block alone passes 15 %; the three together do not.
+		const blocks = [
+			write("0.json", 0, [1000, 140]),
+			write("4000.json", 4000, [1000, 155]),
+			write("8000.json", 8000, [1000, 140]),
+		];
+		const limit = `${COMEBACKS.min} to ${COMEBACKS.max}`;
+		const rendered = run(["render", ...blocks]);
+		expect(rendered.status, rendered.stderr).toBe(0);
+		expect(rendered.stdout).toContain(
+			"## K4 comebacks from 3,000 down at 20 min, blocks 0, 4000, 8000",
+		);
+		expect(rendered.stdout).toContain(
+			`| real-champions | K4 comebacks, % | 14.50 of 3000 | ${limit} | yes |`,
+		);
+		expect(rendered.stdout).not.toContain("K18");
+		const diff = (first: number) => {
+			const head = [write("h.json", 0, [1000, first]), ...blocks.slice(1)];
+			return run(["together", blocks.join(","), head.join(",")]).stdout;
+		};
+		const row = "| real-champions | K4 comebacks, % | 14.50 of 3000 (yes) |";
+		expect(diff(155)).toContain(`${row} 15.00 of 3000 (yes) |`);
+		expect(diff(156)).toContain(`${row} 15.03 of 3000 (NO) |`);
+		const low = write("low.json", 0, [1000, 69]);
+		expect(run(["render", low]).stdout).toContain(
+			`| real-champions | K4 comebacks, % | 6.90 of 1000 | ${limit} | NO |`,
+		);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("shows no joint verdict for a report from before its counts", () => {
 	const result = run(["parse", sha, "0"], report);
 	const dir = mkdtempSync(join(tmpdir(), "rift-calibration-"));
 	try {
@@ -204,6 +278,7 @@ test("shows no K18 verdict for a report from before #1378", () => {
 		expect(diff.stdout).toContain(
 			"| control | K18 share of the pentakills by the ADC | — | — |",
 		);
+		expect(diff.stdout).toContain("| control | K4 comebacks, % | — | — |");
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -215,12 +290,11 @@ test("judges the coach duels on the games of every block together (#2256)", () =
 		const write = (name: string, block: number, strong: number) => {
 			const path = join(dir, name);
 			const duels = `
-## Coach duels (games won)
+### Coach duels (counts)
 
-| Duel | Won | Games |
+| Games | Won by the strong coach | Won with the advice |
 | --- | --- | --- |
-| strong | ${strong} | 13340 |
-| advised | 7000 | 13340 |
+| 13340 | ${strong} | 7000 |
 `;
 			const parsed = run(["parse", sha, String(block)], report + duels);
 			expect(parsed.status, parsed.stderr).toBe(0);

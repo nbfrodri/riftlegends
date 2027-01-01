@@ -28,28 +28,101 @@ function parseBlocks(input) {
 	return blocks;
 }
 
-/** Games won in each duel between coaches (#2256), or nothing if not played. */
-function parseDuels(report) {
-	const rows = report.matchAll(/^\| (strong|advised) \| (\d+) \| (\d+) \|$/gm);
+// Bands judged on the blocks together: each block prints its counts under
+// `### <title> (counts)`, one column per field, and the sum has the verdict. A
+// band with its own `pool` prints them once, out of the pool sections.
+const JOINT = [
+	// K18 (plan 08): who scores the pentakills. About 70 pentakills per pool in
+	// 4,000 games leave the ADC's share ±6 pp (#1378).
+	{
+		key: "pentakills",
+		title: "K18 pentakills by role",
+		fields: ["total", "bot", "support"],
+		rows: [
+			{
+				band: "K18 share of the pentakills by the ADC",
+				part: "bot",
+				of: "total",
+				show: (share) => share.toFixed(3),
+				holds: (share) => share >= 0.5 && share <= 0.9,
+				limit: "0.5 to 0.9",
+			},
+			{
+				band: "K18 share of the pentakills by the support",
+				part: "support",
+				of: "total",
+				show: (share) => share.toFixed(3),
+				holds: (share) => share <= 0.05,
+				limit: "at most 0.05",
+			},
+		],
+	},
+	// K4 (plan 08): some 1,750 games per pool in 4,000 leave the rate ±0.85 pp
+	// (user, 01-01-2027). Same limits as `COMEBACKS` in the core.
+	{
+		key: "comebacks",
+		title: "K4 comebacks from 3,000 down at 20 min",
+		fields: ["games", "comebacks"],
+		rows: [
+			{
+				band: "K4 comebacks, %",
+				part: "comebacks",
+				of: "games",
+				show: (share) => (share * 100).toFixed(2),
+				holds: (share) => share >= 0.07 && share <= 0.15,
+				limit: "7 to 15",
+			},
+		],
+	},
+	// What drafting well is worth (#2256). A block's 13,340 games per duel leave
+	// ±0.43 pp; the three together, 40,020 games, ±0.25.
+	{
+		key: "duels",
+		title: "Coach duels",
+		pool: "real",
+		fields: ["games", "strong", "advised"],
+		rows: [
+			{
+				band: "Strong coach against an average one, % of games won",
+				part: "strong",
+				of: "games",
+				show: (share) => (share * 100).toFixed(2),
+				holds: (share) => share >= 0.53 && share <= 0.55,
+				limit: "53 to 55",
+			},
+			{
+				band: "Good first advice against an average coach, % of games won",
+				part: "advised",
+				of: "games",
+				show: (share) => (share * 100).toFixed(2),
+				holds: (share) => share >= 0.52,
+				limit: "at least 52",
+			},
+		],
+	},
+];
+
+/** The counts of a table row, by field, or null if the row is not theirs. */
+function countsOf(line, fields) {
+	const cells = line
+		.slice(1, -1)
+		.split("|")
+		.map((cell) => cell.trim());
+	if (cells.length !== fields.length || !cells.every((c) => /^\d+$/.test(c)))
+		return null;
 	return Object.fromEntries(
-		[...rows].map(([, duel, won, total]) => [
-			duel,
-			{ won: Number(won), total: Number(total) },
-		]),
+		fields.map((field, i) => [field, Number(cells[i])]),
 	);
 }
-
-const PENTAKILLS = "### K18 pentakills by role (counts)";
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: #1748
 function parseReport(report, sha, block) {
 	const bands = Object.fromEntries(pools.map((pool) => [pool, []]));
 	const crossings = [];
-	const pentakills = {};
-	const duels = parseDuels(report);
+	const joint = Object.fromEntries(JOINT.map(({ key }) => [key, {}]));
 	let rows;
 	let current;
-	let counting = false;
+	let counting;
 	for (const line of report.split(/\r?\n/)) {
 		if (line.startsWith("#")) {
 			const pool = /^## Pool (\S+) \(4000 games\)$/.exec(line)?.[1];
@@ -59,13 +132,14 @@ function parseReport(report, sha, block) {
 				rows = crossings;
 				current = undefined;
 			}
-			counting = line === PENTAKILLS && current !== undefined;
+			counting = JOINT.find(
+				(j) => (j.pool ?? current) && line === `### ${j.title} (counts)`,
+			);
 		}
-		const counts = /^\| (\d+) \| (\d+) \| (\d+) \|$/.exec(line);
-		if (counting && counts) {
-			const [total, bot, support] = counts.slice(1).map(Number);
-			pentakills[current] = { total, bot, support };
-			counting = false;
+		const counts = counting && countsOf(line, counting.fields);
+		if (counts) {
+			joint[counting.key][counting.pool ?? current] = counts;
+			counting = undefined;
 		}
 		if (!rows || !line.startsWith("| ")) continue;
 		const [band, measured, limit, verdict] = line
@@ -88,8 +162,9 @@ function parseReport(report, sha, block) {
 		block,
 		pools: bands,
 		...(crossings.length ? { crossings } : {}),
-		...(Object.keys(pentakills).length ? { pentakills } : {}),
-		...(Object.keys(duels).length ? { duels } : {}),
+		...Object.fromEntries(
+			Object.entries(joint).filter(([, counts]) => Object.keys(counts).length),
+		),
 	};
 }
 
@@ -118,113 +193,61 @@ function render(block) {
 	return `## Block ${block.block}\n\n${table(["Pool", "Band", "Measured", "Limit", "Holds"], rows)}`;
 }
 
-// K18 (plan 08): who scores the pentakills, on the blocks together. About 70
-// pentakills per pool in 4,000 games leave the ADC's share ±6 pp, so the
-// limits are judged on the sum of the three blocks, 12,000 games (#1378).
-const K18 = [
-	["ADC", "bot", (share) => share >= 0.5 && share <= 0.9, "0.5 to 0.9"],
-	["support", "support", (share) => share <= 0.05, "at most 0.05"],
-];
+const poolsOf = ({ pool }) => (pool ? [pool] : pools);
 
-// What drafting well is worth (#2256). A block's 13,340 games per duel leave
-// ±0.43 pp; the three together, 40,020 games, ±0.25.
-const DUELS = [
-	[
-		"strong",
-		"Strong coach against an average one, % of games won",
-		(won) => won >= 53 && won <= 55,
-		"53 to 55",
-	],
-	[
-		"advised",
-		"Good first advice against an average coach, % of games won",
-		(won) => won >= 52,
-		"at least 52",
-	],
-];
-
-/** The sum of `key` and of the totals, or null if a block has no counts. */
-function tally(counts, key) {
+/** The joint rows of a count in a pool, or null if a block has no counts. */
+function jointRows({ key, rows }, blocks, pool) {
+	const counts = blocks.map((block) => block[key]?.[pool]);
 	if (counts.some((count) => count === undefined)) return null;
-	const sum = (k) => counts.reduce((total, count) => total + count[k], 0);
-	return { part: sum(key), total: sum("total") };
-}
-
-/** A row judged on `counted`: its share times `scale`, or null without it. */
-function judge(counted, scale, digits, holds, limit) {
-	if (!counted) return null;
-	const { part, total } = counted;
-	const share = total === 0 ? 0 : (scale * part) / total;
-	return {
-		measured: `${share.toFixed(digits)} of ${total}`,
-		limit,
-		holds: total > 0 && holds(share),
-	};
-}
-
-/** What is judged on every block together, by section. */
-const TOGETHER = [
-	{
-		title: "K18 pentakills by role",
-		rows: (blocks) =>
-			pools.flatMap((pool) =>
-				K18.map(([name, key, holds, limit]) => {
-					const counts = blocks.map((block) => block.pentakills?.[pool]);
-					return {
-						pool,
-						band: `K18 share of the pentakills by the ${name}`,
-						judged: judge(tally(counts, key), 1, 3, holds, limit),
-					};
-				}),
-			),
-	},
-	{
-		title: "Coach duels",
-		rows: (blocks) =>
-			DUELS.map(([duel, band, holds, limit]) => {
-				const counts = blocks.map((block) => block.duels?.[duel]);
-				return {
-					pool: "real",
-					band,
-					judged: judge(tally(counts, "won"), 100, 2, holds, limit),
-				};
-			}),
-	},
-];
-
-const titled = (title, blocks, columns, rows) =>
-	`## ${title}, blocks ${blocks.map((block) => block.block).join(", ")}\n\n${table(columns, rows)}`;
-
-function renderTogether(blocks) {
-	checkRanges(blocks.map((b) => b.block));
-	return TOGETHER.flatMap(({ title, rows }) => {
-		const judged = rows(blocks)
-			.filter((row) => row.judged)
-			.map(({ pool, band, judged: row }) => [
-				pool,
-				band,
-				row.measured,
-				row.limit,
-				verdict(row),
-			]);
-		const columns = ["Pool", "Band", "Measured", "Limit", "Holds"];
-		return judged.length ? [titled(title, blocks, columns, judged)] : [];
+	const sum = (field) =>
+		counts.reduce((total, count) => total + count[field], 0);
+	return rows.map(({ band, part, of, show, holds, limit }) => {
+		const total = sum(of);
+		const share = total === 0 ? 0 : sum(part) / total;
+		return {
+			band,
+			measured: `${show(share)} of ${total}`,
+			limit,
+			holds: total > 0 && holds(share),
+		};
 	});
 }
 
-function compareTogether(base, head) {
+const jointTitle = ({ title }, blocks) =>
+	`## ${title}, blocks ${blocks.map((block) => block.block).join(", ")}`;
+
+function renderJoint(joint, blocks) {
+	checkRanges(blocks.map((b) => b.block));
+	const rows = poolsOf(joint).flatMap((pool) =>
+		(jointRows(joint, blocks, pool) ?? []).map((row) => [
+			pool,
+			row.band,
+			row.measured,
+			row.limit,
+			verdict(row),
+		]),
+	);
+	if (!rows.length) return [];
+	return [
+		`${jointTitle(joint, blocks)}\n\n${table(["Pool", "Band", "Measured", "Limit", "Holds"], rows)}`,
+	];
+}
+
+function compareJoint(joint, base, head) {
 	for (const blocks of [base, head]) checkRanges(blocks.map((b) => b.block));
 	const value = (row) => (row ? `${row.measured} (${verdict(row)})` : "—");
-	return TOGETHER.map(({ title, rows }) => {
-		const previous = rows(base);
-		const compared = rows(head).map(({ pool, band, judged }, i) => [
+	const rows = poolsOf(joint).flatMap((pool) => {
+		const [previous, next] = [base, head].map((blocks) =>
+			jointRows(joint, blocks, pool),
+		);
+		return joint.rows.map(({ band }, i) => [
 			pool,
 			band,
-			value(previous[i].judged),
-			value(judged),
+			value(previous?.[i]),
+			value(next?.[i]),
 		]);
-		return titled(title, head, ["Pool", "Band", "Base", "Branch"], compared);
-	}).join("\n\n");
+	});
+	return `${jointTitle(joint, head)}\n\n${table(["Pool", "Band", "Base", "Branch"], rows)}`;
 }
 
 function compare(base, head) {
@@ -275,15 +298,19 @@ switch (command) {
 		break;
 	case "render": {
 		const blocks = process.argv.slice(3).map(data);
-		output = [...blocks.map(render), ...renderTogether(blocks)].join("\n\n");
+		output = [
+			...blocks.map(render),
+			...JOINT.flatMap((joint) => renderJoint(joint, blocks)),
+		].join("\n\n");
 		break;
 	}
-	case "together":
-		output = compareTogether(
-			first.split(",").map(data),
-			second.split(",").map(data),
+	case "together": {
+		const [base, head] = [first, second].map((files) =>
+			files.split(",").map(data),
 		);
+		output = JOINT.map((joint) => compareJoint(joint, base, head)).join("\n\n");
 		break;
+	}
 	case "diff":
 		output = compare(data(first), data(second));
 		break;

@@ -196,3 +196,14 @@ test.each([
 		expect(note?.textContent).toBe(text);
 	},
 );
+
+test("#2186: the gold of a kill worth less stays by its victim, before the labels that wrap", async () => {
+	const [first] = fight.kills as object[];
+	const kill = { ...first, discount: 60, multikill: "double", spree: 5 };
+	const row = await renderFeed(ready, {
+		fact: { ...fight, kills: [kill] } as never,
+	});
+	const note = row.querySelector("[data-kill] [data-discount]");
+	expect(note?.previousElementSibling?.matches("[data-kill-core]")).toBe(true);
+	expect(row.querySelector("[data-multikill]")).toBeTruthy();
+});

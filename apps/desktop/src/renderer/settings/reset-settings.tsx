@@ -8,14 +8,15 @@ import {
 import { RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { SERIES_MARK_KEY } from "../careers/series-mark";
 import { resetMainSettings } from "../display/display-store";
 
 const PREFIX = "riftlegends.";
 
 function clearStoredSettings(): void {
 	try {
-		const keys = Object.keys(localStorage).filter((key) =>
-			key.startsWith(PREFIX),
+		const keys = Object.keys(localStorage).filter(
+			(key) => key.startsWith(PREFIX) && key !== SERIES_MARK_KEY,
 		);
 		for (const key of keys) localStorage.removeItem(key);
 	} catch {
@@ -25,7 +26,7 @@ function clearStoredSettings(): void {
 
 /**
  * Settings, Data: «Reset settings» (plan 32, C4). Clears every
- * `riftlegends.*` key and asks main for its defaults; main then reloads the
+ * `riftlegends.*` key but the step of a series left halfway, and asks main for its defaults; main then reloads the
  * page, so the language follows the system again. The cache stays.
  */
 export function ResetSettings() {

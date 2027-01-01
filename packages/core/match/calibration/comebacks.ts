@@ -2,12 +2,28 @@ import type { MatchContent, Side } from "@rift-legends/contracts";
 import { matchSetup } from "../fixtures/setup";
 import { MATCH_CONTESTS, playMinute } from "../loop";
 import { createMatch, type MatchSetup, other } from "../state";
+import { gap } from "./band-math";
+import type { Game } from "./bands";
 
 // Comebacks and throws from a gap of total gold at minute 20, on the
 // fictional content (F13, K4), by the pros' rule (`pace.comebacks`).
 
 const CHECKPOINT = 20;
 const LEAD = 3000;
+
+/** The games of a sample 3,000 or more apart at minute 20, and how many the team behind won. */
+export function comebackCounts(
+	games: readonly Pick<Game, "goldAt20" | "winner">[],
+) {
+	const behind = games.filter(
+		({ goldAt20 }) => gap(goldAt20.blue, goldAt20.red) >= LEAD,
+	);
+	const won = behind.filter(
+		({ goldAt20, winner }) =>
+			goldAt20.blue < goldAt20.red === (winner === "blue"),
+	);
+	return { trailed: behind.length, won: won.length };
+}
 
 /**
  * Plays only what the metric reads: the gold gap through the checkpoint, and

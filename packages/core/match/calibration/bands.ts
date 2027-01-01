@@ -5,7 +5,6 @@ import { baseTowerRow } from "./base-towers";
 import { buffedInhibitorRow } from "./buffed-inhibitors";
 import { levelRows } from "./levels";
 import {
-	COMEBACKS,
 	CS_PER_MINUTE,
 	K20_MARGIN2_SPANS,
 	PRO_GOLD,
@@ -47,7 +46,7 @@ export function k20Margins(games: readonly Game[]) {
 }
 
 /**
- * The bands of plan 38 §4 (K2, K4, K6, K11, K16, K19, K20, K21), K35's soul
+ * The bands of plan 38 §4 (K2, K6, K11, K16, K19, K20, K21), K35's soul
  * and elder, K41 and K42 on a sample. K11 and K35 are real-pool tests, so a
  * named pool other than `real` leaves them out.
  */
@@ -70,23 +69,6 @@ export function bandRows(games: readonly Game[], pool?: string): BandRow[] {
 			at(minutes, 0.95),
 			"at most 45",
 			at(minutes, 0.95) <= 45,
-		),
-	);
-
-	const behind = games.filter(
-		(g) => gap(g.goldAt20.blue, g.goldAt20.red) >= 3000,
-	);
-	const comebacks =
-		rate(
-			behind,
-			(g) => g.goldAt20.blue < g.goldAt20.red === (g.winner === "blue"),
-		) * 100;
-	rows.push(
-		row(
-			`K4 comebacks from 3,000 down at 20 min, % of ${behind.length} games`,
-			comebacks,
-			`${COMEBACKS.min} to ${COMEBACKS.max}`,
-			comebacks >= COMEBACKS.min && comebacks <= COMEBACKS.max,
 		),
 	);
 

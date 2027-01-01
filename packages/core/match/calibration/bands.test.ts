@@ -2,6 +2,7 @@ import { ROLES, type Role } from "@rift-legends/contracts";
 import { describe, expect, it } from "vitest";
 import { lazy } from "../../test/lazy";
 import { type BandRow, bandRows, type Game, k20Spans } from "./bands";
+import { comebackCounts } from "./comebacks";
 import { gameBandRows } from "./game-bands";
 import { sample } from "./scenarios";
 
@@ -146,26 +147,8 @@ describe("K4: comebacks", () => {
 			behind("red", 2999),
 			behind("blue", 2999),
 		];
-		const row = rowOf(games, "K4 ");
-		expect(row.band).toBe(
-			"K4 comebacks from 3,000 down at 20 min, % of 4 games",
-		);
-		expect(row.measured).toBe("50.0");
-		expect(row.limit).toBe("7 to 15");
-		expect(row.holds).toBe(false);
-	});
-
-	it("holds from 7 % to 15 % (pro 10.1)", () => {
-		const share = (won: number, of: number) =>
-			rowOf(
-				Array.from({ length: of }, (_, i) => behind(i < won ? "blue" : "red")),
-				"K4 ",
-			);
-		expect(share(7, 100).holds).toBe(true);
-		expect(share(15, 100).holds).toBe(true);
-		expect(share(6, 100).holds).toBe(false);
-		expect(share(16, 100).holds).toBe(false);
-		expect(rowOf([], "K4 ").measured).toBe("0.0");
+		expect(comebackCounts(games)).toEqual({ trailed: 4, won: 2 });
+		expect(comebackCounts([])).toEqual({ trailed: 0, won: 0 });
 	});
 });
 
